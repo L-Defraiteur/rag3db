@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 22 novembre 2026 — **Une faute sur plusieurs champs ne se paie qu'une fois.** La recherche floue d'une requête
+  sur plusieurs champs (le nom et le corps d'un scope) part en un seul `contains` à `fields` de lucivy 4.5.0 : la faute du
+  meilleur champ compte, le BM25 de tous s'ajoute, et lucivy n'avertit plus d'un booléen de `contains` flous.
 - 30 novembre 2026 — **Un tour d'agent est un nœud de graphe, le même quel que soit l'agent** (`AgentTurnNode`). Le
   graphe compose la demande, le contexte, les outils offerts et les bornes ; l'agent fait son tour ; il rend sa réponse,
   la trace de ses appels écrite par l'hôte, son usage et son statut (fini, arrêté, échoué). Le premier agent est notre
