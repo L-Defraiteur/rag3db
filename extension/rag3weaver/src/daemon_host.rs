@@ -4427,6 +4427,9 @@ mod ide_poste_tests;
 /// « Atelier » quitte l'écran (21 novembre 2026), ses témoins dans leur fichier.
 #[cfg(all(test, unix, feature = "code"))]
 mod ide_sans_atelier_tests;
+/// The teammate's notice as a card, in the task's page and in the chat (29 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod notice_card_tests;
 /// The search of a worktree's view, uncommitted work included (21 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
 mod view_search_tests;
