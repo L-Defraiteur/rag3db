@@ -64,6 +64,7 @@ mod recall_at_turn_start;
 mod reopen;
 mod reply_channel;
 mod reply_first;
+mod request_images;
 mod run_du_pas;
 mod silent_turn;
 mod silent_turn_channel;
