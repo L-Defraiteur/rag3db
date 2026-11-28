@@ -533,6 +533,9 @@ pub fn mailbox_topic(task: &str) -> String {
 /// **Ce qu'un pas sait de lui-même** : les outils de l'équipier s'en servent,
 /// la boucle le lit après le tour.
 pub struct Step {
+    /// **The images of the step's news** (24 Nov 2026): the paths the mailbox's requests and instructions joined, given
+    /// to the step's user turn.
+    pub images: Vec<PathBuf>,
     /// **The agent's tree and the user's folder** (23 Nov 2026, `~/essai-2`: the agent told her to `cd` into its own
     /// tree): a path of the tree in what she reads becomes her folder's.
     pub folders: Option<(String, String)>,
@@ -770,6 +773,7 @@ impl Step {
 
     pub fn new(files: TeammateFiles, task: &str, request: &str, bus: Option<crate::events::EventBus>, number: usize) -> Self {
         Self {
+            images: Vec::new(),
             folders: None,
             files,
             task: task.to_string(),
@@ -2245,6 +2249,26 @@ impl DaemonHost {
                 refus = Some(note);
             }
         }
+        // **The images joined to a request or an instruction** (24 Nov 2026): written in the task's folder, bounded, their
+        // paths in the line and said in its text; the bytes never stay in the mailbox.
+        let with_images: String;
+        let text = match extra.get("images").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())).cloned() {
+            Some(images) if matches!(kind, "request" | "instruction") => {
+                let paths = super::request_images::save(&files.dir, &images)?;
+                if let Some(o) = extra.as_object_mut() {
+                    o.insert("images".into(), json!(paths));
+                }
+                let said: Vec<String> = paths.iter().map(|p| format!("[image attached: {}]", p.display())).collect();
+                with_images = format!("{text}\n{}", said.join("\n"));
+                with_images.as_str()
+            }
+            _ => {
+                if let Some(o) = extra.as_object_mut() {
+                    o.remove("images");
+                }
+                text
+            }
+        };
         let line = files.append_with(from, kind, item, text, &extra)?;
         if let Some(note) = refus {
             let _ = files.append("host", "report", None, &note);
@@ -2724,6 +2748,7 @@ impl DaemonHost {
                 let tools = self.browser_listening().map(|ecoute| super::browser_tools::BrowserTools { policy: p.clone(), ecoute, session: format!("teammate:{parent}/{task}") });
                 (p, tools)
             }));
+            step.images = news.iter().flat_map(|l| l["images"].as_array().cloned().unwrap_or_default()).filter_map(|p| p.as_str().map(PathBuf::from)).collect();
             #[cfg(feature = "code")]
             {
                 if let Some(t) = self.tache(parent, task) {

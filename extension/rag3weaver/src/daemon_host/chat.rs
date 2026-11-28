@@ -1333,6 +1333,10 @@ impl DaemonHost {
             Some(p) => p,
             None => &masque,
         };
+        // The images of the step's news, for its user turn (24 Nov 2026).
+        if let Some(s) = step {
+            session.pending_images = s.images.iter().filter_map(|p| super::request_images::turn_image(p)).collect();
+        }
         let avant = session.turns.len();
         let fait = session.run_with(
             message,
