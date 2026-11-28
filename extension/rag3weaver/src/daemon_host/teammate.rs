@@ -40,6 +40,11 @@ pub const SUGGEST: &str = "suggest";
 pub const SEND_TO_SESSION: &str = "send_to_session";
 pub const FETCH: &str = "fetch";
 pub const WEB_SEARCH: &str = "web_search";
+/// The teammate's reading of an image by the model of the role `vision` (24 Nov 2026).
+pub const READ_IMAGE: &str = "read_image";
+
+/// **The model that reads images for the teammate**, resolved when `read_image` is called: its name and the model.
+pub type VisionModel = Arc<dyn Fn() -> Result<(String, Arc<dyn crate::llm::Llm>), String> + Send + Sync>;
 /// Les pas d'un équipier lancé, au plus (un garde-fou, pas un réglage du grain).
 const MAX_STEPS: usize = 40;
 /// Les pas de suite sans `step_done` réussi avant que l'équipier s'arrête et le
@@ -535,6 +540,12 @@ pub fn mailbox_topic(task: &str) -> String {
 /// **Ce qu'un pas sait de lui-même** : les outils de l'équipier s'en servent,
 /// la boucle le lit après le tour.
 pub struct Step {
+    /// The model of the role `vision`, resolved at the call of `read_image`; `None` without a host (24 Nov 2026).
+    pub vision: Option<VisionModel>,
+    /// The prompt of a description: the user's `describe_image.md`, else the delivered one.
+    pub describe_prompt: String,
+    /// The folder a relative path of `read_image` is read from: the task's tree.
+    pub image_root: Option<PathBuf>,
     /// **The images of the step's news** (24 Nov 2026): the paths the mailbox's requests and instructions joined, given
     /// to the step's user turn.
     pub images: Vec<PathBuf>,
@@ -775,6 +786,9 @@ impl Step {
 
     pub fn new(files: TeammateFiles, task: &str, request: &str, bus: Option<crate::events::EventBus>, number: usize) -> Self {
         Self {
+            vision: None,
+            describe_prompt: String::new(),
+            image_root: None,
             images: Vec::new(),
             folders: None,
             files,
@@ -1377,6 +1391,7 @@ impl Step {
                     None => Err("teammate.browser n'est pas déclaré".into()),
                 })
             }
+            READ_IMAGE => reply(self.read_image(&args)),
             WEB_SEARCH => reply(super::web_search::web_search(&self.web_search, &args).map(|v| super::observed::mark(v, &format!("web_search: {}", args["query"].as_str().unwrap_or_default())))),
             SUGGEST => {
                 let text = args["text"].as_str().unwrap_or_default();
@@ -1441,6 +1456,40 @@ impl Step {
                 "max_bytes": { "type": "integer", "description": "the most text bytes to bring back; default and ceiling: teammate.fetch.max_bytes (100 000)" }
             }, "required": ["url"] }),
         }
+    }
+
+    /// **read_image**: an image of the task described by the model of the role `vision` (Lucie, 24 November 2026).
+    pub fn read_image_def() -> ToolDef {
+        ToolDef {
+            name: READ_IMAGE.into(),
+            description: "Read an image: a model that sees describes it for you (the role vision of templates/models/roles.json). Give the path of an image of your tree (png, jpg, webp, gif), or the path a request's image attached gives; by default it describes what is visible, the text read as written, the layout, what looks broken or missing. Give `prompt` to ask something precise instead (example: « is the 3D scene shown on the right? »). It says which model described it.".into(),
+            parameters: json!({ "type": "object", "properties": {
+                "path": { "type": "string", "description": "the image's path, relative to your tree, or absolute in your tree or among the request's images" },
+                "prompt": { "type": "string", "description": "what to ask the model about the image, in the place of the default description" }
+            }, "required": ["path"] }),
+        }
+    }
+
+    /// **Reads an image for the agent** (24 Nov 2026): the file found in the task's tree or among its images, given to
+    /// the model of the role `vision` with the prompt; the description, and the model that gave it.
+    fn read_image(&self, args: &Value) -> Result<Value, String> {
+        let asked = args["path"].as_str().map(str::trim).filter(|p| !p.is_empty()).ok_or("read_image : donne le chemin de l'image (`path`)")?;
+        let root = self.image_root.clone().ok_or("read_image : la tâche n'a pas d'arbre où lire l'image")?;
+        let images = self.files.dir.join("images");
+        let p = std::path::Path::new(asked);
+        let path = if p.is_absolute() { p.to_path_buf() } else { root.join(p) };
+        let path = path.canonicalize().map_err(|e| format!("read_image : {asked} : {e}"))?;
+        let inside = |base: &std::path::Path| base.canonicalize().is_ok_and(|b| path.starts_with(b));
+        if !inside(&root) && !inside(&images) {
+            return Err(format!("read_image : {asked} n'est ni dans ton arbre ni parmi les images de la demande"));
+        }
+        let image = super::request_images::turn_image(&path).ok_or_else(|| format!("read_image : {asked} n'est pas une image (png, jpg, webp, gif)"))?;
+        let (model_name, llm) = (self.vision.as_ref().ok_or("read_image : aucun modèle de vision n'est déclaré")?)()?;
+        let prompt = args["prompt"].as_str().map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).unwrap_or_else(|| self.describe_prompt.clone());
+        let mut turn = Turn::user(&prompt);
+        turn.images = vec![image];
+        let out = crate::llm::generate_to_string(llm.as_ref(), &[turn], &crate::llm::GenOptions::default()).map_err(|e| format!("read_image : le modèle {model_name} : {e}"))?;
+        Ok(json!({ "ok": true, "path": path, "model": model_name, "how": "described by the model of the role vision", "description": out.text }))
     }
 
     /// web_search, the teammate's search by Gemini's grounding on Vertex (the teammate's base, 20 November 2026).
@@ -1733,6 +1782,9 @@ impl crate::agent::ToolBox for StepTools<'_> {
         let mut ours = Step::tool_defs();
         ours.push(Step::fetch_def());
         ours.push(Step::web_search_def());
+        if self.step.vision.is_some() {
+            ours.push(Step::read_image_def());
+        }
         ours.extend(super::browser_tools::family(self.step.browser.as_ref().map(|(p, _)| p)));
         if self.step.pair.is_some() {
             ours.push(Step::send_to_session_def());
@@ -2787,6 +2839,13 @@ impl DaemonHost {
                 (p, tools)
             }));
             step.images = news.iter().flat_map(|l| l["images"].as_array().cloned().unwrap_or_default()).filter_map(|p| p.as_str().map(PathBuf::from)).collect();
+            // `read_image` (24 Nov 2026): the model of the role vision, resolved at its call; the prompt; the tree.
+            step.image_root = Some(t.workspace.as_ref().map(|w| w.racine.clone()).unwrap_or_else(|| t.arbre.clone()));
+            step.describe_prompt = self.user_prompt("describe_image").unwrap_or_else(|| include_str!("../../templates/teammate/prompts/describe_image.md").to_string());
+            step.vision = self.soi.get().and_then(std::sync::Weak::upgrade).map(|host| {
+                let (t, files) = (t.clone(), files.clone());
+                Arc::new(move || host.vision_model(&t, &files)) as VisionModel
+            });
             #[cfg(feature = "code")]
             {
                 if let Some(t) = self.tache(parent, task) {

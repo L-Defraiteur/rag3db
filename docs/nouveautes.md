@@ -8,6 +8,10 @@
   le fichier qu'il vient d'écrire.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
+- 28 novembre 2026 — **L'agent lit une image par `read_image`.** Le modèle du rôle `vision`
+  (`templates/models/roles.json`, Gemini 3.1 Flash-Lite par défaut) la décrit avec l'invite livrée
+  `templates/teammate/prompts/describe_image.md`, que l'appel remplace par son `prompt` ; l'agent reçoit la description et
+  le nom du modèle qui l'a donnée.
 - 28 novembre 2026 — **Une demande peut joindre des images.** La boîte de l'équipier prend
   `images: [{name, mime, data_base64}]` avec une demande ou une consigne ; l'hôte les enregistre dans `images/` de la
   tâche, dans les bornes de `templates/teammate/images.json` (taille, pixels, types : au-delà, il refuse en le disant),
