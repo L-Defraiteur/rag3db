@@ -23,6 +23,11 @@ fn bounds_and_editable_go_to_the_input_schema_and_are_enforced() {
     let s = GraphTool::from_mermaid(&graph("s string = \"a\" editable")).unwrap().tool_def().parameters;
     assert_eq!(s["properties"]["s"]["x-editable"], json!(true), "editable on a text too");
     assert!(GraphTool::from_mermaid(&graph("f float = 0.5 [0..1]")).is_ok());
+    // A JSON default in brackets is a default, not bounds.
+    for default in ["p json = []", "p json = [\"a..b\"] editable"] {
+        let p = GraphTool::from_mermaid(&graph(default)).unwrap_or_else(|e| panic!("« {default} » loads: {e}")).tool_def().parameters;
+        assert!(p["properties"]["p"]["minimum"].is_null(), "« {default} » has no bounds: {p}");
+    }
 }
 
 /// **A bound that does not hold is refused by name**: a default out of its bounds, bounds on a text, bounds upside
