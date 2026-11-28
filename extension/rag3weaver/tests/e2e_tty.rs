@@ -518,7 +518,7 @@ fn two_turns_in_a_row_from_the_view_are_both_taken_and_answered() {
 
 /// A teammate that thinks before it speaks: its first call gives a thought (`on_reasoning`), then its words and
 /// `step_done`; after the tool, « Fait. ».
-fn faux_equipier_qui_pense() -> rag3weaver::daemon_host::chat::ChatModel {
+fn thinking_teammate() -> rag3weaver::daemon_host::chat::ChatModel {
     Arc::new(|_b: &rag3weaver::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
         Ok(Arc::new(CallbackLlm::new("faux-penseur", 1 << 20, |turns, opts, sink| {
             if turns.last().is_some_and(|t| t.role == "tool") {
@@ -548,7 +548,7 @@ fn the_models_thinking_reaches_the_terminal_and_never_its_answer() {
             .with_racine_des_taches(d.path().join("taches"))
             .with_chats_root(d.path().join("chats"))
             .with_runs_root(d.path().join("runs"))
-            .with_chat_model(faux_equipier_qui_pense()),
+            .with_chat_model(thinking_teammate()),
     );
     let parent = heberger(&host, &manifeste);
     let ecoute = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

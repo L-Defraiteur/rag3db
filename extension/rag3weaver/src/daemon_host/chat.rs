@@ -468,14 +468,14 @@ impl DaemonHost {
     /// La tâche ouverte, et les modèles que déclare son manifeste.
     fn modeles_declares(&self, parent: &str, nom: &str) -> Result<(super::taches::Tache, crate::model_source::Modeles), String> {
         let t = self.tache(parent, nom).ok_or_else(|| format!("la tâche « {nom} » de {parent} n'est pas ouverte"))?;
-        let modeles = modeles_du_dossier(&t.parent_manifest)?;
+        let modeles = models_of_the_folder(&t.parent_manifest)?;
         Ok((t, modeles))
     }
 
     /// The models a task's chat chooses from: the living ones of its folder (24 Nov. 2026), else its own copy's.
     fn modeles_du_chat(&self, manifest: &Path, prepared: &crate::backend::PreparedBackend) -> crate::model_source::Modeles {
         let parent = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(manifest).map(|t| t.parent_manifest.clone());
-        parent.and_then(|p| modeles_du_dossier(&p).ok()).unwrap_or_else(|| prepared.manifest.models.clone())
+        parent.and_then(|p| models_of_the_folder(&p).ok()).unwrap_or_else(|| prepared.manifest.models.clone())
     }
 
     /// **Le modèle de langage du chat d'un backend** : celui qu'a choisi sa tâche, s'il est une tâche
@@ -2022,6 +2022,6 @@ mod tests;
 /// **The models of a folder, read living** (Lucie, 24 November 2026): the list of the models is the user's preference,
 /// not a declaration of the task's work — read in the folder's manifest at each call, `builtin:` resolved as the host
 /// does, so a conversation reopened sees the models declared since.
-fn modeles_du_dossier(parent_manifest: &Path) -> Result<crate::model_source::Modeles, String> {
+fn models_of_the_folder(parent_manifest: &Path) -> Result<crate::model_source::Modeles, String> {
     Ok(crate::backend::PreparedBackend::load(parent_manifest)?.manifest.models)
 }
