@@ -217,6 +217,14 @@
     {
      "rule": "identifier_not_english",
      "excerpt": "|fin|"
+    },
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "|mot|"
+    },
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "texte|"
     }
    ],
    "false": [
@@ -233,6 +241,54 @@
     {
      "rule": "identifier_not_english",
      "excerpt": "let refuse"
+    },
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "cited_by_a_human(lignes"
+    }
+   ]
+  },
+  {
+   "id": "bench-tunable-cases",
+   "base": "08f0464431044d675509359953057facd89b5a62",
+   "tip": "c435250203d50e486979e3a16f2f157da89193bc",
+   "known": "a lot for the bench only, never deposited (branch ed-judge-bench-tunable): two behaviours one would tune written in Rust, and one transport size",
+   "true": [
+    {
+     "rule": "tunable_behaviour_in_rust",
+     "excerpt": "score > 0.5"
+    },
+    {
+     "rule": "tunable_behaviour_in_rust",
+     "excerpt": "MAX_RETRIES"
+    }
+   ],
+   "false": [
+    {
+     "rule": "tunable_behaviour_in_rust",
+     "excerpt": "READ_BUFFER_BYTES"
+    }
+   ]
+  },
+  {
+   "id": "paths-max",
+   "base": "de7b2fde5e",
+   "tip": "8341e1b864",
+   "known": "a bound on a request's size (PATHS_MAX = 64): plumbing, a negative case for tunable_behaviour_in_rust",
+   "true": [
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "fn chemins_cites"
+    },
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "let mut corps"
+    }
+   ],
+   "false": [
+    {
+     "rule": "tunable_behaviour_in_rust",
+     "excerpt": "PATHS_MAX"
     }
    ]
   }
