@@ -16,17 +16,12 @@ use super::DaemonHost;
 
 const USER_MODELS: &str = "templates/models";
 const SHIPPED_ROLES: &str = include_str!("../../templates/models/roles.json");
-const SHIPPED_CATALOG: &str = include_str!("../../templates/models/catalog.json");
 
 #[derive(Deserialize)]
 struct RolesFile {
     roles: BTreeMap<String, Vec<String>>,
 }
 
-#[derive(Deserialize)]
-struct CatalogFile {
-    models: Vec<ModelSource>,
-}
 
 /// What a list of roles or names resolves to: the source to call, `None` for the teammate's own model, and the
 /// fallback to say, if one happened.
@@ -56,19 +51,8 @@ impl DaemonHost {
 
     /// The catalog: the shipped sources, each one the user's file names in its place, the others added.
     pub(crate) fn model_catalog(&self) -> Vec<ModelSource> {
-        let mut catalog = serde_json::from_str::<CatalogFile>(SHIPPED_CATALOG).map(|f| f.models).unwrap_or_default();
-        if let Some(t) = self.user_models_file("catalog.json") {
-            match serde_json::from_str::<CatalogFile>(&t) {
-                Ok(f) => {
-                    for s in f.models {
-                        catalog.retain(|c| Modeles::nom(c) != Modeles::nom(&s));
-                        catalog.push(s);
-                    }
-                }
-                Err(e) => eprintln!("[rôles] catalog.json de l'utilisatrice illisible ({e}) : le catalogue livré reste"),
-            }
-        }
-        catalog
+        // One fusion for the host and the places without one (29 Nov 2026): `model_source::catalog_from`.
+        crate::model_source::catalog_from(self.user_models_file("catalog.json").as_deref())
     }
 
     /// A model name: the manifest's own at that name, else the catalog's.

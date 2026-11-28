@@ -1133,18 +1133,50 @@ fn connect_llm_unmetered(
     Ok((Arc::new(with_context(llm)) as Arc<dyn crate::llm::Llm>, origin))
 }
 
-/// **Whether a model is declared to see images** in the delivered catalogue `models/capabilities.json`, by its name
-/// (24 November 2026): for the models a manifest does not declare itself, as the host's default model.
-pub fn declared_vision(model: &str) -> bool {
-    declared_vision_in(model, None)
+const SHIPPED_CATALOG: &str = include_str!("../templates/models/catalog.json");
+
+#[derive(Deserialize)]
+struct CatalogFile {
+    models: Vec<ModelSource>,
 }
 
-/// [`declared_vision`] with the user's catalogue text: her entries take the place of the shipped ones of the same name.
+/// **The catalogue of models** (archi's `model-roles`, folded into one on 29 November 2026): the shipped
+/// `templates/models/catalog.json`, each entry of the user's own catalogue text taking the place of the shipped one of
+/// the same name, the others added. An unreadable text of hers is said, and the shipped catalogue stays.
+pub fn catalog_from(user_catalog: Option<&str>) -> Vec<ModelSource> {
+    let mut catalog = serde_json::from_str::<CatalogFile>(SHIPPED_CATALOG).map(|f| f.models).unwrap_or_default();
+    if let Some(t) = user_catalog.filter(|t| !t.trim().is_empty()) {
+        match serde_json::from_str::<CatalogFile>(t) {
+            Ok(f) => {
+                for s in f.models {
+                    catalog.retain(|c| Modeles::nom(c) != Modeles::nom(&s));
+                    catalog.push(s);
+                }
+            }
+            Err(e) => eprintln!("[rôles] catalog.json de l'utilisatrice illisible ({e}) : le catalogue livré reste"),
+        }
+    }
+    catalog
+}
+
+/// [`catalog_from`] with the user's file `<user_config>/templates/models/catalog.json`, read now.
+pub fn model_catalog(user_config: Option<&std::path::Path>) -> Vec<ModelSource> {
+    let text = user_config.and_then(|c| std::fs::read_to_string(c.join("templates/models/catalog.json")).ok());
+    catalog_from(text.as_deref())
+}
+
+/// **Whether a model is declared to see images** (24 November 2026): an entry of the catalogue ([`model_catalog`], the
+/// user's own over the shipped one) whose `model` or `name` is this one, declared `vision`. For the models a manifest
+/// does not declare itself, as the host's default model; a manifest's entry says its own `vision`.
+pub fn declared_vision(model: &str) -> bool {
+    let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+    let text = config.and_then(|c| std::fs::read_to_string(c.join("templates/models/catalog.json")).ok());
+    declared_vision_in(model, text.as_deref())
+}
+
+/// [`declared_vision`] with the user's catalogue text.
 pub fn declared_vision_in(model: &str, user_catalog: Option<&str>) -> bool {
-    let _ = user_catalog;
-    crate::builtin_templates::get("models/capabilities.json")
-        .and_then(|b| serde_json::from_slice::<serde_json::Value>(b).ok())
-        .is_some_and(|v| v["models"][model]["vision"] == true)
+    catalog_from(user_catalog).iter().any(|s| (s.model == model || Modeles::nom(s) == model) && s.vision)
 }
 
 /// Un artefact de modèle local : `<PRÉFIXE>_<SUFFIXE>` dans l'environnement,
