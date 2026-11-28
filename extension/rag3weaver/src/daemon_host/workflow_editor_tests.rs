@@ -306,3 +306,29 @@ fn a_port_is_a_target_and_the_draft_shows_its_diff() {
     drop(n);
     stop(b);
 }
+
+/// **The form of a graph node** (the ticket of 26 November, point 4): the node `core` of `archive_slice` shows every
+/// `%% param` of the graph it cites, `candidates` taken from its own graph (« ← candidates »), the element given each
+/// time; a value written there is an edit of `core`'s line, in the draft's diff.
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+#[test]
+fn a_graph_nodes_form_shows_and_edits_the_params_of_its_cited_graph() {
+    use crate::daemon_host::navigateur::{navigateur_ou_saut, Navigateur};
+    let Some(binary) = navigateur_ou_saut("a_graph_nodes_form_shows_and_edits_the_params_of_its_cited_graph") else {
+        return;
+    };
+    let b = bench();
+    let mut n = Navigateur::lancer(&binary);
+    n.aller(&format!("{}/ide/entrer?jeton=j", b.root), "location.pathname.startsWith('/ide/')");
+    n.aller(&format!("{}/ide/code/{}/workflow/tool/archive_slice", b.root, b.id), "!!document.querySelector('#workflow [data-node=\"core\"]')");
+    n.cliquer("#workflow [data-node=\"core\"] .wf-node-head");
+    n.attendre("!!document.querySelector('#workflow [data-graph-form=\"core\"] [data-graph-setting=\"candidates\"]')", "core's form, candidates in it");
+    let candidates = n.evaluer("document.querySelector('#workflow [data-graph-setting=\"candidates\"]').innerText");
+    assert!(candidates.as_str().unwrap_or_default().contains("← candidates"), "taken from its own graph: {candidates}");
+    assert!(n.evaluer("!!document.querySelector('#workflow [data-graph-form=\"core\"] [data-setting=\"element\"]')").as_bool().unwrap_or(false), "the element, given each time");
+    n.evaluer("(() => { const i = document.querySelector('#workflow [data-graph-setting=\"candidates\"] input'); i.focus(); i.value = '7'; i.blur(); })()");
+    n.attendre("(document.querySelector('#workflow [data-diff]')?.innerText ?? '').includes('candidates=7')", "core's line with candidates=7 in the diff");
+    drop(n);
+    stop(b);
+}
