@@ -30,6 +30,7 @@
   "frontier.step": "[Pas {$step}]",
   "frontier.work_an_item": "Travaille un élément (le premier faisable seul, ou celui que la boîte débloque), puis step_done.",
   "grant.mentioned": "accès en lecture à {$root} pour {$minutes} min, parce que tu l'as cité",
+  "impasse.warn": "\n\n[Hôte] Cette commande a échoué {$n} fois de la même façon ({$kind}) dans ce tour : tu ne peux pas vérifier ici. Dis dans ta réponse ce que tu as fait et ce qu'il reste à vérifier, puis step_done ; au prochain échec de ce genre, tes outils de travail seront refusés.",
   "index.inside": "Ces dossiers dedans ont déjà leur index : {$list}. Cite-les quand la demande les touche ; pour travailler avec l'un d'eux, l'utilisatrice ouvre le terminal dedans.",
   "index.self_none": "Le dossier {$folder} n'a pas d'index de code. Ne l'indexe que si l'utilisatrice te le demande : estimate d'abord, puis index (au-delà du seuil, index refuse sans confirm=true : dis-lui la taille et demande-lui). Ne crée jamais de copie du dossier : tu travailles dedans.",
   "index.self_ready": "Le dossier {$folder} a son index de code : sers-t'en d'abord (search_code, usages, outline, impact).",
