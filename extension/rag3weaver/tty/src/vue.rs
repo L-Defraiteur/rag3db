@@ -46,6 +46,8 @@ pub enum Action {
     Completer(String),
     /// Ouvrir la visionneuse des appels d'outil, sur le dernier (Ctrl-O).
     Ouvrir,
+    /// Paste the clipboard's image, joined to the next request (Ctrl-V, 24 Nov. 2026).
+    PasteImage,
     /// Écrire à l'équipier : le texte, et son genre (une `request` la première
     /// fois, qui ouvre la tâche ; une `instruction` ensuite).
     Envoyer(String, &'static str),
@@ -94,6 +96,8 @@ pub enum Touche {
     CtrlG,
     /// Ctrl-O : ouvrir un appel d'outil en grand (tty-11).
     CtrlO,
+    /// Ctrl-V: paste the clipboard's image (24 Nov. 2026).
+    CtrlV,
     /// Tab : compléter une commande `/` ou `!` (tty-13).
     Tab,
     /// Page précédente et Page suivante (la visionneuse).
@@ -193,6 +197,8 @@ pub struct Vue {
     ctrl_c_at: Option<Instant>,
     /// Ctrl-C pressed during a turn that has not moved since (24 Nov. 2026): the third quits.
     ctrl_c_in_turn: u8,
+    /// The images joined to the next request (24 Nov. 2026).
+    pub pending_images: Vec<Value>,
     /// The model's thinking for the current call (`Thinking` events): glimpsed in the living line while it lasts,
     /// read whole by Ctrl-O (the document `thinking_doc`).
     thinking: String,
@@ -319,6 +325,7 @@ impl Vue {
             attente_depuis: Instant::now(),
             ctrl_c_at: None,
             ctrl_c_in_turn: 0,
+            pending_images: Vec::new(),
             thinking: String::new(),
             thinking_iteration: None,
             thinking_doc: None,
@@ -454,6 +461,13 @@ impl Vue {
             }
             _ => false,
         }
+    }
+
+    /// **An image joined to the next request** (24 Nov. 2026): kept until a request or an instruction leaves, said.
+    pub fn attach_image(&mut self, image: Value) {
+        let name = image["name"].as_str().unwrap_or("image").to_string();
+        self.pending_images.push(image);
+        self.note(&format!("image jointe : {name} — elle part avec ta prochaine demande ({} en attente)", self.pending_images.len()));
     }
 
     pub fn prendre_lignes(&mut self) -> Vec<Validee> {
@@ -1257,6 +1271,7 @@ impl Vue {
             Touche::Tab => Some(Action::Completer(self.saisie.texte()[..self.saisie.curseur()].to_string())),
             Touche::CtrlG if self.turn_running() => Some(Action::Arreter),
             Touche::CtrlG => None,
+            Touche::CtrlV => Some(Action::PasteImage),
             Touche::CtrlD if self.saisie.est_vide() => Some(Action::Quitter),
             Touche::CtrlD => None,
         }
