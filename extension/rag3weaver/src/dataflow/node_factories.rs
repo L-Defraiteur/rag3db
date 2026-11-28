@@ -1753,6 +1753,8 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     registry.register(Box::new(super::call_tool_node::CallToolNodeFactory));
     // A report keeps only the findings its diff quotes (24 November 2026, the lot judge).
     registry.register(Box::new(super::quote_nodes::KeepQuotedNodeFactory));
+    // A value set in one place (28 November 2026, the workflow editor).
+    registry.register(Box::new(super::value_node::ValueNodeFactory));
     // Les sections d'un Markdown, pour l'archiviste (M4).
     registry.register(Box::new(super::split_sections::SplitSectionsNodeFactory));
     registry.register(Box::new(super::token_nodes::TokenEventsFactory));
@@ -1786,7 +1788,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
 
 /// Nombre de types de nœuds enregistrés par [`register_builtins`] — les tests
 /// de comptage le lisent ici pour suivre les features.
-pub const BUILTIN_NODE_COUNT: usize = 77 + if cfg!(feature = "code") { 20 } else { 0 };
+pub const BUILTIN_NODE_COUNT: usize = 78 + if cfg!(feature = "code") { 20 } else { 0 };
 
 // ─── Tests ──────────────────────────────────────────────────────────────────
 
@@ -2072,6 +2074,7 @@ mod tests {
                 "Decide" => serde_json::json!({ "labels": "a|b" }),
                 "Route" => serde_json::json!({ "routes": "a|b" }),
                 "FirstMatch" => serde_json::json!({ "rules": "a", "otherwise": "end" }),
+                "ValueNode" => serde_json::json!({ "value": 5 }),
                 "CallTool" => serde_json::json!({ "tool": "recall_for_request" }),
                 "Collect" => serde_json::json!({ "inputs": "a,b" }),
                 "Spot" => serde_json::json!({ "patterns": { "a": "a" } }),
