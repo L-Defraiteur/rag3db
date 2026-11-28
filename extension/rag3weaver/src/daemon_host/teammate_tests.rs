@@ -66,6 +66,7 @@ mod posture_auto;
 mod prompt_index_first;
 mod prompt_roots;
 mod prompt_templates;
+mod read_image;
 mod recall_at_turn_start;
 mod reopen;
 mod reply_channel;
