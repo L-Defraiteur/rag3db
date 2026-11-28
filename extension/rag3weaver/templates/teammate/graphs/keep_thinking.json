@@ -1,0 +1,6 @@
+{
+  "about": "The model's thinking, kept beside the turn and out of its context: each piece a step's model gives is written to <folder>/turn-<n>.md in the task's folder, headed by its step and call, up to max_chars_per_turn characters per turn (then one line says the rest is not kept). Nothing of it goes back to the model; it is there for the summaries of earlier turns and for the archivist. Your own file of this name under your configuration (templates/teammate/graphs/keep_thinking.json) takes its place; on: false keeps nothing.",
+  "on": true,
+  "folder": "thinking",
+  "max_chars_per_turn": 200000
+}

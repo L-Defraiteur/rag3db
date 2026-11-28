@@ -617,6 +617,8 @@ pub struct Step {
     refused_paths: Mutex<std::collections::HashMap<String, usize>>,
     /// The path refused twice, once there is one: the step's work stops.
     refused_twice: Mutex<Option<String>>,
+    /// The turn's thinking file (`keep_thinking.json`), shared by its steps: `None` when nothing is kept.
+    thinking: Option<std::sync::Arc<super::keep_thinking::ThinkingKeeper>>,
     /// What the step did, for the next frontier (S2): `read <path> (lines a-b)`, `wrote <path>`,
     /// and the last command with the end of its output.
     work: Mutex<StepWork>,
@@ -804,6 +806,7 @@ impl Step {
             succeeded_tools: Mutex::new(Vec::new()),
             refused_paths: Mutex::new(std::collections::HashMap::new()),
             refused_twice: Mutex::new(None),
+            thinking: None,
             work: Mutex::new(StepWork::default()),
             turn_run: Mutex::new(None),
             pair: None,
@@ -878,6 +881,17 @@ impl Step {
     pub(crate) fn with_previous_block(self, block: &str) -> Self {
         self.work.lock().unwrap_or_else(|p| p.into_inner()).previous = block.to_string();
         self
+    }
+
+    /// The turn's thinking file, shared by its steps.
+    pub(crate) fn with_thinking(mut self, thinking: Option<std::sync::Arc<super::keep_thinking::ThinkingKeeper>>) -> Self {
+        self.thinking = thinking;
+        self
+    }
+
+    /// Where the step's thinking is kept, with the step's number.
+    pub(crate) fn thinking_keeper(&self) -> Option<(std::sync::Arc<super::keep_thinking::ThinkingKeeper>, usize)> {
+        self.thinking.clone().map(|k| (k, self.number))
     }
 
     pub(crate) fn with_at_step_done(mut self, graph: Option<std::sync::Arc<super::step_graphs::StepGraph>>) -> Self {
@@ -2564,6 +2578,8 @@ impl DaemonHost {
 
     fn teammate_loop(&self, parent: &str, task: &str, files: &TeammateFiles) -> Result<Outcome, String> {
         let t = self.tache(parent, task).ok_or_else(|| format!("pas de tâche « {task} » sur {parent}"))?;
+        // The turn's thinking file, read once: its steps append to it (`keep_thinking.json`, 29 Nov 2026).
+        let thinking = self.thinking_keeper(files);
         // **Le bus, s'il y en a un** : un backend qui ne s'ouvre pas n'en a pas,
         // et l'équipier se réveille alors par la relecture du fichier de boîte.
         let bus = self.with_backend_id(&t.id, |b| b.bus_de_publication()).ok();
@@ -2771,7 +2787,7 @@ impl DaemonHost {
             }
             step.woke_by = woke_by.take();
             // The refusal of a silent step_done, from the user's own template file, read at each step.
-            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_previous_block(&previous_step);
+            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_thinking(thinking.clone()).with_previous_block(&previous_step);
             // **Un pas qui n'aboutit pas ne termine pas l'équipier** : l'échec va
             // dans la boîte et le pas suivant repart de la frontière ; seuls
             // `teammate.max_failed_steps` échecs d'affilée l'arrêtent.

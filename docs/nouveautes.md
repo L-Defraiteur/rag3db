@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **La réflexion du modèle est gardée, hors de son contexte.** Ce que le modèle pense à chaque
+  appel (ce que le terminal montre déjà) s'écrit dans `thinking/turn-<n>.md` du dossier de la tâche, un fichier par
+  tour, sous un titre par pas et par appel, pour les résumés des tours passés et l'archiviste ; rien n'en revient au
+  modèle. La borne par tour (200 000 caractères livrés) et le dossier sont dans
+  `templates/teammate/graphs/keep_thinking.json` ; ta copie les change sans rebâtir, `on: false` ne garde rien.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **Une demande peut joindre des images.** La boîte de l'équipier prend

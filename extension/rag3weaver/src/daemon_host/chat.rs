@@ -1281,7 +1281,16 @@ impl DaemonHost {
             let (appel, pense) = (Arc::new(AtomicU64::new(0)), Arc::new(std::sync::atomic::AtomicBool::new(false)));
             let meter = step.map(|s| s.context_meter());
             let ecrit = step.map(|s| s.text_flag());
+            // The step's thinking, kept in its turn's file (`keep_thinking.json`), never sent back to the model.
+            let kept = step.and_then(|s| s.thinking_keeper());
             Arc::new(move |ev: Value| {
+                if let Some((k, number)) = &kept {
+                    if ev["event"] == "reasoning" {
+                        if let Some(text) = ev["text"].as_str().filter(|t| !t.is_empty()) {
+                            k.keep(*number, appel.load(Ordering::SeqCst), text);
+                        }
+                    }
+                }
                 if let Some(m) = &meter {
                     super::teammate::record_context(m, &ev);
                 }
