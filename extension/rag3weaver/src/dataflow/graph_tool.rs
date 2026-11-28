@@ -1164,8 +1164,9 @@ impl GraphTool {
             // Un paramètre sans type le prendra du nœud, avec son défaut :
             // la règle s'applique à la liaison.
             if !p.required && p.default.is_none() && !self.untyped.contains(&*p.name) {
+                // Like a compile error (Lucie, 28 November 2026), saying how to mend it.
                 return Err(spec(format!(
-                    "paramètre facultatif '{}' sans valeur par défaut",
+                    "paramètre facultatif '{}' sans valeur par défaut : donne-lui un défaut, ou marque-le obligatoire (« ! »)",
                     p.name
                 )));
             }
