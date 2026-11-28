@@ -1621,8 +1621,14 @@ fn parse_param(line: &str) -> Result<(ConfigParam, bool), GraphToolError> {
         Some(h) if h.is_empty() || h.ends_with(char::is_whitespace) => (h.trim_end(), true),
         _ => (head, false),
     };
-    let (head, bounds) = match head.rfind('[').filter(|_| head.ends_with(']')) {
-        Some(open) if head[..open].ends_with(char::is_whitespace) || open == 0 => {
+    // Bounds are a bracket of two numbers joined by `..`, after the default: a JSON default in brackets (`json = []`,
+    // `json = ["a..b"]`) is not one.
+    let is_bounds = |open: usize| {
+        let (before, inner) = (head[..open].trim_end(), &head[open + 1..head.len() - 1]);
+        head[..open].ends_with(char::is_whitespace) && !before.ends_with('=') && inner.contains("..") && !inner.contains('"')
+    };
+    let (head, bounds) = match head.rfind('[').filter(|&open| head.ends_with(']') && is_bounds(open)) {
+        Some(open) => {
             let inner = &head[open + 1..head.len() - 1];
             let (lo, hi) = inner
                 .split_once("..")
