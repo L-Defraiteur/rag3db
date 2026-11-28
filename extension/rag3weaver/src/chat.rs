@@ -189,6 +189,9 @@ pub struct ChatSession {
     /// the host goes on counting; a conversation saved before starts at 0.
     #[serde(default)]
     pub tokens: crate::events::ConversationTokens,
+    /// **The images of the next user turn** (24 Nov 2026): taken by [`ChatSession::run_with`], never saved.
+    #[serde(skip)]
+    pub pending_images: Vec<crate::llm::TurnImage>,
 }
 /// Ce qu'un tour publié prend en plus d'un tour d'atelier
 /// ([`ChatSession::run_with`]) ; tout absent : un bus privé, un id généré.
@@ -210,6 +213,7 @@ impl ChatSession {
         Self {
             turns: vec![Turn::system(prompt)],
             tokens: Default::default(),
+            pending_images: Vec::new(),
         }
     }
     pub fn run(
@@ -242,7 +246,9 @@ impl ChatSession {
         if message.trim().is_empty() || message.len() > 128 * 1024 {
             return Err("message must contain 1..131072 bytes".into());
         }
-        self.turns.push(Turn::user(message));
+        let mut user = Turn::user(message);
+        user.images = std::mem::take(&mut self.pending_images);
+        self.turns.push(user);
         if let Some(name) = &config.completion_tool {
             if !tools.tool_defs().iter().any(|t| &t.name == name) {
                 return Err(format!("completion tool {name} is not exposed"));
