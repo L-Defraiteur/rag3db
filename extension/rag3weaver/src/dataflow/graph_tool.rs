@@ -1642,6 +1642,14 @@ fn parse_param(line: &str) -> Result<(ConfigParam, bool), GraphToolError> {
         Some(t) => (t.trim(), true),
         None => (type_part.trim(), false),
     };
+    // **Required and given a default at once means nothing** (the ticket of 26 November 2026, point 9): a required
+    // setting is one the caller, an edge or the instance must give; a default makes it optional. Refused, saying which
+    // mark to remove.
+    if (name_required || type_required) && default.is_some() {
+        return Err(spec(format!(
+            "param '{pname}' : obligatoire (« ! ») et pourvu d'un défaut (« = … ») à la fois, ce qui ne veut rien dire — retire « ! » pour un réglage facultatif avec sa valeur, ou « = … » pour un réglage qu'il faut donner"
+        )));
+    }
     let untyped = type_name.is_empty();
     // Sans type : `String` en attendant la liaison, qui le remplacera.
     let param_type = if untyped {
