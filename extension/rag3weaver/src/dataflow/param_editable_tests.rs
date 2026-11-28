@@ -5,8 +5,10 @@ use serde_json::json;
 
 use super::graph_tool::GraphTool;
 
+/// A graph whose node reads the setting (a setting no node reads is refused), as a field of its script.
 fn graph(param: &str) -> String {
-    format!("%% tool: t\n%% description: a witness\n%% param: {param} -- a setting\n%% result: a.result\ngraph LR\n    a[\"RhaiNode(script='input')\"]\n")
+    let name = param.split(|c: char| c.is_whitespace() || c == '=' || c == '!').next().unwrap_or("n");
+    format!("%% tool: t\n%% description: a witness\n%% param: {param} -- a setting\n%% result: a.result\ngraph LR\n    a[\"RhaiNode(script='input', inputs='{name}', {name}=${name})\"]\n")
 }
 
 /// **Bounds and `editable` go to the input schema**, which the tools' validator enforces: a value out of the bounds is
