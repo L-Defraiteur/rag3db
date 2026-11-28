@@ -1,7 +1,0 @@
-{
-  "about": "What each delivered model can do, by its name as the host and the manifests call it. `vision`: the model reads images given as parts of a user's turn (Lucie, 24 November 2026: the two paths chosen by the declared capability, never by a name in the code). A manifest's model entry can declare its own `vision`; this catalogue gives it to the models a user does not declare herself, as the host's default model.",
-  "models": {
-    "google/gemini-3.1-flash-lite": { "vision": true },
-    "google/gemini-3.8-flash": { "vision": true }
-  }
-}
