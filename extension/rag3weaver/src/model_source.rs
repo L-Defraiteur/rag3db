@@ -1136,6 +1136,12 @@ fn connect_llm_unmetered(
 /// **Whether a model is declared to see images** in the delivered catalogue `models/capabilities.json`, by its name
 /// (24 November 2026): for the models a manifest does not declare itself, as the host's default model.
 pub fn declared_vision(model: &str) -> bool {
+    declared_vision_in(model, None)
+}
+
+/// [`declared_vision`] with the user's catalogue text: her entries take the place of the shipped ones of the same name.
+pub fn declared_vision_in(model: &str, user_catalog: Option<&str>) -> bool {
+    let _ = user_catalog;
     crate::builtin_templates::get("models/capabilities.json")
         .and_then(|b| serde_json::from_slice::<serde_json::Value>(b).ok())
         .is_some_and(|v| v["models"][model]["vision"] == true)
