@@ -77,3 +77,49 @@ fn the_resolution_does_not_wait_for_the_hosts_state() {
     assert_eq!(depot.branch, "master", "the branch comes with the resolution");
     assert!(duree < Duration::from_secs(1), "the resolution waited for the host's state: {duree:?}");
 }
+
+/// **The plain mode writes the line of a restart's gap, once** (28 November 2026: after a restart of the host, the
+/// plain mode counted the mailbox's lines written meanwhile and never wrote them). On the fake host: a request, the
+/// scripted step, then `POST /faux/restart` — another epoch, a line written to the mailbox while no stream carried it,
+/// then the turn's end on the new series. The session's journal carries that line once, and the terminal exits.
+#[test]
+fn the_plain_mode_writes_the_line_of_a_restarts_gap_once() {
+    let d = tempfile_dir("restart");
+    let (mut fake, dj) = start(&d);
+    let addr = address(&dj);
+    let journal = d.join("plain.journal");
+    let mut tty = Command::new(env!("CARGO_BIN_EXE_rag3weaver-tty"))
+        .args(["--plain", "--depot", "faux", "--tache", "mesure", "--demande", "go", "--daemon-json"])
+        .arg(&dj)
+        .arg("--journal")
+        .arg(&journal)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("the terminal starts");
+    std::thread::sleep(Duration::from_secs(6));
+    let gap = "la ligne écrite pendant la relance, 28 nov.";
+    let body = serde_json::json!({ "text": gap }).to_string();
+    let mut c = std::net::TcpStream::connect(&addr).expect("the fake host answers");
+    use std::io::{Read, Write};
+    write!(c, "POST /faux/restart HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer jeton-de-mesure\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+    let mut answer = String::new();
+    let _ = c.read_to_string(&mut answer);
+    assert!(answer.contains("200"), "the fake host restarts: {answer}");
+    let t0 = Instant::now();
+    let code = loop {
+        if let Some(s) = tty.try_wait().unwrap() {
+            break Some(s);
+        }
+        if t0.elapsed() > Duration::from_secs(20) {
+            let _ = tty.kill();
+            break None;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    let _ = fake.kill();
+    let written = std::fs::read_to_string(&journal).unwrap_or_default();
+    assert_eq!(written.matches(gap).count(), 1, "the gap's line is written once: {written}");
+    assert!(code.is_some_and(|c| c.success()), "the terminal sees the turn's end and exits: {code:?}");
+}
