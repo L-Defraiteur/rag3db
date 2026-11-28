@@ -43,7 +43,8 @@ fn run(prompt: Option<&str>) -> (Vec<(usize, String)>, String) {
             Ok(Arc::new(CallbackLlm::new("faux-equipier", 8192, move |turns, opts, sink| {
                 if let Some(t) = turns.last().filter(|t| t.role == "tool" && t.tool_name.as_deref() == Some("read_image")) {
                     *tool_result.lock().unwrap() = t.content.clone();
-                    return answer(turns, opts, sink, "", calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": "lu", "remaining": "" }))]));
+                    // Its words to the user, then its step's end: a silent step is relaunched, which would read the image again.
+                    return answer(turns, opts, sink, "La capture montre une icône d'image manquante.", calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": "lu", "remaining": "" }))]));
                 }
                 let mut args = json!({ "path": "capture.png" });
                 if let Some(p) = &prompt {

@@ -105,4 +105,20 @@ impl DaemonHost {
         }
         Resolved::default()
     }
+
+    /// **The model that reads images for a task** (24 Nov 2026): the role `vision`, resolved as the templates' roles
+    /// are; the teammate's own model when it resolves to none. A fallback is said in the task's mailbox.
+    pub(crate) fn vision_model(&self, t: &super::taches::Tache, files: &super::teammate::TeammateFiles) -> Result<(String, std::sync::Arc<dyn crate::llm::Llm>), String> {
+        self.with_backend_id(&t.id, |b| {
+            let p = b.prepared();
+            let resolved = self.resolve_model(&p.manifest.models, &p.manifest.roles, &["vision".to_string()]);
+            if let Some(said) = &resolved.said {
+                let _ = files.append_with("host", "role", None, said, &serde_json::json!({ "for": "read_image", "wanted": ["vision"] }));
+            }
+            match &resolved.source {
+                Some(source) => Ok((Modeles::nom(source).to_string(), (self.modele_nomme)(source)?)),
+                None => Ok(("large".to_string(), self.llm_du_chat(&t.manifest, &p)?)),
+            }
+        })?
+    }
 }
