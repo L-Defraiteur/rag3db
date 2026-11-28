@@ -469,6 +469,8 @@ pub(crate) mod step_graphs;
 mod model_roles;
 /// A turn that cannot verify stops instead of looping (28 Nov 2026).
 mod command_impasse;
+/// A task's spending cap, read during its turn (28 Nov 2026).
+mod task_spend_cap;
 /// The start of a turn, declared (24 Nov 2026): the recall of the long-term memory.
 mod turn_start;
 /// The step's context, rewritten by batches before a model call (24 Nov 2026).
@@ -793,7 +795,6 @@ impl DaemonHost {
     }
 
     /// The spending ledger the host reads: the one given, else the user's.
-    #[allow(dead_code)]
     pub(crate) fn ledger(&self) -> Arc<crate::usage_ledger::Ledger> {
         self.ledger.clone().unwrap_or_else(crate::usage_ledger::user_ledger)
     }

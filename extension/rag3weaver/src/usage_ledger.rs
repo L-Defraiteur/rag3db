@@ -437,6 +437,16 @@ impl Ledger {
     }
 
     /// What a month has spent, under `prices`: each call at its settle, or at its reservation's bound.
+    /// **What one session spent this month** (a task's cap, 28 Nov 2026): the priced calls whose caller carries
+    /// `session`; nothing when the prices cannot be read (the monthly cap refuses then).
+    pub fn spent_by_session(&self, session: &str) -> f64 {
+        let Ok(prices) = Prices::in_force(&self.prices_path) else { return 0.0 };
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or_default();
+        let month = utc_day(now)[..7].to_string();
+        let (calls, _) = self.calls(&prices, &month);
+        calls.iter().filter(|c| !c.line.free && c.line.caller.session == session).filter_map(|c| c.cost).sum()
+    }
+
     pub fn spent(&self, prices: &Prices, month: &str) -> Spent {
         let (calls, unreadable) = self.calls(prices, month);
         let mut s = Spent { unreadable, ..Default::default() };

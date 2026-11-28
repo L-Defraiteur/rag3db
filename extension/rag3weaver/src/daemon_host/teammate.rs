@@ -616,6 +616,8 @@ pub struct Step {
     refused_twice: Mutex<Option<String>>,
     /// The turn's rule of impasse (`command_impasse.json`), shared by its steps: `None` when it is off.
     impasse: Option<std::sync::Arc<super::command_impasse::Impasse>>,
+    /// The task's spending cap (`task_spend_cap.json`), read at each work tool: `None` when it is off.
+    spend_cap: Option<std::sync::Arc<super::task_spend_cap::TaskSpendCap>>,
     /// What the step did, for the next frontier (S2): `read <path> (lines a-b)`, `wrote <path>`,
     /// and the last command with the end of its output.
     work: Mutex<StepWork>,
@@ -803,6 +805,7 @@ impl Step {
             refused_paths: Mutex::new(std::collections::HashMap::new()),
             refused_twice: Mutex::new(None),
             impasse: None,
+            spend_cap: None,
             work: Mutex::new(StepWork::default()),
             turn_run: Mutex::new(None),
             pair: None,
@@ -882,6 +885,12 @@ impl Step {
     /// The turn's rule of impasse, shared by its steps.
     pub(crate) fn with_impasse(mut self, impasse: Option<std::sync::Arc<super::command_impasse::Impasse>>) -> Self {
         self.impasse = impasse;
+        self
+    }
+
+    /// The task's spending cap, read at each work tool of the step.
+    pub(crate) fn with_spend_cap(mut self, cap: Option<std::sync::Arc<super::task_spend_cap::TaskSpendCap>>) -> Self {
+        self.spend_cap = cap;
         self
     }
 
@@ -1385,6 +1394,8 @@ impl Step {
                 "the context of the step is full ({context} tokens; the bound is {bound}: teammate.step_context_tokens = {}, teammate.step_context_share = {} of a {window}-token window)",
                 self.context_tokens, self.context_share
             )
+        } else if let Some((cap, spent)) = self.spend_cap.as_ref().and_then(|c| c.over().map(|s| (c.max_usd, s))) {
+            format!("the task spent {spent:.2} USD this month, at or past its cap of {cap:.2} (task_spend_cap.json)")
         } else if let Some((kind, n)) = self.impasse.as_ref().and_then(|i| i.stopped()) {
             format!("a command failed {n} times the same way in this turn ({kind}), as command_impasse.json counts it: you cannot verify here")
         } else if let Some(chemin) = self.refused_twice.lock().unwrap_or_else(|p| p.into_inner()).clone() {
@@ -2562,6 +2573,15 @@ impl DaemonHost {
         let t = self.tache(parent, task).ok_or_else(|| format!("pas de tâche « {task} » sur {parent}"))?;
         // The turn's rule of impasse, read once: its counts span the turn's steps (`command_impasse.json`).
         let impasse = self.command_impasse();
+        // **The task's model calls, signed with it in the ledger**, and its cap read during the turn
+        // (`task_spend_cap.json`, 28 Nov 2026).
+        let _signed = crate::usage_ledger::attribute(crate::usage_ledger::Caller {
+            agent: t.agent_key.clone().unwrap_or_default(),
+            session: super::task_spend_cap::task_session(parent, task),
+            run: String::new(),
+            human: false,
+        });
+        let spend_cap = self.task_spend_cap(parent, task);
         // **Le bus, s'il y en a un** : un backend qui ne s'ouvre pas n'en a pas,
         // et l'équipier se réveille alors par la relecture du fichier de boîte.
         let bus = self.with_backend_id(&t.id, |b| b.bus_de_publication()).ok();
@@ -2768,7 +2788,7 @@ impl DaemonHost {
             }
             step.woke_by = woke_by.take();
             // The refusal of a silent step_done, from the user's own template file, read at each step.
-            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_impasse(impasse.clone()).with_previous_block(&previous_step);
+            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_impasse(impasse.clone()).with_spend_cap(spend_cap.clone()).with_previous_block(&previous_step);
             // **Un pas qui n'aboutit pas ne termine pas l'équipier** : l'échec va
             // dans la boîte et le pas suivant repart de la frontière ; seuls
             // `teammate.max_failed_steps` échecs d'affilée l'arrêtent.
@@ -2984,6 +3004,13 @@ impl DaemonHost {
             counted += 1;
             // **A turn that cannot verify ends here** (`command_impasse.json`): its step_done said what is done and
             // what remains to verify; no next step.
+            if let Some((cap, spent)) = spend_cap.as_ref().and_then(|c| c.over().map(|s| (c.max_usd, s))) {
+                let texte = format!("le tour s'arrête : la tâche a dépensé {spent:.2} USD ce mois-ci, à son plafond de {cap:.2} (task_spend_cap.json)");
+                let line = files.append_with("host", "spend_cap", None, &texte, &json!({ "spent": spent, "cap": cap }))?;
+                publish(bus.as_ref(), task, &line);
+                outcome.ended = "plafond de la tâche".into();
+                return Ok(outcome);
+            }
             if let Some((kind, n)) = impasse.as_ref().and_then(|i| i.stopped()) {
                 let texte = format!("le tour s'arrête : une commande a échoué {n} fois de la même façon ({kind}), l'agent ne peut pas vérifier ici ; ce qui reste à vérifier est dans sa réponse");
                 let line = files.append_with("host", "impasse", None, &texte, &json!({ "kind": kind, "failures": n }))?;
