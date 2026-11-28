@@ -96,6 +96,10 @@
     {
      "rule": "identifier_not_english",
      "excerpt": "&ecrit"
+    },
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "wrote_text"
     }
    ]
   },
@@ -122,6 +126,10 @@
    "false": [
     {
      "rule": "test_without_red"
+    },
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "let dir"
     }
    ]
   },
@@ -205,9 +213,22 @@
     {
      "rule": "identifier_not_english",
      "excerpt": "let chemin"
+    },
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "|fin|"
     }
    ],
-   "false": [],
+   "false": [
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "let minutes"
+    },
+    {
+     "rule": "identifier_not_english",
+     "excerpt": "fn in_force"
+    }
+   ],
    "debatable": [
     {
      "rule": "identifier_not_english",
