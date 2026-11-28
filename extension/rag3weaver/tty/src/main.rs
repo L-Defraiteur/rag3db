@@ -480,6 +480,13 @@ fn lancer(o: Options) -> Result<(), String> {
     rendu.map(|_| ())
 }
 
+/// **The mailbox lines not written yet** (28 Nov. 2026), marked written by their `id`: after a restart of the host,
+/// the plain mode reads its mailbox again and writes only what it had not.
+fn unwritten_lines(lines: &[Value], written: &mut std::collections::HashSet<String>) -> Vec<Value> {
+    let _ = (lines, written);
+    Vec::new()
+}
+
 /// **Is a frame of the flux this session's** (24 Nov. 2026)? Its backend is the task's manifest.
 fn frame_is_ours(v: &Value, task_manifest: Option<&str>) -> bool {
     task_manifest.is_some_and(|m| v["backend"].as_str() == Some(m))
@@ -724,5 +731,23 @@ mod host_start_tests {
         assert!(t.elapsed() >= Duration::from_millis(200), "it waited the delay");
         assert_eq!(demarre.get(), 1, "started once, not in a loop");
         assert!(e.contains("ne répond pas") && e.contains("systemctl --user status rag3weaver-daemon.service"), "{e}");
+    }
+}
+
+#[cfg(test)]
+mod plain_restart_tests {
+    use super::*;
+
+    /// **After a restart of the host, the plain mode writes the lines of the gap, once** (28 November 2026: its
+    /// mailbox's lines written during the restart were counted and never written). The lines it already wrote, by the
+    /// flux or by its reading of the mailbox, are not written again.
+    #[test]
+    fn after_a_restart_the_plain_mode_writes_the_lines_of_the_gap_once() {
+        let line = |id: &str| serde_json::json!({ "id": id, "from": "teammate", "kind": "report", "text": id });
+        let mut written: std::collections::HashSet<String> = ["b/t:1", "b/t:2"].iter().map(|s| s.to_string()).collect();
+        let mailbox = vec![line("b/t:1"), line("b/t:2"), line("b/t:3"), line("b/t:4")];
+        let ids: Vec<String> = unwritten_lines(&mailbox, &mut written).iter().map(|l| l["id"].as_str().unwrap().to_string()).collect();
+        assert_eq!(ids, vec!["b/t:3", "b/t:4"], "the lines of the gap, in order");
+        assert!(unwritten_lines(&mailbox, &mut written).is_empty(), "never twice");
     }
 }
