@@ -44,12 +44,12 @@ const PAS: Duration = Duration::from_millis(200);
 /// se publie ensuite arrivera. Un client qui lance un run sans curseur attend
 /// ce moment avant de le lancer.
 pub fn suivre(ep: &Endpoint, sujets: &[&str], depuis: Option<u64>, arret: &AtomicBool, ouvert: &mut dyn FnMut(), f: impl FnMut(&Trame) -> Suite) -> Result<(Option<u64>, Fin), String> {
-    suivre_l_epoque(ep, sujets, depuis, arret, ouvert, &mut None, f)
+    follow_the_epoch(ep, sujets, depuis, arret, ouvert, &mut None, f)
 }
 
 /// The host's first frame (`event: host`, `{epoch, pid}`, without an `id:`) is read here, never given to `f`: an
 /// epoch other than `epoque`'s ends the connection with [`Fin::HoteNeuf`].
-fn est_un_autre_hote(t: &Trame, epoque: &mut Option<String>) -> Option<bool> {
+fn is_another_host(t: &Trame, epoque: &mut Option<String>) -> Option<bool> {
     if t.event != "host" {
         return None;
     }
@@ -61,7 +61,7 @@ fn est_un_autre_hote(t: &Trame, epoque: &mut Option<String>) -> Option<bool> {
     Some(autre)
 }
 
-fn suivre_l_epoque(ep: &Endpoint, sujets: &[&str], depuis: Option<u64>, arret: &AtomicBool, ouvert: &mut dyn FnMut(), epoque: &mut Option<String>, mut f: impl FnMut(&Trame) -> Suite) -> Result<(Option<u64>, Fin), String> {
+fn follow_the_epoch(ep: &Endpoint, sujets: &[&str], depuis: Option<u64>, arret: &AtomicBool, ouvert: &mut dyn FnMut(), epoque: &mut Option<String>, mut f: impl FnMut(&Trame) -> Suite) -> Result<(Option<u64>, Fin), String> {
     let adresse = ep.address.to_socket_addrs().map_err(|e| format!("{} : {e}", ep.address))?.next().ok_or_else(|| format!("{} : aucune adresse", ep.address))?;
     let mut tcp = match TcpStream::connect_timeout(&adresse, Duration::from_secs(5)) {
         Ok(t) => t,
@@ -116,7 +116,7 @@ fn suivre_l_epoque(ep: &Endpoint, sujets: &[&str], depuis: Option<u64>, arret: &
             ouvert();
             let suite = entete.split_off(fin + 4);
             for t in decodeur.pousser(&suite) {
-                match est_un_autre_hote(&t, epoque) {
+                match is_another_host(&t, epoque) {
                     Some(true) => return Ok((dernier, Fin::HoteNeuf)),
                     Some(false) => continue,
                     None => {}
@@ -131,7 +131,7 @@ fn suivre_l_epoque(ep: &Endpoint, sujets: &[&str], depuis: Option<u64>, arret: &
             corps = &[];
         }
         for t in decodeur.pousser(corps) {
-            match est_un_autre_hote(&t, epoque) {
+            match is_another_host(&t, epoque) {
                 Some(true) => return Ok((dernier, Fin::HoteNeuf)),
                 Some(false) => continue,
                 None => {}
@@ -153,7 +153,7 @@ pub fn suivre_sans_fin(ep: &Endpoint, sujets: &[&str], mut depuis: Option<u64>, 
     let mut attente = Duration::from_millis(200);
     let mut epoque: Option<String> = None;
     loop {
-        let (dernier, fin) = suivre_l_epoque(ep, sujets, depuis, arret, ouvert, &mut epoque, &mut f)?;
+        let (dernier, fin) = follow_the_epoch(ep, sujets, depuis, arret, ouvert, &mut epoque, &mut f)?;
         if dernier != depuis {
             attente = Duration::from_millis(200);
         }
