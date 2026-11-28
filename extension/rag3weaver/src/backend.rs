@@ -826,7 +826,18 @@ pub struct TransitionDate {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ToolAttachment {
+    /// The template's `.mmd`; set from the instance's template when the tool names an `instance`.
+    #[serde(default)]
     pub graph: PathBuf,
+    /// **An instance of a template** (28 November 2026): `instances/<id>.json` beside the manifest — its template and its
+    /// values — read at load ([`resolve_instances`]). Without it, the tool is an ephemeral instance at the template's
+    /// defaults.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instance: Option<String>,
+    /// The defaults this attachment gives the template's `%% param` (an instance's values): a call's arguments still win
+    /// for their run.
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub defaults: serde_json::Map<String, Value>,
     /// Surcharge la ligne `%% description:` du gabarit — un produit change
     /// une phrase sans dupliquer un `.mmd`. Absente : le gabarit garde son
     /// texte.
@@ -1785,7 +1796,43 @@ pub const SOCLE: [&str; 9] = ["read_file", "list_files", "grep_files", "glob", "
 /// atelier, son graphe désigné par `builtin:` (le gabarit extrait du binaire). Sous le même nom,
 /// l'outil du backend gagne. Une écriture ne se greffe que si `ecrit` ; `run_command`, que si la
 /// porte des commandes est ouverte. Un manifeste sans `workspace` ne reçoit rien.
-pub fn greffer_le_socle(v: &mut serde_json::Value, ecrit: bool) -> Result<(), String> {
+pub /// **The instances of a manifest** (28 November 2026, the framing of the instance): each tool that names an
+/// `instance` reads `instances/<id>.json` beside the manifest — `{id, template: {graph, version?}, values}` — and takes
+/// its template's `graph` and its values as `defaults`. Refused by name: `graph` and `instance` together, a file that is
+/// not there or not readable, an `id` that is not its file's, a value of a sub-graph (`decide.candidates`, the next
+/// lot).
+fn resolve_instances(manifest: &mut serde_json::Value, dir: &Path, lecteur: &dyn crate::lecteur::Lecteur) -> Result<(), String> {
+    let Some(tools) = manifest.get_mut("tools").and_then(serde_json::Value::as_object_mut) else {
+        return Ok(());
+    };
+    for (name, attachment) in tools.iter_mut() {
+        let Some(id) = attachment.get("instance").and_then(serde_json::Value::as_str).map(str::to_string) else {
+            continue;
+        };
+        if attachment.get("graph").is_some() {
+            return Err(format!("{name}: a tool names its template by `graph` or an instance by `instance`, not both"));
+        }
+        let file = Path::new("instances").join(format!("{id}.json"));
+        let text = lire_octets(lecteur, &dir.join(&file)).map_err(|e| format!("{name}: {} : {e}", file.display()))?;
+        let instance: serde_json::Value = serde_json::from_slice(&text).map_err(|e| format!("{name}: {} : {e}", file.display()))?;
+        if instance["id"].as_str() != Some(id.as_str()) {
+            return Err(format!("{name}: {} says its id is « {} », not « {id} »", file.display(), instance["id"].as_str().unwrap_or("")));
+        }
+        let graph = instance["template"]["graph"].as_str().ok_or_else(|| format!("{name}: {} has no template.graph", file.display()))?;
+        let mut defaults = serde_json::Map::new();
+        for (key, value) in instance["values"].as_object().cloned().unwrap_or_default() {
+            if key.contains('.') {
+                return Err(format!("{name}: {} : the value « {key} » of a sub-graph comes with the next lot of the instance", file.display()));
+            }
+            defaults.insert(key, value);
+        }
+        attachment["graph"] = serde_json::Value::String(graph.to_string());
+        attachment["defaults"] = serde_json::Value::Object(defaults);
+    }
+    Ok(())
+}
+
+fn greffer_le_socle(v: &mut serde_json::Value, ecrit: bool) -> Result<(), String> {
     let Some(workspace) = v.get("workspace").filter(|w| w.is_object()).cloned() else { return Ok(()) };
     let porte = workspace.get("commands").and_then(|c| c.as_str()).is_some_and(|c| c != "off");
     let atelier: serde_json::Value = crate::builtin_templates::get("backends/atelier/backend.json")
@@ -1902,6 +1949,13 @@ impl PreparedBackend {
         // et la colonne de ses erreurs.
         // Un manifeste qui déclare ou cite une activation passe par la valeur JSON :
         // les noms cités s'y résolvent avant la lecture typée.
+        // **The instances** (28 November 2026): a tool that names an `instance` takes its template and its values from
+        // `instances/<id>.json`, read here, before the names a template cites are resolved.
+        if brut.windows(b"\"instance\"".len()).any(|w| w == b"\"instance\"") {
+            let mut v: serde_json::Value = serde_json::from_slice(&brut).map_err(|e| e.to_string())?;
+            resolve_instances(&mut v, path.parent().unwrap_or(Path::new(".")), lecteur)?;
+            brut = serde_json::to_vec(&v).map_err(|e| e.to_string())?;
+        }
         let builtin = brut.windows(crate::builtin_templates::PREFIX.len()).any(|w| w == crate::builtin_templates::PREFIX.as_bytes());
         let active = brut.windows(b"\"activation".len()).any(|w| w == b"\"activation");
         let manifest: BackendManifest = if builtin || active {
@@ -2429,10 +2483,17 @@ impl PreparedBackend {
             if manifest.graph_tool && name == GRAPH_TOOL {
                 return Err(format!("reserved tool {name} (graph_tool)"));
             }
+            if attachment.graph.as_os_str().is_empty() {
+                return Err(format!("{name}: a tool names its template by `graph`, or an instance by `instance`"));
+            }
             let source = lire_texte(lecteur, &directory.join(&attachment.graph))?;
             let mut tool = GraphTool::from_mermaid(&source)
                 .and_then(|t| t.bind(&nodes))
                 .map_err(|e| e.to_string())?;
+            // An instance's values are the template's defaults; each checked against its setting's schema.
+            for (key, value) in &attachment.defaults {
+                tool.set_default(key, value.clone()).map_err(|e| format!("{name}: {e}"))?;
+            }
             // **Les Plans déclarés** (`PlanNode(plan=@plans/…)`) : lus et vérifiés
             // ici, contre leur forme et contre le schéma du manifeste ; un Plan
             // faux refuse le gabarit.

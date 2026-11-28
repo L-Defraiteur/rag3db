@@ -1291,6 +1291,25 @@ impl GraphTool {
     pub fn description(&self) -> &str {
         &self.description
     }
+    /// **A value given as a setting's default** (an instance's value, 28 November 2026): checked against the setting's
+    /// schema (its type, its bounds), then the default a run reads when its arguments do not give it. A required
+    /// setting given a value this way is given. A setting the template does not declare is refused by name.
+    pub fn set_default(&mut self, name: &str, value: Value) -> Result<(), String> {
+        let p = self
+            .params
+            .iter_mut()
+            .find(|p| &*p.name == name)
+            .ok_or_else(|| format!("the template declares no setting « {name} »"))?;
+        let schema = crate::tools::param_schema(p);
+        let fits = jsonschema::validator_for(&schema).map(|v| v.is_valid(&value)).map_err(|e| e.to_string())?;
+        if !fits {
+            return Err(format!("the value {value} of « {name} » does not fit its setting ({schema})"));
+        }
+        p.default = Some(value);
+        p.required = false;
+        Ok(())
+    }
+
     pub fn params(&self) -> &[ConfigParam] {
         &self.params
     }
