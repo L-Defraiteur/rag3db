@@ -1837,6 +1837,9 @@ mod late_tokens_tests;
 /// A note received during a turn is shown, marked (28 November 2026).
 #[cfg(test)]
 mod mid_turn_note_tests;
+/// A notice for the user shows at once, apart (24 November 2026).
+#[cfg(test)]
+mod notice_tests;
 /// Text and tool calls keep their order in the thread (23 November 2026).
 #[cfg(test)]
 mod interleave_tests;
