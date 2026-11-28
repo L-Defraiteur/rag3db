@@ -1,0 +1,11 @@
+{
+  "about": "When a turn stops trying to verify what it cannot verify here. A command's result that matches one of a kind's patterns counts one failure of that kind for the turn; at warn_after, the result tells the model it cannot verify here (texts.json, impasse.warn); at stop_after, its work tools are refused until step_done, and the turn ends there, said in the mailbox (a host line impasse). Your own file of this name under your configuration (templates/teammate/graphs/command_impasse.json) takes its place; on: false turns the rule off.",
+  "on": true,
+  "warn_after": 2,
+  "stop_after": 4,
+  "kinds": {
+    "not_found": ["\\bcode 127\\b", "(?i)command not found", "(?i)commande introuvable", "(?i)no such file or directory \\(os error 2\\)"],
+    "killed": ["\\bcode tué\\b", "\\bcode 137\\b", "tuée par le signal", "\\btuée\\b"],
+    "timeout": ["délai de \\d+ s dépassé", "délai atteint"]
+  }
+}

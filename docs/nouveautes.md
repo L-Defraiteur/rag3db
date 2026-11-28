@@ -18,6 +18,13 @@
   requête jusqu'à sa fin ; sur un hôte dont les fils étaient tous tenus, une fenêtre ouverte entre-temps attendait son
   script. Chaque requête de l'IDE est maintenant servie à part : les fichiers d'une page arrivent tout de suite, et
   l'hôte attend la fin des requêtes en cours avant de fermer ses bases.
+- 28 novembre 2026 — **Un tour qui ne peut pas vérifier s'arrête au lieu de boucler.** Quand une commande échoue
+  deux fois de la même façon dans un tour (introuvable, tuée, délai dépassé), son résultat dit à l'agent qu'il ne peut
+  pas vérifier ici : il écrit ce qu'il a fait et ce qu'il reste à vérifier. Au quatrième échec de ce genre, ses outils
+  de travail sont refusés jusqu'à son `step_done`, et le tour finit là (ligne `impasse` de l'hôte dans la boîte). La
+  mesure du 28 novembre trouvait là l'essentiel du coût : des tours de 120 appels autour d'un `cargo test` impossible.
+  Les genres, leurs motifs et les deux seuils sont dans `templates/teammate/graphs/command_impasse.json` ; ta copie
+  les change sans rebâtir, `on: false` coupe la règle.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **L'agent lit une image par `read_image`.** Le modèle du rôle `vision`
