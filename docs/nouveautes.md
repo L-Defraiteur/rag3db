@@ -3,6 +3,9 @@
 - 29 novembre 2026 — **Un seul catalogue des modèles.** `templates/models/catalog.json` dit aussi lesquels voient
   (`vision`) ; ton propre `catalog.json` y ajoute ou remplace une entrée, sa vision comprise. `capabilities.json`
   n'existe plus.
+- 29 novembre 2026 — **L'agent te prévient dès qu'une action est faite.** L'outil `notify_user` pose tout de suite, en
+  plein tour, une ligne pour toi (`kind: notice`) avec un lien ou un chemin : l'adresse du serveur qu'il vient de lancer,
+  le fichier qu'il vient d'écrire.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **Une demande peut joindre des images.** La boîte de l'équipier prend

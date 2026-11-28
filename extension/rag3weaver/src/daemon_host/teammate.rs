@@ -32,6 +32,8 @@ use crate::tools::ToolDef;
 pub const EDIT_PLAN: &str = "edit_plan";
 pub const STEP_DONE: &str = "step_done";
 pub const REPORT: &str = "report";
+/// The teammate tells the user at once that an action she asked for is done (24 Nov 2026).
+pub const NOTIFY_USER: &str = "notify_user";
 /// `propose` est pris par les propositions de déclaration : l'outil du hors-plan s'appelle `suggest`.
 pub const SUGGEST: &str = "suggest";
 /// Mode pair, lot 3: write to a Claude Code session.
@@ -1127,6 +1129,15 @@ impl Step {
         Ok(line)
     }
 
+    /// **A notice for the user, at once** (24 Nov 2026): a mailbox line `notice` with its link, published now, in the
+    /// middle of the turn.
+    fn notify_user(&self, message: &str, link: Option<&str>) -> Result<Value, String> {
+        let text = in_her_folder(self.folders.as_ref(), message);
+        let line = self.files.append_with("teammate", "notice", None, &text, &json!({ "link": link }))?;
+        publish(self.bus.as_ref(), &self.task, &line);
+        Ok(line)
+    }
+
     fn decide(&self, what: &str) {
         *self.decided.lock().unwrap_or_else(|p| p.into_inner()) = Some(what.to_string());
     }
@@ -1329,6 +1340,14 @@ impl Step {
                 }
                 reply(self.post("report", None, text).map(|_| json!({ "ok": true })))
             }
+            NOTIFY_USER => {
+                let message = args["message"].as_str().map(str::trim).unwrap_or_default();
+                if message.is_empty() {
+                    return reply(Err("notify_user.message est vide".into()));
+                }
+                let link = args["link"].as_str().map(str::trim).filter(|l| !l.is_empty());
+                reply(self.notify_user(message, link).map(|_| json!({ "ok": true, "told": "the user sees it now; go on with the request" })))
+            }
             SEND_TO_SESSION => {
                 let Some((pair, cle)) = &self.pair else {
                     return reply(Err("send_to_session: this task is not paired (teammate.pair)".into()));
@@ -1502,6 +1521,14 @@ impl Step {
                 name: SUGGEST.into(),
                 description: "Propose au superviseur une direction hors du plan (« voudrais-tu qu'on pousse dans ce sens ? »), avec l'id de l'élément qu'elle ouvrirait. Tu continues le plan courant sans attendre ; tu n'ouvres pas cette direction sans sa réponse.".into(),
                 parameters: json!({ "type": "object", "properties": { "text": { "type": "string", "description": "la direction proposée, en une ou deux phrases" }, "item": { "type": "string", "description": "l'id de l'élément que la proposition ouvrirait" } }, "required": ["text"] }),
+            },
+            ToolDef {
+                name: NOTIFY_USER.into(),
+                description: "Tell the user at once, in the middle of your work, that an action her request waited for is done: a server started (give its address), a file written (its path), a command finished (its result). She sees it now, apart from your reply; then go on.".into(),
+                parameters: json!({ "type": "object", "properties": {
+                    "message": { "type": "string", "description": "what is done, in one short sentence, in her language" },
+                    "link": { "type": "string", "description": "the address or the path that serves her (example: http://localhost:5173/)" }
+                }, "required": ["message"] }),
             },
             ToolDef {
                 name: REPORT.into(),
