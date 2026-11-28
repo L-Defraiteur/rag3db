@@ -1811,6 +1811,9 @@ mod replay_order_tests;
 /// The agent's text is not cut in two by its run's end (23 November 2026).
 #[cfg(test)]
 mod late_tokens_tests;
+/// A note received during a turn is shown, marked (28 November 2026).
+#[cfg(test)]
+mod mid_turn_note_tests;
 /// Text and tool calls keep their order in the thread (23 November 2026).
 #[cfg(test)]
 mod interleave_tests;
