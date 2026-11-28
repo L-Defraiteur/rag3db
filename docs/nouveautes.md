@@ -31,6 +31,11 @@
   mesure du 28 novembre trouvait là l'essentiel du coût : des tours de 120 appels autour d'un `cargo test` impossible.
   Les genres, leurs motifs et les deux seuils sont dans `templates/teammate/graphs/command_impasse.json` ; ta copie
   les change sans rebâtir, `on: false` coupe la règle.
+- 29 novembre 2026 — **Le registre de dépense compte ce que Google débite.** Par l'API compatible de Vertex, la
+  réflexion de Gemini n'est pas dans `completion_tokens` ; le total de la réponse la dit, et elle compte désormais en
+  sortie (la facture du 23 novembre comptait deux fois plus de sortie que le registre). Et 3.8 Flash est au prix
+  catalogue (1,50 / 0,15 / 7,50 $ par million de jetons) depuis le 29 novembre : un crédit startup est débité à ce
+  prix, le tarif de lancement ne s'applique qu'à un compte payé en argent, par une entrée de ton `prices.json`.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **L'agent lit une image par `read_image`.** Le modèle du rôle `vision`

@@ -14,6 +14,9 @@
       {"from": "2026-01-01", "input": 0.75, "cache_write": 0.75, "cache_read": 0.075, "output": 3.75, "batch": 0.5,
        "source": "https://cloud.google.com/vertex-ai/generative-ai/pricing ; https://ai.google.dev/gemini-api/docs/pricing", "read_on": "2026-11-21",
        "note": "introductory price until 2026-12-31; the implicit cache has no write charge, a write counts as input"},
+      {"from": "2026-11-29", "input": 1.50, "cache_write": 1.50, "cache_read": 0.15, "output": 7.50, "batch": 0.5,
+       "source": "https://cloud.google.com/vertex-ai/generative-ai/pricing ; the account's credits page (« Prix catalogue »)", "read_on": "2026-11-29",
+       "note": "the catalog price: a startup credit is debited at it, and Google does not give the launch price (0.75 / 0.075 / 3.75 until 2026-12-31) to an account paid by credits; an account billed in money keeps the launch price by an entry of its own prices.json"},
       {"from": "2027-01-01", "input": 1.50, "cache_write": 1.50, "cache_read": 0.15, "output": 7.50, "batch": 0.5,
        "source": "https://cloud.google.com/vertex-ai/generative-ai/pricing ; https://ai.google.dev/gemini-api/docs/pricing", "read_on": "2026-11-21",
        "note": "standard price; the Vertex table says 3.75 for the output and its text 7.50: the higher is kept — to check"}
