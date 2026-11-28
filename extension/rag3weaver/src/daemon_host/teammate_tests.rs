@@ -48,6 +48,7 @@ mod index_scout;
 mod index_tool_descriptions;
 mod instruction_turn_facts;
 mod judge_all;
+mod keep_thinking;
 mod land_each_turn;
 mod land_many_files;
 mod lands_what_commands_made;
