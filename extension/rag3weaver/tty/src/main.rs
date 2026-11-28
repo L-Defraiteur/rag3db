@@ -375,8 +375,11 @@ fn lancer(o: Options) -> Result<(), String> {
     // on la relit toutes les 2 s, et on s'arrête à la ligne `ended`. Quand le
     // flux portera `MailboxLine`, cette relecture s'efface d'elle-même.
     let boite_au_flux = Arc::new(AtomicBool::new(false));
+    // The mailbox lines already written, by their id: by the reading of the mailbox, by the flux, or after a restart.
+    let written_ids: Arc<Mutex<std::collections::HashSet<String>>> = Arc::new(Mutex::new(Default::default()));
     let releve = {
         let (ep, agent, arret, lues, boite_au_flux, ecrire, task_manifest) = (ep.clone(), agent.clone(), arret.clone(), lues.clone(), boite_au_flux.clone(), ecrire.clone(), task_manifest.clone());
+        let written_ids = written_ids.clone();
         let chemin = chemin.clone();
         let (repo_id, task_name) = (backend.clone(), o.task.clone());
         std::thread::spawn(move || {
@@ -393,7 +396,9 @@ fn lancer(o: Options) -> Result<(), String> {
                     let lignes = v["mailbox"].as_array().cloned().unwrap_or_default();
                     for l in lignes.iter().skip(lues.load(Ordering::SeqCst)) {
                         if !boite_au_flux.load(Ordering::SeqCst) {
-                            ecrire(&plain::ligne_de_boite(l));
+                            for l in unwritten_lines(std::slice::from_ref(l), &mut written_ids.lock().unwrap_or_else(|p| p.into_inner())) {
+                                ecrire(&plain::ligne_de_boite(&l));
+                            }
                         }
                         // **A card the plain mode cannot answer** is said once (c7, 22 nov.)…
                         if let Some(dit) = plain_cannot_answer(l).filter(|_| !lignes.iter().any(|r| r["reply_to"] == l["id"])) {
@@ -458,12 +463,26 @@ fn lancer(o: Options) -> Result<(), String> {
                 eprintln!("\n[tty] lacune : le tampon de l'hôte a perdu des événements ({})", t.data);
                 return flux::Suite::Continuer;
             }
+            // **After a restart of the host** (28 Nov. 2026): its mailbox read again, the lines of the gap written once.
+            if t.event == "host_restarted" {
+                if let Ok(v) = client::lire(&agent, &ep, &chemin) {
+                    let lignes = v["mailbox"].as_array().cloned().unwrap_or_default();
+                    for l in unwritten_lines(&lignes, &mut written_ids.lock().unwrap_or_else(|p| p.into_inner())) {
+                        ecrire(&plain::ligne_de_boite(&l));
+                    }
+                }
+                return flux::Suite::Continuer;
+            }
             if let Ok(v) = serde_json::from_str::<Value>(&t.data) {
                 if !frame_is_ours(&v, task_manifest.lock().unwrap_or_else(|p| p.into_inner()).as_deref()) {
                     return flux::Suite::Continuer;
                 }
                 if v["evenement"]["kind"] == "MailboxLine" {
                     boite_au_flux.store(true, Ordering::SeqCst);
+                    let ligne = std::slice::from_ref(&v["evenement"]["line"]);
+                    if unwritten_lines(ligne, &mut written_ids.lock().unwrap_or_else(|p| p.into_inner())).is_empty() {
+                        return flux::Suite::Continuer;
+                    }
                 }
                 if let Some(texte) = plain::trame(&v) {
                     ecrire(&texte);
@@ -483,8 +502,7 @@ fn lancer(o: Options) -> Result<(), String> {
 /// **The mailbox lines not written yet** (28 Nov. 2026), marked written by their `id`: after a restart of the host,
 /// the plain mode reads its mailbox again and writes only what it had not.
 fn unwritten_lines(lines: &[Value], written: &mut std::collections::HashSet<String>) -> Vec<Value> {
-    let _ = (lines, written);
-    Vec::new()
+    lines.iter().filter(|l| l["id"].as_str().is_none_or(|id| written.insert(id.to_string()))).cloned().collect()
 }
 
 /// **Is a frame of the flux this session's** (24 Nov. 2026)? Its backend is the task's manifest.
