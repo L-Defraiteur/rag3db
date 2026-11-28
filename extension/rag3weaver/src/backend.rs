@@ -1791,12 +1791,7 @@ fn lire_octets(lecteur: &dyn crate::lecteur::Lecteur, chemin: &Path) -> Result<V
 /// fois par le gabarit atelier (lot d'ED du 15 novembre 2026).
 pub const SOCLE: [&str; 9] = ["read_file", "list_files", "grep_files", "glob", "replace_text", "replace_lines", "insert_lines", "write", "run_command"];
 
-/// **Greffe le socle dans le manifeste d'une tâche** (sa valeur JSON, avant la lecture typée) :
-/// chaque outil de [`SOCLE`] que le manifeste ne déclare pas y prend l'attachement du gabarit
-/// atelier, son graphe désigné par `builtin:` (le gabarit extrait du binaire). Sous le même nom,
-/// l'outil du backend gagne. Une écriture ne se greffe que si `ecrit` ; `run_command`, que si la
-/// porte des commandes est ouverte. Un manifeste sans `workspace` ne reçoit rien.
-pub /// **The instances of a manifest** (28 November 2026, the framing of the instance): each tool that names an
+/// **The instances of a manifest** (28 November 2026, the framing of the instance): each tool that names an
 /// `instance` reads `instances/<id>.json` beside the manifest — `{id, template: {graph, version?}, values}` — and takes
 /// its template's `graph` and its values as `defaults`. Refused by name: `graph` and `instance` together, a file that is
 /// not there or not readable, an `id` that is not its file's, a value of a sub-graph (`decide.candidates`, the next
@@ -1832,7 +1827,12 @@ fn resolve_instances(manifest: &mut serde_json::Value, dir: &Path, lecteur: &dyn
     Ok(())
 }
 
-fn greffer_le_socle(v: &mut serde_json::Value, ecrit: bool) -> Result<(), String> {
+/// **Greffe le socle dans le manifeste d'une tâche** (sa valeur JSON, avant la lecture typée) :
+/// chaque outil de [`SOCLE`] que le manifeste ne déclare pas y prend l'attachement du gabarit
+/// atelier, son graphe désigné par `builtin:` (le gabarit extrait du binaire). Sous le même nom,
+/// l'outil du backend gagne. Une écriture ne se greffe que si `ecrit` ; `run_command`, que si la
+/// porte des commandes est ouverte. Un manifeste sans `workspace` ne reçoit rien.
+pub fn greffer_le_socle(v: &mut serde_json::Value, ecrit: bool) -> Result<(), String> {
     let Some(workspace) = v.get("workspace").filter(|w| w.is_object()).cloned() else { return Ok(()) };
     let porte = workspace.get("commands").and_then(|c| c.as_str()).is_some_and(|c| c != "off");
     let atelier: serde_json::Value = crate::builtin_templates::get("backends/atelier/backend.json")
