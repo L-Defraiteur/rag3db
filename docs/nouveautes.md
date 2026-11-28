@@ -18,6 +18,11 @@
   disant.
 - 28 novembre 2026 — **Un réglage `%% param` facultatif sans défaut** est refusé au chargement, comme une erreur de
   compilation, et le refus dit comment le réparer : « donne-lui un défaut, ou marque-le obligatoire (!) ».
+- 28 novembre 2026 — **Le juge des lots signale un comportement réglable écrit en Rust** (règle
+  `tunable_behaviour_in_rust`) : un seuil, une politique, un ordre d'étapes, un choix de branche, une liste de cas en dur,
+  là où une table ou un `.mmd` le rendrait réglable sans recompiler. Le constat cite `fichier:ligne` et dit ce qui serait
+  déclaratif ; la plomberie et les primitives (transport, verrous, parseur, performance, vérification de types) ne sont
+  pas visées. Un avis, comme les autres règles : il ne bloque rien.
 - 28 novembre 2026 — **`--plain` suit aussi sa conversation après une relance de l'hôte** : il relit sa boîte et écrit
   une fois les lignes de l'intervalle, puis voit la fin de son tour.
 - 28 novembre 2026 — **Le formulaire d'un nœud-graphe.** Dans l'éditeur, un nœud qui cite un graphe montre tous les

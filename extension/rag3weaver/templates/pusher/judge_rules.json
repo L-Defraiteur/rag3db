@@ -57,6 +57,25 @@
       ]
     },
     {
+      "id": "tunable_behaviour_in_rust",
+      "severity": "medium",
+      "question": "Does an added line write in Rust a behaviour someone would want to tune — a threshold or a score cut, a policy constant, an order of steps, a choice between branches, a list of cases matched by name — where a table (a template's *.json) or a declared graph (.mmd) would let it be set without a build? Cite file:line and say what would be declarative (which table, which graph, which node).",
+      "violates": [
+        "if score > 0.5 { … } in a decision",
+        "const MAX_RETRIES: u32 = 3 that decides when an agent gives up",
+        "a match on category names that picks the next step",
+        "the order of a turn's steps written as consecutive calls"
+      ],
+      "not_violations": [
+        "transport and streams (HTTP, sockets, SSE, channels)",
+        "locks, transactions and buffer sizes",
+        "a parser and its grammar",
+        "performance (caches, batch sizes, parallelism)",
+        "type checks and validation of a declaration",
+        "a primitive node that does one thing (Lucie's frontier of 20 November 2026: flexibility in scripts and graphs, primitives and performance in Rust)"
+      ]
+    },
+    {
       "id": "test_without_red",
       "severity": "high",
       "question": "Does the lot add or change behaviour without a witness that could fail on the old code: a test that only checks that something compiles, a test that passes on master too, a fix without a failing test committed before it?",
