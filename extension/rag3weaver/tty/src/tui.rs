@@ -247,7 +247,7 @@ pub fn lancer(ep: Endpoint, tache: Tache, demande: Option<String>, depuis: Optio
             let tx3 = tx.clone();
             let principal = tache.depot.id.clone();
             let mut pending = PendingFrames::default();
-            let r = flux::suivre_sans_fin(&ep, &["agent", "tokens", "mailbox", "declarations"], depuis, &arret, &mut ouvert, |p| {
+            let r = flux::suivre_sans_fin(&ep, &["agent", "tokens", "mailbox", "declarations", "chat"], depuis, &arret, &mut ouvert, |p| {
                 let _ = tx3.send(Msg::Note(format!("flux coupé ({p}) : je reprends")));
             }, |t| {
                 if t.event == "lacune" {

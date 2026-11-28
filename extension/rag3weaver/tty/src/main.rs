@@ -450,7 +450,7 @@ fn lancer(o: Options) -> Result<(), String> {
             }
         }
     };
-    let sujets = ["agent", "tokens", "mailbox"];
+    let sujets = ["agent", "tokens", "mailbox", "chat"];
     let rendu = flux::suivre_sans_fin(
         &ep,
         &sujets,

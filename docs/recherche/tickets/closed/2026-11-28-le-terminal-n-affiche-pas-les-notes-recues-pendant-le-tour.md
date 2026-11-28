@@ -1,6 +1,6 @@
 # Le terminal n'affiche pas les messages reçus pendant un tour
 
-- **État** : ouvert, le 28 novembre 2026
+- **État** : fermé le 28 novembre 2026 par la session tty : la vue et `--plain` s'abonnent au sujet `chat` et écrivent `NoteReceived` aussitôt, marqué « reçu pendant le tour » (témoin `mid_turn_note_tests::a_note_received_during_a_turn_is_written_marked`). La relecture d'un fil n'est pas en cause au terminal : il relit la boîte de sa tâche, pas le chat, et `received_during_turn` n'y paraît pas. Ouvert le 28 novembre 2026
 - **Gravité** : affichage manquant : la phrase est bien reçue par l'hôte, mais le terminal ne la montre pas comme telle
 - **Atteignable en service** : oui (un message envoyé au chat d'un dépôt pendant un tour, depuis l'IDE ou un autre client)
 - **Touche rag3weaver** : oui (`tty/src/`)
