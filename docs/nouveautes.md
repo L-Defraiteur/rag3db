@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 28 novembre 2026 — **Un modèle qui voit reçoit les images.** Une entrée de modèle déclare `vision: true` ; les
+  images d'un message de l'utilisatrice lui partent alors en parties image, à côté du texte. Le catalogue livré
+  `templates/models/capabilities.json` le déclare pour Gemini 3.8 Flash et 3.1 Flash-Lite. Un modèle qui ne voit pas
+  reçoit le texte seul.
 - 28 novembre 2026 — **Le terminal montre les messages reçus pendant un tour.** Une phrase envoyée au chat pendant
   qu'il travaille s'affiche aussitôt, marquée « reçu pendant le tour », comme dans l'IDE.
 - 28 novembre 2026 — **L'index cherche pour l'agent au début d'un tour.** Dans un dossier dont l'index est prêt, une

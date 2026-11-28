@@ -29,3 +29,12 @@ fn a_model_that_does_not_see_gets_the_text_alone() {
     let declared: crate::model_source::ModelSource = serde_json::from_value(serde_json::json!({ "provider": "compatible", "protocol": "openai", "model": "m", "vision": true })).unwrap();
     assert!(declared.vision, "the capacity is declared per model");
 }
+
+/// **The delivered catalogue declares the Gemini Flash models as seeing** (24 November 2026): the host's default model
+/// gets its images without the user writing anything; a model the catalogue does not name does not.
+#[test]
+fn the_delivered_catalogue_declares_which_models_see() {
+    assert!(crate::model_source::declared_vision("google/gemini-3.8-flash"));
+    assert!(crate::model_source::declared_vision("google/gemini-3.1-flash-lite"));
+    assert!(!crate::model_source::declared_vision("un-modele-inconnu"));
+}
