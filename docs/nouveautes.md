@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 28 novembre 2026 — **L'éditeur de graphes modifie un brouillon.** En vue Édition, une sortie puis une entrée allumée
+  font un fil ; chaque fil a son « × » dans le panneau du nœud ; chaque réglage du nœud a son widget selon son type
+  (bascule, nombre, liste, texte, JSON). Le panneau « La modification » montre le diff du `.mmd` — seules les lignes
+  touchées changent — et dit si le graphe modifié se charge, types compris, ou pourquoi non. Rien n'est écrit :
+  « Annuler les changements » le vide ; enregistrer viendra avec l'instance du gabarit.
 - 28 novembre 2026 — **Le terminal suit sa conversation après une relance de l'hôte.** Il reconnaît l'hôte neuf à son
   époque, reprend le flux depuis maintenant et relit la boîte de sa conversation : la réponse donnée pendant la relance,
   et la fin du tour, s'affichent.
