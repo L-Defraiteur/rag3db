@@ -293,7 +293,9 @@ pub fn modele_agentique_nomme(etiquette: &str) -> Option<(OpenAiLlm, String)> {
             let lieu = std::env::var("GOOGLE_CLOUD_LOCATION").unwrap_or_else(|_| "global".into());
             let nom = std::env::var("VERTEX_MODEL").unwrap_or_else(|_| MODELE_VERTEX_PAR_DEFAUT.into());
             eprintln!("[{etiquette}] {nom} @ {lieu} · projet {projet}");
-            Some((OpenAiLlm::vertex(&projet, &lieu, jeton, nom.clone()), nom))
+            // Its capacity read in the delivered catalogue, never guessed from its name (24 Nov. 2026).
+            let vision = crate::model_source::declared_vision(&nom);
+            Some((OpenAiLlm::vertex(&projet, &lieu, jeton, nom.clone()).with_vision(vision), nom))
         }
     }
 }

@@ -418,7 +418,7 @@ impl OpenAiLlm {
     /// ouvrir de socket — il ne contient aucun secret (l'auth est un en-tête).
     pub fn request_body(&self, turns: &[Turn], opts: &GenOptions) -> Value {
         let messages: Vec<Value> =
-            turns.iter().map(|t| message_json(t, self.google_extras)).collect();
+            turns.iter().map(|t| message_json(t, self.google_extras, self.vision)).collect();
 
         let mut body = Map::new();
         body.insert("model".into(), json!(self.model));
@@ -1098,7 +1098,7 @@ impl ToolAcc {
 /// réelles, et elles ne se sérialisent pas pareil.
 ///
 /// `google` active le pont de signatures décrit dans [`skip_validator`].
-fn message_json(t: &Turn, google: bool) -> Value {
+fn message_json(t: &Turn, google: bool, vision: bool) -> Value {
     let mut m = Map::new();
     m.insert("role".into(), json!(t.role));
     if let Some(id) = &t.tool_call_id {
@@ -1162,6 +1162,12 @@ fn message_json(t: &Turn, google: bool) -> Value {
                 })
                 .collect::<Vec<_>>()),
         );
+    } else if vision && !t.images.is_empty() {
+        // **The images of a user's turn, as parts** (24 Nov. 2026), for a model declared `vision`: the text first, then
+        // each image as a data URI. A model that does not see gets the text alone (the branch below).
+        let mut parts = vec![json!({ "type": "text", "text": t.content })];
+        parts.extend(t.images.iter().map(|i| json!({ "type": "image_url", "image_url": { "url": format!("data:{};base64,{}", i.mime, i.data_base64) } })));
+        m.insert("content".into(), Value::Array(parts));
     } else {
         m.insert("content".into(), json!(t.content));
     }

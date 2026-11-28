@@ -1075,7 +1075,7 @@ fn connect_llm_unmetered(
             Some(n) => llm.with_context_len(n),
             None => llm,
         };
-        let llm = llm.with_vision(source.vision);
+        let llm = llm.with_vision(source.vision || declared_vision(&source.model));
         match source.reasoning {
             Some(effort) => llm.with_reasoning_default(effort),
             None => llm,
@@ -1131,6 +1131,14 @@ fn connect_llm_unmetered(
     let builders: Builders<OpenAiLlm> = Builders { local: None, service: None, compatible: Some(&compatible) };
     let (llm, origin) = resolve(Capability::Llm, source, &builders, &process_env)?;
     Ok((Arc::new(with_context(llm)) as Arc<dyn crate::llm::Llm>, origin))
+}
+
+/// **Whether a model is declared to see images** in the delivered catalogue `models/capabilities.json`, by its name
+/// (24 November 2026): for the models a manifest does not declare itself, as the host's default model.
+pub fn declared_vision(model: &str) -> bool {
+    crate::builtin_templates::get("models/capabilities.json")
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(b).ok())
+        .is_some_and(|v| v["models"][model]["vision"] == true)
 }
 
 /// Un artefact de modèle local : `<PRÉFIXE>_<SUFFIXE>` dans l'environnement,
