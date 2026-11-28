@@ -12437,6 +12437,10 @@ mod reload_tests;
 #[cfg(test)]
 #[path = "declarations_not_project_tests.rs"]
 mod declarations_not_project_tests;
+/// Witnesses: a tool attached to an instance of a template, its values the template's defaults (28 November 2026).
+#[cfg(test)]
+#[path = "backend_instance_tests.rs"]
+mod instance_tests;
 
 #[path = "backend_schema.rs"]
 mod backend_schema;

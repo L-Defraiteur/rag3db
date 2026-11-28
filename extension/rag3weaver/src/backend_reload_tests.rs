@@ -39,7 +39,14 @@ pub(super) fn toy() -> (tempfile::TempDir, Backend) {
         "other.rhai",
         "#{version: \"other\", got: input}",
     );
-    let prepared = PreparedBackend::load(&dir.path().join("backend.json")).unwrap();
+    let backend = toy_from(dir.path());
+    (dir, backend)
+}
+
+/// The backend declared in `dir` (its `backend.json` and its files), mounted without a base: what a witness of a
+/// declaration writes, then calls (28 November 2026, the instances of a template).
+pub(super) fn toy_from(dir: &Path) -> Backend {
+    let prepared = PreparedBackend::load(&dir.join("backend.json")).unwrap();
     let conn = CallbackConnection::new(|_, _| Ok(QueryResult::default()));
     let mut catalog = Catalog::new(
         Box::new(conn),
@@ -51,7 +58,7 @@ pub(super) fn toy() -> (tempfile::TempDir, Backend) {
         },
     );
     catalog.initialize().unwrap();
-    let backend = Backend {
+    Backend {
         read_view: catalog.read_view_cell(),
         avertissement_sans_service: None,
         avertissement_du_creux: None,
@@ -85,8 +92,7 @@ pub(super) fn toy() -> (tempfile::TempDir, Backend) {
         runs_in_flight: crate::dataflow::RunsInFlight::new(),
         ecarts_des_fichiers: Mutex::new(None),
         resultat_arret: None,
-    };
-    (dir, backend)
+    }
 }
 
 fn echo(backend: &Backend) -> Value {
