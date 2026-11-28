@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 28 novembre 2026 — **Le formulaire d'un nœud-graphe.** Dans l'éditeur, un nœud qui cite un graphe montre tous les
+  `%% param` de ce graphe : son type, sa description, son widget ; une valeur que le nœud prend de son propre graphe se
+  lit « ← param », l'élément d'un `ForEachNode` « ← chaque élément », un réglage obligatoire non donné « À remplir ». Une
+  valeur écrite là entre au brouillon, sur la ligne du nœud.
 - 28 novembre 2026 — **L'éditeur de graphes modifie un brouillon.** En vue Édition, une sortie puis une entrée allumée
   font un fil ; chaque fil a son « × » dans le panneau du nœud ; chaque réglage du nœud a son widget selon son type
   (bascule, nombre, liste, texte, JSON). Le panneau « La modification » montre le diff du `.mmd` — seules les lignes
