@@ -21,8 +21,20 @@ pub fn trame(enveloppe: &Value) -> Option<String> {
     }
 }
 
+/// **A notice's text** (24 Nov. 2026): its sentence, then its link when the sentence does not hold it already.
+pub fn notice_text(l: &Value) -> String {
+    let text = l["text"].as_str().unwrap_or_default().trim();
+    match l["link"].as_str().map(str::trim).filter(|k| !k.is_empty() && !text.contains(*k)) {
+        Some(link) => format!("{text} — {link}"),
+        None => text.to_string(),
+    }
+}
+
 /// Une ligne de la boîte (`{at, from, kind, text, item?, …}`).
 pub fn ligne_de_boite(l: &Value) -> String {
+    if l["kind"] == "notice" {
+        return format!("\n★ {}\n", notice_text(l));
+    }
     let text = l["text"].as_str().unwrap_or("");
     // A line exchanged with a Claude session (vision of 16 nov.): whole, with its peer.
     if l["from"] == "session" {

@@ -1,5 +1,7 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Le terminal montre aussitôt ce dont l'agent te prévient** : une ligne ★ avec son lien, à
+  part de sa réponse, dans la vue comme en `--plain`.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **Une demande peut joindre des images.** La boîte de l'équipier prend
