@@ -1615,6 +1615,29 @@ fn parse_param(line: &str) -> Result<(ConfigParam, bool), GraphToolError> {
     }
 
     let head = head.trim();
+    // **`editable` and bounds** (the ticket of 26 November 2026, point 5): `candidates int = 5 [1..20] editable`. Read
+    // from the end of the declaration, before its default and type.
+    let (head, editable) = match head.strip_suffix("editable") {
+        Some(h) if h.is_empty() || h.ends_with(char::is_whitespace) => (h.trim_end(), true),
+        _ => (head, false),
+    };
+    let (head, bounds) = match head.rfind('[').filter(|_| head.ends_with(']')) {
+        Some(open) if head[..open].ends_with(char::is_whitespace) || open == 0 => {
+            let inner = &head[open + 1..head.len() - 1];
+            let (lo, hi) = inner
+                .split_once("..")
+                .ok_or_else(|| spec(format!("param '{line}' : bornes « [{inner}] » : écrire [min..max]")))?;
+            let num = |s: &str| -> Result<f64, GraphToolError> {
+                s.trim().parse::<f64>().map_err(|_| spec(format!("param '{line}' : borne « {} » n'est pas un nombre", s.trim())))
+            };
+            let (lo, hi) = (num(lo)?, num(hi)?);
+            if lo > hi {
+                return Err(spec(format!("param '{line}' : bornes [{lo}..{hi}] à l'envers")));
+            }
+            (head[..open].trim_end(), Some((lo, hi)))
+        }
+        _ => (head, None),
+    };
     let (name_part, rest) = match head.split_once(|c: char| c.is_whitespace() || c == '=') {
         Some((n, _)) => (n, head[n.len()..].trim()),
         None => (head, ""),
@@ -1662,6 +1685,24 @@ fn parse_param(line: &str) -> Result<(ConfigParam, bool), GraphToolError> {
         })?
     };
 
+    // The bounds hold a number, and its default within them; both go to the input schema with `x-editable`, which the
+    // tools' validator and the editor read.
+    let mut extra = serde_json::Map::new();
+    if let Some((lo, hi)) = bounds {
+        if !matches!(param_type, ConfigParamType::Int | ConfigParamType::Float) || untyped {
+            return Err(spec(format!("param '{pname}' : des bornes ne vont qu'à un nombre (int, float)")));
+        }
+        if let Some(d) = default.as_ref().and_then(Value::as_f64) {
+            if d < lo || d > hi {
+                return Err(spec(format!("param '{pname}' : le défaut {d} est hors des bornes [{lo}..{hi}]")));
+            }
+        }
+        extra.insert("minimum".into(), serde_json::json!(lo));
+        extra.insert("maximum".into(), serde_json::json!(hi));
+    }
+    if editable {
+        extra.insert("x-editable".into(), Value::Bool(true));
+    }
     // Une fiche lue d'un fichier possède ses noms : rechargée, l'ancienne
     // part sans rien laisser.
     Ok((
@@ -1672,7 +1713,7 @@ fn parse_param(line: &str) -> Result<(ConfigParam, bool), GraphToolError> {
             default,
             description: description.to_string().into(),
             choices: None,
-            json_schema: None,
+            json_schema: if extra.is_empty() { None } else { Some(Value::Object(extra)) },
         },
         untyped,
     ))

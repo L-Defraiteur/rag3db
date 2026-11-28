@@ -4,7 +4,7 @@
 import table from "./workflow.json";
 
 export type PortDecl = { name: string; type: string; required?: boolean };
-export type ParamDecl = { name: string; type: string; required?: boolean; default?: unknown; description?: string; choices?: string | null };
+export type ParamDecl = { name: string; type: string; required?: boolean; default?: unknown; description?: string; choices?: string | null; minimum?: number; maximum?: number; editable?: boolean };
 
 /// An edit of the editor's draft (`POST /ide/graphe/edit`): the host applies it to the `.mmd` line by line.
 export type Edit =
