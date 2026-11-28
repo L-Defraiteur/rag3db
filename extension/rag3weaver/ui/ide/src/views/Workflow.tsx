@@ -328,7 +328,7 @@ function Widget({ p, value, onSet }: { p: ParamDecl; value: unknown; onSet: (v: 
     );
   } else if (p.type === "Int" || p.type === "Float") {
     control = (
-      <input type="number" step={p.type === "Int" ? 1 : "any"} defaultValue={ref ? "" : text} placeholder={ref ? `← ${ref}` : "non défini"} data-widget="number"
+      <input type="number" step={p.type === "Int" ? 1 : "any"} min={p.minimum} max={p.maximum} defaultValue={ref ? "" : text} placeholder={ref ? `← ${ref}` : "non défini"} data-widget="number"
         onBlur={(e) => e.target.value !== "" && Number(e.target.value) !== shown && onSet(Number(e.target.value))} />
     );
   } else if (p.type === "Json") {
@@ -353,7 +353,8 @@ function Widget({ p, value, onSet }: { p: ParamDecl; value: unknown; onSet: (v: 
     <label className="wf-field" title={p.description ?? ""} data-setting={p.name}>
       <span>
         {p.name}
-        {p.required ? " *" : ""} <em>{p.type}</em>
+        {p.required ? " *" : ""} <em>{p.type}{p.minimum !== undefined || p.maximum !== undefined ? ` [${p.minimum ?? ""}..${p.maximum ?? ""}]` : ""}</em>
+        {p.editable ? <small className="wf-editable" data-editable={p.name}> réglable</small> : null}
         {ref ? <small className="wf-passed"> ← {ref}</small> : null}
       </span>
       {control}

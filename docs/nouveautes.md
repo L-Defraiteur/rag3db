@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 28 novembre 2026 — **Un réglage `%% param` se borne et se marque réglable** : `candidates int = 5 [1..20] editable`.
+  Les bornes (un nombre seulement, le défaut dedans) refusent une valeur au-dehors à l'appel de l'outil ; dans l'éditeur,
+  le widget les porte et le réglage se dit « réglable ». Une borne qui ne tient pas est refusée au chargement, en le
+  disant.
 - 28 novembre 2026 — **Le refus d'un réglage `%% param` obligatoire et pourvu d'un défaut à la fois** (`nom type! = 5`)
   dit maintenant quelle marque retirer : « ! » pour un réglage facultatif avec sa valeur, « = … » pour un réglage qu'il
   faut donner.

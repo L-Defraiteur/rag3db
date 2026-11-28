@@ -47,6 +47,8 @@ impl ToolDef {
 /// à toucher, à faire quand un nœud en aura vraiment besoin).
 pub fn param_schema(param: &ConfigParam) -> Value {
     let mut schema = Map::new();
+    // The shape a Json setting's default says: a `json = []` takes a list, an object otherwise.
+    let forme = if matches!(param.default, Some(Value::Array(_))) { "array" } else { "object" };
     match param.param_type {
         ConfigParamType::String => {
             schema.insert("type".into(), json!("string"));
@@ -65,16 +67,32 @@ pub fn param_schema(param: &ConfigParam) -> Value {
         }
         ConfigParamType::Json => match &param.json_schema {
             // Le sous-schéma déclaré par le nœud, tel quel ; description et
-            // défaut de la fiche par-dessus.
-            Some(Value::Object(declared)) => schema.extend(declared.clone()),
+            // défaut de la fiche par-dessus. A declaration that says only `x-…` keywords (`x-editable`, 28 November
+            // 2026) keeps the shape its default says.
+            Some(Value::Object(declared)) => {
+                if !declared.keys().any(|k| !k.starts_with("x-")) {
+                    schema.insert("type".into(), json!(forme));
+                }
+                schema.extend(declared.clone());
+            }
             // Sans sous-schéma, le défaut dit la forme : un `json = []` attend
             // une liste (des genres, des états), et un objet sinon. Typé
             // `object` d'office, la liste du défaut se refusait elle-même.
             _ => {
-                let forme = if matches!(param.default, Some(Value::Array(_))) { "array" } else { "object" };
                 schema.insert("type".into(), json!(forme));
             }
         },
+    }
+    // **Bounds and `x-editable`** of a declared scalar setting (the ticket of 26 November 2026, point 5): the keywords
+    // its declaration adds — `minimum`, `maximum`, `x-editable` — read by the tools' validator and the editor.
+    if !matches!(param.param_type, ConfigParamType::Json) {
+        if let Some(Value::Object(declared)) = &param.json_schema {
+            for k in ["minimum", "maximum", "x-editable"] {
+                if let Some(v) = declared.get(k) {
+                    schema.insert(k.into(), v.clone());
+                }
+            }
+        }
     }
     schema.insert("description".into(), json!(param.description));
     if let Some(ref default) = param.default {
