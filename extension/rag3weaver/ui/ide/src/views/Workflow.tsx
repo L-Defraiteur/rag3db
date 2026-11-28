@@ -237,6 +237,9 @@ export function Workflow({ id, rest, state }: { id: string; rest: string; state:
                   <Network size={14} /> Ouvrir {subGraphOf(sel)!.split("/").pop()} et ses réglages
                 </a>
               ) : null}
+              {subGraphOf(sel) && editable ? (
+                <GraphNodeForm id={id} genre={genre} name={name} node={sel} onSet={(key, value) => push({ op: "set", node: sel.name, key, value })} />
+              ) : null}
               {editable ? (
                 <>
                   <h3>Réglages du nœud</h3>
@@ -358,5 +361,57 @@ function Widget({ p, value, onSet }: { p: ParamDecl; value: unknown; onSet: (v: 
       </span>
       {control}
     </label>
+  );
+}
+
+/// A `%% param` of a cited graph, as its `inputSchema` serves it.
+type SchemaProp = { type?: string; default?: unknown; description?: string; enum?: unknown[] };
+
+/// The setting's declaration a widget reads, from a JSON Schema property.
+function declOf(name: string, prop: SchemaProp, required: boolean): ParamDecl {
+  const type = prop.type === "boolean" ? "Bool" : prop.type === "integer" ? "Int" : prop.type === "number" ? "Float" : prop.type === "object" || prop.type === "array" ? "Json" : "String";
+  return { name, type, required, default: prop.default, description: prop.description, choices: prop.enum ? prop.enum.map(String).join(" | ") : null };
+}
+
+/// **The form of a graph node** (the ticket of 26 November, point 4): every `%% param` of the graph it cites, each with
+/// its type, its description and its widget; a value the node takes from its own graph reads « ← param »; a required
+/// setting the node does not give is marked « à remplir » (the element a ForEachNode gives each time is given). A value
+/// changed is an edit of the node's line, in the draft.
+function GraphNodeForm({ id, genre, name, node, onSet }: { id: string; genre: string; name: string; node: WfNode; onSet: (key: string, value: unknown) => void }) {
+  const [schema, setSchema] = useState<{ properties?: Record<string, SchemaProp>; required?: string[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams({ backend: id, [genre === "reaction" ? "reaction" : "tool"]: name, node: node.name });
+    fetch(`/ide/graphe?${q}`)
+      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(r.error ?? "graphe cité refusé");
+        setSchema(r.result.inputSchema ?? {});
+      })
+      .catch((e: Error) => setError(e.message));
+  }, [id, genre, name, node.name]);
+  if (error) return <p className="wf-refused" role="alert">{error}</p>;
+  if (!schema) return <p className="wf-muted">Lecture des réglages du graphe cité…</p>;
+  const config = node.config ?? {};
+  const element = node.node_type === "ForEachNode" ? String(config.element ?? "element") : null;
+  const required = new Set(schema.required ?? []);
+  const props = Object.entries(schema.properties ?? {});
+  const missing = props.filter(([k]) => required.has(k) && !(k in config) && k !== element).map(([k]) => k);
+  return (
+    <div className="wf-graph-form" data-graph-form={node.name}>
+      <h3>Réglages de {subGraphOf(node)!.split("/").pop()}</h3>
+      {missing.length ? <p className="wf-refused" data-missing={missing.join(",")}>À remplir : {missing.join(", ")}</p> : null}
+      <div className="wf-form">
+        {props.map(([k, prop]) =>
+          k === element ? (
+            <p key={k} className="wf-muted" data-setting={k}><b>{k}</b> ← chaque élément</p>
+          ) : (
+            <div key={k} data-graph-setting={k} data-missing={missing.includes(k) ? "true" : undefined}>
+              <Widget p={declOf(k, prop, required.has(k))} value={config[k]} onSet={(v) => onSet(k, v)} />
+            </div>
+          ),
+        )}
+      </div>
+    </div>
   );
 }
