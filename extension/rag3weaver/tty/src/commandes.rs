@@ -29,6 +29,8 @@ pub enum Commande {
     Memory,
     /// `/turns <n>`: open the turns of the n-th L1 of `/memory`.
     Turns(Option<String>),
+    /// `/image <path>`: joins an image to the next request (24 Nov. 2026).
+    Image(Option<String>),
     /// `!…` : une commande lancée là où tourne le terminal.
     Shell(String),
     Inconnue(String),
@@ -49,6 +51,7 @@ pub const COMMANDES: &[(&str, &str)] = &[
     ("etapes", "montre ou cache dans l'historique les appels d'outil et les étapes de l'équipier"),
     ("log", "où relire la séance (ancien : /journal)"),
     ("journal", "où relire la séance"),
+    ("image", "<chemin> : joint une image à ta prochaine demande (Ctrl-V colle celle du presse-papiers)"),
     ("memory", "les L1 du run de la tâche, avec leurs tours et leur fiche"),
     ("model", "<nom> : change le modèle de la tâche ; seul, les modèles déclarés"),
     ("name", "<x> : nomme l'agent de la tâche ; seul, son nom ; « /nom - » reprend celui du dépôt (ancien : /nom)"),
@@ -230,6 +233,7 @@ mod tests {
         let c = |t: &str| lire(t).0;
         assert_eq!(c("/aide"), Some(Commande::Aide));
         assert_eq!(c("  /quitter "), Some(Commande::Quitter));
+        assert_eq!(c("/image /tmp/capture.png"), Some(Commande::Image(Some("/tmp/capture.png".into()))), "an image joined by its path");
         assert_eq!(c("/theme foret"), Some(Commande::Theme(Some("foret".into()))));
         assert_eq!(c("/theme"), Some(Commande::Theme(None)));
         assert_eq!(c("/tache essai"), Some(Commande::Tache(Some("essai".into()))));
