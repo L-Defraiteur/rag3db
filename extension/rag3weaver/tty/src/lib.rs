@@ -16,6 +16,7 @@ pub mod commandes;
 pub mod endpoint;
 pub mod flux;
 pub mod historique;
+pub mod images;
 pub mod journal;
 pub mod plain;
 pub mod sse;
