@@ -336,6 +336,8 @@ pub struct DaemonHost {
     /// témoins), il permet à l'hôte de donner aux backends qu'il ouvre l'hôte des
     /// worktrees de l'atelier.
     soi: std::sync::OnceLock<std::sync::Weak<DaemonHost>>,
+    /// The spending ledger the host reads (a task's cap): the user's, unless one is given (`with_ledger`).
+    ledger: Option<Arc<crate::usage_ledger::Ledger>>,
     /// A publication of the host's state runs in the background; one asked meanwhile is redone after it.
     publication_en_cours: std::sync::atomic::AtomicBool,
     publication_a_refaire: std::sync::atomic::AtomicBool,
@@ -659,6 +661,7 @@ impl DaemonHost {
         }
         Self {
             soi: std::sync::OnceLock::new(),
+            ledger: None,
             publication_en_cours: std::sync::atomic::AtomicBool::new(false),
             publication_a_refaire: std::sync::atomic::AtomicBool::new(false),
             #[cfg(test)]
@@ -781,6 +784,17 @@ impl DaemonHost {
                 r
             })
             .clone()
+    }
+
+    /// The spending ledger the host reads, in the place of the user's (a witness's own).
+    pub fn with_ledger(mut self, ledger: Arc<crate::usage_ledger::Ledger>) -> Self {
+        self.ledger = Some(ledger);
+        self
+    }
+
+    /// The spending ledger the host reads: the one given, else the user's.
+    pub(crate) fn ledger(&self) -> Arc<crate::usage_ledger::Ledger> {
+        self.ledger.clone().unwrap_or_else(crate::usage_ledger::user_ledger)
     }
 
     pub fn with_runs_root(mut self, racine: PathBuf) -> Self {
