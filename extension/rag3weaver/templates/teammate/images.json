@@ -1,0 +1,6 @@
+{
+  "about": "The bounds of an image joined to a request or an instruction (Lucie, 24 November 2026: an image pasted in the terminal). Past them the host refuses the image and says why; it does not resize it. `max_bytes`: the image's bytes, decoded; `max_pixels`: width × height, read from a PNG or JPEG header; `types`: the media types taken.",
+  "max_bytes": 5242880,
+  "max_pixels": 16777216,
+  "types": ["image/png", "image/jpeg", "image/webp", "image/gif"]
+}
