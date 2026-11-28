@@ -26,6 +26,16 @@ vues (en passe), les fichiers d'état (`sans-index.json`, `atterrissages.json`, 
 fonctions et modules en français (`ouvrir_un_dossier`, `poser_l_atelier`, `fermer_une_tache`, `taches.rs`…), et les
 clés de manifeste.
 
+**Ajout du 28 novembre 2026** (éditeur de graphes, avec l'orchestration) : la famille **`/ide/graphe*`** entre dans ce
+lot, et se renomme d'un bloc (`/ide/graph…`) :
+- `GET /ide/graphe` (le graphe d'un outil, d'une réaction ou d'un composant ; `node=` pour le graphe qu'un nœud-graphe
+  cite) ;
+- `POST /ide/graphe/edit` (le brouillon de l'éditeur, appliqué au `.mmd` ligne par ligne), ajouté le 28 novembre sous ce
+  nom pour rester dans sa famille ;
+- la vue de l'IDE `/ide/code/<id>/graphe/<nom>` (le voisinage d'un symbole), et la clé `graphe` de `VUES_PORTEES`.
+
+D'ici ce lot, **aucune route neuve en français** : une route neuve hors de cette famille naît en anglais.
+
 ## Ce qu'il faut
 
 Un lot de refacto : chaque identifiant renommé en anglais, avec l'ancien nom accepté en alias le temps d'une version
