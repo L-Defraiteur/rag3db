@@ -1,6 +1,6 @@
 # `--plain` après une relance de l'hôte perd les lignes de l'intervalle
 
-- **État** : ouvert le 28 novembre 2026 par la session tty, après `tty-new-host-epoch` (la vue interactive reprend sur un hôte neuf et relit sa boîte ; `--plain` ne le fait pas encore).
+- **État** : fermé le 28 novembre 2026 par la session tty (`unwritten_lines` dans `main.rs` : sur `host_restarted`, la boîte relue, les lignes de l'intervalle écrites une fois par leur `id`). Ouvert le même jour, après `tty-new-host-epoch` (la vue interactive reprend sur un hôte neuf et relit sa boîte ; `--plain` ne le fait pas encore).
 - **Famille** : produit
 - **Gravité** : défaut — en `--plain`, après une relance de l'hôte, la réponse donnée pendant la relance peut ne jamais s'écrire, et la séance peut ne pas voir la fin de son tour.
 - **Atteignable en service** : oui (un `--plain` ouvert pendant une relance de l'hôte).
@@ -22,6 +22,10 @@ Sur `host_restarted`, `--plain` relit la boîte de sa tâche et écrit les ligne
 `id`, comme la vue), puis suit comme avant ; la fin de son tour (`ended`) est vue, et la séance rend la main.
 
 ## Le témoin
+
+Joué : `plain_restart_tests::after_a_restart_the_plain_mode_writes_the_lines_of_the_gap_once` (les lignes de l'intervalle, une fois). Le parcours par le faux hôte qui sert une époque reste à écrire : `mesures/faux_hote.py` ne la sert pas encore.
+
+Attendu à l'origine :
 
 Par un script de mesure du crate (`mesures/faux_hote.py`, à qui il faut apprendre à servir la trame `host` et son époque) : un `--plain` sur une demande, le
 faux hôte relancé avec une autre époque au milieu du tour, une ligne de boîte écrite pendant la relance ; elle

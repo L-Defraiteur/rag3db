@@ -1,5 +1,7 @@
 # Nouveautés
 
+- 28 novembre 2026 — **`--plain` suit aussi sa conversation après une relance de l'hôte** : il relit sa boîte et écrit
+  une fois les lignes de l'intervalle, puis voit la fin de son tour.
 - 28 novembre 2026 — **Le formulaire d'un nœud-graphe.** Dans l'éditeur, un nœud qui cite un graphe montre tous les
   `%% param` de ce graphe : son type, sa description, son widget ; une valeur que le nœud prend de son propre graphe se
   lit « ← param », l'élément d'un `ForEachNode` « ← chaque élément », un réglage obligatoire non donné « À remplir ». Une
