@@ -467,6 +467,8 @@ pub(crate) mod step_graphs;
 mod model_roles;
 /// A turn that cannot verify stops instead of looping (28 Nov 2026).
 mod command_impasse;
+/// The model's thinking, kept beside the turn and out of its context (29 Nov 2026).
+mod keep_thinking;
 /// The start of a turn, declared (24 Nov 2026): the recall of the long-term memory.
 mod turn_start;
 /// The step's context, rewritten by batches before a model call (24 Nov 2026).

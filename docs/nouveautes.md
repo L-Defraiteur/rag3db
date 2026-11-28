@@ -10,6 +10,11 @@
 - 29 novembre 2026 — **Changer `large` change l'équipier.** Quand le rôle `large` nomme un modèle (dans ton
   `templates/models/roles.json`, ou la clé `roles` du manifeste du dossier), le pas de l'équipier l'appelle. L'ordre :
   le modèle choisi pour la tâche (`/model`), puis `large`, puis le `default` du manifeste quand `large` est vide.
+- 29 novembre 2026 — **La réflexion du modèle est gardée, hors de son contexte.** Ce que le modèle pense à chaque
+  appel (ce que le terminal montre déjà) s'écrit dans `thinking/turn-<n>.md` du dossier de la tâche, un fichier par
+  tour, sous un titre par pas et par appel, pour les résumés des tours passés et l'archiviste ; rien n'en revient au
+  modèle. La borne par tour (200 000 caractères livrés) et le dossier sont dans
+  `templates/teammate/graphs/keep_thinking.json` ; ta copie les change sans rebâtir, `on: false` ne garde rien.
 - 29 novembre 2026 — **Ce que l'agent te signale en plein travail se voit dans l'IDE.** Quand l'équipier prévient
   qu'une action est faite (« le serveur répond », et son adresse), une carte apparaît à part de sa réponse, dans le
   chat et dans la page de la tâche, avec le lien cliquable.
