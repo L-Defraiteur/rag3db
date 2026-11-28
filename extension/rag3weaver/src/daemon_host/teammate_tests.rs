@@ -60,6 +60,7 @@ mod model_roles;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod model_roles_manifest;
 mod nom_d_enfant;
+mod notify_user;
 mod observed_content;
 mod output_limit;
 mod posture_auto;
