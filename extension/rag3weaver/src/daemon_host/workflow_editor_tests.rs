@@ -327,7 +327,9 @@ fn a_graph_nodes_form_shows_and_edits_the_params_of_its_cited_graph() {
     let candidates = n.evaluer("document.querySelector('#workflow [data-graph-setting=\"candidates\"]').innerText");
     assert!(candidates.as_str().unwrap_or_default().contains("← candidates"), "taken from its own graph: {candidates}");
     assert!(n.evaluer("!!document.querySelector('#workflow [data-graph-form=\"core\"] [data-setting=\"element\"]')").as_bool().unwrap_or(false), "the element, given each time");
-    n.evaluer("(() => { const i = document.querySelector('#workflow [data-graph-setting=\"candidates\"] input'); i.focus(); i.value = '7'; i.blur(); })()");
+    // The field written, then left: the `focusout` React listens to (a headless page without the focus fires none on
+    // `blur()`).
+    n.evaluer("(() => { const i = document.querySelector('#workflow [data-graph-setting=\"candidates\"] input'); i.value = '7'; i.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); })()");
     n.attendre("(document.querySelector('#workflow [data-diff]')?.innerText ?? '').includes('candidates=7')", "core's line with candidates=7 in the diff");
     drop(n);
     stop(b);
