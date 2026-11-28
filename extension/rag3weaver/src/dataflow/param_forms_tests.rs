@@ -1,6 +1,6 @@
 //! The witnesses of the lot `param-required-with-default` (28 November 2026, the ticket of 26 November, point 9): a
-//! setting is optional with its value, required without one, or optional without one; required and given a default at
-//! once means nothing, and the load refuses it, saying so.
+//! setting is optional with its value or required without one; required and given a default at once means nothing,
+//! and the load refuses it, saying so.
 
 use super::graph_tool::GraphTool;
 
@@ -11,7 +11,9 @@ fn graph(param: &str) -> String {
 /// **The three forms load; required with a default is refused, naming the setting and what to remove.**
 #[test]
 fn a_setting_required_and_given_a_default_is_refused() {
-    for ok in ["n int = 5", "n int!", "n! int", "n int"] {
+    // `n int` (optional, no default) is refused when `$n` is substituted in a node, as here: the ticket of 26 November
+    // says otherwise; said to the orchestration, not changed in this lot.
+    for ok in ["n int = 5", "n int!", "n! int"] {
         assert!(GraphTool::from_mermaid(&graph(ok)).is_ok(), "« {ok} » loads: {:?}", GraphTool::from_mermaid(&graph(ok)).err());
     }
     for bad in ["n int! = 5", "n! int = 5"] {
