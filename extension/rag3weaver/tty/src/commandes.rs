@@ -94,6 +94,7 @@ pub fn lire(texte: &str) -> (Option<Commande>, Option<String>) {
             "nom" | "name" => Commande::Nom(arg),
             "memory" => Commande::Memory,
             "turns" => Commande::Turns(arg),
+            "image" => Commande::Image(arg),
             autre => Commande::Inconnue(autre.to_string()),
         };
         return (Some(c), None);

@@ -1,5 +1,7 @@
 # Nouveautés
 
+- 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
+  `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **Un modèle qui voit reçoit les images.** Une entrée de modèle déclare `vision: true` ; les
   images d'un message de l'utilisatrice lui partent alors en parties image, à côté du texte. Le catalogue livré
   `templates/models/capabilities.json` le déclare pour Gemini 3.8 Flash et 3.1 Flash-Lite. Un modèle qui ne voit pas
