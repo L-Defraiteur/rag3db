@@ -4320,6 +4320,9 @@ impl Drop for DaemonHost {
 
 /// Le modèle de langage d'une tâche (`/model` du terminal).
 mod modele_de_tache;
+/// The images joined to a request (24 November 2026).
+#[cfg(feature = "daemon")]
+pub(crate) mod request_images;
 
 /// Le témoin de la page rendue dans un vrai navigateur.
 #[cfg(all(test, unix))]
