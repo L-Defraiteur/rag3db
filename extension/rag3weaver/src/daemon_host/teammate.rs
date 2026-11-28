@@ -617,6 +617,8 @@ pub struct Step {
     refused_paths: Mutex<std::collections::HashMap<String, usize>>,
     /// The path refused twice, once there is one: the step's work stops.
     refused_twice: Mutex<Option<String>>,
+    /// The turn's rule of impasse (`command_impasse.json`), shared by its steps: `None` when it is off.
+    impasse: Option<std::sync::Arc<super::command_impasse::Impasse>>,
     /// What the step did, for the next frontier (S2): `read <path> (lines a-b)`, `wrote <path>`,
     /// and the last command with the end of its output.
     work: Mutex<StepWork>,
@@ -804,6 +806,7 @@ impl Step {
             succeeded_tools: Mutex::new(Vec::new()),
             refused_paths: Mutex::new(std::collections::HashMap::new()),
             refused_twice: Mutex::new(None),
+            impasse: None,
             work: Mutex::new(StepWork::default()),
             turn_run: Mutex::new(None),
             pair: None,
@@ -877,6 +880,12 @@ impl Step {
     /// The `Previous step` block this step received, for the next one's facts.
     pub(crate) fn with_previous_block(self, block: &str) -> Self {
         self.work.lock().unwrap_or_else(|p| p.into_inner()).previous = block.to_string();
+        self
+    }
+
+    /// The turn's rule of impasse, shared by its steps.
+    pub(crate) fn with_impasse(mut self, impasse: Option<std::sync::Arc<super::command_impasse::Impasse>>) -> Self {
+        self.impasse = impasse;
         self
     }
 
@@ -1380,6 +1389,8 @@ impl Step {
                 "the context of the step is full ({context} tokens; the bound is {bound}: teammate.step_context_tokens = {}, teammate.step_context_share = {} of a {window}-token window)",
                 self.context_tokens, self.context_share
             )
+        } else if let Some((kind, n)) = self.impasse.as_ref().and_then(|i| i.stopped()) {
+            format!("a command failed {n} times the same way in this turn ({kind}), as command_impasse.json counts it: you cannot verify here")
         } else if let Some(chemin) = self.refused_twice.lock().unwrap_or_else(|p| p.into_inner()).clone() {
             format!("the sandbox refused `{chemin}` twice in this step, and retrying will not change it: do not look for another way to the same path")
         } else if self.calls.load(Ordering::SeqCst) > self.max_tool_calls {
@@ -1668,8 +1679,17 @@ fn open_root_request(content: &str) -> Option<Value> {
 
 impl StepTools<'_> {
     /// Le rendu d'un outil de travail, noté au pas (aboutis seulement).
-    fn noted(&self, call: &ToolCall, turn: Turn) -> Turn {
+    fn noted(&self, call: &ToolCall, mut turn: Turn) -> Turn {
         self.step.note_tool(call, &turn);
+        // **A command that cannot run, counted for the turn** (`command_impasse.json`, 28 Nov 2026).
+        if call.name == "run_command" {
+            if let Some(i) = &self.step.impasse {
+                if let super::command_impasse::Note::Warn { kind, n } = i.note(&turn.content) {
+                    let t = self.step.texts.clone().unwrap_or_else(super::prompts::Texts::shipped);
+                    turn.content.push_str(&t.get("impasse.warn", &[("kind", kind.as_str()), ("n", &n.to_string())]));
+                }
+            }
+        }
         // A command that failed is kept for the turn's facts (23 Nov 2026).
         #[cfg(feature = "code")]
         if call.name == "run_command" {
@@ -2564,6 +2584,8 @@ impl DaemonHost {
 
     fn teammate_loop(&self, parent: &str, task: &str, files: &TeammateFiles) -> Result<Outcome, String> {
         let t = self.tache(parent, task).ok_or_else(|| format!("pas de tâche « {task} » sur {parent}"))?;
+        // The turn's rule of impasse, read once: its counts span the turn's steps (`command_impasse.json`).
+        let impasse = self.command_impasse();
         // **Le bus, s'il y en a un** : un backend qui ne s'ouvre pas n'en a pas,
         // et l'équipier se réveille alors par la relecture du fichier de boîte.
         let bus = self.with_backend_id(&t.id, |b| b.bus_de_publication()).ok();
@@ -2771,7 +2793,7 @@ impl DaemonHost {
             }
             step.woke_by = woke_by.take();
             // The refusal of a silent step_done, from the user's own template file, read at each step.
-            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_previous_block(&previous_step);
+            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_impasse(impasse.clone()).with_previous_block(&previous_step);
             // **Un pas qui n'aboutit pas ne termine pas l'équipier** : l'échec va
             // dans la boîte et le pas suivant repart de la frontière ; seuls
             // `teammate.max_failed_steps` échecs d'affilée l'arrêtent.
@@ -2985,6 +3007,19 @@ impl DaemonHost {
                 continue;
             }
             counted += 1;
+            // **A turn that cannot verify ends here** (`command_impasse.json`): its step_done said what is done and
+            // what remains to verify; no next step.
+            if let Some((kind, n)) = impasse.as_ref().and_then(|i| i.stopped()) {
+                let texte = format!("le tour s'arrête : une commande a échoué {n} fois de la même façon ({kind}), l'agent ne peut pas vérifier ici ; ce qui reste à vérifier est dans sa réponse");
+                let line = files.append_with("host", "impasse", None, &texte, &json!({ "kind": kind, "failures": n }))?;
+                publish(bus.as_ref(), task, &line);
+                #[cfg(feature = "code")]
+                if let Some(l) = self.say_turn_facts(files) {
+                    publish(bus.as_ref(), task, &l);
+                }
+                outcome.ended = format!("impasse : {kind}");
+                return Ok(outcome);
+            }
             let after = files.read_plans();
             plan_seen |= !step.closed_plans().is_empty();
             if after.active().is_none() && after.paused().is_empty() && declared.is_some() && !unread_news(&files) {
