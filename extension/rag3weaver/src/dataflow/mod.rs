@@ -40,6 +40,7 @@ mod annulation_tests;
 mod param_forms_tests;
 #[cfg(test)]
 mod param_editable_tests;
+mod param_without_default_tests;
 // Its witness reads CallersHopNode, a node of the feature `code`.
 #[cfg(all(test, feature = "code"))]
 mod port_types_tests;
