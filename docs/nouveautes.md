@@ -8,6 +8,12 @@
   le fichier qu'il vient d'écrire.
 - 29 novembre 2026 — **Le terminal montre aussitôt ce dont l'agent te prévient** : une ligne ★ avec son lien, à
   part de sa réponse, dans la vue comme en `--plain`.
+- 29 novembre 2026 — **Un outil s'attache à une instance de gabarit** : `"tools": {"archiviste": {"instance":
+  "inst-archiviste"}}`, et `instances/inst-archiviste.json` à côté du manifeste porte son gabarit et ses valeurs
+  (`{"id", "template": {"graph"}, "values": {"candidates": 8}}`). Ses valeurs deviennent les défauts des `%% param` du
+  gabarit ; un appel peut encore les changer pour une exécution. Deux instances du même gabarit vivent côte à côte avec
+  leurs réglages. Un outil attaché à un `.mmd`, comme avant, reste valable. Les valeurs d'un sous-graphe viennent au lot
+  suivant.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **L'agent lit une image par `read_image`.** Le modèle du rôle `vision`
