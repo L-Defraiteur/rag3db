@@ -366,12 +366,15 @@ function Widget({ p, value, onSet }: { p: ParamDecl; value: unknown; onSet: (v: 
 }
 
 /// A `%% param` of a cited graph, as its `inputSchema` serves it.
-type SchemaProp = { type?: string; default?: unknown; description?: string; enum?: unknown[] };
+type SchemaProp = { type?: string; default?: unknown; description?: string; enum?: unknown[]; minimum?: number; maximum?: number; "x-editable"?: boolean };
 
 /// The setting's declaration a widget reads, from a JSON Schema property.
 function declOf(name: string, prop: SchemaProp, required: boolean): ParamDecl {
   const type = prop.type === "boolean" ? "Bool" : prop.type === "integer" ? "Int" : prop.type === "number" ? "Float" : prop.type === "object" || prop.type === "array" ? "Json" : "String";
-  return { name, type, required, default: prop.default, description: prop.description, choices: prop.enum ? prop.enum.map(String).join(" | ") : null };
+  return {
+    name, type, required, default: prop.default, description: prop.description, choices: prop.enum ? prop.enum.map(String).join(" | ") : null,
+    minimum: prop.minimum, maximum: prop.maximum, editable: prop["x-editable"] === true,
+  };
 }
 
 /// **The form of a graph node** (the ticket of 26 November, point 4): every `%% param` of the graph it cites, each with
