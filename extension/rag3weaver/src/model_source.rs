@@ -225,6 +225,10 @@ pub struct ModelSource {
     /// (18 November 2026, entry 7). An activation has its own `journal`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub log: Option<std::path::PathBuf>,
+    /// **The model sees images** (Lucie, 24 November 2026: « savoir avoir les deux sur capacité déclarée »): declared per
+    /// model, never guessed from its name; a model that does not declare it gets no image part.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub vision: bool,
 }
 
 /// **A declared model as written in a manifest**, in either form (ticket of 15 November 2026, « provider et
@@ -270,6 +274,8 @@ struct ModelSourceWire {
     default: bool,
     #[serde(default)]
     log: Option<std::path::PathBuf>,
+    #[serde(default)]
+    vision: bool,
 }
 
 /// The words of the old form for the access: a `provider` with one of these values is the old form.
@@ -320,6 +326,7 @@ impl TryFrom<ModelSourceWire> for ModelSource {
             restart_budget_tokens: w.restart_budget_tokens,
             default: w.default,
             log: w.log,
+            vision: w.vision,
         })
     }
 }
@@ -378,6 +385,7 @@ impl ModelSource {
             restart_budget_tokens: None,
             log: None,
             default: false,
+            vision: false,
         }
     }
     /// **Le budget du contexte qui repart après une compaction** par l'archiviste (96, conception
@@ -1067,6 +1075,7 @@ fn connect_llm_unmetered(
             Some(n) => llm.with_context_len(n),
             None => llm,
         };
+        let llm = llm.with_vision(source.vision);
         match source.reasoning {
             Some(effort) => llm.with_reasoning_default(effort),
             None => llm,

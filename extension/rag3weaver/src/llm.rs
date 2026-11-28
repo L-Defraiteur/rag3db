@@ -383,6 +383,18 @@ pub struct Turn {
     /// Les fournisseurs de modèle ne les sérialisent pas dans leurs messages.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub metadata: Option<serde_json::Value>,
+    /// **The images of a user's turn** (Lucie, 24 November 2026: « il faut pouvoir lui copier-coller des images »): sent as
+    /// image parts to a model that declares `vision`, never to one that does not.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<TurnImage>,
+}
+
+/// **An image of a turn**: its name, its media type (`image/png`…), and its bytes in base64.
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct TurnImage {
+    pub name: String,
+    pub mime: String,
+    pub data_base64: String,
 }
 
 impl Turn {
