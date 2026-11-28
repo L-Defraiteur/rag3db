@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **La réflexion du modèle est gardée, hors de son contexte.** Ce que le modèle pense à chaque
+  appel (ce que le terminal montre déjà) s'écrit dans `thinking/turn-<n>.md` du dossier de la tâche, un fichier par
+  tour, sous un titre par pas et par appel, pour les résumés des tours passés et l'archiviste ; rien n'en revient au
+  modèle. La borne par tour (200 000 caractères livrés) et le dossier sont dans
+  `templates/teammate/graphs/keep_thinking.json` ; ta copie les change sans rebâtir, `on: false` ne garde rien.
 - 29 novembre 2026 — **Ce que l'agent te signale en plein travail se voit dans l'IDE.** Quand l'équipier prévient
   qu'une action est faite (« le serveur répond », et son adresse), une carte apparaît à part de sa réponse, dans le
   chat et dans la page de la tâche, avec le lien cliquable.
