@@ -446,6 +446,10 @@ fn boucle(terminal: &mut ratatui::DefaultTerminal, vue: &mut Vue, rx: &mpsc::Rec
                     }
                     sale = true;
                 }
+                Some(Action::PasteImage) => match crate::images::from_clipboard(vue.pending_images.len() + 1) {
+                    Ok(image) => vue.attach_image(image),
+                    Err(e) => vue.note(&e),
+                },
                 Some(Action::Ouvrir) => {
                     let colorer = |texte: &str, langue: &str| if langue.is_empty() { None } else { client::surligner(agent, ep, texte, langue) };
                     visionner(vue, &colorer)?;
@@ -455,7 +459,9 @@ fn boucle(terminal: &mut ratatui::DefaultTerminal, vue: &mut Vue, rx: &mpsc::Rec
                 }
                 Some(Action::Envoyer(texte, kind)) => {
                     garder(&texte);
-                    let s = sending_of(&Action::Envoyer(texte.clone(), kind), tache).expect("a message is sent");
+                    let mut s = sending_of(&Action::Envoyer(texte.clone(), kind), tache).expect("a message is sent");
+                    // The images joined since the last message go with this one (24 Nov. 2026).
+                    crate::images::join(&mut s.body, &mut vue.pending_images);
                     if let Err(e) = client::post_typed(agent, ep, "/ide/teammate/mailbox", &s.body) {
                         vue.note(&format!("refusé : {}", refusal_in_words(&e)));
                     }
@@ -647,6 +653,15 @@ fn executer(c: crate::commandes::Commande, terminal: &mut ratatui::DefaultTermin
             Err(e) => vue.note(&format!("/model {n} : {e}")),
         },
         // The L1 of the task's run (« <task>:<parent> », archi, 18 nov.), and the turns they came from.
+        Commande::Image(None) => vue.note("donne le chemin d'une image : /image <chemin> (Ctrl-V colle celle du presse-papiers)"),
+        Commande::Image(Some(p)) => {
+            let p = std::path::Path::new(p.trim());
+            let p = if p.is_absolute() { p.to_path_buf() } else { std::env::current_dir().map(|d| d.join(p)).unwrap_or_else(|_| p.to_path_buf()) };
+            match crate::images::from_file(&p) {
+                Ok(image) => vue.attach_image(image),
+                Err(e) => vue.note(&e),
+            }
+        }
         Commande::Memory => {
             let run = format!("{}:{}", tache.task, tache.depot.id);
             match client::lire(agent, ep, &format!("/ide/l1?backend={}&run={}", client::encoder(&tache.depot.id), client::encoder(&run))) {
@@ -917,6 +932,7 @@ pub fn touche_de(k: KeyEvent) -> Option<Touche> {
         KeyCode::Char('d') if ctrl => Some(Touche::CtrlD),
         KeyCode::Char('g') if ctrl => Some(Touche::CtrlG),
         KeyCode::Char('o') if ctrl => Some(Touche::CtrlO),
+        KeyCode::Char('v') if ctrl => Some(Touche::CtrlV),
         KeyCode::Char('a') if ctrl => Some(Touche::Debut),
         KeyCode::Char('e') if ctrl => Some(Touche::Fin),
         KeyCode::Char('w') if ctrl => Some(Touche::EffacerMot),
