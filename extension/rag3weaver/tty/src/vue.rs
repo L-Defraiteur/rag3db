@@ -652,6 +652,14 @@ impl Vue {
                 self.thinking_live = true;
             }
             "ThinkingEnd" => self.thinking_live = false,
+            // **A note received during the turn** (28 Nov. 2026): a message sent to the chat while the turn runs, which
+            // the next tool result gives to the agent; written at once, with the IDE's mark.
+            "NoteReceived" => {
+                if let Some(t) = e["text"].as_str().filter(|t| !t.trim().is_empty()) {
+                    self.clore();
+                    self.valider_avec_tete(Genre::Boite, "› ", &format!("{t}  (reçu pendant le tour)"));
+                }
+            }
             // **A compaction is said in the thread**, and the session's total starts again (23 Nov. 2026).
             "ContextReduced" => {
                 self.session_tokens = (0, 0);

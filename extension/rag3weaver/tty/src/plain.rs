@@ -16,6 +16,7 @@ pub fn trame(enveloppe: &Value) -> Option<String> {
         "ToolCallFinished" => Some(format!("  refusé ({})\n", e["error_kind"].as_str().unwrap_or("erreur"))),
         "RunFinished" => Some("\n".into()),
         "MailboxLine" => Some(ligne_de_boite(&e["line"])),
+        "NoteReceived" => e["text"].as_str().map(|t| format!("\n› {t}  (reçu pendant le tour)\n")),
         _ => None,
     }
 }

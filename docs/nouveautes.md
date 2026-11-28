@@ -1,5 +1,7 @@
 # Nouveautés
 
+- 28 novembre 2026 — **Le terminal montre les messages reçus pendant un tour.** Une phrase envoyée au chat pendant
+  qu'il travaille s'affiche aussitôt, marquée « reçu pendant le tour », comme dans l'IDE.
 - 28 novembre 2026 — **`--plain` suit aussi sa conversation après une relance de l'hôte** : il relit sa boîte et écrit
   une fois les lignes de l'intervalle, puis voit la fin de son tour.
 - 28 novembre 2026 — **Le formulaire d'un nœud-graphe.** Dans l'éditeur, un nœud qui cite un graphe montre tous les
