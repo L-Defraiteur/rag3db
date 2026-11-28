@@ -466,8 +466,8 @@ fn lancer(o: Options) -> Result<(), String> {
             // **After a restart of the host** (28 Nov. 2026): its mailbox read again, the lines of the gap written once.
             if t.event == "host_restarted" {
                 if let Ok(v) = client::lire(&agent, &ep, &chemin) {
-                    let lignes = v["mailbox"].as_array().cloned().unwrap_or_default();
-                    for l in unwritten_lines(&lignes, &mut written_ids.lock().unwrap_or_else(|p| p.into_inner())) {
+                    let lines = v["mailbox"].as_array().cloned().unwrap_or_default();
+                    for l in unwritten_lines(&lines, &mut written_ids.lock().unwrap_or_else(|p| p.into_inner())) {
                         ecrire(&plain::ligne_de_boite(&l));
                     }
                 }
@@ -479,8 +479,8 @@ fn lancer(o: Options) -> Result<(), String> {
                 }
                 if v["evenement"]["kind"] == "MailboxLine" {
                     boite_au_flux.store(true, Ordering::SeqCst);
-                    let ligne = std::slice::from_ref(&v["evenement"]["line"]);
-                    if unwritten_lines(ligne, &mut written_ids.lock().unwrap_or_else(|p| p.into_inner())).is_empty() {
+                    let line = std::slice::from_ref(&v["evenement"]["line"]);
+                    if unwritten_lines(line, &mut written_ids.lock().unwrap_or_else(|p| p.into_inner())).is_empty() {
                         return flux::Suite::Continuer;
                     }
                 }
