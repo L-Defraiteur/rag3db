@@ -137,6 +137,8 @@ class Gestion(http.server.BaseHTTPRequestHandler):
                             if not cond.wait(15):
                                 break
                         if hote["generation"] != generation:
+                            # The restarted host's streams end: the connection closes, as a host that stops closes it.
+                            self.close_connection = True
                             return
                         nouveaux = evenements[n:]
                     if not nouveaux:
