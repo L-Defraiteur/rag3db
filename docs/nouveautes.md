@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 28 novembre 2026 — **Un réglage `%% param` se borne et se marque réglable** : `candidates int = 5 [1..20] editable`.
+  Les bornes (un nombre seulement, le défaut dedans) refusent une valeur au-dehors à l'appel de l'outil ; dans l'éditeur,
+  le widget les porte et le réglage se dit « réglable ». Une borne qui ne tient pas est refusée au chargement, en le
+  disant.
 - 28 novembre 2026 — **`--plain` suit aussi sa conversation après une relance de l'hôte** : il relit sa boîte et écrit
   une fois les lignes de l'intervalle, puis voit la fin de son tour.
 - 28 novembre 2026 — **Le formulaire d'un nœud-graphe.** Dans l'éditeur, un nœud qui cite un graphe montre tous les
