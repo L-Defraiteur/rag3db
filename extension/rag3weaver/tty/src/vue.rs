@@ -816,6 +816,13 @@ impl Vue {
                 return;
             }
         }
+        // **A notice for the user, at once and apart** (24 Nov. 2026): what `notify_user` or the host's served address
+        // says, marked, with its link; the terminal makes an address clickable on its own.
+        if l["kind"] == "notice" {
+            self.clore();
+            self.valider_avec_tete(Genre::Boite, "★ ", &crate::plain::notice_text(l));
+            return;
+        }
         // Un accord répondu : sa commande, avant que la boîte ne l'oublie.
         // The one closing line of a card says who decided (the mode auto, 21 November 2026).
         let resultat = match l["reply_to"].as_str() {

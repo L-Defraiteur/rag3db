@@ -6,6 +6,8 @@
 - 29 novembre 2026 — **L'agent te prévient dès qu'une action est faite.** L'outil `notify_user` pose tout de suite, en
   plein tour, une ligne pour toi (`kind: notice`) avec un lien ou un chemin : l'adresse du serveur qu'il vient de lancer,
   le fichier qu'il vient d'écrire.
+- 29 novembre 2026 — **Le terminal montre aussitôt ce dont l'agent te prévient** : une ligne ★ avec son lien, à
+  part de sa réponse, dans la vue comme en `--plain`.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **L'agent lit une image par `read_image`.** Le modèle du rôle `vision`
