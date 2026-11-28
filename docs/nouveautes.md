@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Une fenêtre de l'IDE ne reste plus vide pendant qu'un tour tourne.** Un tour de chat tenait sa
+  requête jusqu'à sa fin ; sur un hôte dont les fils étaient tous tenus, une fenêtre ouverte entre-temps attendait son
+  script. Chaque requête de l'IDE est maintenant servie à part : les fichiers d'une page arrivent tout de suite, et
+  l'hôte attend la fin des requêtes en cours avant de fermer ses bases.
 - 28 novembre 2026 — **Coller une image dans le terminal.** Ctrl-V colle l'image du presse-papiers (`wl-paste`),
   `/image <chemin>` en joint une depuis un fichier ; elle part avec la prochaine demande, et le modèle qui voit la reçoit.
 - 28 novembre 2026 — **Une demande peut joindre des images.** La boîte de l'équipier prend

@@ -4015,6 +4015,15 @@ impl Activite {
     fn new() -> Self {
         Self { derniere_ms: std::sync::atomic::AtomicU64::new(maintenant_ms()), en_vol: std::sync::atomic::AtomicUsize::new(0) }
     }
+    /// Waits until no request is in flight, at most `limit`: the IDE's requests run on threads of their own, and the
+    /// host closes its backends only after them (29 November 2026), as it did when they held a worker.
+    fn attendre_le_repos(&self, limit: std::time::Duration) {
+        let until = std::time::Instant::now() + limit;
+        while self.en_vol.load(std::sync::atomic::Ordering::SeqCst) > 0 && std::time::Instant::now() < until {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
+
     fn entrer(self: &Arc<Self>) -> EnVol {
         self.en_vol.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.derniere_ms.store(maintenant_ms(), std::sync::atomic::Ordering::SeqCst);
@@ -4224,13 +4233,25 @@ impl DaemonServer {
                             let method = request.method().as_str().to_string();
                             let url = request.url().to_string();
                             let path = url.split('?').next().unwrap_or("").to_string();
-                            let _en_vol = (!(method == "GET" && path == "/sante")).then(|| activite.entrer());
+                            let en_vol = (!(method == "GET" && path == "/sante")).then(|| activite.entrer());
                             // L'IDE a sa propre porte : le jeton par le cookie de
                             // l'entrée, ou l'en-tête (`crate::ide`).
+                            // **A page's request never waits behind another** (29 November 2026): a chat turn holds its
+                            // request until the turn ends, and a window opened meanwhile waited for its script on a host
+                            // whose workers were all held. Served on a thread of its own, with its activity; the worker
+                            // receives the next request at once.
                             if crate::ide::est_a_lui(&path) {
-                                crate::ide::servir(&host, request, attendu.as_deref());
+                                let (host, attendu) = (host.clone(), attendu.clone());
+                                let servie = std::thread::Builder::new().name("ide-requete".into()).spawn(move || {
+                                    let _en_vol = en_vol;
+                                    crate::ide::servir(&host, request, attendu.as_deref());
+                                });
+                                if let Err(e) = servie {
+                                    eprintln!("[démon] une requête de l'IDE sans fil : {e}");
+                                }
                                 continue;
                             }
+                            let _en_vol = en_vol;
                             if let Some(attendu) = &attendu {
                                 let porte = request
                                     .headers()
@@ -4270,6 +4291,7 @@ impl DaemonServer {
         for worker in workers {
             let _ = worker.join();
         }
+        self.activity.attendre_le_repos(std::time::Duration::from_secs(60));
         let _ = releve.join();
         for erreur in host.shutdown() {
             eprintln!("[démon] fermeture : {erreur}");
