@@ -4,6 +4,9 @@
   `%% param` de ce graphe : son type, sa description, son widget ; une valeur que le nœud prend de son propre graphe se
   lit « ← param », l'élément d'un `ForEachNode` « ← chaque élément », un réglage obligatoire non donné « À remplir ». Une
   valeur écrite là entre au brouillon, sur la ligne du nœud.
+- 28 novembre 2026 — **Un réglage `%% param` obligatoire et pourvu d'un défaut à la fois est refusé au chargement**
+  (`nom type! = 5`), avec la marque à retirer : « ! » pour un réglage facultatif avec sa valeur, « = … » pour un réglage
+  qu'il faut donner. Les trois formes restent : `nom type = défaut`, `nom type!`, `nom type`.
 - 28 novembre 2026 — **Le nœud valeur (`ValueNode`)** : aucune entrée, une sortie typée (`Map` ou `Any`), une valeur.
   Un réglage que plusieurs nœuds lisent se change à un seul endroit : `n["ValueNode(value=5)"]`, branché sur chacun. Dans
   l'éditeur, sa valeur a son widget JSON ; la vue Simplifié le range avec la plomberie.
