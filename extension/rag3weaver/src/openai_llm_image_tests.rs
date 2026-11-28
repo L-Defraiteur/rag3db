@@ -38,3 +38,18 @@ fn the_delivered_catalogue_declares_which_models_see() {
     assert!(crate::model_source::declared_vision("google/gemini-3.1-flash-lite"));
     assert!(!crate::model_source::declared_vision("un-modele-inconnu"));
 }
+
+/// **One catalogue says which models see** (29 November 2026: `capabilities.json` folded into `models/catalog.json`):
+/// the delivered catalogue's entries, by their model or their name; the user's own catalogue takes the place of an
+/// entry of the same name, and adds its own.
+#[test]
+fn the_catalogue_says_which_models_see_and_the_users_entry_wins() {
+    assert!(crate::model_source::declared_vision_in("gemini-3.8-flash", None), "by its name");
+    let user = r#"{ "models": [
+        { "name": "gemini-3.8-flash", "provider": "compatible", "protocol": "vertex", "model": "google/gemini-3.8-flash", "vision": false },
+        { "name": "mon-qwen-vl", "provider": "compatible", "protocol": "openai", "address": "http://127.0.0.1:8080/v1", "model": "qwen2.5-vl", "vision": true }
+    ] }"#;
+    assert!(!crate::model_source::declared_vision_in("google/gemini-3.8-flash", Some(user)), "her entry of the same name wins");
+    assert!(crate::model_source::declared_vision_in("qwen2.5-vl", Some(user)), "her own model that sees");
+    assert!(crate::builtin_templates::get("models/capabilities.json").is_none(), "one catalogue, not two");
+}
