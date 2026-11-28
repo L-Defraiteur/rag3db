@@ -109,11 +109,42 @@ que les autres instances recevront par la règle du point 3.
 5. **Un outil attaché à un fichier** reste valable (une instance éphémère), sans migration : d'accord ?
 6. **`%% draft`** comme marque d'un brouillon enregistré ?
 
+## Les réponses de Lucie (28 novembre 2026, 20 h 2x, par l'orchestration)
+
+1. **Où vit l'instance** : `instances/<id>.json` dans les déclarations du backend, versionné par git, **et c'est la source
+   de vérité**. Lucie aurait préféré la base, mais la nôtre est expérimentale. Les instances sont **aussi indexées dans la
+   base du backend** (une entité `Instance`), comme une vue reconstruite depuis les fichiers, pour les lister et les
+   chercher. Le jour où la base aura fait ses preuves, on pourra inverser.
+2. **La version épinglée** : l'empreinte du blob, **avec un index d'itération** lisible — le n-ième changement du `.mmd`
+   dans l'historique git du gabarit, calculé par l'hôte, jamais tenu à la main. Affichage : « v7 · 28 nov. · a1b2c3 ».
+3. **Un fil ajouté ou retiré** ne va pas au gabarit d'origine : une modification de structure crée **un gabarit dérivé
+   propre à l'instance** (une copie dans le backend, épinglée par elle). Promouvoir, c'est reverser cette copie dans le
+   gabarit d'origine.
+4. **Le suivi d'une nouvelle version** : oui. « À intervenir » montre que c'est interactif, **mais le produit est fait pour
+   tourner seul sur la durée** : rien n'attend un humain. En cas de conflit, l'instance continue sur sa version épinglée,
+   une ligne « À intervenir » propose le diff, et **une règle déclarée peut confier la fusion à un agent et l'accepter
+   seule**. Une proposition non traitée ne bloque jamais.
+5. **Un outil attaché à un fichier** reste valable comme instance éphémère, sans migration : oui.
+6. **`%% draft`** : oui.
+7. **`nom type` sans défaut** (question venue du point 9 du ticket) : **refusé dès le chargement, comme une erreur de
+   compilation**, avec le message « donne-lui un défaut, ou marque-le obligatoire ».
+
+Ce que ces réponses changent plus haut :
+- au point 1, l'entité `Instance` en base est une **vue reconstruite** depuis les fichiers, pas une seconde vérité ;
+- au point 2 (« Où va une valeur changée »), le niveau 3 n'écrit plus le gabarit d'origine : une modification de
+  structure crée le **gabarit dérivé** de l'instance ; « nouvelle version du gabarit » devient « promouvoir » ;
+- au point 3, la version s'affiche avec son index d'itération, et un conflit ne bloque rien : une règle peut confier la
+  fusion à un agent.
+
 ## L'ordre des lots, une fois validé
 
+0. **`nom type` sans défaut refusé au chargement** (réponse 7), seul ou avec le point 5 du ticket.
 1. **L'instance en lecture** : le fichier, son schéma, l'outil qui la désigne, l'hôte qui l'ouvre et applique ses
-   valeurs. Témoin par un vrai hôte : deux instances du même gabarit, deux réglages, deux résultats.
-2. **« Enregistrer » dans l'éditeur** : le brouillon écrit dans l'instance, ou en nouvelle version du gabarit sur choix.
-3. **Le suivi d'une nouvelle version** du gabarit, et la ligne « À intervenir » du diff.
+   valeurs, l'entité `Instance` reconstruite en base, la version « vN · date · empreinte ». Témoin par un vrai hôte :
+   deux instances du même gabarit, deux réglages, deux résultats.
+2. **« Enregistrer » dans l'éditeur** : les valeurs du brouillon écrites dans l'instance ; un fil ajouté ou retiré crée
+   son gabarit dérivé.
+3. **Le suivi d'une nouvelle version** du gabarit, la ligne « À intervenir » du diff, et la règle déclarée qui confie la
+   fusion à un agent.
 4. **Le graphe de zéro** : la création, le `layout.json`, `%% draft`, l'outil `create_graph`.
 5. **Les instances d'un agent** et la promotion en gabarit.
