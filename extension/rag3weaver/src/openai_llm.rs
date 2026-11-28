@@ -1587,6 +1587,17 @@ fn read_sse(
                 .as_u64()
                 .or_else(|| u["thoughts_token_count"].as_u64())
                 .unwrap_or(0) as usize;
+            // **What the provider bills as output** (the Vertex invoice of 23 Nov 2026: twice the output we counted).
+            // Through Vertex's compatible API, Gemini's thinking is outside `completion_tokens`, and `total_tokens` is
+            // larger than prompt and completion by it: that part joins the completion, which then holds the reasoning
+            // as this protocol says. An answer whose total is the prompt and the completion is left as it is.
+            if let Some(total) = u["total_tokens"].as_u64().map(|t| t as usize) {
+                let outside = total.saturating_sub(usage.prompt_tokens + usage.completion_tokens);
+                if outside > 0 {
+                    usage.completion_tokens += outside;
+                    usage.reasoning_tokens = usage.reasoning_tokens.max(outside);
+                }
+            }
             // La part servie depuis le cache. Le fournisseur l'envoie, on la
             // jetait — et sans elle un coût est faux d'un ordre de grandeur.
             //
