@@ -238,7 +238,7 @@ export function Workflow({ id, rest, state }: { id: string; rest: string; state:
                 </a>
               ) : null}
               {subGraphOf(sel) && editable ? (
-                <GraphNodeForm id={id} genre={genre} name={name} node={sel} onSet={(key, value) => push({ op: "set", node: sel.name, key, value })} />
+                <GraphNodeForm key={sel.name} id={id} genre={genre} name={name} node={sel} onSet={(key, value) => push({ op: "set", node: sel.name, key, value })} />
               ) : null}
               {editable ? (
                 <>
@@ -381,14 +381,19 @@ function GraphNodeForm({ id, genre, name, node, onSet }: { id: string; genre: st
   const [schema, setSchema] = useState<{ properties?: Record<string, SchemaProp>; required?: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    // A reply for a node chosen before is never shown for this one.
+    let current = true;
     const q = new URLSearchParams({ backend: id, [genre === "reaction" ? "reaction" : "tool"]: name, node: node.name });
     fetch(`/ide/graphe?${q}`)
       .then((r) => r.json())
       .then((r) => {
         if (!r.ok) throw new Error(r.error ?? "graphe cité refusé");
-        setSchema(r.result.inputSchema ?? {});
+        if (current) setSchema(r.result.inputSchema ?? {});
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => current && setError(e.message));
+    return () => {
+      current = false;
+    };
   }, [id, genre, name, node.name]);
   if (error) return <p className="wf-refused" role="alert">{error}</p>;
   if (!schema) return <p className="wf-muted">Lecture des réglages du graphe cité…</p>;
