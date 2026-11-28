@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 28 novembre 2026 — **Une tâche a son plafond de dépense, lu pendant le tour.** Les appels de l'équipier sont
+  signés de leur tâche dans le registre de dépense ; à chaque outil de travail, ce que la tâche a dépensé ce mois-ci se
+  lit, et au-delà de `max_usd` (2 $ livrés), le travail est refusé jusqu'à son `step_done` et le tour finit là (ligne
+  `spend_cap` de l'hôte dans la boîte). Le 28 novembre, une mesure contrôlée seulement entre deux tirages est allée à
+  2,71 $ pour 2 $. Le plafond est dans `templates/teammate/graphs/task_spend_cap.json` ; ta copie le change sans
+  rebâtir, `on: false` le coupe ; le plafond du mois de `prices.json` tient toujours.
 - 28 novembre 2026 — **Un tour qui ne peut pas vérifier s'arrête au lieu de boucler.** Quand une commande échoue
   deux fois de la même façon dans un tour (introuvable, tuée, délai dépassé), son résultat dit à l'agent qu'il ne peut
   pas vérifier ici : il écrit ce qu'il a fait et ce qu'il reste à vérifier. Au quatrième échec de ce genre, ses outils

@@ -1,0 +1,5 @@
+{
+  "about": "A task's spending cap, read during its turn: past max_usd spent this month by the task's own model calls (the ledger signs them with the task), its work tools are refused until step_done, and the turn ends there, said in the mailbox (a host line spend_cap). Your own file of this name under your configuration (templates/teammate/graphs/task_spend_cap.json) takes its place; on: false turns the cap off. The monthly cap of prices.json still holds over all tasks.",
+  "on": true,
+  "max_usd": 2.0
+}
