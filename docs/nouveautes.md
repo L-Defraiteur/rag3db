@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 28 novembre 2026 — **Le nœud valeur (`ValueNode`)** : aucune entrée, une sortie typée (`Map` ou `Any`), une valeur.
+  Un réglage que plusieurs nœuds lisent se change à un seul endroit : `n["ValueNode(value=5)"]`, branché sur chacun. Dans
+  l'éditeur, sa valeur a son widget JSON ; la vue Simplifié le range avec la plomberie.
 - 28 novembre 2026 — **Les premiers mots d'une conversation neuve s'affichent.** Ce que l'agent dit avant que le
   terminal connaisse sa tâche est gardé, puis montré dans l'ordre dès qu'il la connaît.
 - 28 novembre 2026 — **L'éditeur de graphes modifie un brouillon.** En vue Édition, une sortie puis une entrée allumée

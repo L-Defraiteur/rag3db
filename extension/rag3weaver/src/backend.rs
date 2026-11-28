@@ -8254,7 +8254,9 @@ mod tests {
             // read of the usages and of the callers' rows, nothing written.
             // KeepQuoted (24 November 2026, the lot judge): keeps the findings whose excerpt a diff it receives
             // quotes; it compares text, reads and writes nothing.
-            48 + usize::from(cfg!(feature = "code"))
+            // ValueNode (28 November 2026, the workflow editor): gives a value from its configuration, reads and writes
+            // nothing.
+            49 + usize::from(cfg!(feature = "code"))
                 // SlowReadNode, in the test builds only (`backend::lecture_lente`): the slow read on the call's
                 // snapshot that the host-path witness of the interruption stops. Never in the product.
                 + usize::from(cfg!(test)),

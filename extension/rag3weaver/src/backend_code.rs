@@ -452,6 +452,9 @@ const BASE_NODES: &[&str] = &[
     // **Keep the findings a diff quotes** (the lot judge, 24 November 2026): it compares an excerpt to the lines of a
     // diff it receives, and touches nothing.
     "KeepQuoted",
+    // **A value set in one place** (the workflow editor, 28 November 2026): it gives a value from its configuration,
+    // and reads and writes nothing.
+    "ValueNode",
     // Un Plan déclaré : il ne fait que lire.
     "PlanNode",
     // Un sous-graphe cité, appelé une fois ou par élément : ses propres types de

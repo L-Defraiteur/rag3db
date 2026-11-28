@@ -18,6 +18,8 @@ pub mod guard_nodes;
 pub mod step_conditions;
 pub mod call_tool_node;
 pub mod quote_nodes;
+// A value set in one place: no input, one typed output (28 November 2026).
+pub mod value_node;
 pub mod graph;
 pub mod node;
 pub mod observe;
