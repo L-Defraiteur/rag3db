@@ -10,6 +10,10 @@ Il sert ce que `rag3weaver-tty` lit (`/ide/etat`, `/ide/teammate`, `/ide/teammat
 
 Le port 0 en prend un libre ; `daemon.json` n'est écrit qu'une fois le port à l'écoute, avec l'adresse réelle.
 
+`POST /faux/restart {"text": "…"}` joue une relance de l'hôte : une époque neuve (la trame `host` que chaque connexion
+au flux reçoit en premier), une série d'événements qui recommence à 1, les connexions au flux fermées, une ligne de
+boîte écrite pendant la relance sans passer par le flux, puis la fin du tour sur la série neuve.
+
 `POST /faux/marque {"texte": "…"}` publie tout de suite un token : sert à mesurer la latence
 d'affichage (le temps jusqu'à ce que le texte paraisse à l'écran).
 """
@@ -30,6 +34,8 @@ evenements = []
 boite = []
 cond = threading.Condition()
 etat = {"state": "waiting"}
+# The host's epoch, new at each (fake) restart; `generation` closes the connections of the epoch before.
+hote = {"epoch": f"faux-{time.time_ns():x}", "generation": 0}
 
 
 def publier(sujet, ev):
@@ -120,13 +126,18 @@ class Gestion(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
             self.wfile.write(b": faux\n\n")
+            # The host's frame first, without an `id:`, as the real host writes it (28 Nov. 2026).
+            self.wfile.write(f"event: host\ndata: {json.dumps({'epoch': hote['epoch'], 'pid': os.getpid()})}\n\n".encode())
             self.wfile.flush()
+            generation = hote["generation"]
             try:
                 while True:
                     with cond:
-                        while len(evenements) <= n:
+                        while len(evenements) <= n and hote["generation"] == generation:
                             if not cond.wait(15):
                                 break
+                        if hote["generation"] != generation:
+                            return
                         nouveaux = evenements[n:]
                     if not nouveaux:
                         self.wfile.write(b": battement\n\n")
@@ -175,6 +186,23 @@ class Gestion(http.server.BaseHTTPRequestHandler):
                 etat["state"] = "ended"
             threading.Thread(target=reprise, daemon=True).start()
             self.json({"ok": True, "result": {}})
+        elif self.path == "/faux/restart":
+            # A restart of the host (28 Nov. 2026): another epoch, the series of events from 1, the streams closed; a
+            # line written meanwhile reaches the mailbox only (no stream was there to carry it); then the turn ends.
+            with cond:
+                evenements.clear()
+                hote["epoch"] = f"faux-{time.time_ns():x}"
+                hote["generation"] += 1
+                boite.append({"id": f"faux/mesure:{len(boite)}", "at": time.time(), "from": "teammate", "kind": "report", "text": corps.get("text", "")})
+                etat["state"] = "running"
+                cond.notify_all()
+
+            def fin():
+                time.sleep(2)
+                ligne("ended", "fait", de="host")
+                etat["state"] = "ended"
+            threading.Thread(target=fin, daemon=True).start()
+            self.json({"ok": True, "result": {"epoch": hote["epoch"]}})
         elif self.path == "/faux/session":
             # A line exchanged with a Claude session (vision of 16 nov.): {peer, direction, text, kind?, delivery?,
             # delivery_reason?, reply_to?}.
