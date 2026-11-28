@@ -1805,6 +1805,9 @@ mod vertex_refresh_tests;
 #[path = "openai_llm_thoughts_tests.rs"]
 mod thoughts_tests;
 #[cfg(test)]
+#[path = "openai_llm_billed_output_tests.rs"]
+mod billed_output_tests;
+#[cfg(test)]
 #[path = "openai_llm_image_tests.rs"]
 mod image_tests;
 
