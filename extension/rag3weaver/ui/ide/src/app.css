@@ -300,4 +300,5 @@ html.theme-fichier .hljs-section, html.theme-fichier .hl-module { color: var(--t
 .wf-plus { color: var(--wf-green); }
 .wf-minus { color: #f0a3a3; }
 .wf-field select, .wf-field textarea { font-family: var(--wf-mono-font); font-size: 11.5px; color: var(--wf-text); background: var(--wf-bg); border: 1px solid var(--wf-border); border-radius: 5px; padding: 3px 7px; min-width: 0; }
+.wf-editable { font-family: var(--wf-mono-font); font-size: 10px; color: var(--wf-gold); }
 .wf-graph-form { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--wf-border); padding-top: 8px; }
