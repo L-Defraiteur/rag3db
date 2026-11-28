@@ -4424,6 +4424,9 @@ mod orphans_out_of_chat_tests;
 /// La page « Poste » (21 novembre 2026), ses témoins dans leur fichier.
 #[cfg(all(test, unix, feature = "code"))]
 mod ide_poste_tests;
+/// A page's files never wait behind a long request (29 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod ide_requests_never_wait_tests;
 /// « Atelier » quitte l'écran (21 novembre 2026), ses témoins dans leur fichier.
 #[cfg(all(test, unix, feature = "code"))]
 mod ide_sans_atelier_tests;
