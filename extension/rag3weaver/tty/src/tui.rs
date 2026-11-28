@@ -647,6 +647,7 @@ fn executer(c: crate::commandes::Commande, terminal: &mut ratatui::DefaultTermin
             Err(e) => vue.note(&format!("/model {n} : {e}")),
         },
         // The L1 of the task's run (« <task>:<parent> », archi, 18 nov.), and the turns they came from.
+        Commande::Image(_) => vue.note("/image : pas encore"),
         Commande::Memory => {
             let run = format!("{}:{}", tache.task, tache.depot.id);
             match client::lire(agent, ep, &format!("/ide/l1?backend={}&run={}", client::encoder(&tache.depot.id), client::encoder(&run))) {
