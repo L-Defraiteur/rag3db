@@ -4,7 +4,7 @@
 - **Gravité** : instabilité d'un témoin — un lot vert se fait rendre rouge au pousseur.
 - **Atteignable en service** : non (vu seulement sous la charge de la suite des témoins navigateur).
 - **Touche rag3weaver** : oui (témoins navigateur, service des fichiers de l'IDE par l'hôte).
-- **Famille** : bancs et témoins
+- **Famille** : produit
 - **Pour** : everything declarative.
 - **Signalé par** : le pousseur (lot `param-editable`, 28 novembre 2026, 21 h 26).
 
