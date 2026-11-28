@@ -76,6 +76,7 @@ mod silent_turn;
 mod silent_turn_channel;
 mod step_rules_declared;
 mod stop_stops;
+mod task_spend_cap;
 mod text_first;
 mod turn_changes;
 mod turn_failures;
