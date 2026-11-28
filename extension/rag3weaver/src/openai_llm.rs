@@ -99,6 +99,8 @@ pub struct OpenAiLlm {
     /// asks for the thought summaries (`thinking_config.include_thoughts`, the effort as `thinking_level`, the same
     /// knob as `reasoning_effort` for Gemini 3); `Hidden` sends `reasoning_effort` as before.
     thoughts: Thoughts,
+    /// The model sees images ([`OpenAiLlm::with_vision`]).
+    vision: bool,
     /// `tool_choice: "validated"` — voir [`OpenAiLlm::with_validated_tool_choice`].
     google_validated_tool_choice: bool,
     /// Le budget de raisonnement déclaré (`models.llm.reasoning`), envoyé
@@ -135,6 +137,7 @@ impl OpenAiLlm {
             google_extras: false,
             stream_tool_arguments: false,
             thoughts: Thoughts::Summarized,
+            vision: false,
             google_validated_tool_choice: false,
             reasoning_default: None,
             retry: RetryPolicy::default(),
@@ -367,6 +370,13 @@ impl OpenAiLlm {
     /// de l'eau. Défectueux sur les valeurs multi-lignes (voir `request_body`).
     pub fn with_streamed_tool_arguments(mut self) -> Self {
         self.stream_tool_arguments = true;
+        self
+    }
+
+    /// **Whether the model sees images** ([`crate::model_source::ModelSource::vision`]): a user's turn then carries its
+    /// images as image parts; otherwise none is sent.
+    pub fn with_vision(mut self, vision: bool) -> Self {
+        self.vision = vision;
         self
     }
 
@@ -1788,6 +1798,9 @@ mod vertex_refresh_tests;
 #[cfg(test)]
 #[path = "openai_llm_thoughts_tests.rs"]
 mod thoughts_tests;
+#[cfg(test)]
+#[path = "openai_llm_image_tests.rs"]
+mod image_tests;
 
 #[cfg(test)]
 #[path = "openai_llm_low_thinking_tests.rs"]

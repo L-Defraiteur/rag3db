@@ -731,6 +731,7 @@ impl EmbeddingService {
             restart_budget_tokens: None,
             log: None,
             default: false,
+            vision: false,
         }
     }
 }
