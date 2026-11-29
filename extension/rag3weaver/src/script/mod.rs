@@ -21,6 +21,9 @@ pub mod secrets;
 mod rhai;
 #[cfg(test)]
 mod tests;
+mod text_functions;
+#[cfg(test)]
+mod text_functions_tests;
 mod typescript;
 pub mod wasm;
 /// Le composant React d'un gabarit, compilé en module ES pour le navigateur (rien ne s'y exécute).
