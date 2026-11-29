@@ -4454,6 +4454,9 @@ mod ide_requests_never_wait_tests;
 /// « Atelier » quitte l'écran (21 novembre 2026), ses témoins dans leur fichier.
 #[cfg(all(test, unix, feature = "code"))]
 mod ide_sans_atelier_tests;
+/// The host's index of the instances, rebuilt from the files (29 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod instance_index_tests;
 /// The teammate's notice as a card, in the task's page and in the chat (29 November 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod notice_card_tests;
