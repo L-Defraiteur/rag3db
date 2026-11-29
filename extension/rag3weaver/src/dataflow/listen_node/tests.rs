@@ -244,3 +244,42 @@ fn a_tools_async_directive_given_a_node_is_refused_proposing_async_nodes() {
     let e = sheet("%% async: e\n", "    m[\"ValueNode(type='Any', value='x')\"]\n    e[\"Echo\"]\n    m -->|value:message| e\n", "e.answer").err().expect("a node's name under async");
     assert!(e.contains("%% async: e") && e.contains("async_nodes"), "{e}");
 }
+
+/// The graph of a detached quick launch and a detached held one, joined by `ListenNode(<listen>)`.
+fn quick_and_held(listen: &str) -> String {
+    format!("    m[\"ValueNode(type='Any', value='bonjour')\"]\n    a[\"SpawnNode(node_type='Echo')\"]\n    h[\"SpawnNode(node_type='Echo', arguments={{\"hold\": true}})\"]\n    l[\"ListenNode({listen})\"]\n    m -->|value:message| a\n    m -->|value:message| h\n    a -->|run:channels| l\n    h -->|run:channels| l\n")
+}
+
+/// Waits until `runs` has no living launch, at most 5 s; whether it got there.
+fn none_alive(runs: &Registry) -> bool {
+    let t0 = Instant::now();
+    while !runs.alive().is_empty() && t0.elapsed() < Duration::from_secs(5) {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    runs.alive().is_empty()
+}
+
+/// **`any` cancels its losers**, even detached ones, and says so — unless `keep_rest`: a first end that leaves the
+/// others running wastes what they hold.
+#[test]
+fn in_mode_any_the_losers_are_cancelled_unless_kept() {
+    let runs = Arc::new(Registry::new());
+    let errors = run_with(&tool(&quick_and_held("mode='any', timeout_s=20"), "l.errors").expect("binds"), runs.clone()).expect("runs");
+    assert!(errors.as_array().is_some_and(|e| e.iter().any(|e| e["channel"] == "h" && e["kind"] == "cancelled")), "the loser said cancelled: {errors}");
+    assert!(none_alive(&runs), "no loser left running: {:?}", runs.alive().iter().map(|a| a.handle.clone()).collect::<Vec<_>>());
+    let kept = Arc::new(Registry::new());
+    let errors = run_with(&tool(&quick_and_held("mode='any', timeout_s=20, keep_rest=true"), "l.errors").expect("binds"), kept.clone()).expect("runs");
+    assert_eq!(errors, json!([]), "kept, the loser is no error");
+    assert_eq!(kept.alive().len(), 1, "kept running");
+    kept.cancel_all();
+}
+
+/// **Past the delay of `all`, what has not ended is cancelled** and said `timeout`, unless `keep_rest`.
+#[test]
+fn in_mode_all_past_the_delay_what_has_not_ended_is_cancelled() {
+    let runs = Arc::new(Registry::new());
+    let held = "    m[\"ValueNode(type='Any', value='x')\"]\n    h[\"SpawnNode(node_type='Echo', arguments={\"hold\": true})\"]\n    l[\"ListenNode(mode='all', timeout_s=1)\"]\n    m -->|value:message| h\n    h -->|run:channels| l\n";
+    let errors = run_with(&tool(held, "l.errors").expect("binds"), runs.clone()).expect("runs");
+    assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("h"), json!("timeout")), "{errors}");
+    assert!(none_alive(&runs), "nothing left running past the delay: {:?}", runs.alive().iter().map(|a| a.handle.clone()).collect::<Vec<_>>());
+}
