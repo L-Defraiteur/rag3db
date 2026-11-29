@@ -200,6 +200,47 @@ html.theme-fichier.theme-ide {
   --sidebar-border: var(--theme-bordure);
 }
 html.theme-fichier.theme-ide body { font-family: var(--theme-police-texte); }
+
+/* **The hive's variables** (29 November 2026, S0): what the shared components (`src/components/hive`) take, and
+   nothing else. Every theme gets them from its own tokens; a theme with an `ide` block (`ruche`) gives the mock-up's
+   exact values. The fallbacks of the accents live here, in the sheet, never in a component. */
+:root {
+  --hive-page: var(--background);
+  --hive-panel: var(--card);
+  --hive-card: var(--muted);
+  --hive-card-open: var(--accent);
+  --hive-border: var(--border);
+  --hive-text: var(--foreground);
+  --hive-text-2: var(--muted-foreground);
+  --hive-lavender: var(--foreground);
+  --hive-action: var(--primary);
+  --hive-ready: oklch(0.79 0.07 160);
+  --hive-ready-border: oklch(0.45 0.05 160);
+  --hive-wait: oklch(0.79 0.1 85);
+  --hive-radius: 14px;
+  --hive-radius-card: 10px;
+  --hive-font-title: "Chakra Petch", "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --hive-font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+}
+html.theme-fichier.theme-ide {
+  --hive-page: var(--theme-ide-fond);
+  --hive-panel: var(--theme-surface);
+  --hive-card: var(--theme-carte);
+  --hive-card-open: var(--theme-selection);
+  --hive-border: var(--theme-bordure);
+  --hive-text: var(--theme-texte-ide);
+  --hive-text-2: var(--theme-texte-second);
+  --hive-lavender: var(--theme-lavande);
+  --hive-action: var(--theme-action);
+  --hive-ready: var(--theme-pret);
+  --hive-ready-border: var(--theme-bordure-pret);
+  --hive-wait: var(--theme-attend);
+  --hive-radius: var(--theme-rayon);
+  --hive-font-title: var(--theme-police-titres);
+  --hive-font-mono: var(--theme-police-etiquettes);
+  --muted: var(--theme-carte);
+}
+html.theme-fichier.theme-ide a:not([class]) { color: var(--hive-lavender); }
 html.theme-fichier.theme-ide :is(h1, h2, h3, [data-title-font]) { font-family: var(--theme-police-titres); letter-spacing: 0.01em; }
 html.theme-fichier.theme-ide :is(code, kbd, [data-mono], .font-mono) { font-family: var(--theme-police-etiquettes); }
 html.theme-fichier .markdown code, html.theme-fichier .body code { color: var(--theme-code-en-ligne); }

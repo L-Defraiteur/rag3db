@@ -38,6 +38,9 @@ watchCss();
 const fonts = fontCss(here);
 const live = `<script>(() => { const s = new EventSource("/ide/__dev"); s.onmessage = (e) => { if (e.data === "css") { const l = document.querySelector('link[href^="/ide/app.css"]'); if (l) l.href = "/ide/app.css?t=" + Date.now(); } else location.reload(); }; })();</script>`;
 
+// The pages the IDE routes itself, served as its index by the host's `/ide/`; and the images of the bundle.
+const pages = new Set(["/ide/composants", "/ide/workflows", "/ide/parametres"]);
+const images = { "/ide/logo.webp": "image/webp", "/ide/favicon.png": "image/png" };
 const own = { "/ide/app.js": ["app.js", "text/javascript; charset=utf-8"], "/ide/flux-worker.js": ["flux-worker.js", "text/javascript; charset=utf-8"], "/ide/app.css": ["app.css", "text/css; charset=utf-8"] };
 
 createServer((req, res) => {
@@ -56,6 +59,12 @@ createServer((req, res) => {
     res.end(body);
     return;
   }
+  if (images[path]) {
+    res.writeHead(200, { "Content-Type": images[path], "Cache-Control": "no-cache" });
+    res.end(readFileSync(join(here, "../../templates/ide/app", path.slice(5))));
+    return;
+  }
+  if (pages.has(path)) req.url = "/ide/";
   // Everything else is the host's: the API, the stream, the pages (an HTML page gets the reload script).
   const p = httpRequest({ hostname: upstream.hostname, port: upstream.port, path: req.url, method: req.method, headers: { ...req.headers, host: upstream.host } }, (up) => {
     const html = (up.headers["content-type"] ?? "").startsWith("text/html");

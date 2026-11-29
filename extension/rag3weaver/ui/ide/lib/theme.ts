@@ -44,7 +44,7 @@ export type FileTheme = {
   /// The IDE's own tokens, when the theme declares them (`ruche`, 29 November 2026): surfaces, border, radius, the two
   /// texts, the three accents and the three fonts.
   ide?: {
-    fond?: string; surface?: string; bordure?: string; rayon?: string; texte?: string; texte_second?: string; lavande?: string;
+    fond?: string; surface?: string; carte?: string; selection?: string; bordure?: string; bordure_pret?: string; rayon?: string; texte?: string; texte_second?: string; lavande?: string;
     action?: string; pret?: string; attend?: string;
     polices?: { titres?: string; texte?: string; etiquettes?: string };
   };
@@ -88,7 +88,8 @@ function poserLesCouleurs(t: FileTheme) {
   document.documentElement.classList.toggle("theme-ide", !!ide);
   if (ide) {
     const tokens: Record<string, string | undefined> = {
-      "--theme-ide-fond": ide.fond, "--theme-surface": ide.surface, "--theme-bordure": ide.bordure, "--theme-rayon": ide.rayon,
+      "--theme-ide-fond": ide.fond, "--theme-surface": ide.surface, "--theme-carte": ide.carte, "--theme-selection": ide.selection,
+      "--theme-bordure": ide.bordure, "--theme-bordure-pret": ide.bordure_pret, "--theme-rayon": ide.rayon,
       "--theme-texte-ide": ide.texte, "--theme-texte-second": ide.texte_second, "--theme-lavande": ide.lavande,
       "--theme-action": ide.action, "--theme-pret": ide.pret, "--theme-attend": ide.attend,
       "--theme-police-titres": ide.polices?.titres, "--theme-police-texte": ide.polices?.texte, "--theme-police-etiquettes": ide.polices?.etiquettes,

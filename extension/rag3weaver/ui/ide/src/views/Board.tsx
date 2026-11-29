@@ -1,49 +1,43 @@
 import { useEffect, useState } from "react";
-import { CircleDot, FileText, GitBranch, Rows3, Rows4 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { FileText, GitBranch } from "lucide-react";
 import type { HostState } from "@/lib/host";
+import { Badge, Board as Kanban, BoardColumn, Card, EmptyState, FilterChips, Soon } from "@/components/hive";
 
-// **The board of the hive's home** (29 November 2026, the mock-up « L'accueil de la ruche », lot A): the columns the
-// host composes (`GET /ide/board`) from its declared table — the open tickets of the repositories it holds, the
-// agents' tasks by their teammate's state. Nothing of a column is written here: titles, colours and what a column
-// takes come from `templates/ide/board.json` (or the user's copy). A column that takes nothing yet says what it waits
-// for, with « bientôt ». Markers of the witness: `#board [data-column]`, `[data-card][data-card-kind]`, `[data-density]`.
+// **The board of the hive's home** (29 November 2026, the mock-up « L'accueil de la ruche »): the columns the host
+// composes (`GET /ide/board`) from its declared table — the open tickets of the repositories it holds, the agents'
+// tasks by their teammate's state —, drawn with the shared components. Nothing of a column is written here: titles,
+// colours, what a column takes and how many cards it shows first come from `templates/ide/board.json` (or the user's
+// copy). The scope (the whole hive, a project, a repository) comes from the left zone.
 type Card = {
   kind: "ticket" | "task";
   id: string;
   project?: string;
+  repo?: string;
   title?: string | null;
   state?: string | null;
-  // a ticket
   path?: string;
   family?: string | null;
   gravity?: string | null;
   reachable?: string | null;
-  // a task
   parent?: string;
   task?: string;
   waiting_answer?: boolean;
 };
 type Column = { id: string; title: string; color?: string; soon?: string; shown?: number; cards: Card[] };
 export type BoardData = { columns: Column[]; misfiled: { project: string; path: string }[]; source: string; warning?: string };
+export type Scope = { kind: "all" } | { kind: "project"; name: string; paths: string[] } | { kind: "repo"; name: string; path: string };
 
 const STATE_TEXT: Record<string, string> = { running: "au travail", waiting: "attend", ended: "fini", error: "arrêté" };
-
 /// A ticket's short reference: its file name, without the date and the extension.
 const refOf = (path = "") => (path.split("/").pop() ?? path).replace(/\.md$/, "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
 
-export function Board({ state }: { state: HostState }) {
+export function Board({ state, scope = { kind: "all" } }: { state: HostState; scope?: Scope }) {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [compact, setCompact] = useState(true);
-  // Lucie, 29 November 2026: the chips above the board — a family, and « atteignable en service » — and the columns
-  // unfolded past their first cards.
   const [family, setFamily] = useState<string | null>(null);
   const [reachable, setReachable] = useState(false);
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
-  const families = [...new Set((board?.columns ?? []).flatMap((c) => c.cards).filter((k) => k.kind === "ticket" && k.family).map((k) => k.family as string))].sort();
-  const keep = (k: Card) =>
-    k.kind !== "ticket" || ((!family || k.family === family) && (!reachable || /^\s*\**\s*oui/i.test(k.reachable ?? "")));
   // The host pushes its state when something moves: the board is read again then.
   useEffect(() => {
     fetch("/ide/board")
@@ -56,75 +50,66 @@ export function Board({ state }: { state: HostState }) {
       .catch((e: Error) => setError(e.message));
   }, [state]);
 
+  const inScope = (k: Card) =>
+    scope.kind === "all" ||
+    (scope.kind === "repo" && (k.repo === scope.path || k.project === scope.name)) ||
+    (scope.kind === "project" && (scope.paths.includes(k.repo ?? "") || scope.paths.some((p) => p.split("/").pop() === k.project)));
+  const keep = (k: Card) =>
+    inScope(k) && (k.kind !== "ticket" || ((!family || k.family === family) && (!reachable || /^\s*\**\s*oui/i.test(k.reachable ?? ""))));
+  const families = [...new Set((board?.columns ?? []).flatMap((c) => c.cards).filter((k) => k.kind === "ticket" && k.family).map((k) => k.family as string))].sort();
+  const scopeText = scope.kind === "all" ? "Vue globale" : scope.kind === "project" ? `${scope.name} · tous ses dépôts` : scope.name;
+  const columns = board?.columns ?? [];
+
   return (
     <div id="board" className="min-w-0 space-y-3" data-density={compact ? "compact" : "normal"}>
-      <div className="flex flex-wrap items-baseline gap-3">
-        <h2 className="text-lg font-semibold">Vue globale</h2>
-        <span className="text-sm text-muted-foreground">tous les dépôts, toutes les tâches</span>
-        <div className="ml-auto inline-flex rounded-md border text-xs" role="group" aria-label="Densité des cartes">
-          <button type="button" data-density-choice="compact" aria-pressed={compact} onClick={() => setCompact(true)} className={`inline-flex items-center gap-1 px-2 py-1 ${compact ? "bg-muted" : ""}`}>
-            <Rows4 className="size-3" /> Compactes
-          </button>
-          <button type="button" data-density-choice="normal" aria-pressed={!compact} onClick={() => setCompact(false)} className={`inline-flex items-center gap-1 px-2 py-1 ${!compact ? "bg-muted" : ""}`}>
-            <Rows3 className="size-3" /> Normales
-          </button>
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <h2 className="font-[family-name:var(--hive-font-title)] text-xl font-bold" data-board-scope>{scopeText}</h2>
+        <div className="ml-auto inline-flex overflow-hidden rounded-[8px] border border-[var(--hive-border)] text-[13px]" role="group" aria-label="Densité des cartes">
+          {(["compact", "normal"] as const).map((d) => (
+            <button key={d} type="button" data-density-choice={d} aria-pressed={compact === (d === "compact")} onClick={() => setCompact(d === "compact")}
+              className={`px-3 py-1.5 ${compact === (d === "compact") ? "bg-[var(--hive-lavender)] font-semibold text-[var(--hive-page)]" : "text-[var(--hive-text)]"}`}>
+              {d === "compact" ? "Compactes" : "Normales"}
+            </button>
+          ))}
         </div>
       </div>
+      {board ? (
+        <div data-filters>
+          <FilterChips
+            chips={[
+              ...families.map((f) => ({ id: f, label: f, on: family === f, attr: { "data-filter-family": f } })),
+              { id: "__reachable", label: "atteignable en service", on: reachable, attr: { "data-filter-reachable": "" } },
+            ]}
+            onToggle={(id) => (id === "__reachable" ? setReachable(!reachable) : setFamily(family === id ? null : id))}
+          />
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
       {board?.warning ? <p className="text-sm text-destructive" role="alert" data-board-warning>{board.warning}</p> : null}
       {board && board.misfiled.length ? (
-        <p className="text-xs text-muted-foreground" data-misfiled={board.misfiled.length} title={board.misfiled.map((m) => `${m.project} : ${m.path}`).join("\n")}>
+        <p className="text-xs text-[var(--hive-text-2)]" data-misfiled={board.misfiled.length} title={board.misfiled.map((m) => `${m.project} : ${m.path}`).join("\n")}>
           {board.misfiled.length} ticket(s) fermé(s) par leur État mais pas rangé(s) dans closed/ : hors du board.
         </p>
       ) : null}
-      {families.length || board ? (
-        <div className="flex flex-wrap items-center gap-2 text-xs" data-filters>
-          {families.map((f) => (
-            <button key={f} type="button" data-filter-family={f} aria-pressed={family === f} onClick={() => setFamily(family === f ? null : f)} className={`rounded-full border px-2 py-0.5 ${family === f ? "bg-primary text-primary-foreground" : ""}`}>
-              {f}
-            </button>
-          ))}
-          <button type="button" data-filter-reachable aria-pressed={reachable} onClick={() => setReachable(!reachable)} className={`rounded-full border px-2 py-0.5 ${reachable ? "bg-primary text-primary-foreground" : ""}`}>
-            atteignable en service
-          </button>
-        </div>
-      ) : null}
-      {/* The columns side by side, always shown even empty; past the width, they scroll inside the board. */}
-      <div className="overflow-x-auto pb-1">
-        <div className="grid grid-flow-col auto-cols-[minmax(15rem,1fr)] gap-3">
-          {(board?.columns ?? []).map((c) => {
-            const cards = c.cards.filter(keep);
-            const first = c.shown ?? 12;
-            const visible = unfolded[c.id] ? cards : cards.slice(0, first);
-            const rest = cards.length - visible.length;
-            return (
-              <div key={c.id} className="min-w-0 rounded-lg border bg-muted/30 p-2 self-start" data-column={c.id}>
-                <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-                  <span className="size-2.5 rounded-full" style={{ background: c.color ?? "currentColor" }} aria-hidden />
-                  <span>{c.title}</span>
-                  <span className="ml-auto text-xs text-muted-foreground" data-count>{cards.length}</span>
-                </div>
-                <ul className="space-y-2">
-                  {visible.map((k) => <CardView key={k.id} card={k} compact={compact} />)}
-                </ul>
-                {rest > 0 ? (
-                  <button type="button" data-more className="mt-2 w-full rounded-md border border-dashed px-2 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setUnfolded({ ...unfolded, [c.id]: true })}>
-                    voir les {rest} autres
-                  </button>
-                ) : null}
-                {!cards.length && c.soon ? (
-                  <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground" data-soon={`column-${c.id}`}>
-                    <span className="mr-1 rounded bg-muted px-1 py-0.5 text-[10px] uppercase tracking-wide">bientôt</span>
-                    {c.soon}
-                  </p>
-                ) : !cards.length ? (
-                  <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground" data-empty>rien ici pour l'instant</p>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <Kanban columns={columns.length}>
+        {columns.map((c) => {
+          const cards = c.cards.filter(keep);
+          const visible = unfolded[c.id] ? cards : cards.slice(0, c.shown ?? 12);
+          const rest = cards.length - visible.length;
+          return (
+            <BoardColumn key={c.id} id={c.id} title={c.title} tone={c.color} count={cards.length}>
+              {visible.map((k) => <CardView key={k.id} card={k} compact={compact} />)}
+              {rest > 0 ? (
+                <button type="button" data-more onClick={() => setUnfolded({ ...unfolded, [c.id]: true })}
+                  className="rounded-[8px] border border-dashed border-[var(--hive-border)] px-2 py-1.5 text-xs text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">
+                  voir les {rest} autres
+                </button>
+              ) : null}
+              {!cards.length && c.soon ? <Soon id={`column-${c.id}`} label="bientôt dans cette colonne" what={c.soon} /> : !cards.length ? <EmptyState /> : null}
+            </BoardColumn>
+          );
+        })}
+      </Kanban>
     </div>
   );
 }
@@ -134,31 +119,34 @@ function CardView({ card, compact }: { card: Card; compact: boolean }) {
   const href = isTask && card.parent && card.task ? `/ide/code/${card.parent}/taches/${encodeURIComponent(card.task)}` : undefined;
   const title = card.title || (isTask ? card.task : refOf(card.path)) || card.id;
   const body = (
-    <>
-      <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-        {isTask ? <GitBranch className="size-3" /> : <FileText className="size-3" />}
-        <span className="truncate">{isTask ? card.task : refOf(card.path)}</span>
-        {isTask && card.state ? (
-          <Badge variant={card.state === "error" ? "destructive" : "secondary"} className="ml-auto" data-card-state={card.state}>
-            {card.waiting_answer ? "attend ton oui" : STATE_TEXT[card.state] ?? card.state}
-          </Badge>
-        ) : null}
-        {!isTask && card.family ? <Badge variant="outline" className="ml-auto">{card.family}</Badge> : null}
+    <div className="space-y-1.5">
+      <div className="flex min-w-0 items-center gap-1.5 font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">
+        {isTask ? <GitBranch className="size-3 shrink-0" /> : <FileText className="size-3 shrink-0" />}
+        <span className="min-w-0 truncate">{isTask ? card.task : refOf(card.path)}{card.project ? ` · ${card.project}` : ""}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-1">
+          {isTask && card.state ? (
+            <span data-card-state={card.state}>
+              <Badge state={card.waiting_answer ? "attend" : card.state === "running" ? "en-cours" : card.state === "ended" ? "pret" : card.state === "error" ? "attend" : "a-prendre"}>
+                {card.waiting_answer ? "t'attend" : STATE_TEXT[card.state] ?? card.state}
+              </Badge>
+            </span>
+          ) : null}
+          {!isTask && card.family ? <Badge state="a-prendre">{card.family}</Badge> : null}
+        </span>
       </div>
-      <div className="text-sm leading-snug" data-card-title>{title}</div>
+      <div className="text-sm font-semibold leading-[1.3]" data-card-title>{title}</div>
       {!compact ? (
-        <div className="space-y-0.5 text-xs text-muted-foreground" data-card-meta>
-          {card.project ? <div className="flex items-center gap-1"><CircleDot className="size-3" /> {card.project}</div> : null}
+        <div className="space-y-0.5 text-xs text-[var(--hive-text-2)]" data-card-meta>
           {!isTask && card.gravity ? <div title="Gravité">{card.gravity}</div> : null}
           {!isTask && card.reachable ? <div title="Atteignable en service">en service : {card.reachable}</div> : null}
-          {!isTask && card.path ? <div className="truncate font-mono" title={card.path}>{card.path}</div> : null}
+          {!isTask && card.path ? <div className="truncate font-[family-name:var(--hive-font-mono)]" title={card.path}>{card.path}</div> : null}
         </div>
       ) : null}
-    </>
+    </div>
   );
   return (
-    <li className="rounded-md border bg-background p-2 shadow-sm" data-card={card.id} data-card-kind={card.kind}>
-      {href ? <a href={href} className="block space-y-1 hover:opacity-90">{body}</a> : <div className="space-y-1">{body}</div>}
-    </li>
+    <Card compact={compact} data-card={card.id} data-card-kind={card.kind}>
+      {href ? <a href={href} className="block hover:opacity-90">{body}</a> : body}
+    </Card>
   );
 }

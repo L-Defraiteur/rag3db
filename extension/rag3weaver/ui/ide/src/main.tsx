@@ -20,6 +20,16 @@ import { Reactions } from "@/views/Reactions";
 import { Propositions } from "@/views/Propositions";
 import { applyTheme, effectiveTheme, storedTheme, themesLivres, type Theme } from "@/lib/theme";
 import { Home } from "@/views/Home";
+import { Components } from "@/views/Components";
+import { AppShell, type Tab } from "@/components/hive";
+
+/// The hive's tabs (the mock-up's header): Ruche, Workflows, Mémoire, Paramètres; the pages not there yet say « bientôt ».
+const HIVE_TABS: Tab[] = [
+  { id: "ruche", label: "Ruche", href: "/ide/" },
+  { id: "workflows", label: "Workflows", soon: true },
+  { id: "memoire", label: "Mémoire", soon: true },
+  { id: "parametres", label: "Paramètres", soon: true },
+];
 import { Poste } from "@/views/Poste";
 
 // **Le cadre de l'IDE** (page 08, vue 1) : l'en-tête, le flux ouvert une fois,
@@ -187,65 +197,65 @@ function App() {
     // (sa liste) ; les autres vues gardent leur largeur de lecture et la page
     // défile (ticket « le chat a une largeur fixe sur un écran large »).
     <div className={`${fullWindow ? "h-dvh overflow-hidden" : "min-h-dvh"} flex flex-col bg-background text-foreground`}>
-      <header className="flex items-center gap-3 px-4 py-2 border-b" id="entete" data-fenetre={fenetre ?? undefined}>
-        {/* A detached window says its role and the stream only (slice 3). */}
-        {fenetre ? (
+      <AppShell
+        id="entete"
+        data-fenetre={fenetre ?? undefined}
+        tabs={HIVE_TABS}
+        active={route().view === "home" ? "ruche" : route().view === "composants" ? undefined : undefined}
+        brand={fenetre ? (
           <>
             <span className="text-xs text-muted-foreground">{`fenêtre : ${fenetre === "depot" ? "dépôt" : fenetre}`}</span>
             {route().id ? <AccordsEnAttente id={route().id!} manifest={state?.backends.find((b) => b.id === route().id)?.manifest} /> : null}
             {route().id ? <IndexPretFenetre manifest={state?.backends.find((b) => b.id === route().id)?.manifest} /> : null}
           </>
-        ) : (
+        ) : undefined}
+        right={
           <>
-            <a href="/ide/" className="font-semibold tracking-tight">
-              rag3weaver
-            </a>
-            <span className="text-xs text-muted-foreground">IDE</span>
+            <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+              <Radio className="size-3" aria-hidden />
+              {/* Le texte exact « flux : ouvert » : les témoins le lisent à l'égal. */}
+              <span id="lien" data-flux={flux}>{`flux : ${flux}`}</span>
+            </span>
+            {fenetre ? null : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  id="theme"
+                  aria-label={dark ? "passer en clair" : "passer en sombre"}
+                  title={dark ? "passer en clair" : "passer en sombre"}
+                  onClick={() => setTheme(dark ? "light" : "dark")}
+                >
+                  {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                </Button>
+                {/* Les thèmes du terminal (templates/themes/<nom>.json), ceux que l'hôte sert. */}
+                <select
+                  id="theme-fichier"
+                  aria-label="thème"
+                  title="thème"
+                  className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
+                  value={fichier}
+                  onChange={(e) => setTheme(e.target.value || "system")}
+                >
+                  <option value="">thème…</option>
+                  {livres.map((nom) => (
+                    <option key={nom} value={nom}>
+                      {nom}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
           </>
-        )}
-        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-          <Radio className="size-3" aria-hidden />
-          {/* Le texte exact « flux : ouvert » : les témoins le lisent à l'égal. */}
-          <span id="lien" data-flux={flux}>{`flux : ${flux}`}</span>
-        </span>
-        {fenetre ? null : (
-          <>
-            <Button
-              variant="ghost"
-              size="icon"
-              id="theme"
-              aria-label={dark ? "passer en clair" : "passer en sombre"}
-              title={dark ? "passer en clair" : "passer en sombre"}
-              onClick={() => setTheme(dark ? "light" : "dark")}
-            >
-              {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </Button>
-            {/* Les thèmes du terminal (templates/themes/<nom>.json), ceux que l'hôte sert. */}
-            <select
-              id="theme-fichier"
-              aria-label="thème"
-              title="thème"
-              className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
-              value={fichier}
-              onChange={(e) => setTheme(e.target.value || "system")}
-            >
-              <option value="">thème…</option>
-              {livres.map((nom) => (
-                <option key={nom} value={nom}>
-                  {nom}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-      </header>
+        }
+      />
       {state && state.human === false ? (
         <p id="not-human" role="alert" className="border-b border-amber-500/60 bg-amber-500/10 px-4 py-2 text-sm">
           Cette page n'est pas ouverte en ton nom : tes « oui » n'y compteront pas. Ouvre l'IDE depuis ton lanceur
           (<code className="font-mono">rag3weaver-backend ide --open</code>), ou réponds dans le terminal.
         </p>
       ) : null}
-      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
+      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : route().view === "home" || route().view === "composants" ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
         {error ? (
           <p className="text-destructive" role="alert">
             {error}
@@ -280,6 +290,7 @@ function View({ state, reload }: { state: HostState; reload: () => Promise<unkno
   if (r.view === "reactions" && r.id) return <Reactions id={r.id} state={state} />;
   if (r.view === "propositions" && r.id) return <Propositions id={r.id} rest={r.rest ?? ""} state={state} />;
   if (r.view === "poste") return <Poste />;
+  if (r.view === "composants") return <Components />;
   return <Home state={state} />;
 }
 

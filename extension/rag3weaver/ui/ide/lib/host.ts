@@ -467,6 +467,7 @@ export async function stopRun(backend: string, run: string): Promise<void> {
 export function route(): { view: string; id?: string; rest?: string } {
   const p = location.pathname.replace(/\/+$/, "") || "/ide";
   if (p === "/ide/poste") return { view: "poste" };
+  if (p === "/ide/composants") return { view: "composants" };
   const m = p.match(/^\/ide\/code\/([^/]+)\/([a-z]+)(?:\/(.*))?$/);
   if (!m) return { view: "home" };
   return { view: m[2], id: m[1], rest: decodeURIComponent(m[3] ?? "") };

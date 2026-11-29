@@ -74,6 +74,8 @@
     "_": "Les jetons de l'IDE pour ce thème (la maquette « L'accueil de la ruche », validée par Lucie le 29 novembre 2026) : posés en variables par l'IDE, à côté des couleurs dérivées que lit aussi le terminal. Un thème sans ce bloc garde le rendu de ses couleurs seules.",
     "fond": "#110f1b",
     "surface": "#1a1827",
+    "carte": "#241f35",
+    "selection": "#2a2238",
     "bordure": "#34314d",
     "rayon": "14px",
     "texte": "#ebe8f8",
@@ -82,6 +84,7 @@
     "action": "#b763bd",
     "pret": "#8fc9a8",
     "attend": "#d6b86a",
+    "bordure_pret": "#3c5a4b",
     "polices": {
       "titres": "'Chakra Petch', 'Rajdhani', 'Segoe UI', system-ui, sans-serif",
       "texte": "'IBM Plex Sans', 'Noto Sans', system-ui, sans-serif",

@@ -1,0 +1,216 @@
+// **The hive's shared components** (29 November 2026, S0 « composants et layout »): the containers the mock-ups share
+// (Accueil, Workflows, Fil, Mails, Dispatch, Agent, Archiviste, Revue, Merge, Matin), so that each page is assembled
+// from them. Their colours, radii and fonts are the theme's tokens only, through the `--hive-*` variables of
+// `app.css` — never a colour written here (a witness reads this folder for one). Each root carries `data-component`,
+// which the reference page `/ide/composants` and its witness read.
+import type { ReactNode } from "react";
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+
+/// **The app's header**: the logo and the wordmark, the tabs, then whatever the page puts on the right.
+export type Tab = { id: string; label: string; href?: string; soon?: boolean };
+export function AppShell({ tabs, active, right, brand, id, ...rest }: { tabs: Tab[]; active?: string; right?: ReactNode; brand?: ReactNode; id?: string; [k: `data-${string}`]: string | undefined }) {
+  return (
+    <header id={id} data-app-shell data-component="AppShell" className="flex flex-wrap items-center gap-x-[18px] gap-y-2 border-b border-[var(--hive-border)] px-4 py-2" {...rest}>
+      {brand ?? (
+        <a href="/ide/" className="flex items-center gap-2.5" aria-label="rag3weaver, la ruche">
+          <img src="/ide/logo.webp" alt="" width={34} height={34} data-logo className="size-[34px] rounded-[8px] object-cover" />
+          <span className="font-[family-name:var(--hive-font-title)] text-[20px] font-bold tracking-tight">rag3weaver</span>
+        </a>
+      )}
+      <nav className="flex flex-wrap items-center gap-1" aria-label="Pages">
+        {tabs.map((t) =>
+          t.soon ? (
+            <span key={t.id} data-tab={t.id} aria-disabled="true" className="inline-flex items-center gap-1.5 rounded-[8px] px-3.5 py-2 text-sm text-[var(--hive-text-2)]">
+              {t.label}
+              <SoonPill />
+            </span>
+          ) : (
+            <a key={t.id} href={t.href} data-tab={t.id} aria-current={active === t.id ? "page" : undefined}
+              className={cx("rounded-[8px] px-3.5 py-2 text-sm", active === t.id ? "bg-[var(--hive-lavender)] font-semibold text-[var(--hive-page)]" : "text-[var(--hive-lavender)] hover:text-[var(--hive-ready)]")}>
+              {t.label}
+            </a>
+          ),
+        )}
+      </nav>
+      <div className="ml-auto flex min-w-0 items-center gap-2">{right}</div>
+    </header>
+  );
+}
+
+/// **The page's grid**: the left zone fixed, the centre flexible, the right zone fixed; every zone `min-width: 0`.
+/// Narrower than 1100 px, the right zone goes under the centre; narrower than 900 px, every zone stacks. A page says
+/// only which zones it fills.
+export function PageGrid({ left, centre, right, head }: { left?: ReactNode; centre: ReactNode; right?: ReactNode; head?: ReactNode }) {
+  const cols = left && right
+    ? "min-[900px]:[grid-template-columns:280px_minmax(0,1fr)] min-[1100px]:[grid-template-columns:280px_minmax(0,1fr)_320px]"
+    : left ? "min-[900px]:[grid-template-columns:280px_minmax(0,1fr)]"
+    : right ? "min-[1100px]:[grid-template-columns:minmax(0,1fr)_320px]" : "";
+  return (
+    <div data-component="PageGrid" className={cx("grid w-full gap-4 [grid-template-columns:minmax(0,1fr)]", cols)}>
+      {head ? <div className="col-span-full min-w-0">{head}</div> : null}
+      {left ? <div data-zone="left" className="min-w-0 space-y-3">{left}</div> : null}
+      <div data-zone="centre" className="min-w-0">{centre}</div>
+      {right ? <div data-zone="right" className={cx("min-w-0 space-y-3", left ? "min-[900px]:col-span-2 min-[1100px]:col-span-1" : null)}>{right}</div> : null}
+    </div>
+  );
+}
+
+/// **A panel**: a section on the panel surface, its title in the titles' font, an optional tag or link on the right;
+/// `tone` borders it in the waiting (gold) or action (violet) accent.
+export function Panel({ title, aside, tone, children, id, className }: { title?: ReactNode; aside?: ReactNode; tone?: "wait" | "action"; children?: ReactNode; id?: string; className?: string }) {
+  return (
+    <section id={id} data-component="Panel" data-tone={tone}
+      className={cx("min-w-0 space-y-2.5 rounded-[var(--hive-radius)] border bg-[var(--hive-panel)] p-3.5",
+        tone === "wait" ? "border-[var(--hive-wait)]" : tone === "action" ? "border-[var(--hive-action)]" : "border-[var(--hive-border)]", className)}>
+      {title ? (
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h2 className={cx("font-[family-name:var(--hive-font-title)] text-base font-semibold", tone === "wait" && "text-[var(--hive-wait)]")}>{title}</h2>
+          {aside ? <div className="ml-auto min-w-0 text-xs text-[var(--hive-text-2)]">{aside}</div> : null}
+        </div>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+/// **The label of a section**: capitals, spaced, in the labels' font.
+export function SectionHeader({ children, right }: { children: ReactNode; right?: ReactNode }) {
+  return (
+    <div data-component="SectionHeader" className="flex min-w-0 items-center gap-2">
+      <span className="font-[family-name:var(--hive-font-mono)] text-[11px] uppercase tracking-[0.12em] text-[var(--hive-text-2)]">{children}</span>
+      {right ? <span className="ml-auto min-w-0">{right}</span> : null}
+    </div>
+  );
+}
+
+/// **A card** inside a panel or a column: the card surface; `open` marks the selected one.
+export function Card({ open, compact, children, className, ...rest }: { open?: boolean; compact?: boolean; children?: ReactNode; className?: string; [k: `data-${string}`]: string | undefined }) {
+  return (
+    <div data-component="Card" data-open={open ? "true" : undefined} {...rest}
+      className={cx("min-w-0 rounded-[var(--hive-radius-card)] border", compact ? "px-2.5 py-2" : "px-3 py-2.5",
+        open ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]", className)}>
+      {children}
+    </div>
+  );
+}
+
+/// **A state's badge**, a pill in the labels' font: en cours, t'attend, propose, prêt, à prendre, urgent (filled).
+export type BadgeState = "en-cours" | "attend" | "propose" | "pret" | "a-prendre" | "urgent";
+const BADGE: Record<BadgeState, string> = {
+  "en-cours": "border-[var(--hive-lavender)] text-[var(--hive-lavender)]",
+  attend: "border-[var(--hive-wait)] text-[var(--hive-wait)]",
+  propose: "border-[var(--hive-action)] text-[var(--hive-action)]",
+  pret: "border-[var(--hive-ready)] text-[var(--hive-ready)]",
+  "a-prendre": "border-[var(--hive-text-2)] text-[var(--hive-text-2)]",
+  urgent: "border-[var(--hive-wait)] bg-[var(--hive-wait)] font-bold text-[var(--hive-page)]",
+};
+export function Badge({ state, children }: { state: BadgeState; children: ReactNode }) {
+  return (
+    <span data-component="Badge" data-state={state} className={cx("inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-[family-name:var(--hive-font-mono)] text-[10.5px] leading-none", BADGE[state])}>
+      {children}
+    </span>
+  );
+}
+
+function SoonPill() {
+  return <span className="rounded-full border border-[var(--hive-border)] px-1.5 py-px text-[11px] leading-none text-[var(--hive-text-2)]">bientôt</span>;
+}
+
+/// **« bientôt »**: a function not there yet, in its place, disabled, saying what it will do.
+export function Soon({ id, label, what }: { id?: string; label: ReactNode; what: string }) {
+  return (
+    <span data-component="Soon" data-soon={id} aria-disabled="true" title={what}
+      className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-[8px] border border-dashed border-[var(--hive-border)] px-3 py-1.5 text-sm text-[var(--hive-text-2)]">
+      <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+      <SoonPill />
+    </span>
+  );
+}
+
+/// **« spécimen »**: a real place filled with an example, for want of real data; the tag is always seen.
+export function Specimen({ children, id }: { children: ReactNode; id?: string }) {
+  return (
+    <div data-component="Specimen" data-specimen={id ?? ""} className="relative min-w-0">
+      <span className="absolute right-1.5 top-1.5 z-10 rounded-full border border-[var(--hive-wait)] px-1.5 py-px font-[family-name:var(--hive-font-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--hive-wait)]">spécimen</span>
+      {children}
+    </div>
+  );
+}
+
+/// **The chips that filter**: each one on or off.
+export function FilterChips({ chips, onToggle }: { chips: { id: string; label: string; on: boolean; attr?: Record<string, string> }[]; onToggle: (id: string) => void }) {
+  return (
+    <div data-component="FilterChips" className="flex flex-wrap items-center gap-2">
+      {chips.map((c) => (
+        <button key={c.id} type="button" aria-pressed={c.on} onClick={() => onToggle(c.id)} {...(c.attr ?? {})}
+          className={cx("rounded-[8px] border px-3 py-1.5 text-[13px]", c.on ? "border-[var(--hive-lavender)] bg-[var(--hive-lavender)] text-[var(--hive-page)]" : "border-[var(--hive-border)] text-[var(--hive-text)]")}>
+          {c.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/// **The steps of a graph, in a row**: done, current, to come.
+export type Step = { label: string; state: "done" | "current" | "todo" };
+export function StepStrip({ steps }: { steps: Step[] }) {
+  return (
+    <div data-component="StepStrip" className="flex flex-wrap items-center gap-[3px] rounded-[8px] bg-[var(--hive-page)] p-2">
+      {steps.map((s, i) => (
+        <span key={i} className="inline-flex items-center gap-[3px]">
+          {i ? <span aria-hidden className="text-[11px] text-[var(--hive-border)]">→</span> : null}
+          <span data-step={s.state}
+            className={cx("rounded-[5px] px-1.5 py-0.5 font-[family-name:var(--hive-font-mono)] text-[10.5px]",
+              s.state === "current" ? "bg-[var(--hive-action)] font-bold text-[var(--hive-page)]" : s.state === "done" ? "border border-[var(--hive-ready-border)] text-[var(--hive-ready)]" : "border border-[var(--hive-border)] text-[var(--hive-text-2)]")}>
+            {s.label}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/// **A line of a thread**: its time, then its text.
+export function ThreadMessage({ time, children }: { time?: string; children: ReactNode }) {
+  return (
+    <div data-component="ThreadMessage" className="flex min-w-0 gap-2 text-xs leading-[1.4]">
+      {time ? <span className="shrink-0 font-[family-name:var(--hive-font-mono)] text-[var(--hive-text-2)]">{time}</span> : null}
+      <span className="min-w-0">{children}</span>
+    </div>
+  );
+}
+
+/// **Nothing here yet**.
+export function EmptyState({ children }: { children?: ReactNode }) {
+  return (
+    <p data-component="EmptyState" data-empty className="rounded-[8px] border border-dashed border-[var(--hive-border)] p-2 text-[13px] text-[var(--hive-text-2)]">
+      {children ?? "rien ici pour l'instant"}
+    </p>
+  );
+}
+
+/// **The kanban**: its columns side by side, `repeat(n, minmax(240px, 1fr))`, scrolling sideways in their own frame
+/// only when the screen is too narrow.
+export function Board({ columns, children }: { columns: number; children: ReactNode }) {
+  return (
+    <div data-component="Board" data-board-frame className="min-w-0 overflow-x-auto pb-1">
+      <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, columns)}, minmax(240px, 1fr))` }}>{children}</div>
+    </div>
+  );
+}
+
+/// **A column of the kanban**: its title in its colour (a variable the page gives, the table's), its count, its cards.
+export function BoardColumn({ id, title, tone, count, children, ...rest }: { id: string; title: ReactNode; tone?: string; count: number; children?: ReactNode; [k: `data-${string}`]: string | undefined }) {
+  return (
+    <section data-component="BoardColumn" data-column={id} {...rest}
+      className="flex min-w-0 flex-col gap-2 self-start rounded-[12px] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-2.5"
+      style={tone ? ({ "--hive-column": tone } as React.CSSProperties) : undefined}>
+      <div className="flex min-w-0 items-baseline gap-2">
+        <span className="truncate font-[family-name:var(--hive-font-title)] text-sm font-semibold text-[var(--hive-column,var(--hive-lavender))]">{title}</span>
+        <span className="ml-auto font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]" data-count>{count}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
