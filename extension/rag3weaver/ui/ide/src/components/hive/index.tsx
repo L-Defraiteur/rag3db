@@ -3,7 +3,7 @@
 // from them. Their colours, radii and fonts are the theme's tokens only, through the `--hive-*` variables of
 // `app.css` — never a colour written here (a witness reads this folder for one). Each root carries `data-component`,
 // which the reference page `/ide/composants` and its witness read.
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -192,25 +192,44 @@ export function EmptyState({ children }: { children?: ReactNode }) {
 
 /// **The kanban**: its columns side by side, `repeat(n, minmax(240px, 1fr))`, scrolling sideways in their own frame
 /// only when the screen is too narrow.
+/// The columns are as tall as the window leaves below the board's top: measured, and measured again when the window
+/// changes, so that each column scrolls its own cards and the page does not scroll with the longest one.
 export function Board({ columns, children }: { columns: number; children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const f = frame.current;
+      if (f) f.style.setProperty("--hive-board-height", `${Math.max(320, Math.floor(window.innerHeight - f.getBoundingClientRect().top - 20))}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    const seen = new ResizeObserver(fit);
+    seen.observe(document.body);
+    return () => {
+      window.removeEventListener("resize", fit);
+      seen.disconnect();
+    };
+  }, []);
   return (
-    <div data-component="Board" data-board-frame className="min-w-0 overflow-x-auto pb-1">
+    <div ref={frame} data-component="Board" data-board-frame className="min-w-0 overflow-x-auto pb-1">
       <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, columns)}, minmax(240px, 1fr))` }}>{children}</div>
     </div>
   );
 }
 
-/// **A column of the kanban**: its title in its colour (a variable the page gives, the table's), its count, its cards.
+/// **A column of the kanban**: its title in its colour (a variable the page gives, the table's) and its count stay in
+/// place; its cards scroll inside the column (Lucie, 29 November 2026: « un scroll par colonne, plutôt que le
+/// global »). The column is as tall as the screen allows (`--hive-board-height`, which a page may set).
 export function BoardColumn({ id, title, tone, count, children, ...rest }: { id: string; title: ReactNode; tone?: string; count: number; children?: ReactNode; [k: `data-${string}`]: string | undefined }) {
   return (
     <section data-component="BoardColumn" data-column={id} {...rest}
-      className="flex min-w-0 flex-col gap-2 self-start rounded-[12px] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-2.5"
+      className="flex max-h-[var(--hive-board-height,calc(100dvh-14rem))] min-h-0 min-w-0 flex-col gap-2 self-start rounded-[12px] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-2.5"
       style={tone ? ({ "--hive-column": tone } as React.CSSProperties) : undefined}>
-      <div className="flex min-w-0 items-baseline gap-2">
+      <div className="flex min-w-0 shrink-0 items-baseline gap-2">
         <span className="truncate font-[family-name:var(--hive-font-title)] text-sm font-semibold text-[var(--hive-column,var(--hive-lavender))]">{title}</span>
         <span className="ml-auto font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]" data-count>{count}</span>
       </div>
-      {children}
+      <div data-column-cards className="-mr-1.5 flex min-h-0 flex-col gap-2 overflow-y-auto pr-1.5 [scrollbar-width:thin]">{children}</div>
     </section>
   );
 }
