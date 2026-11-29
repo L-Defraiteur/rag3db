@@ -20,13 +20,17 @@ fn a_served_address_printed_by_a_background_command_is_given_to_the_user_once() 
     for args in [&["add", "serve.sh"][..], &["commit", "-q", "-m", "serve"]] {
         assert!(std::process::Command::new("git").args(args).current_dir(&depot).status().unwrap().success(), "git {args:?}");
     }
-    // The command is asked for once in the task: the end of a background command wakes a new step, which must not
-    // start it again (a second one outlived the witness, « descendants laissés », 29 Nov 2026).
-    let asked = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // The command is asked for until it has run once (the gate may ask the supervisor first), never after: the end of a
+    // background command wakes a new step, which must not start it again (a second one outlived the witness,
+    // « descendants laissés », 29 Nov 2026).
+    let launched = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let model: ChatModel = Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
-        let asked = asked.clone();
+        let launched = launched.clone();
         Ok(Arc::new(CallbackLlm::new("faux-equipier", 8192, move |turns, opts, sink| {
-            if !asked.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            if super::tool_results(turns).iter().any(|r| r.contains("serve.sh") && !r.contains(crate::dataflow::run_nodes::EN_ATTENTE)) {
+                launched.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+            if !launched.load(std::sync::atomic::Ordering::SeqCst) && super::tool_results(turns).is_empty() {
                 return super::answer(turns, opts, sink, "", super::calls(&[("run_command", json!({ "command": "sh serve.sh", "background": true }))]));
             }
             super::answer(turns, opts, sink, "Le serveur est lancé.", super::calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": "lancé", "remaining": "" }))]))
