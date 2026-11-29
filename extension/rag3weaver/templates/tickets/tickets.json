@@ -1,0 +1,10 @@
+{
+  "about": "How a ticket's header reads (29 November 2026): the fields before its first section, one per line « - **Field** : value », a value going on over the indented lines that follow. One truth for scripts/check_tickets.py, which checks them, and for the host, which shows the open tickets on the board. A ticket is open by its place (not under closed/), its State saying it too.",
+  "field": "^- \\*\\*([^*]+?)\\s*:?\\s*\\*\\*\\s*:?\\s*(.*)$",
+  "first_word": "\\**\\s*([^\\s,;.:—*()]+)",
+  "required": ["État", "Famille", "Gravité", "Atteignable en service", "Touche rag3weaver"],
+  "known": ["Pour", "Ouvert le"],
+  "families": ["moteur", "produit"],
+  "closed_words": ["corrigé", "corrigée", "fermé", "fermée", "fait", "faite", "résolu", "résolue", "abandonné", "abandonnée", "non", "accepté", "acceptée", "dissous", "dissoute", "remplacé", "remplacée"],
+  "board": { "state": "État", "family": "Famille", "gravity": "Gravité", "reachable": "Atteignable en service" }
+}
