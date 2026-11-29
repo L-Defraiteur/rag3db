@@ -2088,7 +2088,7 @@ mod tests {
                 "ValueNode" => serde_json::json!({ "value": 5 }),
                 "ReadDocumentNode" => serde_json::json!({ "path": "catalogue.xlsx" }),
                 "ProfileColumnsNode" => serde_json::json!({}),
-                "ReadTableNode" => serde_json::json!({ "name": "teammate/served_addresses.json" }),
+                "ReadTableNode" => serde_json::json!({ "name": "models/roles.json" }),
                 "CallTool" => serde_json::json!({ "tool": "recall_for_request" }),
                 "Collect" => serde_json::json!({ "inputs": "a,b" }),
                 "Spot" => serde_json::json!({ "patterns": { "a": "a" } }),
