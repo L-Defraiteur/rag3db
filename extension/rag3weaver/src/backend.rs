@@ -1356,6 +1356,27 @@ fn load_call_view_stack(
     }
 }
 
+/// **The named layers of the folder's repository** (`couche_nom:<dépôt>:<nom>` of `_catalog_meta`), sorted; empty for
+/// a folder outside git or whose repository names none: a folder with one view only.
+fn named_layers(prepared: &PreparedBackend, conn: &dyn crate::connection::DbConnection, dialect: &dyn crate::dialect::SchemaDialect) -> Result<Vec<String>, String> {
+    let Some(root) = prepared.workspace_root() else { return Ok(Vec::new()) };
+    let Some(repo) = crate::suivies::repo_id(&root, prepared.manifest.tracked.as_ref())? else { return Ok(Vec::new()) };
+    let prefix = format!("couche_nom:{repo}:");
+    let q = dialect.load_meta_by_prefix("prefix");
+    let rows = conn
+        .execute_with_params(&q, &[crate::connection::QueryParam::new("prefix", crate::connection::CypherValue::String(prefix.clone()))])
+        .map_err(|e| format!("`view` : lecture de _catalog_meta : {e}"))?;
+    let mut names: Vec<String> = rows
+        .rows
+        .iter()
+        .filter(|r| r.get(1).and_then(|v| v.as_str()).is_some_and(|v| !v.is_empty()))
+        .filter_map(|r| r.first().and_then(|k| k.as_str()).and_then(|k| k.strip_prefix(&prefix)).map(str::to_string))
+        .collect();
+    names.sort();
+    names.dedup();
+    Ok(names)
+}
+
 /// **Des lignes de `layer` posées ou retirées après `rank`**, dans l'une des
 /// tables à générations : ce que le rang en attente porte et qu'une vue au rang
 /// `rank` ne lit pas. Une requête par table, arrêtée à la première ligne.
@@ -6621,8 +6642,14 @@ impl Backend {
             let settings = crate::views::view_settings(prepared.manifest.tracked.as_ref())?;
             let pile = match load_call_view_stack(prepared, conn.as_ref(), vue.forme().dialect.as_ref(), &requested, &settings) {
                 Ok(p) => Some(p),
-                // **A layer the folder does not have reads the current view**, said in the answer (29 Nov 2026).
+                // **In a folder with one view only, a layer it does not have reads that view**, said in the answer
+                // (29 Nov 2026); a repository that names layers keeps the refusal, which lists them: nothing is read
+                // under another view in silence.
                 Err(e) if e.contains(": couche inconnue") => {
+                    let names = named_layers(prepared, conn.as_ref(), vue.forme().dialect.as_ref())?;
+                    if !names.is_empty() {
+                        return Err(format!("{e} ; les vues de ce dépôt : {}", names.join(", ")));
+                    }
                     VIEW_READ.with(|v| *v.borrow_mut() = Some(json!({ "ignored": e })));
                     None
                 }
