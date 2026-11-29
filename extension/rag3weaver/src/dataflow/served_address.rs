@@ -41,9 +41,9 @@ pub fn address_in(patterns: &[regex::Regex], line: &str) -> Option<String> {
     patterns.iter().find_map(|p| p.captures(line).and_then(|c| c.get(1)).map(|m| m.as_str().trim_end_matches(['.', ',', ')', ';', '"', '\'']).to_string()))
 }
 
-/// **Watches the journals of a background command** on a thread of its own, within the table's bounds; each address
-/// found is given once to `found`.
-pub fn watch(journals: Vec<PathBuf>, found: Box<dyn Fn(String) + Send>) {
+/// **Watches the journals of a background command** on a thread of its own, within the table's bounds and until the
+/// command has ended (`ended`, read once more after it); each address found is given once to `found`.
+pub fn watch(journals: Vec<PathBuf>, ended: std::sync::Arc<std::sync::atomic::AtomicBool>, found: Box<dyn Fn(String) + Send>) {
     let t = table();
     if t.patterns.is_empty() || journals.is_empty() {
         return;
@@ -53,6 +53,8 @@ pub fn watch(journals: Vec<PathBuf>, found: Box<dyn Fn(String) + Send>) {
         let mut read = vec![0u64; journals.len()];
         let mut seen = std::collections::HashSet::new();
         while Instant::now() < end && read.iter().sum::<u64>() < t.bytes {
+            // The command's end: its journals are read once more, then the thread ends.
+            let last = ended.load(std::sync::atomic::Ordering::SeqCst);
             for (i, j) in journals.iter().enumerate() {
                 let Ok(text) = std::fs::read(j) else { continue };
                 let upto = (text.len() as u64).min(read[i] + t.bytes);
@@ -70,6 +72,9 @@ pub fn watch(journals: Vec<PathBuf>, found: Box<dyn Fn(String) + Send>) {
                     }
                 }
                 read[i] += whole as u64;
+            }
+            if last {
+                return;
             }
             std::thread::sleep(Duration::from_millis(200));
         }
