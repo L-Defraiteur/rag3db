@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Les registres de dépense de tous les postes, sommés par jour et par modèle.**
+  `rag3weaver-backend usage totals [YYYY-MM] --ledger tablette=<dossier> --ledger luciepc=<dossier> …` lit chaque
+  registre comme le plafond le lit, le prix d'une seule table, et rend pour chaque jour et chaque modèle les appels,
+  les jetons (entrée, cache, sortie) et le coût, avec la part de chaque poste : de quoi mettre la facture de Google en
+  regard de tout ce qui l'a appelé, hôtes de test et sessions compris.
 - 29 novembre 2026 — **La réservation d'un appel suit ce que le modèle écrit vraiment.** Le plafond réservait, pour
   chaque appel, son `max_tokens` au prix de sortie (40 000 jetons, environ 0,08 $ sur DeepSeek) et coupait des tours bien
   avant la dépense réelle. Il réserve maintenant la plus haute sortie des 20 derniers appels du même modèle
