@@ -577,7 +577,9 @@ on_master sub-bump && ok "le lot du sous-module poussé, la garde voit un arbre 
 # the next lot, the lot that mends it lands, and the waiting one lands after.
 tk() { printf '# %s\n\n- **État** : %s\n- **Famille** : produit\n- **Gravité** : faible\n- **Atteignable en service** : non\n- **Touche rag3weaver** : non\n' "$1" "$2"; }
 ( cd "$D/author" && git fetch -q origin && git checkout -q -B tk-base origin/master && mkdir -p extension/rag3weaver/scripts docs/s/tickets docs/tickets/closed && touch docs/tickets/closed/.keep \
-  && cp "$HERE/../../extension/rag3weaver/scripts/check_tickets.py" extension/rag3weaver/scripts/ && tk un ouvert > docs/s/tickets/un.md \
+  && cp "$HERE/../../extension/rag3weaver/scripts/check_tickets.py" extension/rag3weaver/scripts/ \
+  && mkdir -p extension/rag3weaver/templates/tickets && cp "$HERE/../../extension/rag3weaver/templates/tickets/tickets.json" extension/rag3weaver/templates/tickets/ \
+  && tk un ouvert > docs/s/tickets/un.md \
   && git add -A && git commit -qm "check_tickets" && git push -q origin HEAD:master )
 ( cd "$D/author" && python3 extension/rag3weaver/scripts/check_tickets.py . > /dev/null ) && ok "master du témoin vert à check_tickets" || ko "master du témoin déjà rouge à check_tickets"
 h=$(lot tk-bad docs/s/tickets/deux.md "$(tk deux corrigé)")
@@ -604,6 +606,16 @@ c1=$(calls "$D/pass_calls")
 PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
 on_master tk-mend2 && on_master tk-rust && ok "le lot de docs qui répare atterrit, puis le lot rust" || ko "après la réparation : tk-mend2 $(on_master tk-mend2 && echo poussé || echo absent), tk-rust $(on_master tk-rust && echo poussé || echo absent)"
 rm -f "$D/outcomes.d/tk-rust"
+# 35b. Master green at check_tickets, whose script reads a table outside docs/ (29 Nov., c7: check_tickets.py reads
+# extension/rag3weaver/templates/tickets/tickets.json since that morning; the pusher's look at master archived docs/ and
+# the script alone, the script died on the missing table, and every Rust train waited from 10:47 to 11:40 behind a master
+# that was green): the Rust lot is taken and lands.
+hr=$(lot tk-rust2 extension/rag3weaver/src/tkr2.rs 'fn tkr2() {}'); P enqueue tk-rust2 tk-rust2 "$hr" rust some_witness e2e_code - - author-c > /dev/null
+echo VERT > "$D/outcomes.d/tk-rust2"; c0=$(calls "$D/pass_calls")
+PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+[ "$(calls "$D/pass_calls")" != "$c0" ] && on_master tk-rust2 && ok "master vert aux tickets, sa table hors de docs/ : le lot rust est pris et atterrit" \
+  || ko "master vert aux tickets, sa table hors de docs/ : le lot rust $(on_master tk-rust2 && echo poussé || echo attend) — $(grep -P '\ttk-rust2\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+rm -f "$D/outcomes.d/tk-rust2"
 # 36. A Rust lot that also changes a script with a witness next to it (19 Nov., archi: ui/ide/lib/boite.ts and its
 # test_boite.sh): the witness is played before the pass, and a red witness returns the lot without a pass.
 h=$(lot rs-w extension/rag3weaver/src/rsw.rs 'fn rsw() {}')
