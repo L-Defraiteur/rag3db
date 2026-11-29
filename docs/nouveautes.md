@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Le nœud d'attente arrête ce qu'il n'attend plus.** En `any`, les sources perdantes sont
+  annulées dès la première fin (même lancées détachées), et `errors` les dit `cancelled` ; à l'expiration du délai, ce
+  qui n'a pas fini est annulé aussi. `keep_rest: true` les laisse tourner.
 - 29 novembre 2026 — **La question d'un graphe arrive dans ta boîte.** Un outil d'un équipier qui pose une question
   (`AskNode`) l'écrit dans la boîte de la tâche, « question du graphe « <outil> » : … » ; ta réponse lui revient,
   vérifiée contre ses choix, et un « oui » à cette carte n'accorde jamais rien. Une exécution n'a pas plus de questions
