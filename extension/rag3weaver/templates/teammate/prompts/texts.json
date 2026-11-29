@@ -38,6 +38,7 @@
   "mid_turn.line": "- {$kind} de {$from} : {$text}{$granted}",
   "recall.head": "From the long-term memory, for this request (cite what you use with its source; it may be out of date):",
   "relaunch.no_step_done": "Your previous step ended without step_done. Continue until the request is done: do what is left now, with your tools; call step_done when it is done, or when you need something you cannot get yourself.",
+  "relaunch.repeated_error": "Your previous step stopped: `{$tool}` gave twice the same error, so a third try was not made:\n{$error}\nDo not call it the same way again. Change what you pass, or do the request another way; if it cannot be done here, say what is done and what remains, then step_done.",
   "relaunch.request_unanswered": "relance : ta demande attend une réponse dans la boîte ; ton step_done dit « {$done} », et rien n'y est arrivé ; écris le contenu demandé (report) ou dis pourquoi (question)",
   "relaunch.silent": "You wrote nothing to the user during this turn. What the user reads is the text of your reply, written before any tool call; step_done's `done` is never shown to them. Write to the user now, in the text of your reply, a few sentences: what you did, how to use it (the commands to run in their folder), and what is left; then call step_done.",
   "relaunch.text_missing": "Your step ended without the text the request asks for: your reports describe the work, they are not the text. Write the text itself now, in your answer, then call step_done.",

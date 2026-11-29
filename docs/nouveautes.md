@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un pas arrêté par une erreur répétée le dit au pas suivant.** Quand le même outil rend deux
+  fois la même erreur et que la garde arrête le pas, le pas suivant lit quel outil et quelle erreur (la clé
+  `relaunch.repeated_error` de `texts.json`), et la boîte de la tâche le dit aussi ; avant, il ne lisait que « le pas a
+  fini sans step_done ».
 - 29 novembre 2026 — **Un modèle déclare ce que sa requête peut porter.** Une entrée de modèle (au catalogue
   `templates/models/catalog.json` ou au `models.llm` d'un manifeste) dit les extensions qu'il accepte,
   `request_extras: ["google"]` pour les réglages propres à Gemini, et le champ de son effort de réflexion,

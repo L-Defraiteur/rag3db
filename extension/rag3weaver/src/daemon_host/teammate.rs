@@ -3082,7 +3082,20 @@ impl DaemonHost {
                             &format!("réponse vide du modèle au pas {number} : {pourquoi} ; le pas suivant reprend"),
                             &json!({ "cut": true, "why": pourquoi }),
                         )?,
-                        None => files.append("host", "report", None, &format!("le pas {number} a fini sans step_done ni réponse ; le pas suivant reprend"))?,
+                        None => match r["repeated_error"].as_object() {
+                            // **The error that closed the step, said** (29 Nov 2026): to the user here, to the model below.
+                            Some(e) => files.append_with(
+                                "host",
+                                "report",
+                                None,
+                                &format!(
+                                    "le pas {number} s'est arrêté : deux fois la même erreur de {} ; le pas suivant reprend",
+                                    e.get("tool").and_then(Value::as_str).unwrap_or("?")
+                                ),
+                                &json!({ "repeated_error": e }),
+                            )?,
+                            None => files.append("host", "report", None, &format!("le pas {number} a fini sans step_done ni réponse ; le pas suivant reprend"))?,
+                        },
                     };
                     publish(bus.as_ref(), task, &line);
                 } else {
@@ -3092,7 +3105,13 @@ impl DaemonHost {
                         publish(bus.as_ref(), task, &line);
                     }
                 }
-                relance = Some(textes.get("relaunch.no_step_done", &[]));
+                relance = Some(match r["repeated_error"].as_object() {
+                    Some(e) => {
+                        let detail: String = e.get("detail").and_then(Value::as_str).unwrap_or("").chars().take(600).collect();
+                        textes.get("relaunch.repeated_error", &[("tool", e.get("tool").and_then(Value::as_str).unwrap_or("?")), ("error", detail.as_str())])
+                    }
+                    None => textes.get("relaunch.no_step_done", &[]),
+                });
                 encore = true;
             }
             {
