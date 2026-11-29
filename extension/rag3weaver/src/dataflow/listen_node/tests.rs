@@ -207,3 +207,40 @@ fn in_mode_each_every_end_comes_out_one_at_a_time_on_a_stream() {
 fn a_channel_named_in_text_has_a_port_without_a_type() {
     assert_eq!(outputs_of("    l[\"ListenNode(mode='all', channels='nowhere-1')\"]\n"), [("nowhere-1".to_string(), PortType::Any), ("errors".to_string(), PortType::Map)]);
 }
+
+/// A tool sheet with its own header lines before `graph LR`.
+fn sheet(header: &str, graph: &str, result: &str) -> Result<GraphTool, String> {
+    let mmd = format!("%% tool: t\n%% description: a witness\n{header}%% result: {result}\ngraph LR\n{graph}");
+    GraphTool::from_mermaid(&mmd).and_then(|t| t.bind(&registry())).map_err(|e| e.to_string())
+}
+
+/// **`%% async_nodes: e`**: the node runs in the background, launched where it stood, and its result is awaited
+/// where it is read — a launch and a listening node in its place, the graph's reader unchanged.
+#[test]
+fn a_node_declared_async_runs_in_the_background_and_its_result_is_awaited_where_it_is_read() {
+    let graph = "    m[\"ValueNode(type='Any', value='bonjour')\"]\n    e[\"Echo\"]\n    p[\"Picture\"]\n    c[\"Pair\"]\n    m -->|value:message| e\n    m -->|value:message| p\n    e -->|answer:a| c\n    p -->|picture:b| c\n";
+    let t = sheet("%% async_nodes: e\n", graph, "c.pair").expect("the sheet binds");
+    let types: Vec<(String, String)> = t.template().nodes.iter().map(|n| (n.name.clone(), n.node_type.clone())).collect();
+    assert!(types.contains(&("e".into(), "SpawnNode".into())) && types.contains(&("e_result".into(), "ListenNode".into())), "launched, then awaited: {types:?}");
+    assert_eq!(run(&t).expect("the graph runs"), json!(["écho: bonjour", "photos/clio.jpg"]), "the reader reads the result as before");
+    let alone = sheet("%% async_nodes: e:5\n", "    m[\"ValueNode(type='Any', value='x')\"]\n    e[\"Echo\"]\n    m -->|value:message| e\n", "e.answer").expect("the result read on the node itself");
+    assert_eq!(run(&alone).expect("runs"), json!("écho: x"), "the tool's result follows the node");
+}
+
+/// **A node that cannot be awaited where it is read is refused by its name**: one with two wired inputs (a launch
+/// takes one message), one that does not exist.
+#[test]
+fn a_node_that_cannot_be_declared_async_is_refused_by_its_name() {
+    let e = sheet("%% async_nodes: c\n", TWO.replace("    l[\"ListenNode(mode='all', timeout_s=20)\"]\n", "").replace("    a -->|run:channels| l\n    b -->|run:channels| l\n", "    c[\"Pair\"]\n    a -->|run:a| c\n    b -->|run:b| c\n").as_str(), "c.pair").err().expect("two inputs");
+    assert!(e.contains("%% async_nodes") && e.contains("c") && e.contains("inputs"), "{e}");
+    let e = sheet("%% async_nodes: nowhere\n", "    m[\"ValueNode(type='Any', value='x')\"]\n", "m.value").err().expect("no such node");
+    assert!(e.contains("nowhere"), "{e}");
+}
+
+/// **`%% async:` says the whole tool, `%% async_nodes:` the nodes**: one directive meaning both would be a trap (the
+/// day a node is named `true`); `%% async: e` is refused, proposing `async_nodes`.
+#[test]
+fn a_tools_async_directive_given_a_node_is_refused_proposing_async_nodes() {
+    let e = sheet("%% async: e\n", "    m[\"ValueNode(type='Any', value='x')\"]\n    e[\"Echo\"]\n    m -->|value:message| e\n", "e.answer").err().expect("a node's name under async");
+    assert!(e.contains("%% async: e") && e.contains("async_nodes"), "{e}");
+}
