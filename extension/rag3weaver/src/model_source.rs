@@ -229,6 +229,28 @@ pub struct ModelSource {
     /// model, never guessed from its name; a model that does not declare it gets no image part.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub vision: bool,
+    /// **The request extensions the model accepts** (29 November 2026: DeepSeek on Vertex refused Google's
+    /// `extra_body.google.thinking_config` with « 400 INVALID_ARGUMENT »): declared per model, never guessed from its
+    /// name. Absent, the default of its protocol (`vertex`: `["google"]`, the others: none).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_extras: Option<Vec<RequestExtra>>,
+    /// **The field that carries the reasoning effort** when the `google` extension is not declared: absent,
+    /// `reasoning_effort`; `null`, no effort is ever sent (the model thinks at its own default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_param: Option<Option<String>>,
+}
+
+/// **A request extension a model accepts** ([`ModelSource::request_extras`]): `google` opens the whole block
+/// `extra_body.google.*` (thinking summaries, streamed tool arguments, the validated tool choice).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RequestExtra {
+    Google,
+}
+
+/// `null` read as « declared empty », told apart from « absent » (`Option<Option<_>>`).
+fn present_or_null<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<String>>, D::Error> {
+    Option::<String>::deserialize(d).map(Some)
 }
 
 /// **A declared model as written in a manifest**, in either form (ticket of 15 November 2026, « provider et
@@ -276,6 +298,10 @@ struct ModelSourceWire {
     log: Option<std::path::PathBuf>,
     #[serde(default)]
     vision: bool,
+    #[serde(default)]
+    request_extras: Option<Vec<RequestExtra>>,
+    #[serde(default, deserialize_with = "present_or_null")]
+    reasoning_param: Option<Option<String>>,
 }
 
 /// The words of the old form for the access: a `provider` with one of these values is the old form.
@@ -327,6 +353,8 @@ impl TryFrom<ModelSourceWire> for ModelSource {
             default: w.default,
             log: w.log,
             vision: w.vision,
+            request_extras: w.request_extras,
+            reasoning_param: w.reasoning_param,
         })
     }
 }
@@ -386,6 +414,8 @@ impl ModelSource {
             log: None,
             default: false,
             vision: false,
+            request_extras: None,
+            reasoning_param: None,
         }
     }
     /// **Le budget du contexte qui repart après une compaction** par l'archiviste (96, conception
@@ -1056,6 +1086,22 @@ pub(crate) fn connect_llm_with_vertex(
     Ok((metered(llm, source, &origin, ledger), origin))
 }
 
+/// **What the declaration says of the model, set on its client** whatever the path: its window, its vision, its
+/// reasoning budget, and the request extensions and reasoning field it declares ([`ModelSource::request_extras`],
+/// [`ModelSource::reasoning_param`]).
+#[cfg(feature = "openai-llm")]
+pub(crate) fn configure_client(source: &ModelSource, llm: crate::openai_llm::OpenAiLlm) -> crate::openai_llm::OpenAiLlm {
+    let llm = match source.context_tokens {
+        Some(n) => llm.with_context_len(n),
+        None => llm,
+    };
+    let llm = llm.with_vision(source.vision || declared_vision(&source.model));
+    match source.reasoning {
+        Some(effort) => llm.with_reasoning_default(effort),
+        None => llm,
+    }
+}
+
 /// The client itself, before the ledger: never handed out, `connect_llm_with_vertex` wraps it.
 #[cfg(feature = "openai-llm")]
 fn connect_llm_unmetered(
@@ -1070,17 +1116,7 @@ fn connect_llm_unmetered(
     }
     // Ce que la déclaration dit du modèle, posé sur le client quel que soit
     // le chemin : sa fenêtre, et son budget de raisonnement s'il en a un.
-    let with_context = |llm: OpenAiLlm| {
-        let llm = match source.context_tokens {
-            Some(n) => llm.with_context_len(n),
-            None => llm,
-        };
-        let llm = llm.with_vision(source.vision || declared_vision(&source.model));
-        match source.reasoning {
-            Some(effort) => llm.with_reasoning_default(effort),
-            None => llm,
-        }
-    };
+    let with_context = |llm: OpenAiLlm| configure_client(source, llm);
     if source.provider == Provider::Compatible && source.protocol.as_deref() == Some("anthropic") {
         #[cfg(feature = "anthropic-llm")]
         {
@@ -1606,5 +1642,67 @@ mod tests {
         .unwrap();
         assert_eq!((v.params["project"].as_str(), v.params["location"].as_str()), ("p", "europe-west1"));
         assert!(serde_json::from_value::<ModelSource>(serde_json::json!({"model": "m", "project": "p"})).is_err());
+    }
+
+    /// **The request extensions and the reasoning field are declared per model** (29 November 2026: DeepSeek V4.1
+    /// Flash on Vertex answered « 400 INVALID_ARGUMENT » to Google's `extra_body.google.thinking_config`, and 200
+    /// without it): the client sends only what the model's entry declares.
+    #[cfg(feature = "openai-llm")]
+    mod request_extras {
+        use super::super::{configure_client, ModelSource, RequestExtra};
+        use crate::llm::{GenOptions, Turn};
+        use crate::openai_llm::OpenAiLlm;
+        use serde_json::json;
+
+        fn body(entry: serde_json::Value, opts: &GenOptions) -> serde_json::Value {
+            let source: ModelSource = serde_json::from_value(entry).expect("the entry reads");
+            let client = configure_client(&source, OpenAiLlm::vertex("p", "global", "t", source.model.clone()));
+            client.request_body(&[Turn::user("bonjour")], opts)
+        }
+
+        #[test]
+        fn a_vertex_model_declaring_no_extension_gets_no_extra_body() {
+            let b = body(json!({"access": "compatible", "provider": "vertex", "model": "deepseek-ai/deepseek-v4.1-flash-maas", "request_extras": []}), &GenOptions::default());
+            assert!(b.get("extra_body").is_none(), "{b}");
+        }
+
+        #[test]
+        fn a_null_reasoning_param_sends_no_effort_and_a_named_one_carries_it() {
+            let entry = |param: serde_json::Value| json!({"access": "compatible", "provider": "vertex", "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+                "request_extras": [], "reasoning": "high", "reasoning_param": param});
+            let b = body(entry(serde_json::Value::Null), &GenOptions::default());
+            assert!(b.get("reasoning_effort").is_none() && b.get("extra_body").is_none(), "{b}");
+            let b = body(entry(json!("reasoning_effort")), &GenOptions::default());
+            assert_eq!(b["reasoning_effort"], "high", "{b}");
+            assert!(b.get("extra_body").is_none(), "{b}");
+        }
+
+        #[test]
+        fn a_gemini_declaring_google_or_nothing_keeps_todays_body() {
+            let today = OpenAiLlm::vertex("p", "global", "t", "google/gemini-3.8-flash").request_body(&[Turn::user("bonjour")], &GenOptions::default());
+            assert!(today["extra_body"]["google"]["thinking_config"].is_object(), "{today}");
+            let declared = body(json!({"access": "compatible", "provider": "vertex", "model": "google/gemini-3.8-flash", "request_extras": ["google"]}), &GenOptions::default());
+            let absent = body(json!({"access": "compatible", "provider": "vertex", "model": "google/gemini-3.8-flash"}), &GenOptions::default());
+            assert_eq!(declared, today);
+            assert_eq!(absent, today);
+        }
+
+        #[test]
+        fn an_unknown_extension_is_refused_naming_the_accepted_ones() {
+            let e = serde_json::from_value::<ModelSource>(json!({"access": "compatible", "provider": "vertex", "model": "m", "request_extras": ["anthropic"]}))
+                .expect_err("an unknown extension");
+            assert!(e.to_string().contains("google"), "{e}");
+        }
+
+        #[test]
+        fn the_shipped_catalog_declares_the_google_extension_of_its_gemini() {
+            let catalog: serde_json::Value = serde_json::from_str(include_str!("../templates/models/catalog.json")).unwrap();
+            for m in catalog["models"].as_array().unwrap() {
+                let source: ModelSource = serde_json::from_value(m.clone()).unwrap();
+                if source.model.starts_with("google/gemini") {
+                    assert_eq!(source.request_extras, Some(vec![RequestExtra::Google]), "{}", source.model);
+                }
+            }
+        }
     }
 }

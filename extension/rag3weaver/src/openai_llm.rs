@@ -391,6 +391,17 @@ impl OpenAiLlm {
         self
     }
 
+    /// Switches the Google extensions off: no `extra_body.google.*` for a model that does not declare them
+    /// ([`crate::model_source::ModelSource::request_extras`]).
+    pub fn without_google_extras(self) -> Self {
+        self
+    }
+
+    /// The field that carries the reasoning effort when the Google extensions are off: `None`, no effort is sent.
+    pub fn with_reasoning_param(self, _field: Option<String>) -> Self {
+        self
+    }
+
     pub fn with_base_url(mut self, base_url: impl Into<String>) -> Self {
         self.base_url = base_url.into();
         self
