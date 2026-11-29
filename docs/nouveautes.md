@@ -9,6 +9,9 @@
   `request_extras: ["google"]` pour les réglages propres à Gemini, et le champ de son effort de réflexion,
   `reasoning_param` (`null` : aucun). Un modèle tiers servi par Vertex, comme DeepSeek, ne reçoit plus les réglages de
   Gemini qu'il refusait ; une entrée sans ces champs se comporte comme avant.
+- 29 novembre 2026 — **Le nœud d'attente rend aussi la première fin, ou chacune.** `ListenNode(mode='any')` rend la
+  première fin sur `first`, sans attendre les autres ; `mode='each'` rend chaque fin dès qu'elle arrive, sur le flux
+  `each` ; les deux sont du type commun des sources, sinon `Any`. Un canal nommé en texte a son port, sans type.
 - 29 novembre 2026 — **Le graphe servi aux éditeurs montre les ports déduits.** `/ide/graphe` donne à un nœud
   d'attente les ports que son câblage lui donne (un par source, du type de son résultat, plus `errors`) : l'éditeur les
   dessine sans rien deviner. Un outil de backend peut contenir un nœud d'attente, qui n'attend que ce que son propre
