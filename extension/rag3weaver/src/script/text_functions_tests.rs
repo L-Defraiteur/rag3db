@@ -44,10 +44,10 @@ fn a_script_normalizes_strips_accents_changes_case_and_splits_on_several_separat
 fn a_script_matches_finds_captures_and_replaces_by_regular_expressions() {
     let out = script_on(
         json!({ "prices": "12 500 € et 9 990 €", "car": "Clio V 2019" }),
-        r"#{ is: regex_is_match(input.car, `\d{4}$`), all: regex_find_all(input.prices, `\d[\d ]*\d`), groups: regex_captures(input.car, `^(\w+) (\w+) (\d{4})$`), none: regex_captures(input.car, `^\d+$`), swapped: regex_replace(input.car, `^(\w+) (\w+)`, `${2} ${1}`) }",
+        r"#{ matches: regex_is_match(input.car, `\d{4}$`), all: regex_find_all(input.prices, `\d[\d ]*\d`), groups: regex_captures(input.car, `^(\w+) (\w+) (\d{4})$`), none: regex_captures(input.car, `^\d+$`), swapped: regex_replace(input.car, `^(\w+) (\w+)`, `${2} ${1}`) }",
     )
     .expect("the script runs");
-    assert_eq!(out["is"], json!(true));
+    assert_eq!(out["matches"], json!(true));
     assert_eq!(out["all"], json!(["12 500", "9 990"]));
     assert_eq!(out["groups"], json!(["Clio", "V", "2019"]), "the groups of the first match");
     assert_eq!(out["none"], Value::Null, "no match, nothing");
