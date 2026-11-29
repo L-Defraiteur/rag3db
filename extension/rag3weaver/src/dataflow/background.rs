@@ -267,6 +267,15 @@ impl Registry {
         true
     }
 
+    /// **Stops `handle`, whatever it is** (a listening node's losers, 29 November 2026): an open question is closed as
+    /// cancelled, any other launch cancelled by its cancellation token (a command with its process tree) — [`Self::cancel`].
+    pub fn cancel_or_close(&self, handle: &str, cause: &str, by: Option<&str>) -> Result<(), String> {
+        if self.close_question(handle, json!({ "statut": "annulé", "cause": cause })) {
+            return Ok(());
+        }
+        self.cancel(handle, cause, by)
+    }
+
     /// **The answer to the question of `handle`** (`AskNode`), kept as its end: a listening node reads it.
     pub fn answer(&self, handle: &str, answer: Value) -> Result<(), String> {
         if self.close_question(handle, json!({ "statut": "terminé", "résultat": answer })) {

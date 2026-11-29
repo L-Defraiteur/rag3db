@@ -51,6 +51,8 @@ pub struct ListenNode {
     sources: Vec<(String, PortType)>,
     named: Vec<String>,
     timeout: Duration,
+    /// Leave the sources not awaited running (the losers of `any`, what has not ended past the delay).
+    keep_rest: bool,
 }
 
 /// The channels named in text in the configuration: a text or a list of texts.
@@ -141,6 +143,8 @@ impl Node for ListenNode {
             pending.push((Some(port_of_named(name)), name.clone(), name.clone()));
         }
         let started = Instant::now();
+        // Who cancels the losers: this run, their launcher.
+        let by = Some(run.as_str()).filter(|r| !r.is_empty());
         let mut results: Vec<(String, Value)> = Vec::new();
         while !pending.is_empty() {
             let mut ended: Vec<(String, Value)> = Vec::new();
@@ -171,8 +175,14 @@ impl Node for ListenNode {
                 Mode::Any => {
                     if let Some(first) = ended.into_iter().next() {
                         results.push(first);
-                        // The first end is the answer: the others are not awaited (their tie decides their fate).
-                        pending.clear();
+                        // The first end is the answer: the others are cancelled, unless kept — left running, they
+                        // would hold what they hold for nothing (29 November 2026).
+                        for (_, name, handle) in pending.drain(..) {
+                            if !self.keep_rest {
+                                let _ = registry.cancel_or_close(&handle, "another source ended first (any)", by);
+                                errors.push(json!({ "channel": name, "kind": "cancelled", "message": format!("{handle} cancelled: another source ended first") }));
+                            }
+                        }
                     }
                 }
                 Mode::Each => {
@@ -189,7 +199,10 @@ impl Node for ListenNode {
             }
             if started.elapsed() >= self.timeout {
                 for (_, name, handle) in pending.drain(..) {
-                    errors.push(json!({ "channel": name, "kind": "timeout", "message": format!("{handle} has not ended after {:?}", self.timeout) }));
+                    // Past the delay, what has not ended is cancelled, unless kept.
+                    let cancelled = !self.keep_rest && registry.cancel_or_close(&handle, "the listening node's delay passed", by).is_ok();
+                    let said = if cancelled { ", cancelled" } else { "" };
+                    errors.push(json!({ "channel": name, "kind": "timeout", "message": format!("{handle} has not ended after {:?}{said}", self.timeout) }));
                 }
                 break;
             }
@@ -241,6 +254,7 @@ impl NodeFactory for ListenNodeFactory {
             sources: sources(config),
             named: named_of(config)?,
             timeout: timeout_of(config)?,
+            keep_rest: config.get("keep_rest").and_then(Value::as_bool).unwrap_or(false),
         }))
     }
     fn node_type(&self) -> &str {
@@ -277,6 +291,7 @@ impl NodeFactory for ListenNodeFactory {
                 param("mode", ConfigParamType::String, "all: every source, one port each (the default); any: the first end, on `first`; each: every end as it comes, on the stream `each` — any and each of the union of the sources' types"),
                 param("timeout_s", ConfigParamType::Float, "how long to wait, 60 s by default, at most 3600; past it, a typed error"),
                 param("channels", ConfigParamType::Json, "handles named in text (#spawn-3), a text or a list"),
+                param("keep_rest", ConfigParamType::Bool, "leave the sources not awaited running: by default the losers of any, and what has not ended past the delay, are cancelled"),
             ],
         }
     }
