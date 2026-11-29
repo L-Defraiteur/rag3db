@@ -25,6 +25,20 @@ fn the_home_is_the_board_of_the_hive() {
         "# Le ticket ouvert\n\n- **État** : ouvert\n- **Gravité** : gêne\n- **Atteignable en service** : oui\n- **Touche rag3weaver** : oui\n- **Famille** : produit\n",
     )
     .unwrap();
+    for (name, family, reachable) in [("2026-11-29-un-ticket-du-moteur", "moteur", "oui"), ("2026-11-29-un-ticket-hors-service", "produit", "non : le témoin")] {
+        std::fs::write(
+            repository.join(format!("docs/tickets/{name}.md")),
+            format!("# {name}\n\n- **État** : ouvert\n- **Gravité** : basse\n- **Atteignable en service** : {reachable}\n- **Touche rag3weaver** : oui\n- **Famille** : {family}\n"),
+        )
+        .unwrap();
+    }
+    // The user's copy of the board's table, for this witness: the shipped one, 2 cards shown first.
+    let config = dir.path().join("config");
+    std::fs::create_dir_all(&config).unwrap();
+    let mut table: serde_json::Value = serde_json::from_str(include_str!("../../templates/ide/board.json")).unwrap();
+    table["shown_per_column"] = json!(2);
+    std::fs::write(config.join("board.json"), table.to_string()).unwrap();
+    workshop.host.set_board_copy(config.join("board.json"));
     workshop.appeler("attach_worktree", json!({ "path": repository })).unwrap();
     wait_for_the_index(&workshop, &repository);
 
@@ -43,6 +57,26 @@ fn the_home_is_the_board_of_the_hive() {
     assert_eq!(card, json!("Le ticket ouvert"));
     let soon = browser.evaluer("document.querySelector('#board [data-column=\"merge\"] [data-soon]')?.textContent ?? ''");
     assert!(soon.as_str().unwrap_or_default().contains("bientôt"), "« Prêt à merger » says what it waits for: {soon}");
+
+    // Lucie, 29 November 2026: « tout est en À faire » — the four columns side by side, always shown, even empty.
+    let tops = browser.evaluer("[...new Set([...document.querySelectorAll('#board [data-column]')].map(c => Math.round(c.getBoundingClientRect().top)))].length");
+    assert_eq!(tops, json!(1), "the four columns side by side, in one row");
+    let empty = browser.evaluer("document.querySelector('#board [data-column=\"doing\"]').textContent");
+    assert!(empty.as_str().unwrap_or_default().contains("rien ici pour l'instant"), "an empty column says so: {empty}");
+    // The first cards by gravity, then « voir les N autres ».
+    let shown = browser.evaluer("document.querySelectorAll('#board [data-column=\"todo\"] [data-card]').length");
+    assert_eq!(shown, json!(2), "the table of this witness shows 2 cards first");
+    let more = browser.evaluer("document.querySelector('#board [data-column=\"todo\"] [data-more]')?.textContent ?? ''");
+    assert!(more.as_str().unwrap_or_default().contains("voir les 1 autres"), "the rest behind a button: {more}");
+    browser.cliquer("#board [data-column=\"todo\"] [data-more]");
+    browser.attendre("document.querySelectorAll('#board [data-column=\"todo\"] [data-card]').length === 3", "all the cards, unfolded");
+    // The chips: a family, and « atteignable en service ».
+    browser.cliquer("#board [data-filter-family=\"moteur\"]");
+    browser.attendre("document.querySelectorAll('#board [data-column=\"todo\"] [data-card]').length === 1", "only the engine's ticket");
+    browser.cliquer("#board [data-filter-family=\"moteur\"]");
+    browser.cliquer("#board [data-filter-reachable]");
+    browser.attendre("document.querySelectorAll('#board [data-column=\"todo\"] [data-card]').length === 2", "only the tickets reachable in service");
+    browser.cliquer("#board [data-filter-reachable]");
 
     assert_eq!(browser.evaluer("document.querySelector('#board [data-card-meta]') === null"), json!(true), "compact cards by default");
     browser.cliquer("#board [data-density-choice=\"normal\"]");
