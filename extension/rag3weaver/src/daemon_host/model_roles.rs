@@ -32,6 +32,11 @@ pub(crate) struct Resolved {
 }
 
 impl DaemonHost {
+    /// **Sets a role, on the user's yes** (`POST /ide/roles {role, models}`): not written yet.
+    pub fn set_role(&self, _by: &serde_json::Value, _body: &serde_json::Value) -> Result<serde_json::Value, String> {
+        Err("set_role: not written yet".into())
+    }
+
     fn user_models_file(&self, file: &str) -> Option<String> {
         let roots = self.racines_de_code().ok()?;
         std::fs::read_to_string(roots.config.join(USER_MODELS).join(file)).ok().filter(|t| !t.trim().is_empty())
