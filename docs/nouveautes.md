@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Le graphe servi aux éditeurs montre les ports déduits.** `/ide/graphe` donne à un nœud
+  d'attente les ports que son câblage lui donne (un par source, du type de son résultat, plus `errors`) : l'éditeur les
+  dessine sans rien deviner.
 - 29 novembre 2026 — **Un graphe attend ses nœuds asynchrones.** `ListenNode(mode='all', timeout_s=…)`, branché sur
   le `run` de nœuds `SpawnNode`, reçoit au chargement un port par source, nommé d'après elle et du type de son résultat,
   plus `errors` ; un branchement de type faux est refusé au chargement, en nommant le port. Le délai expire en erreur
