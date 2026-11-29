@@ -1,7 +1,7 @@
 # Le témoin du parcours au repos de l'arbre rougit quand l'arbre bouge pendant sa mesure
 
 - **État** : ouvert, le 29 novembre 2026
-- **Famille** : outillage
+- **Famille** : produit
 - **Gravité** : basse : un témoin qui rougit parfois. Rien de faux dans le produit ; une passe rouge à tort fait perdre
   une passe complète (25 minutes) et retarde un dépôt.
 - **Atteignable en service** : non (un témoin)
