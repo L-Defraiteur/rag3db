@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Une sonde dit quelle forme de `labels` Vertex accepte sur un appel de chat.** Google ne
+  documente les `labels` que sur `generateContent` ; la sonde `e2e_sonde_vertex_labels`, à jouer à la main avec ton
+  accès Vertex, essaie quatre formes en quatre appels de 8 jetons au plus et dit, pour chacune, si la requête passe.
+  C'est le premier pas pour étiqueter chaque appel par poste et par agent dans l'export de facturation.
 - 29 novembre 2026 — **Un appel d'outil qui porte le balisage du modèle est refusé, et le modèle le sait.** Quand
   le balisage des appels d'outil d'un modèle fuit dans les arguments (DeepSeek V4.1 Flash : `</｜DSML｜ parameter>` au
   milieu d'une requête de recherche), l'appel n'est pas fait, et son résultat demande des valeurs simples. Les balises
