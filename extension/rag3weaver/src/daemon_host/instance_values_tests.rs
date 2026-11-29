@@ -48,7 +48,7 @@ fn the_editors_settings_are_written_into_the_instance() {
     assert_eq!(default(&root), json!(8));
 
     let saved = post(&root, "/ide/instances/values", json!({ "backend": id, "tool": "archive_eight", "values": { "candidates": 3 } }));
-    assert_eq!(saved["ok"], json!(true), "{saved}");
+    assert_eq!((&saved["ok"], &saved["reread"]), (&json!(true), &json!(true)), "written and reread: {saved}");
     assert_eq!((read()["values"].clone(), read()["owner"].clone()), (json!({ "candidates": 3 }), json!("agent:archiviste")), "the value is written, the rest kept");
     assert_eq!(default(&root), json!(3), "the host reread the backend: the graph shows the saved value");
 

@@ -2145,12 +2145,26 @@ impl DaemonHost {
     pub fn save_instance_values(&self, id: &str, tool: &str, values: &serde_json::Map<String, Value>) -> Value {
         let saved = self.with_backend_id(id, |b| b.prepared().save_instance_values(tool, values)).and_then(|r| r);
         match saved {
-            Ok(result) => {
-                let reread = self.hosted_by_id(id).map(|h| self.open(None, &h.manifest)).unwrap_or(Value::Null);
-                json!({ "ok": true, "result": result, "reread": reread["reread"] })
-            }
+            Ok(result) => match self.hosted_by_id(id).and_then(|h| self.reread_if_changed(&h)) {
+                Ok(reread) => json!({ "ok": true, "result": result, "reread": reread }),
+                // Written, but not taken: said, not hidden.
+                Err(e) => json!({ "ok": false, "error": format!("réglages écrits, mais le backend n'a pas été relu : {e}"), "result": result }),
+            },
             Err(e) => json!({ "ok": false, "error": e }),
         }
+    }
+
+    /// **A backend reread when its declarations changed**, the gesture of [`Self::open`] without a session (the IDE has
+    /// none): its slot closed and opened again when its print moved. Whether it was reread.
+    fn reread_if_changed(&self, hosted: &Arc<Hosted>) -> Result<bool, String> {
+        let mut slot = self.ecrire_le_slot(hosted)?;
+        let reread = slot.is_some() && self.manifest_changed(hosted);
+        if reread {
+            eprintln!("[démon] {} : ses déclarations ont changé — le backend est fermé et rouvert", hosted.manifest.display());
+            self.close_slot(hosted, &mut slot)?;
+        }
+        self.open_slot(hosted, &mut slot)?;
+        Ok(reread)
     }
 
     /// **The index of the instances** (29 November 2026): the instances of the hosted backends (one manifest's, when
