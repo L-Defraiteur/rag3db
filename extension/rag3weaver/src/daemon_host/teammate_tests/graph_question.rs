@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const ASK_REVIEW: &str = "%% tool: ask_review\n%% description: asks whether a field is a number\n%% result: l.q\ngraph LR\n    q[\"AskNode(question='Le champ Prix est-il un nombre ?', choices=[\\\"oui\\\", \\\"non\\\"], default='oui', timeout_s=60)\"]\n    l[\"ListenNode(mode='all', timeout_s=60)\"]\n    q -->|run:channels| l\n";
+const ASK_REVIEW: &str = "%% tool: ask_review\n%% description: asks whether a field is a number\n%% result: l.q\ngraph LR\n    q[\"AskNode(question='Le champ Prix est-il un nombre ?', choices=[\"oui\", \"non\"], default='oui', timeout_s=60)\"]\n    l[\"ListenNode(mode='all', timeout_s=60)\"]\n    q -->|run:channels| l\n";
 
 #[cfg(all(feature = "code", feature = "rag3db-native"))]
 #[test]
