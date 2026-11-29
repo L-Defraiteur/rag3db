@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Le board après le premier regard de Lucie** : les quatre colonnes côte à côte, toujours
+  visibles même vides (« rien ici pour l'instant »), qui défilent dans le board quand la place manque ; les douze
+  premières cartes d'une colonne, puis « voir les N autres » ; les tickets du plus grave au moins grave, par une liste
+  de débuts de gravité déclarée dans `templates/ide/board.json` (avec le nombre montré d'abord) ; deux puces au-dessus
+  du board, la famille et « atteignable en service ».
 - 29 novembre 2026 — **L'accueil devient le board de la ruche** (la maquette v2 validée par Lucie) : les dépôts à
   gauche, avec « Ouvrir un dossier » en bas ; au centre, le board et ses colonnes déclarées (À faire, En cours, À
   relire, Prêt à merger), avec les tickets ouverts et les tâches des agents en cartes compactes ou normales ; une carte
