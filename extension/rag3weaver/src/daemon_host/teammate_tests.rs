@@ -40,6 +40,7 @@ mod facts_when_waiting;
 mod fork;
 mod gate_level;
 mod human_yes_only;
+mod image_weight;
 mod in_place;
 mod in_place_without_git;
 mod in_place_writes;

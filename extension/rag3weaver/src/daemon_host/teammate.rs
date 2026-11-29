@@ -781,6 +781,12 @@ impl Step {
         self.work.lock().map(|w| w.wrote.clone()).unwrap_or_default()
     }
 
+    /// The images the step gives its user turn (24 Nov 2026).
+    pub fn with_images(mut self, images: Vec<PathBuf>) -> Self {
+        self.images = images;
+        self
+    }
+
     pub fn with_folders(mut self, folders: Option<(String, String)>) -> Self {
         self.folders = folders;
         self
