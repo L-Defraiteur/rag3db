@@ -44,7 +44,7 @@ fn the_editors_settings_are_written_into_the_instance() {
     assert_eq!(post(&root, "/ide/describe", json!({ "manifest": manifest }))["ok"], json!(true));
     let listed = get(&root, "/ide/instances");
     let id = listed["result"][0]["backend"].as_str().unwrap_or_else(|| panic!("{listed}")).to_string();
-    let default = |root: &str| get(root, &format!("/ide/graphe?backend={id}&tool=archive_eight"))["inputSchema"]["properties"]["candidates"]["default"].clone();
+    let default = |root: &str| get(root, &format!("/ide/graphe?backend={id}&tool=archive_eight"))["result"]["inputSchema"]["properties"]["candidates"]["default"].clone();
     assert_eq!(default(&root), json!(8));
 
     let saved = post(&root, "/ide/instances/values", json!({ "backend": id, "tool": "archive_eight", "values": { "candidates": 3 } }));
