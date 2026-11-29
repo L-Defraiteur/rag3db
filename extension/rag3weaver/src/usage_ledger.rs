@@ -1039,6 +1039,10 @@ mod tests;
 #[cfg(test)]
 #[path = "usage_ledger/ghost_spending_tests.rs"]
 mod ghost_spending_tests;
+/// A reservation's output follows what the model really writes (29 November 2026).
+#[cfg(test)]
+#[path = "usage_ledger/observed_output_tests.rs"]
+mod observed_output_tests;
 
 /// The prices read from the shipped template, the user's file over it (28 November 2026), their witnesses in their file.
 #[cfg(test)]
