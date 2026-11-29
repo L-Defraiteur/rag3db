@@ -191,7 +191,9 @@ docparsers = { path = "docparsers", optional = true }
 # Les règles d'exclusion d'un dossier (.gitignore, .ignore, exclusions
 # globales), comme ripgrep : `WorkingTree` les respecte par défaut.
 ignore = { version = "0.4", optional = true }
-regex = { version = "1", optional = true }
+# The scripts' text functions use them whatever the features (29 November 2026); versions already in the lock.
+regex = "1"
+unicode-normalization = "0.1.25"
 # La montre réagit aux événements du noyau (inotify, FSEvents, ReadDirectoryChangesW).
 notify = { version = "8", optional = true }
 
@@ -283,7 +285,7 @@ burn-fusion = ["burn/fusion"]
 # `OcrNode`. Le trait `Ocr` et le nœud existent sans la feature ; le modèle
 # PP-OCRv6 sur burn est sous `burn-ocr`.
 ocr = ["dep:image"]
-code = ["dep:codeparsers", "dep:regex", "dep:ignore", "dep:landlock", "dep:notify", "documents"]
+code = ["dep:codeparsers", "dep:ignore", "dep:landlock", "dep:notify", "documents"]
 # Documents read into a typed representation (docparsers: spreadsheets), for the graphs that ingest them.
 documents = ["dep:docparsers"]
 # PP-OCRv6 tiny (détection DB + reconnaissance CTC) sur burn — sans tokenizers.

@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Des fonctions de texte dans les scripts.** Tout script Rhai d'un gabarit a maintenant
+  `normalize(texte, "NFC"|"NFD"|"NFKC"|"NFKD")`, `strip_accents`, `split_any(texte, séparateurs)` (des caractères ou
+  des mots ; morceaux nettoyés, vides ôtés), et les expressions régulières `regex_is_match`, `regex_find_all`,
+  `regex_captures`, `regex_replace`. La casse reste celle de Rhai (`to_lower`, `to_upper`).
 - 29 novembre 2026 — **Un tableur se lit tel qu'il est.** La crate `docparsers`, sœur de `codeparsers`, lit un `.xlsx`
   en onglets, cellules typées (valeur et type d'origine, formule et sa valeur, gras, format de nombre, lien
   hypertexte) et zones fusionnées, sans rien interpréter : le socle de l'ingestion d'un catalogue. Elle s'appuie sur
