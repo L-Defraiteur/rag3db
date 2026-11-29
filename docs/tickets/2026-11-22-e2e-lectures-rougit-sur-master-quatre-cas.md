@@ -51,3 +51,21 @@ poste. Le premier rouge désigne le lot.
 
 Les quatre cas sont dans `tools/poste/known_red_e2e.txt` et citent ce ticket. Le lot qui corrige un cas retire sa
 ligne.
+
+## Occurrence du 29 novembre 2026, sous charge
+
+Deux passes du lot `ledger-totals-across-postes-2` (le registre de dépense seul, qui ne touche ni la base, ni le
+surlignage, ni l'index) ont rougi à luciepc, avec une charge de 8 à 13 : Steam ouvert, la voie du pousseur et une
+passe d'une autre session en même temps.
+
+- **21 h 40** : trois cas rouges. `le_creux_se_surligne_par_le_chemin_de_l_hote` (« le service creux n'a pas répondu
+  en 1000 ms »), `le_creux_ne_s_embarque_qu_au_surlignage` (« l'index n'a pas fini ») et
+  `un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue`.
+- **23 h 50** : un seul cas rouge, `un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue`, sur la même signature
+  qu'au 22 : « code.rag3db is already open for writing in this process — 6 référence(s) à l'instance précédente
+  tenue(s) après 10s ». Quatre témoins du navigateur de `daemon_host::chat`, verts à la passe d'avant, ont rougi sur des
+  délais, par exemple « jamais vraie en 22 s ».
+
+Les mêmes cas étaient verts plus tôt le même jour, sous une charge plus basse, sur trois autres lots. Le cas du mutex
+est donc le plus sensible à la charge : la fermeture de l'instance précédente ne finit pas en 10 s quand la machine est
+pleine. Les journaux sont à luciepc : `~/.cache/rag3weaver-build/ledger-totals-across-postes-2-e2e_lectures/`.
