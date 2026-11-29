@@ -1,0 +1,5 @@
+{
+  "about": "How long the ends of runs launched in the background are kept, for the nodes that wait on them (ListenNode, 29 November 2026): an end is kept until there are more than `keep` of them, or it is older than `keep_seconds`; every reader reads it, none consumes it. They live in the host's memory: after a restart, a wait on a handle of before is a typed error `lost`, at once. Your own file of this name under your configuration (templates/dataflow/background_ends.json) takes this one's place.",
+  "keep": 512,
+  "keep_seconds": 3600
+}

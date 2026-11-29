@@ -3441,6 +3441,8 @@ mod tests {
 /// types (`Any` connects with every type, `PortType::compatible_with`).
 pub fn check_port_types(def: &GraphDefinition, registry: &NodeRegistry) -> Result<(), String> {
     use super::port::PortType;
+    // The ports a wiring gives (a listening node's sources) are checked as the others.
+    let def = &super::wiring::wire(def, registry);
     let port = |node: &str, name: &str, output: bool| -> Option<PortType> {
         let n = def.nodes.iter().find(|n| n.name == node)?;
         let schema = registry.schema_for(&n.node_type, &n.config)?;

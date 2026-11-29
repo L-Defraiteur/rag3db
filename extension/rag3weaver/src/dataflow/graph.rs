@@ -277,6 +277,8 @@ impl DataflowGraph {
         registry: &NodeRegistry,
     ) -> Result<Self, String> {
         let mut graph = Self::new();
+        // The ports a wiring gives (29 November 2026): a listening node knows its sources before it is built.
+        let def = &super::wiring::wire(def, registry);
         for node in &def.nodes {
             graph.add_from_registry(registry, &node.node_type, &node.name, &node.config)?;
         }

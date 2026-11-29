@@ -1,17 +1,46 @@
 //! **`ListenNode`: waiting on asynchronous nodes** (the ticket of 24 November 2026, « La forme du nœud d'attente »).
-//! Its input `channels` takes the handles of asynchronous nodes (a `SpawnNode`'s `run`), or names of channels in its
-//! configuration; its outputs are deduced from the wiring at validation — one per source, named after it, of the type
-//! of its result — plus `errors`. `mode: all` joins them all; `timeout_s`, bounded, expires as a typed error.
+//! Its input `channels` takes the handles of asynchronous nodes (a `SpawnNode`'s `run`); `channels` in its
+//! configuration names handles in text. Its outputs are deduced from the wiring at validation
+//! ([`super::wiring::wire`]): one per source, named after it, of the type of its result, plus `errors`.
+//!
+//! `mode: all` joins them: each source's result on its port, as soon as all have ended or the delay has passed.
+//! `timeout_s`, bounded, expires as a typed error. The ends are read in the registry of the background runs, which
+//! keeps them (`dataflow/background_ends.json`): an end that came before the wait is not lost, and a handle the
+//! registry neither runs nor keeps — it ended long ago, or the host restarted — is `lost` at once.
 
-use serde_json::Value;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
+use serde_json::{json, Value};
+
+use super::background::{registry_of_ctx, Registry};
 use super::node::{Node, NodeContext};
 use super::node_registry::{ConfigParam, ConfigParamType, NodeFactory, NodeSchema};
-use super::port::{PortDef, PortType};
+use super::port::{take_or_clone, PortDef, PortType, PortValue};
+use super::wiring::{sources, CHANNELS};
+
+/// The longest a listening node waits.
+const MOST_SECONDS: f64 = 3600.0;
+const DEFAULT_SECONDS: f64 = 60.0;
 
 pub struct ListenNode {
     name: String,
     config: Value,
+    sources: Vec<(String, PortType)>,
+    named: Vec<String>,
+    timeout: Duration,
+}
+
+fn inputs_of(sources: &[(String, PortType)]) -> Vec<PortDef> {
+    let mut v = vec![PortDef::value(CHANNELS, PortType::Any, false)];
+    v.extend(sources.iter().map(|(n, _)| PortDef::value(n.clone(), PortType::Any, false)));
+    v
+}
+
+fn outputs_of(sources: &[(String, PortType)]) -> Vec<PortDef> {
+    let mut v: Vec<PortDef> = sources.iter().map(|(n, t)| PortDef::value(n.clone(), *t, false)).collect();
+    v.push(PortDef::value("errors", PortType::Map, false));
+    v
 }
 
 impl Node for ListenNode {
@@ -22,27 +51,115 @@ impl Node for ListenNode {
         &self.name
     }
     fn inputs(&self) -> Vec<PortDef> {
-        vec![PortDef::value("channels", PortType::Any, false)]
+        inputs_of(&self.sources)
     }
     fn outputs(&self) -> Vec<PortDef> {
-        vec![PortDef::value("errors", PortType::Map, false)]
+        outputs_of(&self.sources)
     }
     fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
         Some(Box::new(self.config.clone()))
     }
-    fn execute(&mut self, _ctx: &mut NodeContext) -> Result<(), String> {
-        Err("ListenNode: not listening yet".into())
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        let registry: Arc<Registry> = registry_of_ctx(ctx);
+        let mut errors: Vec<Value> = Vec::new();
+        // The channels to wait on: (its port, or None for one named in text; its name; its handle).
+        let mut pending: Vec<(Option<String>, String, String)> = Vec::new();
+        for (port, _) in &self.sources {
+            let Some(v) = ctx.take_input(port).and_then(take_or_clone::<Value>) else { continue };
+            match v.get("handle").and_then(Value::as_str).or_else(|| v.as_str()) {
+                Some(h) if v.get("statut").is_none_or(|s| s == "lancé") => pending.push((Some(port.clone()), port.clone(), h.to_string())),
+                _ => errors.push(json!({ "channel": port, "kind": "failed", "message": format!("the source was not launched: {v}") })),
+            }
+        }
+        for name in &self.named {
+            pending.push((None, name.clone(), name.clone()));
+        }
+        let started = Instant::now();
+        let mut results: Vec<(String, Value)> = Vec::new();
+        while !pending.is_empty() {
+            pending.retain(|(port, name, handle)| match registry.end_of(handle) {
+                Some(end) => {
+                    match end["statut"].as_str() {
+                        Some("terminé") => results.push((port.clone().unwrap_or_else(|| name.clone()), result_of(&end["résultat"]))),
+                        Some("annulé") => errors.push(json!({ "channel": name, "kind": "cancelled", "message": end.get("cause").cloned().unwrap_or(json!("cancelled")) })),
+                        _ => errors.push(json!({ "channel": name, "kind": "failed", "message": end.get("erreur").cloned().unwrap_or(json!("failed")) })),
+                    }
+                    false
+                }
+                None if registry.contains(handle) => true,
+                None => {
+                    errors.push(json!({ "channel": name, "kind": "lost", "message": format!("no run of {handle} is known: it ended long ago, or the host restarted") }));
+                    false
+                }
+            });
+            if pending.is_empty() {
+                break;
+            }
+            if started.elapsed() >= self.timeout {
+                for (_, name, handle) in pending.drain(..) {
+                    errors.push(json!({ "channel": name, "kind": "timeout", "message": format!("{handle} has not ended after {:?}", self.timeout) }));
+                }
+                break;
+            }
+            if ctx.cancellation().wait_timeout(Duration::from_millis(50)) {
+                for (_, name, _) in pending.drain(..) {
+                    errors.push(json!({ "channel": name, "kind": "cancelled", "message": "the run was cancelled during the wait" }));
+                }
+                break;
+            }
+        }
+        ctx.metric("waited_ms", started.elapsed().as_millis() as f64);
+        for (port, value) in results {
+            if self.sources.iter().any(|(n, _)| *n == port) {
+                ctx.set_output(&port, PortValue::new(value));
+            }
+        }
+        ctx.set_output("errors", PortValue::new(Value::Array(errors)));
+        Ok(())
+    }
+}
+
+/// A launched node's result on its port: its one output's value, else the map of its outputs.
+fn result_of(rendered: &Value) -> Value {
+    match rendered.as_object() {
+        Some(m) if m.len() == 1 => m.values().next().cloned().unwrap_or_default(),
+        _ => rendered.clone(),
     }
 }
 
 pub struct ListenNodeFactory;
 
+fn timeout_of(config: &Value) -> Result<Duration, String> {
+    let s = match config.get("timeout_s") {
+        None | Some(Value::Null) => DEFAULT_SECONDS,
+        Some(v) => v.as_f64().filter(|s| *s > 0.0).ok_or_else(|| format!("ListenNode: `timeout_s` is a number of seconds above 0, not {v}"))?,
+    };
+    Ok(Duration::from_secs_f64(s.min(MOST_SECONDS)))
+}
+
 impl NodeFactory for ListenNodeFactory {
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
-        Ok(Box::new(ListenNode { name: name.to_string(), config: config.clone() }))
+        match config.get("mode").and_then(Value::as_str).unwrap_or("all") {
+            "all" => {}
+            other => return Err(format!("ListenNode: `mode` is all (any and each are to come), not « {other} »")),
+        }
+        let named = match config.get(CHANNELS) {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::String(s)) => vec![s.clone()],
+            Some(Value::Array(a)) => a.iter().map(|v| v.as_str().map(str::to_string).ok_or_else(|| format!("ListenNode: a channel is a text, not {v}"))).collect::<Result<_, _>>()?,
+            Some(v) => return Err(format!("ListenNode: `channels` is a text or a list of texts, not {v}")),
+        };
+        Ok(Box::new(ListenNode { name: name.to_string(), config: config.clone(), sources: sources(config), named, timeout: timeout_of(config)? }))
     }
     fn node_type(&self) -> &str {
         "ListenNode"
+    }
+    fn wired(&self) -> bool {
+        true
+    }
+    fn schema_for(&self, config: &Value) -> NodeSchema {
+        let s = sources(config);
+        NodeSchema { inputs: inputs_of(&s), outputs: outputs_of(&s), ..self.schema() }
     }
     fn schema(&self) -> NodeSchema {
         let param = |name: &'static str, param_type, description: &'static str| ConfigParam {
@@ -56,15 +173,17 @@ impl NodeFactory for ListenNodeFactory {
         };
         NodeSchema {
             node_type: "ListenNode".into(),
-            description: "Waits on asynchronous nodes: one output per source wired to `channels`, named after it and of the \
-                          type of its result, deduced at validation, plus `errors`."
+            description: "Waits on asynchronous nodes (a SpawnNode's run wired to `channels`): one output per source, named \
+                          after it and of the type of its result, deduced from the wiring at load, plus `errors` \
+                          ({channel, kind: timeout|failed|cancelled|lost, message}). A handle no one runs or keeps any \
+                          more (the host restarted) is lost at once."
                 .into(),
-            inputs: vec![PortDef::value("channels", PortType::Any, false)],
-            outputs: vec![PortDef::value("errors", PortType::Map, false)],
+            inputs: inputs_of(&[]),
+            outputs: outputs_of(&[]),
             config_params: vec![
-                param("mode", ConfigParamType::String, "all: every source, one port each"),
-                param("timeout_s", ConfigParamType::Float, "how long to wait, bounded; past it, a typed error"),
-                param("channels", ConfigParamType::Json, "handles or names of channels given in text"),
+                param("mode", ConfigParamType::String, "all: every source, one port each (the default)"),
+                param("timeout_s", ConfigParamType::Float, "how long to wait, 60 s by default, at most 3600; past it, a typed error"),
+                param("channels", ConfigParamType::Json, "handles named in text (#spawn-3), a text or a list"),
             ],
         }
     }

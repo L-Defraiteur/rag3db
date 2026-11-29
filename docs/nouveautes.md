@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un graphe attend ses nœuds asynchrones.** `ListenNode(mode='all', timeout_s=…)`, branché sur
+  le `run` de nœuds `SpawnNode`, reçoit au chargement un port par source, nommé d'après elle et du type de son résultat,
+  plus `errors` ; un branchement de type faux est refusé au chargement, en nommant le port. Le délai expire en erreur
+  typée, et une poignée que l'hôte ne connaît plus (redémarré) est `lost` aussitôt. Les fins sont gardées
+  (`templates/dataflow/background_ends.json`) : une fin arrivée avant l'attente n'est pas perdue.
 - 29 novembre 2026 — **Un graphe lit une table déclarée par son nom.** `ReadTableNode(name='catalog/…json')` donne
   au nœud suivant un gabarit de données JSON (des règles, des motifs, des seuils) ; ta copie,
   `<config>/templates/<nom>`, prend la place de celle livrée, sans recompiler. Un nom, pas un chemin.
