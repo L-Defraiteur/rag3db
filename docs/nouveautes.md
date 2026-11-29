@@ -1,5 +1,12 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Le thème `ruche`, celui de la maquette, est le thème par défaut de l'IDE** : le fond
+  `#110f1b`, les cartes `#1a1827` bordées de `#34314d` au rayon de 14 px, le texte `#ebe8f8` et son second `#ab9dd3`,
+  les accents violet (l'action, « en cours »), vert (« prêt ») et ocre (« t'attend ») ; Chakra Petch pour les titres,
+  IBM Plex Sans pour le texte, JetBrains Mono pour les étiquettes et les références, servies avec la feuille
+  (`@fontsource`, licence OFL-1.1). C'est un thème déclaré (`templates/themes/ruche.json`, dont un bloc `ide` porte les
+  jetons de l'IDE) que le terminal lit aussi ; le défaut se déclare dans `ui/ide/lib/defaults.json`. Le clair, le
+  sombre et les autres thèmes restent choisissables, et le choix est gardé.
 - 29 novembre 2026 — **Le board après le premier regard de Lucie** : les quatre colonnes côte à côte, toujours
   visibles même vides (« rien ici pour l'instant »), qui défilent dans le board quand la place manque ; les douze
   premières cartes d'une colonne, puis « voir les N autres » ; les tickets du plus grave au moins grave, par une liste
