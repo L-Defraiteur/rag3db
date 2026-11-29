@@ -16,7 +16,7 @@ use crate::dataflow::ServiceRegistry;
 use crate::events::EventBus;
 
 /// A node of the test: `Echo` answers a text (`hold`: until it is cancelled), `Picture` an image's path, `Viewer`
-/// takes an image.
+/// takes an image, `Pair` gives its two inputs of any type as a list.
 struct Fake {
     name: String,
     kind: &'static str,
@@ -27,6 +27,7 @@ fn ports(kind: &str) -> (Vec<PortDef>, Vec<PortDef>) {
     match kind {
         "Echo" => (vec![PortDef::value("message", PortType::Any, true)], vec![PortDef::value("answer", PortType::Text, true)]),
         "Picture" => (vec![PortDef::value("message", PortType::Any, true)], vec![PortDef::value("picture", PortType::Image, true)]),
+        "Pair" => (vec![PortDef::value("a", PortType::Any, true), PortDef::value("b", PortType::Any, true)], vec![PortDef::value("pair", PortType::Any, true)]),
         _ => (vec![PortDef::value("image", PortType::Image, true)], vec![]),
     }
 }
@@ -53,6 +54,11 @@ impl Node for Fake {
             }
             "Echo" => ctx.set_output("answer", PortValue::new(format!("écho: {}", m.as_str().unwrap_or("")))),
             "Picture" => ctx.set_output("picture", PortValue::new(json!("photos/clio.jpg"))),
+            "Pair" => {
+                let a = ctx.take_input("a").and_then(take_or_clone::<Value>).unwrap_or_default();
+                let b = ctx.take_input("b").and_then(take_or_clone::<Value>).unwrap_or_default();
+                ctx.set_output("pair", PortValue::new(json!([a, b])));
+            }
             _ => {}
         }
         Ok(())
@@ -77,7 +83,7 @@ impl NodeFactory for FakeFactory {
 fn registry() -> NodeRegistry {
     let mut r = NodeRegistry::new();
     crate::dataflow::node_factories::register_builtins(&mut r);
-    for kind in ["Echo", "Picture", "Viewer"] {
+    for kind in ["Echo", "Picture", "Viewer", "Pair"] {
         r.register(Box::new(FakeFactory(kind)));
     }
     r
@@ -105,7 +111,7 @@ const TWO: &str = "    m[\"ValueNode(type='Any', value='bonjour')\"]\n    a[\"Sp
 /// its result (a text, an image), plus `errors`; each port carries its source's result.
 #[test]
 fn a_graph_joins_two_asynchronous_nodes_with_a_port_typed_by_each_source() {
-    let t = tool(&format!("{TWO}    c[\"Collect(inputs='a,b')\"]\n    l -->|a:a| c\n    l -->|b:b| c\n"), "c.list").expect("the graph binds");
+    let t = tool(&format!("{TWO}    c[\"Pair\"]\n    l -->|a:a| c\n    l -->|b:b| c\n"), "c.pair").expect("the graph binds");
     let def = t.instantiate(&json!({})).unwrap();
     let schema = crate::dataflow::wiring::wired_schema(&def, "l", &registry()).expect("the listening node's schema");
     let outs: Vec<(String, PortType)> = schema.outputs.iter().map(|p| (p.name.to_string(), p.port_type)).collect();
@@ -129,7 +135,7 @@ fn a_wait_that_expires_and_a_handle_no_one_knows_are_typed_errors() {
     let errors = run(&tool(held, "l.errors").expect("binds")).expect("runs");
     assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("a"), json!("timeout")), "{errors}");
     let started = Instant::now();
-    let errors = run(&tool("    l[\"ListenNode(mode='all', timeout_s=30, channels=['nowhere-1'])\"]\n", "l.errors").expect("binds")).expect("runs");
+    let errors = run(&tool("    l[\"ListenNode(mode='all', timeout_s=30, channels='nowhere-1')\"]\n", "l.errors").expect("binds")).expect("runs");
     assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("nowhere-1"), json!("lost")), "{errors}");
     assert!(started.elapsed() < Duration::from_secs(10), "lost at once, not at the delay: {:?}", started.elapsed());
 }
