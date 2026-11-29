@@ -1,0 +1,67 @@
+//! The witness of the lot `instance-save` (29 November 2026, lot 2 of the framing of the instance): « Enregistrer les
+//! réglages » in the workflow editor writes the values into the instance's file, `instances/<id>.json`, checked against
+//! the tool's settings; the host rereads the backend, so the next look and the next call take them.
+
+use serde_json::{json, Value};
+
+fn get(root: &str, path: &str) -> Value {
+    let mut r = crate::daemon::agent_de_temoin().get(format!("{root}{path}")).header("Cookie", "rag3weaver_ide=j").call().unwrap();
+    serde_json::from_str(&r.body_mut().read_to_string().unwrap()).unwrap()
+}
+
+fn post(root: &str, path: &str, body: Value) -> Value {
+    let q = crate::daemon::agent_de_temoin().post(format!("{root}{path}")).header("content-type", "application/json");
+    let mut r = q.header("Cookie", "rag3weaver_ide=j").header("X-Rag3weaver-User", "j").config().http_status_as_error(false).build().send(body.to_string()).unwrap();
+    serde_json::from_str(&r.body_mut().read_to_string().unwrap()).unwrap()
+}
+
+/// **The editor's settings are written into the instance**: `candidates` 8 becomes 3 in `instances/<id>.json` (its
+/// other fields kept), and the graph then shows 3 as its default; a value of the wrong type, a setting the template does
+/// not have, and a tool attached to a file are refused, and nothing is written.
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[test]
+fn the_editors_settings_are_written_into_the_instance() {
+    let d = tempfile::tempdir().unwrap();
+    let base = d.path().join("memory");
+    std::fs::create_dir_all(&base).unwrap();
+    let template = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/memory");
+    let manifest_path = crate::gabarits::jouable::manifeste_jouable(&template, &base).unwrap();
+    let dir = manifest_path.parent().unwrap().to_path_buf();
+    let mut m: Value = serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+    let graph = m["tools"]["archive"]["graph"].clone();
+    let policy = m["tools"]["archive"]["policy"].clone();
+    m["tools"]["archive_eight"] = json!({ "instance": "inst-archive", "policy": policy });
+    std::fs::write(&manifest_path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    std::fs::create_dir_all(dir.join("instances")).unwrap();
+    let file = dir.join("instances/inst-archive.json");
+    std::fs::write(&file, json!({ "id": "inst-archive", "template": { "graph": graph }, "values": { "candidates": 8 }, "owner": "agent:archiviste" }).to_string()).unwrap();
+    let manifest = manifest_path.to_string_lossy().to_string();
+    let read = || -> Value { serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap() };
+
+    let (tasks, chats) = (d.path().join("tasks"), d.path().join("chats"));
+    let (address, thread) = super::tests::hote_garde_avec("j", |h| h.with_racine_des_taches(tasks).with_chats_root(chats));
+    let root = format!("http://{address}");
+    assert_eq!(post(&root, "/ide/describe", json!({ "manifest": manifest }))["ok"], json!(true));
+    let listed = get(&root, "/ide/instances");
+    let id = listed["result"][0]["backend"].as_str().unwrap_or_else(|| panic!("{listed}")).to_string();
+    let default = |root: &str| get(root, &format!("/ide/graphe?backend={id}&tool=archive_eight"))["inputSchema"]["properties"]["candidates"]["default"].clone();
+    assert_eq!(default(&root), json!(8));
+
+    let saved = post(&root, "/ide/instances/values", json!({ "backend": id, "tool": "archive_eight", "values": { "candidates": 3 } }));
+    assert_eq!(saved["ok"], json!(true), "{saved}");
+    assert_eq!((read()["values"].clone(), read()["owner"].clone()), (json!({ "candidates": 3 }), json!("agent:archiviste")), "the value is written, the rest kept");
+    assert_eq!(default(&root), json!(3), "the host reread the backend: the graph shows the saved value");
+
+    for (tool, values, says) in [
+        ("archive_eight", json!({ "candidates": "trois" }), "candidates"),
+        ("archive_eight", json!({ "nope": 1 }), "nope"),
+        ("archive", json!({ "candidates": 4 }), "fichier"),
+    ] {
+        let refused = post(&root, "/ide/instances/values", json!({ "backend": id, "tool": tool, "values": values }));
+        assert!(refused["ok"] == json!(false) && refused["error"].as_str().is_some_and(|e| e.contains(says)), "{tool} {values} refused, saying « {says} »: {refused}");
+    }
+    assert_eq!(read()["values"], json!({ "candidates": 3 }), "nothing written by a refusal");
+    let (status, _) = super::tests::demander("POST", &format!("{root}/arret"), Some("j"));
+    assert_eq!(status, 200);
+    thread.join().unwrap();
+}
