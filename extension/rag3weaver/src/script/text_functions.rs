@@ -38,8 +38,8 @@ pub(super) fn register(engine: &mut rhai::Engine) {
             }
         })
     });
-    // In a tool sheet (.mmd), a group of the replacement is written `${2}`, never `$2`, which is read as a variable of
-    // the tool; `regex` reads both alike.
+    // In a tool sheet (.mmd), a group of the replacement is written "${2}", between double quotes: `$2` is read as a
+    // variable of the tool, and between backticks `${2}` is Rhai's interpolation; `regex` reads $2 and ${2} alike.
     engine.register_fn("regex_replace", |text: &str, pattern: &str, replacement: &str| -> Fallible<String> {
         Ok(compiled(pattern)?.replace_all(text, replacement).into_owned())
     });

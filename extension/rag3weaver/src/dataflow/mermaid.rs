@@ -37,7 +37,7 @@ impl fmt::Display for MermaidError {
                 write!(f, "line {line}: unknown variable ${var}")?;
                 // A group of a regular expression, written as a variable of the tool (29 November 2026).
                 if !var.is_empty() && var.chars().all(|c| c.is_ascii_digit()) {
-                    write!(f, " — a group of a regular expression is written ${{{var}}} in a tool sheet, never ${var}")?;
+                    write!(f, " — a group of a regular expression is written \"${{{var}}}\" in a tool sheet, between double quotes (between backticks, Rhai reads ${{{var}}} as an interpolation), never ${var}")?;
                 }
                 Ok(())
             }

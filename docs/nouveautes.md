@@ -1,8 +1,9 @@
 # Nouveautés
 
-- 29 novembre 2026 — **Dans une fiche d'outil, un groupe s'écrit `${2}`.** `$2` y est lu comme une variable de
-  l'outil : l'erreur « unknown variable $2 » propose maintenant `${2}`, et le schéma de `RhaiNode` le dit d'avance,
-  avec la liste des fonctions de texte des scripts.
+- 29 novembre 2026 — **Dans une fiche d'outil, un groupe s'écrit `"${2}"`, entre guillemets droits.** `$2` y est lu
+  comme une variable de l'outil, et entre accents graves `${2}` est une interpolation de Rhai : l'erreur « unknown
+  variable $2 » propose maintenant la bonne forme, et le schéma de `RhaiNode` le dit d'avance, avec la liste des
+  fonctions de texte des scripts.
 - 29 novembre 2026 — **Les scripts lisent les nombres, les dates et les liens.** `parse_number(texte, décimal,
   milliers)` lit un nombre avec les séparateurs donnés (`parse_number("12 500,50", ",", " ")` → 12500.5) ;
   `parse_date(texte)` rend la date et sa précision (année, mois, jour), le calendrier vérifié ; `check_link(texte)` dit
