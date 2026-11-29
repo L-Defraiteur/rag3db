@@ -239,6 +239,11 @@ impl Registry {
         format!("#{handle}")
     }
 
+    /// [`Self::open_question`] within `most` open questions of the run `parent`.
+    pub fn open_question_within(&self, _base: &str, _parent: Option<String>, _question: &str, _most: usize) -> Result<String, String> {
+        Err("not bounded yet".into())
+    }
+
     /// Closes the question of `handle` with `end` (`{statut, résultat | erreur, …}`), kept as its end; `false` when it
     /// is not an open question.
     fn close_question(&self, handle: &str, mut end: Value) -> bool {

@@ -89,3 +89,15 @@ fn a_question_with_no_one_to_ask_takes_its_default_and_without_one_is_refused() 
     let e = run(bare, "l.q", Arc::new(Registry::new()), None).expect_err("no one to ask, no default");
     assert!(e.contains("AskNode") && e.contains("no one to ask") && e.contains("default"), "{e}");
 }
+
+/// **Open questions are bounded per execution**: past the bound, no question is opened — the caller takes its default.
+#[test]
+fn open_questions_are_bounded_per_execution() {
+    let runs = Registry::new();
+    for n in 0..2 {
+        runs.open_question_within("q", Some("run-1".into()), "?", 2).unwrap_or_else(|e| panic!("question {n}: {e}"));
+    }
+    let e = runs.open_question_within("q", Some("run-1".into()), "?", 2).expect_err("a third one");
+    assert!(e.contains("2") && e.contains("open"), "{e}");
+    runs.open_question_within("q", Some("run-2".into()), "?", 2).expect("another execution has its own");
+}
