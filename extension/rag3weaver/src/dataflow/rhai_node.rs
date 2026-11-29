@@ -30,8 +30,8 @@ impl NodeFactory for RhaiNodeFactory {
             description: "Bounded JSON-to-JSON computation; scripts have no host I/O. Besides Rhai's own (to_lower, \
                           to_upper…), text functions: normalize, strip_accents, split_any, regex_is_match, regex_find_all, \
                           regex_captures, regex_replace, edit_distance, similarity, neighbours, parse_number, parse_date, \
-                          check_link. In a tool sheet (.mmd), a group of regex_replace is written ${2}, never $2, which \
-                          is read as a variable of the tool."
+                          check_link. In a tool sheet (.mmd), a group of regex_replace is written "${2}", between double \
+                          quotes: $2 is read as a variable of the tool, and between backticks ${2} is Rhai's interpolation."
                 .into(),
             inputs: vec![PortDef::value("value", PortType::Map, false)],
             outputs: vec![PortDef::value("result", PortType::Map, false)],
