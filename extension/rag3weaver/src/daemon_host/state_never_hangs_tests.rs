@@ -46,8 +46,10 @@ fn holding_relay(upstream: String, hold: std::time::Duration) -> (String, Arc<At
                     return;
                 }
                 let Ok(mut up) = TcpStream::connect(&upstream) else { return };
+                // The head without its blank line, then « Connection: close » on a line of its own: the host closes
+                // after its answer, and the relay with it.
                 let mut request = text.trim_end_matches("\r\n").to_string();
-                request.push_str("Connection: close\r\n\r\n");
+                request.push_str("\r\nConnection: close\r\n\r\n");
                 let _ = up.write_all(request.as_bytes());
                 let _ = up.write_all(&body);
                 let mut client = client;
