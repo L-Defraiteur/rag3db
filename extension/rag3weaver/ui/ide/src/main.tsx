@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Moon, Sun, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -148,7 +148,39 @@ function App() {
       .then(setLivres)
       .catch((e: Error) => console.warn(`[thème] ${e.message}`));
   }, []);
-  const reloadState = () => fetchState().then(setState).catch((e: Error) => setError(e.message));
+  // **The state, read again until it comes** (29 November 2026): a read that fails or times out is tried again by
+  // itself, 3 s then 6, 12, up to 30 s apart; meanwhile the page says what happens and offers « Réessayer ». Coming
+  // back to the tab, or the stream opening, tries at once. Never a frozen page.
+  const [waiting, setWaiting] = useState<{ why: string; at: number } | null>(null);
+  const [, setTick] = useState(0);
+  const retry = useRef<{ timer?: number; attempt: number }>({ attempt: 0 });
+  const reloadState = (): Promise<void> => {
+    window.clearTimeout(retry.current.timer);
+    return fetchState()
+      .then((s) => {
+        retry.current.attempt = 0;
+        setState(s);
+        setError(null);
+        setWaiting(null);
+      })
+      .catch((e: Error) => {
+        const delay = Math.min(30, 3 * 2 ** retry.current.attempt++) * 1000;
+        setWaiting({ why: e.message, at: Date.now() + delay });
+        retry.current.timer = window.setTimeout(() => void reloadState(), delay);
+      });
+  };
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setInterval(() => setTick((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [waiting]);
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === "visible" && waiting) void reloadState();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [waiting]);
   // Un worktree attaché par l'atelier (`RepoAttached`), puis la fin de son premier
   // index (`RepoIndexed`) : l'hôte pousse son état, la barre le montre sous « Dépôts »,
   // puis son rag indexé, sans recharger la page ni relire l'hôte.
@@ -264,9 +296,16 @@ function App() {
         ) : state ? (
           <View state={state} reload={reloadState} />
         ) : (
+          waiting ? (
+          <div data-state-waiting role="status" className="flex flex-wrap items-center gap-3 text-sm">
+            <span>{waiting.why} : nouvel essai dans {Math.max(0, Math.ceil((waiting.at - Date.now()) / 1000))} s.</span>
+            <Button size="sm" variant="outline" data-retry onClick={() => void reloadState()}>Réessayer</Button>
+          </div>
+        ) : (
           <p className="text-muted-foreground">
             <Badge variant="outline">…</Badge> l'état de l'hôte se lit
           </p>
+        )
         )}
       </main>
     </div>

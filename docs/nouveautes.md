@@ -1,5 +1,13 @@
 # Nouveautés
 
+- 29 novembre 2026 — **La page de l'IDE ne reste plus figée sur « l'état de l'hôte se lit »** : la lecture de
+  l'état a un délai (12 s) ; passé ce délai, ou sur une erreur, la page le dit (« l'hôte ne répond pas : nouvel essai
+  dans 3 s ») avec un bouton « Réessayer », et réessaie d'elle-même, 3 s puis 6, 12, jusqu'à 30 s d'écart ; revenir
+  sur l'onglet réessaie aussitôt. Plus besoin de tuer la page pour la débloquer.
+- 29 novembre 2026 — **Un appel d'outil qui porte le balisage du modèle est refusé, et le modèle le sait.** Quand
+  le balisage des appels d'outil d'un modèle fuit dans les arguments (DeepSeek V4.1 Flash : `</｜DSML｜ parameter>` au
+  milieu d'une requête de recherche), l'appel n'est pas fait, et son résultat demande des valeurs simples. Les balises
+  sont dans `templates/teammate/graphs/tool_args_markup.json` ; ta copie les change sans rebâtir.
 - 29 novembre 2026 — **Le thème `ruche`, celui de la maquette, est le thème par défaut de l'IDE** : le fond
   `#110f1b`, les cartes `#1a1827` bordées de `#34314d` au rayon de 14 px, le texte `#ebe8f8` et son second `#ab9dd3`,
   les accents violet (l'action, « en cours »), vert (« prêt ») et ocre (« t'attend ») ; Chakra Petch pour les titres,
