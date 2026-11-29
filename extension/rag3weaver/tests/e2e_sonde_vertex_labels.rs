@@ -46,18 +46,6 @@ impl Access {
         Ok(Self { project, location, model, token, client })
     }
 
-    fn host(&self) -> String {
-        if self.location == "global" { "aiplatform.googleapis.com".into() } else { format!("{}-aiplatform.googleapis.com", self.location) }
-    }
-
-    fn compatible(&self) -> String {
-        format!("https://{}/v1/projects/{}/locations/{}/endpoints/openapi/chat/completions", self.host(), self.project, self.location)
-    }
-
-    fn native(&self) -> String {
-        format!("https://{}/v1/projects/{}/locations/{}/publishers/google/models/{}:generateContent", self.host(), self.project, self.location, self.model)
-    }
-
     /// The HTTP status and the start of the body when it is not a success.
     fn post(&self, url: &str, body: &Value) -> (u16, String) {
         match self.client.post(url).bearer_auth(&self.token).json(body).send() {
@@ -71,33 +59,33 @@ impl Access {
     }
 }
 
+/// **The four forms the probe tries**: (name, url, body), built from plain values, without any access.
+fn forms(_project: &str, _location: &str, _model: &str) -> Vec<(&'static str, String, Value)> {
+    Vec::new()
+}
+
+#[test]
+fn the_four_forms_carry_the_label_where_they_say() {
+    let f = forms("p", "us-central1", "gemini-2.5-flash-lite");
+    assert_eq!(f.len(), 4, "four forms: {f:?}");
+    let label = |v: &Value| v.get(LABEL).and_then(Value::as_str).map(str::to_string);
+    assert!(f[0].2.get("labels").is_none() && f[0].2.get("extra_body").is_none(), "the control carries no label: {}", f[0].2);
+    assert_eq!(label(&f[1].2["extra_body"]["google"]["labels"]).as_deref(), Some("labels-1"), "{}", f[1].2);
+    assert_eq!(label(&f[2].2["labels"]).as_deref(), Some("labels-1"), "{}", f[2].2);
+    assert_eq!(label(&f[3].2["labels"]).as_deref(), Some("labels-1"), "{}", f[3].2);
+    assert!(f[0].1.ends_with("/locations/us-central1/endpoints/openapi/chat/completions") && f[0].1.starts_with("https://us-central1-aiplatform"), "{}", f[0].1);
+    assert!(f[3].1.ends_with("/publishers/google/models/gemini-2.5-flash-lite:generateContent"), "{}", f[3].1);
+    assert_eq!(f[1].2["max_tokens"], json!(8), "each call writes at most 8 tokens: {}", f[1].2);
+    assert_eq!(f[3].2["generationConfig"]["maxOutputTokens"], json!(8), "{}", f[3].2);
+    let g = forms("p", "global", "m");
+    assert!(g[0].1.starts_with("https://aiplatform.googleapis.com/"), "the global location has no region prefix: {}", g[0].1);
+}
+
 #[test]
 #[ignore]
 fn which_labels_form_vertex_takes_on_a_chat_call() {
     let a = Access::from_env().unwrap_or_else(|e| panic!("the probe needs your Vertex access in the environment: {e}"));
-    let labels = json!({ LABEL: "labels-1" });
-    let chat = |extra: Option<(&str, Value)>| {
-        let mut b = json!({
-            "model": format!("google/{}", a.model),
-            "messages": [{ "role": "user", "content": "Réponds ok." }],
-            "max_tokens": 8,
-        });
-        if let Some((k, v)) = extra {
-            b[k] = v;
-        }
-        b
-    };
-    let native = json!({
-        "contents": [{ "role": "user", "parts": [{ "text": "Réponds ok." }] }],
-        "generationConfig": { "maxOutputTokens": 8 },
-        "labels": labels,
-    });
-    let forms: Vec<(&str, String, Value)> = vec![
-        ("compatible, without labels (control)", a.compatible(), chat(None)),
-        ("compatible, extra_body.google.labels", a.compatible(), chat(Some(("extra_body", json!({ "google": { "labels": labels } }))))),
-        ("compatible, top-level labels", a.compatible(), chat(Some(("labels", labels.clone())))),
-        ("native generateContent, labels", a.native(), native),
-    ];
+    let forms = forms(&a.project, &a.location, &a.model);
     let mut seen = Vec::new();
     for (name, url, body) in &forms {
         let (status, error) = a.post(url, body);
@@ -105,5 +93,6 @@ fn which_labels_form_vertex_takes_on_a_chat_call() {
         seen.push((*name, status));
     }
     eprintln!("[labels] the label to look for in the billing export, a day later: {LABEL}");
+    assert_eq!(seen.len(), 4, "{seen:?}");
     assert_eq!(seen[0].1, 200, "the control call without labels must pass, or the probe says nothing of the labels: {seen:?}");
 }
