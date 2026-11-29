@@ -81,3 +81,39 @@ fn an_open_reservation_of_a_process_gone_counts_nothing() {
     as_if_reserved_by(&l, me, start_of(me).map(|s| s + 1));
     assert_eq!(spent(&l), 0.0, "a pid taken again by another process does not keep the reservation alive");
 }
+
+/// Rewrites the month's reserve lines as written before 29 Nov 2026 (no pid, no start), `hours_ago` hours ago.
+fn as_if_written_before(l: &Ledger, hours_ago: i64) {
+    let path = l.month_path(&month());
+    let t = crate::host_log::format_iso(now_secs() - hours_ago * 3600, 0, 0);
+    let text: String = std::fs::read_to_string(&path)
+        .unwrap()
+        .lines()
+        .map(|line| {
+            let mut v: serde_json::Value = serde_json::from_str(line).unwrap();
+            if v["kind"] == "reserve" {
+                let o = v.as_object_mut().unwrap();
+                o.remove("pid");
+                o.remove("started");
+                o.insert("t".into(), serde_json::json!(t));
+            }
+            v.to_string() + "\n"
+        })
+        .collect();
+    std::fs::write(&path, text).unwrap();
+}
+
+/// **An old reservation without its pid nor its settle counts nothing past the declared bound** (24 h by default,
+/// `stale_reservation_hours` of `prices.json`: no call lasts a day), and the report says how many it set aside.
+#[test]
+fn an_old_reservation_without_its_pid_counts_nothing_past_its_bound() {
+    let d = tempfile::tempdir().unwrap();
+    let l = ledger_in(d.path());
+    l.reserve("paid", "vertex", false, Tokens { input: 1_000_000, ..Default::default() }, &Caller::default(), false).unwrap();
+    as_if_written_before(&l, 2);
+    assert_eq!(spent(&l), 1.0, "two hours ago: it may still be in flight, its bound stands");
+    as_if_written_before(&l, 25);
+    assert_eq!(spent(&l), 0.0, "past a day, nothing will settle it: it counts nothing");
+    let report = l.report(&month(), &utc_day(now_secs()));
+    assert_eq!(report["stale_reservations"]["count"], serde_json::json!(1), "the report says it set one aside: {report}");
+}
