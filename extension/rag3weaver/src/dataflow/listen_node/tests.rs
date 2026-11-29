@@ -99,7 +99,7 @@ fn run(tool: &GraphTool) -> Result<Value, String> {
     serde_json::from_str(&out).map_err(|e| e.to_string())
 }
 
-const TWO: &str = "    m[\"ValueNode(type='Text', value='bonjour')\"]\n    a[\"SpawnNode(node_type='Echo', tie='parent')\"]\n    b[\"SpawnNode(node_type='Picture', tie='parent')\"]\n    l[\"ListenNode(mode='all', timeout_s=20)\"]\n    m -->|value:message| a\n    m -->|value:message| b\n    a -->|run:channels| l\n    b -->|run:channels| l\n";
+const TWO: &str = "    m[\"ValueNode(type='Any', value='bonjour')\"]\n    a[\"SpawnNode(node_type='Echo', tie='parent')\"]\n    b[\"SpawnNode(node_type='Picture', tie='parent')\"]\n    l[\"ListenNode(mode='all', timeout_s=20)\"]\n    m -->|value:message| a\n    m -->|value:message| b\n    a -->|run:channels| l\n    b -->|run:channels| l\n";
 
 /// **Two asynchronous nodes joined in `all`**: the listening node has a port per source, named after it, of the type of
 /// its result (a text, an image), plus `errors`; each port carries its source's result.
@@ -125,7 +125,7 @@ fn a_wiring_of_the_wrong_type_is_refused_at_load_naming_the_port() {
 /// a handle the registry has never seen or no longer keeps (a host restarted), never a silent wait to the delay.
 #[test]
 fn a_wait_that_expires_and_a_handle_no_one_knows_are_typed_errors() {
-    let held = "    m[\"ValueNode(type='Text', value='x')\"]\n    a[\"SpawnNode(node_type='Echo', tie='parent', arguments={\"hold\": true})\"]\n    l[\"ListenNode(mode='all', timeout_s=1)\"]\n    m -->|value:message| a\n    a -->|run:channels| l\n";
+    let held = "    m[\"ValueNode(type='Any', value='x')\"]\n    a[\"SpawnNode(node_type='Echo', tie='parent', arguments={\"hold\": true})\"]\n    l[\"ListenNode(mode='all', timeout_s=1)\"]\n    m -->|value:message| a\n    a -->|run:channels| l\n";
     let errors = run(&tool(held, "l.errors").expect("binds")).expect("runs");
     assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("a"), json!("timeout")), "{errors}");
     let started = Instant::now();
