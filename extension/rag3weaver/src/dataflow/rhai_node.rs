@@ -27,7 +27,12 @@ impl NodeFactory for RhaiNodeFactory {
         };
         NodeSchema {
             node_type: "RhaiNode".into(),
-            description: "Bounded JSON-to-JSON computation; scripts have no host I/O".into(),
+            description: "Bounded JSON-to-JSON computation; scripts have no host I/O. Besides Rhai's own (to_lower, \
+                          to_upper…), text functions: normalize, strip_accents, split_any, regex_is_match, regex_find_all, \
+                          regex_captures, regex_replace, edit_distance, similarity, neighbours, parse_number, parse_date, \
+                          check_link. In a tool sheet (.mmd), a group of regex_replace is written ${2}, never $2, which \
+                          is read as a variable of the tool."
+                .into(),
             inputs: vec![PortDef::value("value", PortType::Map, false)],
             outputs: vec![PortDef::value("result", PortType::Map, false)],
             config_params: vec![
