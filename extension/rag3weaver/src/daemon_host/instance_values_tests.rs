@@ -66,6 +66,42 @@ fn the_editors_settings_are_written_into_the_instance() {
     thread.join().unwrap();
 }
 
+/// **A saved setting is a declaration**: written by the backend's one checked writer (`declare_set`), so it is
+/// committed in the backend's repository with its reason, and served at once, the backend not closed and opened again.
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[test]
+fn a_saved_setting_is_committed_with_the_backend_and_served_without_reopening() {
+    let d = tempfile::tempdir().unwrap();
+    let base = d.path().join("memory");
+    std::fs::create_dir_all(&base).unwrap();
+    let template = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/memory");
+    let manifest_path = crate::gabarits::jouable::manifeste_jouable(&template, &base).unwrap();
+    let dir = manifest_path.parent().unwrap().to_path_buf();
+    let mut m: Value = serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+    let graph = m["tools"]["archive"]["graph"].clone();
+    let policy = m["tools"]["archive"]["policy"].clone();
+    m["tools"]["archive_eight"] = json!({ "instance": "inst-archive", "policy": policy });
+    std::fs::write(&manifest_path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    std::fs::create_dir_all(dir.join("instances")).unwrap();
+    std::fs::write(dir.join("instances/inst-archive.json"), json!({ "id": "inst-archive", "template": { "graph": graph }, "values": { "candidates": 8 } }).to_string()).unwrap();
+    let manifest = manifest_path.to_string_lossy().to_string();
+    let (tasks, chats) = (d.path().join("tasks"), d.path().join("chats"));
+    let (address, thread) = super::tests::hote_garde_avec("j", |h| h.with_racine_des_taches(tasks).with_chats_root(chats));
+    let root = format!("http://{address}");
+    assert_eq!(post(&root, "/ide/describe", json!({ "manifest": manifest }))["ok"], json!(true));
+    let id = get(&root, "/ide/instances")["result"][0]["backend"].as_str().unwrap().to_string();
+    let saved = post(&root, "/ide/instances/values", json!({ "backend": id, "tool": "archive_eight", "values": { "candidates": 5 } }));
+    assert_eq!(saved["ok"], json!(true), "{saved}");
+    let commit = saved["result"]["commit"].as_str().unwrap_or_else(|| panic!("committed: {saved}")).to_string();
+    let git = |args: &[&str]| String::from_utf8(std::process::Command::new("git").args(args).current_dir(&dir).output().unwrap().stdout).unwrap();
+    assert!(git(&["show", "--name-only", "--format=%s", &commit]).contains("instances/inst-archive.json"), "the instance's file in the commit");
+    let default = get(&root, &format!("/ide/graphe?backend={id}&tool=archive_eight"))["result"]["inputSchema"]["properties"]["candidates"]["default"].clone();
+    assert_eq!(default, json!(5), "served at once");
+    let (status, _) = super::tests::demander("POST", &format!("{root}/arret"), Some("j"));
+    assert_eq!(status, 200);
+    thread.join().unwrap();
+}
+
 /// **« Enregistrer les réglages » in the editor**, the whole path in a page: the form of a tool attached to an
 /// instance is editable, `candidates` typed 3 and saved writes the instance's file and says where; « trois » is refused
 /// with the host's reason, in the page, and nothing is written.
