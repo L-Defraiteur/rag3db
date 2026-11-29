@@ -172,6 +172,36 @@ html.theme-fichier {
   --sidebar-ring: var(--theme-halo-vif);
 }
 html.theme-fichier body { font-family: var(--theme-police); }
+
+/* **The hive's tokens** (29 November 2026, the mock-up « L'accueil de la ruche »): a file theme that declares an `ide`
+   block (`ruche`) gives the IDE its surfaces, border, radius, texts, accents and three fonts — Chakra Petch for titles,
+   IBM Plex Sans for text, JetBrains Mono for labels and references, embedded in the sheet (OFL-1.1). */
+html.theme-fichier.theme-ide {
+  --background: var(--theme-ide-fond);
+  --foreground: var(--theme-texte-ide);
+  --card: var(--theme-surface);
+  --card-foreground: var(--theme-texte-ide);
+  --popover: var(--theme-surface);
+  --popover-foreground: var(--theme-texte-ide);
+  --primary: var(--theme-action);
+  --primary-foreground: var(--theme-texte-ide);
+  --secondary: var(--theme-surface);
+  --secondary-foreground: var(--theme-lavande);
+  --muted: var(--theme-surface);
+  --muted-foreground: var(--theme-texte-second);
+  --accent: color-mix(in oklch, var(--theme-action) 22%, var(--theme-surface));
+  --accent-foreground: var(--theme-texte-ide);
+  --border: var(--theme-bordure);
+  --input: var(--theme-bordure);
+  --ring: var(--theme-action);
+  --radius: var(--theme-rayon);
+  --sidebar: var(--theme-ide-fond);
+  --sidebar-foreground: var(--theme-texte-ide);
+  --sidebar-border: var(--theme-bordure);
+}
+html.theme-fichier.theme-ide body { font-family: var(--theme-police-texte); }
+html.theme-fichier.theme-ide :is(h1, h2, h3, [data-title-font]) { font-family: var(--theme-police-titres); letter-spacing: 0.01em; }
+html.theme-fichier.theme-ide :is(code, kbd, [data-mono], .font-mono) { font-family: var(--theme-police-etiquettes); }
 html.theme-fichier .markdown code, html.theme-fichier .body code { color: var(--theme-code-en-ligne); }
 html.theme-fichier .hljs-keyword, html.theme-fichier .hljs-selector-tag, html.theme-fichier .hljs-built_in, html.theme-fichier .hl-keyword { color: var(--theme-code-keyword); }
 html.theme-fichier .hljs-type, html.theme-fichier .hljs-title.class_, html.theme-fichier .hl-type { color: var(--theme-code-type); }
