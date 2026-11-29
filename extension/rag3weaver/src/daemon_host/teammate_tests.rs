@@ -80,6 +80,8 @@ mod silent_turn;
 mod silent_turn_channel;
 mod step_rules_declared;
 mod stop_stops;
+#[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
+mod teammate_takes_large;
 mod text_first;
 mod turn_changes;
 mod turn_failures;
