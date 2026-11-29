@@ -116,7 +116,8 @@ fn run_with(tool: &GraphTool, runs: Arc<Registry>) -> Result<Value, String> {
     s.register(NODE_REGISTRY_SERVICE, Arc::new(registry()));
     let def = tool.instantiate(&json!({})).map_err(|e| e.to_string())?;
     let out = execute_definition(&def, &r, Arc::new(s), &NodeTypePolicy::All, tool.result()).map_err(|e| e.to_string())?;
-    serde_json::from_str(&out).map_err(|e| e.to_string())
+    // A text result comes out as it is, not as JSON.
+    Ok(serde_json::from_str(&out).unwrap_or(Value::String(out)))
 }
 
 const TWO: &str = "    m[\"ValueNode(type='Any', value='bonjour')\"]\n    a[\"SpawnNode(node_type='Echo', tie='parent')\"]\n    b[\"SpawnNode(node_type='Picture', tie='parent')\"]\n    l[\"ListenNode(mode='all', timeout_s=20)\"]\n    m -->|value:message| a\n    m -->|value:message| b\n    a -->|run:channels| l\n    b -->|run:channels| l\n";
