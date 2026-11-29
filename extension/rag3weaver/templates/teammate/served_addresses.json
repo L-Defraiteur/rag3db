@@ -1,0 +1,10 @@
+{
+  "about": "How the host finds the address a background command serves (Lucie, 24 November 2026: the agent started a server and went on without giving its link). Each pattern is a regular expression whose first group is the address; the first line that matches gives it to the user at once, as a notice, once per address and per task. `watch_seconds` and `watch_bytes` bound how long and how much of a command's output is read. Your own file of this name under your configuration (templates/teammate/served_addresses.json) adds its patterns to these.",
+  "patterns": [
+    "(?i)\\b(?:local|network|on your network)\\s*:\\s*(https?://\\S+)",
+    "(?i)\\b(?:listening|running|serving|started|available)\\b.*?\\b(https?://(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\])(?::\\d+)?\\S*)",
+    "(https?://(?:localhost|127\\.0\\.0\\.1|\\[::1\\]):\\d+/?\\S*)"
+  ],
+  "watch_seconds": 120,
+  "watch_bytes": 262144
+}

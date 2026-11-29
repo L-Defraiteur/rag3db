@@ -2028,8 +2028,22 @@ impl DaemonHost {
         let inbox = format!("teammate-background:{key}");
         let mut rx = bus.subscribe(&crate::events::inbox_topic(&inbox));
         let (parent, task) = (parent.to_string(), task.to_string());
-        let spawned = std::thread::Builder::new().name(format!("fond:{key}")).spawn(move || loop {
+        let spawned = std::thread::Builder::new().name(format!("fond:{key}")).spawn(move || {
+            #[cfg_attr(not(feature = "code"), allow(unused_mut, unused_variables))]
+            let mut addresses_given = std::collections::HashSet::new();
+            loop {
             match rx.try_recv() {
+                // **An address served, for the user** (24 Nov 2026): a notice of the host, once per address.
+                #[cfg(feature = "code")]
+                Ok(crate::events::Event::Message { content, from, .. }) if from == crate::dataflow::served_address::SERVED_ADDRESS_FROM => {
+                    let Some(h) = soi.upgrade() else { return };
+                    if addresses_given.insert(content.clone()) {
+                        let said = h.teammate_files(&parent, &task).and_then(|f| f.append_with("host", "notice", None, &format!("le serveur répond à {content}"), &json!({ "link": content })));
+                        if let Err(e) = said {
+                            eprintln!("[fond] {parent}/{task} : l'adresse servie n'a pas rejoint la boîte : {e}");
+                        }
+                    }
+                }
                 Ok(crate::events::Event::Message { content, .. }) => {
                     let Some(h) = soi.upgrade() else { return };
                     if let Err(e) = h.post_to_teammate(&parent, &task, "background", "message", None, &content, &Value::Null) {
@@ -2046,6 +2060,7 @@ impl DaemonHost {
                 // Ends lost to an overflow are said by `tail`; the thread keeps reading.
                 Err(async_broadcast::TryRecvError::Overflowed(_)) => {}
                 Err(async_broadcast::TryRecvError::Closed) => return,
+            }
             }
         });
         if let Err(e) = spawned {
