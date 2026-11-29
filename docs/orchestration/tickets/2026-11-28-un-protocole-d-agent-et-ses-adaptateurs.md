@@ -95,6 +95,51 @@ des sessions longues qu'on reprend, pas une session par question.
 Une ligne de la documentation du produit le dit à l'utilisateur : son usage de Claude Code relève de son contrat avec
 Anthropic ; pour un usage professionnel, Anthropic propose les plans Team et Enterprise, ou l'API.
 
+## Le nœud « un tour d'agent » (Lucie, 29 novembre 2026)
+
+Un agent externe est opaque pendant qu'il réfléchit, mais tout ce qu'il fait passe par des prises où notre graphe
+reprend la main. Il devient un nœud, `AgentTurnNode`, le même quel que soit l'agent ; toute l'orchestration et toutes
+les règles restent en graphe, seule la boucle interne d'un tour est une boîte noire.
+
+**Entrées**
+
+- `agent` : l'adaptateur (`teammate`, `claude-code`, `codex`, `gemini-cli`…), déclaré dans une table avec ses capacités.
+- `session` : la poignée d'une session persistante à reprendre, ou rien pour en ouvrir une. Gardée dans l'instance du
+  gabarit : le tour suivant reprend la même session et ne repaie pas le coût d'ouverture (environ 80 000 jetons pour
+  Claude Code, essai du 29 novembre).
+- `prompt` : la demande de ce tour.
+- `context` : les blocs à injecter ce tour-ci (rappel de la mémoire, ticket, éclaireur, rapport du tour précédent) ;
+  en reprise, seulement ce qui est neuf, pour que le cache de l'agent tienne.
+- `tools` : nos serveurs MCP et nos graphes-outils offerts à ce tour.
+- `workspace` : l'espace de la tâche, celui que regarde le filet.
+- `on_permission`, `on_write` : deux sous-graphes (la porte, la table de surveillance, une carte pour l'utilisatrice)
+  qui répondent à ses demandes d'accord et jugent ses écritures.
+- `limits` : le délai, le nombre de pas, le plafond de coût si l'agent rapporte l'usage.
+
+**Sorties**
+
+- `report` : sa réponse finale.
+- `trace` : ses appels d'outils, plans et diffs, écrits par l'hôte (la première couche du rapport, vision du
+  28 novembre).
+- `diffs` : ce qui a changé dans l'espace, accepté ou refusé.
+- `session` : la poignée à garder pour le tour suivant.
+- `usage` : les jetons et le coût, ou vide avec la raison si l'agent ne les rapporte pas.
+- `status` : fini, arrêté, échoué, en attente d'un accord.
+- `events` : le flux en direct, qu'un nœud d'attente (`ListenNode`, mode `each`) suit une fin à la fois.
+
+**Les quatre prises pendant le tour**
+
+1. Nos outils sont des graphes : chaque appel de l'agent à un de nos outils MCP fait tourner un de nos graphes.
+2. Ses demandes d'accord sont répondues par `on_permission`.
+3. Ses fichiers et ses terminaux passent par nous quand l'agent les délègue au client (capacités `fs` et `terminal`
+   d'ACP) : chaque écriture devient un événement de `on_write`. Sinon, le filet sur le disque juge après coup.
+4. Son flux d'événements nourrit la trace, l'affichage et le compte du temps.
+
+Avant le tour, le graphe compose `prompt` et `context` ; après, tout redevient graphe (tests, citations, revue,
+merge, archiviste, récapitulatif) et c'est lui qui choisit le tour suivant : relancer avec un motif, passer à une
+petite main, ou à un autre agent. Ce qu'un agent ne sait pas faire (reprendre une session, rapporter l'usage,
+déléguer ses écritures) est dit par sa table de capacités ; le nœud rend la sortie vide avec la raison.
+
 ## Le témoin
 
 Par un vrai hôte, rouge d'abord : un faux agent ACP (un petit binaire de test) branché à l'hôte ; un message envoyé par
