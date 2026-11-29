@@ -3041,9 +3041,10 @@ impl PreparedBackend {
 
     /// **The settings of an instance, saved** (29 November 2026, « Enregistrer les réglages » in the workflow editor):
     /// each value is checked against the tool's settings — a setting it has, of its JSON type, within its bounds — then
-    /// merged into the `values` of `instances/<id>.json`, the file's other fields kept, written whole by a rename. All
-    /// or nothing: one refused value, and nothing is written. A tool attached to a file has no instance to write into.
-    pub fn save_instance_values(&self, tool: &str, values: &serde_json::Map<String, Value>) -> Result<Value, String> {
+    /// merged into the `values` of `instances/<id>.json`, the file's other fields kept: its path, its new text, and what
+    /// it says. All or nothing: one refused value, and nothing to write. A tool attached to a file has no instance to
+    /// write into. The writing is [`Backend::save_instance_values`]'s, by the backend's checked writer.
+    pub fn instance_values_text(&self, tool: &str, values: &serde_json::Map<String, Value>) -> Result<(String, String, Value), String> {
         let attachment = self.manifest.tools.get(tool).ok_or_else(|| format!("{GRAPH_PAS_D_OUTIL} « {tool} » dans ce backend"))?;
         let Some(id) = &attachment.instance else {
             return Err(format!(
@@ -3076,7 +3077,8 @@ impl PreparedBackend {
                 return Err(format!("« {key} » vaut {value}, hors de ses bornes [{}..{}]", setting["minimum"], setting["maximum"]));
             }
         }
-        let file = self.path(&Path::new("instances").join(format!("{id}.json")));
+        let relative = format!("instances/{id}.json");
+        let file = self.path(Path::new(&relative));
         let mut instance: Value = std::fs::read(&file)
             .map_err(|e| e.to_string())
             .and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string()))
@@ -3087,10 +3089,8 @@ impl PreparedBackend {
         for (key, value) in values {
             instance["values"][key] = value.clone();
         }
-        let text = serde_json::to_vec_pretty(&instance).map_err(|e| e.to_string())?;
-        let partial = file.with_extension("json.partial");
-        std::fs::write(&partial, text).and_then(|_| std::fs::rename(&partial, &file)).map_err(|e| format!("{} : {e}", file.display()))?;
-        Ok(json!({ "instance": id, "values": instance["values"] }))
+        let text = serde_json::to_string_pretty(&instance).map_err(|e| e.to_string())?;
+        Ok((relative, text, json!({ "instance": id, "values": instance["values"] })))
     }
 
     /// Le chemin canonique du manifeste chargé.
@@ -6640,6 +6640,8 @@ impl Backend {
 
     fn build_services(&self, prepared: &PreparedBackend) -> ServiceRegistry {
         let mut services = ServiceRegistry::new();
+        // The backend's folder, for its own tables (`ReadTableNode`, 29 November 2026).
+        services.register(crate::dataflow::table_node::BACKEND_DIR_SERVICE, prepared.path(Path::new("")));
         // La cellule de l'appel, si `call_in` l'a posée : ses index et sa
         // cellule remplacent ceux du catalogue pour les nœuds de cet appel.
         let cell = CELL_OF_CALL.with(|c| c.borrow().clone());
