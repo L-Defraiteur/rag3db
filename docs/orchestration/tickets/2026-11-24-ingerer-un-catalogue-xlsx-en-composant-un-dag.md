@@ -144,6 +144,14 @@ Ce qui existe déjà et sert tel quel : `LlmNode` à `response_schema`, `RhaiNod
 5. **Une pause de relecture** : le DAG s'arrête sur le schéma inféré ou sur les groupes d'une énumération, attend une
    réponse (de l'utilisatrice ou de l'agent), avec un délai et une valeur par défaut, puis reprend avec les corrections.
    C'est le nœud d'attente du ticket `2026-11-24-l-hote-ne-repond-plus-pendant-un-travail-lourd.md`, à livrer avant.
+   - **Livré le 29 novembre 2026** : `AskNode` pose la question, et un `ListenNode` attend la réponse comme toute fin.
+     Sans réponse dans le délai, la valeur par défaut s'applique, et le compte rendu le dit. La question d'un graphe
+     qu'un équipier lance va dans la boîte de sa tâche, comme une ligne du graphe. La réponse y est vérifiée contre les
+     choix, et n'accorde rien. **En cours** : la question d'un graphe lancé par MCP, dans le journal de son exécution,
+     avec l'outil MCP `answer_question(handle | reply_to, value)`.
+   - **Piste, quand un vrai usage la demandera** : un outil d'équipier `answer_question`, pour la question d'un outil
+     déclaré `%% async: true`, qui rend sa poignée tout de suite. Un outil synchrone garde l'équipier dans l'appel : il
+     ne peut pas répondre à la question de son propre graphe, et c'est un autre agent qui répond, par MCP.
 6. **Un DAG qui écrit dans les déclarations de son backend** : les synonymes acceptés entrent dans la table du catalogue,
    versionnée avec le backend, et servent à l'ingestion suivante sans modèle.
 7. **Une entité déclarée à l'exécution** : le DAG produit le schéma (champs, types, drapeaux plein texte, vecteur,
