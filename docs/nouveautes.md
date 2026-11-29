@@ -14,6 +14,11 @@
   l'hôte rejoue la lecture sans `view`, et le résultat le dit au modèle ; ce refus ne devient plus une erreur répétée
   qui closait le pas (DeepSeek V4.1 Flash l'inventait sous cinq formes). Le backend, lui, refuse toujours une vue
   inconnue : rien ne se lit sous une autre vue en silence.
+- 29 novembre 2026 — **La réservation d'un appel suit ce que le modèle écrit vraiment.** Le plafond réservait, pour
+  chaque appel, son `max_tokens` au prix de sortie (40 000 jetons, environ 0,08 $ sur DeepSeek) et coupait des tours bien
+  avant la dépense réelle. Il réserve maintenant la plus haute sortie des 20 derniers appels du même modèle
+  (`output_reservation_history` de `prices.json`), bornée par `max_tokens`, et `max_tokens` tant qu'il n'a rien vu ;
+  la règle « dépensé + pire tirage ≤ plafond » reste.
 - 29 novembre 2026 — **Plus de dépense fantôme dans le registre.** Un appel que le fournisseur refuse avant tout
   jeton (un 400 sur la requête, un contexte trop long) ne compte plus rien, et une réservation restée ouverte parce que
   son hôte s'est arrêté en plein appel ne compte plus dès que ce processus n'existe plus (le registre garde son numéro

@@ -83,6 +83,14 @@ pub struct Prices {
     /// many it set aside.
     #[serde(default = "default_stale_hours")]
     pub stale_reservation_hours: f64,
+    /// **How many of a model's last calls its reservation looks at** (29 Nov 2026): the output reserved is the highest
+    /// they wrote, bounded by the call's `max_tokens`; with none, `max_tokens`.
+    #[serde(default = "default_output_history")]
+    pub output_reservation_history: usize,
+}
+
+fn default_output_history() -> usize {
+    20
 }
 
 fn default_stale_hours() -> f64 {
@@ -509,6 +517,14 @@ impl Ledger {
             })
             .collect();
         (calls, unreadable)
+    }
+
+    /// **The highest output of `slug`'s last `n` settled calls this month**, as the provider reported it; `None` when
+    /// none reported one.
+    pub fn observed_output_max(&self, slug: &str, n: usize) -> Option<u64> {
+        let (lines, _) = self.lines(&utc_day(now_secs())[..7]);
+        let outputs: Vec<u64> = lines.iter().filter(|l| l.kind == "settle" && l.slug == slug).filter_map(|l| l.tokens.map(|t| t.output)).filter(|o| *o > 0).collect();
+        outputs.iter().rev().take(n.max(1)).copied().max()
     }
 
     /// What a month has spent, under `prices`: each call at its settle, or at its reservation's bound.
@@ -1001,7 +1017,14 @@ fn input_bound(turns: &[Turn], opts: &GenOptions) -> u64 {
 
 impl Llm for MeteredLlm {
     fn generate(&self, turns: &[Turn], opts: &GenOptions, sink: &mut dyn TokenSink) -> Result<(Finish, Usage), LlmError> {
-        let bound = Tokens { input: input_bound(turns, opts), output: opts.max_tokens as u64, ..Default::default() };
+        // **The worst draw is the highest output the model has written lately**, bounded by `max_tokens` (29 Nov 2026:
+        // `max_tokens` alone reserved 0.08 $ a call on DeepSeek, and cut a turn of seven calls at 0.018 $).
+        let history = Prices::in_force(&self.ledger.prices_path).map(|p| p.output_reservation_history).unwrap_or_else(|_| default_output_history());
+        let output = match self.ledger.observed_output_max(&self.slug, history) {
+            Some(seen) => seen.min(opts.max_tokens as u64),
+            None => opts.max_tokens as u64,
+        };
+        let bound = Tokens { input: input_bound(turns, opts), output, ..Default::default() };
         let r = self
             .ledger
             .reserve(&self.slug, &self.provider, self.private, bound, &current_caller(), false)
