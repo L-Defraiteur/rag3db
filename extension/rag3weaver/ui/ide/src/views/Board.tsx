@@ -24,7 +24,7 @@ type Card = {
   task?: string;
   waiting_answer?: boolean;
 };
-type Column = { id: string; title: string; color?: string; soon?: string; cards: Card[] };
+type Column = { id: string; title: string; color?: string; soon?: string; shown?: number; cards: Card[] };
 export type BoardData = { columns: Column[]; misfiled: { project: string; path: string }[]; source: string; warning?: string };
 
 const STATE_TEXT: Record<string, string> = { running: "au travail", waiting: "attend", ended: "fini", error: "arrêté" };
@@ -36,6 +36,14 @@ export function Board({ state }: { state: HostState }) {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [compact, setCompact] = useState(true);
+  // Lucie, 29 November 2026: the chips above the board — a family, and « atteignable en service » — and the columns
+  // unfolded past their first cards.
+  const [family, setFamily] = useState<string | null>(null);
+  const [reachable, setReachable] = useState(false);
+  const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
+  const families = [...new Set((board?.columns ?? []).flatMap((c) => c.cards).filter((k) => k.kind === "ticket" && k.family).map((k) => k.family as string))].sort();
+  const keep = (k: Card) =>
+    k.kind !== "ticket" || ((!family || k.family === family) && (!reachable || /^\s*\**\s*oui/i.test(k.reachable ?? "")));
   // The host pushes its state when something moves: the board is read again then.
   useEffect(() => {
     fetch("/ide/board")
@@ -69,25 +77,53 @@ export function Board({ state }: { state: HostState }) {
           {board.misfiled.length} ticket(s) fermé(s) par leur État mais pas rangé(s) dans closed/ : hors du board.
         </p>
       ) : null}
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))]">
-        {(board?.columns ?? []).map((c) => (
-          <div key={c.id} className="min-w-0 rounded-lg border bg-muted/30 p-2" data-column={c.id}>
-            <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-              <span className="size-2.5 rounded-full" style={{ background: c.color ?? "currentColor" }} aria-hidden />
-              <span>{c.title}</span>
-              <span className="ml-auto text-xs text-muted-foreground" data-count>{c.cards.length}</span>
-            </div>
-            <ul className="space-y-2">
-              {c.cards.map((k) => <CardView key={k.id} card={k} compact={compact} />)}
-            </ul>
-            {c.soon && !c.cards.length ? (
-              <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground" data-soon={`column-${c.id}`}>
-                <span className="mr-1 rounded bg-muted px-1 py-0.5 text-[10px] uppercase tracking-wide">bientôt</span>
-                {c.soon}
-              </p>
-            ) : null}
-          </div>
-        ))}
+      {families.length || board ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs" data-filters>
+          {families.map((f) => (
+            <button key={f} type="button" data-filter-family={f} aria-pressed={family === f} onClick={() => setFamily(family === f ? null : f)} className={`rounded-full border px-2 py-0.5 ${family === f ? "bg-primary text-primary-foreground" : ""}`}>
+              {f}
+            </button>
+          ))}
+          <button type="button" data-filter-reachable aria-pressed={reachable} onClick={() => setReachable(!reachable)} className={`rounded-full border px-2 py-0.5 ${reachable ? "bg-primary text-primary-foreground" : ""}`}>
+            atteignable en service
+          </button>
+        </div>
+      ) : null}
+      {/* The columns side by side, always shown even empty; past the width, they scroll inside the board. */}
+      <div className="overflow-x-auto pb-1">
+        <div className="grid grid-flow-col auto-cols-[minmax(15rem,1fr)] gap-3">
+          {(board?.columns ?? []).map((c) => {
+            const cards = c.cards.filter(keep);
+            const first = c.shown ?? 12;
+            const visible = unfolded[c.id] ? cards : cards.slice(0, first);
+            const rest = cards.length - visible.length;
+            return (
+              <div key={c.id} className="min-w-0 rounded-lg border bg-muted/30 p-2 self-start" data-column={c.id}>
+                <div className="mb-2 flex items-center gap-2 text-sm font-medium">
+                  <span className="size-2.5 rounded-full" style={{ background: c.color ?? "currentColor" }} aria-hidden />
+                  <span>{c.title}</span>
+                  <span className="ml-auto text-xs text-muted-foreground" data-count>{cards.length}</span>
+                </div>
+                <ul className="space-y-2">
+                  {visible.map((k) => <CardView key={k.id} card={k} compact={compact} />)}
+                </ul>
+                {rest > 0 ? (
+                  <button type="button" data-more className="mt-2 w-full rounded-md border border-dashed px-2 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setUnfolded({ ...unfolded, [c.id]: true })}>
+                    voir les {rest} autres
+                  </button>
+                ) : null}
+                {!cards.length && c.soon ? (
+                  <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground" data-soon={`column-${c.id}`}>
+                    <span className="mr-1 rounded bg-muted px-1 py-0.5 text-[10px] uppercase tracking-wide">bientôt</span>
+                    {c.soon}
+                  </p>
+                ) : !cards.length ? (
+                  <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground" data-empty>rien ici pour l'instant</p>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
