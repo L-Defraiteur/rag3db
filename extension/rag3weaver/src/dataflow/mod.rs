@@ -74,6 +74,8 @@ pub mod search_nodes;
 #[cfg(feature = "code")]
 pub mod template_nodes;
 /// **Lancer une commande, et attendre qu'un journal dise quelque chose.**
+#[cfg(all(feature = "documents", feature = "code"))]
+pub mod document_nodes;
 #[cfg(feature = "code")]
 pub mod run_nodes;
 #[cfg(feature = "code")]
