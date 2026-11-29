@@ -91,6 +91,7 @@ fn engine(limits: &ScriptLimits, start: Option<std::time::Instant>) -> rhai::Eng
     // Text functions (29 November 2026, the vehicle catalogue).
     super::text_functions::register(&mut engine);
     super::fuzzy_functions::register(&mut engine);
+    super::parse_functions::register(&mut engine);
     // no_module is also enabled at build time. No host I/O APIs are registered.
     for keyword in ["eval", "import", "export"] {
         engine.disable_symbol(keyword);
