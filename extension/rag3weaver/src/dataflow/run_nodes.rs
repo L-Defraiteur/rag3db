@@ -449,11 +449,20 @@ impl RunCommandNode {
             }
             _ => Box::new(|_| {}),
         };
+        // The command's end also ends the watch of the address it serves (29 Nov 2026).
+        let finie = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let a_la_fin: Box<dyn FnOnce(&Fin) + Send> = {
+            let finie = finie.clone();
+            Box::new(move |f: &Fin| {
+                a_la_fin(f);
+                finie.store(true, std::sync::atomic::Ordering::SeqCst);
+            })
+        };
         let en_fond = lancer_en_fond(laissez, &atelier, delai, a_la_fin).map_err(|e| format!("run: {e}"))?;
         // **The address it serves, given at once** (24 Nov 2026): its journals watched, each address told to the task.
         if let Some((bus, boite)) = pour_l_adresse {
             let journaux: Vec<std::path::PathBuf> = [&en_fond.journal_stdout, &en_fond.journal_stderr].into_iter().flatten().cloned().collect();
-            crate::dataflow::served_address::watch(journaux, Box::new(move |adresse: String| {
+            crate::dataflow::served_address::watch(journaux, finie, Box::new(move |adresse: String| {
                 bus.send_message(&boite, crate::dataflow::served_address::SERVED_ADDRESS_FROM, &boite, &adresse);
             }));
         }
