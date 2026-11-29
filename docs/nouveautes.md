@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un graphe profile les colonnes d'un tableur.** Le nœud `ProfileColumnsNode(sheet=…)`, après
+  `ReadDocumentNode`, dit ce que chaque colonne contient, sur toutes ses lignes : le remplissage, les valeurs distinctes
+  et leurs effectifs, la part de valeurs uniques, des exemples, les types d'origine, les liens, et la forme de ses
+  nombres (`12 500,50` → `99 999,99`, avec les symboles autour : `€`, `TTC`, `env.`). Il décrit, il ne décide rien.
 - 29 novembre 2026 — **Un graphe lit un tableur.** Le nœud `ReadDocumentNode(path=…)` sert un `.xlsx` lu par
   `docparsers` : pour chaque onglet, sa table (l'en-tête, les lignes rangées par lui, les liens de chaque ligne par
   colonne), ses cellules typées et ses zones fusionnées. Le fichier se lit sous la frontière d'accès déclarée ; un
