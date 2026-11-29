@@ -38,3 +38,23 @@ fn a_script_reads_a_declared_table_by_its_name_and_the_users_copy_takes_its_plac
         assert!(e.contains(path) && e.contains("name"), "{e}");
     }
 }
+
+/// **The backend's own table comes first** (versioned with the backend, 29 November 2026): `<backend>/tables/<name>`
+/// takes the place of the user's copy and of the shipped one.
+#[test]
+fn the_backends_own_table_comes_before_the_users_copy_and_the_shipped_one() {
+    let d = tempfile::tempdir().unwrap();
+    let name = "models/roles.json";
+    let user = d.path().join("config/templates").join(name);
+    std::fs::create_dir_all(user.parent().unwrap()).unwrap();
+    std::fs::write(&user, r#"{ "roles": { "small": ["the-users"] } }"#).unwrap();
+    let backend = d.path().join("backend");
+    let own = backend.join("tables").join(name);
+    std::fs::create_dir_all(own.parent().unwrap()).unwrap();
+    std::fs::write(&own, r#"{ "roles": { "small": ["the-backends"] } }"#).unwrap();
+    let (table, whence) = super::read_table_in(name, Some(&backend), Some(&d.path().join("config"))).expect("read");
+    assert_eq!((table["roles"]["small"].clone(), whence), (json!(["the-backends"]), "backend"));
+    std::fs::remove_file(&own).unwrap();
+    let (table, whence) = super::read_table_in(name, Some(&backend), Some(&d.path().join("config"))).expect("read");
+    assert_eq!((table["roles"]["small"].clone(), whence), (json!(["the-users"]), "user"));
+}
