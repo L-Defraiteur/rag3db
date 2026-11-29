@@ -1,0 +1,135 @@
+//! The witnesses of `ListenNode`: two asynchronous nodes joined in `all`, a port typed by each source; a wiring of the
+//! wrong type refused at load by the port's name; a wait that expires, and a handle no one knows, each a typed error.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+use crate::dataflow::background::{Registry, BACKGROUND_SERVICE};
+use crate::dataflow::graph_tool::{execute_definition, GraphTool, NodeTypePolicy};
+use crate::dataflow::llm_nodes::NODE_REGISTRY_SERVICE;
+use crate::dataflow::node::{Node, NodeContext};
+use crate::dataflow::node_registry::{NodeFactory, NodeRegistry, NodeSchema};
+use crate::dataflow::port::{take_or_clone, PortDef, PortType, PortValue};
+use crate::dataflow::ServiceRegistry;
+use crate::events::EventBus;
+
+/// A node of the test: `Echo` answers a text (`hold`: until it is cancelled), `Picture` an image's path, `Viewer`
+/// takes an image.
+struct Fake {
+    name: String,
+    kind: &'static str,
+    hold: bool,
+}
+
+fn ports(kind: &str) -> (Vec<PortDef>, Vec<PortDef>) {
+    match kind {
+        "Echo" => (vec![PortDef::value("message", PortType::Any, true)], vec![PortDef::value("answer", PortType::Text, true)]),
+        "Picture" => (vec![PortDef::value("message", PortType::Any, true)], vec![PortDef::value("picture", PortType::Image, true)]),
+        _ => (vec![PortDef::value("image", PortType::Image, true)], vec![]),
+    }
+}
+
+impl Node for Fake {
+    fn name(&self) -> &str {
+        &self.name
+    }
+    fn node_type(&self) -> &str {
+        self.kind
+    }
+    fn inputs(&self) -> Vec<PortDef> {
+        ports(self.kind).0
+    }
+    fn outputs(&self) -> Vec<PortDef> {
+        ports(self.kind).1
+    }
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        let m = ctx.take_input("message").and_then(take_or_clone::<Value>).unwrap_or_default();
+        match self.kind {
+            "Echo" if self.hold => {
+                let c = ctx.cancellation();
+                while !c.wait_timeout(Duration::from_millis(20)) {}
+            }
+            "Echo" => ctx.set_output("answer", PortValue::new(format!("écho: {}", m.as_str().unwrap_or("")))),
+            "Picture" => ctx.set_output("picture", PortValue::new(json!("photos/clio.jpg"))),
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+struct FakeFactory(&'static str);
+
+impl NodeFactory for FakeFactory {
+    fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
+        Ok(Box::new(Fake { name: name.into(), kind: self.0, hold: config.get("hold").and_then(Value::as_bool).unwrap_or(false) }))
+    }
+    fn node_type(&self) -> &str {
+        self.0
+    }
+    fn schema(&self) -> NodeSchema {
+        let (inputs, outputs) = ports(self.0);
+        NodeSchema { node_type: self.0.into(), description: "a node of the test".into(), inputs, outputs, config_params: vec![] }
+    }
+}
+
+fn registry() -> NodeRegistry {
+    let mut r = NodeRegistry::new();
+    crate::dataflow::node_factories::register_builtins(&mut r);
+    for kind in ["Echo", "Picture", "Viewer"] {
+        r.register(Box::new(FakeFactory(kind)));
+    }
+    r
+}
+
+fn tool(graph: &str, result: &str) -> Result<GraphTool, String> {
+    let mmd = format!("%% tool: t\n%% description: a witness\n%% result: {result}\ngraph LR\n{graph}");
+    GraphTool::from_mermaid(&mmd).and_then(|t| t.bind(&registry())).map_err(|e| e.to_string())
+}
+
+fn run(tool: &GraphTool) -> Result<Value, String> {
+    let r = registry();
+    let mut s = ServiceRegistry::new();
+    s.register("event_bus", Arc::new(EventBus::new(256)));
+    s.register(BACKGROUND_SERVICE, Arc::new(Registry::new()));
+    s.register(NODE_REGISTRY_SERVICE, Arc::new(registry()));
+    let def = tool.instantiate(&json!({})).map_err(|e| e.to_string())?;
+    let out = execute_definition(&def, &r, Arc::new(s), &NodeTypePolicy::All, tool.result()).map_err(|e| e.to_string())?;
+    serde_json::from_str(&out).map_err(|e| e.to_string())
+}
+
+const TWO: &str = "    m[\"ValueNode(type='Text', value='bonjour')\"]\n    a[\"SpawnNode(node_type='Echo', tie='parent')\"]\n    b[\"SpawnNode(node_type='Picture', tie='parent')\"]\n    l[\"ListenNode(mode='all', timeout_s=20)\"]\n    m -->|value:message| a\n    m -->|value:message| b\n    a -->|run:channels| l\n    b -->|run:channels| l\n";
+
+/// **Two asynchronous nodes joined in `all`**: the listening node has a port per source, named after it, of the type of
+/// its result (a text, an image), plus `errors`; each port carries its source's result.
+#[test]
+fn a_graph_joins_two_asynchronous_nodes_with_a_port_typed_by_each_source() {
+    let t = tool(&format!("{TWO}    c[\"Collect(inputs='a,b')\"]\n    l -->|a:a| c\n    l -->|b:b| c\n"), "c.list").expect("the graph binds");
+    let def = t.instantiate(&json!({})).unwrap();
+    let schema = crate::dataflow::wiring::wired_schema(&def, "l", &registry()).expect("the listening node's schema");
+    let outs: Vec<(String, PortType)> = schema.outputs.iter().map(|p| (p.name.to_string(), p.port_type)).collect();
+    assert_eq!(outs, [("a".to_string(), PortType::Text), ("b".to_string(), PortType::Image), ("errors".to_string(), PortType::Map)]);
+    assert_eq!(run(&t).expect("the graph runs"), json!(["écho: bonjour", "photos/clio.jpg"]), "each source's result on its port");
+}
+
+/// **A wiring of the wrong type is refused at load**, naming the deduced port, its type and the input that does not
+/// take it — never at the run.
+#[test]
+fn a_wiring_of_the_wrong_type_is_refused_at_load_naming_the_port() {
+    let e = tool(&format!("{TWO}    v[\"Viewer\"]\n    l -->|a:image| v\n"), "l.errors").err().expect("a text is not an image");
+    assert!(e.contains("l.a") && e.contains("Text") && e.contains("v.image") && e.contains("Image"), "{e}");
+}
+
+/// **A wait that expires, and a handle no one knows, are typed errors**: `timeout` past the delay; `lost` at once for
+/// a handle the registry has never seen or no longer keeps (a host restarted), never a silent wait to the delay.
+#[test]
+fn a_wait_that_expires_and_a_handle_no_one_knows_are_typed_errors() {
+    let held = "    m[\"ValueNode(type='Text', value='x')\"]\n    a[\"SpawnNode(node_type='Echo', tie='parent', arguments={\"hold\": true})\"]\n    l[\"ListenNode(mode='all', timeout_s=1)\"]\n    m -->|value:message| a\n    a -->|run:channels| l\n";
+    let errors = run(&tool(held, "l.errors").expect("binds")).expect("runs");
+    assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("a"), json!("timeout")), "{errors}");
+    let started = Instant::now();
+    let errors = run(&tool("    l[\"ListenNode(mode='all', timeout_s=30, channels=['nowhere-1'])\"]\n", "l.errors").expect("binds")).expect("runs");
+    assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("nowhere-1"), json!("lost")), "{errors}");
+    assert!(started.elapsed() < Duration::from_secs(10), "lost at once, not at the delay: {:?}", started.elapsed());
+}
