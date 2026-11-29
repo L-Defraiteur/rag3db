@@ -321,6 +321,8 @@ pub mod decider;
 /// trois. Voir `docs/vision_roadmap_09_2026/08-des-catalogues-de-gabarits.md`.
 pub mod template;
 pub mod work_domain;
+/// **A repository's open tickets, for the board** (29 November 2026), read by the table `check_tickets.py` checks.
+pub mod tickets;
 pub mod tools;
 pub mod reranker;
 pub use reranker::{CallbackReranker, MockReranker, Reranker};
