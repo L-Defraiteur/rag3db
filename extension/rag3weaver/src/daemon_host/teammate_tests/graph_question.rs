@@ -16,9 +16,11 @@ const ASK_REVIEW: &str = "%% tool: ask_review\n%% description: asks whether a fi
 fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to_the_graph() {
     let d = tempfile::tempdir().unwrap();
     let (_depot, manifeste) = depot_inscrit(d.path(), true);
-    std::fs::write(manifeste.parent().unwrap().join("ask_review.mmd"), ASK_REVIEW).unwrap();
+    // An absolute path: the task's view of the backend reads its manifest from elsewhere.
+    let sheet = d.path().join("ask_review.mmd");
+    std::fs::write(&sheet, ASK_REVIEW).unwrap();
     let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifeste).unwrap()).unwrap();
-    m["tools"]["ask_review"] = json!({ "graph": "ask_review.mmd" });
+    m["tools"]["ask_review"] = json!({ "graph": sheet.display().to_string() });
     std::fs::write(&manifeste, serde_json::to_string_pretty(&m).unwrap()).unwrap();
     let results = Arc::new(Mutex::new(Vec::<String>::new()));
     let model: ChatModel = {
