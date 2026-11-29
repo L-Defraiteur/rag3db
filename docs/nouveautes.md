@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un rôle qui ne nomme aucun modèle existant attend dans « À intervenir », avec son choix.**
+  Une coquille dans ton `roles.json` (`large → gemini-3.1-flash-lyte`) s'y affiche : l'agent prend le modèle par
+  défaut, et la ligne offre les modèles qui existent, ou « le défaut ». Ton choix est écrit dans ton `roles.json` sur ton
+  oui seulement (`POST /ide/roles`), le reste du fichier gardé.
 - 29 novembre 2026 — **Changer `large` change l'équipier.** Quand le rôle `large` nomme un modèle (dans ton
   `templates/models/roles.json`, ou la clé `roles` du manifeste du dossier), le pas de l'équipier l'appelle. L'ordre :
   le modèle choisi pour la tâche (`/model`), puis `large`, puis le `default` du manifeste quand `large` est vide.

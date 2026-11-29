@@ -32,9 +32,49 @@ pub(crate) struct Resolved {
 }
 
 impl DaemonHost {
-    /// **Sets a role, on the user's yes** (`POST /ide/roles {role, models}`): not written yet.
-    pub fn set_role(&self, _by: &serde_json::Value, _body: &serde_json::Value) -> Result<serde_json::Value, String> {
-        Err("set_role: not written yet".into())
+    /// **Sets a role, on the user's yes** (`POST /ide/roles {role, models}`, « À intervenir », 29 Nov 2026): the role's
+    /// key of her own `roles.json` becomes `models` (an empty list gives the role back to its default), the rest of the
+    /// file kept, written beside and renamed; refused when the call does not carry the user's title, nothing written.
+    pub fn set_role(&self, by: &serde_json::Value, body: &serde_json::Value) -> Result<serde_json::Value, String> {
+        if by["kind"] != "human" {
+            return Err("a role is set on the user's yes only: this call does not carry the user's title".into());
+        }
+        let role = body["role"].as_str().map(str::trim).filter(|r| !r.is_empty()).ok_or("a role needs `role`, its name")?;
+        let models: Vec<String> = body["models"].as_array().ok_or("`models` is a list of model names")?.iter().map(|m| m.as_str().map(str::to_string).ok_or("`models` holds names, strings")).collect::<Result<_, _>>()?;
+        let roots = self.racines_de_code()?;
+        let path = roots.config.join(USER_MODELS).join("roles.json");
+        let mut v: serde_json::Value = match std::fs::read_to_string(&path) {
+            Ok(t) if !t.trim().is_empty() => serde_json::from_str(&t).map_err(|e| format!("{}: {e}", path.display()))?,
+            _ => serde_json::json!({}),
+        };
+        let roles = v.as_object_mut().ok_or("roles.json is not an object")?.entry("roles").or_insert_with(|| serde_json::json!({}));
+        roles.as_object_mut().ok_or("`roles` is not an object")?.insert(role.to_string(), serde_json::json!(models));
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+        let tmp = path.with_extension("json.new");
+        std::fs::write(&tmp, serde_json::to_string_pretty(&v).map_err(|e| e.to_string())? + "\n").map_err(|e| format!("{}: {e}", tmp.display()))?;
+        std::fs::rename(&tmp, &path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(serde_json::json!({ "role": role, "models": models, "roles": path }))
+    }
+
+    /// **The roles that name models none of which resolves** (« À intervenir », 29 Nov 2026): for each, its names and
+    /// the names that do resolve (the catalog's and those the registered folders' manifests declare).
+    pub(crate) fn unresolved_roles(&self) -> Vec<serde_json::Value> {
+        let mut resolvable: std::collections::BTreeSet<String> = self.model_catalog().iter().map(|s| Modeles::nom(s).to_string()).collect();
+        if let Ok(roots) = self.racines_de_code() {
+            for m in roots.registered_manifests() {
+                let Some(v) = std::fs::read_to_string(&m).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) else { continue };
+                let llm = &v["models"]["llm"];
+                let list: Vec<&serde_json::Value> = llm.as_array().map(|a| a.iter().collect()).unwrap_or_else(|| vec![llm]);
+                resolvable.extend(list.iter().filter_map(|s| s["name"].as_str().or(s["model"].as_str()).map(str::to_string)));
+            }
+        }
+        self.model_roles()
+            .into_iter()
+            .filter(|(_, names)| !names.is_empty() && !names.iter().any(|n| resolvable.contains(n)))
+            .map(|(role, names)| serde_json::json!({ "role": role, "names": names, "resolvable": resolvable.iter().collect::<Vec<_>>() }))
+            .collect()
     }
 
     fn user_models_file(&self, file: &str) -> Option<String> {
