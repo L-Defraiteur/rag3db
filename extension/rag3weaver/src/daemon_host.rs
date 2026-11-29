@@ -3218,6 +3218,8 @@ impl DaemonHost {
             "sessions": sessions,
             "closed_dead_sessions": self.closed_dead.load(std::sync::atomic::Ordering::SeqCst),
             "background": self.background_state(),
+            // The roles that name no model that resolves (29 November 2026), for « À intervenir », with their choice.
+            "roles": { "unresolved": self.unresolved_roles() },
             // The spending of the month (22 November 2026): its alert, for « À intervenir », and its line.
             "spending": {
                 "alert": crate::usage_ledger::user_ledger().alert(),

@@ -1064,6 +1064,22 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             };
             let _ = request.respond(json_(200, &v));
         }
+        ("POST", "/ide/roles") => {
+            // **A role set on the user's yes** (« À intervenir », 29 November 2026): the host writes her `roles.json`
+            // only when the call carries her title, as for a price.
+            let utilisateur = entete(&request, "X-Rag3weaver-User").map(str::to_string);
+            let client = if utilisateur.is_some() { "tty" } else { "ide" };
+            let by = host.by_of(cookie(&request, COOKIE_USER).as_deref(), utilisateur.as_deref(), client);
+            let mut corps = Vec::new();
+            let v = match request.as_reader().read_to_end(&mut corps).map_err(|e| e.to_string()).and_then(|_| serde_json::from_slice::<Value>(if corps.is_empty() { b"{}" } else { &corps }).map_err(|e| e.to_string())) {
+                Err(e) => json!({ "ok": false, "error": format!("unreadable body: {e}") }),
+                Ok(c) => match host.set_role(&by, &c) {
+                    Ok(v) => json!({ "ok": true, "result": v }),
+                    Err(e) => json!({ "ok": false, "error": e }),
+                },
+            };
+            let _ = request.respond(json_(200, &v));
+        }
         ("POST", "/ide/graphe/edit") => {
             // **The editor's draft, applied** (`{backend, tool | reaction, edits}`, 28 November 2026): the `.mmd` edited
             // line by line and checked as a load checks it; nothing is written.
