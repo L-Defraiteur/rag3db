@@ -75,6 +75,7 @@ mod reply_channel;
 mod reply_first;
 mod request_images;
 mod run_du_pas;
+mod served_address;
 mod silent_turn;
 mod silent_turn_channel;
 mod step_rules_declared;
