@@ -1649,6 +1649,15 @@ impl StepTools<'_> {
     /// `timeout_s` is the default time (10 minutes); none above `max_timeout_s`; « never » (`timeout_s: 0`) is for a
     /// service, not a command. A refusal is said before anything runs.
     fn in_task(&self, call: &ToolCall, handle: Option<&str>, f: impl FnOnce(&ToolCall) -> Turn) -> Turn {
+        // **A graph's questions go to the task's mailbox** (29 November 2026): every tool call of a step puts its graphs'
+        // questions on the task's background bus, which the task's thread writes as the graph's own lines.
+        let qbox = self.step.background.as_ref().map(|bg| {
+            Arc::new(crate::dataflow::ask_node::BusQuestionBox { bus: bg.bus.clone(), inbox: bg.inbox.clone(), tool: call.name.clone() }) as crate::dataflow::ask_node::SharedQuestionBox
+        });
+        crate::backend::with_question_box(qbox, || self.in_task_with_its_box(call, handle, f))
+    }
+
+    fn in_task_with_its_box(&self, call: &ToolCall, handle: Option<&str>, f: impl FnOnce(&ToolCall) -> Turn) -> Turn {
         let mut args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
         let (Some(bg), true) = (&self.step.background, call.name == "run_command" && args["background"] == true) else {
             return f(call);
@@ -2044,6 +2053,17 @@ impl DaemonHost {
                         }
                     }
                 }
+                // **A graph's question, for the user** (29 November 2026): a line of the graph's own, never like the
+                // teammate's request for a yes — it does not stop the teammate, and a yes to it grants nothing.
+                Ok(crate::events::Event::Message { content, from, .. }) if from == crate::dataflow::ask_node::QUESTION_FROM => {
+                    let Some(h) = soi.upgrade() else { return };
+                    let q: Value = serde_json::from_str(&content).unwrap_or_default();
+                    let text = format!("question du graphe « {} » : {}", q["tool"].as_str().unwrap_or("?"), q["question"].as_str().unwrap_or(""));
+                    let extra = json!({ "handle": q["handle"], "choices": q["choices"], "default": q["default"] });
+                    if let Err(e) = h.teammate_files(&parent, &task).and_then(|f| f.append_with("graph", "question", None, &text, &extra)) {
+                        eprintln!("[fond] {parent}/{task} : la question du graphe n'a pas rejoint la boîte : {e}");
+                    }
+                }
                 Ok(crate::events::Event::Message { content, .. }) => {
                     let Some(h) = soi.upgrade() else { return };
                     if let Err(e) = h.post_to_teammate(&parent, &task, "background", "message", None, &content, &Value::Null) {
@@ -2329,6 +2349,24 @@ impl DaemonHost {
         // superviseur.
         if let Some(o) = extra.as_object_mut() {
             o.remove("granted"); // l'hôte seul l'écrit
+        }
+        // **An answer to a graph's question returns to the graph** (29 November 2026): checked against its choices, kept
+        // as the end of its handle for the listening node; a yes to it is no approval anywhere.
+        if kind == "answer" {
+            let asked = extra["reply_to"].as_str().and_then(|r| files.mailbox().into_iter().find(|l| l["id"] == r)).filter(|l| l["from"] == "graph" && l["kind"] == "question");
+            if let Some(q) = asked {
+                let value = extra.get("value").filter(|v| !v.is_null()).cloned().unwrap_or_else(|| json!(text));
+                let choices: Vec<&Value> = q["choices"].as_array().map(|a| a.iter().collect()).unwrap_or_default();
+                if !choices.is_empty() && !choices.contains(&&value) {
+                    let allowed: Vec<String> = choices.iter().map(|c| c.as_str().map_or_else(|| c.to_string(), str::to_string)).collect();
+                    return Err(format!("réponse hors des choix de la question du graphe : {value} ; choix permis : {}", allowed.join(", ")));
+                }
+                let handle = q["handle"].as_str().unwrap_or_default();
+                crate::dataflow::background::registry().answer(handle, value)?;
+                if let Some(o) = extra.as_object_mut() {
+                    o.remove("approved");
+                }
+            }
         }
         #[allow(unused_mut)]
         let mut accord: Option<String> = None;
