@@ -16,6 +16,11 @@
   `docparsers` : pour chaque onglet, sa table (l'en-tête, les lignes rangées par lui, les liens de chaque ligne par
   colonne), ses cellules typées et ses zones fusionnées. Le fichier se lit sous la frontière d'accès déclarée ; un
   fichier secret est refusé.
+- 29 novembre 2026 — **Les scripts lisent les nombres, les dates et les liens.** `parse_number(texte, décimal,
+  milliers)` lit un nombre avec les séparateurs donnés (`parse_number("12 500,50", ",", " ")` → 12500.5) ;
+  `parse_date(texte)` rend la date et sa précision (année, mois, jour), le calendrier vérifié ; `check_link(texte)` dit
+  si c'est une adresse web et si elle nomme une image, sans réseau. Un texte qui ne se lit pas rend `()` : rien n'est
+  inventé.
 - 29 novembre 2026 — **Les scripts rapprochent les valeurs voisines.** `edit_distance(a, b)`, `similarity(a, b)` (de 0
   à 1), et `neighbours(valeurs, seuil, profil?)`, qui rend les groupes de valeurs qui ne diffèrent que par la casse, les
   accents, les espaces ou une faute de frappe, chacun avec sa valeur canonique proposée : la plus fréquente du groupe
