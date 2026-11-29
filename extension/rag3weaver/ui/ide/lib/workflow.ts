@@ -32,7 +32,18 @@ export type WfGraph = {
   /// A cited graph (`kind: "subgraph"`): the path of graph nodes that leads to it, and what the citing node passes.
   path?: string[];
   passed?: Record<string, unknown>;
+  /// The instance a tool is attached to, and its template's version (`n` changes, the last one's date, the blob's imprint).
+  instance?: { id: string; version: { n: number | null; date: string | null; imprint: string | null } };
 };
+
+/// « v7 · 28 nov. · a1b2c3 »: an instance template's version as Lucie asked it to read (29 November 2026).
+export function versionText(v: { n: number | null; date: string | null; imprint: string | null }): string {
+  const parts: string[] = [];
+  if (v.n) parts.push(`v${v.n}`);
+  if (v.date) parts.push(new Date(v.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }));
+  if (v.imprint) parts.push(v.imprint.slice(0, 6));
+  return parts.join(" · ");
+}
 
 export type Side = "in" | "out";
 export type PortRef = { node: string; side: Side; name: string; type: string };
