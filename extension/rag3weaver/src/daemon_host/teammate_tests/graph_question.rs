@@ -19,13 +19,17 @@ fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to
     // An absolute path: the task's view of the backend reads its manifest from elsewhere.
     let sheet = d.path().join("ask_review.mmd");
     std::fs::write(&sheet, ASK_REVIEW).unwrap();
-    // In the repository's manifest and in the template it was made from (a task's view is made from it).
-    let roots = crate::code_tree::Roots { config: d.path().join("config"), data: d.path().join("data") };
-    for path in [manifeste.clone(), roots.manifest("code-lourd")] {
-        let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        m["tools"]["ask_review"] = json!({ "graph": sheet.display().to_string() });
-        std::fs::write(&path, serde_json::to_string_pretty(&m).unwrap()).unwrap();
-    }
+    // The declarations are a repository: a task's view is a worktree of it, so the tool is committed there.
+    let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifeste).unwrap()).unwrap();
+    m["tools"]["ask_review"] = json!({ "graph": sheet.display().to_string() });
+    std::fs::write(&manifeste, serde_json::to_string_pretty(&m).unwrap()).unwrap();
+    let declarations = manifeste.parent().unwrap();
+    let committed = std::process::Command::new("git")
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qam", "the ask_review tool"])
+        .current_dir(declarations)
+        .status()
+        .unwrap();
+    assert!(committed.success(), "the tool committed in the declarations' repository");
     let results = Arc::new(Mutex::new(Vec::<String>::new()));
     let model: ChatModel = {
         let results = results.clone();
@@ -53,11 +57,7 @@ fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to
             break l;
         }
         let ended = files.mailbox().iter().any(|l| l["kind"] == "ended");
-        if Instant::now() >= end || ended {
-            // Which manifests the host made, and which declare the tool: what the task's backend read.
-            let manifests: Vec<String> = walkdir_manifests(d.path()).into_iter().map(|p| format!("{} ({})", p.display(), std::fs::read_to_string(&p).unwrap_or_default().contains("ask_review"))).collect();
-            panic!("no question of the graph (the tool gave {:?}); manifests: {manifests:#?}", results.lock().unwrap());
-        }
+        assert!(Instant::now() < end && !ended, "no question of the graph (the tool gave {:?}): {:#?}", results.lock().unwrap(), files.mailbox());
         std::thread::sleep(Duration::from_millis(50));
     };
     let text = question["text"].as_str().unwrap_or_default();
@@ -76,19 +76,3 @@ fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to
     assert!(answer.get("granted").is_none_or(Value::is_null), "a yes to a graph's question grants nothing: {answer}");
 }
 
-/// The `backend.json` files under `root`.
-fn walkdir_manifests(root: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut out = Vec::new();
-    let mut todo = vec![root.to_path_buf()];
-    while let Some(dir) = todo.pop() {
-        for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() && !p.file_name().is_some_and(|n| n == ".git") {
-                todo.push(p);
-            } else if p.file_name().is_some_and(|n| n == "backend.json") {
-                out.push(p);
-            }
-        }
-    }
-    out
-}
