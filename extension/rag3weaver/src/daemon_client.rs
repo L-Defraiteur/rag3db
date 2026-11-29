@@ -529,6 +529,11 @@ pub fn outils_des_vues() -> Vec<Value> {
             "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
         }),
         json!({
+            "name": "list_instances",
+            "description": "The instances of templates this backend's tools are attached to (instances/<id>.json): for each, its id, its tool, its template and its version (vN, date, imprint), its values and its owner. Read from the files at each call.",
+            "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+        }),
+        json!({
             "name": "open_view",
             "description": "Crée, sur le poste de l'hôte, un worktree pour le lot `lot` sous le dossier de cette session (~/git_workspaces/<dossier>/<jj-mm-aaaa>-<lot>), sur une branche neuve <dossier>/<lot> depuis origin/master, sous-module compris, et le note pour la session. Rend son nom, son chemin, sa branche et son target. Refuse l'arbre de Lucie, sairen, le dossier d'une autre session, un chemin hors du dossier de la session ou déjà pris. `session_dir` : le dossier, quand la table des dossiers ne le dit pas.",
             "inputSchema": { "type": "object", "properties": { "lot": { "type": "string", "minLength": 1 }, "session_dir": { "type": "string", "minLength": 1 } }, "required": ["lot"], "additionalProperties": false }
@@ -1131,9 +1136,10 @@ impl Hote for McpClient {
         }
         match &*side {
             // The host's tools of the views: on this backend, for this session.
-            Side::Attached(c) if nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" => {
+            Side::Attached(c) if nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" || nom == "list_instances" => {
                 let (route, corps) = match nom {
                     "views" => ("/views", json!({ "manifest": c.manifest })),
+                    "list_instances" => ("/instances", json!({ "manifest": c.manifest })),
                     "close_view" => ("/views/close", json!({ "manifest": c.manifest, "name": arguments["name"], "keep": arguments["keep"], "purge": arguments["purge"] })),
                     "open_view" => ("/views/open", json!({ "manifest": c.manifest, "lot": arguments["lot"], "session_dir": arguments["session_dir"] })),
                     _ => ("/views/use", json!({ "manifest": c.manifest, "name": arguments["name"] })),
@@ -1163,7 +1169,7 @@ impl Hote for McpClient {
     /// Sans hôte, tout nom passe : [`McpClient::appeler`] retente l'hôte, et
     /// rend sinon une erreur d'outil qui dit pourquoi (page C, §4).
     fn accepte(&self, nom: &str) -> bool {
-        if nom == DAEMON_STATUS || nom == USAGE_REPORT || nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" {
+        if nom == DAEMON_STATUS || nom == USAGE_REPORT || nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" || nom == "list_instances" {
             return true;
         }
         match &*self.side.lock().unwrap_or_else(|p| p.into_inner()) {
