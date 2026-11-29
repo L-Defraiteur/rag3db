@@ -164,5 +164,10 @@ impl NodeFactory for ReadDocumentNodeFactory {
     }
 }
 
+pub mod profile;
+pub use profile::{ProfileColumnsNode, ProfileColumnsNodeFactory};
+
+#[cfg(test)]
+mod profile_tests;
 #[cfg(test)]
 mod tests;
