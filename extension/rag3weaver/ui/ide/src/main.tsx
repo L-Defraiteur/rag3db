@@ -21,12 +21,13 @@ import { Propositions } from "@/views/Propositions";
 import { applyTheme, effectiveTheme, storedTheme, themesLivres, type Theme } from "@/lib/theme";
 import { Home } from "@/views/Home";
 import { Components } from "@/views/Components";
+import { Workflows } from "@/views/Workflows";
 import { AppShell, type Tab } from "@/components/hive";
 
 /// The hive's tabs (the mock-up's header): Ruche, Workflows, Mémoire, Paramètres; the pages not there yet say « bientôt ».
 const HIVE_TABS: Tab[] = [
   { id: "ruche", label: "Ruche", href: "/ide/" },
-  { id: "workflows", label: "Workflows", soon: true },
+  { id: "workflows", label: "Workflows", href: "/ide/workflows" },
   { id: "memoire", label: "Mémoire", soon: true },
   { id: "parametres", label: "Paramètres", soon: true },
 ];
@@ -201,7 +202,7 @@ function App() {
         id="entete"
         data-fenetre={fenetre ?? undefined}
         tabs={HIVE_TABS}
-        active={route().view === "home" ? "ruche" : route().view === "composants" ? undefined : undefined}
+        active={route().view === "home" ? "ruche" : route().view === "workflows" ? "workflows" : undefined}
         brand={fenetre ? (
           <>
             <span className="text-xs text-muted-foreground">{`fenêtre : ${fenetre === "depot" ? "dépôt" : fenetre}`}</span>
@@ -255,7 +256,7 @@ function App() {
           (<code className="font-mono">rag3weaver-backend ide --open</code>), ou réponds dans le terminal.
         </p>
       ) : null}
-      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : route().view === "home" || route().view === "composants" ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
+      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
         {error ? (
           <p className="text-destructive" role="alert">
             {error}
@@ -291,6 +292,7 @@ function View({ state, reload }: { state: HostState; reload: () => Promise<unkno
   if (r.view === "propositions" && r.id) return <Propositions id={r.id} rest={r.rest ?? ""} state={state} />;
   if (r.view === "poste") return <Poste />;
   if (r.view === "composants") return <Components />;
+  if (r.view === "workflows") return <Workflows />;
   return <Home state={state} />;
 }
 
