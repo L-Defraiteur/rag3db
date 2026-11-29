@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::node::{Node, NodeContext};
 use super::node_registry::{ConfigParam, ConfigParamType, NodeFactory, NodeSchema};
-use super::port::{PortDef, PortType};
+use super::port::{PortDef, PortType, PortValue};
 
 /// The service that gives the user's configuration folder (a `PathBuf`); without it, the user's own folder.
 pub const USER_CONFIG_SERVICE: &str = "user_config_dir";
@@ -15,7 +15,6 @@ pub const USER_CONFIG_SERVICE: &str = "user_config_dir";
 pub struct ReadTableNode {
     name: String,
     config: Value,
-    #[allow(dead_code)]
     table: String,
 }
 
@@ -36,9 +35,38 @@ impl Node for ReadTableNode {
     fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
         Some(Box::new(self.config.clone()))
     }
-    fn execute(&mut self, _ctx: &mut NodeContext) -> Result<(), String> {
-        Err("ReadTableNode: not read yet".into())
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        let config = match ctx.service::<std::path::PathBuf>(USER_CONFIG_SERVICE) {
+            Some(dir) => Some(dir.clone()),
+            None => crate::code_tree::Roots::of_user().ok().map(|r| r.config),
+        };
+        let (table, whence) = read_table(&self.table, config.as_deref())?;
+        ctx.info(&format!("ReadTableNode: {} ({whence})", self.table));
+        ctx.set_output("table", PortValue::new(table));
+        Ok(())
     }
+}
+
+/// **The table `name`**: the user's copy under `<config>/templates/` first, then the shipped one; with where it came
+/// from (`user` or `shipped`).
+pub fn read_table(name: &str, config: Option<&std::path::Path>) -> Result<(Value, &'static str), String> {
+    let path = std::path::Path::new(name);
+    let plain = !name.contains('\\')
+        && path.extension().is_some_and(|e| e == "json")
+        && path.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+    if !plain {
+        return Err(format!("ReadTableNode: « {name} » is not a table's name — a name under templates/, ending in .json, without .. or a root"));
+    }
+    let parse = |text: &[u8], whence: &str| serde_json::from_slice::<Value>(text).map_err(|e| format!("ReadTableNode: « {name} » ({whence}) is not JSON: {e}"));
+    if let Some(copy) = config.map(|c| c.join("templates").join(name)) {
+        match std::fs::read(&copy) {
+            Ok(text) => return parse(&text, "the user's copy").map(|v| (v, "user")),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("ReadTableNode: {}: {e}", copy.display())),
+        }
+    }
+    let shipped = crate::builtin_templates::get(name).ok_or_else(|| format!("ReadTableNode: no table named « {name} », neither the user's copy nor a shipped one"))?;
+    parse(shipped, "shipped").map(|v| (v, "shipped"))
 }
 
 pub struct ReadTableNodeFactory;
