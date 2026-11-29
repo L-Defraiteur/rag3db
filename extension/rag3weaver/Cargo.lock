@@ -6843,6 +6843,7 @@ dependencies = [
  "tokio-postgres",
  "unicode-normalization",
  "ureq 3.4.0",
+ "url",
  "wasmi",
  "wgpu",
  "windows-sys 0.59.0",
