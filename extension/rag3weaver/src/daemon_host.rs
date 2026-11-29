@@ -4436,6 +4436,9 @@ mod human_routes;
 /// Witnesses: entering as a human is one gesture (22 Nov 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod human_entry;
+/// The hive's home on the mock-up's grid, its projects, its shared components, its logo (29 November 2026).
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_layout_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
