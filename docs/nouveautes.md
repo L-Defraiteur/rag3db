@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **`%% async_nodes: a` sur des nœuds.** Dans une fiche d'outil, `%% async_nodes: a, b:600` fait
+  tourner `a` et `b` en fond, lancés là où ils sont, et attend leur résultat là où il est lu (600 s pour `b`, 60 par
+  défaut) : le reste du graphe ne change pas. `%% async: true` garde son sens pour l'outil entier, et `%% async: a` est
+  refusé en proposant `async_nodes`.
 - 29 novembre 2026 — **Le nœud d'attente rend aussi la première fin, ou chacune.** `ListenNode(mode='any')` rend la
   première fin sur `first`, sans attendre les autres ; `mode='each'` rend chaque fin dès qu'elle arrive, sur le flux
   `each` ; les deux sont du type commun des sources, sinon `Any`. Un canal nommé en texte a son port, sans type.
