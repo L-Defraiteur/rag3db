@@ -562,7 +562,9 @@ const REACTION_NODES: &[&str] = &["EventSourceNode", "ReactTransitionNode", "Rei
 /// sans témoin. Le jour où un cas honnête se présente, il s'ajoute avec son
 /// intention écrite ; une liste de sécurité ne s'élargit pas « au cas où ».
 pub fn reaction_nodes() -> Vec<&'static str> {
-    let mut nodes: Vec<&'static str> = BASE_NODES.to_vec();
+    // A reaction launches nothing: a listening node would wait only on channels named in text, handles of other tools
+    // or tasks, which no reaction may read (29 November 2026).
+    let mut nodes: Vec<&'static str> = BASE_NODES.iter().copied().filter(|n| *n != "ListenNode").collect();
     nodes.extend_from_slice(REACTION_NODES);
     nodes
 }
