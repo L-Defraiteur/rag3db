@@ -140,6 +140,32 @@ merge, archiviste, récapitulatif) et c'est lui qui choisit le tour suivant : re
 petite main, ou à un autre agent. Ce qu'un agent ne sait pas faire (reprendre une session, rapporter l'usage,
 déléguer ses écritures) est dit par sa table de capacités ; le nœud rend la sortie vide avec la raison.
 
+## Le fil de conversation (Lucie, 29 novembre 2026)
+
+ACP donne à l'utilisatrice une vraie session connectée dans notre interface : la réponse en direct, chaque appel
+d'outil en carte avec son état, le plan coché au fur et à mesure, les diffs quand ils se produisent, les demandes
+d'accord en cartes oui / non, les commandes `/` et les modes que l'agent annonce ; écrire envoie un tour de la même
+session, arrêter un tour est possible, et rouvrir une session la rejoue (`session/load`, quand l'agent le sait). C'est
+l'hôte qui tient la connexion, pas l'écran : le même fil se suit à la fois dans l'IDE, le terminal et le site, et
+continue la nuit.
+
+**Écrire pendant un tour.** ACP ne prévoit pas de message glissé au milieu d'un tour. Deux étages :
+
+1. **Le geste générique, côté hôte, pour tout agent** : un message écrit pendant un tour est, au choix de
+   l'utilisatrice,
+   - **« après ce tour »** (par défaut) : mis en file, affiché « en attente » dans le fil, envoyé de lui-même comme le
+     tour suivant ;
+   - **« maintenant »** : l'hôte arrête le tour (`session/cancel`) et renvoie aussitôt le message, précédé d'une ligne
+     qui dit à l'agent où il en était.
+2. **La capacité native, quand l'agent l'annonce** : par l'extensibilité d'ACP (une capacité annoncée, une méthode
+   `_…` ou un champ `_meta`), un adaptateur qui sait recevoir un message en cours de tour (le SDK de Claude Agent le
+   sait) le reçoit directement ; la table des capacités de l'agent le dit, et l'hôte n'utilise alors ni la file ni
+   l'arrêt. Pour l'adaptateur de Claude Code : proposer la capacité en amont ; en attendant, un petit fork à nous,
+   temporaire (l'adaptateur est un projet ouvert, licence à lire au dépôt ; les règles d'Anthropic interdisent de
+   modifier le binaire de Claude Code, pas l'adaptateur), abandonné dès que l'amont l'accepte.
+
+D'abord l'étage 1, qui marche partout dès le premier jour ; l'étage 2 ensuite, là où il existe.
+
 ## Le témoin
 
 Par un vrai hôte, rouge d'abord : un faux agent ACP (un petit binaire de test) branché à l'hôte ; un message envoyé par
