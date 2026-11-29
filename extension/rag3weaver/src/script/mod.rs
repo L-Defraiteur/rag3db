@@ -23,6 +23,7 @@ mod rhai;
 mod tests;
 #[cfg(test)]
 mod fuzzy_functions_tests;
+mod fuzzy_functions;
 mod text_functions;
 #[cfg(test)]
 mod text_functions_tests;
