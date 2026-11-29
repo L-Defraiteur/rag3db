@@ -12,6 +12,22 @@ use serde::Deserialize;
 
 use super::DaemonHost;
 
+/// A kind's pattern: a regular expression with the feature `code`, which runs commands; without it no command runs,
+/// and a pattern matches nothing.
+#[cfg(feature = "code")]
+type Pattern = regex::Regex;
+#[cfg(not(feature = "code"))]
+struct Pattern;
+#[cfg(not(feature = "code"))]
+impl Pattern {
+    fn new(_: &str) -> Result<Self, String> {
+        Ok(Pattern)
+    }
+    fn is_match(&self, _: &str) -> bool {
+        false
+    }
+}
+
 const USER_TABLE: &str = "templates/teammate/graphs/command_impasse.json";
 const SHIPPED_TABLE: &str = include_str!("../../templates/teammate/graphs/command_impasse.json");
 
@@ -40,7 +56,7 @@ pub(crate) enum Note {
 pub(crate) struct Impasse {
     warn_after: usize,
     stop_after: usize,
-    kinds: Vec<(String, Vec<regex::Regex>)>,
+    kinds: Vec<(String, Vec<Pattern>)>,
     counts: Mutex<BTreeMap<String, usize>>,
     stopped: Mutex<Option<(String, usize)>>,
 }
@@ -56,7 +72,7 @@ impl Impasse {
         }
         let mut kinds = Vec::new();
         for (kind, patterns) in t.kinds {
-            let rs = patterns.iter().map(|p| regex::Regex::new(p).map_err(|e| format!("command_impasse.json, {kind} : {e}"))).collect::<Result<Vec<_>, _>>()?;
+            let rs = patterns.iter().map(|p| Pattern::new(p).map_err(|e| format!("command_impasse.json, {kind} : {e}"))).collect::<Result<Vec<_>, _>>()?;
             kinds.push((kind, rs));
         }
         Ok(Some(Self { warn_after: t.warn_after, stop_after: t.stop_after, kinds, counts: Mutex::new(BTreeMap::new()), stopped: Mutex::new(None) }))
@@ -107,7 +123,7 @@ impl DaemonHost {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "code"))]
 mod tests {
     use super::*;
 
