@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **L'accueil devient le board de la ruche** (la maquette v2 validée par Lucie) : les dépôts à
+  gauche, avec « Ouvrir un dossier » en bas ; au centre, le board et ses colonnes déclarées (À faire, En cours, À
+  relire, Prêt à merger), avec les tickets ouverts et les tâches des agents en cartes compactes ou normales ; une carte
+  de tâche mène à sa relecture. À droite, « À intervenir » et les équipes. Ce que l'hôte ne sert pas encore reste en
+  place avec « bientôt » : la demande en une phrase, le coût du jour, le fil de la nuit, la colonne « Prêt à merger ».
 - 29 novembre 2026 — **Un pas arrêté par une erreur répétée le dit au pas suivant.** Quand le même outil rend deux
   fois la même erreur et que la garde arrête le pas, le pas suivant lit quel outil et quelle erreur (la clé
   `relaunch.repeated_error` de `texts.json`), et la boîte de la tâche le dit aussi ; avant, il ne lisait que « le pas a
