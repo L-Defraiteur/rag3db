@@ -12502,6 +12502,10 @@ mod declarations_not_project_tests;
 #[cfg(test)]
 #[path = "backend_instance_tests.rs"]
 mod instance_tests;
+/// Witness: an instance's template carries its version « vN · date · imprint » (29 November 2026).
+#[cfg(test)]
+#[path = "backend_instance_version_tests.rs"]
+mod instance_version_tests;
 
 #[path = "backend_schema.rs"]
 mod backend_schema;
