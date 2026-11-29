@@ -8384,7 +8384,9 @@ mod tests {
             // quotes; it compares text, reads and writes nothing.
             // ValueNode (28 November 2026, the workflow editor): gives a value from its configuration, reads and writes
             // nothing.
-            49 + usize::from(cfg!(feature = "code"))
+            // ListenNode (29 November 2026, the listening node): waits on the handles its own graph launches, reading
+            // the registry of the ends, like WaitOutputNode its journals; a channel named in text is refused in a tool.
+            50 + usize::from(cfg!(feature = "code"))
                 // SlowReadNode, in the test builds only (`backend::lecture_lente`): the slow read on the call's
                 // snapshot that the host-path witness of the interruption stops. Never in the product.
                 + usize::from(cfg!(test)),
@@ -8395,7 +8397,8 @@ mod tests {
         assert_eq!(
             reactif.len(),
             // SlowReadNode is a tool node of the test builds only, never a reactive one.
-            outil.len() + 3 - usize::from(cfg!(test)),
+            // ListenNode is a tool node, not a reactive one: a reaction launches nothing it could wait on.
+            outil.len() + 3 - usize::from(cfg!(test)) - 1,
             "la liste réactive est la base plus EventSourceNode, ReactTransitionNode et \
              ReindexFileNode (écrire l'index d'un fichier changé sous une montre, W2), \
              soit trois entrées — elle en a {}",
