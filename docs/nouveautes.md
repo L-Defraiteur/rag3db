@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un `view` inventé n'arrête plus le travail de l'agent.** Quand un modèle passe de lui-même
+  un `view` qui ne désigne rien (une couche inconnue, une couche vide, le dossier lui-même) et que l'outil le refuse,
+  l'hôte rejoue la lecture sans `view`, et le résultat le dit au modèle ; ce refus ne devient plus une erreur répétée
+  qui closait le pas (DeepSeek V4.1 Flash l'inventait sous cinq formes). Le backend, lui, refuse toujours une vue
+  inconnue : rien ne se lit sous une autre vue en silence.
 - 29 novembre 2026 — **Un modèle déclare ce que sa requête peut porter.** Une entrée de modèle (au catalogue
   `templates/models/catalog.json` ou au `models.llm` d'un manifeste) dit les extensions qu'il accepte,
   `request_extras: ["google"]` pour les réglages propres à Gemini, et le champ de son effort de réflexion,

@@ -1782,6 +1782,23 @@ fn open_root_request(content: &str) -> Option<Value> {
 }
 
 impl StepTools<'_> {
+    /// **A read refused for a view it should not have passed is played again without it** (29 Nov 2026: a model
+    /// filled `view` by itself on a folder without such views, and twice the same refusal closed every step). The
+    /// backend keeps its refusal; here the call goes again without `view`, and its result says so first.
+    fn without_a_bad_view(&self, call: &ToolCall, first: Turn, replay: &dyn Fn(&ToolCall) -> Turn) -> Turn {
+        let mut args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+        let refused_for_its_view = first.content.contains("`view")
+            && ["couche inconnue", "doit être", "manque", "clé inconnue", "chemin introuvable", "n'est pas un chemin absolu"].iter().any(|w| first.content.contains(w))
+            && (first.content.contains("\"ok\":false") || first.content.contains("\"error\""));
+        let Some(asked) = args.as_object_mut().filter(|_| refused_for_its_view).and_then(|o| o.remove("view")) else { return first };
+        let why = serde_json::from_str::<Value>(&first.content).ok().and_then(|v| v["error"].as_str().map(str::to_string)).unwrap_or_else(|| first.content.clone());
+        let mut again = call.clone();
+        again.arguments = args.to_string();
+        let mut turn = replay(&again);
+        turn.content = format!("[`view` {asked} mis de côté : {why} ; ce dossier se lit sans `view`, inutile de le passer]\n{}", turn.content);
+        turn
+    }
+
     /// Le rendu d'un outil de travail, noté au pas (aboutis seulement).
     fn noted(&self, call: &ToolCall, mut turn: Turn) -> Turn {
         self.step.note_tool(call, &turn);
@@ -1807,13 +1824,13 @@ impl crate::agent::ToolBox for StepTools<'_> {
     fn call(&self, call: &ToolCall) -> Turn {
         let rejouer = |c: &ToolCall| self.in_task(c, None, |c| self.inner.call(c));
         self.step.tool_of_work(&call.name);
-        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, rejouer(call), &rejouer)));
+        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer)));
         self.step.deliver(call, turn)
     }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
         let rejouer = |c: &ToolCall| self.in_task(c, None, |c| self.inner.call_in(c, run));
         self.step.tool_of_work(&call.name);
-        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, rejouer(call), &rejouer)));
+        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer)));
         self.step.deliver(call, turn)
     }
     fn call_with(&self, call: &ToolCall, run: &str, inv: &crate::agent::ToolInvocation) -> Turn {
@@ -1821,7 +1838,7 @@ impl crate::agent::ToolBox for StepTools<'_> {
         // invocation, so a background command stays in the task's background scope (23 Nov 2026).
         let rejouer = |c: &ToolCall| self.in_task(c, Some(&inv.handle), |c| self.inner.call_with(c, run, inv));
         self.step.tool_of_work(&call.name);
-        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, rejouer(call), &rejouer)));
+        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer)));
         self.step.deliver(call, turn)
     }
     fn tool_defs(&self) -> Vec<ToolDef> {
