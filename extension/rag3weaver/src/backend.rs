@@ -4127,7 +4127,8 @@ impl PreparedBackend {
                     if schemas {
                         // Its schema under its configuration: a node whose ports follow its configuration (a script's `inputs`, a
                         // route's `routes`) declares the ports its edges use (the workflow editor, 28 November 2026).
-                        v["schema"] = self.nodes.schema_for(&n.node_type, &n.config).map(|s| node_schema_json(&s)).unwrap_or(Value::Null);
+                        // A node whose ports follow its wiring (a listening node's sources) declares those its wiring gives.
+                        v["schema"] = crate::dataflow::wiring::wired_schema(def, &n.name, &self.nodes).map(|s| node_schema_json(&s)).unwrap_or(Value::Null);
                     }
                     v
                 })
@@ -4206,7 +4207,7 @@ impl PreparedBackend {
             .iter()
             .map(|n| {
                 json!({"name": n.name, "node_type": n.node_type, "config": n.config, "line": lines.get(&n.name),
-                       "schema": self.nodes.schema_for(&n.node_type, &n.config).map(|s| node_schema_json(&s))})
+                       "schema": crate::dataflow::wiring::wired_schema(tool.template(), &n.name, &self.nodes).map(|s| node_schema_json(&s))})
             })
             .collect();
         Ok(json!({
@@ -4243,7 +4244,7 @@ impl PreparedBackend {
                     .iter()
                     .map(|n| {
                         json!({"name": n.name, "node_type": n.node_type, "config": n.config, "line": lines.get(&n.name),
-                               "schema": self.nodes.schema_for(&n.node_type, &n.config).map(|s| node_schema_json(&s))})
+                               "schema": crate::dataflow::wiring::wired_schema(t.template(), &n.name, &self.nodes).map(|s| node_schema_json(&s))})
                     })
                     .collect()
             })
