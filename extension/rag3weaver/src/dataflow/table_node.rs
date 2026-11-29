@@ -40,21 +40,33 @@ impl Node for ReadTableNode {
             Some(dir) => Some(dir.clone()),
             None => crate::code_tree::Roots::of_user().ok().map(|r| r.config),
         };
-        let (table, whence) = read_table(&self.table, config.as_deref())?;
+        let backend = ctx.service::<std::path::PathBuf>(BACKEND_DIR_SERVICE).cloned();
+        let (table, whence) = read_table_in(&self.table, backend.as_deref(), config.as_deref())?;
         ctx.info(&format!("ReadTableNode: {} ({whence})", self.table));
         ctx.set_output("table", PortValue::new(table));
         Ok(())
     }
 }
 
-/// [`read_table`], the backend's own tables (`<backend>/tables/`) first.
-pub fn read_table_in(name: &str, _backend: Option<&std::path::Path>, config: Option<&std::path::Path>) -> Result<(Value, &'static str), String> {
+/// The service that gives the folder of the backend a graph runs in (a `PathBuf`), for its own tables.
+pub const BACKEND_DIR_SERVICE: &str = "backend_dir";
+
+/// [`read_table`], the backend's own tables first (`<backend>/tables/<name>`, versioned with the backend: what its
+/// graphs learn, 29 November 2026); `backend` when it came from there.
+pub fn read_table_in(name: &str, backend: Option<&std::path::Path>, config: Option<&std::path::Path>) -> Result<(Value, &'static str), String> {
+    check_name(name)?;
+    if let Some(own) = backend.map(|b| b.join("tables").join(name)) {
+        match std::fs::read(&own) {
+            Ok(text) => return serde_json::from_slice::<Value>(&text).map(|v| (v, "backend")).map_err(|e| format!("ReadTableNode: « {name} » (the backend's) is not JSON: {e}")),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("ReadTableNode: {}: {e}", own.display())),
+        }
+    }
     read_table(name, config)
 }
 
-/// **The table `name`**: the user's copy under `<config>/templates/` first, then the shipped one; with where it came
-/// from (`user` or `shipped`).
-pub fn read_table(name: &str, config: Option<&std::path::Path>) -> Result<(Value, &'static str), String> {
+/// A table's name: under `templates/` or `tables/`, ending in `.json`, without `..` or a root.
+fn check_name(name: &str) -> Result<(), String> {
     let path = std::path::Path::new(name);
     let plain = !name.contains('\\')
         && path.extension().is_some_and(|e| e == "json")
@@ -62,6 +74,13 @@ pub fn read_table(name: &str, config: Option<&std::path::Path>) -> Result<(Value
     if !plain {
         return Err(format!("ReadTableNode: « {name} » is not a table's name — a name under templates/, ending in .json, without .. or a root"));
     }
+    Ok(())
+}
+
+/// **The table `name`**: the user's copy under `<config>/templates/` first, then the shipped one; with where it came
+/// from (`user` or `shipped`).
+pub fn read_table(name: &str, config: Option<&std::path::Path>) -> Result<(Value, &'static str), String> {
+    check_name(name)?;
     let parse = |text: &[u8], whence: &str| serde_json::from_slice::<Value>(text).map_err(|e| format!("ReadTableNode: « {name} » ({whence}) is not JSON: {e}"));
     if let Some(copy) = config.map(|c| c.join("templates").join(name)) {
         match std::fs::read(&copy) {
