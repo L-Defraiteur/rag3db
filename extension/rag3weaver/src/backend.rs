@@ -736,6 +736,8 @@ impl EmbeddingService {
             log: None,
             default: false,
             vision: false,
+            request_extras: None,
+            reasoning_param: None,
         }
     }
 }
