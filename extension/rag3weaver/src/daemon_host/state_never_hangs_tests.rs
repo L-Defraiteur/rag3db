@@ -1,25 +1,29 @@
 //! The witness of the lot `state-never-hangs` (29 November 2026, Lucie: the IDE's page stuck « des fois » on « l'état
 //! de l'hôte se lit », unblocked only by killing it): no load waits for ever. A relay between the browser and the host
 //! holds the first answer of `/ide/etat`; the page says the host does not answer, offers to retry, and recovers by
-//! itself when a new attempt is answered.
+//! itself when a new attempt is answered. The relay holds every read of the state until the witness has seen the page
+//! say so — a read the stream's opening makes meanwhile is held too, so the page cannot render around the hold.
 
 use serde_json::json;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
-/// A relay in front of `upstream`: one request per connection (both ways closed after it), the first `GET /ide/etat`
-/// held `hold` before it is passed on. Its address, and how many `/ide/etat` it saw.
-fn holding_relay(upstream: String, hold: std::time::Duration) -> (String, Arc<AtomicUsize>) {
+/// A relay in front of `upstream`: one request per connection (both ways closed after it), every `GET /ide/etat` held
+/// until `open` is set (at most `hold`). Its address, how many `/ide/etat` it saw, and the gate.
+fn holding_relay(upstream: String, hold: std::time::Duration) -> (String, Arc<AtomicUsize>, Arc<AtomicBool>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap().to_string();
     let seen = Arc::new(AtomicUsize::new(0));
     let count = seen.clone();
+    let gate = Arc::new(AtomicBool::new(false));
+    let opened = gate.clone();
     std::thread::spawn(move || {
         for client in listener.incoming().flatten() {
             let upstream = upstream.clone();
             let count = count.clone();
+            let opened = opened.clone();
             std::thread::spawn(move || {
                 let mut reader = BufReader::new(client.try_clone().unwrap());
                 let mut head = Vec::new();
@@ -37,8 +41,12 @@ fn holding_relay(upstream: String, hold: std::time::Duration) -> (String, Arc<At
                     }
                 }
                 let text = String::from_utf8_lossy(&head).to_string();
-                if text.starts_with("GET /ide/etat") && count.fetch_add(1, Ordering::SeqCst) == 0 {
-                    std::thread::sleep(hold);
+                if text.starts_with("GET /ide/etat") {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    let since = std::time::Instant::now();
+                    while !opened.load(Ordering::SeqCst) && since.elapsed() < hold {
+                        std::thread::sleep(std::time::Duration::from_millis(100));
+                    }
                 }
                 let length: usize = text.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse().unwrap_or(0))).unwrap_or(0);
                 let mut body = vec![0u8; length];
@@ -58,7 +66,7 @@ fn holding_relay(upstream: String, hold: std::time::Duration) -> (String, Arc<At
             });
         }
     });
-    (address, seen)
+    (address, seen, gate)
 }
 
 /// **The page recovers from a held answer by itself**: the first `/ide/etat` held a minute, the page says within a few
@@ -72,11 +80,13 @@ fn the_page_recovers_by_itself_from_a_held_answer() {
         return;
     };
     let (address, thread) = super::tests::hote_garde("j");
-    let (relay, seen) = holding_relay(address.to_string(), std::time::Duration::from_secs(60));
+    let (relay, seen, gate) = holding_relay(address.to_string(), std::time::Duration::from_secs(120));
     let mut n = Navigateur::lancer(&binary);
     n.aller(&format!("http://{relay}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.attendre("(document.querySelector('[data-state-waiting]')?.innerText ?? '').includes('ne répond pas')", "the page says the host does not answer");
     assert_eq!(n.evaluer("!!document.querySelector('[data-state-waiting] button[data-retry]')"), json!(true), "it offers to retry");
+    // The host answers again: the page must come back by itself, nobody reloading it.
+    gate.store(true, Ordering::SeqCst);
     n.attendre("!document.querySelector('[data-state-waiting]') && (document.querySelector('#vue')?.innerText ?? '').includes('aucun dépôt')", "the page recovers by itself and renders the host's home");
     assert!(seen.load(Ordering::SeqCst) >= 2, "a new attempt was made");
     drop(n);
