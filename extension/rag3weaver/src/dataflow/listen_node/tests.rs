@@ -283,3 +283,19 @@ fn in_mode_all_past_the_delay_what_has_not_ended_is_cancelled() {
     assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("h"), json!("timeout")), "{errors}");
     assert!(none_alive(&runs), "nothing left running past the delay: {:?}", runs.alive().iter().map(|a| a.handle.clone()).collect::<Vec<_>>());
 }
+
+/// **A handle is not given again while its end is kept**: a second launch of the same node, after the first has
+/// ended, has a handle of its own — a waiting node would otherwise read the first one's end as the second's.
+#[test]
+fn a_handle_is_not_given_again_while_its_end_is_kept() {
+    let runs = Arc::new(Registry::new());
+    let launch = "    m[\"ValueNode(type='Any', value='un')\"]\n    a[\"SpawnNode(node_type='Echo')\"]\n    m -->|value:message| a\n";
+    let first = run_with(&tool(launch, "a.run").expect("binds"), runs.clone()).expect("runs");
+    let h1 = first["handle"].as_str().unwrap().to_string();
+    let t0 = Instant::now();
+    while runs.end_of(&h1).is_none() && t0.elapsed() < Duration::from_secs(5) {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let second = run_with(&tool(launch, "a.run").expect("binds"), runs.clone()).expect("runs");
+    assert_ne!(second["handle"].as_str().unwrap(), h1, "the first one's end is kept under {h1}");
+}
