@@ -78,6 +78,15 @@ pub struct Prices {
     pub about: Option<String>,
     #[serde(default)]
     pub prices: BTreeMap<String, Vec<Tariff>>,
+    /// **How old an open reservation without its process's pid may be** (29 Nov 2026): one written before reservations
+    /// carried their pid, still open past this many hours, counts nothing (no call lasts a day); the report says how
+    /// many it set aside.
+    #[serde(default = "default_stale_hours")]
+    pub stale_reservation_hours: f64,
+}
+
+fn default_stale_hours() -> f64 {
+    24.0
 }
 
 fn default_alerts() -> Vec<f64> {
@@ -278,6 +287,36 @@ fn process_start(pid: u32) -> Option<u64> {
     stat.rsplit_once(')')?.1.split_whitespace().nth(19)?.parse().ok()
 }
 
+/// The Unix seconds of an ISO instant (`2026-11-29T12:49:32.123+01:00`, or ending in `Z`); `None` when it does not read.
+fn iso_secs(t: &str) -> Option<i64> {
+    let (date, rest) = t.split_once('T')?;
+    let mut d = date.split('-').map(|x| x.parse::<i64>());
+    let (y, m, day) = (d.next()?.ok()?, d.next()?.ok()?, d.next()?.ok()?);
+    let (clock, offset) = match rest.find(['+', '-', 'Z']) {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, ""),
+    };
+    let mut c = clock.split(':');
+    let (h, mi) = (c.next()?.parse::<i64>().ok()?, c.next()?.parse::<i64>().ok()?);
+    let s = c.next().unwrap_or("0").split('.').next()?.parse::<i64>().ok()?;
+    let off = match offset.as_bytes().first() {
+        Some(b'+') | Some(b'-') => {
+            let sign = if offset.starts_with('-') { -1 } else { 1 };
+            let mut o = offset[1..].split(':');
+            sign * (o.next()?.parse::<i64>().ok()? * 3600 + o.next().unwrap_or("0").parse::<i64>().ok()? * 60)
+        }
+        _ => 0,
+    };
+    // Days from the civil date (Howard Hinnant's algorithm).
+    let (yy, mm) = if m <= 2 { (y - 1, m + 9) } else { (y, m - 3) };
+    let era = if yy >= 0 { yy } else { yy - 399 } / 400;
+    let yoe = yy - era * 400;
+    let doy = (153 * mm + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    Some(days * 86_400 + h * 3600 + mi * 60 + s - off)
+}
+
 /// Whether the process that wrote a line is still the one alive under its pid. A line without a pid (written before
 /// 29 Nov 2026) is taken as alive: its bound stands, as it always did.
 fn reserver_alive(line: &Line) -> bool {
@@ -311,6 +350,8 @@ pub struct Call {
     /// `None`: no price for its slug on its day.
     pub cost: Option<f64>,
     pub open: bool,
+    /// An old open reservation without its pid, past `stale_reservation_hours`: counted at nothing, said apart.
+    pub stale: bool,
 }
 
 /// The days of a month (`YYYY-MM`).
@@ -450,6 +491,12 @@ impl Ledger {
             .filter_map(|(reserve, settle)| {
                 // An open reservation whose process is gone was cut with it: nothing more will settle it, it counts nothing.
                 let orphan = settle.is_none() && reserve.as_ref().is_some_and(|l| !reserver_alive(l));
+                // An open reservation without its pid (written before 29 Nov 2026), older than the declared bound.
+                let stale = settle.is_none()
+                    && reserve.as_ref().is_some_and(|l| {
+                        l.pid.is_none() && iso_secs(&l.t).is_some_and(|t| (now_secs() - t) as f64 > prices.stale_reservation_hours * 3600.0)
+                    });
+                let orphan = orphan || stale;
                 let open = settle.is_none() && !orphan;
                 let tokens = if orphan { Some(Tokens::default()) } else { settle.as_ref().and_then(|l| l.tokens).or_else(|| reserve.as_ref().and_then(|l| l.tokens)) };
                 let line = settle.or(reserve)?;
@@ -458,7 +505,7 @@ impl Ledger {
                 } else {
                     prices.tariff(&line.slug, &line.day).map(|t| tokens.map(|k| k.cost(t, line.batch)).unwrap_or(0.0))
                 };
-                Some(Call { line, tokens, cost, open })
+                Some(Call { line, tokens, cost, open, stale })
             })
             .collect();
         (calls, unreadable)
@@ -526,6 +573,11 @@ impl Ledger {
             "percent": if prices.monthly_cap > 0.0 { spent.total / prices.monthly_cap * 100.0 } else { 0.0 },
             "projection": projection,
             "open_reservations": spent.open,
+            // The old reservations set aside, and since when (the oldest), so that what disappears is seen.
+            "stale_reservations": {
+                "count": calls.iter().filter(|c| c.stale).count(),
+                "since": calls.iter().filter(|c| c.stale).map(|c| c.line.t.clone()).min(),
+            },
             "unpriced": spent.unpriced,
             "unreadable_lines": unreadable,
             "by_slug": by_slug,

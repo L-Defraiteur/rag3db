@@ -17,8 +17,9 @@
 - 29 novembre 2026 — **Plus de dépense fantôme dans le registre.** Un appel que le fournisseur refuse avant tout
   jeton (un 400 sur la requête, un contexte trop long) ne compte plus rien, et une réservation restée ouverte parce que
   son hôte s'est arrêté en plein appel ne compte plus dès que ce processus n'existe plus (le registre garde son numéro
-  et son heure de départ, pour qu'un numéro repris par un autre processus ne la garde pas en vie). Le 29 novembre,
-  0,42 $ comptés n'avaient jamais été facturés.
+  et son heure de départ, pour qu'un numéro repris par un autre processus ne la garde pas en vie). Une réservation plus
+  ancienne, écrite sans ce numéro, ne compte plus au-delà de 24 h (`stale_reservation_hours` de `prices.json`) ; le
+  relevé dit combien il en écarte, et depuis quand. Le 29 novembre, 0,42 $ comptés n'avaient jamais été facturés.
 - 29 novembre 2026 — **Un modèle déclare ce que sa requête peut porter.** Une entrée de modèle (au catalogue
   `templates/models/catalog.json` ou au `models.llm` d'un manifeste) dit les extensions qu'il accepte,
   `request_extras: ["google"]` pour les réglages propres à Gemini, et le champ de son effort de réflexion,
