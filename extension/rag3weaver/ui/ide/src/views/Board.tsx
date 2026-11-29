@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { FileText, GitBranch } from "lucide-react";
 import type { HostState } from "@/lib/host";
-import { Badge, Board as Kanban, BoardColumn, Card, EmptyState, FilterChips, Soon } from "@/components/hive";
+import { Badge, Board as Kanban, BoardColumn, Card, EmptyState, FilterChips, Soon, Specimen, type BadgeState } from "@/components/hive";
+import specimens from "@/lib/specimens.json";
+
+/// A ticket of the mock-up (`specimens.json`, home.tickets): what a column shows while it has no real card.
+type SpecimenTicket = { id: number; prio?: string; project: string; repos?: string[]; col: string; title: string; team?: string; agent?: string; pill?: string };
+const SPECIMEN_TICKETS = (specimens as { home: { tickets: SpecimenTicket[] } }).home.tickets;
+/// The badge of a mock-up's pill, by how it reads.
+const pillState = (pill = ""): BadgeState =>
+  /bloqué|attend/.test(pill) ? "attend" : /verte|prêt/.test(pill) ? "pret" : /prendre/.test(pill) ? "a-prendre" : "en-cours";
 
 // **The board of the hive's home** (29 November 2026, the mock-up « L'accueil de la ruche »): the columns the host
 // composes (`GET /ide/board`) from its declared table — the open tickets of the repositories it holds, the agents'
@@ -105,7 +113,7 @@ export function Board({ state, scope = { kind: "all" } }: { state: HostState; sc
                   voir les {rest} autres
                 </button>
               ) : null}
-              {!cards.length && c.soon ? <Soon id={`column-${c.id}`} label="bientôt dans cette colonne" what={c.soon} /> : !cards.length ? <EmptyState /> : null}
+              {!cards.length ? <ColumnSpecimens column={c.id} compact={compact} fallback={c.soon ? <Soon id={`column-${c.id}`} label="bientôt dans cette colonne" what={c.soon} /> : <EmptyState />} /> : null}
             </BoardColumn>
           );
         })}
@@ -148,5 +156,36 @@ function CardView({ card, compact }: { card: Card; compact: boolean }) {
     <Card compact={compact} data-card={card.id} data-card-kind={card.kind}>
       {href ? <a href={href} className="block hover:opacity-90">{body}</a> : body}
     </Card>
+  );
+}
+
+/// **A column's specimens**: the mock-up's cards of this column, each tagged « spécimen », while it has no real card;
+/// a column the mock-up leaves empty keeps its empty state.
+function ColumnSpecimens({ column, compact, fallback }: { column: string; compact: boolean; fallback: React.ReactNode }) {
+  const mine = SPECIMEN_TICKETS.filter((t) => t.col === column);
+  if (!mine.length) return <>{fallback}</>;
+  return (
+    <>
+      {mine.map((t) => (
+        <Specimen key={t.id} id={`ticket-${t.id}`}>
+          <Card compact={compact} data-card-specimen={String(t.id)}>
+            <div className="space-y-1.5">
+              <div className="flex min-w-0 items-center gap-1.5 pr-16 font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">
+                <span className="truncate">#{t.id} · {t.project}</span>
+                {t.prio === "urgent" ? <Badge state="urgent">urgent</Badge> : t.prio === "bas" ? <span>bas</span> : null}
+                {t.pill ? <Badge state={pillState(t.pill)}>{t.pill}</Badge> : null}
+              </div>
+              <div className="text-sm font-semibold leading-[1.3]">{t.title}</div>
+              <div className="flex flex-wrap gap-1">
+                {(t.repos ?? []).map((r) => (
+                  <span key={r} className="rounded-[5px] border border-[var(--hive-border)] bg-[var(--hive-panel)] px-1.5 py-px font-[family-name:var(--hive-font-mono)] text-[10.5px] text-[var(--hive-lavender)]">{r}</span>
+                ))}
+              </div>
+              {!compact || t.agent ? <div className="text-xs text-[var(--hive-text-2)]">{[t.team, t.agent].filter(Boolean).join(" · ")}</div> : null}
+            </div>
+          </Card>
+        </Specimen>
+      ))}
+    </>
   );
 }

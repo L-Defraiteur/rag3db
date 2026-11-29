@@ -128,11 +128,20 @@ export function Soon({ id, label, what }: { id?: string; label: ReactNode; what:
   );
 }
 
-/// **« spécimen »**: a real place filled with an example, for want of real data; the tag is always seen.
-export function Specimen({ children, id }: { children: ReactNode; id?: string }) {
-  return (
+/// **« spécimen »**: a real place filled with an example, for want of real data; the tag is always seen — over the
+/// corner of a card, or after the content when `inline` (a field, a figure in a line).
+export function Specimen({ children, id, inline }: { children: ReactNode; id?: string; inline?: boolean }) {
+  const tag = (
+    <span className={cx("rounded-full border border-[var(--hive-wait)] px-1.5 py-px font-[family-name:var(--hive-font-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--hive-wait)]", inline ? "shrink-0" : "absolute right-1.5 top-1.5 z-10")}>spécimen</span>
+  );
+  return inline ? (
+    <div data-component="Specimen" data-specimen={id ?? ""} className="flex min-w-0 items-center gap-2">
+      <div className="min-w-0 flex-1">{children}</div>
+      {tag}
+    </div>
+  ) : (
     <div data-component="Specimen" data-specimen={id ?? ""} className="relative min-w-0">
-      <span className="absolute right-1.5 top-1.5 z-10 rounded-full border border-[var(--hive-wait)] px-1.5 py-px font-[family-name:var(--hive-font-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--hive-wait)]">spécimen</span>
+      {tag}
       {children}
     </div>
   );

@@ -4,7 +4,17 @@ import { SearchBox } from "@/components/SearchBox";
 import { Agents, NeedsAttention } from "@/views/Agents";
 import { Board, type Scope } from "@/views/Board";
 import { Button } from "@/components/ui/button";
-import { PageGrid, Panel, SectionHeader, Soon } from "@/components/hive";
+import { PageGrid, Panel, SectionHeader, Specimen, ThreadMessage } from "@/components/hive";
+import specimens from "@/lib/specimens.json";
+
+type HomeSpecimens = {
+  cost_today: string;
+  asks: { id: string; project: string; title: string; why: string }[];
+  teams: { name: string; color: string }[];
+  feed: { at: string; text: string; project: string }[];
+  tickets: { id: number; team?: string; col: string }[];
+};
+const SPEC = (specimens as { home: HomeSpecimens }).home;
 import { useState } from "react";
 
 // **L'accueil de la ruche** (29 novembre 2026, la maquette « L'accueil de la ruche », S0) : la grille de la maquette,
@@ -43,10 +53,21 @@ export function Home({ state }: { state: HostState }) {
   return (
     <PageGrid
       head={
-        <div className="flex flex-wrap items-center gap-2" data-home-header>
-          <Soon id="ask" label="Dis ce que tu veux" what="Une demande en une phrase, et une tâche s'ouvre sur le bon dépôt : pour l'instant, le chat d'un dépôt le fait." />
-          <Soon id="launch" label="Lancer" what="Lance la demande ; pour l'instant, le chat d'un dépôt le fait." />
-          <span className="ml-auto inline-flex items-center gap-2 text-sm text-[var(--hive-text-2)]">aujourd'hui <Soon id="cost-today" label="le coût du jour" what="Ce que les modèles payants ont coûté aujourd'hui, tiré du registre des dépenses." /></span>
+        <div className="flex flex-wrap items-center gap-3" data-home-header>
+          <div className="min-w-0 flex-1">
+            <Specimen id="ask" inline>
+              <div className="flex min-w-0 gap-2">
+                <input data-ask placeholder="Dis ce que tu veux : « ajoute un filtre par carburant à la page des véhicules »"
+                  className="min-w-0 flex-1 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-3.5 py-2.5 text-[15px] placeholder:text-[var(--hive-text-2)]" />
+                <button type="button" className="shrink-0 rounded-[10px] bg-[var(--hive-action)] px-4 text-sm font-semibold text-[var(--hive-page)]">Lancer</button>
+              </div>
+            </Specimen>
+          </div>
+          <Specimen id="cost-today" inline>
+            <div className="flex items-baseline gap-2 text-sm text-[var(--hive-text-2)]">
+              aujourd'hui <span className="font-[family-name:var(--hive-font-title)] text-xl font-bold text-[var(--hive-text)]">{SPEC.cost_today}</span>
+            </div>
+          </Specimen>
         </div>
       }
       left={
@@ -117,10 +138,48 @@ export function Home({ state }: { state: HostState }) {
       centre={<Board state={state} scope={scope} />}
       right={
         <div className="space-y-3" data-home-side>
-          {/* « Attend ton oui » (« À intervenir »), then the teams: the agents as a tree. */}
-          <Agents state={state} />
+          {/* « Attend ton oui »: what really waits, else the mock-up's asks. */}
+          <NeedsAttention state={state} hive emptyCount={SPEC.asks.length} empty={
+            <div className="space-y-2">
+              {SPEC.asks.map((a) => (
+                <Specimen key={a.id} id={`ask-${a.id}`}>
+                  <div className="space-y-1.5 rounded-[10px] bg-[var(--hive-card)] p-2.5 pr-20">
+                    <div className="text-sm font-semibold">{a.title}</div>
+                    <div className="text-xs text-[var(--hive-text-2)]">{a.why}</div>
+                    <div className="flex gap-2">
+                      <button type="button" className="rounded-[7px] border border-[var(--hive-border)] px-2.5 py-1 text-xs">Non</button>
+                      <button type="button" className="rounded-[7px] bg-[var(--hive-ready)] px-2.5 py-1 text-xs font-semibold text-[var(--hive-page)]">Oui</button>
+                    </div>
+                  </div>
+                </Specimen>
+              ))}
+            </div>
+          } />
+          {/* « Les équipes »: the mock-up's teams while the host has none; the agents at work, when some are. */}
+          <Panel title="Les équipes">
+            <Specimen id="teams">
+              <ul className="space-y-1.5 pr-16">
+                {SPEC.teams.map((t) => {
+                  const mine = SPEC.tickets.filter((k) => k.team === t.name && k.col === "doing");
+                  return (
+                    <li key={t.name} className="flex min-w-0 items-center gap-2 text-sm">
+                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: mine.length ? t.color : "var(--hive-border)" }} aria-hidden />
+                      <span className="min-w-16 font-semibold">{t.name}</span>
+                      <span className="truncate text-xs text-[var(--hive-text-2)]">{mine.length ? `${mine.length} agent${mine.length > 1 ? "s" : ""} · ${mine.map((k) => `#${k.id}`).join(", ")}` : "au repos ici"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Specimen>
+            <Agents state={state} withAttention={false} onlyActive />
+          </Panel>
+          {/* « Le fil »: the night's recap, the mock-up's while the host does not write one. */}
           <Panel title="Le fil" aside="le récapitulatif de la nuit">
-            <Soon id="night-recap" label="les fins de tâches et les notices, par heure" what="Les fins de tâches et les notices des agents, par heure, depuis ta dernière visite." />
+            <Specimen id="night-recap">
+              <div className="space-y-1.5 pr-16">
+                {SPEC.feed.map((f, i) => <ThreadMessage key={i} time={f.at}>{f.text}</ThreadMessage>)}
+              </div>
+            </Specimen>
           </Panel>
         </div>
       }
