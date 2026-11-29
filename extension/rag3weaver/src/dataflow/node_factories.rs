@@ -1755,6 +1755,9 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     registry.register(Box::new(super::quote_nodes::KeepQuotedNodeFactory));
     // A value set in one place (28 November 2026, the workflow editor).
     registry.register(Box::new(super::value_node::ValueNodeFactory));
+    // A spreadsheet read as it is (29 November 2026, the vehicle catalogue).
+    #[cfg(all(feature = "documents", feature = "code"))]
+    registry.register(Box::new(super::document_nodes::ReadDocumentNodeFactory));
     // Les sections d'un Markdown, pour l'archiviste (M4).
     registry.register(Box::new(super::split_sections::SplitSectionsNodeFactory));
     registry.register(Box::new(super::token_nodes::TokenEventsFactory));
