@@ -38,16 +38,62 @@ Rust `agent-client-protocol` ([docs.rs](https://docs.rs/crate/agent-client-proto
 
 ## Les règles d'Anthropic pour Claude Code dans notre produit
 
-Lues le 28 novembre sur la [page du SDK de Claude Agent](https://code.claude.com/docs/en/agent-sdk/overview) :
-- **Clé d'API obligatoire** : « sauf accord préalable, Anthropic ne permet pas aux développeurs tiers de proposer la
-  connexion claude.ai ni ses limites d'usage dans leurs produits, y compris les agents bâtis sur le SDK » ; un produit
-  passe donc par une clé d'API (au jeton, ou Bedrock, Vertex), jamais par l'abonnement de l'utilisateur.
-- **Le nom** : interdit d'appeler l'agent « Claude Code » ou « Claude Code Agent », ni d'en imiter l'apparence ;
-  permis : « Claude Agent », « Claude » dans un menu déjà intitulé « Agents », « <notre nom> Powered by Claude ».
-- **Les conditions** : les Commercial Terms d'Anthropic, y compris pour des produits offerts à nos propres clients.
+Relues le 29 novembre 2026 (elles corrigent la lecture du 28, qui concluait « clé d'API obligatoire » sans distinguer
+les deux cas ci-dessous). Sources :
+[Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) (la page qui tranche),
+[SDK de Claude Agent](https://code.claude.com/docs/en/agent-sdk/overview),
+[Authentication](https://code.claude.com/docs/en/authentication),
+[l'article du support sur le SDK et les plans](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)
+(mis à jour le 7 octobre 2026), les [Consumer Terms](https://www.anthropic.com/legal/consumer-terms).
 
-Une équipe qui lance elle-même Claude Code sur ses postes, avec ses places, et y branche notre MCP et nos hooks reste un
-autre cas : c'est son usage de Claude Code, pas notre produit qui l'embarque ; à confirmer dans ses propres conditions.
+**(A) Le produit embarque le SDK et propose la connexion par l'abonnement Claude : interdit sans accord préalable.**
+Anthropic ne permet pas aux développeurs tiers de proposer la connexion claude.ai dans leurs applications, ni de faire
+passer les requêtes par l'abonnement de leurs utilisateurs, ni de recueillir, garder ou relayer leurs identifiants.
+Peu importe que la connexion passe par le parcours officiel : c'est l'offrir qui est interdit. La voie : une clé
+d'API, ou un accord par leur équipe commerciale.
+
+**(B) L'utilisateur installe et connecte lui-même Claude Code, et rag3weaver le pilote : permis, sous conditions.**
+La page légale réserve expressément le cas d'un utilisateur connecté au binaire Claude Code non modifié avec son propre
+abonnement, y compris quand une plateforme héberge Claude Code. Les conditions :
+- accepter les Commercial Terms d'Anthropic si le produit installe ou fait tourner Claude Code ;
+- ne pas modifier le binaire, ne désactiver aucune de ses méthodes de connexion ;
+- ne jamais payer, revendre ou intermédier l'usage de Claude pour le compte des utilisateurs, ni toucher à leurs
+  identifiants : chacun se connecte avec ses moyens et est facturé directement ;
+- l'utilisateur se connecte dans Claude Code lui-même, jamais par une interface de rag3weaver ;
+- la marque : « rag3weaver fait tourner Claude Code » est permis ; « Claude Code » dans le nom de notre produit ou
+  d'une de ses fonctions, non (« Claude Agent » est permis), ni rien qui suggère un soutien d'Anthropic.
+
+Un point technique : si `ANTHROPIC_API_KEY` est posée dans l'environnement, Claude Code la préfère à l'abonnement.
+L'hôte lance Claude Code dans un environnement propre et dit quel compteur l'utilisateur consomme. Essai du
+29 novembre : le SDK Agent 0.2.189, sans clé, s'est connecté par l'abonnement (`apiKeySource: none`) ; une question
+d'une phrase a coûté environ 80 000 jetons d'entrée, presque tous dans les consignes et les outils de Claude Code :
+des sessions longues qu'on reprend, pas une session par question.
+
+**Les zones grises**, à lever par l'équipe commerciale d'Anthropic, seule voie listée, le moment venu :
+- un adaptateur ACP qui passe par le SDK reste-t-il « le binaire non modifié, connecté par l'utilisateur » ?
+- l'usage automatique : les limites affichées supposent un usage « ordinaire et individuel », jamais chiffré. Anthropic
+  documente l'usage par script (`claude setup-token`, un jeton d'un an pour la CI et les scripts ; les sessions de
+  fond). Des quêtes de nuit sur son propre compte entrent dans ce cadre ; un essaim continu sur un seul abonnement,
+  peut-être pas ;
+- les Consumer Terms (Free, Pro, Max, Ultra) disent « usage non commercial » ; le plan Team relève des Commercial Terms.
+  C'est l'affaire de chaque utilisateur avec son contrat ; pour Lucie elle-même, un plan Team ou l'API le jour où des
+  quêtes tournent pour des clients.
+
+## Les trois formules commerciales (Lucie, 29 novembre 2026)
+
+1. **rag3weaver chez le client** : il installe rag3weaver et son Claude Code sur ses machines, connecte son compte
+   Claude ; rag3weaver le pilote par ACP. L'abonnement à rag3weaver paie notre produit (de l'ordre de 250 € par mois).
+2. **rag3weaver hébergé par nous, une instance par client** : nous hébergeons rag3weaver, l'index, la ruche et les
+   quêtes de nuit ; **le client connecte lui-même son propre compte Claude** (Team, Enterprise ou sa clé d'API) dans le
+   Claude Code de son instance, et paie Anthropic directement. Notre prix (de l'ordre de 400 € par mois) paie
+   l'hébergement, la machine, rag3weaver, la mise en place et le suivi, **jamais Claude**. Interdit : un compte Claude
+   à nous, dédié à un client, dont nous revendrions l'usage.
+3. **Sans Claude** : l'instance tourne avec Gemini, DeepSeek et les petites mains, sur la clé du client ou sur la
+   nôtre ; bâtir un produit sur l'API d'un fournisseur et le facturer est l'usage normal de ses conditions
+   commerciales (à relire pour chaque fournisseur avant de le faire).
+
+Une ligne de la documentation du produit le dit à l'utilisateur : son usage de Claude Code relève de son contrat avec
+Anthropic ; pour un usage professionnel, Anthropic propose les plans Team et Enterprise, ou l'API.
 
 ## Le témoin
 
