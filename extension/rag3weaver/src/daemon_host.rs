@@ -3382,7 +3382,7 @@ impl DaemonHost {
                     json!({
                         "handle": a.handle,
                         "run": a.run,
-                        "kind": match a.kind { Kind::Command => "commande", Kind::Graph => "graphe" },
+                        "kind": match a.kind { Kind::Command => "commande", Kind::Graph => "graphe", Kind::Question => "question" },
                         "parent": a.parent,
                         "caller": a.caller,
                         "tool": a.tool,

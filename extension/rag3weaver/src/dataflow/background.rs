@@ -54,6 +54,8 @@ pub enum Kind {
     Command,
     /// Un graphe ([`DataflowRuntime::spawn`]).
     Graph,
+    /// A question a graph puts (`AskNode`, 29 November 2026), open until it is answered or its delay passes.
+    Question,
 }
 
 /// Une ligne du `--qui` : un run vivant.
@@ -228,9 +230,52 @@ impl Registry {
         self.kept(handle).map(|(_, v)| v)
     }
 
-    /// **The answer to the question of `handle`** (`AskNode`), kept as its end.
-    pub fn answer(&self, _handle: &str, _answer: Value) -> Result<(), String> {
-        Err("no question is open".into())
+    /// **Opens a question** (`AskNode`): a handle from `base`, living until it is answered or closed, launched by the run
+    /// `parent`. Its `#handle`.
+    pub fn open_question(&self, base: &str, parent: Option<String>, question: &str) -> String {
+        let handle = self.free_handle(base);
+        let entry = Entry::new(Kind::Question, format!("question:{handle}"), parent, None, "AskNode".into(), question.to_string(), Box::new(|| true), Box::new(|| {}), None);
+        self.insert(&handle, entry);
+        format!("#{handle}")
+    }
+
+    /// Closes the question of `handle` with `end` (`{statut, résultat | erreur, …}`), kept as its end; `false` when it
+    /// is not an open question.
+    fn close_question(&self, handle: &str, mut end: Value) -> bool {
+        let parent = {
+            let mut entries = self.lock();
+            match entries.get(bare(handle)) {
+                Some(e) if e.kind == Kind::Question => {
+                    let parent = e.parent.clone();
+                    entries.remove(bare(handle));
+                    parent
+                }
+                _ => return false,
+            }
+        };
+        end["handle"] = json!(format!("#{}", bare(handle)));
+        self.keep_end(handle, parent, end);
+        true
+    }
+
+    /// **The answer to the question of `handle`** (`AskNode`), kept as its end: a listening node reads it.
+    pub fn answer(&self, handle: &str, answer: Value) -> Result<(), String> {
+        if self.close_question(handle, json!({ "statut": "terminé", "résultat": answer })) {
+            return Ok(());
+        }
+        Err(match self.end_of(handle) {
+            Some(_) => format!("{handle}: this question has already been answered, or its delay has passed"),
+            None => format!("{handle}: no question is open under this handle"),
+        })
+    }
+
+    /// Past its delay, the question of `handle` takes `default`, said as such; without one, it ends unanswered.
+    pub fn close_unanswered(&self, handle: &str, default: Option<Value>) {
+        let end = match default {
+            Some(d) => json!({ "statut": "terminé", "résultat": d, "défaut": true }),
+            None => json!({ "statut": "échoué", "erreur": "no answer within the delay, and no default" }),
+        };
+        self.close_question(handle, end);
     }
 
     /// **Who launched `handle`**: the run of a living or a kept one, else unknown.
@@ -297,6 +342,7 @@ impl Registry {
                     match a.kind {
                         Kind::Command => "commande",
                         Kind::Graph => "graphe",
+                        Kind::Question => "question",
                     },
                     a.parent.as_deref().unwrap_or("—"),
                     a.caller.as_deref().unwrap_or("—"),
