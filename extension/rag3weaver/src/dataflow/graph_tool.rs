@@ -902,6 +902,10 @@ pub struct GraphTool {
     /// seuil de durée ne décident. Un outil qui répondrait tantôt d'un coup,
     /// tantôt en deux temps, n'apprendrait rien à personne.
     is_async: bool,
+    /// **The nodes declared `%% async: a, b:600`** (29 November 2026): each runs in the background, launched where it
+    /// stands, and its result is awaited where it is read — unfolded at [`Self::bind`] into a `SpawnNode` and a
+    /// `ListenNode` (its delay in seconds after the colon).
+    async_nodes: Vec<(String, Option<f64>)>,
     template: GraphDefinition,
     result_node: String,
     result_port: String,
@@ -968,6 +972,7 @@ impl GraphTool {
             on: Vec::new(),
             policy: super::reactor::ReactPolicy::Each,
             is_async: false,
+            async_nodes: Vec::new(),
             template,
             result_node: result_node.to_string(),
             result_port: result_port.to_string(),
@@ -1112,6 +1117,7 @@ impl GraphTool {
             }
         }
         tool.untyped.clear();
+        tool.unfold_async(registry).map_err(spec)?;
         tool.check_spec()?;
         // **The types of the edges, at load** (the workflow editor's second lot, 28 November 2026): an edge between two
         // ports whose declared types do not connect is refused here, naming both ports and their types, not found at
@@ -1119,6 +1125,56 @@ impl GraphTool {
         // (a port a node makes when it runs) is left to the run's own check.
         check_port_types(&tool.template, registry).map_err(spec)?;
         Ok(tool)
+    }
+
+    /// **Unfolds `%% async: a`** (29 November 2026): `a` becomes a `SpawnNode` launching its type with its
+    /// configuration, tied to the run; `a_result`, a `ListenNode`, awaits it; every edge that read `a`'s output, and the
+    /// tool's result if it was `a`'s, reads `a_result.a`. A node with other than one output, or with more than one wired
+    /// input (a launch takes one message), is refused by its name.
+    fn unfold_async(&mut self, registry: &NodeRegistry) -> Result<(), String> {
+        use super::checkpoint::{EdgeDef, NodeDef};
+        for (name, delay) in std::mem::take(&mut self.async_nodes) {
+            let at = |what: &str| format!("%% async: {name} — {what}");
+            let i = self.template.nodes.iter().position(|n| n.name == name).ok_or_else(|| at("no node of this name in the graph"))?;
+            let (node_type, config) = (self.template.nodes[i].node_type.clone(), self.template.nodes[i].config.clone());
+            let schema = registry.schema_for(&node_type, &config).ok_or_else(|| at(&format!("{node_type} is no known node")))?;
+            if schema.outputs.len() != 1 {
+                return Err(at(&format!("{node_type} has {} outputs; a node awaited where it is read has one", schema.outputs.len())));
+            }
+            let wired_in = self.template.edges.iter().filter(|e| e.to_node == name).count();
+            if wired_in > 1 {
+                return Err(at(&format!("{wired_in} wired inputs; a launched node takes one message")));
+            }
+            let wait = format!("{name}_result");
+            if self.template.nodes.iter().any(|n| n.name == wait) {
+                return Err(at(&format!("the graph already has a node {wait}")));
+            }
+            self.template.nodes[i] = NodeDef {
+                name: name.clone(),
+                node_type: "SpawnNode".into(),
+                config: serde_json::json!({ "node_type": node_type, "arguments": config, "tie": "parent" }),
+            };
+            for e in &mut self.template.edges {
+                if e.to_node == name {
+                    e.to_port = "message".into();
+                }
+                if e.from_node == name {
+                    e.from_node = wait.clone();
+                    e.from_port = name.clone();
+                }
+            }
+            let mut listen = serde_json::json!({ "mode": "all" });
+            if let Some(d) = delay {
+                listen["timeout_s"] = serde_json::json!(d);
+            }
+            self.template.nodes.push(NodeDef { name: wait.clone(), node_type: "ListenNode".into(), config: listen });
+            self.template.edges.push(EdgeDef { from_node: name.clone(), from_port: "run".into(), to_node: wait.clone(), to_port: super::wiring::CHANNELS.into() });
+            if self.result_node == name {
+                self.result_node = wait;
+                self.result_port = name;
+            }
+        }
+        Ok(())
     }
 
     fn check_spec(&self) -> Result<(), GraphToolError> {
@@ -1250,6 +1306,7 @@ impl GraphTool {
         }
         tool.on = header.on;
         tool.is_async = header.is_async;
+        tool.async_nodes = header.async_nodes;
         Ok(tool)
     }
 
@@ -1396,6 +1453,10 @@ impl GraphTool {
             if let Some(choices) = &p.choices {
                 out.push_str(&format!("%% choices: {} = {}\n", p.name, choices.spec()));
             }
+        }
+        if !self.async_nodes.is_empty() {
+            let nodes: Vec<String> = self.async_nodes.iter().map(|(n, t)| t.map_or(n.clone(), |t| format!("{n}:{t}"))).collect();
+            out.push_str(&format!("%% async: {}\n", nodes.join(", ")));
         }
         if self.is_async {
             out.push_str("%% async: true\n");
@@ -1547,6 +1608,7 @@ struct Header {
     on: Vec<String>,
     policy: Option<super::reactor::ReactPolicy>,
     is_async: bool,
+    async_nodes: Vec<(String, Option<f64>)>,
     result: String,
 }
 
@@ -1564,6 +1626,7 @@ fn parse_header(source: &str) -> Result<Header, GraphToolError> {
     let mut on = Vec::new();
     let mut policy = None;
     let mut is_async = false;
+    let mut async_nodes = Vec::new();
     let mut result = None;
 
     for raw in source.lines() {
@@ -1595,11 +1658,23 @@ fn parse_header(source: &str) -> Result<Header, GraphToolError> {
         } else if let Some(v) = body.strip_prefix("policy:") {
             policy = Some(super::reactor::ReactPolicy::parse(v.trim()).map_err(spec)?);
         } else if let Some(v) = body.strip_prefix("async:") {
-            is_async = match v.trim() {
-                "true" | "oui" => true,
-                "false" | "non" => false,
-                other => return Err(spec(format!("'%% async: {other}' : true | false"))),
-            };
+            match v.trim() {
+                "true" | "oui" => is_async = true,
+                "false" | "non" => is_async = false,
+                // The nodes awaited where they are read (29 November 2026): `a, b:600`.
+                names => {
+                    for item in names.split(',').map(str::trim).filter(|i| !i.is_empty()) {
+                        let (name, delay) = match item.split_once(':') {
+                            Some((n, d)) => (n.trim(), Some(d.trim().parse::<f64>().map_err(|_| spec(format!("'%% async: {item}' : a node's delay is a number of seconds")))?)),
+                            None => (item, None),
+                        };
+                        if !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                            return Err(spec(format!("'%% async: {item}' : true | false, or the names of nodes awaited where they are read (a, b:600)")));
+                        }
+                        async_nodes.push((name.to_string(), delay));
+                    }
+                }
+            }
         } else if let Some(v) = body.strip_prefix("result:") {
             result = Some(v.trim().to_string());
         }
@@ -1614,6 +1689,7 @@ fn parse_header(source: &str) -> Result<Header, GraphToolError> {
         choices,
         on,
         is_async,
+        async_nodes,
         policy,
         result: result.ok_or_else(|| spec("en-tête sans directive '%% result:'".into()))?,
     })
