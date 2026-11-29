@@ -124,6 +124,9 @@ pub struct Registry {
     /// **The ends delivered, kept** (29 November 2026, `ListenNode`): by handle, with when, within the bounds of the
     /// declared table `dataflow/background_ends.json`; every reader reads them, none consumes them.
     ends: Mutex<std::collections::VecDeque<KeptEnd>>,
+    /// **The handles given and not inscribed yet** (29 November 2026): two launches at the same level of a graph asked
+    /// for a free handle at once and got the same one, a waiting node then reading one's end as the other's.
+    reserved: Mutex<std::collections::HashSet<String>>,
 }
 
 /// An end kept: its handle, the run that launched it, when, and what was delivered.
@@ -186,11 +189,13 @@ impl Registry {
     pub(crate) fn free_handle(&self, base: &str) -> String {
         static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let base = bare(base);
-        if self.lock().contains_key(base) {
-            format!("{base}-{}", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
-        } else {
-            base.to_string()
-        }
+        // Neither a living handle, nor one being inscribed, nor one whose end is kept: a waiting node would read the
+        // other's end as its own. Chosen and reserved under one lock.
+        let mut reserved = self.reserved.lock().unwrap_or_else(|p| p.into_inner());
+        let taken = self.lock().contains_key(base) || reserved.contains(base) || self.kept(base).is_some();
+        let handle = if taken { format!("{base}-{}", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) } else { base.to_string() };
+        reserved.insert(handle.clone());
+        handle
     }
 
     /// Une poignée est-elle rangée (vivante ou finie) ? Le `#` de tête est
@@ -201,6 +206,7 @@ impl Registry {
 
     pub(crate) fn insert(&self, handle: &str, entry: Entry) {
         self.lock().insert(bare(handle).to_string(), Arc::new(entry));
+        self.reserved.lock().unwrap_or_else(|p| p.into_inner()).remove(bare(handle));
     }
 
     pub(crate) fn remove(&self, handle: &str) {
