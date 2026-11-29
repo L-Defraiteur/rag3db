@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un graphe lit une table déclarée par son nom.** `ReadTableNode(name='catalog/…json')` donne
+  au nœud suivant un gabarit de données JSON (des règles, des motifs, des seuils) ; ta copie,
+  `<config>/templates/<nom>`, prend la place de celle livrée, sans recompiler. Un nom, pas un chemin.
 - 29 novembre 2026 — **Un graphe profile les colonnes d'un tableur.** Le nœud `ProfileColumnsNode(sheet=…)`, après
   `ReadDocumentNode`, dit ce que chaque colonne contient, sur toutes ses lignes : le remplissage, les valeurs distinctes
   et leurs effectifs, la part de valeurs uniques, des exemples, les types d'origine, les liens, et la forme de ses
