@@ -947,6 +947,10 @@ impl Llm for MeteredLlm {
 
 #[cfg(test)]
 mod tests;
+/// No ghost spending: a refusal before any token, and an open reservation of a process gone (29 November 2026).
+#[cfg(test)]
+#[path = "usage_ledger/ghost_spending_tests.rs"]
+mod ghost_spending_tests;
 
 /// The prices read from the shipped template, the user's file over it (28 November 2026), their witnesses in their file.
 #[cfg(test)]
