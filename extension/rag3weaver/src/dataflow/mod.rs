@@ -77,6 +77,8 @@ pub mod template_nodes;
 #[cfg(all(feature = "documents", feature = "code"))]
 pub mod document_nodes;
 pub mod table_node;
+pub mod listen_node;
+pub mod wiring;
 #[cfg(feature = "code")]
 pub mod run_nodes;
 #[cfg(feature = "code")]
