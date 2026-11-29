@@ -1,0 +1,9 @@
+{
+  "about": "What an image costs in a model's context, estimated before the provider says it (the ticket of 29 November 2026). An image whose sides are both at most `small_px` costs `small_tokens`; a larger one is cut in tiles of `tile_px` × `tile_px`, each costing `tile_tokens` (Gemini's published rule: 258 tokens, 384 px, tiles of 768 px). `default_tokens` is for an image whose size cannot be read. Once the provider gives the figure of a call, it takes the estimate's place. `models` names a rule for a model, by its name, in the place of this one.",
+  "small_px": 384,
+  "small_tokens": 258,
+  "tile_px": 768,
+  "tile_tokens": 258,
+  "default_tokens": 1290,
+  "models": {}
+}

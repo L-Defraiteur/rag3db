@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Une image compte dans le budget du pas dès le départ.** Son poids est estimé par la règle
+  déclarée de `templates/models/image_tokens.json` (les tuiles de Gemini), jusqu'à ce que le fournisseur dise le sien
+  après un appel ; les faits du pas le disent (`image_tokens`).
 - 29 novembre 2026 — **Une instance dit la version de son gabarit** : « v7 · 28 nov. · a1b2c3 », le nombre de
   changements du `.mmd` dans l'historique git des déclarations, la date du dernier et l'empreinte du fichier. L'hôte la
   calcule, rien n'est tenu à la main ; l'éditeur de graphes l'affiche dans l'en-tête d'un outil attaché à une instance.

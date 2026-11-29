@@ -24,7 +24,7 @@ fn types() -> Vec<String> {
 }
 
 /// Width and height read from a PNG or a JPEG header; `None` for another format.
-fn dimensions(bytes: &[u8]) -> Option<(u64, u64)> {
+pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u64, u64)> {
     if bytes.len() >= 24 && bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         let w = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
         let h = u32::from_be_bytes(bytes[20..24].try_into().ok()?);
@@ -90,6 +90,21 @@ pub(crate) fn save(task_dir: &Path, images: &Value) -> Result<Vec<PathBuf>, Stri
         paths.push(p);
     }
     Ok(paths)
+}
+
+/// **What an image costs in a model's context, estimated** (29 Nov 2026), by the declared rule of
+/// `templates/models/image_tokens.json` (a model's own rule in its place): small, or tiles; the provider's figure takes
+/// its place after a call.
+pub(crate) fn estimated_tokens(path: &Path, model: Option<&str>) -> u64 {
+    let all = crate::builtin_templates::get("models/image_tokens.json").and_then(|b| serde_json::from_slice::<Value>(b).ok()).unwrap_or(Value::Null);
+    let rule = model.map(|m| &all["models"][m]).filter(|r| r.is_object()).unwrap_or(&all);
+    let n = |k: &str, d: u64| rule[k].as_u64().or_else(|| all[k].as_u64()).unwrap_or(d);
+    let Some((w, h)) = std::fs::read(path).ok().and_then(|b| dimensions(&b)) else { return n("default_tokens", 1290) };
+    if w <= n("small_px", 384) && h <= n("small_px", 384) {
+        return n("small_tokens", 258);
+    }
+    let tile = n("tile_px", 768).max(1);
+    w.div_ceil(tile) * h.div_ceil(tile) * n("tile_tokens", 258)
 }
 
 /// **An image of the task, as an image of a turn**: its bytes in base64, its media type from its extension.
