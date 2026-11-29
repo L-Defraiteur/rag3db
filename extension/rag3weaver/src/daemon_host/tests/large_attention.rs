@@ -40,7 +40,10 @@ fn the_role_is_set_on_the_users_yes_only_the_rest_of_her_file_kept() {
     let written: Value = serde_json::from_str(&std::fs::read_to_string(roles_file(d.path())).unwrap()).unwrap();
     assert_eq!(written["roles"]["large"], json!(["gemini-3.1-flash-lite"]), "{written}");
     assert_eq!((written["about"].clone(), written["roles"]["small"].clone()), (json!("les miens"), json!(["a"])), "the rest of her file kept: {written}");
-    assert!(host.state()["roles"]["unresolved"].as_array().is_none_or(|a| a.is_empty()), "nothing waits any more");
+    // `small → a` of her file does not resolve either, and still waits: only large is settled.
+    let waiting = host.state()["roles"]["unresolved"].clone();
+    assert!(!waiting.as_array().is_some_and(|a| a.iter().any(|r| r["role"] == "large")), "the role large no longer waits: {waiting}");
+    assert!(waiting.as_array().is_some_and(|a| a.iter().any(|r| r["role"] == "small")), "her other slip still waits: {waiting}");
 }
 
 /// **The welcome's « À intervenir » offers the role's choice, and the choice clears the line**: the line of the role
