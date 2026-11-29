@@ -60,8 +60,36 @@ impl Access {
 }
 
 /// **The four forms the probe tries**: (name, url, body), built from plain values, without any access.
-fn forms(_project: &str, _location: &str, _model: &str) -> Vec<(&'static str, String, Value)> {
-    Vec::new()
+fn forms(project: &str, location: &str, model: &str) -> Vec<(&'static str, String, Value)> {
+    let host = if location == "global" { "aiplatform.googleapis.com".to_string() } else { format!("{location}-aiplatform.googleapis.com") };
+    let compatible = format!("https://{host}/v1/projects/{project}/locations/{location}/endpoints/openapi/chat/completions");
+    let native = format!("https://{host}/v1/projects/{project}/locations/{location}/publishers/google/models/{model}:generateContent");
+    let labels = json!({ LABEL: "labels-1" });
+    let chat = |extra: Option<(&str, Value)>| {
+        let mut b = json!({
+            "model": format!("google/{model}"),
+            "messages": [{ "role": "user", "content": "Réponds ok." }],
+            "max_tokens": 8,
+        });
+        if let Some((k, v)) = extra {
+            b[k] = v;
+        }
+        b
+    };
+    vec![
+        ("compatible, without labels (control)", compatible.clone(), chat(None)),
+        ("compatible, extra_body.google.labels", compatible.clone(), chat(Some(("extra_body", json!({ "google": { "labels": labels } }))))),
+        ("compatible, top-level labels", compatible, chat(Some(("labels", labels.clone())))),
+        (
+            "native generateContent, labels",
+            native,
+            json!({
+                "contents": [{ "role": "user", "parts": [{ "text": "Réponds ok." }] }],
+                "generationConfig": { "maxOutputTokens": 8 },
+                "labels": labels,
+            }),
+        ),
+    ]
 }
 
 #[test]
