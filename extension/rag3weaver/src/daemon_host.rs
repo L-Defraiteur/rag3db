@@ -4418,6 +4418,9 @@ mod apercu_a_chaud;
 /// Every line of « À intervenir » carries its action (28 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
 mod attention_actions_tests;
+/// The hive's home as the board of the mock-up (29 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod board_page_tests;
 /// The board of the hive's home (29 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
 mod board_tests;
