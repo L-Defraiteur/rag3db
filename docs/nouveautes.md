@@ -4,6 +4,10 @@
   le balisage des appels d'outil d'un modèle fuit dans les arguments (DeepSeek V4.1 Flash : `</｜DSML｜ parameter>` au
   milieu d'une requête de recherche), l'appel n'est pas fait, et son résultat demande des valeurs simples. Les balises
   sont dans `templates/teammate/graphs/tool_args_markup.json` ; ta copie les change sans rebâtir.
+- 29 novembre 2026 — **Les tables d'un backend, versionnées avec lui.** `ReadTableNode` lit d'abord
+  `<backend>/tables/<nom>`, puis ta copie, puis la table livrée. « Enregistrer les réglages » écrit par le même
+  écrivain vérifié que les déclarations (`declare_set`) : la valeur est commitée avec le backend, et servie aussitôt,
+  sans le rouvrir.
 - 29 novembre 2026 — **Un pas arrêté par une erreur répétée le dit au pas suivant.** Quand le même outil rend deux
   fois la même erreur et que la garde arrête le pas, le pas suivant lit quel outil et quelle erreur (la clé
   `relaunch.repeated_error` de `texts.json`), et la boîte de la tâche le dit aussi ; avant, il ne lisait que « le pas a
