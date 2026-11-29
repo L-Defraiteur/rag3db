@@ -63,14 +63,16 @@ impl super::DaemonHost {
         let mut cards: Vec<Value> = Vec::new();
         let mut misfiled: Vec<Value> = Vec::new();
 
-        // The repositories the host holds: a code backend's repository, once each, a task's worktree aside.
+        // The repositories the host holds: the folder a code backend serves (its `root`; `repo` names the repository
+        // that holds its manifest, which for a declared backend is not the code it works on), once each, a task's
+        // worktree aside.
         let state = self.state();
         let mut repos: Vec<PathBuf> = state["backends"]
             .as_array()
             .into_iter()
             .flatten()
             .filter(|b| b["kind"] == "code" && b["tache"].is_null())
-            .filter_map(|b| b["repo"].as_str().map(PathBuf::from))
+            .filter_map(|b| b["root"].as_str().or(b["repo"].as_str()).map(PathBuf::from))
             .collect();
         repos.sort();
         repos.dedup();
