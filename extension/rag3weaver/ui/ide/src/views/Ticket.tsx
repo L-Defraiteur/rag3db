@@ -134,7 +134,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /// **A new ticket**: the tracker's dialog — the project, a big title, the text, the chips (state, priority, assignee,
 /// labels). Writing the ticket's file is to come: « Créer » says so.
-export function NewTicketDialog({ project, onClose }: { project: string; onClose: () => void }) {
+export function NewTicketDialog({ project, column = "À faire", onClose }: { project: string; column?: string; onClose: () => void }) {
   const [title, setTitle] = useState("");
   const chip = (label: string) => <span key={label} className="rounded-[8px] border border-[var(--hive-border)] px-2.5 py-1.5 text-[13px] text-[var(--hive-text-2)]">{label}</span>;
   return (
@@ -153,7 +153,7 @@ export function NewTicketDialog({ project, onClose }: { project: string; onClose
         <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre du ticket"
           className="w-full bg-transparent font-[family-name:var(--hive-font-title)] text-[28px] font-bold placeholder:text-[var(--hive-text-2)] focus:outline-none" />
         <textarea placeholder="Ajoute ce qu'il faut savoir : ce que c'est, comment le voir, ce qu'il faudrait…" className="mt-4 h-48 w-full resize-none bg-transparent text-[15px] placeholder:text-[var(--hive-text-2)] focus:outline-none" />
-        <div className="mt-2 flex flex-wrap gap-2">{["○ À faire", "— Gravité", "Famille", "Atteignable en service", "Assigner", "Étiquettes"].map(chip)}</div>
+        <div className="mt-2 flex flex-wrap gap-2">{[`○ ${column}`, "— Gravité", "Famille", "Atteignable en service", "Assigner", "Étiquettes"].map(chip)}</div>
       </Dialog>
     </div>
   );

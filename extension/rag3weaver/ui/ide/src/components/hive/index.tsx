@@ -41,7 +41,10 @@ export function AppShell({ tabs, active, right, brand, id, ...rest }: { tabs: Ta
 /// **The page's grid**: the left zone fixed, the centre flexible, the right zone fixed; every zone `min-width: 0`.
 /// Narrower than 1100 px, the right zone goes under the centre; narrower than 900 px, every zone stacks. A page says
 /// only which zones it fills.
-export function PageGrid({ left, centre, right, head }: { left?: ReactNode; centre: ReactNode; right?: ReactNode; head?: ReactNode }) {
+export function PageGrid({ left: leftZone, centre, right: rightZone, head, leftOpen = true, rightOpen = true }: { left?: ReactNode; centre: ReactNode; right?: ReactNode; head?: ReactNode; leftOpen?: boolean; rightOpen?: boolean }) {
+  // A folded zone leaves its place to the centre (Lucie, 29 November 2026: « moyen de replier les side bars »).
+  const left = leftOpen ? leftZone : undefined;
+  const right = rightOpen ? rightZone : undefined;
   const cols = left && right
     ? "min-[900px]:[grid-template-columns:280px_minmax(0,1fr)] min-[1100px]:[grid-template-columns:280px_minmax(0,1fr)_320px]"
     : left ? "min-[900px]:[grid-template-columns:280px_minmax(0,1fr)]"
@@ -229,14 +232,18 @@ export function Board({ columns, children }: { columns: number; children: ReactN
 /// **A column of the kanban**: its title in its colour (a variable the page gives, the table's) and its count stay in
 /// place; its cards scroll inside the column (Lucie, 29 November 2026: « un scroll par colonne, plutôt que le
 /// global »). The column is as tall as the screen allows (`--hive-board-height`, which a page may set).
-export function BoardColumn({ id, title, tone, count, children, ...rest }: { id: string; title: ReactNode; tone?: string; count: number; children?: ReactNode; [k: `data-${string}`]: string | undefined }) {
+export function BoardColumn({ id, title, tone, count, icon, onAdd, children, ...rest }: { id: string; title: ReactNode; tone?: string; count: number; icon?: ReactNode; onAdd?: () => void; children?: ReactNode; [k: `data-${string}`]: string | undefined }) {
   return (
     <section data-component="BoardColumn" data-column={id} {...rest}
       className="flex max-h-[var(--hive-board-height,calc(100dvh-14rem))] min-h-0 min-w-0 flex-col gap-2 self-start rounded-[12px] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-2.5"
       style={tone ? ({ "--hive-column": tone } as React.CSSProperties) : undefined}>
-      <div className="flex min-w-0 shrink-0 items-baseline gap-2">
+      <div className="flex min-w-0 shrink-0 items-center gap-2">
+        {icon ? <span className="shrink-0 text-[var(--hive-column,var(--hive-lavender))] [&>svg]:size-4">{icon}</span> : null}
         <span className="truncate font-[family-name:var(--hive-font-title)] text-sm font-semibold text-[var(--hive-column,var(--hive-lavender))]">{title}</span>
-        <span className="ml-auto font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]" data-count>{count}</span>
+        <span className="font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]" data-count>{count}</span>
+        {onAdd ? (
+          <button type="button" data-column-add onClick={onAdd} title="Nouveau ticket dans cette colonne" className="ml-auto rounded-[6px] px-1.5 text-base leading-none text-[var(--hive-text-2)] hover:bg-[var(--hive-card)] hover:text-[var(--hive-text)]">+</button>
+        ) : null}
       </div>
       <div data-column-cards className="-mr-1.5 flex min-h-0 flex-col gap-2 overflow-y-auto pr-1.5 [scrollbar-width:thin]">{children}</div>
     </section>

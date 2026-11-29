@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { FileText, GitBranch } from "lucide-react";
+import { FileText, GitBranch, ListFilter, PanelLeft, PanelRight, Plus, Search } from "lucide-react";
+import { BoardIcon } from "@/components/hive/icons";
 import type { HostState } from "@/lib/host";
 import { Badge, Board as Kanban, BoardColumn, Card, EmptyState, FilterChips, Soon, Specimen, type BadgeState } from "@/components/hive";
 import specimens from "@/lib/specimens.json";
@@ -32,7 +33,7 @@ type Card = {
   task?: string;
   waiting_answer?: boolean;
 };
-type Column = { id: string; title: string; color?: string; soon?: string; shown?: number; cards: Card[] };
+type Column = { id: string; title: string; color?: string; icon?: string; soon?: string; shown?: number; cards: Card[] };
 export type BoardData = { columns: Column[]; misfiled: { project: string; path: string }[]; source: string; warning?: string };
 export type Scope = { kind: "all" } | { kind: "project"; name: string; paths: string[] } | { kind: "repo"; name: string; path: string };
 
@@ -40,7 +41,7 @@ const STATE_TEXT: Record<string, string> = { running: "au travail", waiting: "at
 /// A ticket's short reference: its file name, without the date and the extension.
 const refOf = (path = "") => (path.split("/").pop() ?? path).replace(/\.md$/, "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
 
-export function Board({ state, scope = { kind: "all" } }: { state: HostState; scope?: Scope }) {
+export function Board({ state, scope = { kind: "all" }, leftOpen = true, rightOpen = true, onLeft, onRight }: { state: HostState; scope?: Scope; leftOpen?: boolean; rightOpen?: boolean; onLeft?: () => void; onRight?: () => void }) {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [compact, setCompact] = useState(true);
@@ -49,7 +50,12 @@ export function Board({ state, scope = { kind: "all" } }: { state: HostState; sc
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
   // A ticket opened in the side sheet; the new ticket's dialog.
   const [open, setOpen] = useState<OpenTicket | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<string | null>(null);
+  // The toolbar's search and filters, shown on demand.
+  const [search, setSearch] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  const [view, setView] = useState<"board" | "backlog">("board");
   // The host pushes its state when something moves: the board is read again then.
   useEffect(() => {
     fetch("/ide/board")
@@ -66,18 +72,46 @@ export function Board({ state, scope = { kind: "all" } }: { state: HostState; sc
     scope.kind === "all" ||
     (scope.kind === "repo" && (k.repo === scope.path || k.project === scope.name)) ||
     (scope.kind === "project" && (scope.paths.includes(k.repo ?? "") || scope.paths.some((p) => p.split("/").pop() === k.project)));
+  const needle = search.trim().toLowerCase();
   const keep = (k: Card) =>
-    inScope(k) && (k.kind !== "ticket" || ((!family || k.family === family) && (!reachable || /^\s*\**\s*oui/i.test(k.reachable ?? ""))));
+    inScope(k) &&
+    (!needle || [k.title, k.path, k.task, k.project].some((s) => (s ?? "").toLowerCase().includes(needle))) &&
+    (k.kind !== "ticket" || ((!family || k.family === family) && (!reachable || /^\s*\**\s*oui/i.test(k.reachable ?? ""))));
   const families = [...new Set((board?.columns ?? []).flatMap((c) => c.cards).filter((k) => k.kind === "ticket" && k.family).map((k) => k.family as string))].sort();
   const scopeText = scope.kind === "all" ? "Vue globale" : scope.kind === "project" ? `${scope.name} · tous ses dépôts` : scope.name;
   const columns = board?.columns ?? [];
 
   return (
     <div id="board" className="min-w-0 space-y-3" data-density={compact ? "compact" : "normal"}>
+      {/* The toolbar (Lucie, 29 November 2026, after a tracker): fold the left zone, where we are, the views and the
+          count; then search, filter, display, and fold the right zone. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-[var(--hive-border)] pb-2.5">
+        <ToolButton label={leftOpen ? "replier la colonne de gauche" : "déplier la colonne de gauche"} on={!leftOpen} onClick={onLeft} attr="fold-left"><PanelLeft className="size-4" /></ToolButton>
+        <span className="h-5 w-px bg-[var(--hive-border)]" aria-hidden />
+        <span className="text-sm text-[var(--hive-text-2)]">Ruche</span>
+        <span className="text-sm text-[var(--hive-text-2)]" aria-hidden>/</span>
+        <h2 className="truncate font-[family-name:var(--hive-font-title)] text-base font-semibold" data-board-scope>{scopeText}</h2>
+        <div className="ml-auto flex items-center gap-1">
+          <ToolButton label="rechercher" on={searching} onClick={() => { setSearching(!searching); if (searching) setSearch(""); }} attr="search"><Search className="size-4" /></ToolButton>
+          <ToolButton label="filtrer" on={filtering || !!family || reachable} onClick={() => setFiltering(!filtering)} attr="filter"><ListFilter className="size-4" /></ToolButton>
+          <span className="h-5 w-px bg-[var(--hive-border)]" aria-hidden />
+          <ToolButton label={rightOpen ? "replier la colonne de droite" : "déplier la colonne de droite"} on={!rightOpen} onClick={onRight} attr="fold-right"><PanelRight className="size-4" /></ToolButton>
+        </div>
+      </div>
       <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <h2 className="font-[family-name:var(--hive-font-title)] text-xl font-bold" data-board-scope>{scopeText}</h2>
-        <button type="button" data-new-ticket-open onClick={() => setCreating(true)} className="ml-auto rounded-[8px] bg-[var(--hive-action)] px-3 py-1.5 text-[13px] font-semibold text-[var(--hive-page)]">＋ Nouveau ticket</button>
-        <div className="inline-flex overflow-hidden rounded-[8px] border border-[var(--hive-border)] text-[13px]" role="group" aria-label="Densité des cartes">
+        <div className="inline-flex rounded-[9px] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-0.5 text-[13px]" role="group" aria-label="Vue">
+          {(["board", "backlog"] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} data-view-choice={v}
+              className={`rounded-[7px] px-3 py-1 ${view === v ? "bg-[var(--hive-card)] font-semibold" : "text-[var(--hive-text-2)]"}`}>{v === "board" ? "Tickets" : "Backlog"}</button>
+          ))}
+        </div>
+        <button type="button" data-new-ticket-open onClick={() => setCreating("À faire")} className="inline-flex items-center gap-1 rounded-[8px] bg-[var(--hive-action)] px-2.5 py-1 text-[13px] font-semibold text-[var(--hive-page)]"><Plus className="size-3.5" /> Nouveau ticket</button>
+        <span className="text-[13px] text-[var(--hive-text-2)]" data-total>{columns.flatMap((c) => c.cards.filter(keep)).length} tickets</span>
+        {searching ? (
+          <input autoFocus data-board-search value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un ticket, un dépôt, un chemin…"
+            className="ml-auto w-[min(26rem,100%)] min-w-0 rounded-[8px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-3 py-1.5 text-sm placeholder:text-[var(--hive-text-2)]" />
+        ) : null}
+        <div className="inline-flex overflow-hidden rounded-[8px] border border-[var(--hive-border)] text-[13px] [&:not(:only-child)]:ml-0" role="group" aria-label="Densité des cartes">
           {(["compact", "normal"] as const).map((d) => (
             <button key={d} type="button" data-density-choice={d} aria-pressed={compact === (d === "compact")} onClick={() => setCompact(d === "compact")}
               className={`px-3 py-1.5 ${compact === (d === "compact") ? "bg-[var(--hive-lavender)] font-semibold text-[var(--hive-page)]" : "text-[var(--hive-text)]"}`}>
@@ -86,7 +120,7 @@ export function Board({ state, scope = { kind: "all" } }: { state: HostState; sc
           ))}
         </div>
       </div>
-      {board ? (
+      {board && (filtering || family || reachable) ? (
         <div data-filters>
           <FilterChips
             chips={[
@@ -110,7 +144,7 @@ export function Board({ state, scope = { kind: "all" } }: { state: HostState; sc
           const visible = unfolded[c.id] ? cards : cards.slice(0, c.shown ?? 12);
           const rest = cards.length - visible.length;
           return (
-            <BoardColumn key={c.id} id={c.id} title={c.title} tone={c.color} count={cards.length}>
+            <BoardColumn key={c.id} id={c.id} title={c.title} tone={c.color} count={cards.length} icon={<BoardIcon name={c.icon} />} onAdd={() => setCreating(c.title)}>
               {visible.map((k) => <CardView key={k.id} card={k} compact={compact} onOpen={() => setOpen({ ref: refOf(k.path), title: k.title || refOf(k.path), project: k.project, column: c.title, path: k.path, repo: k.repo, family: k.family, gravity: k.gravity, reachable: k.reachable, state: k.state })} />)}
               {rest > 0 ? (
                 <button type="button" data-more onClick={() => setUnfolded({ ...unfolded, [c.id]: true })}
@@ -124,7 +158,7 @@ export function Board({ state, scope = { kind: "all" } }: { state: HostState; sc
         })}
       </Kanban>
       {open ? <TicketDrawer ticket={open} state={state} onClose={() => setOpen(null)} /> : null}
-      {creating ? <NewTicketDialog project={scope.kind === "all" ? (board?.columns.flatMap((c) => c.cards)[0]?.project ?? "la ruche") : scope.name} onClose={() => setCreating(false)} /> : null}
+      {creating !== null ? <NewTicketDialog column={creating} project={scope.kind === "all" ? (board?.columns.flatMap((c) => c.cards)[0]?.project ?? "la ruche") : scope.name} onClose={() => setCreating(null)} /> : null}
     </div>
   );
 }
@@ -195,5 +229,15 @@ function ColumnSpecimens({ column, columnTitle, compact, fallback, onOpen }: { c
         </Specimen>
       ))}
     </>
+  );
+}
+
+/// A button of the toolbar: an icon, its label as its title, pressed when its state is on.
+function ToolButton({ label, on, onClick, attr, children }: { label: string; on?: boolean; onClick?: () => void; attr: string; children: React.ReactNode }) {
+  return (
+    <button type="button" title={label} aria-label={label} aria-pressed={on} onClick={onClick} data-tool={attr}
+      className={`rounded-[7px] p-1.5 ${on ? "bg-[var(--hive-card)] text-[var(--hive-text)]" : "text-[var(--hive-text-2)] hover:bg-[var(--hive-card)] hover:text-[var(--hive-text)]"}`}>
+      {children}
+    </button>
   );
 }

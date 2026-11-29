@@ -27,6 +27,11 @@ export function Home({ state }: { state: HostState }) {
   const backends = state.backends ?? [];
   const [scope, setScope] = useState<Scope>({ kind: "all" });
   const [opening, setOpening] = useState(false);
+  // The side zones fold, and stay as the person left them (this browser only).
+  const kept = (k: string) => { try { return localStorage.getItem(k) !== "0"; } catch { return true; } };
+  const [leftOpen, setLeftOpen] = useState(() => kept("ruche-gauche"));
+  const [rightOpen, setRightOpen] = useState(() => kept("ruche-droite"));
+  const fold = (k: string, v: boolean, set: (v: boolean) => void) => { set(v); try { localStorage.setItem(k, v ? "1" : "0"); } catch { /* the choice holds for this page */ } };
   if (!backends.length) {
     // **How to open a project** (scenario 2 of the night of 20 November 2026): a newcomer who reads only the IDE
     // stopped at this page. It sends to the field « Ouvrir un dossier » (« atelier » means nothing to a user).
@@ -52,6 +57,8 @@ export function Home({ state }: { state: HostState }) {
   const repoOpen = scope.kind === "repo" ? repos.find((b) => b.root === scope.path || b.repo === scope.path) : undefined;
   return (
     <PageGrid
+      leftOpen={leftOpen}
+      rightOpen={rightOpen}
       head={
         <div className="flex flex-wrap items-center gap-3" data-home-header>
           <div className="min-w-0 flex-1">
@@ -135,7 +142,7 @@ export function Home({ state }: { state: HostState }) {
           <p className="text-xs"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-3" /> Avancé : la plomberie du poste</a></p>
         </div>
       }
-      centre={<Board state={state} scope={scope} />}
+      centre={<Board state={state} scope={scope} leftOpen={leftOpen} rightOpen={rightOpen} onLeft={() => fold("ruche-gauche", !leftOpen, setLeftOpen)} onRight={() => fold("ruche-droite", !rightOpen, setRightOpen)} />}
       right={
         <div className="space-y-3" data-home-side>
           {/* « Attend ton oui »: what really waits, else the mock-up's asks. */}
