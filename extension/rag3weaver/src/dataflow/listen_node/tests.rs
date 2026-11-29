@@ -152,7 +152,7 @@ fn a_handle_another_execution_launched_is_refused_never_its_result() {
     let runs = Arc::new(Registry::new());
     let launch = "    m[\"ValueNode(type='Any', value='secret')\"]\n    a[\"SpawnNode(node_type='Echo')\"]\n    m -->|value:message| a\n";
     let launched = run_with(&tool(launch, "a.run").expect("binds"), runs.clone()).expect("the first execution launches");
-    let handle = launched["handle"].as_str().expect("a handle").to_string();
+    let handle = launched["handle"].as_str().expect("a handle").trim_start_matches('#').to_string();
     let t0 = Instant::now();
     while runs.end_of(&handle).is_none() && t0.elapsed() < Duration::from_secs(10) {
         std::thread::sleep(Duration::from_millis(20));
