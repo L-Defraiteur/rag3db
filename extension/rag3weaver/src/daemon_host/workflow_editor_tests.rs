@@ -24,11 +24,17 @@ fn get(root: &str, path: &str) -> (u16, Value) {
 }
 
 fn bench() -> Bench {
+    bench_with(|_| {})
+}
+
+/// [`bench`], the copied backend's folder handed to `prepare` before it is opened (its manifest is `backend.json`).
+fn bench_with(prepare: impl FnOnce(&std::path::Path)) -> Bench {
     let d = tempfile::tempdir().unwrap();
     let base = d.path().join("memory");
     std::fs::create_dir_all(&base).unwrap();
     let template = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/memory");
     let manifest = crate::gabarits::jouable::manifeste_jouable(&template, &base).unwrap().to_string_lossy().to_string();
+    prepare(std::path::Path::new(&manifest).parent().unwrap());
     let (tasks, chats) = (d.path().join("tasks"), d.path().join("chats"));
     let (address, thread) = super::tests::hote_garde_avec("j", |h| h.with_racine_des_taches(tasks).with_chats_root(chats));
     let root = format!("http://{address}");
@@ -332,5 +338,31 @@ fn a_graph_nodes_form_shows_and_edits_the_params_of_its_cited_graph() {
     n.evaluer("(() => { const i = document.querySelector('#workflow [data-graph-setting=\"candidates\"] input'); i.value = '7'; i.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); })()");
     n.attendre("(document.querySelector('#workflow [data-diff]')?.innerText ?? '').includes('candidates=7')", "core's line with candidates=7 in the diff");
     drop(n);
+    stop(b);
+}
+
+
+/// **The ports a wiring gives are in the served graph** (the listening node, 29 November 2026): `/ide/graphe` serves a
+/// `ListenNode` with an output per source wired to its `channels`, named after it and of the type of its result, plus
+/// `errors` — so that the editor draws them without guessing.
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[test]
+fn the_served_graph_gives_a_listening_node_the_ports_its_wiring_deduces() {
+    let b = bench_with(|folder| {
+        let graph = "%% tool: listen_two\n%% description: two launches joined\n%% result: l.errors\ngraph LR\n    m[\"ValueNode(type='Any', value='Titre')\"]\n    a[\"SpawnNode(node_type='ReadTableNode', tie='parent', arguments={\"name\": \"models/roles.json\"})\"]\n    b[\"SpawnNode(node_type='SplitSections', tie='parent')\"]\n    l[\"ListenNode(mode='all', timeout_s=5)\"]\n    m -->|value:message| a\n    m -->|value:message| b\n    a -->|run:channels| l\n    b -->|run:channels| l\n";
+        std::fs::write(folder.join("listen_two.mmd"), graph).unwrap();
+        let path = folder.join("backend.json");
+        let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        m["tools"]["listen_two"] = json!({ "graph": "listen_two.mmd" });
+        std::fs::write(&path, m.to_string()).unwrap();
+    });
+    let (status, g) = get(&b.root, &format!("/ide/graphe?backend={}&tool=listen_two", b.id));
+    assert_eq!(status, 200, "{g}");
+    let l = g["result"]["nodes"].as_array().and_then(|n| n.iter().find(|n| n["name"] == "l")).cloned().unwrap_or_else(|| panic!("no node l: {g}"));
+    let outputs: Vec<(String, String)> = l["schema"]["outputs"]
+        .as_array()
+        .map(|a| a.iter().map(|p| (p["name"].as_str().unwrap_or("").to_string(), p["type"].as_str().or(p["port_type"].as_str()).unwrap_or("").to_string())).collect())
+        .unwrap_or_default();
+    assert_eq!(outputs, [("a".into(), "Any".into()), ("b".into(), "Map".into()), ("errors".into(), "Map".into())], "the deduced ports with their types: {l}");
     stop(b);
 }
