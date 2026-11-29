@@ -1428,8 +1428,9 @@ mod tests {
         assert_eq!(claude_du_registre(d.path(), 43), None);
         assert_eq!(claude_du_registre(d.path(), 44), None);
         let noms: Vec<Value> = outils_des_vues().iter().map(|t| t["name"].clone()).collect();
-        // O1 and O3 (page 03 of 20 November 2026) add open_view and close_view.
-        assert_eq!(noms, vec![json!("views"), json!("open_view"), json!("close_view"), json!("use_view")]);
+        // O1 and O3 (page 03 of 20 November 2026) add open_view and close_view; the index of the instances (29 November
+        // 2026) adds list_instances.
+        assert_eq!(noms, vec![json!("views"), json!("list_instances"), json!("open_view"), json!("close_view"), json!("use_view")]);
     }
 
     /// Un hôte en TCP brut qui répond à `/session` et `/open`, puis **coupe la
