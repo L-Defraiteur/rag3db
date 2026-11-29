@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **L'hôte compose le board de l'accueil** (`GET /ide/board`) : les tickets ouverts des dépôts
+  qu'il tient, et les tâches des agents selon l'état de leur équipier, rangés dans des colonnes déclarées par
+  `templates/ide/board.json` (À faire, En cours, À relire, Prêt à merger). Une copie de l'utilisatrice,
+  `~/.config/rag3weaver/board.json`, remplace la table ; une copie illisible est nommée, et le board suit la table
+  livrée. Les tickets mal rangés (fermés par leur État, hors de `closed/`) sont listés à part.
 - 29 novembre 2026 — **Un modèle déclare ce que sa requête peut porter.** Une entrée de modèle (au catalogue
   `templates/models/catalog.json` ou au `models.llm` d'un manifeste) dit les extensions qu'il accepte,
   `request_extras: ["google"]` pour les réglages propres à Gemini, et le champ de son effort de réflexion,

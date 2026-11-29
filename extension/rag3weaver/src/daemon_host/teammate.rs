@@ -2135,6 +2135,30 @@ impl DaemonHost {
             .collect()
     }
 
+    /// **The agents' tasks as the board's cards** (29 November 2026): each task with a teammate, its state by
+    /// [`Self::teammate_state`], whether a question or an approval waits for its supervisor, its first request as its
+    /// title, and the time of its last line.
+    pub(super) fn board_tasks(&self) -> Vec<Value> {
+        self.every_teammate()
+            .into_iter()
+            .map(|(t, f)| {
+                let lignes = f.mailbox();
+                let state = self.teammate_state(&t, &lignes);
+                let waiting = f
+                    .supervisor()
+                    .map(|s| f.pending_for(&s).iter().any(|l| matches!(l["kind"].as_str(), Some("question" | "approval"))))
+                    .unwrap_or(false);
+                let request = lignes.iter().find(|l| l["kind"] == "request").and_then(|l| l["text"].as_str()).unwrap_or(&t.nom);
+                let title: String = request.lines().next().unwrap_or_default().chars().take(120).collect();
+                let project = t.depot.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                json!({
+                    "kind": "task", "id": t.id, "project": project, "parent": t.parent, "task": t.nom, "title": title,
+                    "state": state, "waiting_answer": waiting, "at": lignes.last().map(|l| l["at"].clone()),
+                })
+            })
+            .collect()
+    }
+
     /// **L'état d'un équipier**, la seule règle que lisent `teammate_list` et
     /// `teammate_states` (relecture d'everything declarative) : `running` s'il vit
     /// et qu'un tour court dans le chat de sa tâche ; `ended` ou `error` (le texte
