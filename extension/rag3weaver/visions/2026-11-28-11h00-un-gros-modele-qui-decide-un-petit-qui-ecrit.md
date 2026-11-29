@@ -186,3 +186,33 @@ fin de tour (point 5) devient rare.
 | ○ `TurnTraceNode` | la première couche : les appels du tour du petit, par l'hôte, regroupés |
 | ○ `TurnReportNode` | la deuxième couche : `LlmNode` petit à `response_schema` (réponse, références, pistes écartées, doutes) |
 | ○ `RewindContextNode` | retirer du journal du gros le dernier bloc provisoire (le diff jugé), puis ajouter le rapport |
+
+### Des rapports vérifiables, et aucune modification qui échappe au jugement
+
+Lucie, 29 novembre 2026 : « il faut qu'on sache juger les résumés ».
+
+**Des citations que l'hôte vérifie.** Chaque affirmation du rapport porte sa preuve : le fichier, les lignes, et le
+tout petit bout de code exact (deux ou trois lignes). L'hôte relit chaque citation dans le fichier, à la révision dite,
+sans modèle ; une citation qui ne correspond pas renvoie le rapport au petit avec la liste des citations fausses. Les
+fichiers et lignes touchés viennent de la première couche, écrite par l'hôte. Reste invérifiable l'interprétation :
+c'est le gros qui la juge, et il peut rouvrir.
+
+**Une modification annoncée, et un filet de rattrapage.**
+
+- **La voie normale** : le petit modifie par l'outil d'édition, ou annonce qu'une commande va modifier le code
+  (`code_edit: true` sur l'appel, avec les fichiers attendus). L'hôte sait alors qu'il doit attendre le diff : il le
+  constate à la fin de l'appel, et le tour du petit s'arrête sur la demande d'accord, **en synchrone**, avant que rien
+  ne dépende de la modification.
+- **Le filet** : après chaque outil qui rend la main, et à chaque pas pour ce qui tourne en fond (un serveur, un
+  générateur, un formateur), l'hôte compare l'espace de la tâche à l'instantané d'avant. Un changement qui ne vient pas
+  d'une édition annoncée (un `sed`, un script, un `cargo fmt`) devient lui aussi une **demande d'édition avec accord** :
+  même diff, même table de surveillance, même annulation par l'instantané s'il est refusé. Le rapport dit l'écart entre
+  l'annonce et le constat.
+
+Ainsi les faits viennent de l'hôte, les citations sont vérifiées, et aucune modification n'échappe au jugement, quel
+que soit l'outil qui l'a faite. L'annonce sert à attendre au bon moment ; le filet sert à ne rien laisser passer.
+
+| Brique | Rôle |
+|---|---|
+| ○ `VerifyCitationsNode` | relire chaque citation `fichier:lignes` du rapport à sa révision ; rendre les fausses |
+| ○ `DetectChangesNode` | le diff de l'espace de la tâche contre l'instantané, après chaque outil et à chaque pas ; l'écart avec ce qui était annoncé |
