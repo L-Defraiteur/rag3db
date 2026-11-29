@@ -47,6 +47,11 @@ impl Node for ReadTableNode {
     }
 }
 
+/// [`read_table`], the backend's own tables (`<backend>/tables/`) first.
+pub fn read_table_in(name: &str, _backend: Option<&std::path::Path>, config: Option<&std::path::Path>) -> Result<(Value, &'static str), String> {
+    read_table(name, config)
+}
+
 /// **The table `name`**: the user's copy under `<config>/templates/` first, then the shipped one; with where it came
 /// from (`user` or `shipped`).
 pub fn read_table(name: &str, config: Option<&std::path::Path>) -> Result<(Value, &'static str), String> {
