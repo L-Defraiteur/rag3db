@@ -49,9 +49,15 @@ fn name_of(path: &Path) -> String {
 }
 
 impl super::DaemonHost {
-    /// The board, the user's copy of its table at its usual place.
+    /// The board, the user's copy of its table at its usual place (or where [`Self::set_board_copy`] put it).
     pub fn board(&self) -> Value {
-        self.board_with(&user_copy())
+        let named = self.board_copy.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        self.board_with(&named.unwrap_or_else(user_copy))
+    }
+
+    /// Where the user's copy of the board's table is read, for a witness.
+    pub fn set_board_copy(&self, path: PathBuf) {
+        *self.board_copy.lock().unwrap_or_else(|p| p.into_inner()) = Some(path);
     }
 
     /// **The board** (`GET /ide/board`): `{columns: [{id, title, color, soon?, cards}], misfiled: [{project, path}],

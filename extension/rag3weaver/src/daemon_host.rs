@@ -401,6 +401,9 @@ pub struct DaemonHost {
     veilles_d_index: crate::daemon_client::ReadyWatches,
     /// La racine des sessions de chat (`RAG3WEAVER_CHATS_DIR`).
     chats_root: PathBuf,
+    /// **The user's copy of the board's table**, when a witness names it (29 November 2026); else the configuration
+    /// folder's `board.json`.
+    board_copy: Mutex<Option<PathBuf>>,
     /// Ce qui donne le modèle d'un backend.
     chat_model: chat::ChatModel,
     /// The calls to the memory for the session archived as it goes; `None`: the memory of
@@ -707,6 +710,7 @@ impl DaemonHost {
             accords: Mutex::new(Default::default()),
             veilles_d_index: Default::default(),
             chats_root: chat::default_chats_root(),
+            board_copy: Mutex::new(None),
             chat_model: chat::default_chat_model(),
             rangeur: None,
             rangements_en_vol: Arc::new(Mutex::new(Default::default())),
