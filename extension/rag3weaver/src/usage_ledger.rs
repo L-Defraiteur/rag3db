@@ -338,6 +338,11 @@ fn reserver_alive(line: &Line) -> bool {
     }
 }
 
+/// **The ledgers of several postes, summed by day and by model**: not written yet.
+pub fn totals_across(_ledgers: &[(String, PathBuf)], _prices: &Path, _month: &str) -> Result<serde_json::Value, String> {
+    Err("totals_across: not written yet".into())
+}
+
 /// What a month has spent.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spent {
@@ -1066,6 +1071,10 @@ mod ghost_spending_tests;
 #[cfg(test)]
 #[path = "usage_ledger/observed_output_tests.rs"]
 mod observed_output_tests;
+/// The ledgers of every poste, summed by day and by model (29 November 2026).
+#[cfg(test)]
+#[path = "usage_ledger/totals_across_postes_tests.rs"]
+mod totals_across_postes_tests;
 
 /// The prices read from the shipped template, the user's file over it (28 November 2026), their witnesses in their file.
 #[cfg(test)]
