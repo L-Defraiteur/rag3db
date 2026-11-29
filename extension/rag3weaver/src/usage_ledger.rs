@@ -263,6 +263,32 @@ pub struct Line {
     pub batch: bool,
     #[serde(default)]
     pub caller: Caller,
+    /// **The process that reserved, and when it started** (29 Nov 2026): a reservation still open whose process is gone
+    /// counts nothing. The start (`/proc/<pid>/stat`, field 22) tells a pid taken again by another process.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub started: Option<u64>,
+}
+
+/// The start of a process, in clock ticks since the machine's boot (`/proc/<pid>/stat`, field 22); `None` when the
+/// process is gone, or off Linux.
+fn process_start(pid: u32) -> Option<u64> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    stat.rsplit_once(')')?.1.split_whitespace().nth(19)?.parse().ok()
+}
+
+/// Whether the process that wrote a line is still the one alive under its pid. A line without a pid (written before
+/// 29 Nov 2026) is taken as alive: its bound stands, as it always did.
+fn reserver_alive(line: &Line) -> bool {
+    match line.pid {
+        None => true,
+        Some(pid) => match (process_start(pid), line.started) {
+            (None, _) => !cfg!(target_os = "linux"),
+            (Some(now), Some(then)) => now == then,
+            (Some(_), None) => true,
+        },
+    }
 }
 
 /// What a month has spent.
@@ -422,8 +448,10 @@ impl Ledger {
         let calls = by_id
             .into_values()
             .filter_map(|(reserve, settle)| {
-                let open = settle.is_none();
-                let tokens = settle.as_ref().and_then(|l| l.tokens).or_else(|| reserve.as_ref().and_then(|l| l.tokens));
+                // An open reservation whose process is gone was cut with it: nothing more will settle it, it counts nothing.
+                let orphan = settle.is_none() && reserve.as_ref().is_some_and(|l| !reserver_alive(l));
+                let open = settle.is_none() && !orphan;
+                let tokens = if orphan { Some(Tokens::default()) } else { settle.as_ref().and_then(|l| l.tokens).or_else(|| reserve.as_ref().and_then(|l| l.tokens)) };
                 let line = settle.or(reserve)?;
                 let cost = if line.free {
                     Some(0.0)
@@ -661,6 +689,8 @@ impl Ledger {
             free,
             batch,
             caller: caller.clone(),
+            pid: Some(std::process::id()),
+            started: process_start(std::process::id()),
         };
         self.append(&month, &line)?;
         Ok(Reservation { line })
@@ -701,6 +731,8 @@ impl Ledger {
             free,
             batch,
             caller: caller.clone(),
+            pid: Some(std::process::id()),
+            started: process_start(std::process::id()),
         };
         self.append(&month, &line)?;
         line.kind = "settle".into();
@@ -927,6 +959,10 @@ impl Llm for MeteredLlm {
             Ok((_, u)) => Tokens::from_usage(u),
             // Refused before any token (a quota, a service down): nothing billed.
             Err(LlmError::Unavailable { .. }) => Some(Tokens::default()),
+            // Refused before the stream opened (a 4xx on the request, a context too long): nothing billed either
+            // (29 Nov 2026: three calls refused in 400 were counted at their bound).
+            Err(LlmError::ContextOverflow { .. }) => Some(Tokens::default()),
+            Err(LlmError::Model(m)) if m.starts_with("HTTP 4") => Some(Tokens::default()),
             // Cut in the middle: what was billed is unknown, the bound stands.
             Err(_) => None,
         };
