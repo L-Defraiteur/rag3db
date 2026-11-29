@@ -2671,6 +2671,18 @@ impl DaemonHost {
         // L'abonnement au sujet de la boîte, pris avant de lire : une ligne
         // arrivée entre la lecture et l'attente réveille quand même.
         let mut wake = bus.as_ref().map(|b| b.subscribe(&mailbox_topic(task)));
+        // **A role large that names no model that resolves is said** (29 Nov 2026): the turn goes on with the
+        // manifest's default, and a slip in `roles.json` never passes in silence.
+        if t.modele.is_none() {
+            let said = self.with_backend_id(&t.id, |b| {
+                let p = b.prepared();
+                self.resolve_model(&p.manifest.models, &p.manifest.roles, &["large".to_string()]).said
+            });
+            if let Ok(Some(said)) = said {
+                let line = files.append_with("host", "role", None, &said, &json!({ "for": "teammate", "role": "large" }))?;
+                publish(bus.as_ref(), task, &line);
+            }
+        }
         let policy = crate::backend::PreparedBackend::load(&t.manifest).ok().and_then(|p| p.manifest.teammate.clone()).unwrap_or_default();
         let mut failed = 0u32;
         // Les refus du fournisseur d'affilée (429, panne) : ni pas raté ni pas compté.
