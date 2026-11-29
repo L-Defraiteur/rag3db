@@ -16,7 +16,7 @@ use crate::dataflow::{NodeRegistry, ServiceRegistry};
 struct Asked(Mutex<Vec<(String, String, Vec<String>)>>);
 
 impl QuestionBox for Asked {
-    fn ask(&self, handle: &str, question: &str, choices: &[String]) -> Result<(), String> {
+    fn ask(&self, handle: &str, question: &str, choices: &[String], _default: Option<&Value>) -> Result<(), String> {
         self.0.lock().unwrap().push((handle.to_string(), question.to_string(), choices.to_vec()));
         Ok(())
     }

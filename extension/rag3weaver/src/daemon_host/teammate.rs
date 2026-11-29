@@ -1649,6 +1649,15 @@ impl StepTools<'_> {
     /// `timeout_s` is the default time (10 minutes); none above `max_timeout_s`; « never » (`timeout_s: 0`) is for a
     /// service, not a command. A refusal is said before anything runs.
     fn in_task(&self, call: &ToolCall, handle: Option<&str>, f: impl FnOnce(&ToolCall) -> Turn) -> Turn {
+        // **A graph's questions go to the task's mailbox** (29 November 2026): every tool call of a step puts its graphs'
+        // questions on the task's background bus, which the task's thread writes as the graph's own lines.
+        let qbox = self.step.background.as_ref().map(|bg| {
+            Arc::new(crate::dataflow::ask_node::BusQuestionBox { bus: bg.bus.clone(), inbox: bg.inbox.clone(), tool: call.name.clone() }) as crate::dataflow::ask_node::SharedQuestionBox
+        });
+        crate::backend::with_question_box(qbox, || self.in_task_with_its_box(call, handle, f))
+    }
+
+    fn in_task_with_its_box(&self, call: &ToolCall, handle: Option<&str>, f: impl FnOnce(&ToolCall) -> Turn) -> Turn {
         let mut args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
         let (Some(bg), true) = (&self.step.background, call.name == "run_command" && args["background"] == true) else {
             return f(call);

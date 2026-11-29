@@ -4512,6 +4512,21 @@ pub struct TaskInvocation {
 
 thread_local! {
     static INVOCATION_OF_CALL: std::cell::RefCell<Option<TaskInvocation>> = const { std::cell::RefCell::new(None) };
+    static QUESTION_BOX_OF_CALL: std::cell::RefCell<Option<crate::dataflow::ask_node::SharedQuestionBox>> = const { std::cell::RefCell::new(None) };
+}
+
+/// **Runs `f` with the question box `qbox`** (29 November 2026): the graphs the backend runs in this thread meanwhile
+/// put their questions (`AskNode`) to it — the mailbox of the task a teammate's step calls them for.
+pub fn with_question_box<T>(qbox: Option<crate::dataflow::ask_node::SharedQuestionBox>, f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<crate::dataflow::ask_node::SharedQuestionBox>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            QUESTION_BOX_OF_CALL.with(|c| *c.borrow_mut() = self.0.take());
+        }
+    }
+    let before = QUESTION_BOX_OF_CALL.with(|c| c.replace(qbox));
+    let _restore = Restore(before);
+    f()
 }
 
 /// **Runs `f` with the task invocation `inv`**: the backend calls made in this thread meanwhile give their graph the
@@ -6605,6 +6620,9 @@ impl Backend {
             services.register(AGENT_SERVICE, agent);
         }
         // The task invocation, if the teammate set it (a background command of a task): as `GraphToolBox::call_with`.
+        if let Some(qbox) = QUESTION_BOX_OF_CALL.with(|c| c.borrow().clone()) {
+            services.register(crate::dataflow::ask_node::QUESTION_SERVICE, qbox);
+        }
         if let Some(inv) = INVOCATION_OF_CALL.with(|c| c.borrow().clone()) {
             services.register("tool_handle", inv.handle);
             services.register("agent_bus", inv.bus);
@@ -7342,10 +7360,6 @@ impl Backend {
         // Des services neufs à chaque appel : les appels parallèles de l'hôte
         // (lot L5) ne partagent rien d'ici, et l'arrêt garde toutes les poignées.
         let mut services = self.build_services(prepared);
-        // The tool a graph runs as, for its questions' cards (29 November 2026).
-        if let Some(GraphTarget::Tool(name)) = &target {
-            services.register(crate::dataflow::ask_node::TOOL_NAME_SERVICE, name.clone());
-        }
         #[cfg(feature = "code")]
         if let Some(GraphTarget::Tool(name)) = &target {
             if let Some(attachment) = prepared.manifest.tools.get(name) {
