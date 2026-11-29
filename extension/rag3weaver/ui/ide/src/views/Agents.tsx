@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { displayName, fetchPoste, setAsidePrices, setCap, type HostState, type Poste } from "@/lib/host";
 import { Button } from "@/components/ui/button";
 import { PriceCard } from "@/components/PriceCard";
+import { RoleChoice } from "@/components/RoleChoice";
 
 /// **The cap of the month, raised on the user's yes** (« À intervenir », 28 November 2026): a field and its button.
 function CapAction() {
@@ -241,6 +242,12 @@ export function NeedsAttention({ state, hideWhenEmpty = false }: { state: HostSt
       key: `price:${s}`,
       text: `le modèle ${s} n'a pas de prix : ses appels sont refusés`,
       action: <PriceCard slug={s} onWritten={() => location.reload()} />,
+    })),
+    // A role naming no model that resolves: the agent takes the default; the choice among those that resolve.
+    ...(state.roles?.unresolved ?? []).map((r) => ({
+      key: `role:${r.role}`,
+      text: `le rôle ${r.role} nomme ${r.names.join(", ")}, qui n'existe pas : l'agent prend le modèle par défaut`,
+      action: <RoleChoice role={r.role} resolvable={r.resolvable} onWritten={() => location.reload()} />,
     })),
     ...(state.tasks ?? [])
       .filter((t) => t.awaits_answer)

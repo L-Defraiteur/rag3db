@@ -60,7 +60,7 @@ export type ChatSession = {
 export type SessionTask = { id: string; session: string; parent_task?: string | null; name: string; state?: RunState | null; awaits_answer?: boolean; spaces: Space[] };
 export type HostState = {
   /// The page is entered as the user (her title): her « yes » count. False: the host's token alone.
-  human?: boolean; backends: Backend[]; spending?: { alert: { text: string; threshold: number | null; projection_over: boolean } | null; line: string; unpriced?: string[] }; sessions?: unknown[]; chat_sessions?: ChatSession[]; tasks?: SessionTask[]; available_repos?: Space[] };
+  human?: boolean; backends: Backend[]; spending?: { alert: { text: string; threshold: number | null; projection_over: boolean } | null; line: string; unpriced?: string[] }; roles?: { unresolved?: { role: string; names: string[]; resolvable: string[] }[] }; sessions?: unknown[]; chat_sessions?: ChatSession[]; tasks?: SessionTask[]; available_repos?: Space[] };
 
 /// **The machine at a glance** (`GET /poste` of the host, by `/ide/poste/etat`).
 export type Poste = {
@@ -443,6 +443,12 @@ export async function setPrice(slug: string, price: PriceProposal): Promise<void
 /// The monthly cap, on the user's yes (« À intervenir »).
 export async function setCap(monthly_cap: number): Promise<void> {
   const r = await (await fetch("/ide/prices/cap", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ monthly_cap }) })).json();
+  if (!r.ok) throw new Error(r.error);
+}
+
+/// A role's models, written to the user's roles.json on her yes (« À intervenir »); an empty list gives it its default.
+export async function setRole(role: string, models: string[]): Promise<void> {
+  const r = await (await fetch("/ide/roles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, models }) })).json();
   if (!r.ok) throw new Error(r.error);
 }
 
