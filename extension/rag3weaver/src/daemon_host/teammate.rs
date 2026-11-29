@@ -549,6 +549,8 @@ pub struct Step {
     /// **The images of the step's news** (24 Nov 2026): the paths the mailbox's requests and instructions joined, given
     /// to the step's user turn.
     pub images: Vec<PathBuf>,
+    /// The images' estimated tokens (`templates/models/image_tokens.json`), said in the step's facts.
+    image_tokens: usize,
     /// **The agent's tree and the user's folder** (23 Nov 2026, `~/essai-2`: the agent told her to `cd` into its own
     /// tree): a path of the tree in what she reads becomes her folder's.
     pub folders: Option<(String, String)>,
@@ -784,7 +786,11 @@ impl Step {
     }
 
     /// The images the step gives its user turn (24 Nov 2026).
+    /// Their estimated weight counts in the step's context until a call's figure takes its place (29 Nov 2026).
     pub fn with_images(mut self, images: Vec<PathBuf>) -> Self {
+        let weight: u64 = images.iter().map(|p| super::request_images::estimated_tokens(p, None)).sum();
+        self.image_tokens = weight as usize;
+        self.last_context.fetch_max(weight as usize, Ordering::SeqCst);
         self.images = images;
         self
     }
@@ -800,6 +806,7 @@ impl Step {
             describe_prompt: String::new(),
             image_root: None,
             images: Vec::new(),
+            image_tokens: 0,
             folders: None,
             files,
             task: task.to_string(),
@@ -956,6 +963,7 @@ impl Step {
             "used_tools": self.used_tools.load(Ordering::SeqCst),
             "tools": self.tools_called.lock().unwrap_or_else(|p| p.into_inner()).clone(),
             "context_full": self.last_context.load(Ordering::SeqCst) > self.context_bound(),
+            "image_tokens": self.image_tokens,
             "step_done": step_done.map(|a| json!({ "item": a["item"], "succeeded": a["succeeded"], "remaining": a["remaining"] })),
             "plan": plan,
             "turn": turn,
@@ -2894,7 +2902,7 @@ impl DaemonHost {
                 let tools = self.browser_listening().map(|ecoute| super::browser_tools::BrowserTools { policy: p.clone(), ecoute, session: format!("teammate:{parent}/{task}") });
                 (p, tools)
             }));
-            step.images = news.iter().flat_map(|l| l["images"].as_array().cloned().unwrap_or_default()).filter_map(|p| p.as_str().map(PathBuf::from)).collect();
+            step = step.with_images(news.iter().flat_map(|l| l["images"].as_array().cloned().unwrap_or_default()).filter_map(|p| p.as_str().map(PathBuf::from)).collect());
             // `read_image` (24 Nov 2026): the model of the role vision, resolved at its call; the prompt; the tree.
             step.image_root = Some(t.workspace.as_ref().map(|w| w.racine.clone()).unwrap_or_else(|| t.arbre.clone()));
             step.describe_prompt = self.user_prompt("describe_image").unwrap_or_else(|| include_str!("../../templates/teammate/prompts/describe_image.md").to_string());
