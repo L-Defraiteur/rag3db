@@ -338,9 +338,36 @@ fn reserver_alive(line: &Line) -> bool {
     }
 }
 
-/// **The ledgers of several postes, summed by day and by model**: not written yet.
-pub fn totals_across(_ledgers: &[(String, PathBuf)], _prices: &Path, _month: &str) -> Result<serde_json::Value, String> {
-    Err("totals_across: not written yet".into())
+/// **The ledgers of several postes, summed by day and by model** (29 Nov 2026: Google's invoice counted 10 to 20 % more
+/// than one poste's ledger). Each `(poste, usage dir)` is read as the monthly cap reads it (its settles, its open
+/// reservations at their bound, a stale or orphaned one at nothing), priced by the one table `prices`, and summed:
+/// `{days: {<day>: {<slug>: {calls, input, cache_read, cache_write, output, cost, postes: {<poste>: {…}}}}}, unpriced}`.
+pub fn totals_across(ledgers: &[(String, PathBuf)], prices: &Path, month: &str) -> Result<serde_json::Value, String> {
+    use serde_json::{json, Map, Value};
+    let table = Prices::in_force(prices)?;
+    let mut days: BTreeMap<String, BTreeMap<String, Map<String, Value>>> = BTreeMap::new();
+    let mut unpriced: std::collections::BTreeSet<String> = Default::default();
+    let add = |m: &mut Map<String, Value>, k: &str, v: f64| {
+        let now = m.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        m.insert(k.to_string(), if k == "cost" { json!(now + v) } else { json!((now + v) as u64) });
+    };
+    for (poste, dir) in ledgers {
+        let (calls, _) = Ledger::new(dir.clone(), prices.to_path_buf()).calls(&table, month);
+        for c in calls.iter().filter(|c| !c.stale) {
+            let t = c.tokens.unwrap_or_default();
+            if c.cost.is_none() {
+                unpriced.insert(c.line.slug.clone());
+            }
+            let row = days.entry(c.line.day.clone()).or_default().entry(c.line.slug.clone()).or_default();
+            for (k, v) in [("calls", 1.0), ("input", t.input as f64), ("cache_read", t.cache_read as f64), ("cache_write", t.cache_write as f64), ("output", t.output as f64), ("cost", c.cost.unwrap_or(0.0))] {
+                add(row, k, v);
+                let postes = row.entry("postes").or_insert_with(|| json!({})).as_object_mut().expect("an object");
+                let mine = postes.entry(poste.clone()).or_insert_with(|| json!({})).as_object_mut().expect("an object");
+                add(mine, k, v);
+            }
+        }
+    }
+    Ok(json!({ "month": month, "currency": table.currency, "days": days, "unpriced": unpriced }))
 }
 
 /// What a month has spent.
