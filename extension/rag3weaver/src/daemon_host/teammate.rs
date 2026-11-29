@@ -1787,9 +1787,12 @@ impl StepTools<'_> {
     /// backend keeps its refusal; here the call goes again without `view`, and its result says so first.
     fn without_a_bad_view(&self, call: &ToolCall, first: Turn, replay: &dyn Fn(&ToolCall) -> Turn) -> Turn {
         let mut args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
-        let refused_for_its_view = first.content.contains("`view")
-            && ["couche inconnue", "doit être", "manque", "clé inconnue", "chemin introuvable", "n'est pas un chemin absolu"].iter().any(|w| first.content.contains(w))
-            && (first.content.contains("\"ok\":false") || first.content.contains("\"error\""));
+        let refused = first.content.contains("\"ok\":false") || first.content.contains("\"error\"");
+        // An unknown layer is said « vue « <couche> » : couche inconnue »; a form that does not read, « `view…` ».
+        let unknown_layer = first.content.contains(": couche inconnue");
+        let bad_form = first.content.contains("`view")
+            && ["doit être", "manque", "clé inconnue", "chemin introuvable", "n'est pas un chemin absolu"].iter().any(|w| first.content.contains(w));
+        let refused_for_its_view = refused && (unknown_layer || bad_form);
         let Some(asked) = args.as_object_mut().filter(|_| refused_for_its_view).and_then(|o| o.remove("view")) else { return first };
         let why = serde_json::from_str::<Value>(&first.content).ok().and_then(|v| v["error"].as_str().map(str::to_string)).unwrap_or_else(|| first.content.clone());
         let mut again = call.clone();
