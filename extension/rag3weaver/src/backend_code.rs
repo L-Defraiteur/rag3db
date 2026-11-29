@@ -531,6 +531,9 @@ const BASE_NODES: &[&str] = &[
     // and waits. In a tool, only on the handles its own graph launches: a channel named in text is refused below, and
     // a handle another execution launched is a typed error at the run (`foreign`).
     "ListenNode",
+    // **A question to whoever the graph runs for** (29 November 2026): it reads and writes nothing; its card says it is
+    // the graph's, its text is bounded, its answer is checked against its choices and grants nothing.
+    "AskNode",
 ];
 
 // Le balayage lit les fichiers de la source : il demande le même droit que
@@ -564,7 +567,8 @@ const REACTION_NODES: &[&str] = &["EventSourceNode", "ReactTransitionNode", "Rei
 pub fn reaction_nodes() -> Vec<&'static str> {
     // A reaction launches nothing: a listening node would wait only on channels named in text, handles of other tools
     // or tasks, which no reaction may read (29 November 2026).
-    let mut nodes: Vec<&'static str> = BASE_NODES.iter().copied().filter(|n| *n != "ListenNode").collect();
+    // A reaction serves no one either: no one to put a question to (AskNode).
+    let mut nodes: Vec<&'static str> = BASE_NODES.iter().copied().filter(|n| !matches!(*n, "ListenNode" | "AskNode")).collect();
     nodes.extend_from_slice(REACTION_NODES);
     nodes
 }

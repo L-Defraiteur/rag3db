@@ -240,8 +240,12 @@ impl Registry {
     }
 
     /// [`Self::open_question`] within `most` open questions of the run `parent`.
-    pub fn open_question_within(&self, _base: &str, _parent: Option<String>, _question: &str, _most: usize) -> Result<String, String> {
-        Err("not bounded yet".into())
+    pub fn open_question_within(&self, base: &str, parent: Option<String>, question: &str, most: usize) -> Result<String, String> {
+        let open = self.lock().values().filter(|e| e.kind == Kind::Question && e.parent == parent).count();
+        if open >= most {
+            return Err(format!("{open} questions are already open for this execution, the most it may hold ({most})"));
+        }
+        Ok(self.open_question(base, parent, question))
     }
 
     /// Closes the question of `handle` with `end` (`{statut, résultat | erreur, …}`), kept as its end; `false` when it
@@ -276,10 +280,18 @@ impl Registry {
 
     /// Past its delay, the question of `handle` takes `default`, said as such; without one, it ends unanswered.
     pub fn close_unanswered(&self, handle: &str, default: Option<Value>) {
-        let end = match default {
+        self.close_unanswered_because(handle, default, None);
+    }
+
+    /// [`Self::close_unanswered`], saying why when it is not the delay (`why`, for the report).
+    pub fn close_unanswered_because(&self, handle: &str, default: Option<Value>, why: Option<&str>) {
+        let mut end = match default {
             Some(d) => json!({ "statut": "terminé", "résultat": d, "défaut": true }),
-            None => json!({ "statut": "échoué", "erreur": "no answer within the delay, and no default" }),
+            None => json!({ "statut": "échoué", "erreur": why.unwrap_or("no answer within the delay, and no default") }),
         };
+        if let Some(w) = why {
+            end["pourquoi"] = json!(w);
+        }
         self.close_question(handle, end);
     }
 
