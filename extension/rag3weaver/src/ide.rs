@@ -872,6 +872,10 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             let statut = if reponse["ok"] == json!(true) { 200 } else { 400 };
             let _ = request.respond(json_(statut, &reponse));
         }
+        // **The board of the hive's home** (29 November 2026): the declared columns, the tickets, the tasks.
+        ("GET", "/ide/board") => {
+            let _ = request.respond(json_(200, &json!({ "ok": true, "result": host.board() })));
+        }
         // **The index of the instances** (29 November 2026): every hosted backend's, rebuilt from the files.
         ("GET", "/ide/instances") => {
             let _ = request.respond(json_(200, &host.instances(param("manifest").as_deref())));

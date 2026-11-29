@@ -1,15 +1,122 @@
-//! **The board of the hive's home** (29 November 2026). Not yet written: the witness comes first.
+//! **The board of the hive's home** (29 November 2026, the mock-up « L'accueil de la ruche », lot A): the host composes
+//! it from what it knows — the open tickets of the repositories it holds, read by the table `check_tickets.py` checks
+//! (`crate::tickets`), and the agents' tasks, by their teammate's state — into the columns a declared table names
+//! (`templates/ide/board.json`), which the user's copy (`~/.config/rag3weaver/board.json`) replaces whole. Nothing is
+//! written; nothing of a column is in the code.
 use serde_json::{json, Value};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-/// The column a card goes to.
-pub fn column_of(_columns: &[Value], _card: &Value) -> Option<String> {
-    None
+const SHIPPED: &str = include_str!("../../templates/ide/board.json");
+
+/// The user's copy of the board's table: `board.json` in the configuration folder (`RAG3WEAVER_CONFIG_DIR`, else
+/// `~/.config/rag3weaver`), as `prices.json`.
+pub fn user_copy() -> PathBuf {
+    std::env::var_os("RAG3WEAVER_CONFIG_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default().join(".config/rag3weaver"))
+        .join("board.json")
+}
+
+/// The table in force: the user's copy when it reads as a table of columns, else the shipped one — with a warning that
+/// names the copy when it is there but unreadable.
+fn table_in_force(user_copy: &Path) -> (Value, &'static str, Option<String>) {
+    let shipped: Value = serde_json::from_str(SHIPPED).unwrap_or(json!({ "columns": [] }));
+    match std::fs::read(user_copy) {
+        Err(_) => (shipped, "shipped", None),
+        Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
+            Ok(t) if t["columns"].as_array().is_some_and(|c| !c.is_empty()) => (t, "user", None),
+            Ok(_) => (shipped, "shipped", Some(format!("{} n'a pas de colonnes : le board suit la table livrée", user_copy.display()))),
+            Err(e) => (shipped, "shipped", Some(format!("{} est illisible ({e}) : le board suit la table livrée", user_copy.display()))),
+        },
+    }
+}
+
+/// **The column a card goes to**: the first whose `takes` has an entry of the card's `kind` and, when the entry names
+/// states, one of them.
+pub fn column_of(columns: &[Value], card: &Value) -> Option<String> {
+    columns
+        .iter()
+        .find(|c| {
+            c["takes"].as_array().into_iter().flatten().any(|t| {
+                t["kind"] == card["kind"] && t["state"].as_array().is_none_or(|states| states.iter().any(|s| *s == card["state"]))
+            })
+        })
+        .and_then(|c| c["id"].as_str().map(str::to_string))
+}
+
+fn name_of(path: &Path) -> String {
+    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 impl super::DaemonHost {
-    /// The board, the user's copy of its table at `user_copy`.
-    pub fn board_with(&self, _user_copy: &Path) -> Value {
-        json!({})
+    /// The board, the user's copy of its table at its usual place.
+    pub fn board(&self) -> Value {
+        self.board_with(&user_copy())
+    }
+
+    /// **The board** (`GET /ide/board`): `{columns: [{id, title, color, soon?, cards}], misfiled: [{project, path}],
+    /// source: shipped | user, warning?}`. A ticket card: `{kind: ticket, id, project, repo, path, title, state, family,
+    /// gravity, reachable}`; a task card: `{kind: task, id, project, parent, task, title, state, waiting_answer, at}`.
+    pub fn board_with(&self, user_copy: &Path) -> Value {
+        let (table, source, warning) = table_in_force(user_copy);
+        let columns: Vec<Value> = table["columns"].as_array().cloned().unwrap_or_default();
+        let mut cards: Vec<Value> = Vec::new();
+        let mut misfiled: Vec<Value> = Vec::new();
+
+        // The repositories the host holds: a code backend's repository, once each, a task's worktree aside.
+        let state = self.state();
+        let mut repos: Vec<PathBuf> = state["backends"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|b| b["kind"] == "code" && b["tache"].is_null())
+            .filter_map(|b| b["repo"].as_str().map(PathBuf::from))
+            .collect();
+        repos.sort();
+        repos.dedup();
+        match crate::tickets::TicketTable::shipped() {
+            Ok(tickets) => {
+                for repo in &repos {
+                    let read = crate::tickets::open_tickets(repo, &tickets);
+                    let project = name_of(repo);
+                    for t in read["tickets"].as_array().into_iter().flatten() {
+                        cards.push(json!({
+                            "kind": "ticket", "id": format!("{}:{}", project, t["path"].as_str().unwrap_or_default()),
+                            "project": project, "repo": repo, "path": t["path"], "title": t["title"], "state": t["state"],
+                            "family": t["family"], "gravity": t["gravity"], "reachable": t["reachable"],
+                        }));
+                    }
+                    for p in read["misfiled"].as_array().into_iter().flatten() {
+                        misfiled.push(json!({ "project": project, "path": p }));
+                    }
+                }
+            }
+            Err(e) => eprintln!("[hôte] board : la table des tickets ne se lit pas ({e})"),
+        }
+        cards.extend(self.board_tasks());
+
+        let mut out: Vec<Value> = columns
+            .iter()
+            .map(|c| {
+                let mut c = c.clone();
+                c["cards"] = json!([]);
+                if let Some(o) = c.as_object_mut() {
+                    o.remove("takes");
+                }
+                c
+            })
+            .collect();
+        for card in cards {
+            if let Some(id) = column_of(&columns, &card) {
+                if let Some(c) = out.iter_mut().find(|c| c["id"] == id.as_str()) {
+                    c["cards"].as_array_mut().map(|a| a.push(card));
+                }
+            }
+        }
+        let mut board = json!({ "columns": out, "misfiled": misfiled, "source": source });
+        if let Some(w) = warning {
+            board["warning"] = json!(w);
+        }
+        board
     }
 }
