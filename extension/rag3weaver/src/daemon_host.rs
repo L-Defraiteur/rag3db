@@ -518,6 +518,9 @@ mod state_publication_tests;
 /// The host's state does not reread every index at each read (23 November 2026).
 #[cfg(all(test, feature = "code"))]
 mod state_cache_tests;
+/// No load of the IDE's page waits for ever: a held answer, and the page recovers by itself (29 November 2026).
+#[cfg(all(test, unix, feature = "code"))]
+mod state_never_hangs_tests;
 /// The gate of the auto mode, v1 (page 07 of rag3weaver-archi): the rules, one judge, the card.
 #[cfg(feature = "code")]
 pub mod gate;
