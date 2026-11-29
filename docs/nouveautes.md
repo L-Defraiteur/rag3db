@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **L'hôte tient l'index des instances de gabarits** de ses dépôts, relu dans les fichiers à chaque
+  demande : `GET /ide/instances`, et l'outil MCP `list_instances` pour un agent. Chaque instance y dit son outil, son
+  gabarit et sa version, ses valeurs et son propriétaire. Les fichiers font foi ; l'index passera en base le jour où
+  elle aura fait ses preuves.
 - 29 novembre 2026 — **Une instance dit la version de son gabarit** : « v7 · 28 nov. · a1b2c3 », le nombre de
   changements du `.mmd` dans l'historique git des déclarations, la date du dernier et l'empreinte du fichier. L'hôte la
   calcule, rien n'est tenu à la main ; l'éditeur de graphes l'affiche dans l'en-tête d'un outil attaché à une instance.

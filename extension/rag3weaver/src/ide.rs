@@ -858,6 +858,10 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         }
         // Le graphe d'un outil, d'une réaction ou d'un composant (C1) : le
         // JSON de l'outil `graph`, pour tout backend ouvert par son id.
+        // **The index of the instances** (29 November 2026): every hosted backend's, rebuilt from the files.
+        ("GET", "/ide/instances") => {
+            let _ = request.respond(json_(200, &host.instances(param("manifest").as_deref())));
+        }
         ("GET", "/ide/graphe") => {
             let cible = json!({ "tool": param("tool"), "reaction": param("reaction"), "component": param("component") });
             let (statut, v) = match (param("backend"), crate::backend::GraphTarget::from_args(&cible)) {
