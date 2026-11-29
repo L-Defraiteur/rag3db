@@ -1758,6 +1758,8 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     // A spreadsheet read as it is (29 November 2026, the vehicle catalogue).
     #[cfg(all(feature = "documents", feature = "code"))]
     registry.register(Box::new(super::document_nodes::ReadDocumentNodeFactory));
+    #[cfg(all(feature = "documents", feature = "code"))]
+    registry.register(Box::new(super::document_nodes::ProfileColumnsNodeFactory));
     // Les sections d'un Markdown, pour l'archiviste (M4).
     registry.register(Box::new(super::split_sections::SplitSectionsNodeFactory));
     registry.register(Box::new(super::token_nodes::TokenEventsFactory));
