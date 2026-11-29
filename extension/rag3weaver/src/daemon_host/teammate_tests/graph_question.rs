@@ -46,7 +46,8 @@ fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to
         if let Some(l) = files.mailbox().into_iter().find(|l| l["from"] == "graph" && l["kind"] == "question") {
             break l;
         }
-        assert!(Instant::now() < end, "no question of the graph in 60 s: {:#?}", files.mailbox());
+        let ended = files.mailbox().iter().any(|l| l["kind"] == "ended");
+        assert!(Instant::now() < end && !ended, "no question of the graph (the tool gave {:?}): {:#?}", results.lock().unwrap(), files.mailbox());
         std::thread::sleep(Duration::from_millis(50));
     };
     let text = question["text"].as_str().unwrap_or_default();
