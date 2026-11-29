@@ -1,3 +1,4 @@
+import { NoticeCard } from "@/components/NoticeCard";
 import { useEffect, useRef, useState } from "react";
 import { Check, X, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -379,6 +380,11 @@ function TeammateSection({ backend, task }: { backend: string; task: string }) {
           {t.mailbox.filter((l) => l.kind !== "gate_level").map((l, k) => {
             const v = ligneDeBoite(l);
             return (
+              l.kind === "notice" ? (
+                <li key={k} data-kind="notice" data-from={String(l.from)}>
+                  <NoticeCard notice={{ from: String(l.from ?? ""), text: String(l.text ?? ""), link: (l.link as string | null | undefined) ?? null, at: l.at as number | string | undefined }} />
+                </li>
+              ) : (
               <li key={k} data-kind={String(l.kind)} data-from={String(l.from)} data-session={v.session ? "1" : undefined}>
                 <span className="meta text-xs text-muted-foreground">
                   {new Date(Number(l.at)).toLocaleTimeString()} · {v.qui}
@@ -389,6 +395,7 @@ function TeammateSection({ backend, task }: { backend: string; task: string }) {
                 </span>
                 {v.texte}
               </li>
+              )
             );
           })}
         </ul>
