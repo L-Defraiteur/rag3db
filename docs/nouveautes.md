@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un `view` qui ne désigne rien n'arrête plus le travail.** Quand un modèle passe de lui-même
+  un `view` que le dossier n'a pas (une couche inconnue, une couche vide, le dossier lui-même), l'outil lit la vue
+  courante, et sa réponse dit la vue demandée et pourquoi elle est ignorée ; ce n'est plus une erreur qui, répétée,
+  closait le pas (DeepSeek V4.1 Flash l'inventait sous cinq formes).
 - 29 novembre 2026 — **Un modèle déclare ce que sa requête peut porter.** Une entrée de modèle (au catalogue
   `templates/models/catalog.json` ou au `models.llm` d'un manifeste) dit les extensions qu'il accepte,
   `request_extras: ["google"]` pour les réglages propres à Gemini, et le champ de son effort de réflexion,

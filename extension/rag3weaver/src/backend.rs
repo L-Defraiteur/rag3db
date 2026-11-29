@@ -5919,12 +5919,28 @@ impl Backend {
         // The view read: the call's, then the session's (`with_session_view`) for a tool that reads, then the
         // backend's. Its source is said in the answer (V1, page of 20 November 2026).
         let lit = !attachment.policy.write_files && !attachment.policy.run_commands;
+        // **A view that designates nothing is ignored, said** (29 Nov 2026: a model filled `view` by itself in five
+        // forms on a folder without such views, and each refusal counted as a repeated error): a call's view that does
+        // not read, or names a layer the folder does not have, leaves the tool in the folder's current view; the
+        // answer says the view asked and why.
+        let mut asked_view: Option<Value> = None;
+        let mut ignored_view: Option<String> = None;
         let (view, source) = match args.remove("view") {
             None | Some(Value::Null) => match SESSION_VIEW.with(|v| v.borrow().clone()).filter(|_| lit) {
                 Some(v) => (Some(parse_view(&v).map_err(|e| format!("la vue par défaut de la session : {e}"))?), "session"),
                 None => (None, "défaut"),
             },
-            Some(v) => (Some(parse_view(&v)?), "appel"),
+            Some(v) => match parse_view(&v) {
+                Ok(r) => {
+                    asked_view = Some(v);
+                    (Some(r), "appel")
+                }
+                Err(e) => {
+                    asked_view = Some(v);
+                    ignored_view = Some(e);
+                    (None, "défaut")
+                }
+            },
         };
         for key in args.keys() {
             if attachment.bindings.contains_key(key) {
@@ -6013,8 +6029,15 @@ impl Backend {
             let read = VIEW_READ.with(|v| v.borrow_mut().take()).ok_or_else(|| {
                 format!("`view` : l'outil {name} n'a lu sous aucune vue (ce backend n'a pas d'instantané de lecture) ; la réponse n'est pas rendue")
             })?;
-            response["view"] = read;
-            response["view"]["source"] = json!(source);
+            // A layer the folder does not have: the read went to the current view (see the snapshot's node).
+            if let Some(why) = read["ignored"].as_str() {
+                response["view"] = json!({ "layer": crate::generations::COUCHE_DU_BACKEND, "source": "défaut", "ignored": { "asked": asked_view, "why": format!("{why} ; ce dossier se lit sans `view`, inutile de le passer") } });
+            } else {
+                response["view"] = read;
+                response["view"]["source"] = json!(source);
+            }
+        } else if let Some(why) = ignored_view {
+            response["view"] = json!({ "layer": crate::generations::COUCHE_DU_BACKEND, "source": "défaut", "ignored": { "asked": asked_view, "why": format!("{why} ; ce dossier se lit sans `view`, inutile de le passer") } });
         } else if lit {
             // Without a view, a reading tool reads the backend's layer, and says so.
             response["view"] = json!({ "layer": crate::generations::COUCHE_DU_BACKEND, "source": source });
@@ -6596,7 +6619,16 @@ impl Backend {
         // inconnue se refuse ici, avant que le graphe ne lise.
         if let Some(requested) = CALL_VIEW.with(|v| v.borrow().clone()) {
             let settings = crate::views::view_settings(prepared.manifest.tracked.as_ref())?;
-            let pile = load_call_view_stack(prepared, conn.as_ref(), vue.forme().dialect.as_ref(), &requested, &settings)?;
+            let pile = match load_call_view_stack(prepared, conn.as_ref(), vue.forme().dialect.as_ref(), &requested, &settings) {
+                Ok(p) => Some(p),
+                // **A layer the folder does not have reads the current view**, said in the answer (29 Nov 2026).
+                Err(e) if e.contains(": couche inconnue") => {
+                    VIEW_READ.with(|v| *v.borrow_mut() = Some(json!({ "ignored": e })));
+                    None
+                }
+                Err(e) => return Err(e),
+            };
+            if let Some(pile) = pile {
             let visibility = appel.generations.as_ref().ok_or_else(|| {
                 "`view` : cette base n'a pas de générations (forme d'avant les versions de scope, à migrer)".to_string()
             })?;
@@ -6609,6 +6641,7 @@ impl Backend {
             let pending_rows = rows_after_rank(conn.as_ref(), vue.forme().dialect.as_ref(), &tables, &top.layer, top.rank)?;
             let read = json!({"layer": top.layer, "rank": top.rank, "depth": pile.layers.len(), "pending": top.rank + 1, "pending_rows": pending_rows});
             VIEW_READ.with(|v| *v.borrow_mut() = Some(read));
+            }
         }
         services.register("conn", crate::dataflow::services::ConnService(conn.clone()));
         if vue.texte_natif {
