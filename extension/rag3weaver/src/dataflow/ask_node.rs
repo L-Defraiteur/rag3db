@@ -25,8 +25,9 @@ pub const QUESTION_SERVICE: &str = "question_box";
 
 /// Whoever a graph's questions go to: a task's mailbox, a card.
 pub trait QuestionBox: Send + Sync {
-    /// Puts `question` under `handle` (its answer is given to `Registry::answer(handle, …)`), with its `choices` if any.
-    fn ask(&self, handle: &str, question: &str, choices: &[String]) -> Result<(), String>;
+    /// Puts `question` under `handle` (its answer is given to `Registry::answer(handle, …)`), with its `choices` if any
+    /// and its `default`, said on the card.
+    fn ask(&self, handle: &str, question: &str, choices: &[String], default: Option<&Value>) -> Result<(), String>;
 }
 
 pub type SharedQuestionBox = Arc<dyn QuestionBox>;
@@ -69,7 +70,7 @@ impl Node for AskNode {
         let run = Some(ctx.run_id().to_string()).filter(|r| !r.is_empty());
         let handle = registry.open_question(&self.name, run.clone(), &self.question);
         if let Some(b) = &asked {
-            if let Err(e) = b.ask(&handle, &self.question, &self.choices) {
+            if let Err(e) = b.ask(&handle, &self.question, &self.choices, self.default.as_ref()) {
                 registry.close_unanswered(&handle, self.default.clone());
                 return Err(format!("AskNode « {} »: the question could not be put: {e}", self.name));
             }

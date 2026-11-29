@@ -39,6 +39,7 @@ mod facts_across_steps;
 mod facts_when_waiting;
 mod fork;
 mod gate_level;
+mod graph_question;
 mod human_yes_only;
 mod image_weight;
 mod in_place;
