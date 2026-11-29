@@ -116,6 +116,16 @@ impl Backend {
         Ok(())
     }
 
+    /// **The settings of an instance, saved by the backend's checked writer** (29 November 2026, « Enregistrer les
+    /// réglages »): checked against the tool's settings ([`crate::backend::PreparedBackend::instance_values_text`]), then
+    /// declared — reloaded under the lock, put in service, committed with its reason. Its commit with what it says.
+    pub fn save_instance_values(&self, tool: &str, values: &serde_json::Map<String, serde_json::Value>) -> Result<serde_json::Value, String> {
+        let (path, text, mut said) = self.prepared().instance_values_text(tool, values)?;
+        let declared = self.declare_set(&[(path, text)], &format!("réglages de « {tool} » enregistrés"))?;
+        said["commit"] = serde_json::json!(declared.commit);
+        Ok(said)
+    }
+
     pub fn declare_set(&self, files: &[(String, String)], reason: &str) -> Result<Declared, String> {
         // Une tâche dont les déclarations ne sont dans aucun dépôt (relecture
         // d'everything declarative) : un refus nommé, plutôt qu'un `git init`
