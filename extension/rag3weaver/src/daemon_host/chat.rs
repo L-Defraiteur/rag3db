@@ -480,15 +480,26 @@ impl DaemonHost {
 
     /// **Le modèle de langage du chat d'un backend** : celui qu'a choisi sa tâche, s'il est une tâche
     /// qui en a choisi un (lot tty-14), sinon le modèle par défaut.
+    /// **The model of a turn, in this order** (29 Nov 2026): the task's own choice (`/model`), then the role `large`
+    /// when it names a model (the folder's manifest, the user's configuration, the shipped roles), then the host's
+    /// chat model, the manifest's `default`.
     pub(super) fn llm_du_chat(&self, manifest: &Path, prepared: &crate::backend::PreparedBackend) -> Result<Arc<dyn crate::llm::Llm>, String> {
         let choix = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(manifest).and_then(|t| t.modele.clone());
         match choix {
+            None => match self.large_model(prepared) {
+                Some(source) => (self.modele_nomme)(&source),
+                None => (self.chat_model)(prepared),
+            },
             Some(nom) => {
                 let source = self.modeles_du_chat(manifest, prepared).modele_de_langage(&nom).map_err(|e| format!("le modèle choisi pour la tâche : {e} ; choisissez un modèle par /model"))?.clone();
                 (self.modele_nomme)(&source)
             }
-            None => (self.chat_model)(prepared),
         }
+    }
+
+    /// The model the role `large` names, when it names one that resolves; `None` for the manifest's default.
+    fn large_model(&self, prepared: &crate::backend::PreparedBackend) -> Option<crate::model_source::ModelSource> {
+        self.resolve_model(&prepared.manifest.models, &prepared.manifest.roles, &["large".to_string()]).source
     }
 
     /// **The declared output maximum of the model a chat uses**: the task's chosen model's, else the host default's
@@ -499,7 +510,10 @@ impl DaemonHost {
         match choix {
             // A chosen model is one of the folder's, read living (24 Nov. 2026); without a choice, the task's own copy.
             Some(nom) => self.modeles_du_chat(manifest, prepared).modele_de_langage(&nom).ok().and_then(|s| s.max_output_tokens),
-            None => m.defaut_de_l_hote().and_then(|r| r.max_output_tokens).or_else(|| m.modeles_de_langage().first().and_then(|s| s.max_output_tokens)),
+            None => match self.large_model(prepared) {
+                Some(source) => source.max_output_tokens,
+                None => m.defaut_de_l_hote().and_then(|r| r.max_output_tokens).or_else(|| m.modeles_de_langage().first().and_then(|s| s.max_output_tokens)),
+            },
         }
     }
 
