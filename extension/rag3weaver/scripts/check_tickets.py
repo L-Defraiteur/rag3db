@@ -37,22 +37,27 @@ Usage :
                                                   change d'état depuis sa fourche avec <base>
                                                   (git merge-base HEAD <base>), à relire avant le push
 """
+import json
 import os
 import re
 import subprocess
 import sys
 
-CHAMP = re.compile(r"^- \*\*([^*]+?)\s*:?\s*\*\*\s*:?\s*(.*)$")
-OBLIGATOIRES = ("État", "Famille", "Gravité", "Atteignable en service", "Touche rag3weaver")
-FAMILLES = ("moteur", "produit")
-CLOS = ("corrigé", "corrigée", "fermé", "fermée", "fait", "faite", "résolu", "résolue", "abandonné",
-        "abandonnée", "non", "accepté", "acceptée", "dissous", "dissoute", "remplacé", "remplacée")
+# **La table d'un en-tête** (29 novembre 2026) : la même que lit l'hôte pour le board de l'accueil, une seule vérité.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "tickets", "tickets.json"), encoding="utf-8") as _f:
+    TABLE = json.load(_f)
+CHAMP = re.compile(TABLE["field"])
+PREMIER_MOT = re.compile(TABLE["first_word"])
+OBLIGATOIRES = tuple(TABLE["required"])
+CONNUS = tuple(TABLE["known"])
+FAMILLES = tuple(TABLE["families"])
+CLOS = tuple(TABLE["closed_words"])
 
 
 def entete(chemin):
     """Le titre et les champs de l'en-tête d'un ticket (noms ramenés à leur forme canonique)."""
     titre, champs, courant = None, {}, None
-    canon = {c.lower(): c for c in OBLIGATOIRES + ("Pour", "Ouvert le")}
+    canon = {c.lower(): c for c in OBLIGATOIRES + CONNUS}
     with open(chemin, encoding="utf-8") as f:
         for ligne in f:
             ligne = ligne.rstrip("\n")
@@ -74,7 +79,7 @@ def entete(chemin):
 
 
 def premier_mot(valeur):
-    m = re.match(r"\**\s*([^\s,;.:—*()]+)", valeur)
+    m = PREMIER_MOT.match(valeur)
     return m.group(1).lower() if m else ""
 
 
