@@ -1679,6 +1679,7 @@ fn parse_header(source: &str) -> Result<Header, GraphToolError> {
                     return Err(spec(format!("'%% async_nodes: {item}' : the names of nodes awaited where they are read (a, b:600)")));
                 }
                 async_nodes.push((name.to_string(), delay));
+            }
         } else if let Some(v) = body.strip_prefix("result:") {
             result = Some(v.trim().to_string());
         }
