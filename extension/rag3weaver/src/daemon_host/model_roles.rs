@@ -77,7 +77,8 @@ impl DaemonHost {
                     Some(source) => return Resolved { source: Some(source), said: None },
                     None => {
                         let tried = if names.is_empty() { "aucun".to_string() } else { names.join(", ") };
-                        return large(Some(format!("le rôle « {w} » n'a aucun modèle déclaré ({tried}) : repli sur le rôle « large »")));
+                        let fallback = if w == "large" { "le modèle par défaut du manifeste sert" } else { "repli sur le rôle « large »" };
+                        return large(Some(format!("le rôle « {w} » n'a aucun modèle déclaré ({tried}) : {fallback}")));
                     }
                 },
                 None => {
