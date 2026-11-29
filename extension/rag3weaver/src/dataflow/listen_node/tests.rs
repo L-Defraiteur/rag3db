@@ -28,6 +28,7 @@ fn ports(kind: &str) -> (Vec<PortDef>, Vec<PortDef>) {
         "Echo" => (vec![PortDef::value("message", PortType::Any, true)], vec![PortDef::value("answer", PortType::Text, true)]),
         "Picture" => (vec![PortDef::value("message", PortType::Any, true)], vec![PortDef::value("picture", PortType::Image, true)]),
         "Pair" => (vec![PortDef::value("a", PortType::Any, true), PortDef::value("b", PortType::Any, true)], vec![PortDef::value("pair", PortType::Any, true)]),
+        "Gather" => (vec![PortDef::value("items", PortType::Any, true).posture(crate::dataflow::port::Posture::PerElement)], vec![PortDef::value("list", PortType::Any, true)]),
         _ => (vec![PortDef::value("image", PortType::Image, true)], vec![]),
     }
 }
@@ -46,7 +47,7 @@ impl Node for Fake {
         ports(self.kind).1
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
-        let m = ctx.take_input("message").and_then(take_or_clone::<Value>).unwrap_or_default();
+        let m = if self.kind == "Gather" { Value::Null } else { ctx.take_input("message").and_then(take_or_clone::<Value>).unwrap_or_default() };
         match self.kind {
             "Echo" if self.hold => {
                 let c = ctx.cancellation();
@@ -54,6 +55,14 @@ impl Node for Fake {
             }
             "Echo" => ctx.set_output("answer", PortValue::new(format!("écho: {}", m.as_str().unwrap_or("")))),
             "Picture" => ctx.set_output("picture", PortValue::new(json!("photos/clio.jpg"))),
+            "Gather" => {
+                let mut items = Vec::new();
+                while let Some(v) = ctx.next("items").map_err(|e| format!("{e:?}"))? {
+                    items.push(take_or_clone::<Value>(v).unwrap_or_default());
+                }
+                items.sort_by_key(|v| v.to_string());
+                ctx.set_output("list", PortValue::new(json!(items)));
+            }
             "Pair" => {
                 let a = ctx.take_input("a").and_then(take_or_clone::<Value>).unwrap_or_default();
                 let b = ctx.take_input("b").and_then(take_or_clone::<Value>).unwrap_or_default();
@@ -83,7 +92,7 @@ impl NodeFactory for FakeFactory {
 fn registry() -> NodeRegistry {
     let mut r = NodeRegistry::new();
     crate::dataflow::node_factories::register_builtins(&mut r);
-    for kind in ["Echo", "Picture", "Viewer", "Pair"] {
+    for kind in ["Echo", "Picture", "Viewer", "Pair", "Gather"] {
         r.register(Box::new(FakeFactory(kind)));
     }
     r
@@ -138,4 +147,37 @@ fn a_wait_that_expires_and_a_handle_no_one_knows_are_typed_errors() {
     let errors = run(&tool("    l[\"ListenNode(mode='all', timeout_s=30, channels='nowhere-1')\"]\n", "l.errors").expect("binds")).expect("runs");
     assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("nowhere-1"), json!("lost")), "{errors}");
     assert!(started.elapsed() < Duration::from_secs(10), "lost at once, not at the delay: {:?}", started.elapsed());
+}
+
+/// The schema of the listening node `l` of `graph`, its outputs as `(name, type)`.
+fn outputs_of(graph: &str) -> Vec<(String, PortType)> {
+    let t = tool(graph, "l.errors").expect("the graph binds");
+    let def = t.instantiate(&json!({})).unwrap();
+    let schema = crate::dataflow::wiring::wired_schema(&def, "l", &registry()).expect("the listening node's schema");
+    schema.outputs.iter().map(|p| (p.name.to_string(), p.port_type)).collect()
+}
+
+/// **`any`: the first end**, on a port of the union of the sources' types; the others are not awaited.
+#[test]
+fn in_mode_any_the_first_end_comes_out_on_a_port_of_the_union_of_types() {
+    let graph = "    m[\"ValueNode(type='Any', value='bonjour')\"]\n    a[\"SpawnNode(node_type='Echo', tie='parent')\"]\n    h[\"SpawnNode(node_type='Echo', tie='parent', arguments={\"hold\": true})\"]\n    l[\"ListenNode(mode='any', timeout_s=20)\"]\n    m -->|value:message| a\n    m -->|value:message| h\n    a -->|run:channels| l\n    h -->|run:channels| l\n";
+    assert_eq!(outputs_of(graph), [("first".to_string(), PortType::Text), ("errors".to_string(), PortType::Map)], "two texts: a text");
+    assert_eq!(outputs_of(&TWO.replace("mode='all'", "mode='any'")), [("first".to_string(), PortType::Any), ("errors".to_string(), PortType::Map)], "a text and an image: any");
+    let started = Instant::now();
+    assert_eq!(run(&tool(graph, "l.first").expect("binds")).expect("runs"), json!("écho: bonjour"));
+    assert!(started.elapsed() < Duration::from_secs(10), "the held one is not awaited: {:?}", started.elapsed());
+}
+
+/// **`each`: every end, one at a time**, on a stream of the union of the sources' types.
+#[test]
+fn in_mode_each_every_end_comes_out_one_at_a_time_on_a_stream() {
+    let graph = format!("{}    g[\"Gather\"]\n    l -->|each:items| g\n", TWO.replace("mode='all'", "mode='each'"));
+    assert_eq!(outputs_of(&graph).iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["each", "errors"]);
+    assert_eq!(run(&tool(&graph, "g.list").expect("binds")).expect("runs"), json!(["photos/clio.jpg", "écho: bonjour"]));
+}
+
+/// **A channel named in text has a port without a type**, named after it.
+#[test]
+fn a_channel_named_in_text_has_a_port_without_a_type() {
+    assert_eq!(outputs_of("    l[\"ListenNode(mode='all', channels='nowhere-1')\"]\n"), [("nowhere-1".to_string(), PortType::Any), ("errors".to_string(), PortType::Map)]);
 }
