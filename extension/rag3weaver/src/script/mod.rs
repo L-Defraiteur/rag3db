@@ -24,6 +24,7 @@ mod tests;
 #[cfg(test)]
 mod fuzzy_functions_tests;
 mod fuzzy_functions;
+mod parse_functions;
 #[cfg(test)]
 mod parse_functions_tests;
 mod text_functions;
