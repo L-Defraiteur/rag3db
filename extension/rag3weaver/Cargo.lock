@@ -6840,6 +6840,7 @@ dependencies = [
  "tokenizers",
  "tokio",
  "tokio-postgres",
+ "unicode-normalization",
  "ureq 3.4.0",
  "wasmi",
  "wgpu",
