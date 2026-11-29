@@ -70,3 +70,35 @@ fn the_teammate_calls_the_model_its_configuration_gives_large() {
     assert!(bodies.iter().any(|b| b.contains("Merci, c'est tout")), "the step's model call goes to x, the model large names: {} calls to x, {} to the default", bodies.len(), asked.lock().unwrap());
     assert_eq!(*asked.lock().unwrap(), 0, "the manifest's default is not asked");
 }
+
+/// **A role large that names no model that resolves is said**, at the turn's first step, and the turn goes on with
+/// the manifest's default: a slip in `roles.json` never passes in silence.
+#[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
+#[test]
+fn a_large_that_does_not_resolve_is_said_and_the_default_serves() {
+    let d = tempfile::tempdir().unwrap();
+    let (_depot, manifeste) = depot_inscrit(d.path(), true);
+    let modeles = d.path().join("code-roots/config/templates/models");
+    std::fs::create_dir_all(&modeles).unwrap();
+    std::fs::write(modeles.join("roles.json"), json!({ "roles": { "large": ["gemini-3.1-flash-lyte"] } }).to_string()).unwrap();
+    let model: ChatModel = Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
+        Ok(Arc::new(CallbackLlm::new("faux-equipier", 16384, move |turns, opts, sink| {
+            answer(turns, opts, sink, "Avec plaisir.", calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": "répondu", "remaining": "" }))]))
+        })))
+    });
+    let host = Arc::new(hote(d.path(), model).with_runs_root(d.path().join("runs")).with_gate_dir(d.path().join("gate")));
+    host.se_connaitre();
+    let h = host.hosted(&manifeste).unwrap();
+    host.with_backend(&h, |_| ()).expect("the repository opens");
+    host.post_to_teammate(&h.id, "t", "lucie", "request", None, "Merci !", &json!({ "by": { "kind": "human", "client": "tty" } })).unwrap();
+    let files = host.teammate_files(&h.id, "t").unwrap();
+    let fin = Instant::now() + Duration::from_secs(60);
+    while !ended(&files.mailbox()) && Instant::now() < fin {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let b = files.mailbox();
+    let said = b.iter().find(|l| l["from"] == "host" && l["kind"] == "role").unwrap_or_else(|| panic!("the slip is said: {b:#?}"));
+    let text = said["text"].as_str().unwrap_or_default();
+    assert!(text.contains("large") && text.contains("gemini-3.1-flash-lyte"), "the role and the name that does not resolve: {said}");
+    assert!(b.iter().any(|l| l["from"] == "teammate" && l["kind"] == "step_done"), "the turn goes on with the default: {b:#?}");
+}
