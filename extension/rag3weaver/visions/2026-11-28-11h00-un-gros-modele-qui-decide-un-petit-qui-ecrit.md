@@ -124,3 +124,65 @@ pendant un tour.
 
 Un petit modèle explore moins bien : le gros garde ses propres outils de lecture et peut aller voir lui-même. Le taux de
 cache réel dépend aussi du fournisseur (sa durée de vie du cache, sa politique d'éviction) et du délai entre deux appels.
+
+## Précisions du 29 novembre : le petit, les yeux et les mains du gros
+
+Lucie, 29 novembre 2026, au vu du registre de novembre : sur 3 216 appels de 3.8 Flash, au prix catalogue, l'entrée
+hors cache fait 57 % du coût, l'entrée relue du cache 30 %, la sortie 13 % (un peu plus en comptant la réflexion, que
+le registre ne comptait pas encore). Un appel moyen lit environ 30 000 jetons pour en écrire 230 : **ce qui coûte, ce
+sont les résultats des outils de lecture, qui entrent dans le contexte et y restent.**
+
+### Le gros n'a plus d'outils bruts
+
+1. **Deux gestes, sous forme de questions** : « regarde » (une question sur le code) et « fais » (une intention de
+   modification). Aucun résultat d'outil brut n'entre dans le contexte du gros.
+2. **Le petit est un agent libre** : sa propre boucle, ses outils (lire, chercher, l'index, lancer une commande), son
+   propre contexte, aussi gros qu'il le faut, puisqu'il coûte peu (six fois moins en ligne, rien à luciepc).
+3. **Une lecture** rend au gros le rapport du tour du petit (ci-dessous).
+4. **Une écriture** : le gros voit le diff se produire et dit oui ou non. Sur un non, le petit reçoit le motif,
+   l'instantané annule, il recommence (la boucle `small_hand_turn.mmd`, inchangée).
+5. **Au tour suivant**, le gros ne voit plus le diff, seulement le rapport du travail accepté.
+
+Ceci remplace la réserve de fin de page : le gros ne garde pas ses outils de lecture ; il peut rouvrir ce qui a été
+lu (`expand_task`, une plage de lignes par `read_scope`), mais toujours par une demande, jamais par défaut.
+
+### Le rapport du petit, en trois couches
+
+| Couche | Auteur | Contenu | Dans le contexte du gros |
+|---|---|---|---|
+| **Ce qu'il a fait** | l'hôte, sans modèle | une ligne par appel : outil, cible (`fichier:lignes`, requête, commande), issue (lu, n résultats, vert ou rouge) ; regroupées au-delà d'un seuil (« 14 lectures dans `src/teammate/` ») | oui, compact |
+| **Ce qu'il en conclut** | le petit, à la fin de son tour | la réponse à la question ou le sens du diff, avec ses références (`fichier:lignes`, scope et révision), les pistes écartées, les doutes | oui |
+| **Sa réflexion** | le modèle | le brut, un fichier par tour (`thinking/turn-<n>.md`, lot `keep-thinking`) | non ; rouvrable par `expand_task` |
+
+La première couche est la vérité de ce qui s'est passé : exacte, gratuite, et un modèle ne réfléchit pas toujours ce
+qu'il fait. La réflexion n'est pas résumée à part : ce qui compte dedans (doutes, pistes écartées) remonte par la
+deuxième couche, et un second résumé, du petit sur lui-même, serait moins fiable que le premier.
+
+### Le cache : reprendre d'avant le diff
+
+Le cache des fournisseurs marche par préfixe : ce qui a déjà été envoyé en tête d'une requête est relu du cache si la
+suivante commence pareil.
+
+- appel n : `[consignes · tours précédents · rapport k−1 · diff k]` → « oui »
+- appel n+1 : `[consignes · tours précédents · rapport k−1 · rapport k · …]`
+
+Tout jusqu'au rapport k−1 est un préfixe déjà envoyé, donc relu du cache. On ne perd que le diff, payé une fois ; le
+rapport neuf entre plein tarif, mais il est petit. Le contexte du gros ne grossit que de rapports : la compaction de
+fin de tour (point 5) devient rare.
+
+**À mesurer avant de construire** (étape 0) :
+
+- la durée de vie du cache, quelques minutes chez Google, plus longue chez DeepSeek (sur disque) : un petit qui
+  travaille dix minutes entre deux appels du gros peut la dépasser ;
+- les signatures de pensée de Gemini 3 : retirer le diff, c'est retirer ensemble l'appel d'outil et sa réponse, sans
+  morceau orphelin ;
+- la qualité : un gros qui ne voit jamais le code brut décide-t-il aussi bien ? Seul le banc le dit.
+
+### Les briques en plus
+
+| Brique | Rôle |
+|---|---|
+| ○ graphes-outils `look` et `do` | les deux gestes du gros : une question, une intention ; chacun lance un tour du petit et rend son rapport |
+| ○ `TurnTraceNode` | la première couche : les appels du tour du petit, par l'hôte, regroupés |
+| ○ `TurnReportNode` | la deuxième couche : `LlmNode` petit à `response_schema` (réponse, références, pistes écartées, doutes) |
+| ○ `RewindContextNode` | retirer du journal du gros le dernier bloc provisoire (le diff jugé), puis ajouter le rapport |
