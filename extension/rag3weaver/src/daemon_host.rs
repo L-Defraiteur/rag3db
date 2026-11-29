@@ -278,7 +278,8 @@ fn manifest_print(manifest: &Path) -> Result<String, String> {
     let octets = std::fs::read(manifest).map_err(|e| format!("manifeste {} : {e}", manifest.display()))?;
     let mut h = blake3::Hasher::new();
     h.update(&octets);
-    if let Some(plans) = manifest.parent().map(|d| d.join("plans")).filter(|d| d.is_dir()) {
+    // The plans, and the instances (29 November 2026): a saved setting is a changed declaration, reread at the next open.
+    for plans in ["plans", "instances"].into_iter().filter_map(|sub| manifest.parent().map(|d| d.join(sub))).filter(|d| d.is_dir()) {
         fn tous(d: &Path, out: &mut Vec<std::path::PathBuf>) {
             for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
                 let p = e.path();
@@ -2137,6 +2138,19 @@ impl DaemonHost {
     pub fn with_backend_id<T>(&self, id: &str, f: impl FnOnce(&Backend) -> T) -> Result<T, String> {
         let hosted = self.hosted_by_id(id)?;
         self.with_backend(&hosted, f)
+    }
+
+    /// **« Enregistrer les réglages »** (29 November 2026): the values written into the instance of `tool` in the backend
+    /// `id`, then the backend reread — its print covers `instances/` — so the next look and the next call take them.
+    pub fn save_instance_values(&self, id: &str, tool: &str, values: &serde_json::Map<String, Value>) -> Value {
+        let saved = self.with_backend_id(id, |b| b.prepared().save_instance_values(tool, values)).and_then(|r| r);
+        match saved {
+            Ok(result) => {
+                let reread = self.hosted_by_id(id).map(|h| self.open(None, &h.manifest)).unwrap_or(Value::Null);
+                json!({ "ok": true, "result": result, "reread": reread["reread"] })
+            }
+            Err(e) => json!({ "ok": false, "error": e }),
+        }
     }
 
     /// **The index of the instances** (29 November 2026): the instances of the hosted backends (one manifest's, when

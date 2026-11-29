@@ -3039,6 +3039,60 @@ impl PreparedBackend {
         self.directory.join(path)
     }
 
+    /// **The settings of an instance, saved** (29 November 2026, « Enregistrer les réglages » in the workflow editor):
+    /// each value is checked against the tool's settings — a setting it has, of its JSON type, within its bounds — then
+    /// merged into the `values` of `instances/<id>.json`, the file's other fields kept, written whole by a rename. All
+    /// or nothing: one refused value, and nothing is written. A tool attached to a file has no instance to write into.
+    pub fn save_instance_values(&self, tool: &str, values: &serde_json::Map<String, Value>) -> Result<Value, String> {
+        let attachment = self.manifest.tools.get(tool).ok_or_else(|| format!("{GRAPH_PAS_D_OUTIL} « {tool} » dans ce backend"))?;
+        let Some(id) = &attachment.instance else {
+            return Err(format!(
+                "« {tool} » est attaché à un fichier ({}) et non à une instance : ses réglages n'ont pas où s'écrire",
+                attachment.graph.display()
+            ));
+        };
+        let settings = &self.tool_schemas[tool]["properties"];
+        for (key, value) in values {
+            let Some(setting) = settings.get(key) else {
+                let known: Vec<&str> = settings.as_object().into_iter().flatten().map(|(k, _)| k.as_str()).collect();
+                return Err(format!("« {key} » n'est pas un réglage de « {tool} » ; ses réglages : {}", known.join(", ")));
+            };
+            let kind = setting["type"].as_str().unwrap_or("");
+            let fits = match kind {
+                "integer" => value.is_i64() || value.is_u64(),
+                "number" => value.is_number(),
+                "string" => value.is_string(),
+                "boolean" => value.is_boolean(),
+                "object" => value.is_object(),
+                "array" => value.is_array(),
+                _ => true,
+            };
+            if !fits {
+                return Err(format!("« {key} » attend une valeur {kind}, pas {value}"));
+            }
+            let below = setting["minimum"].as_f64().zip(value.as_f64()).is_some_and(|(min, v)| v < min);
+            let above = setting["maximum"].as_f64().zip(value.as_f64()).is_some_and(|(max, v)| v > max);
+            if below || above {
+                return Err(format!("« {key} » vaut {value}, hors de ses bornes [{}..{}]", setting["minimum"], setting["maximum"]));
+            }
+        }
+        let file = self.path(&Path::new("instances").join(format!("{id}.json")));
+        let mut instance: Value = std::fs::read(&file)
+            .map_err(|e| e.to_string())
+            .and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string()))
+            .map_err(|e| format!("{} : {e}", file.display()))?;
+        if !instance["values"].is_object() {
+            instance["values"] = json!({});
+        }
+        for (key, value) in values {
+            instance["values"][key] = value.clone();
+        }
+        let text = serde_json::to_vec_pretty(&instance).map_err(|e| e.to_string())?;
+        let partial = file.with_extension("json.partial");
+        std::fs::write(&partial, text).and_then(|_| std::fs::rename(&partial, &file)).map_err(|e| format!("{} : {e}", file.display()))?;
+        Ok(json!({ "instance": id, "values": instance["values"] }))
+    }
+
     /// Le chemin canonique du manifeste chargé.
     pub fn manifest_path(&self) -> &Path {
         &self.manifest_path
