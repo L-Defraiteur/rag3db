@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::background::{registry_of_ctx, Registry};
+use super::background::{registry_of_ctx, Launcher, Registry};
 use super::node::{Node, NodeContext};
 use super::node_registry::{ConfigParam, ConfigParamType, NodeFactory, NodeSchema};
 use super::port::{take_or_clone, PortDef, PortType, PortValue};
@@ -64,9 +64,20 @@ impl Node for ListenNode {
         let mut errors: Vec<Value> = Vec::new();
         // The channels to wait on: (its port, or None for one named in text; its name; its handle).
         let mut pending: Vec<(Option<String>, String, String)> = Vec::new();
+        let run = ctx.run_id().to_string();
+        // A handle is this execution's when the run that launched it is this one; an unknown one is said lost below.
+        let ours = |h: &str| match registry.launcher_of(h) {
+            Launcher::Run(parent) => parent.unwrap_or_default() == run,
+            Launcher::Unknown => true,
+        };
         for (port, _) in &self.sources {
             let Some(v) = ctx.take_input(port).and_then(take_or_clone::<Value>) else { continue };
             match v.get("handle").and_then(Value::as_str).or_else(|| v.as_str()) {
+                // **Only what this execution launched** (29 November 2026): the registry keeps every launch of the host;
+                // a wired handle another run launched is refused, never its result read.
+                Some(h) if !ours(h) => {
+                    errors.push(json!({ "channel": port, "kind": "foreign", "message": format!("{h} was launched by another execution: a graph waits only on what it launches") }))
+                }
                 Some(h) if v.get("statut").is_none_or(|s| s == "lancé") => pending.push((Some(port.clone()), port.clone(), h.to_string())),
                 _ => errors.push(json!({ "channel": port, "kind": "failed", "message": format!("the source was not launched: {v}") })),
             }

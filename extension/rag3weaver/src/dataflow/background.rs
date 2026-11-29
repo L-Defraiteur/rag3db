@@ -121,7 +121,24 @@ pub struct Registry {
     entries: Mutex<BTreeMap<String, Arc<Entry>>>,
     /// **The ends delivered, kept** (29 November 2026, `ListenNode`): by handle, with when, within the bounds of the
     /// declared table `dataflow/background_ends.json`; every reader reads them, none consumes them.
-    ends: Mutex<std::collections::VecDeque<(String, Instant, Value)>>,
+    ends: Mutex<std::collections::VecDeque<KeptEnd>>,
+}
+
+/// An end kept: its handle, the run that launched it, when, and what was delivered.
+struct KeptEnd {
+    handle: String,
+    parent: Option<String>,
+    at: Instant,
+    end: Value,
+}
+
+/// Who launched a handle, as a waiting node reads it: the run that launched it, or none known.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Launcher {
+    /// The run that launched it (`None`: launched outside a run).
+    Run(Option<String>),
+    /// No such handle is running or kept.
+    Unknown,
 }
 
 /// The bounds of the ends kept: how many, how old (`dataflow/background_ends.json`, the user's copy in its place).
@@ -188,22 +205,35 @@ impl Registry {
         self.lock().remove(bare(handle));
     }
 
-    /// Keeps the end of `handle` (`{handle, statut, résultat | erreur, cause}`), within the declared bounds.
-    pub(crate) fn keep_end(&self, handle: &str, end: Value) {
+    /// Keeps the end of `handle` (`{handle, statut, résultat | erreur, cause}`) with the run that launched it, within
+    /// the declared bounds.
+    pub(crate) fn keep_end(&self, handle: &str, parent: Option<String>, end: Value) {
         let (keep, age) = end_bounds();
         let mut ends = self.ends.lock().unwrap_or_else(|p| p.into_inner());
-        ends.retain(|(h, at, _)| h != bare(handle) && at.elapsed() <= age);
-        ends.push_back((bare(handle).to_string(), Instant::now(), end));
+        ends.retain(|e| e.handle != bare(handle) && e.at.elapsed() <= age);
+        ends.push_back(KeptEnd { handle: bare(handle).to_string(), parent, at: Instant::now(), end });
         while ends.len() > keep {
             ends.pop_front();
         }
     }
 
-    /// **The end of `handle`, if it is kept**: read, not consumed.
-    pub fn end_of(&self, handle: &str) -> Option<Value> {
+    fn kept(&self, handle: &str) -> Option<(Option<String>, Value)> {
         let (_, age) = end_bounds();
         let ends = self.ends.lock().unwrap_or_else(|p| p.into_inner());
-        ends.iter().rev().find(|(h, at, _)| h == bare(handle) && at.elapsed() <= age).map(|(_, _, v)| v.clone())
+        ends.iter().rev().find(|e| e.handle == bare(handle) && e.at.elapsed() <= age).map(|e| (e.parent.clone(), e.end.clone()))
+    }
+
+    /// **The end of `handle`, if it is kept**: read, not consumed.
+    pub fn end_of(&self, handle: &str) -> Option<Value> {
+        self.kept(handle).map(|(_, v)| v)
+    }
+
+    /// **Who launched `handle`**: the run of a living or a kept one, else unknown.
+    pub fn launcher_of(&self, handle: &str) -> Launcher {
+        if let Some(e) = self.lock().get(bare(handle)) {
+            return Launcher::Run(e.parent.clone());
+        }
+        self.kept(handle).map_or(Launcher::Unknown, |(p, _)| Launcher::Run(p))
     }
 
     /// Ce qu'une entrée porte pour celui qui l'a inscrite (une commande en
@@ -778,6 +808,7 @@ impl DataflowRuntime {
         }
 
         let launched = Launched { run: run.clone(), handle: format!("#{handle}"), live: live.clone() };
+        let parent_of_end = spec.parent_run.clone();
         let (tool, caller, render) = (spec.tool, spec.caller, spec.render);
         std::thread::Builder::new()
             .name(format!("fond-{handle}"))
@@ -842,7 +873,7 @@ impl DataflowRuntime {
                 done.store(true, std::sync::atomic::Ordering::SeqCst);
                 let _ = fini_tx.send(());
                 // Kept before it leaves the living: a waiting node sees one or the other, never neither.
-                registry.keep_end(&handle, content.clone());
+                registry.keep_end(&handle, parent_of_end.clone(), content.clone());
                 registry.remove(&handle);
             })
             .map_err(|e| format!("le fil de {} n'a pas pu partir : {e}", launched.handle))?;
