@@ -1109,6 +1109,17 @@ mod tests {
         assert!(d.contains("git status") && d.contains("git -c"), "elle nomme git status et écarte git -c : {d}");
     }
 
+    /// **A listening node in a backend tool waits only on what its graph launches** (29 November 2026): it is a base
+    /// node, like `WaitOutputNode`; a channel named in text — a handle of another tool or task — is refused at load.
+    #[test]
+    fn a_listening_node_in_a_backend_tool_refuses_a_channel_named_in_text() {
+        let wired = [("ListenNode".to_string(), serde_json::json!({ "mode": "all" }))];
+        validate_tool_policy("t", wired, &ToolPolicy::default(), None).expect("a listening node is a base node");
+        let named = [("ListenNode".to_string(), serde_json::json!({ "channels": "#spawn-3" }))];
+        let e = validate_tool_policy("t", named, &ToolPolicy::default(), None).expect_err("a channel in text");
+        assert!(e.contains("canal en texte interdit dans un outil de backend"), "{e}");
+    }
+
     /// **Decide se déclare** (M4, 7 novembre 2026) : sans `call_models`, un outil qui
     /// contient `Decide` est refusé au chargement, et le refus dit la ligne à ajouter ;
     /// avec, il passe. `Route` et `SplitSections` passent sans rien déclarer.
