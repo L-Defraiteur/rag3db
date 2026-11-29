@@ -2137,6 +2137,24 @@ impl DaemonHost {
         self.with_backend(&hosted, f)
     }
 
+    /// **The index of the instances** (29 November 2026): the instances of the hosted backends (one manifest's, when
+    /// it is given), rebuilt from their files at each look — no base opened — each record with its backend's id.
+    pub fn instances(&self, manifest: Option<&str>) -> Value {
+        let hosted: Vec<Arc<Hosted>> = self.backends.lock().unwrap_or_else(|p| p.into_inner()).values().cloned().collect();
+        let mut records = Vec::new();
+        let mut errors = Vec::new();
+        for h in hosted.iter().filter(|h| manifest.is_none_or(|m| h.manifest == Path::new(m))) {
+            match crate::backend::instances_of_manifest(&h.manifest) {
+                Ok(found) => records.extend(found.into_iter().map(|mut r| {
+                    r["backend"] = json!(h.id);
+                    r
+                })),
+                Err(e) => errors.push(e),
+            }
+        }
+        json!({ "ok": true, "result": records, "errors": errors })
+    }
+
     /// Le backend hébergé de cet id, sans l'ouvrir.
     fn hosted_by_id(&self, id: &str) -> Result<Arc<Hosted>, String> {
         self.backends
@@ -3691,6 +3709,14 @@ impl DaemonHost {
                 };
                 let reponse = if reponse["ok"] == json!(true) { json!({ "ok": true, "result": reponse }) } else { reponse };
                 (statut(&reponse), reponse)
+            }
+            // **The index of the instances**, for the MCP tool `list_instances` (29 November 2026).
+            ("POST", "/instances") => {
+                let v = match corps() {
+                    Ok(v) => v,
+                    Err(e) => return (400, json!({ "ok": false, "error": e })),
+                };
+                (200, self.instances(v["manifest"].as_str()))
             }
             ("POST", "/views" | "/views/use") => {
                 let v = match corps().and_then(|v| manifeste(&v).map(|m| (v, m))) {

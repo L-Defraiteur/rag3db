@@ -1791,6 +1791,42 @@ fn lire_octets(lecteur: &dyn crate::lecteur::Lecteur, chemin: &Path) -> Result<V
 /// fois par le gabarit atelier (lot d'ED du 15 novembre 2026).
 pub const SOCLE: [&str; 9] = ["read_file", "list_files", "grep_files", "glob", "replace_text", "replace_lines", "insert_lines", "write", "run_command"];
 
+/// **The instances a manifest declares**, read from its files (29 November 2026, the host's index of the instances):
+/// one record per tool attached to an instance, shaped as an entity — `{entity: "Instance", id, tool, manifest,
+/// template, values, owner, version}` — so that a base can take the index over one day. The JSON is the truth: nothing
+/// is opened, nothing is kept beside it.
+pub fn instances_of_manifest(manifest: &Path) -> Result<Vec<Value>, String> {
+    let text = std::fs::read(manifest).map_err(|e| format!("{} : {e}", manifest.display()))?;
+    let m: Value = serde_json::from_slice(&text).map_err(|e| format!("{} : {e}", manifest.display()))?;
+    let dir = manifest.parent().unwrap_or(Path::new("."));
+    let mut out = Vec::new();
+    for (tool, attachment) in m["tools"].as_object().into_iter().flatten() {
+        let Some(id) = attachment["instance"].as_str() else { continue };
+        let file = dir.join("instances").join(format!("{id}.json"));
+        let instance: Value = std::fs::read(&file)
+            .map_err(|e| e.to_string())
+            .and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string()))
+            .map_err(|e| format!("{} : {e}", file.display()))?;
+        let graph = instance["template"]["graph"].as_str().unwrap_or_default();
+        let version = if graph.is_empty() || graph.starts_with(crate::builtin_templates::PREFIX) {
+            json!({ "n": null, "date": null, "imprint": null })
+        } else {
+            template_version(&dir.join(graph))
+        };
+        out.push(json!({
+            "entity": "Instance",
+            "id": id,
+            "tool": tool,
+            "manifest": manifest,
+            "template": instance["template"],
+            "values": instance["values"],
+            "owner": instance["owner"],
+            "version": version,
+        }));
+    }
+    Ok(out)
+}
+
 /// **The version of a template** (29 November 2026, Lucie's answer 2): `{n, date, imprint}` — `n` the commits that
 /// changed the `.mmd` in the git history of its folder, `date` the last one's, `imprint` the git blob of the file as it
 /// is (`git hash-object`). Computed by the host, never kept by hand; out of git, `n` and `date` are null.
