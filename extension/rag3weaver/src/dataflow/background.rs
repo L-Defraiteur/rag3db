@@ -228,6 +228,11 @@ impl Registry {
         self.kept(handle).map(|(_, v)| v)
     }
 
+    /// **The answer to the question of `handle`** (`AskNode`), kept as its end.
+    pub fn answer(&self, _handle: &str, _answer: Value) -> Result<(), String> {
+        Err("no question is open".into())
+    }
+
     /// **Who launched `handle`**: the run of a living or a kept one, else unknown.
     pub fn launcher_of(&self, handle: &str) -> Launcher {
         if let Some(e) = self.lock().get(bare(handle)) {
