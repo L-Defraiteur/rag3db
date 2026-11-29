@@ -3,7 +3,7 @@ import { FilePlus2, Plus, Save, GitCompareArrows, Network, SlidersHorizontal, Sh
 import { displayName, type HostState } from "@/lib/host";
 import { lineDiff } from "@/lib/diff";
 import {
-  W, HEAD, ROW, MAX_SETTINGS, colorOf, compatible, declaration, detailOf, isPlumbing, kindOf, layout, portKey, portY, rowsOf, settingsOf, settingsRow, subGraphOf, valueText, wired,
+  W, HEAD, ROW, MAX_SETTINGS, colorOf, compatible, declaration, detailOf, isPlumbing, kindOf, layout, portKey, portY, rowsOf, settingsOf, settingsRow, subGraphOf, valueText, versionText, wired,
   choicesOf, type Draft, type Edit, type ParamDecl, type PortRef, type WfGraph, type WfNode,
 } from "@/lib/workflow";
 
@@ -131,6 +131,11 @@ export function Workflow({ id, rest, state }: { id: string; rest: string; state:
         </div>
         <div className="wf-actions">
           <span className="wf-file" title={g.source ?? ""}>{file}</span>
+          {g.instance ? (
+            <span className="wf-file" data-instance={g.instance.id} title="L'instance de ce gabarit, et sa version">
+              instance {g.instance.id}{versionText(g.instance.version) ? ` · ${versionText(g.instance.version)}` : ""}
+            </span>
+          ) : null}
           <Soon id="save" icon={<Save size={14} />} label="Enregistrer" what="Les changements du brouillon s'écriront dans l'instance du gabarit, ou en nouvelle version du .mmd." />
           <Soon id="new-graph" icon={<FilePlus2 size={14} />} label="Nouveau graphe" what="Créer un graphe de zéro, qui écrit son .mmd." />
         </div>

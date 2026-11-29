@@ -1791,6 +1791,27 @@ fn lire_octets(lecteur: &dyn crate::lecteur::Lecteur, chemin: &Path) -> Result<V
 /// fois par le gabarit atelier (lot d'ED du 15 novembre 2026).
 pub const SOCLE: [&str; 9] = ["read_file", "list_files", "grep_files", "glob", "replace_text", "replace_lines", "insert_lines", "write", "run_command"];
 
+/// **The version of a template** (29 November 2026, Lucie's answer 2): `{n, date, imprint}` — `n` the commits that
+/// changed the `.mmd` in the git history of its folder, `date` the last one's, `imprint` the git blob of the file as it
+/// is (`git hash-object`). Computed by the host, never kept by hand; out of git, `n` and `date` are null.
+fn template_version(file: &Path) -> Value {
+    let dir = file.parent().unwrap_or(Path::new("."));
+    let git = |args: &[&str]| -> Option<String> {
+        let out = std::process::Command::new("git").args(args).current_dir(dir).output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    };
+    let name = file.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    let imprint = git(&["hash-object", "--", name]);
+    let history: Vec<String> = git(&["log", "--follow", "--format=%cI", "--", name])
+        .map(|text| text.lines().filter(|l| !l.is_empty()).map(str::to_string).collect())
+        .unwrap_or_default();
+    json!({
+        "n": (!history.is_empty()).then_some(history.len()),
+        "date": history.first(),
+        "imprint": imprint,
+    })
+}
+
 /// **The instances of a manifest** (28 November 2026, the framing of the instance): each tool that names an
 /// `instance` reads `instances/<id>.json` beside the manifest — `{id, template: {graph, version?}, values}` — and takes
 /// its template's `graph` and its values as `defaults`. Refused by name: `graph` and `instance` together, a file that is
@@ -4027,6 +4048,10 @@ impl PreparedBackend {
                 let mut v = dessin("tool", name, &self.manifest.tools[name].graph, t.template(), true);
                 v["inputSchema"] = self.tool_schemas[name].clone();
                 v["result"] = json!({"node":t.result().0,"port":t.result().1});
+                // An instance's template, with its version (29 November 2026).
+                if let Some(id) = &self.manifest.tools[name].instance {
+                    v["instance"] = json!({ "id": id, "version": template_version(&self.path(&self.manifest.tools[name].graph)) });
+                }
                 Ok(v)
             }
             GraphTarget::Reaction(name) => {
