@@ -2030,7 +2030,7 @@ impl DaemonHost {
         let (parent, task) = (parent.to_string(), task.to_string());
         let spawned = std::thread::Builder::new().name(format!("fond:{key}")).spawn(move || {
             #[cfg_attr(not(feature = "code"), allow(unused_mut, unused_variables))]
-            let mut addresses_given = std::collections::HashSet::new();
+            let mut addresses_given: std::collections::HashSet<String> = std::collections::HashSet::new();
             loop {
             match rx.try_recv() {
                 // **An address served, for the user** (24 Nov 2026): a notice of the host, once per address.
