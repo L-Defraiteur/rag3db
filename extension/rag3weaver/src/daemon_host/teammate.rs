@@ -632,6 +632,8 @@ pub struct Step {
     refused_paths: Mutex<std::collections::HashMap<String, usize>>,
     /// The path refused twice, once there is one: the step's work stops.
     refused_twice: Mutex<Option<String>>,
+    /// The tool markup that refuses a call when its arguments hold it (`tool_args_markup.json`, 29 Nov 2026).
+    markup_markers: Vec<String>,
     /// The turn's rule of impasse (`command_impasse.json`), shared by its steps: `None` when it is off.
     impasse: Option<std::sync::Arc<super::command_impasse::Impasse>>,
     /// The turn's thinking file (`keep_thinking.json`), shared by its steps: `None` when nothing is kept.
@@ -837,6 +839,7 @@ impl Step {
             succeeded_tools: Mutex::new(Vec::new()),
             refused_paths: Mutex::new(std::collections::HashMap::new()),
             refused_twice: Mutex::new(None),
+            markup_markers: Vec::new(),
             impasse: None,
             thinking: None,
             work: Mutex::new(StepWork::default()),
@@ -930,6 +933,12 @@ impl Step {
     /// Where the step's thinking is kept, with the step's number.
     pub(crate) fn thinking_keeper(&self) -> Option<(std::sync::Arc<super::keep_thinking::ThinkingKeeper>, usize)> {
         self.thinking.clone().map(|k| (k, self.number))
+    }
+
+    /// The tool markup that refuses a call when its arguments hold it.
+    pub(crate) fn with_markup_markers(mut self, markers: Vec<String>) -> Self {
+        self.markup_markers = markers;
+        self
     }
 
     pub(crate) fn with_at_step_done(mut self, graph: Option<std::sync::Arc<super::step_graphs::StepGraph>>) -> Self {
@@ -1473,6 +1482,12 @@ impl Step {
     /// refused; the refusal is a tool result, and the agent reads it.
     fn gate(&self, call: &ToolCall) -> Option<Turn> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        // **The model's tool markup inside the arguments refuses the call** (29 Nov 2026): it is not made.
+        if let Some(m) = self.markup_markers.iter().find(|m| !m.is_empty() && call.arguments.contains(m.as_str())) {
+            let t = self.texts.clone().unwrap_or_else(super::prompts::Texts::shipped);
+            let text = t.get("tool_args.markup", &[("tool", call.name.as_str()), ("markup", m.as_str())]);
+            return Some(Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": text }).to_string()));
+        }
         self.refusal(call)
     }
 
@@ -1963,6 +1978,15 @@ fn frontier_message(step: usize, news: &[Value], plans: &Plans, last: bool, requ
 }
 
 impl DaemonHost {
+    /// **The tool markup that refuses a call**: the user's `tool_args_markup.json` when she has one, the shipped one
+    /// otherwise (`templates/teammate/graphs/`).
+    pub(crate) fn tool_args_markup(&self) -> Vec<String> {
+        const SHIPPED: &str = include_str!("../../templates/teammate/graphs/tool_args_markup.json");
+        let user = self.racines_de_code().ok().and_then(|r| std::fs::read_to_string(r.config.join("templates/teammate/graphs/tool_args_markup.json")).ok());
+        let read = |t: &str| serde_json::from_str::<Value>(t).ok().and_then(|v| v["markers"].as_array().map(|a| a.iter().filter_map(|m| m.as_str().map(str::to_string)).collect::<Vec<_>>()));
+        user.as_deref().and_then(read).or_else(|| read(SHIPPED)).unwrap_or_default()
+    }
+
     /// **What the agent is told of the indexes** at the folder's entry: whether the folder has its index (read in its
     /// own manifest, `own`), and which folders under it have theirs (the host's registered folders). Indexing is the
     /// user's to ask (Lucie, 24 Nov 2026).
@@ -2936,7 +2960,7 @@ impl DaemonHost {
             }
             step.woke_by = woke_by.take();
             // The refusal of a silent step_done, from the user's own template file, read at each step.
-            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_impasse(impasse.clone()).with_thinking(thinking.clone()).with_previous_block(&previous_step);
+            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_markup_markers(self.tool_args_markup()).with_impasse(impasse.clone()).with_thinking(thinking.clone()).with_previous_block(&previous_step);
             // **Un pas qui n'aboutit pas ne termine pas l'équipier** : l'échec va
             // dans la boîte et le pas suivant repart de la frontière ; seuls
             // `teammate.max_failed_steps` échecs d'affilée l'arrêtent.

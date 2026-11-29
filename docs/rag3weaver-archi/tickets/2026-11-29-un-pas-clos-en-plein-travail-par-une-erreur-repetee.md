@@ -80,3 +80,12 @@ Le ticket se ferme quand les cinq points ont chacun leur correctif et leur test,
 écarte un : la garde dit l'erreur qui clôt le pas, `view` ne piège plus un dossier sans vue, les arguments d'outil ne
 portent plus de balisage DSML, la réservation suit la sortie observée, et ni un arrêt ni un refus ne laissent de
 dépense fantôme.
+
+## Le point 3, le 29 novembre 2026
+
+Le lot `tool-args-markup-refused` refuse un appel dont les arguments portent une balise d'appel d'outil déclarée
+(`templates/teammate/graphs/tool_args_markup.json` : `｜DSML｜`, `<|DSML|`) : l'appel n'est pas fait, et son résultat
+demande au modèle des valeurs simples (`tool_args.markup` de `texts.json`). La cause, elle, reste ouverte : le
+balisage vient de la façon dont DeepSeek, sous l'API compatible de Vertex, rend parfois ses appels, et il faudra relire
+une réponse brute où il fuit pour savoir si notre lecture des appels (`openai_llm.rs`) peut le reconnaître et le
+retirer elle-même.

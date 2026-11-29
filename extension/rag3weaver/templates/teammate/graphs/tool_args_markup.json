@@ -1,0 +1,4 @@
+{
+  "about": "The tool markup of a model that may leak into a tool call's arguments (DeepSeek V4.1 Flash on 29 Nov 2026: `</｜DSML｜ parameter>` inside a search query). A call whose arguments hold one of these markers is not made; its result tells the model to send plain values (texts.json, tool_args.markup). Your own file of this name under your configuration (templates/teammate/graphs/tool_args_markup.json) takes its place.",
+  "markers": ["｜DSML｜", "<|DSML|"]
+}
