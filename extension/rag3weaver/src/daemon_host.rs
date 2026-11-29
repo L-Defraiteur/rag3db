@@ -4448,6 +4448,9 @@ mod mes_recherches;
 /// L'équipier sur faux modèle (page 07 du 25 octobre 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod teammate_tests;
+/// The hive's theme, the IDE's default (29 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod theme_ruche_tests;
 /// Le chat qui code dans une tâche (page 03 du 25 octobre 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod chat_qui_code;
