@@ -80,10 +80,23 @@ export async function fetchPoste(): Promise<Poste> {
   return r.json();
 }
 
-export async function fetchState(): Promise<HostState> {
-  const r = await fetch("/ide/etat");
-  if (!r.ok) throw new Error(`/ide/etat : HTTP ${r.status}`);
-  return r.json();
+/// **The host's state, never waited for ever** (29 November 2026, Lucie: a page stuck on « l'état de l'hôte se lit »,
+/// unblocked only by killing it): past `timeoutMs`, the request is given up and the error says the host did not answer;
+/// the caller tries again.
+export const STATE_TIMEOUT_MS = 12_000;
+export async function fetchState(timeoutMs = STATE_TIMEOUT_MS): Promise<HostState> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), timeoutMs);
+  try {
+    const r = await fetch("/ide/etat", { signal: stop.signal });
+    if (!r.ok) throw new Error(`/ide/etat : HTTP ${r.status}`);
+    return (await r.json()) as HostState;
+  } catch (e) {
+    if (stop.signal.aborted) throw new Error(`l'hôte ne répond pas (rien en ${Math.round(timeoutMs / 1000)} s)`);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function call(manifest: string, name: string, args: unknown): Promise<unknown> {
