@@ -3,6 +3,10 @@
 - 29 novembre 2026 — **Une instance dit la version de son gabarit** : « v7 · 28 nov. · a1b2c3 », le nombre de
   changements du `.mmd` dans l'historique git des déclarations, la date du dernier et l'empreinte du fichier. L'hôte la
   calcule, rien n'est tenu à la main ; l'éditeur de graphes l'affiche dans l'en-tête d'un outil attaché à une instance.
+- 29 novembre 2026 — **L'hôte te donne l'adresse d'un serveur dès qu'il l'imprime.** La sortie d'une commande lancée en
+  fond est lue pendant son démarrage ; une adresse servie (« Local: http://localhost:5173/ » de Vite, de Next…) est posée
+  aussitôt pour toi, une fois par adresse, avec son lien. Les motifs sont dans `templates/teammate/served_addresses.json` ;
+  ton fichier du même nom y ajoute les tiens.
 - 29 novembre 2026 — **Ce que l'agent te signale en plein travail se voit dans l'IDE.** Quand l'équipier prévient
   qu'une action est faite (« le serveur répond », et son adresse), une carte apparaît à part de sa réponse, dans le
   chat et dans la page de la tâche, avec le lien cliquable.

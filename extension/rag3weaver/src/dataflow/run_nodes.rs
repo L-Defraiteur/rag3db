@@ -438,6 +438,7 @@ impl RunCommandNode {
         let par_la_portee = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let bus = ctx.service::<crate::events::EventBus>("agent_bus").cloned();
         let boite = ctx.service::<String>("agent_inbox").cloned();
+        let pour_l_adresse = bus.clone().zip(boite.clone());
         let a_la_fin: Box<dyn FnOnce(&Fin) + Send> = match (bus, boite) {
             (Some(bus), Some(boite)) => {
                 let (nom, portee) = (poignee.clone(), par_la_portee.clone());
@@ -449,6 +450,13 @@ impl RunCommandNode {
             _ => Box::new(|_| {}),
         };
         let en_fond = lancer_en_fond(laissez, &atelier, delai, a_la_fin).map_err(|e| format!("run: {e}"))?;
+        // **The address it serves, given at once** (24 Nov 2026): its journals watched, each address told to the task.
+        if let Some((bus, boite)) = pour_l_adresse {
+            let journaux: Vec<std::path::PathBuf> = [&en_fond.journal_stdout, &en_fond.journal_stderr].into_iter().flatten().cloned().collect();
+            crate::dataflow::served_address::watch(journaux, Box::new(move |adresse: String| {
+                bus.send_message(&boite, crate::dataflow::served_address::SERVED_ADDRESS_FROM, &boite, &adresse);
+            }));
+        }
         let chemin = |p: &Option<std::path::PathBuf>| p.as_ref().map(|p| p.display().to_string()).unwrap_or_default();
         let texte = format!(
             "**En fond** : `#{poignee}` · `{}` (pid {}).\n\n- sortie : `{}`\n- erreurs : `{}`\n\n\
