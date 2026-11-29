@@ -73,6 +73,7 @@ mod prompt_templates;
 mod read_image;
 mod recall_at_turn_start;
 mod reopen;
+mod repeated_error_said;
 mod reply_channel;
 mod reply_first;
 mod request_images;
