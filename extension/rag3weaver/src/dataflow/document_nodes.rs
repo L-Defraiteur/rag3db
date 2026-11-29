@@ -5,18 +5,22 @@
 //! records keyed by the header, and the hyperlinks of each row by column. The file is read under the declared access
 //! boundary (`file_access`), as a file outside the source; a secret file is refused.
 
-use serde_json::Value;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use serde_json::{json, Map, Value};
 
 use super::node::{Node, NodeContext};
 use super::node_registry::{ConfigParam, ConfigParamType, NodeFactory, NodeSchema};
-use super::port::{PortDef, PortType};
+use super::port::{PortDef, PortType, PortValue};
+use crate::code_tools::{RootPolicy, FILE_ACCESS_SERVICE};
+use crate::documents::{Sheet, Value as CellValue};
 
 /// Reads a spreadsheet into the value of its port `document`.
 pub struct ReadDocumentNode {
     name: String,
     config: Value,
     path: String,
-    #[allow(dead_code)]
     header_row: Option<u32>,
 }
 
@@ -37,9 +41,84 @@ impl Node for ReadDocumentNode {
     fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
         Some(Box::new(self.config.clone()))
     }
-    fn execute(&mut self, _ctx: &mut NodeContext) -> Result<(), String> {
-        Err(format!("ReadDocumentNode: {} not read yet", self.path))
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        if crate::commande::secret_file(&self.path) {
+            return Err(crate::commande::secret_refusal(&self.path));
+        }
+        let access = ctx.service::<Arc<RootPolicy>>(FILE_ACCESS_SERVICE).cloned().unwrap_or_else(|| Arc::new(RootPolicy::closed()));
+        let resolved = access.resolve(&self.path).map_err(|e| format!("ReadDocumentNode: {e}"))?;
+        let book = crate::documents::read_xlsx(&resolved).map_err(|e| format!("ReadDocumentNode: {e}"))?;
+        let sheets: Vec<Value> = book.sheets.iter().map(|s| sheet_value(s, self.header_row)).collect();
+        ctx.info(&format!("ReadDocumentNode: {} sheet(s) in {}", sheets.len(), self.path));
+        ctx.set_output("document", PortValue::new(json!({ "path": self.path, "sheets": sheets })));
+        Ok(())
     }
+}
+
+/// A cell's value in a row: text, number and boolean as they are; a date counted by the spreadsheet and an error
+/// keep their kind.
+fn cell_json(v: &CellValue) -> Value {
+    match v {
+        CellValue::Text(s) | CellValue::DateTimeIso(s) | CellValue::DurationIso(s) => json!(s),
+        CellValue::Int(i) => json!(i),
+        CellValue::Float(f) => json!(f),
+        CellValue::Bool(b) => json!(b),
+        CellValue::DateTime(d) => json!({ "datetime": d }),
+        CellValue::Error(e) => json!({ "error": e }),
+    }
+}
+
+fn cell_text(v: &CellValue) -> String {
+    match cell_json(v) {
+        Value::String(s) => s,
+        other => other.to_string(),
+    }
+}
+
+/// Names column `col` by `wanted`, `column N` when empty; a name already taken is numbered.
+fn name_column(names: &mut BTreeMap<u32, String>, order: &mut Vec<u32>, col: u32, wanted: String) {
+    let base = if wanted.trim().is_empty() { format!("column {}", col + 1) } else { wanted };
+    let mut name = base.clone();
+    let mut n = 2;
+    while names.values().any(|x| x == &name) {
+        name = format!("{base} ({n})");
+        n += 1;
+    }
+    names.insert(col, name);
+    order.push(col);
+}
+
+/// A sheet as a value: its name, its table (header, rows keyed by it, links of each row by column), its typed cells
+/// and merged regions. A column without a header is named `column N` (from 1); two equal headers are numbered.
+fn sheet_value(s: &Sheet, header_row: Option<u32>) -> Value {
+    let header_at = header_row.or_else(|| s.cells.first().map(|c| c.row));
+    let mut names: BTreeMap<u32, String> = BTreeMap::new();
+    let mut order: Vec<u32> = Vec::new();
+    for c in s.cells.iter().filter(|c| Some(c.row) == header_at) {
+        name_column(&mut names, &mut order, c.col, cell_text(&c.value));
+    }
+    let mut rows: BTreeMap<u32, (Map<String, Value>, Map<String, Value>)> = BTreeMap::new();
+    for c in s.cells.iter().filter(|c| header_at.is_none_or(|h| c.row > h)) {
+        if !names.contains_key(&c.col) {
+            name_column(&mut names, &mut order, c.col, String::new());
+        }
+        let name = names[&c.col].clone();
+        let (values, links) = rows.entry(c.row).or_default();
+        values.insert(name.clone(), cell_json(&c.value));
+        if let Some(l) = &c.link {
+            links.insert(name, json!(l));
+        }
+    }
+    let header: Vec<&String> = order.iter().map(|c| &names[c]).collect();
+    let (values, links): (Vec<Value>, Vec<Value>) = rows.into_values().map(|(v, l)| (Value::Object(v), Value::Object(l))).unzip();
+    json!({
+        "name": s.name,
+        "header": header,
+        "rows": values,
+        "links": links,
+        "cells": serde_json::to_value(&s.cells).unwrap_or_default(),
+        "merged": serde_json::to_value(&s.merged).unwrap_or_default(),
+    })
 }
 
 pub struct ReadDocumentNodeFactory;

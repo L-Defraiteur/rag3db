@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un graphe lit un tableur.** Le nœud `ReadDocumentNode(path=…)` sert un `.xlsx` lu par
+  `docparsers` : pour chaque onglet, sa table (l'en-tête, les lignes rangées par lui, les liens de chaque ligne par
+  colonne), ses cellules typées et ses zones fusionnées. Le fichier se lit sous la frontière d'accès déclarée ; un
+  fichier secret est refusé.
 - 29 novembre 2026 — **Un tableur se lit tel qu'il est.** La crate `docparsers`, sœur de `codeparsers`, lit un `.xlsx`
   en onglets, cellules typées (valeur et type d'origine, formule et sa valeur, gras, format de nombre, lien
   hypertexte) et zones fusionnées, sans rien interpréter : le socle de l'ingestion d'un catalogue. Elle s'appuie sur
