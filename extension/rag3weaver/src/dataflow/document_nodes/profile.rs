@@ -59,7 +59,7 @@ fn count(config: &Value, key: &str, default: usize) -> Result<usize, String> {
     }
 }
 
-fn param(name: &str, param_type: ConfigParamType, default: Option<Value>, description: &str) -> ConfigParam {
+fn param(name: &'static str, param_type: ConfigParamType, default: Option<Value>, description: &'static str) -> ConfigParam {
     ConfigParam { name: name.into(), param_type, required: false, default, description: description.into(), choices: None, json_schema: None }
 }
 

@@ -1796,8 +1796,8 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
 pub const BUILTIN_NODE_COUNT: usize =
     78 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
-/// The document nodes (`ReadDocumentNode`…), under `documents` and `code`.
-const DOCUMENT_NODE_COUNT: usize = 1;
+/// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
+const DOCUMENT_NODE_COUNT: usize = 2;
 
 // ─── Tests ──────────────────────────────────────────────────────────────────
 
@@ -2085,6 +2085,7 @@ mod tests {
                 "FirstMatch" => serde_json::json!({ "rules": "a", "otherwise": "end" }),
                 "ValueNode" => serde_json::json!({ "value": 5 }),
                 "ReadDocumentNode" => serde_json::json!({ "path": "catalogue.xlsx" }),
+                "ProfileColumnsNode" => serde_json::json!({}),
                 "CallTool" => serde_json::json!({ "tool": "recall_for_request" }),
                 "Collect" => serde_json::json!({ "inputs": "a,b" }),
                 "Spot" => serde_json::json!({ "patterns": { "a": "a" } }),
