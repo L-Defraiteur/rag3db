@@ -392,10 +392,13 @@ replay_scripts() { # <id> [quiet] → 0 green, 1 red (the failing witness on std
 # itself red (the train waits for a lot that mends it).
 # Master's own docs at check_tickets: 0 green (or no check_tickets.py), 1 red.
 master_tickets_red() {
-  local c=extension/rag3weaver/scripts/check_tickets.py tmp r
+  local c=extension/rag3weaver/scripts/check_tickets.py t=extension/rag3weaver/templates/tickets tmp r
   g cat-file -e "$BASE:$c" 2>/dev/null || return 1
   tmp=$(mktemp -d)
-  g archive "$BASE" docs "$c" | tar -x -C "$tmp"
+  # The script reads its table of fields beside the templates (29 Nov., c7: archived without it, the script died, and
+  # every Rust train waited from 10:47 to 11:40 behind a master that was green).
+  # shellcheck disable=SC2046
+  g archive "$BASE" docs "$c" $(g cat-file -e "$BASE:$t" 2>/dev/null && echo "$t") | tar -x -C "$tmp"
   python3 "$tmp/$c" "$tmp" > /dev/null 2>&1; r=$?
   rm -rf -- "$tmp"
   [ $r != 0 ]
