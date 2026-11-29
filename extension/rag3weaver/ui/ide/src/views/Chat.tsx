@@ -6,6 +6,7 @@ import { forgetSymbols, highlightBlock, inlineCodeHtml, onHostHighlight, withInl
 import { ToolResultView, toolContext } from "@/lib/toolview";
 import { RagDesDepots, UiDuTour } from "@/components/UiDuTour";
 import { PriceCard } from "@/components/PriceCard";
+import { NoticeCard, type Notice } from "@/components/NoticeCard";
 import { Breadcrumb, ChatSidebar } from "@/views/ChatSidebar";
 import DOMPurify from "dompurify";
 import { fileTheme, imageDe, type ThemeAnimation } from "@/lib/theme";
@@ -343,14 +344,16 @@ function texteDAttente(a: Attente, maintenant: number): string {
 
 /** **Where the task is, read from its mailbox** (the trial of 23 November 2026: the chat stopped on « le travail s'y
  * poursuit », the end lived only in the task). Running, waiting for an answer, or over with the agent's last report. */
-type TaskEnd = { state: "running" | "waiting" | "over" | "unknown"; report: string | null };
-function taskEnd(mailbox: { from?: string; kind?: string; text?: string }[], running: boolean, waiting: unknown): TaskEnd {
+type TaskEnd = { state: "running" | "waiting" | "over" | "unknown"; report: string | null; notices: Notice[] };
+function taskEnd(mailbox: { from?: string; kind?: string; text?: string; link?: string | null; at?: number | string }[], running: boolean, waiting: unknown): TaskEnd {
+  // The notices of the task, in their order: an action done for the user, shown apart from the report.
+  const notices = mailbox.filter((l) => l.kind === "notice" && (l.text ?? "").trim() !== "");
   const ended = mailbox.some((l) => l.kind === "ended");
   const reports = mailbox.filter((l) => l.from === "teammate" && l.kind === "report" && (l.text ?? "").trim() !== "");
   const report = reports.length ? reports[reports.length - 1].text ?? null : null;
-  if (waiting) return { state: "waiting", report };
-  if (ended && !running) return { state: "over", report };
-  return { state: running || !ended ? "running" : "unknown", report };
+  if (waiting) return { state: "waiting", report, notices };
+  if (ended && !running) return { state: "over", report, notices };
+  return { state: running || !ended ? "running" : "unknown", report, notices };
 }
 
 /** The task's state under the line that sends the request there, followed until it is over. */
@@ -382,6 +385,9 @@ function TaskProgress({ chatId, m }: { chatId: string; m: MovedToTask }) {
   if (!end) return null;
   return (
     <div className="task-report my-2 text-sm" data-state={end.state}>
+      {end.notices.map((n, k) => (
+        <NoticeCard key={k} notice={n} />
+      ))}
       {end.state === "running" ? (
         <p className="text-muted-foreground">L'agent y travaille…</p>
       ) : end.state === "waiting" ? (

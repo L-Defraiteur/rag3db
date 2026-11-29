@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Ce que l'agent te signale en plein travail se voit dans l'IDE.** Quand l'équipier prévient
+  qu'une action est faite (« le serveur répond », et son adresse), une carte apparaît à part de sa réponse, dans le
+  chat et dans la page de la tâche, avec le lien cliquable.
 - 29 novembre 2026 — **Un seul catalogue des modèles.** `templates/models/catalog.json` dit aussi lesquels voient
   (`vision`) ; ton propre `catalog.json` y ajoute ou remplace une entrée, sa vision comprise. `capabilities.json`
   n'existe plus.
