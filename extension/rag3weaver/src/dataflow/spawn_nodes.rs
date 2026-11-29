@@ -215,6 +215,15 @@ impl NodeFactory for SpawnNodeFactory {
     fn node_type(&self) -> &'static str {
         "SpawnNode"
     }
+    /// The type of the launched node's result: its output's, when it has one, else a map of its outputs.
+    fn result_type(&self, config: &Value, registry: &NodeRegistry) -> Option<PortType> {
+        let target = config.get("node_type").and_then(Value::as_str)?;
+        let schema = registry.schema_for(target, config.get("arguments").unwrap_or(&json!({})))?;
+        Some(match schema.outputs.as_slice() {
+            [only] => only.port_type,
+            _ => PortType::Map,
+        })
+    }
     fn schema(&self) -> NodeSchema {
         let param = |name: &'static str, param_type, required, description: &'static str| ConfigParam {
             name: name.into(),

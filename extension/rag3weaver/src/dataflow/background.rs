@@ -119,6 +119,19 @@ impl Entry {
 #[derive(Default)]
 pub struct Registry {
     entries: Mutex<BTreeMap<String, Arc<Entry>>>,
+    /// **The ends delivered, kept** (29 November 2026, `ListenNode`): by handle, with when, within the bounds of the
+    /// declared table `dataflow/background_ends.json`; every reader reads them, none consumes them.
+    ends: Mutex<std::collections::VecDeque<(String, Instant, Value)>>,
+}
+
+/// The bounds of the ends kept: how many, how old (`dataflow/background_ends.json`, the user's copy in its place).
+fn end_bounds() -> (usize, Duration) {
+    static BOUNDS: OnceLock<(usize, Duration)> = OnceLock::new();
+    *BOUNDS.get_or_init(|| {
+        let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+        let table = super::table_node::read_table("dataflow/background_ends.json", config.as_deref()).map(|(v, _)| v).unwrap_or_default();
+        (table["keep"].as_u64().unwrap_or(512) as usize, Duration::from_secs(table["keep_seconds"].as_u64().unwrap_or(3600)))
+    })
 }
 
 /// Le registre du processus.
@@ -130,6 +143,11 @@ pub fn registry() -> Arc<Registry> {
 /// Le registre des services, sinon celui du processus.
 pub fn registry_of(services: &ServiceRegistry) -> Arc<Registry> {
     services.get::<Arc<Registry>>(BACKGROUND_SERVICE).cloned().unwrap_or_else(registry)
+}
+
+/// The registry of a node's services, else the process's.
+pub fn registry_of_ctx(ctx: &super::node::NodeContext) -> Arc<Registry> {
+    ctx.service::<Arc<Registry>>(BACKGROUND_SERVICE).cloned().unwrap_or_else(registry)
 }
 
 fn bare(handle: &str) -> &str {
@@ -168,6 +186,24 @@ impl Registry {
 
     pub(crate) fn remove(&self, handle: &str) {
         self.lock().remove(bare(handle));
+    }
+
+    /// Keeps the end of `handle` (`{handle, statut, résultat | erreur, cause}`), within the declared bounds.
+    pub(crate) fn keep_end(&self, handle: &str, end: Value) {
+        let (keep, age) = end_bounds();
+        let mut ends = self.ends.lock().unwrap_or_else(|p| p.into_inner());
+        ends.retain(|(h, at, _)| h != bare(handle) && at.elapsed() <= age);
+        ends.push_back((bare(handle).to_string(), Instant::now(), end));
+        while ends.len() > keep {
+            ends.pop_front();
+        }
+    }
+
+    /// **The end of `handle`, if it is kept**: read, not consumed.
+    pub fn end_of(&self, handle: &str) -> Option<Value> {
+        let (_, age) = end_bounds();
+        let ends = self.ends.lock().unwrap_or_else(|p| p.into_inner());
+        ends.iter().rev().find(|(h, at, _)| h == bare(handle) && at.elapsed() <= age).map(|(_, _, v)| v.clone())
     }
 
     /// Ce qu'une entrée porte pour celui qui l'a inscrite (une commande en
@@ -805,6 +841,8 @@ impl DataflowRuntime {
                 }
                 done.store(true, std::sync::atomic::Ordering::SeqCst);
                 let _ = fini_tx.send(());
+                // Kept before it leaves the living: a waiting node sees one or the other, never neither.
+                registry.keep_end(&handle, content.clone());
                 registry.remove(&handle);
             })
             .map_err(|e| format!("le fil de {} n'a pas pu partir : {e}", launched.handle))?;

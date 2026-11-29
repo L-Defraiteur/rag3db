@@ -243,6 +243,19 @@ pub trait NodeFactory: Send + Sync {
         self.schema()
     }
 
+    /// **The ports of this node are deduced from its wiring** (29 November 2026, `ListenNode`): the wiring pass
+    /// ([`crate::dataflow::wiring::wire`]) gives it, before the graph is checked and built, one source per edge into
+    /// its input `channels`, under [`crate::dataflow::wiring::WIRED_KEY`] in its configuration.
+    fn wired(&self) -> bool {
+        false
+    }
+
+    /// **The type of the result an asynchronous node's handle stands for** (a `SpawnNode`'s launched node), for the
+    /// port a waiting node deduces from it; `None` for a node whose output is its result.
+    fn result_type(&self, _config: &serde_json::Value, _registry: &NodeRegistry) -> Option<super::port::PortType> {
+        None
+    }
+
     /// **Le nœud lit, et rien d'autre** (L6) : un graphe dont tous les nœuds
     /// le disent lit dans un instantané de lecture, toutes ses requêtes sur le
     /// même état. Faux au défaut : un nœud qui écrit, ou lance un run en fond,
@@ -319,6 +332,16 @@ impl NodeRegistry {
     /// [`NodeFactory::schema_for`]).
     pub fn schema_for(&self, node_type: &str, config: &serde_json::Value) -> Option<NodeSchema> {
         self.factories.get(node_type).map(|f| f.schema_for(config))
+    }
+
+    /// Whether the ports of `node_type` are deduced from its wiring ([`NodeFactory::wired`]).
+    pub fn wired(&self, node_type: &str) -> bool {
+        self.factories.get(node_type).is_some_and(|f| f.wired())
+    }
+
+    /// The type of the result a node's handle stands for ([`NodeFactory::result_type`]).
+    pub fn result_type(&self, node_type: &str, config: &serde_json::Value) -> Option<super::port::PortType> {
+        self.factories.get(node_type).and_then(|f| f.result_type(config, self))
     }
 
     /// List all registered node types.
