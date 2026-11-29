@@ -527,6 +527,10 @@ const BASE_NODES: &[&str] = &[
     // garde canonisée (`..` et liens symboliques refusés) — elle ne lit
     // rien d'autre, donc elle n'a pas à attendre `run_commands`.
     "WaitOutputNode",
+    // **The wait on asynchronous nodes** (29 November 2026), for the same reason: it reads the registry of the ends
+    // and waits. In a tool, only on the handles its own graph launches: a channel named in text is refused below, and
+    // a handle another execution launched is a typed error at the run (`foreign`).
+    "ListenNode",
 ];
 
 // Le balayage lit les fichiers de la source : il demande le même droit que
@@ -851,6 +855,14 @@ pub fn validate_tool_policy(
                 ));
             }
             continue;
+        }
+        // The registry of the ends keeps every launch of the host, other tools and tasks included: a tool's listening
+        // node waits only on handles wired in its own graph.
+        if node_type == "ListenNode" && config.get("channels").is_some_and(|c| !c.is_null() && c != &serde_json::json!([]) && c != &serde_json::json!("")) {
+            return Err(format!(
+                "l'outil « {tool_name} » : canal en texte interdit dans un outil de backend — son ListenNode attend un canal \
+                 nommé en texte ; branchez sur `channels` la poignée d'un nœud du même graphe"
+            ));
         }
         if permis.contains(&node_type.as_str()) {
             continue;
