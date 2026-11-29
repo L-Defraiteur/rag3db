@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Changer `large` change l'équipier.** Quand le rôle `large` nomme un modèle (dans ton
+  `templates/models/roles.json`, ou la clé `roles` du manifeste du dossier), le pas de l'équipier l'appelle. L'ordre :
+  le modèle choisi pour la tâche (`/model`), puis `large`, puis le `default` du manifeste quand `large` est vide.
 - 29 novembre 2026 — **Un seul catalogue des modèles.** `templates/models/catalog.json` dit aussi lesquels voient
   (`vision`) ; ton propre `catalog.json` y ajoute ou remplace une entrée, sa vision comprise. `capabilities.json`
   n'existe plus.
