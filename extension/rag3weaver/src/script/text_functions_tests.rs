@@ -56,3 +56,15 @@ fn a_script_matches_finds_captures_and_replaces_by_regular_expressions() {
     let e = script_on(json!({}), "regex_is_match(`a`, `(`)").expect_err("an unclosed group");
     assert!(e.contains("regex") || e.contains("regular expression"), "{e}");
 }
+
+/// **A group written `$2` in a tool sheet is answered with the form that passes**: the error proposes `${2}`, and the
+/// schema of `RhaiNode` says it before anyone writes it.
+#[test]
+fn a_group_written_dollar_digit_in_a_tool_sheet_is_answered_with_the_form_that_passes() {
+    let e = script_on(json!({}), "regex_replace(`ab`, `(a)(b)`, `$2$1`)").expect_err("$2 is read as a variable of the tool");
+    assert!(e.contains("$2") && e.contains("${2}"), "the error proposes the form that passes: {e}");
+    let mut r = NodeRegistry::new();
+    crate::dataflow::node_factories::register_builtins(&mut r);
+    let schema = r.schema_for("RhaiNode", &json!({})).expect("RhaiNode's schema");
+    assert!(schema.description.contains("${2}") && schema.description.contains("regex_replace"), "{}", schema.description);
+}
