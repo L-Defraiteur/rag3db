@@ -53,7 +53,11 @@ fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to
             break l;
         }
         let ended = files.mailbox().iter().any(|l| l["kind"] == "ended");
-        assert!(Instant::now() < end && !ended, "no question of the graph (the tool gave {:?}): {:#?}", results.lock().unwrap(), files.mailbox());
+        if Instant::now() >= end || ended {
+            // Which manifests the host made, and which declare the tool: what the task's backend read.
+            let manifests: Vec<String> = walkdir_manifests(d.path()).into_iter().map(|p| format!("{} ({})", p.display(), std::fs::read_to_string(&p).unwrap_or_default().contains("ask_review"))).collect();
+            panic!("no question of the graph (the tool gave {:?}); manifests: {manifests:#?}", results.lock().unwrap());
+        }
         std::thread::sleep(Duration::from_millis(50));
     };
     let text = question["text"].as_str().unwrap_or_default();
@@ -70,4 +74,21 @@ fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to
     }
     let answer = files.mailbox().into_iter().find(|l| l["kind"] == "answer" && l["reply_to"] == question["id"]).expect("the answer line");
     assert!(answer.get("granted").is_none_or(Value::is_null), "a yes to a graph's question grants nothing: {answer}");
+}
+
+/// The `backend.json` files under `root`.
+fn walkdir_manifests(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let mut todo = vec![root.to_path_buf()];
+    while let Some(dir) = todo.pop() {
+        for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() && !p.file_name().is_some_and(|n| n == ".git") {
+                todo.push(p);
+            } else if p.file_name().is_some_and(|n| n == "backend.json") {
+                out.push(p);
+            }
+        }
+    }
+    out
 }
