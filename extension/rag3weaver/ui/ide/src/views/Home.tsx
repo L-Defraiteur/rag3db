@@ -4,7 +4,7 @@ import { SearchBox } from "@/components/SearchBox";
 import { Agents, NeedsAttention } from "@/views/Agents";
 import { Board, type Scope } from "@/views/Board";
 import { Button } from "@/components/ui/button";
-import { PageGrid, Panel, SectionHeader, Specimen, ThreadMessage } from "@/components/hive";
+import { Dialog, PageGrid, Panel, SectionHeader, Specimen, ThreadMessage } from "@/components/hive";
 import specimens from "@/lib/specimens.json";
 
 type HomeSpecimens = {
@@ -26,7 +26,10 @@ import { useState } from "react";
 export function Home({ state }: { state: HostState }) {
   const backends = state.backends ?? [];
   const [scope, setScope] = useState<Scope>({ kind: "all" });
-  const [opening, setOpening] = useState(false);
+  // The dialogs of the left zone (Lucie, 29 November 2026): a project is first a board — « Nouveau projet » makes an
+  // empty one, with a name; its repositories are plugged into it from there (« + ajouter un dépôt »).
+  const [newProject, setNewProject] = useState(false);
+  const [addingTo, setAddingTo] = useState<string | null>(null);
   // The side zones fold, and stay as the person left them (this browser only).
   const kept = (k: string) => { try { return localStorage.getItem(k) !== "0"; } catch { return true; } };
   const [leftOpen, setLeftOpen] = useState(() => kept("ruche-gauche"));
@@ -106,6 +109,7 @@ export function Home({ state }: { state: HostState }) {
                     </li>
                   ))}
                 </ul>
+                <button type="button" data-add-repo={p.name} onClick={() => setAddingTo(p.name)} className="mt-1 px-2 text-xs text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">+ ajouter un dépôt</button>
               </li>
             ))}
           </ul>
@@ -133,12 +137,13 @@ export function Home({ state }: { state: HostState }) {
               ))}
             </div>
           ) : null}
-          <button type="button" data-new-project onClick={() => setOpening(!opening)}
+          <button type="button" data-new-project onClick={() => setNewProject(true)}
             className="w-full rounded-[10px] border border-dashed border-[var(--hive-border)] px-3 py-2.5 text-left text-sm text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">
-            <span className="inline-flex items-center gap-1.5"><Plus className="size-3.5" /> Nouveau projet, ou ajouter un dépôt</span>
-            <span className="block text-xs">Parcourir, ou choisir un dossier récent</span>
+            <span className="inline-flex items-center gap-1.5"><Plus className="size-3.5" /> Nouveau projet</span>
+            <span className="block text-xs">un board vide ; ses dépôts s'y branchent ensuite</span>
           </button>
-          {opening ? <OpenFolder /> : null}
+          {newProject ? <NewProjectDialog onClose={() => setNewProject(false)} /> : null}
+          {addingTo ? <AddRepoDialog project={addingTo} repos={repos.map((b) => ({ name: repoName(b), path: repoPath(b), projects: projects.filter((p) => p.repos.includes(b)).map((p) => p.name) }))} onClose={() => setAddingTo(null)} /> : null}
           <p className="text-xs"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-3" /> Avancé : la plomberie du poste</a></p>
         </div>
       }
@@ -191,6 +196,63 @@ export function Home({ state }: { state: HostState }) {
         </div>
       }
     />
+  );
+}
+
+/// **A new project**: a board, empty, with a name; nothing is indexed nor opened. Writing it into the user's
+/// `projects.json` is to come.
+function NewProjectDialog({ onClose }: { onClose: () => void }) {
+  const [name, setName] = useState("");
+  return (
+    <div data-new-project-dialog>
+      <Dialog
+        onClose={onClose}
+        crumbs={<><span>Ruche</span><span aria-hidden>›</span><span className="text-[var(--hive-text)]">Nouveau projet</span></>}
+        footer={
+          <>
+            <button type="button" onClick={onClose} className="ml-auto rounded-[8px] border border-[var(--hive-border)] px-3.5 py-2 text-sm">Annuler</button>
+            <span className="rounded-[8px] bg-[var(--hive-action)] px-3.5 py-2 text-sm font-semibold text-[var(--hive-page)] opacity-70" aria-disabled="true" title="Écrire le projet dans projects.json : bientôt.">Créer le projet · bientôt</span>
+          </>
+        }
+      >
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Le nom du projet (« Quête : les véhicules »)"
+          className="w-full bg-transparent font-[family-name:var(--hive-font-title)] text-[28px] font-bold placeholder:text-[var(--hive-text-2)] focus:outline-none" />
+        <p className="mt-3 text-sm text-[var(--hive-text-2)]">Un projet est d'abord un board : ses tickets, ses tâches, ses équipes, ses workflows. Il naît vide ; tu y branches ensuite ses dépôts, et plus tard d'autres sources (une boîte mail, un catalogue). Un projet sans dépôt est permis.</p>
+      </Dialog>
+    </div>
+  );
+}
+
+/// **Plug a repository into a project**: the repositories the host already knows (with the projects they are already
+/// in — a repository may be in several, its index is one and only referenced), then « Parcourir un dossier ».
+function AddRepoDialog({ project, repos, onClose }: { project: string; repos: { name: string; path: string; projects: string[] }[]; onClose: () => void }) {
+  const [browsing, setBrowsing] = useState(false);
+  return (
+    <div data-add-repo-dialog>
+      <Dialog
+        onClose={onClose}
+        crumbs={<><span>{project}</span><span aria-hidden>›</span><span className="text-[var(--hive-text)]">Ajouter un dépôt</span></>}
+        footer={<button type="button" onClick={onClose} className="ml-auto rounded-[8px] border border-[var(--hive-border)] px-3.5 py-2 text-sm">Fermer</button>}
+      >
+        <div className="space-y-4">
+          <SectionHeader>Les dépôts que l'hôte connaît</SectionHeader>
+          <ul className="space-y-1.5">
+            {repos.map((r) => (
+              <li key={r.path} className="flex min-w-0 items-center gap-3 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-card)] px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{r.name}</span>
+                  <span className="block truncate text-xs text-[var(--hive-text-2)]">{r.projects.length ? `déjà dans ${r.projects.join(", ")}` : "dans aucun projet"} · <span className="font-[family-name:var(--hive-font-mono)]">{r.path}</span></span>
+                </span>
+                <span className="ml-auto shrink-0 rounded-[7px] border border-[var(--hive-border)] px-2.5 py-1 text-xs text-[var(--hive-text-2)]" aria-disabled="true" title="Brancher ce dépôt au projet (projects.json) : bientôt.">brancher · bientôt</span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" data-browse onClick={() => setBrowsing(!browsing)} className="text-sm text-[var(--hive-lavender)] hover:text-[var(--hive-ready)]">Parcourir un dossier…</button>
+          {browsing ? <OpenFolder /> : null}
+          <p className="text-xs text-[var(--hive-text-2)]">Un dossier qui contient des dépôts sans en être un : tu choisiras ceux que tu branches.</p>
+        </div>
+      </Dialog>
+    </div>
   );
 }
 
