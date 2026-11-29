@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un tableur se lit tel qu'il est.** La crate `docparsers`, sœur de `codeparsers`, lit un `.xlsx`
+  en onglets, cellules typées (valeur et type d'origine, formule et sa valeur, gras, format de nombre, lien
+  hypertexte) et zones fusionnées, sans rien interpréter : le socle de l'ingestion d'un catalogue. Elle s'appuie sur
+  `calamine` 0.38.0 (MIT), qui tire `zip` 9.9.0 (MIT) et `quick-xml` 0.42.0 (MIT) ; `zeroize` monte de 1.8.2 à 1.9.2,
+  que `zip` 9.9 exige.
 - 29 novembre 2026 — **L'hôte tient l'index des instances de gabarits** de ses dépôts, relu dans les fichiers à chaque
   demande : `GET /ide/instances`, et l'outil MCP `list_instances` pour un agent. Chaque instance y dit son outil, son
   gabarit et sa version, ses valeurs et son propriétaire. Les fichiers font foi ; l'index passera en base le jour où

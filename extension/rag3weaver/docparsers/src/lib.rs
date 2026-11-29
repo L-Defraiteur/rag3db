@@ -4,6 +4,7 @@
 //! value with its type of origin, formula and its cached value, bold, number format, hyperlink) and its merged
 //! regions. What a column means, what a value is worth, is for the reader of this representation to decide.
 
+use calamine::{open_workbook, Data, Reader, Xlsx, XlsxError};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -70,7 +71,62 @@ impl Sheet {
     }
 }
 
-/// **Reads an `.xlsx` workbook.**
+/// **Reads an `.xlsx` workbook**, every sheet in its order: its non-empty cells, with their formula, style and link,
+/// and its merged regions. Positions are absolute, zero-based.
 pub fn read_xlsx(path: &Path) -> Result<Workbook, String> {
-    Err(format!("{}: not read yet", path.display()))
+    let at = |e: XlsxError| format!("{}: {e}", path.display());
+    let mut book: Xlsx<_> = open_workbook(path).map_err(at)?;
+    let mut sheets = Vec::new();
+    for name in book.sheet_names() {
+        let values = book.worksheet_range(&name).map_err(at)?;
+        let formulas = book.worksheet_formula(&name).map_err(at)?;
+        let styles = book.worksheet_style(&name).map_err(at)?;
+        let links = book.hyperlinks_by_sheet_name(&name).map_err(at)?;
+        let (r0, c0) = values.start().unwrap_or((0, 0));
+        let mut cells = Vec::new();
+        for (r, c, v) in values.used_cells() {
+            let (row, col) = (r0 + r as u32, c0 + c as u32);
+            let Some(value) = value_of(v) else { continue };
+            let style = styles.get((row, col));
+            cells.push(Cell {
+                row,
+                col,
+                value,
+                formula: formulas.get_value((row, col)).filter(|f| !f.is_empty()).cloned(),
+                bold: style.and_then(|s| s.font.as_ref()).is_some_and(|f| f.is_bold()),
+                number_format: style
+                    .and_then(|s| s.number_format.as_ref())
+                    .map(|n| n.format_code.clone())
+                    .filter(|code| !code.is_empty() && !code.eq_ignore_ascii_case("general")),
+                link: links.iter().find(|h| holds(&h.range, row, col)).and_then(|h| h.target.clone().or_else(|| h.location.clone())),
+            });
+        }
+        let merged = book
+            .merge_cells_by_sheet_name(&name)
+            .map_err(at)?
+            .into_iter()
+            .map(|d| Region { first_row: d.start.0, first_col: d.start.1, last_row: d.end.0, last_col: d.end.1 })
+            .collect();
+        sheets.push(Sheet { name, cells, merged });
+    }
+    Ok(Workbook { sheets })
+}
+
+/// A cell's value with its type of origin; `None` for an empty one.
+fn value_of(v: &Data) -> Option<Value> {
+    Some(match v {
+        Data::Empty => return None,
+        Data::String(s) => Value::Text(s.clone()),
+        Data::Int(i) => Value::Int(*i),
+        Data::Float(f) => Value::Float(*f),
+        Data::Bool(b) => Value::Bool(*b),
+        Data::DateTime(d) => Value::DateTime(d.as_f64()),
+        Data::DateTimeIso(s) => Value::DateTimeIso(s.clone()),
+        Data::DurationIso(s) => Value::DurationIso(s.clone()),
+        Data::Error(e) => Value::Error(e.to_string()),
+    })
+}
+
+fn holds(d: &calamine::Dimensions, row: u32, col: u32) -> bool {
+    (d.start.0..=d.end.0).contains(&row) && (d.start.1..=d.end.1).contains(&col)
 }
