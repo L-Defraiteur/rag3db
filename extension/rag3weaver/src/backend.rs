@@ -7342,6 +7342,10 @@ impl Backend {
         // Des services neufs à chaque appel : les appels parallèles de l'hôte
         // (lot L5) ne partagent rien d'ici, et l'arrêt garde toutes les poignées.
         let mut services = self.build_services(prepared);
+        // The tool a graph runs as, for its questions' cards (29 November 2026).
+        if let Some(GraphTarget::Tool(name)) = &target {
+            services.register(crate::dataflow::ask_node::TOOL_NAME_SERVICE, name.clone());
+        }
         #[cfg(feature = "code")]
         if let Some(GraphTarget::Tool(name)) = &target {
             if let Some(attachment) = prepared.manifest.tools.get(name) {
@@ -8386,7 +8390,9 @@ mod tests {
             // nothing.
             // ListenNode (29 November 2026, the listening node): waits on the handles its own graph launches, reading
             // the registry of the ends, like WaitOutputNode its journals; a channel named in text is refused in a tool.
-            50 + usize::from(cfg!(feature = "code"))
+            // AskNode (29 November 2026, the catalogue's review pause): puts a question to whoever the graph runs for,
+            // reads and writes nothing; its answer is checked against its choices and grants nothing.
+            51 + usize::from(cfg!(feature = "code"))
                 // SlowReadNode, in the test builds only (`backend::lecture_lente`): the slow read on the call's
                 // snapshot that the host-path witness of the interruption stops. Never in the product.
                 + usize::from(cfg!(test)),
@@ -8398,7 +8404,8 @@ mod tests {
             reactif.len(),
             // SlowReadNode is a tool node of the test builds only, never a reactive one.
             // ListenNode is a tool node, not a reactive one: a reaction launches nothing it could wait on.
-            outil.len() + 3 - usize::from(cfg!(test)) - 1,
+            // AskNode neither: a reaction serves no one to ask.
+            outil.len() + 3 - usize::from(cfg!(test)) - 2,
             "la liste réactive est la base plus EventSourceNode, ReactTransitionNode et \
              ReindexFileNode (écrire l'index d'un fichier changé sous une montre, W2), \
              soit trois entrées — elle en a {}",

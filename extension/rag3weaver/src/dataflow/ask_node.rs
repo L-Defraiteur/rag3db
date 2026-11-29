@@ -23,6 +23,40 @@ const MOST_SECONDS: f64 = 86_400.0;
 /// The service that puts a graph's questions to whoever it runs for.
 pub const QUESTION_SERVICE: &str = "question_box";
 
+/// The service that names the tool a graph runs as (a `String`), for the card to say whose question it is.
+pub const TOOL_NAME_SERVICE: &str = "tool_name";
+
+/// Who a graph's question comes from, on the bus of the task it runs for: the task's thread writes it as a line of the
+/// graph's own (`from: graph`).
+pub const QUESTION_FROM: &str = "#question";
+
+/// The bounds of the questions (`dataflow/questions.json`, the user's copy in its place): open at once per execution,
+/// and a question's characters.
+fn bounds() -> (usize, usize) {
+    static BOUNDS: std::sync::OnceLock<(usize, usize)> = std::sync::OnceLock::new();
+    *BOUNDS.get_or_init(|| {
+        let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+        let t = super::table_node::read_table("dataflow/questions.json", config.as_deref()).map(|(v, _)| v).unwrap_or_default();
+        (t["open_per_run"].as_u64().unwrap_or(8) as usize, t["text_chars"].as_u64().unwrap_or(600) as usize)
+    })
+}
+
+/// The box of the task a graph runs for, when it runs for one: its bus and its inbox (as a background command's end).
+struct TaskQuestionBox {
+    bus: crate::events::EventBus,
+    inbox: String,
+    tool: String,
+    default: Option<Value>,
+}
+
+impl QuestionBox for TaskQuestionBox {
+    fn ask(&self, handle: &str, question: &str, choices: &[String]) -> Result<(), String> {
+        let content = json!({ "handle": handle, "question": question, "choices": choices, "default": self.default, "tool": self.tool });
+        self.bus.send_message(&self.inbox, QUESTION_FROM, &self.inbox, &content.to_string());
+        Ok(())
+    }
+}
+
 /// Whoever a graph's questions go to: a task's mailbox, a card.
 pub trait QuestionBox: Send + Sync {
     /// Puts `question` under `handle` (its answer is given to `Registry::answer(handle, …)`), with its `choices` if any.
@@ -58,7 +92,12 @@ impl Node for AskNode {
         Some(Box::new(self.config.clone()))
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
-        let asked = ctx.service::<SharedQuestionBox>(QUESTION_SERVICE).cloned();
+        let tool = ctx.service::<String>(TOOL_NAME_SERVICE).cloned().unwrap_or_else(|| "?".into());
+        let asked: Option<SharedQuestionBox> = ctx.service::<SharedQuestionBox>(QUESTION_SERVICE).cloned().or_else(|| {
+            let bus = ctx.service::<crate::events::EventBus>("agent_bus").cloned()?;
+            let inbox = ctx.service::<String>("agent_inbox").cloned().filter(|i| !i.is_empty())?;
+            Some(Arc::new(TaskQuestionBox { bus, inbox, tool: tool.clone(), default: self.default.clone() }) as SharedQuestionBox)
+        });
         if asked.is_none() && self.default.is_none() {
             return Err(format!(
                 "AskNode « {} »: no one to ask (this graph runs for no task and no caller) and no default to apply past the delay",
@@ -67,9 +106,21 @@ impl Node for AskNode {
         }
         let registry = registry_of_ctx(ctx);
         let run = Some(ctx.run_id().to_string()).filter(|r| !r.is_empty());
-        let handle = registry.open_question(&self.name, run.clone(), &self.question);
+        let (most, chars) = bounds();
+        // The text may come from the data: shown as text, cut at the declared length.
+        let question: String = self.question.chars().take(chars).collect();
+        let handle = match registry.open_question_within(&self.name, run.clone(), &question, most) {
+            Ok(h) => h,
+            Err(why) => {
+                // Past the bound: not put; its default at once, said.
+                let h = registry.open_question(&self.name, run.clone(), &question);
+                registry.close_unanswered_because(&h, self.default.clone(), Some(&why));
+                ctx.set_output("run", PortValue::new(json!({ "handle": h, "run": run, "statut": "lancé" })));
+                return Ok(());
+            }
+        };
         if let Some(b) = &asked {
-            if let Err(e) = b.ask(&handle, &self.question, &self.choices) {
+            if let Err(e) = b.ask(&handle, &question, &self.choices) {
                 registry.close_unanswered(&handle, self.default.clone());
                 return Err(format!("AskNode « {} »: the question could not be put: {e}", self.name));
             }

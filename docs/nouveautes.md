@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 29 novembre 2026 — **La question d'un graphe arrive dans ta boîte.** Un outil d'un équipier qui pose une question
+  (`AskNode`) l'écrit dans la boîte de la tâche, « question du graphe « <outil> » : … » ; ta réponse lui revient,
+  vérifiée contre ses choix, et un « oui » à cette carte n'accorde jamais rien. Une exécution n'a pas plus de questions
+  ouvertes à la fois que `templates/dataflow/questions.json` ne le dit ; au-delà, la valeur par défaut s'applique, dite.
 - 29 novembre 2026 — **Un graphe pose une question et attend sa réponse.** `AskNode(question=…, choices=…, default=…,
   timeout_s=…)` pose sa question à qui le graphe sert, et un `ListenNode` attend la réponse comme toute fin. Sans réponse
   dans le délai, la valeur par défaut s'applique, et `errors` le dit (`kind: default`) : un agent ne bloque jamais sur un

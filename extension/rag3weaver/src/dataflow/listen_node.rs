@@ -150,7 +150,8 @@ impl Node for ListenNode {
                         Some("terminé") => {
                             // A question's default, past its delay: the port carries it, and the report says so.
                             if end["défaut"] == true {
-                                errors.push(json!({ "channel": name, "kind": "default", "message": format!("no answer to {handle} within its delay: its default applied ({})", end["résultat"]) }));
+                                let why = end["pourquoi"].as_str().map_or_else(|| format!("no answer to {handle} within its delay"), str::to_string);
+                                errors.push(json!({ "channel": name, "kind": "default", "message": format!("{why}: its default applied ({})", end["résultat"]) }));
                             }
                             ended.push((port.clone().unwrap_or_else(|| name.clone()), result_of(&end["résultat"])))
                         }
