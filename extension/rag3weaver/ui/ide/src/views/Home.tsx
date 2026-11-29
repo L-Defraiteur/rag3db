@@ -1,9 +1,9 @@
 import { FolderOpen, FolderTree, Server, GitBranch, History, MessageSquare, Scale, Workflow, Zap, FileDiff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { displayName, fetchState, type Backend, type HostState } from "@/lib/host";
 import { SearchBox } from "@/components/SearchBox";
 import { Agents, NeedsAttention } from "@/views/Agents";
+import { Board } from "@/views/Board";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
@@ -35,57 +35,75 @@ export function Home({ state }: { state: HostState }) {
   }
   const principals = backends.filter((b) => !b.tache);
   const tasksOf = (b: Backend) => backends.filter((t) => t.tache && t.tache.parent === b.id);
+  // **The hive's home** (29 November 2026, the mock-up « L'accueil de la ruche », validated by Lucie): the
+  // repositories on the left, the board in the middle, what waits for a yes and the teams on the right. The pieces the
+  // host does not serve yet stay in place, saying « bientôt ».
   return (
-    <>
-      <OpenFolder />
-      <Agents state={state} />
-      <p className="mb-4 mt-6 text-sm"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-4" /> Avancé : la plomberie du poste (hôtes, dépôts, vues ouvertes)</a></p>
-      <h1 className="text-xl font-semibold mb-4 mt-6">Dépôts</h1>
-      <ul id="dossiers-ouverts" className="liste grid gap-3">
-        {principals.map((b) => (
-          <li key={b.id} className="depot dossier" data-backend={b.id} title={b.repo ?? undefined}>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <a href={`/ide/code/${b.id}/arbre/`} className="nom hover:underline" title={b.manifest}>
-                    {displayName(b)}
-                  </a>
-                  <Badge variant={b.open ? "default" : "secondary"}>{b.open ? "chargé" : "non chargé"}</Badge>
-                  {(b.template_drift ?? []).length ? (
-                    <Badge variant="outline" title={b.template_drift!.join("\n")}>
-                      {b.template_drift!.length} gabarit(s) local(aux) différent(s) du livré
-                    </Badge>
-                  ) : null}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                <div className="basis-full">
-                  <SearchBox id={b.id} domId={principals.length === 1 ? "chercher" : `chercher-${b.id}`} />
+    <div className="ruche grid gap-4 lg:[grid-template-columns:16rem_minmax(0,1fr)_20rem]">
+      <div className="lg:col-span-3 flex flex-wrap items-center gap-2" data-home-header>
+        <Soon id="ask" label="Dis ce que tu veux" what="Une demande en une phrase, et une tâche s'ouvre sur le bon dépôt : pour l'instant, le chat d'un dépôt le fait." />
+        <Soon id="cost-today" label="Le coût du jour" what="Ce que les modèles payants ont coûté aujourd'hui, tiré du registre des dépenses." />
+      </div>
+      <div className="min-w-0 space-y-3" data-home-repos>
+        <h1 className="text-xl font-semibold">Dépôts</h1>
+        <ul id="dossiers-ouverts" className="liste grid gap-2">
+          {principals.map((b) => (
+            <li key={b.id} className="depot dossier rounded-lg border p-2 space-y-1" data-backend={b.id} title={b.repo ?? undefined}>
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <a href={`/ide/code/${b.id}/arbre/`} className="nom hover:underline truncate" title={b.manifest}>
+                  {displayName(b)}
+                </a>
+                <Badge variant={b.open ? "default" : "secondary"} className="ml-auto">{b.open ? "chargé" : "non chargé"}</Badge>
+              </div>
+              {(b.template_drift ?? []).length ? (
+                <Badge variant="outline" title={b.template_drift!.join("\n")}>
+                  {b.template_drift!.length} gabarit(s) local(aux) différent(s) du livré
+                </Badge>
+              ) : null}
+              <SearchBox id={b.id} domId={principals.length === 1 ? "chercher" : `chercher-${b.id}`} />
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <Link href={`/ide/code/${b.id}/chat`} icon={<MessageSquare className="size-3" />} label="chat" />
+                <Link href={`/ide/code/${b.id}/taches/`} icon={<GitBranch className="size-3" />} label="tâches" />
+                <Link href={`/ide/code/${b.id}/dag/`} icon={<Workflow className="size-3" />} label="graphes" />
+                <Link href={`/ide/code/${b.id}/reactions/`} icon={<Zap className="size-3" />} label="réactions" />
+                <Link href={`/ide/code/${b.id}/propositions/`} icon={<FileDiff className="size-3" />} label="propositions" />
+                <Link href={`/ide/code/${b.id}/bilans`} icon={<Scale className="size-3" />} label="bilans" />
+                <Link href={`/ide/code/${b.id}/recherches/`} icon={<History className="size-3" />} label="mes recherches" />
+              </div>
+              {tasksOf(b).map((t) => (
+                <div key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs">
+                  <Badge variant="outline" className="pastille worktree" title={t.manifest}>
+                    worktree {displayName(t)} · tâche {t.tache!.nom}
+                  </Badge>
+                  <Link href={`/ide/code/${t.id}/arbre/`} icon={<FolderTree className="size-3" />} label="son arbre" />
+                  <Link href={`/ide/code/${t.id}/chat`} icon={<MessageSquare className="size-3" />} label="chat" />
+                  <Link href={`/ide/code/${t.id}/bilans`} icon={<Scale className="size-3" />} label="bilans" />
+                  <Link href={`/ide/code/${b.id}/taches/${encodeURIComponent(t.tache!.nom)}`} icon={<FileDiff className="size-3" />} label="relecture" />
                 </div>
-                <Link href={`/ide/code/${b.id}/dag/`} icon={<Workflow className="size-4" />} label="graphes" />
-                <Link href={`/ide/code/${b.id}/reactions/`} icon={<Zap className="size-4" />} label="réactions" />
-                <Link href={`/ide/code/${b.id}/propositions/`} icon={<FileDiff className="size-4" />} label="propositions" />
-                <Link href={`/ide/code/${b.id}/taches/`} icon={<GitBranch className="size-4" />} label="tâches" />
-                <Link href={`/ide/code/${b.id}/chat`} icon={<MessageSquare className="size-4" />} label="chat" />
-                <Link href={`/ide/code/${b.id}/bilans`} icon={<Scale className="size-4" />} label="bilans" />
-                <Link href={`/ide/code/${b.id}/recherches/`} icon={<History className="size-4" />} label="mes recherches" />
-                {tasksOf(b).map((t) => (
-                  <span key={t.id} className="flex items-center gap-1 basis-full pt-1">
-                    <Badge variant="outline" className="pastille worktree" title={t.manifest}>
-                      worktree {displayName(t)} · tâche {t.tache!.nom}
-                    </Badge>
-                    <Link href={`/ide/code/${t.id}/arbre/`} icon={<FolderTree className="size-4" />} label="son arbre" />
-                    <Link href={`/ide/code/${t.id}/chat`} icon={<MessageSquare className="size-4" />} label="chat" />
-                    <Link href={`/ide/code/${t.id}/bilans`} icon={<Scale className="size-4" />} label="bilans" />
-                    <Link href={`/ide/code/${b.id}/taches/${encodeURIComponent(t.tache!.nom)}`} icon={<FileDiff className="size-4" />} label="relecture" />
-                  </span>
-                ))}
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </>
+              ))}
+            </li>
+          ))}
+        </ul>
+        <OpenFolder />
+        <p className="text-xs"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-3" /> Avancé : la plomberie du poste (hôtes, dépôts, vues ouvertes)</a></p>
+      </div>
+      <Board state={state} />
+      <div className="min-w-0 space-y-4" data-home-side>
+        {/* What waits for a yes (« À intervenir »), then the teams: the agents as a tree. */}
+        <Agents state={state} />
+        <Soon id="night-recap" label="Le fil, le récapitulatif de la nuit" what="Les fins de tâches et les notices des agents, par heure, depuis ta dernière visite." />
+      </div>
+    </div>
+  );
+}
+
+/// A piece the host does not serve yet: in place, disabled, saying « bientôt » and what it will do.
+function Soon({ id, label, what }: { id: string; label: string; what: string }) {
+  return (
+    <div className="inline-flex items-center gap-2 rounded-md border border-dashed px-3 py-1.5 text-sm text-muted-foreground" data-soon={id} aria-disabled="true" title={what}>
+      <span>{label}</span>
+      <span className="rounded bg-muted px-1 py-0.5 text-[10px] uppercase tracking-wide">bientôt</span>
+    </div>
   );
 }
 

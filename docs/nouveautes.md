@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **L'accueil devient le board de la ruche** (la maquette v2 validée par Lucie) : les dépôts à
+  gauche, avec « Ouvrir un dossier » en bas ; au centre, le board et ses colonnes déclarées (À faire, En cours, À
+  relire, Prêt à merger), avec les tickets ouverts et les tâches des agents en cartes compactes ou normales ; une carte
+  de tâche mène à sa relecture. À droite, « À intervenir » et les équipes. Ce que l'hôte ne sert pas encore reste en
+  place avec « bientôt » : la demande en une phrase, le coût du jour, le fil de la nuit, la colonne « Prêt à merger ».
 - 29 novembre 2026 — **L'hôte compose le board de l'accueil** (`GET /ide/board`) : les tickets ouverts des dépôts
   qu'il tient, et les tâches des agents selon l'état de leur équipier, rangés dans des colonnes déclarées par
   `templates/ide/board.json` (À faire, En cours, À relire, Prêt à merger). Une copie de l'utilisatrice,
