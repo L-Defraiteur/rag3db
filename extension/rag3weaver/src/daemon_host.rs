@@ -499,6 +499,8 @@ pub mod observed;
 pub mod web_search;
 /// The agents of the machine, as a tree (`GET /ide/agents`).
 mod agents;
+/// The board of the hive's home: its declared columns, the held repositories' tickets, the agents' tasks (29 Nov 2026).
+pub mod board;
 /// The title of a human: the user token, the IDE's entry codes, `by` (21 Nov 2026).
 pub mod user_title;
 /// The work lands in the user's folder at each turn that commits (22 Nov 2026).
@@ -4416,6 +4418,9 @@ mod apercu_a_chaud;
 /// Every line of « À intervenir » carries its action (28 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
 mod attention_actions_tests;
+/// The board of the hive's home (29 November 2026), its witnesses in their file.
+#[cfg(all(test, unix, feature = "code"))]
+mod board_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod ide_sur_un_depot;
 /// Witnesses: the IDE's routes that grant answer only a human (22 Nov 2026).
