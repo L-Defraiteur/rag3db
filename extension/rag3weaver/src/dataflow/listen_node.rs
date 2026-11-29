@@ -147,7 +147,13 @@ impl Node for ListenNode {
             pending.retain(|(port, name, handle)| match registry.end_of(handle) {
                 Some(end) => {
                     match end["statut"].as_str() {
-                        Some("terminé") => ended.push((port.clone().unwrap_or_else(|| name.clone()), result_of(&end["résultat"]))),
+                        Some("terminé") => {
+                            // A question's default, past its delay: the port carries it, and the report says so.
+                            if end["défaut"] == true {
+                                errors.push(json!({ "channel": name, "kind": "default", "message": format!("no answer to {handle} within its delay: its default applied ({})", end["résultat"]) }));
+                            }
+                            ended.push((port.clone().unwrap_or_else(|| name.clone()), result_of(&end["résultat"])))
+                        }
                         Some("annulé") => errors.push(json!({ "channel": name, "kind": "cancelled", "message": end.get("cause").cloned().unwrap_or(json!("cancelled")) })),
                         _ => errors.push(json!({ "channel": name, "kind": "failed", "message": end.get("erreur").cloned().unwrap_or(json!("failed")) })),
                     }
