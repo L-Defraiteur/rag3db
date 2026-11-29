@@ -11,6 +11,10 @@
   `docparsers` : pour chaque onglet, sa table (l'en-tête, les lignes rangées par lui, les liens de chaque ligne par
   colonne), ses cellules typées et ses zones fusionnées. Le fichier se lit sous la frontière d'accès déclarée ; un
   fichier secret est refusé.
+- 29 novembre 2026 — **Les scripts rapprochent les valeurs voisines.** `edit_distance(a, b)`, `similarity(a, b)` (de 0
+  à 1), et `neighbours(valeurs, seuil, profil?)`, qui rend les groupes de valeurs qui ne diffèrent que par la casse, les
+  accents, les espaces ou une faute de frappe, chacun avec sa valeur canonique proposée : la plus fréquente du groupe
+  selon le profil de la colonne.
 - 29 novembre 2026 — **Des fonctions de texte dans les scripts.** Tout script Rhai d'un gabarit a maintenant
   `normalize(texte, "NFC"|"NFD"|"NFKC"|"NFKD")`, `strip_accents`, `split_any(texte, séparateurs)` (des caractères ou
   des mots ; morceaux nettoyés, vides ôtés), et les expressions régulières `regex_is_match`, `regex_find_all`,

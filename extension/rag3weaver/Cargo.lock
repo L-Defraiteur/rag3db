@@ -6823,6 +6823,7 @@ dependencies = [
  "serde_norway",
  "sha2 0.10.9",
  "sparse-vector",
+ "strsim",
  "swc_common",
  "swc_ecma_ast",
  "swc_ecma_codegen",
