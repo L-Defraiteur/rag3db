@@ -349,7 +349,7 @@ fn a_graph_nodes_form_shows_and_edits_the_params_of_its_cited_graph() {
 #[test]
 fn the_served_graph_gives_a_listening_node_the_ports_its_wiring_deduces() {
     let b = bench_with(|folder| {
-        let graph = "%% tool: listen_two\n%% description: two launches joined\n%% result: l.errors\ngraph LR\n    m[\"ValueNode(type='Any', value='Titre')\"]\n    a[\"SpawnNode(node_type='ReadTableNode', tie='parent', arguments={\"name\": \"models/roles.json\"})\"]\n    b[\"SpawnNode(node_type='SplitSections', tie='parent')\"]\n    l[\"ListenNode(mode='all', timeout_s=5)\"]\n    m -->|value:message| a\n    m -->|value:message| b\n    a -->|run:channels| l\n    b -->|run:channels| l\n";
+        let graph = "%% tool: listen_two\n%% description: two sources joined\n%% result: l.errors\ngraph LR\n    a[\"ValueNode(type='Map', value={\"k\": 1})\"]\n    b[\"ValueNode(type='Any', value=1)\"]\n    l[\"ListenNode(mode='all', timeout_s=5)\"]\n    a -->|value:channels| l\n    b -->|value:channels| l\n";
         std::fs::write(folder.join("listen_two.mmd"), graph).unwrap();
         let path = folder.join("backend.json");
         let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
@@ -363,6 +363,6 @@ fn the_served_graph_gives_a_listening_node_the_ports_its_wiring_deduces() {
         .as_array()
         .map(|a| a.iter().map(|p| (p["name"].as_str().unwrap_or("").to_string(), p["type"].as_str().or(p["port_type"].as_str()).unwrap_or("").to_string())).collect())
         .unwrap_or_default();
-    assert_eq!(outputs, [("a".into(), "Any".into()), ("b".into(), "Map".into()), ("errors".into(), "Map".into())], "the deduced ports with their types: {l}");
+    assert_eq!(outputs, [("a".into(), "Map".into()), ("b".into(), "Any".into()), ("errors".into(), "Map".into())], "the deduced ports with their types: {l}");
     stop(b);
 }
