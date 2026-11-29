@@ -19,9 +19,13 @@ fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to
     // An absolute path: the task's view of the backend reads its manifest from elsewhere.
     let sheet = d.path().join("ask_review.mmd");
     std::fs::write(&sheet, ASK_REVIEW).unwrap();
-    let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifeste).unwrap()).unwrap();
-    m["tools"]["ask_review"] = json!({ "graph": sheet.display().to_string() });
-    std::fs::write(&manifeste, serde_json::to_string_pretty(&m).unwrap()).unwrap();
+    // In the repository's manifest and in the template it was made from (a task's view is made from it).
+    let roots = crate::code_tree::Roots { config: d.path().join("config"), data: d.path().join("data") };
+    for path in [manifeste.clone(), roots.manifest("code-lourd")] {
+        let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        m["tools"]["ask_review"] = json!({ "graph": sheet.display().to_string() });
+        std::fs::write(&path, serde_json::to_string_pretty(&m).unwrap()).unwrap();
+    }
     let results = Arc::new(Mutex::new(Vec::<String>::new()));
     let model: ChatModel = {
         let results = results.clone();
