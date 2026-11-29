@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **« Enregistrer les réglages » écrit dans l'instance** : dans l'éditeur de graphes, le formulaire
+  d'un outil attaché à une instance se modifie, et l'enregistrement écrit les valeurs dans `instances/<id>.json`. Chaque
+  valeur est vérifiée contre les réglages de l'outil (le nom, le type, les bornes), et un refus n'écrit rien. L'hôte
+  relit le backend : le graphe et le prochain appel prennent la valeur. Un outil attaché à un fichier garde le bouton
+  en « bientôt ».
 - 29 novembre 2026 — **Un graphe lit une table déclarée par son nom.** `ReadTableNode(name='catalog/…json')` donne
   au nœud suivant un gabarit de données JSON (des règles, des motifs, des seuils) ; ta copie,
   `<config>/templates/<nom>`, prend la place de celle livrée, sans recompiler. Un nom, pas un chemin.

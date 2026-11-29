@@ -43,6 +43,10 @@ export function Workflow({ id, rest, state }: { id: string; rest: string; state:
   const [edits, setEdits] = useState<Edit[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
+  // « Enregistrer les réglages » (29 November 2026): the settings changed in the form, written into the instance.
+  const [settings, setSettings] = useState<Record<string, unknown>>({});
+  const [settingsNote, setSettingsNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!backend || !genre || !name) return;
@@ -63,7 +67,19 @@ export function Workflow({ id, rest, state }: { id: string; rest: string; state:
         setDescription(tools.find((t) => t.name === name)?.description ?? "");
       })
       .catch(() => {});
-  }, [backend?.manifest, genre, name, node]);
+  }, [backend?.manifest, genre, name, node, reload]);
+
+  const saveSettings = () => {
+    fetch("/ide/instances/values", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ backend: id, tool: name, values: settings }) })
+      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(r.error ?? "réglages refusés");
+        setSettings({});
+        setSettingsNote({ ok: true, text: `Enregistré dans instances/${r.result.instance}.json` });
+        setReload((n) => n + 1);
+      })
+      .catch((e: Error) => setSettingsNote({ ok: false, text: e.message }));
+  };
 
   useEffect(() => {
     if (!edits.length) {
@@ -276,12 +292,25 @@ export function Workflow({ id, rest, state }: { id: string; rest: string; state:
             {Object.entries(g.inputSchema?.properties ?? {}).map(([k, p]) => (
               <label key={k} className="wf-field" title={p.description ?? ""}>
                 <span>{k}{g.inputSchema?.required?.includes(k) ? " *" : ""} <em>{p.type ?? ""}</em></span>
-                <input readOnly disabled value={p.default === undefined ? "" : typeof p.default === "string" ? p.default : JSON.stringify(p.default)} />
+                {g.instance && !node ? (
+                  <SettingInput type={p.type ?? ""} value={k in settings ? settings[k] : p.default} name={k} onSet={(v) => { setSettings((s) => ({ ...s, [k]: v })); setSettingsNote(null); }} />
+                ) : (
+                  <input readOnly disabled value={p.default === undefined ? "" : typeof p.default === "string" ? p.default : JSON.stringify(p.default)} />
+                )}
                 {g.passed && k in g.passed ? <small className="wf-passed" data-passed={k}>donné par le nœud : {valueText(g.passed[k])}</small> : null}
               </label>
             ))}
           </div>
-          <Soon id="save-settings" icon={<Save size={14} />} label="Enregistrer les réglages" what="Les valeurs du formulaire écrites dans l'instance du gabarit, dans le backend." />
+          {g.instance && !node ? (
+            <>
+              <button type="button" data-save-settings disabled={!Object.keys(settings).length} onClick={saveSettings}>
+                <Save size={14} /> Enregistrer les réglages
+              </button>
+              {settingsNote ? <p className={settingsNote.ok ? "wf-muted" : "wf-refused"} role={settingsNote.ok ? "status" : "alert"} data-settings-note={settingsNote.ok ? "ok" : "refused"}>{settingsNote.text}</p> : null}
+            </>
+          ) : (
+            <Soon id="save-settings" icon={<Save size={14} />} label="Enregistrer les réglages" what="Cet outil est attaché à un fichier : ses réglages s'écriront dans une instance du gabarit, quand il en aura une." />
+          )}
         </section>
 
         <section className="wf-panel" aria-labelledby="wf-diff-title">
@@ -319,6 +348,21 @@ export function Workflow({ id, rest, state }: { id: string; rest: string; state:
 /// **A setting's widget, by its declared type** (the ticket of 26 November): a toggle for a boolean, a number field for
 /// a number, a list for a closed list, a small editor for JSON, a field for a text. A `$param` reads « ← param » until a
 /// value is written over it.
+/// A tool setting's input in the form, by its JSON type: a number stays a number, a JSON value is parsed (kept as text
+/// while it does not parse, which the host then refuses with its reason).
+function SettingInput({ type, value, name, onSet }: { type: string; value: unknown; name: string; onSet: (v: unknown) => void }) {
+  if (type === "boolean") return <input type="checkbox" data-setting={name} checked={value === true} onChange={(e) => onSet(e.target.checked)} />;
+  const text = value === undefined || value === null ? "" : typeof value === "string" ? value : JSON.stringify(value);
+  const parse = (s: string): unknown => {
+    if (type === "integer" || type === "number") return s.trim() === "" || Number.isNaN(Number(s)) ? s : Number(s);
+    if (type === "object" || type === "array") { try { return JSON.parse(s); } catch { return s; } }
+    return s;
+  };
+  // The text typed is kept as typed (a half-written number or JSON); the value given up is its parse.
+  const [typed, setTyped] = useState<string | null>(null);
+  return <input data-setting={name} value={typed ?? text} onChange={(e) => { setTyped(e.target.value); onSet(parse(e.target.value)); }} />;
+}
+
 function Widget({ p, value, onSet }: { p: ParamDecl; value: unknown; onSet: (v: unknown) => void }) {
   const ref = typeof value === "string" && value.startsWith("$") ? value.slice(1) : null;
   const shown = value === undefined ? p.default : value;

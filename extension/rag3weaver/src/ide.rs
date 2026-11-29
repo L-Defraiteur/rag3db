@@ -858,6 +858,20 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         }
         // Le graphe d'un outil, d'une réaction ou d'un composant (C1) : le
         // JSON de l'outil `graph`, pour tout backend ouvert par son id.
+        // **« Enregistrer les réglages »** (29 November 2026): the editor's values into the instance's file.
+        ("POST", "/ide/instances/values") => {
+            let mut corps = Vec::new();
+            let v: Value = match request.as_reader().read_to_end(&mut corps) {
+                Ok(_) => serde_json::from_slice(&corps).unwrap_or(Value::Null),
+                Err(_) => Value::Null,
+            };
+            let reponse = match (v["backend"].as_str(), v["tool"].as_str(), v["values"].as_object()) {
+                (Some(id), Some(tool), Some(values)) => host.save_instance_values(id, tool, values),
+                _ => json!({ "ok": false, "error": "il faut backend, tool et values (un objet)" }),
+            };
+            let statut = if reponse["ok"] == json!(true) { 200 } else { 400 };
+            let _ = request.respond(json_(statut, &reponse));
+        }
         // **The index of the instances** (29 November 2026): every hosted backend's, rebuilt from the files.
         ("GET", "/ide/instances") => {
             let _ = request.respond(json_(200, &host.instances(param("manifest").as_deref())));
