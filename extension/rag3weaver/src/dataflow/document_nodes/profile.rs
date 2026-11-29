@@ -3,21 +3,18 @@
 //! of unique values, a few examples, the kinds of origin, the links, and the shape of its numbers — the native ones,
 //! and the texts that read as a number, by their shape (`12 500,50` → `99 999,99`) and the symbols around them.
 
-use serde_json::Value;
+use serde_json::{json, Map, Value};
 
 use crate::dataflow::node::{Node, NodeContext};
 use crate::dataflow::node_registry::{ConfigParam, ConfigParamType, NodeFactory, NodeSchema};
-use crate::dataflow::port::{PortDef, PortType};
+use crate::dataflow::port::{PortDef, PortType, PortValue};
 
 /// Profiles the columns of one sheet of a document (`ReadDocumentNode`), or of a table `{header, rows, links}`.
 pub struct ProfileColumnsNode {
     name: String,
     config: Value,
-    #[allow(dead_code)]
     sheet: Option<String>,
-    #[allow(dead_code)]
     examples: usize,
-    #[allow(dead_code)]
     top: usize,
 }
 
@@ -45,8 +42,31 @@ impl Node for ProfileColumnsNode {
     fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
         Some(Box::new(self.config.clone()))
     }
-    fn execute(&mut self, _ctx: &mut NodeContext) -> Result<(), String> {
-        Err("ProfileColumnsNode: not profiled yet".into())
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        let input = ctx.take_input("document").ok_or("ProfileColumnsNode: the input `document` is missing")?;
+        let doc = input.downcast::<Value>().map(|v| (*v).clone()).ok_or("ProfileColumnsNode: `document` does not carry JSON")?;
+        let (table, sheet) = match doc.get("sheets").and_then(Value::as_array) {
+            Some(sheets) => {
+                let found = match &self.sheet {
+                    Some(n) => sheets.iter().find(|s| s["name"] == n.as_str()),
+                    None => sheets.first(),
+                };
+                let Some(t) = found else {
+                    let names: Vec<&str> = sheets.iter().filter_map(|s| s["name"].as_str()).collect();
+                    return Err(format!("ProfileColumnsNode: no sheet {} in the document (its sheets: {})", self.sheet.as_deref().unwrap_or("at all"), names.join(", ")));
+                };
+                (t.clone(), t["name"].as_str().unwrap_or("").to_string())
+            }
+            None if doc.get("rows").is_some() => {
+                let name = doc["name"].as_str().unwrap_or("table").to_string();
+                (doc, name)
+            }
+            None => return Err("ProfileColumnsNode: `document` holds neither `sheets` (ReadDocumentNode) nor `rows` (a table)".into()),
+        };
+        let profile = profile_table(&table, &sheet, self.examples, self.top);
+        ctx.info(&format!("ProfileColumnsNode: {} column(s) over {} row(s) of {sheet}", profile["columns"].as_array().map_or(0, Vec::len), profile["rows"]));
+        ctx.set_output("profile", PortValue::new(profile));
+        Ok(())
     }
 }
 
@@ -100,7 +120,135 @@ impl NodeFactory for ProfileColumnsNodeFactory {
     }
 }
 
-/// The profile of a table `{header, rows, links}` named `sheet`.
-pub fn profile_table(_table: &Value, sheet: &str, _examples: usize, _top: usize) -> Value {
-    serde_json::json!({ "sheet": sheet })
+/// The separators a number written as text may hold between its digits.
+const SEPARATORS: [char; 6] = [' ', '.', ',', '\'', '\u{a0}', '\u{202f}'];
+
+/// A text read as a number: its shape (each digit as `9`, separators as they are) and the symbols or words around it
+/// (`€`, `€ TTC`, `env.`); `None` when it holds no digit, or something between its digits that is not a separator.
+fn number_in_text(s: &str) -> Option<(String, String)> {
+    let first = s.find(|c: char| c.is_ascii_digit())?;
+    let last = s.rfind(|c: char| c.is_ascii_digit())?;
+    let core = &s[first..=last];
+    if !core.chars().all(|c| c.is_ascii_digit() || SEPARATORS.contains(&c)) {
+        return None;
+    }
+    let shape: String = core.chars().map(|c| if c.is_ascii_digit() { '9' } else { c }).collect();
+    let affix = [s[..first].trim(), s[last + 1..].trim()].into_iter().filter(|a| !a.is_empty()).collect::<Vec<_>>().join(" ");
+    Some((shape, affix))
+}
+
+/// The kind of origin of a value of a row.
+fn kind(v: &Value) -> &'static str {
+    match v {
+        Value::String(_) => "text",
+        Value::Number(_) => "number",
+        Value::Bool(_) => "bool",
+        Value::Object(o) if o.contains_key("datetime") => "datetime",
+        Value::Object(o) if o.contains_key("error") => "error",
+        _ => "other",
+    }
+}
+
+fn is_empty(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => true,
+        Some(Value::String(s)) => s.trim().is_empty(),
+        _ => false,
+    }
+}
+
+/// Counts in the order things were first seen; `sorted` gives them most frequent first, ties in that order.
+#[derive(Default)]
+struct Tally {
+    keys: Vec<String>,
+    values: Vec<Value>,
+    counts: Vec<usize>,
+}
+
+impl Tally {
+    fn add(&mut self, key: String, value: Value) {
+        match self.keys.iter().position(|k| *k == key) {
+            Some(i) => self.counts[i] += 1,
+            None => {
+                self.keys.push(key);
+                self.values.push(value);
+                self.counts.push(1);
+            }
+        }
+    }
+    fn sorted(&self, top: usize, name: &str) -> Vec<Value> {
+        let mut order: Vec<usize> = (0..self.keys.len()).collect();
+        order.sort_by_key(|&i| std::cmp::Reverse(self.counts[i]));
+        order.into_iter().take(top).map(|i| json!({ (name): self.values[i], "count": self.counts[i] })).collect()
+    }
+}
+
+/// **The profile of a table** `{header, rows, links}` named `sheet`: for each column, in the header's order (then the
+/// columns only rows name), over all the rows.
+pub fn profile_table(table: &Value, sheet: &str, examples: usize, top: usize) -> Value {
+    let rows: &[Value] = table["rows"].as_array().map_or(&[], Vec::as_slice);
+    let links: &[Value] = table["links"].as_array().map_or(&[], Vec::as_slice);
+    let mut names: Vec<String> = table["header"].as_array().into_iter().flatten().filter_map(|h| h.as_str().map(str::to_string)).collect();
+    for r in rows {
+        for k in r.as_object().into_iter().flat_map(Map::keys) {
+            if !names.contains(k) {
+                names.push(k.clone());
+            }
+        }
+    }
+    let columns: Vec<Value> = names
+        .iter()
+        .map(|name| {
+            let (mut values, mut kinds, mut shapes, mut affixes) = (Tally::default(), Map::new(), Tally::default(), Tally::default());
+            let (mut filled, mut native, mut text_numbers) = (0usize, 0usize, 0usize);
+            for r in rows {
+                let v = r.get(name);
+                if is_empty(v) {
+                    continue;
+                }
+                let v = v.cloned().unwrap_or_default();
+                filled += 1;
+                let k = kind(&v);
+                let seen = kinds.get(k).and_then(Value::as_u64).unwrap_or(0);
+                kinds.insert(k.to_string(), json!(seen + 1));
+                match &v {
+                    Value::Number(_) => native += 1,
+                    Value::String(s) => {
+                        if let Some((shape, affix)) = number_in_text(s) {
+                            text_numbers += 1;
+                            shapes.add(shape.clone(), json!(shape));
+                            if !affix.is_empty() {
+                                affixes.add(affix.clone(), json!(affix));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+                values.add(match &v {
+                    Value::String(s) => s.clone(),
+                    other => other.to_string(),
+                }, v);
+            }
+            let distinct = values.keys.len();
+            let total = rows.len();
+            let linked = links.iter().filter(|l| l.get(name).is_some()).count();
+            let numbers = (native + text_numbers > 0).then(|| {
+                json!({ "native": native, "text": text_numbers, "shapes": shapes.sorted(top, "shape"), "affixes": affixes.sorted(top, "affix") })
+            });
+            json!({
+                "name": name,
+                "filled": filled,
+                "empty": total - filled,
+                "fill_rate": if total == 0 { 0.0 } else { filled as f64 / total as f64 },
+                "distinct": distinct,
+                "unique_share": if filled == 0 { 0.0 } else { distinct as f64 / filled as f64 },
+                "values": values.sorted(top, "value"),
+                "examples": values.values.iter().take(examples).cloned().collect::<Vec<_>>(),
+                "kinds": kinds,
+                "links": linked,
+                "numbers": numbers,
+            })
+        })
+        .collect();
+    json!({ "sheet": sheet, "rows": rows.len(), "columns": columns })
 }
