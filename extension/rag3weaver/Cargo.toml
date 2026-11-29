@@ -182,6 +182,7 @@ image = { version = "0.25", optional = true, default-features = false, features 
 # Parseurs de code (tree-sitter, 12 langages) : entités File / Scope et
 # relations résolues. Crate du dépôt, feature `code`.
 codeparsers = { path = "codeparsers", optional = true }
+docparsers = { path = "docparsers", optional = true }
 # Le bac à sable des commandes (Landlock : règles de fichiers sans privilège,
 # posées avant exec, irrévocables). Linux seulement ; ailleurs, bubblewrap ou
 # off, dits au chargement.
@@ -282,7 +283,9 @@ burn-fusion = ["burn/fusion"]
 # `OcrNode`. Le trait `Ocr` et le nœud existent sans la feature ; le modèle
 # PP-OCRv6 sur burn est sous `burn-ocr`.
 ocr = ["dep:image"]
-code = ["dep:codeparsers", "dep:regex", "dep:ignore", "dep:landlock", "dep:notify"]
+code = ["dep:codeparsers", "dep:regex", "dep:ignore", "dep:landlock", "dep:notify", "documents"]
+# Documents read into a typed representation (docparsers: spreadsheets), for the graphs that ingest them.
+documents = ["dep:docparsers"]
 # PP-OCRv6 tiny (détection DB + reconnaissance CTC) sur burn — sans tokenizers.
 # Les graphes générés vivent dans generated/ppocrv6_tiny_{det,rec}_onnx.rs ; les
 # poids (.bpk) et le dictionnaire se chargent depuis un dossier (cf generated/README.md).
@@ -358,6 +361,8 @@ lto = "fat"
 codegen-units = 1
 
 [dev-dependencies]
+# The spreadsheet of the documents' witnesses, made in the test (zip: the version calamine already pulls).
+zip = { version = "9.9", default-features = false }
 # Le client du terminal (son crate à part, sans le moteur) : le témoin e2e_tty.
 rag3weaver-tty = { path = "tty", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }

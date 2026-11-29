@@ -1,0 +1,10 @@
+[package]
+name = "docparsers"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Reads documents (spreadsheets first) into a typed representation of what they hold, interpreting nothing."
+
+[dependencies]
+calamine = "0.38"
+serde = { version = "1", features = ["derive"] }

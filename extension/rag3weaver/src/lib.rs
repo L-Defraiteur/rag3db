@@ -224,6 +224,8 @@ mod plan_declare_tests;
 pub mod records;
 pub mod relation_directions;
 pub mod dataflow;
+#[cfg(feature = "documents")]
+pub mod documents;
 pub mod refs;
 #[cfg(feature = "daemon")]
 pub mod atelier;
