@@ -3,7 +3,7 @@
 // from them. Their colours, radii and fonts are the theme's tokens only, through the `--hive-*` variables of
 // `app.css` — never a colour written here (a witness reads this folder for one). Each root carries `data-component`,
 // which the reference page `/ide/composants` and its witness read.
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -240,5 +240,65 @@ export function BoardColumn({ id, title, tone, count, children, ...rest }: { id:
       </div>
       <div data-column-cards className="-mr-1.5 flex min-h-0 flex-col gap-2 overflow-y-auto pr-1.5 [scrollbar-width:thin]">{children}</div>
     </section>
+  );
+}
+
+/// **A side sheet** over the page, from the right (a ticket opened from the board, as in a tracker): its breadcrumb and
+/// its tools on top, its body, and a column of fields on the right when `aside` is given. Escape or the veil closes
+/// it; « agrandir » takes the whole width.
+export function Drawer({ crumbs, tools, aside, children, onClose }: { crumbs: ReactNode; tools?: ReactNode; aside?: ReactNode; children: ReactNode; onClose: () => void }) {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <div data-component="Drawer" className="fixed inset-0 z-50 flex justify-end">
+      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-[var(--hive-page)]/70 backdrop-blur-[2px]" />
+      <div role="dialog" aria-modal="true" className={cx("relative flex h-full min-w-0 flex-col border-l border-[var(--hive-border)] bg-[var(--hive-panel)] shadow-2xl", wide ? "w-full" : "w-[min(1100px,100%)] min-[1400px]:w-[52vw]")}>
+        <div className="flex min-w-0 items-center gap-2 border-b border-[var(--hive-border)] px-5 py-3 text-sm">
+          <div className="flex min-w-0 items-center gap-2 text-[var(--hive-text-2)]">{crumbs}</div>
+          <div className="ml-auto flex items-center gap-1">
+            {tools}
+            <button type="button" data-drawer-wide onClick={() => setWide(!wide)} title={wide ? "réduire" : "agrandir"} className="rounded-[7px] px-2 py-1 text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">{wide ? "⇲" : "⤢"}</button>
+            <button type="button" data-drawer-close onClick={onClose} title="fermer (Échap)" className="rounded-[7px] px-2 py-1 text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">✕</button>
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1">
+          <div className="min-w-0 flex-1 overflow-y-auto px-7 py-6">{children}</div>
+          {aside ? <aside className="hidden w-[280px] shrink-0 overflow-y-auto border-l border-[var(--hive-border)] px-5 py-6 min-[900px]:block">{aside}</aside> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/// **A field of a side sheet's column**: its label, then its value.
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div data-component="Field" className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-2 py-1.5 text-[13px]">
+      <span className="text-[var(--hive-text-2)]">{label}</span>
+      <span className="min-w-0">{children}</span>
+    </div>
+  );
+}
+
+/// **A centred dialog** over the page (a new ticket): its breadcrumb, its body, its footer of buttons.
+export function Dialog({ crumbs, footer, children, onClose }: { crumbs: ReactNode; footer: ReactNode; children: ReactNode; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <div data-component="Dialog" className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-4 pt-[12vh]">
+      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-[var(--hive-page)]/70 backdrop-blur-[2px]" />
+      <div role="dialog" aria-modal="true" className="relative w-[min(1000px,100%)] overflow-hidden rounded-[var(--hive-radius)] border border-[var(--hive-border)] bg-[var(--hive-panel)] shadow-2xl">
+        <div className="flex items-center gap-2 px-8 pt-6 text-sm text-[var(--hive-text-2)]">{crumbs}</div>
+        <div className="px-8 py-5">{children}</div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-[var(--hive-border)] bg-[var(--hive-page)]/40 px-8 py-4">{footer}</div>
+      </div>
+    </div>
   );
 }
