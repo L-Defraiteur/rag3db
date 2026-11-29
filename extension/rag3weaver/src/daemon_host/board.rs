@@ -108,8 +108,8 @@ impl super::DaemonHost {
             .collect();
         for card in cards {
             if let Some(id) = column_of(&columns, &card) {
-                if let Some(c) = out.iter_mut().find(|c| c["id"] == id.as_str()) {
-                    c["cards"].as_array_mut().map(|a| a.push(card));
+                if let Some(cards) = out.iter_mut().find(|c| c["id"] == id.as_str()).and_then(|c| c["cards"].as_array_mut()) {
+                    cards.push(card);
                 }
             }
         }
