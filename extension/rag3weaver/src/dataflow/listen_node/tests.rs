@@ -95,10 +95,15 @@ fn tool(graph: &str, result: &str) -> Result<GraphTool, String> {
 }
 
 fn run(tool: &GraphTool) -> Result<Value, String> {
+    run_with(tool, Arc::new(Registry::new()))
+}
+
+/// [`run`], the registry of background runs given (shared by two executions).
+fn run_with(tool: &GraphTool, runs: Arc<Registry>) -> Result<Value, String> {
     let r = registry();
     let mut s = ServiceRegistry::new();
     s.register("event_bus", Arc::new(EventBus::new(256)));
-    s.register(BACKGROUND_SERVICE, Arc::new(Registry::new()));
+    s.register(BACKGROUND_SERVICE, runs);
     s.register(NODE_REGISTRY_SERVICE, Arc::new(registry()));
     let def = tool.instantiate(&json!({})).map_err(|e| e.to_string())?;
     let out = execute_definition(&def, &r, Arc::new(s), &NodeTypePolicy::All, tool.result()).map_err(|e| e.to_string())?;
@@ -138,4 +143,24 @@ fn a_wait_that_expires_and_a_handle_no_one_knows_are_typed_errors() {
     let errors = run(&tool("    l[\"ListenNode(mode='all', timeout_s=30, channels='nowhere-1')\"]\n", "l.errors").expect("binds")).expect("runs");
     assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("nowhere-1"), json!("lost")), "{errors}");
     assert!(started.elapsed() < Duration::from_secs(10), "lost at once, not at the delay: {:?}", started.elapsed());
+}
+
+/// **A handle another execution launched is refused**, a typed error `foreign`, never its result: the registry keeps
+/// the ends of every launch of the host, and a graph waits only on what it launched itself.
+#[test]
+fn a_handle_another_execution_launched_is_refused_never_its_result() {
+    let runs = Arc::new(Registry::new());
+    let launch = "    m[\"ValueNode(type='Any', value='secret')\"]\n    a[\"SpawnNode(node_type='Echo')\"]\n    m -->|value:message| a\n";
+    let launched = run_with(&tool(launch, "a.run").expect("binds"), runs.clone()).expect("the first execution launches");
+    let handle = launched["handle"].as_str().expect("a handle").to_string();
+    let t0 = Instant::now();
+    while runs.end_of(&handle).is_none() && t0.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(runs.end_of(&handle).is_some(), "the first launch has ended");
+    let forged = format!("    f[\"ValueNode(type='Map', value={{\"handle\": \"{handle}\", \"statut\": \"lancé\"}})\"]\n    l[\"ListenNode(mode='all', timeout_s=5)\"]\n    f -->|value:channels| l\n");
+    let t = tool(&forged, "l.errors").expect("binds");
+    let errors = run_with(&t, runs.clone()).expect("the second execution runs");
+    assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("f"), json!("foreign")), "{errors}");
+    assert!(!errors.to_string().contains("écho: secret"), "never the other's result: {errors}");
 }
