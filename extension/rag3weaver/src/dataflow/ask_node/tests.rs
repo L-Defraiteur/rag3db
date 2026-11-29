@@ -38,7 +38,7 @@ fn run(graph: &str, result: &str, runs: Arc<Registry>, asked: Option<Arc<Asked>>
     Ok(serde_json::from_str(&out).unwrap_or(Value::String(out)))
 }
 
-const ASK: &str = "    q[\"AskNode(question='Prix est-il un nombre ?', choices=['oui', 'non'], default='oui', timeout_s=$T)\"]\n    l[\"ListenNode(mode='all', timeout_s=30)\"]\n    q -->|run:channels| l\n";
+const ASK: &str = "    q[\"AskNode(question='Prix est-il un nombre ?', choices=[\"oui\", \"non\"], default='oui', timeout_s=$T)\"]\n    l[\"ListenNode(mode='all', timeout_s=30)\"]\n    q -->|run:channels| l\n";
 
 /// **A question answered**: put to whoever the graph runs for with its choices, its answer comes out of the
 /// listening node on the question's port.
