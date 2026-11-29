@@ -7,6 +7,9 @@
   fond est lue pendant son démarrage ; une adresse servie (« Local: http://localhost:5173/ » de Vite, de Next…) est posée
   aussitôt pour toi, une fois par adresse, avec son lien. Les motifs sont dans `templates/teammate/served_addresses.json` ;
   ton fichier du même nom y ajoute les tiens.
+- 29 novembre 2026 — **Changer `large` change l'équipier.** Quand le rôle `large` nomme un modèle (dans ton
+  `templates/models/roles.json`, ou la clé `roles` du manifeste du dossier), le pas de l'équipier l'appelle. L'ordre :
+  le modèle choisi pour la tâche (`/model`), puis `large`, puis le `default` du manifeste quand `large` est vide.
 - 29 novembre 2026 — **Ce que l'agent te signale en plein travail se voit dans l'IDE.** Quand l'équipier prévient
   qu'une action est faite (« le serveur répond », et son adresse), une carte apparaît à part de sa réponse, dans le
   chat et dans la page de la tâche, avec le lien cliquable.
