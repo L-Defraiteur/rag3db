@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 29 novembre 2026 — **Un modèle déclare ce que sa requête peut porter.** Une entrée de modèle (au catalogue
+  `templates/models/catalog.json` ou au `models.llm` d'un manifeste) dit les extensions qu'il accepte,
+  `request_extras: ["google"]` pour les réglages propres à Gemini, et le champ de son effort de réflexion,
+  `reasoning_param` (`null` : aucun). Un modèle tiers servi par Vertex, comme DeepSeek, ne reçoit plus les réglages de
+  Gemini qu'il refusait ; une entrée sans ces champs se comporte comme avant.
 - 29 novembre 2026 — **Un graphe lit une table déclarée par son nom.** `ReadTableNode(name='catalog/…json')` donne
   au nœud suivant un gabarit de données JSON (des règles, des motifs, des seuils) ; ta copie,
   `<config>/templates/<nom>`, prend la place de celle livrée, sans recompiler. Un nom, pas un chemin.

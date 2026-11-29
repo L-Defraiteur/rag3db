@@ -101,6 +101,9 @@ pub struct OpenAiLlm {
     thoughts: Thoughts,
     /// The model sees images ([`OpenAiLlm::with_vision`]).
     vision: bool,
+    /// The field that carries the reasoning effort when the Google extensions are off ([`OpenAiLlm::with_reasoning_param`]):
+    /// `reasoning_effort` by default, `None` for a model that takes no effort field.
+    reasoning_param: Option<String>,
     /// `tool_choice: "validated"` — voir [`OpenAiLlm::with_validated_tool_choice`].
     google_validated_tool_choice: bool,
     /// Le budget de raisonnement déclaré (`models.llm.reasoning`), envoyé
@@ -138,6 +141,7 @@ impl OpenAiLlm {
             stream_tool_arguments: false,
             thoughts: Thoughts::Summarized,
             vision: false,
+            reasoning_param: Some("reasoning_effort".to_string()),
             google_validated_tool_choice: false,
             reasoning_default: None,
             retry: RetryPolicy::default(),
@@ -393,12 +397,14 @@ impl OpenAiLlm {
 
     /// Switches the Google extensions off: no `extra_body.google.*` for a model that does not declare them
     /// ([`crate::model_source::ModelSource::request_extras`]).
-    pub fn without_google_extras(self) -> Self {
+    pub fn without_google_extras(mut self) -> Self {
+        self.google_extras = false;
         self
     }
 
     /// The field that carries the reasoning effort when the Google extensions are off: `None`, no effort is sent.
-    pub fn with_reasoning_param(self, _field: Option<String>) -> Self {
+    pub fn with_reasoning_param(mut self, field: Option<String>) -> Self {
+        self.reasoning_param = field;
         self
     }
 
@@ -480,8 +486,8 @@ impl OpenAiLlm {
                 config["thinking_level"] = json!(e.as_str());
             }
             google.insert("thinking_config".into(), config);
-        } else if let Some(e) = effort {
-            body.insert("reasoning_effort".into(), json!(e.as_str()));
+        } else if let (Some(e), Some(field)) = (effort, self.reasoning_param.as_deref()) {
+            body.insert(field.into(), json!(e.as_str()));
         }
         // Indépendant de `tools` : on peut vouloir une sortie structurée sans
         // aucun outil, et l'inverse. ⚠ Chez Google, **combiner les deux est en

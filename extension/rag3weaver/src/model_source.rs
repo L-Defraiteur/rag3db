@@ -1096,8 +1096,18 @@ pub(crate) fn configure_client(source: &ModelSource, llm: crate::openai_llm::Ope
         None => llm,
     };
     let llm = llm.with_vision(source.vision || declared_vision(&source.model));
-    match source.reasoning {
+    let llm = match source.reasoning {
         Some(effort) => llm.with_reasoning_default(effort),
+        None => llm,
+    };
+    // Absent, the protocol's own default stands (the constructor of the client set it).
+    let llm = match &source.request_extras {
+        Some(extras) if extras.contains(&RequestExtra::Google) => llm.with_google_extras(),
+        Some(_) => llm.without_google_extras(),
+        None => llm,
+    };
+    match &source.reasoning_param {
+        Some(field) => llm.with_reasoning_param(field.clone()),
         None => llm,
     }
 }

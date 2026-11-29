@@ -1,7 +1,7 @@
 {
-  "about": "Whole model sources a role may name, by name. The folder's manifest wins at an equal name; your own file of this name under your configuration (templates/models/catalog.json) adds or replaces entries by name.",
+  "about": "Whole model sources a role may name, by name. The folder's manifest wins at an equal name; your own file of this name under your configuration (templates/models/catalog.json) adds or replaces entries by name. An entry declares the request extensions its model accepts (request_extras: [\"google\"] opens extra_body.google.*; absent, the default of its provider: vertex google, the others none) and the field of its reasoning effort (reasoning_param: absent reasoning_effort, null none).",
   "models": [
-    { "name": "gemini-3.1-flash-lite", "provider": "compatible", "protocol": "vertex", "model": "google/gemini-3.1-flash-lite", "vision": true },
-    { "name": "gemini-3.8-flash", "provider": "compatible", "protocol": "vertex", "model": "google/gemini-3.8-flash", "vision": true }
+    { "name": "gemini-3.1-flash-lite", "provider": "compatible", "protocol": "vertex", "model": "google/gemini-3.1-flash-lite", "vision": true, "request_extras": ["google"] },
+    { "name": "gemini-3.8-flash", "provider": "compatible", "protocol": "vertex", "model": "google/gemini-3.8-flash", "vision": true, "request_extras": ["google"] }
   ]
 }
