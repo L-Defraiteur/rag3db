@@ -161,8 +161,8 @@ mod destructive_diffs_tests;
 #[path = "workspace_snapshot/no_object_in_the_repository_tests.rs"]
 mod no_object_in_the_repository_tests;
 #[cfg(test)]
+#[path = "workspace_snapshot/support_for_tests.rs"]
+mod support_for_tests;
+#[cfg(test)]
 #[path = "workspace_snapshot/without_git_tests.rs"]
 mod without_git_tests;
-#[cfg(test)]
-#[path = "workspace_snapshot/test_support.rs"]
-mod test_support;

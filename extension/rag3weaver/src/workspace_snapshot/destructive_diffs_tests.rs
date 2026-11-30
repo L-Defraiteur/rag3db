@@ -4,7 +4,7 @@
 //! carries every removed line, and with no edit announced both are unannounced; with the graph's edit announced, only
 //! the Rust file is. A module of its own.
 
-use super::test_support::{before_and_after, repository, write};
+use super::support_for_tests::{before_and_after, repository, write};
 use super::*;
 
 const CASE_C: &str = include_str!("fixtures/deepseek_c_four_edges_removed.diff");

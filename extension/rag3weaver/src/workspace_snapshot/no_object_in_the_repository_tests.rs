@@ -3,7 +3,7 @@
 //! many objects after the snapshot as before; the new file's content went into the snapshot's own store, and the
 //! repository's index, refs and HEAD did not move. A module of its own.
 
-use super::test_support::{git, object_count, repository, write};
+use super::support_for_tests::{git, object_count, repository, write};
 use super::*;
 
 #[test]
