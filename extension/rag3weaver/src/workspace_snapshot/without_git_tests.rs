@@ -2,7 +2,7 @@
 //! bare repository of the store's own. A file added, one modified and one deleted are said as such, an excluded path
 //! is left out, and no `.git` appears in the space. A module of its own.
 
-use super::test_support::write;
+use super::support_for_tests::write;
 use super::*;
 
 #[test]
