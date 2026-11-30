@@ -44,6 +44,18 @@ fn a_date_carries_its_first_and_last_day() {
     assert_eq!(bounds(&out[3]), (json!("2024-03-12"), json!("2024-03-12")), "a day: {}", out[3]);
 }
 
+/// **A date with an hour or a zone is brought to its day** (30 November 2026): an export writes `2024-03-12T10:00` or
+/// `2024-03-12 23:30:00+02:00`; the day as written is kept, with the day's precision. The hour is not a precision the
+/// catalogue filters on, and a date read as nothing would be lost.
+#[test]
+fn a_date_with_an_hour_or_a_zone_is_brought_to_its_day() {
+    let out = script_on(json!({}), "[parse_date(`2024-03-12T10:00`), parse_date(`2024-03-12 23:30:00+02:00`), parse_date(`2024-03-12T10:00:00Z`), parse_date(`2024-03-12Tbientôt`)]").expect("the script runs");
+    for v in out.as_array().expect("a list").iter().take(3) {
+        assert_eq!((v["iso"].clone(), v["precision"].clone(), v["min"].clone(), v["max"].clone()), (json!("2024-03-12"), json!("day"), json!("2024-03-12"), json!("2024-03-12")), "{v}");
+    }
+    assert_eq!(out[3], Value::Null, "what follows the day must be an hour");
+}
+
 /// **A link checked by its form**, without the network: its scheme, host and path, and whether it names an image.
 #[test]
 fn a_script_checks_a_link_by_its_form() {

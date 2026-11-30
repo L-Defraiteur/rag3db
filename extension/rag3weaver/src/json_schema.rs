@@ -489,13 +489,18 @@ mod tests {
             .collect();
         let res = cat.ingest_entities("Car", rows).unwrap();
         assert_eq!(res.failed, 0, "{:?}", res.warnings);
-        let c: crate::filter::FilterCondition = serde_json::from_value(json!({"field":{"key":"registered","value":[{"op":"overlaps","value":{"min":"2024-03-01","max":"2024-03-31"}}]}})).unwrap();
         let relations = HashMap::new();
-        let parsed = crate::filter::FilterParser::new(&relations, &crate::dialect::Rag3dbDialect).parse_condition(&c, "Car", "n").unwrap();
-        let cypher = format!("MATCH (n:Car) WHERE {} RETURN n.key ORDER BY n.key", parsed.combine_where());
-        let r = cat.conn().execute_with_params(&cypher, &parsed.params).unwrap_or_else(|e| panic!("{cypher}: {e}"));
-        let keys: Vec<_> = r.rows.iter().map(|row| match &row[0] { CypherValue::String(s) => s.clone(), v => panic!("{v:?}") }).collect();
-        assert_eq!(keys, ["day", "month", "year"]);
+        let keys = |bounds: Value| -> Vec<String> {
+            let c: crate::filter::FilterCondition = serde_json::from_value(json!({"field":{"key":"registered","value":[{"op":"overlaps","value":bounds}]}})).unwrap();
+            let parsed = crate::filter::FilterParser::new(&relations, &crate::dialect::Rag3dbDialect).parse_condition(&c, "Car", "n").unwrap();
+            let cypher = format!("MATCH (n:Car) WHERE {} RETURN n.key ORDER BY n.key", parsed.combine_where());
+            let r = cat.conn().execute_with_params(&cypher, &parsed.params).unwrap_or_else(|e| panic!("{cypher}: {e}"));
+            r.rows.iter().map(|row| match &row[0] { CypherValue::String(s) => s.clone(), v => panic!("{v:?}") }).collect()
+        };
+        assert_eq!(keys(json!({"min":"2024-03-01","max":"2024-03-31"})), ["day", "month", "year"]);
+        // Asked bounds with an hour or a zone are brought to their day (30 November 2026): « 2024-03-12 » is not
+        // after « 2024-03-12T10:00 » as a text, and the day of the 12th was lost.
+        assert_eq!(keys(json!({"min":"2024-03-12T10:00","max":"2024-03-12T18:00:00+02:00"})), ["day", "month", "year"], "an asked hour keeps the day");
     }
 }
 
