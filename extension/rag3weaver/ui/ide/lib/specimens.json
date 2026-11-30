@@ -811,21 +811,30 @@
           "when": "chaque jour ouvré à 9 h",
           "form": "récapitulatif",
           "public": "toi",
-          "channel": "l'IDE"
+          "channel": "l'IDE",
+          "time": "09:00",
+          "on": true,
+          "shipped": true
         },
         {
           "what": "Le bilan de la semaine",
           "when": "chaque vendredi à 17 h",
           "form": "bilan, avec captures",
           "public": "l'équipe",
-          "channel": "le salon #tisserande"
+          "channel": "le salon #tisserande",
+          "time": "17:00",
+          "on": true,
+          "shipped": true
         },
         {
           "what": "Les notes de version",
           "when": "à chaque jalon atteint",
           "form": "notes de version",
           "public": "les clients",
-          "channel": "un mail"
+          "channel": "un mail",
+          "time": "",
+          "on": true,
+          "shipped": true
         }
       ],
       "deadlines": [
@@ -897,6 +906,104 @@
         ],
         "link": "Lire le scénario"
       }
-    ]
+    ],
+    "journal": [
+      {
+        "at": "hier 19 h 52",
+        "kind": "ticket",
+        "project": "Quête : les véhicules",
+        "text": "#52 Ingérer le catalogue xlsx : À faire → En cours (@ingestion)"
+      },
+      {
+        "at": "hier 21 h 10",
+        "kind": "lot",
+        "project": "rag3weaver",
+        "text": "lot plafond-par-defaut posé, PR 890"
+      },
+      {
+        "at": "hier 23 h 04",
+        "kind": "notice",
+        "project": "tisserande",
+        "text": "@correcteur : cause de l'écran blanc trouvée (#38), correctif prêt"
+      },
+      {
+        "at": "00 h 31",
+        "kind": "ticket",
+        "project": "tisserande",
+        "text": "#42 Le nœud Scatter : À relire → Prêt à merger"
+      },
+      {
+        "at": "01 h 15",
+        "kind": "dépense",
+        "project": "Quête : les véhicules",
+        "text": "0,42 € de modèle pour #52 (profilage du catalogue)"
+      },
+      {
+        "at": "03 h 20",
+        "kind": "ticket",
+        "project": "tisserande",
+        "text": "#44 Le modèle 3D du tutoriel : bloqué, il manque un fichier"
+      },
+      {
+        "at": "05 h 02",
+        "kind": "mémoire",
+        "project": "tisserande",
+        "text": "l'archiviste a rangé la nuit en 7 fiches (3 créées, 4 complétées)"
+      },
+      {
+        "at": "08 h 40",
+        "kind": "ticket",
+        "project": "Quête : les véhicules",
+        "text": "#53 Filtres prix et carburant : ouvert, attend #52"
+      },
+      {
+        "at": "09 h 32",
+        "kind": "oui",
+        "project": "Quête : les véhicules",
+        "text": "@ingestion attend ton oui sur le schéma du catalogue"
+      }
+    ],
+    "report": {
+      "author": "@rapporteur",
+      "model": "gemini-pro",
+      "written": "09 h 41, à ta demande",
+      "title": "Depuis hier 19 h 40 : la nuit de la ruche",
+      "sections": [
+        {
+          "title": "Ce qui avance",
+          "items": [
+            "Le nœud Scatter est fini et relu : prêt à merger (#42).",
+            "L'ingestion du catalogue a profilé 14 colonnes sur 18 ; le schéma attend ton oui (#52).",
+            "La cause de l'écran blanc est trouvée, le correctif est prêt (#38)."
+          ]
+        },
+        {
+          "title": "Ce qui bloque",
+          "items": [
+            "#44 attend le fichier du modèle 3D : à déposer dans tisserande-docs.",
+            "#53 attend #52, donc ton oui sur le schéma."
+          ]
+        },
+        {
+          "title": "Les décisions à prendre",
+          "items": [
+            "Valider le schéma du catalogue (5 champs, regroupements de carburants).",
+            "Accepter la mise à jour de Three.js (0.187.0), qui touche le package.json."
+          ]
+        },
+        {
+          "title": "Les chiffres",
+          "items": [
+            "3 tickets avancés, 1 bloqué, 1 ouvert ; 1 lot posé.",
+            "3,80 € de modèles depuis ta visite, dont 0,42 € pour #52."
+          ]
+        }
+      ],
+      "sources": [
+        "#52, #42, #44, #53, #38",
+        "lot plafond-par-defaut, PR 890",
+        "journal des dépenses, 30 nov."
+      ]
+    }
   }
 }
