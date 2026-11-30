@@ -13048,6 +13048,42 @@ mod tests {
         assert!(!written("twice"), "nothing written by a refused batch");
     }
 
+    /// **A large result never comes back whole to the agent** (the ticket « un document lu revient entier à
+    /// l'agent », 30 November 2026). Beyond the size the table `dataflow/agent_results.json` declares, a value of a
+    /// free graph's result is replaced by its bounded form: what it is, a summary, its first elements and a handle,
+    /// which `read_result` reads a bounded slice at a time, saying how many remain. A document says its sheets and
+    /// rows; a small value comes back as it is.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_large_result_never_comes_back_whole_to_the_agent() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let mmd = "%% tool: probe\n%% description: gives a value\n%% param: v any! -- The value\n%% result: v.value\ngraph LR\n    v[\"ValueNode(type='Any', value=$v)\"]\n";
+        let play = |v: Value| backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"v": v}, "dry_run": false})).unwrap_or_else(|e| panic!("run_graph answers: {e}"));
+        let small = play(json!([1, 2, 3]));
+        assert_eq!(small["result"], json!([1, 2, 3]), "a small value comes back as it is");
+        let rows: Vec<Value> = (0..2000).map(|i| json!({"key": format!("row-{i}"), "text": "x".repeat(40)})).collect();
+        let r = play(Value::Array(rows));
+        let b = &r["result"];
+        assert_eq!((b["bounded"].clone(), b["kind"].clone(), b["count"].clone()), (json!(true), json!("list"), json!(2000)), "{}", r.to_string().chars().take(600).collect::<String>());
+        assert_eq!(b["head"].as_array().map(Vec::len), Some(5), "its first elements");
+        assert!(r.to_string().len() < 16_384, "the answer stays small: {} bytes", r.to_string().len());
+        let handle = b["handle"].as_str().expect("a handle").to_string();
+        let slice = backend.call("read_result", json!({"handle": handle, "offset": 10, "limit": 3})).unwrap_or_else(|e| panic!("read_result answers: {e}"));
+        assert_eq!(slice["items"].as_array().map(|a| a.iter().map(|x| x["key"].clone()).collect::<Vec<_>>()), Some(vec![json!("row-10"), json!("row-11"), json!("row-12")]), "{slice}");
+        assert_eq!(slice["remaining"], json!(1987), "{slice}");
+        let sheet = json!({"name": "Véhicules", "rows": (0..300).map(|i| json!([format!("V{i}"), "Diesel", 12500])).collect::<Vec<_>>()});
+        let doc = play(json!({"sheets": [sheet.clone(), sheet.clone(), sheet]}));
+        assert_eq!(doc["result"]["kind"], json!("document"), "{}", doc.to_string().chars().take(400).collect::<String>());
+        assert!(doc["result"]["summary"].as_str().is_some_and(|s| s.contains("3") && s.contains("900")), "sheets and rows said: {}", doc["result"]["summary"]);
+        let e = backend.call("read_result", json!({"handle": "result:nothing/such", "offset": 0, "limit": 3})).expect_err("an unknown handle");
+        assert!(e.contains("result:nothing/such"), "{e}");
+    }
+
     /// **A dry run counts its model calls and their cost** (the catalogue's lot 10b2, 30 November 2026). The nodes
     /// that call a model are played in a dry run — the classing of a schema needs them — under the task's budget, and
     /// the answer counts them apart: the calls, their tokens, their cost at the shipped prices, or the model said
