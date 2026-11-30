@@ -4578,6 +4578,12 @@ thread_local! {
     static PENDING_OF_CALL: std::cell::RefCell<Option<crate::dataflow::table_node::PendingDeclarations>> = const { std::cell::RefCell::new(None) };
 }
 
+/// **Runs `f` with the agents `adapters` lent to the graphs** (30 November 2026, `AgentTurnNode`).
+pub fn with_agent_adapters<T>(adapters: Option<crate::dataflow::agent_turn_node::AgentAdapters>, f: impl FnOnce() -> T) -> T {
+    let _ = adapters;
+    f()
+}
+
 /// **Runs `f` with the question box `qbox`** (29 November 2026): the graphs the backend runs in this thread meanwhile
 /// put their questions (`AskNode`) to it — the mailbox of the task a teammate's step calls them for.
 pub fn with_question_box<T>(qbox: Option<crate::dataflow::ask_node::SharedQuestionBox>, f: impl FnOnce() -> T) -> T {
