@@ -564,6 +564,21 @@ mod tests {
         let user = session.turns.iter().find(|t| t.role == "user").expect("the user turn");
         assert_eq!(user.metadata, Some(json!({ "origin": "host_instruction" })));
     }
+    /// **Every turn has its real time** (D3b, 30 November 2026: a task's thread merges the mailbox and the chat in the
+    /// order of time, never guessed): the person's turn at its arrival, the assistant's when its answer came.
+    #[test]
+    fn every_turn_has_its_real_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let tools = ArtifactTools { root: dir.path().into() };
+        let mut session = ChatSession::new("Help with notes");
+        let before = crate::events::maintenant_ms();
+        session.run("Hello", &MockLlm::new("Hi"), &tools, &config(), Arc::new(|_| {}), Arc::new(AtomicBool::new(false))).unwrap();
+        let after = crate::events::maintenant_ms();
+        for t in session.turns.iter().filter(|t| t.role == "user" || t.role == "assistant") {
+            let at = t.at_ms.unwrap_or_else(|| panic!("the {} turn has no time", t.role));
+            assert!(before <= at && at <= after, "the {} turn's time is real: {at}", t.role);
+        }
+    }
     #[test]
     fn cancellation_prevents_artifact_side_effects() {
         let dir = tempfile::tempdir().unwrap();
