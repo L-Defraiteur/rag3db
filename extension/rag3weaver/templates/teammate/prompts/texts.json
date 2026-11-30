@@ -1,4 +1,6 @@
 {
+  "change.announced_gap": "\n\n_What the command announced and what it changed — announced: {$announced}; seen: {$seen}; announced without a change: {$unchanged}._",
+  "change.announced_outside": "code_edit: the announced path `{$path}` is outside the task's space (absolute, `..`, or a link that leads out); nothing ran. Announce only paths of your tree.",
   "change.unannounced_card": "\n\n_A change no edit announced ({$files}) was undone at once: it waits for an agreement in the supervisor's mailbox (line {$line}). Go on without it; a yes on that card replays it from the diff kept, if the files have not moved since (otherwise it says so, and you make the change again with an edit tool)._",
   "change.unannounced_kept": "\n\n_A change no edit announced ({$files}) was kept: the gate let it through ({$by})._",
   "change.undone": "**The change was undone** ({$files}): what `{$tool}` changed does not pass its check, and was put back as it was. What the check said:\n{$said}\nFix the cause, then change it again.",

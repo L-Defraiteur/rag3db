@@ -162,6 +162,24 @@ fn nearest_with(root: &Path, file: &Path, marker: Option<&str>) -> Option<PathBu
     None
 }
 
+/// **Whether an announced path lies in the space** (30 Nov 2026, D4): relative, no `..`, and its nearest existing
+/// ancestor, links followed, under the space's root.
+pub fn inside(root: &Path, announced: &str) -> bool {
+    let p = Path::new(announced);
+    if p.is_absolute() || p.components().any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::RootDir | std::path::Component::Prefix(_))) {
+        return false;
+    }
+    let Ok(root) = root.canonicalize() else { return false };
+    let mut at = Some(root.join(p));
+    while let Some(candidate) = at {
+        if let Ok(real) = candidate.canonicalize() {
+            return real.starts_with(&root);
+        }
+        at = candidate.parent().map(Path::to_path_buf);
+    }
+    false
+}
+
 /// The paths a call announces it edits, by the table's `announced_by` (a tool, the argument naming its path).
 pub fn announced_paths(table: &Table, tool: &str, arguments: &serde_json::Value) -> Vec<String> {
     table.announced_by.get(tool).and_then(|arg| arguments[arg.as_str()].as_str()).map(|p| vec![p.trim_start_matches("./").to_string()]).unwrap_or_default()

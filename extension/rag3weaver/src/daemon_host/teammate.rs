@@ -1694,6 +1694,18 @@ impl StepTools<'_> {
 
     fn in_task_with_its_box(&self, call: &ToolCall, handle: Option<&str>, f: impl FnOnce(&ToolCall) -> Turn) -> Turn {
         let mut args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+        // **The announcement of an edit is the host's** (D4, 30 Nov 2026): `code_edit` and `files` never reach the
+        // command's graph, which would refuse them; the net reads them on the call itself.
+        let unannounced_call;
+        let call = match (call.name == "run_command", args.as_object_mut()) {
+            (true, Some(o)) if o.contains_key("code_edit") || o.contains_key("files") => {
+                o.remove("code_edit");
+                o.remove("files");
+                unannounced_call = ToolCall { arguments: args.to_string(), ..call.clone() };
+                &unannounced_call
+            }
+            _ => call,
+        };
         let (Some(bg), true) = (&self.step.background, call.name == "run_command" && args["background"] == true) else {
             return f(call);
         };
@@ -1838,6 +1850,19 @@ impl StepTools<'_> {
     fn watched(&self, call: &ToolCall, run: impl FnOnce() -> Turn) -> Turn {
         use crate::change_checks::Verdict;
         let Some(w) = self.step.watch.clone() else { return run() };
+        let texts = self.step.texts.clone().unwrap_or_else(super::prompts::Texts::shipped);
+        let arguments: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+        // **A command may announce its edit** (D4): `code_edit: true` and the paths it is meant to change, each in the
+        // task's space, or the call is refused before anything runs. The gate of commands still classes the command.
+        let declared: Vec<String> = if call.name == "run_command" && arguments["code_edit"] == true {
+            arguments["files"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|p| p.trim_start_matches("./").to_string()).collect()
+        } else {
+            Vec::new()
+        };
+        if let Some(outside) = declared.iter().find(|p| !crate::change_checks::inside(&w.root, p)) {
+            let error = texts.get("change.announced_outside", &[("path", outside.as_str())]);
+            return Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": error }).to_string());
+        }
         let snap = match crate::workspace_snapshot::take(&w.root, &w.store, &[]) {
             Ok(s) => s,
             Err(e) => {
@@ -1855,7 +1880,6 @@ impl StepTools<'_> {
                 return turn;
             }
         };
-        let texts = self.step.texts.clone().unwrap_or_else(super::prompts::Texts::shipped);
         let paths = |v: &[String]| v.join(", ");
         let graph = w.graph.clone();
         match crate::change_checks::judge(&snap, &changes, &w.table, &|p, t| graph(p, t)) {
@@ -1874,8 +1898,18 @@ impl StepTools<'_> {
                 return turn;
             }
         }
-        let arguments: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
-        let announced = crate::change_checks::announced_paths(&w.table, &call.name, &arguments);
+        let mut announced = crate::change_checks::announced_paths(&w.table, &call.name, &arguments);
+        announced.extend(declared.iter().cloned());
+        if !declared.is_empty() {
+            // The gap between what was announced and what was seen.
+            let seen: Vec<String> = changes.files.iter().map(|c| c.path.clone()).collect();
+            let unchanged: Vec<String> = declared.iter().filter(|d| !seen.contains(d)).cloned().collect();
+            let or_none = |v: &[String]| if v.is_empty() { "none".to_string() } else { v.join(", ") };
+            turn.content.push_str(&texts.get(
+                "change.announced_gap",
+                &[("announced", or_none(&declared).as_str()), ("seen", or_none(&seen).as_str()), ("unchanged", or_none(&unchanged).as_str())],
+            ));
+        }
         let unannounced = changes.unannounced(&announced);
         let Some(gate) = (!unannounced.is_empty()).then_some(()).and(self.step.edit_gate.clone()) else { return turn };
         let diff: String = changes.diff.chars().take(4000).collect();
@@ -1997,6 +2031,16 @@ impl crate::agent::ToolBox for StepTools<'_> {
             ours.push(Step::send_to_session_def());
         }
         let mut defs: Vec<ToolDef> = self.inner.tool_defs().into_iter().filter(|d| !ours.iter().any(|o| o.name == d.name)).collect();
+        // **With the net, a command may announce its edit** (D4, 30 Nov 2026).
+        #[cfg(feature = "code")]
+        if self.step.watch.is_some() {
+            for d in defs.iter_mut().filter(|d| d.name == "run_command") {
+                if let Some(props) = d.parameters["properties"].as_object_mut() {
+                    props.insert("code_edit".into(), json!({ "type": "boolean", "description": "true when this command is meant to change files of your tree (a generator, a formatter, a script): name them in `files`; their change is then expected, checked, and not sent for an agreement" }));
+                    props.insert("files".into(), json!({ "type": "array", "items": { "type": "string" }, "description": "with code_edit: the paths, relative to your tree, the command is meant to change" }));
+                }
+            }
+        }
         defs.extend(ours);
         defs
     }
