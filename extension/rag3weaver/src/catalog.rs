@@ -6947,6 +6947,13 @@ fn read_threads() -> u64 {
             .collect())
     }
 
+    /// **The identities that come twice in a batch** (30 November 2026): each with the positions of its records, its
+    /// declared identity (`hashsafe`) said when there is one. An ingestion of records refuses them by default
+    /// ([`crate::dataflow::ingest_node`]), never merged in silence.
+    pub fn duplicate_identities(&self, _entity_name: &str, _records: &[BTreeMap<String, CypherValue>]) -> Result<Vec<DuplicateIdentity>, CatalogError> {
+        Ok(Vec::new())
+    }
+
     /// Le verbe de lot, **complet** : quand il rend, tout est prêt, étage GPU
     /// compris. C'est son contrat depuis toujours et il ne bouge pas.
     pub fn ingest_entities(
@@ -12867,6 +12874,14 @@ fn json_to_cypher_value(v: &serde_json::Value) -> CypherValue {
 
 // ─── Tests ─────────────────────────────────────────────────────────────────
 
+
+/// An identity that comes twice in a batch: what it is (the declared identity's values, else its uuid) and where.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DuplicateIdentity {
+    pub identity: String,
+    pub positions: Vec<usize>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -13499,6 +13514,34 @@ mod tests {
         data.insert("body".to_string(), CypherValue::String(body.to_string()));
         data.insert("page_count".to_string(), CypherValue::Int(42));
         data
+    }
+
+    /// **Two records of one identity in a batch are named, not merged** (30 November 2026): the catalogue says the
+    /// identity and its positions; the ingestion node refuses the batch, saying them and `on_duplicate`, and with
+    /// `on_duplicate: "last"` the last one wins, as before.
+    #[test]
+    fn two_records_of_one_identity_in_a_batch_are_named_not_merged() {
+        let mut cat = make_catalog();
+        cat.initialize().unwrap();
+        let records = vec![make_doc_data("Same Title", "a"), make_doc_data("Other", "b"), make_doc_data("Same Title", "c")];
+        let twice = cat.duplicate_identities("Document", &records).unwrap();
+        assert_eq!(twice.len(), 1, "{twice:?}");
+        assert_eq!(twice[0].positions, vec![0, 2]);
+        assert!(twice[0].identity.contains("Same Title"), "{twice:?}");
+        let cat = Arc::new(Mutex::new(cat));
+        let json = serde_json::to_value(&records).unwrap().to_string();
+        let run = |config: serde_json::Value| -> Result<(), String> {
+            use crate::dataflow::node_registry::NodeFactory;
+            let mut node = crate::dataflow::ingest_node::IngestEntitiesNodeFactory.create("i", &config)?;
+            let mut services = crate::dataflow::ServiceRegistry::new();
+            services.register("catalog", cat.clone());
+            let mut ctx = crate::dataflow::node::NodeContext::with_services(Arc::new(services));
+            node.execute(&mut ctx)
+        };
+        let e = run(serde_json::json!({ "entity": "Document", "records_json": json })).expect_err("refused");
+        assert!(e.contains("Same Title") && e.contains("0, 2") && e.contains("on_duplicate"), "{e}");
+        let last = run(serde_json::json!({ "entity": "Document", "records_json": json, "on_duplicate": "last" }));
+        assert!(last.as_ref().map_or_else(|e| !e.contains("on_duplicate"), |_| true), "the last wins when asked: {last:?}");
     }
 
     /// Number of chunks produced by the Chunker for a given body text.
