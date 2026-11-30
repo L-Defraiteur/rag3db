@@ -1,0 +1,12 @@
+diff --git a/templates/tools/search_workspace.mmd b/templates/tools/search_workspace.mmd
+index 1ae7891..21b66e5 100644
+--- a/templates/tools/search_workspace.mmd
++++ b/templates/tools/search_workspace.mmd
+@@ -92,7 +92,3 @@ graph LR
+     sparse -->|status| fuse
+     fuse -->|results| rerank
+     rerank -->|results| paginate
+-    paginate -->|results| highlight
+-    highlight -->|results| resolve
+-    resolve -->|results| render
+-    scan -->|results| render
