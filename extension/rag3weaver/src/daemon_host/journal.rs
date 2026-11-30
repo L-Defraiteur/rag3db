@@ -1,21 +1,153 @@
 //! **The journal of what happened since an instant** (D5 of the demos' IDE, 30 November 2026, `GET /ide/journal`):
 //! dated and typed lines, composed from the tasks' mailboxes, their ends, the host's notices and the spending ledger;
-//! and the last visit kept per person (`POST /ide/journal/visite`).
+//! and the last visit kept per person (`POST /ide/journal/visite`). A kind the host has no source for yet (tickets,
+//! pushed lots, the long memory) is said in `not_covered`, with why, never made up.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use serde_json::{json, Value};
 
 use super::DaemonHost;
 
+const DAY_MS: u64 = 24 * 3_600_000;
+
+/// The kinds the journal says, and those it has no source for yet.
+const COVERED: [&str; 5] = ["tâche", "pas", "accord", "notice", "dépense"];
+
+/// The host's own lines that are notices.
+const NOTICE_KINDS: [&str; 7] = ["report", "notice", "merged", "turn_changes", "command_granted", "edit_granted", "role"];
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+/// A text's first line, cut.
+fn short(text: &str) -> String {
+    text.lines().next().unwrap_or_default().chars().take(200).collect()
+}
+
+/// The months (`YYYY-MM`) from `since` to `until`, both in ms.
+fn months(since: u64, until: u64) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut at = since;
+    loop {
+        let m = crate::usage_ledger::utc_day((at / 1000) as i64)[..7].to_string();
+        if !out.contains(&m) {
+            out.push(m);
+        }
+        if at >= until {
+            break;
+        }
+        at = (at + 20 * DAY_MS).min(until);
+    }
+    out
+}
+
 impl DaemonHost {
-    /// The journal since `since` (ms), or since `person`'s last visit, or the last 24 hours.
-    pub fn journal(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger) -> Value {
-        let _ = (since, person, ledger);
-        json!({})
+    fn visits_file(&self) -> Option<PathBuf> {
+        self.racines_de_code().ok().map(|r| r.data.join("ide").join("visits.json"))
+    }
+
+    fn visits(&self) -> BTreeMap<String, u64> {
+        self.visits_file().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     }
 
     /// Keeps `person`'s visit at `at` (ms), now by default.
     pub fn record_visit(&self, person: &str, at: Option<u64>) -> Result<Value, String> {
-        let _ = (person, at);
-        Ok(json!({}))
+        let person = person.trim();
+        if person.is_empty() {
+            return Err("journal/visite : il faut person".into());
+        }
+        let file = self.visits_file().ok_or("journal/visite : pas de dossier de données")?;
+        let at = at.unwrap_or_else(now_ms);
+        let mut visits = self.visits();
+        visits.insert(person.to_string(), at);
+        std::fs::create_dir_all(file.parent().unwrap_or(&file)).map_err(|e| e.to_string())?;
+        let tmp = file.with_extension("json.tmp");
+        std::fs::write(&tmp, serde_json::to_vec_pretty(&visits).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, &file).map_err(|e| e.to_string())?;
+        Ok(json!({ "person": person, "at": at }))
+    }
+
+    /// The journal since `since` (ms), or since `person`'s last visit, or the last 24 hours.
+    pub fn journal(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger) -> Value {
+        let until = now_ms();
+        let last = self.visits().get(person).copied();
+        let since = since.or(last).unwrap_or(until.saturating_sub(DAY_MS));
+        let mut lines: Vec<Value> = Vec::new();
+        let mut asks: Vec<Value> = Vec::new();
+        let mut agent_project: BTreeMap<String, String> = BTreeMap::new();
+        for (t, files) in self.every_teammate() {
+            let project = t.depot.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            agent_project.insert(super::taches::agent_key_for(&t.manifest, &t.nom), project.clone());
+            let mailbox = files.mailbox();
+            for l in &mailbox {
+                let Some(at) = l["at"].as_u64().filter(|a| *a >= since) else { continue };
+                let text = short(l["text"].as_str().unwrap_or_default());
+                let from = l["from"].as_str().unwrap_or_default();
+                let kind = l["kind"].as_str().unwrap_or_default();
+                let (genre, said) = match kind {
+                    "request" | "instruction" if l["by"]["kind"] == "human" => ("tâche", format!("demande : {text}")),
+                    "ended" => ("tâche", format!("fin : {text}")),
+                    "report" if from == "teammate" => ("tâche", text),
+                    "step_done" if from == "teammate" => ("pas", text),
+                    "approval" if from == "teammate" => ("accord", text),
+                    "answer" if l["reply_to"].as_str().is_some_and(|r| mailbox.iter().any(|a| a["id"] == r && a["kind"] == "approval")) => {
+                        ("accord", short(l["granted"].as_str().unwrap_or(&text)))
+                    }
+                    k if from == "host" && NOTICE_KINDS.contains(&k) => ("notice", text),
+                    _ => continue,
+                };
+                let line = json!({
+                    "at": at, "kind": genre, "project": project, "text": said,
+                    "link": { "backend": t.parent, "task": t.nom, "line": l["id"] },
+                });
+                let open = kind == "approval" && !mailbox.iter().any(|a| a["kind"] == "answer" && a["reply_to"] == l["id"]);
+                if open {
+                    asks.push(line.clone());
+                }
+                lines.push(line);
+            }
+        }
+        // **The spending** of the ledger since the instant: one line per day and agent, never one per call.
+        let mut amount = 0.0;
+        let mut by_project: BTreeMap<String, f64> = BTreeMap::new();
+        let mut spent: BTreeMap<(String, String), (u64, f64, usize)> = BTreeMap::new();
+        let prices = crate::usage_ledger::Prices::in_force(&ledger.prices_path).ok();
+        let currency = prices.as_ref().map(|p| p.currency.clone()).unwrap_or_else(|| "USD".into());
+        if let Some(prices) = &prices {
+            for month in months(since, until) {
+                for c in ledger.calls(prices, &month).0.into_iter().filter(|c| !c.stale && !c.open) {
+                    let Some(at) = crate::usage_ledger::iso_secs(&c.line.t).map(|s| s as u64 * 1000).filter(|a| *a >= since) else { continue };
+                    let cost = c.cost.unwrap_or(0.0);
+                    let project = agent_project.get(&c.line.caller.agent).cloned().unwrap_or_else(|| "hors des tâches".to_string());
+                    amount += cost;
+                    *by_project.entry(project.clone()).or_default() += cost;
+                    let e = spent.entry((c.line.day.clone(), project)).or_default();
+                    e.0 = e.0.max(at);
+                    e.1 += cost;
+                    e.2 += 1;
+                }
+            }
+        }
+        for ((_, project), (at, cost, n)) in spent {
+            lines.push(json!({ "at": at, "kind": "dépense", "project": project, "text": format!("{cost:.2} {currency} de modèle ({n} appel(s))"), "link": null }));
+        }
+        lines.sort_by_key(|l| l["at"].as_u64().unwrap_or(0));
+        json!({
+            "since": since,
+            "until": until,
+            "last_visit": { "person": person, "at": last },
+            "cost": { "amount": amount, "currency": currency, "by_project": by_project },
+            "lines": lines,
+            "asks": asks,
+            "covered": COVERED,
+            "not_covered": {
+                "ticket": "les tickets se lisent sur le tableau (/ide/board), mais leurs changements d'état ne sont pas encore datés",
+                "lot": "les lots posés par le pousseur ne sont pas encore une source de l'hôte",
+                "mémoire": "les rangements de l'archiviste ne sont pas encore une source de l'hôte",
+            },
+        })
     }
 }
