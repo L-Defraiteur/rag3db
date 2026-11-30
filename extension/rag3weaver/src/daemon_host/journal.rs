@@ -53,6 +53,12 @@ impl DaemonHost {
         self.visits_file().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     }
 
+    /// **The report since an instant** (D6): the declared graph `ide/report.mmd` played on the journal.
+    pub fn report(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger) -> Result<Value, String> {
+        let _ = (since, person, ledger);
+        Ok(json!({}))
+    }
+
     /// Keeps `person`'s visit at `at` (ms), now by default.
     pub fn record_visit(&self, person: &str, at: Option<u64>) -> Result<Value, String> {
         let person = person.trim();

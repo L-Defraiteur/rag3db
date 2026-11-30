@@ -88,6 +88,7 @@ mod reopen;
 mod repeated_error_said;
 mod reply_channel;
 mod reply_first;
+mod report_of_the_journal;
 mod request_images;
 mod run_du_pas;
 mod served_address;
