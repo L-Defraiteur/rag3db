@@ -97,6 +97,7 @@ mod silent_turn_channel;
 mod step_rules_declared;
 mod stop_stops;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
+mod task_spending_signed;
 mod teammate_takes_large;
 mod text_first;
 mod the_teammate_is_told_to_write_for_a_person;
