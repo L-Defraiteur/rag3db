@@ -265,6 +265,32 @@ pub trait NodeFactory: Send + Sync {
     fn snapshot_safe(&self, _config: &serde_json::Value) -> bool {
         false
     }
+
+    /// **What the node does when its graph is played dry** (brick 10b, 30 November 2026). The default is prudent: a
+    /// node that only reads is played, any other stands in as an effect not declared, so a forgotten node never acts
+    /// in a dry run. A node that computes says [`DryRun::Play`], one that calls a model [`DryRun::Model`], one with an
+    /// effect outside [`DryRun::Effect`].
+    fn dry_run(&self, config: &serde_json::Value) -> DryRun {
+        if self.snapshot_safe(config) {
+            DryRun::Play
+        } else {
+            DryRun::Undeclared
+        }
+    }
+}
+
+/// What a node does when its graph is played dry ([`NodeFactory::dry_run`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DryRun {
+    /// It only reads or computes: played.
+    Play,
+    /// It calls a model: played under the task's budget, stood in for under `models: false`.
+    Model,
+    /// It has an effect outside — a write, a command, a network call, a question to a human: stood in for, saying
+    /// what it would have done.
+    Effect(&'static str),
+    /// It declares nothing and does not only read: stood in for, as an effect not declared.
+    Undeclared,
 }
 
 // ─── NodeRegistry ────────────────────────────────────────────────────────────
@@ -357,6 +383,11 @@ impl NodeRegistry {
     }
 
     /// Check if a node type is registered.
+    /// What a node of `node_type` does when played dry; `None` for an unknown type.
+    pub fn dry_run(&self, node_type: &str, config: &serde_json::Value) -> Option<DryRun> {
+        self.factories.get(node_type).map(|f| f.dry_run(config))
+    }
+
     pub fn has(&self, node_type: &str) -> bool {
         self.factories.contains_key(node_type)
     }
