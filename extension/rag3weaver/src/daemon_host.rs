@@ -4480,6 +4480,9 @@ mod ide_par_le_flux;
 /// Reproducing « app.js never requested » under load (30 November 2026), played on purpose.
 #[cfg(all(test, unix, feature = "code"))]
 mod app_js_sous_charge_tests;
+/// Changing pages does not pile up connections to the host (1 December 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod connexions_entre_pages_tests;
 /// Mes recherches, avec les clics (8 novembre 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod mes_recherches;
