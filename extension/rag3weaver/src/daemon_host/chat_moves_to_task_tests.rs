@@ -106,13 +106,14 @@ fn the_report_of_the_task_comes_back_in_the_chat() {
     n.evaluer("document.querySelector('#message').value = 'Fais-moi une page avec des particules.'; document.querySelector('#send').click()");
     n.attendre(&format!("location.pathname.startsWith('/ide/code/{id}/taches/')"), "the page goes to the task");
     let task = n.evaluer("decodeURIComponent(location.pathname.split('/').pop())").as_str().unwrap_or_default().to_string();
-    // The teammate's end, as it writes it: its last report, then the host's `ended`.
+    // The real teammate of the task, on the fake model, stops by itself after three steps without a success and writes
+    // its own report « … je m'arrête ». Under the browser suite's load — here, slowed on purpose — that stop came after
+    // the witness's end and its report was the last one (ticket of 29 November 2026): the witness waits for it, by the
+    // step and not the clock, before writing the task's end as the teammate writes it — its last report, then `ended`.
     let files = host.teammate_files(&id, &task).expect("the task's files");
+    wait_for_the_teammates_own_stop(&files);
     files.append("teammate", "report", None, "# La page est prête\n\nLance-la avec `python3 -m http.server 8000`, puis ouvre http://localhost:8000.").unwrap();
     files.append("host", "ended", None, "fait sans plan").unwrap();
-    // Red on purpose (30 November 2026): with the teammate slowed, its own stop — three steps without a success, and its
-    // report « … je m'arrête » — comes after the witness's end; waited for here, it is the last line.
-    wait_for_the_teammates_own_stop(&files);
     n.aller(&format!("{base}/ide/code/{id}/chat"), "!!document.querySelector('.moved-to-task')");
     n.attendre("(document.querySelector('.task-report')?.innerText ?? '').includes('python3 -m http.server 8000')", "the agent's last report in the chat");
     let said = n.evaluer("document.querySelector('.task-report').innerText").as_str().unwrap_or_default().to_string();
