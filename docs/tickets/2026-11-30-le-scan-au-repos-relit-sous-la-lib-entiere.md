@@ -2,7 +2,7 @@
 
 - **État** : ouvert le 30 novembre 2026 par la session everything declarative, au fil de ses passes.
 - **Famille** : produit
-- **Gravité** : témoin instable — il rend des lots rouges à tort sous la lib entière ; vert seul.
+- **Gravité** : témoin instable — il rend des lots rouges à tort sous la lib entière, et parfois même joué seul.
 - **Atteignable en service** : non : c'est la mesure du témoin, pas la montre en service, qui est en cause.
 - **Touche rag3weaver** : oui (`src/watch/tests.rs`, `a_quiet_scan_of_the_engine_tree_costs_less_than_a_listing`).
 - **Pour** : à attribuer par l'orchestration.
@@ -23,7 +23,16 @@ pendant ses cinq scans, et la montre, qui voit l'arbre bouger, relit la liste, c
 | 18 h 00 | `lib-themes4.out` | 2b1865fcc1 | 5 |
 | 18 h 13 | `lib-d0r.out` | 4aadca423e | 5 |
 
-Seul, il est vert ×3 sur 381275c725 (même journée). La session banc l'a vu rouge le même jour avec un `node_modules`
+| 1er déc., ~01 h | `lib-d0-3.out` | 6691b8faac | rouge |
+| 1er déc., ~01 h 20 | **joué seul** sur 6691b8faac | 6691b8faac | rouge 1 fois sur 3 |
+
+Seul, il est vert ×3 sur 381275c725 (même journée), mais **rouge 1 fois sur 3, joué seul**, sur 6691b8faac le
+1er décembre : quelque chose d'autre écrit dans l'arbre du dépôt pendant sa mesure, même sans lib voisine. Selon
+l'orchestration (ca), il rougit sur master pour d'autres sessions la même nuit.
+
+**Sur la déclaration en rouge connu** : la passe épinglée ne juge les rouges connus (`tools/poste/known_red_e2e.txt`) que
+pour les suites e2e ; son étape `lib` rougit sur tout code non nul (`passe_epinglee.sh`, « == lib »). Une ligne `lib`
+dans ce fichier serait sans effet. La session banc l'a vu rouge le même jour avec un `node_modules`
 laissé dans l'arbre par son `npm ci`, et vert une fois l'arbre propre. À 18 h, deux libs entières tournaient en même
 temps à luciepc dans deux worktrees : le poste ne les a pas sérialisées.
 
