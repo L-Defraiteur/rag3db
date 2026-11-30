@@ -1,13 +1,15 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un tour d'agent est un nœud de graphe, le même quel que soit l'agent** (`AgentTurnNode`). Le
+  graphe compose la demande, le contexte, les outils offerts et les bornes ; l'agent fait son tour ; il rend sa réponse,
+  la trace de ses appels écrite par l'hôte, son usage et son statut (fini, arrêté, échoué). Le premier agent est notre
+  équipier sur le rôle `small` de `templates/models/roles.json` ; ce qu'un agent ne sait pas faire est dit par
+  `templates/dataflow/agents.json`. C'est la brique du « regarde » à venir, et celle où Claude Code ou Codex se
+  brancheront.
 - 30 novembre 2026 — **Un « oui » sur la carte d'une modification non annoncée la réapplique.** La modification,
   défaite le temps de ta décision, est gardée avec son diff ; ton « oui » la remet telle quelle si les fichiers n'ont
   pas bougé depuis, et sinon la carte et l'agent le disent, sans rien forcer. Un « non » dit à l'agent de ne pas la
   refaire.
-- 30 novembre 2026 — **Un intervalle se filtre par recouvrement.** Un champ fait de deux bornes, `min` et `max` (un prix
-  écrit `10-15`), est annoncé à l'agent comme un seul champ, avec l'opérateur `overlaps` : `{"op":"overlaps","value":
-  {"min":12,"max":22}}` garde chaque intervalle qui rencontre celui demandé, bornes comprises ; une borne absente, demandée
-  ou stockée, laisse ce côté ouvert. Sur un champ qui n'est pas un intervalle, le filtre est refusé avant la base.
 - 30 novembre 2026 — **Deux fiches de la même identité dans un lot sont dites, plus fondues en silence.** Une ingestion
   (`IngestEntitiesNode`, l'outil `ingest_snapshot`) refuse le lot en nommant chaque identité en double et ses positions ;
   `on_duplicate: "last"` garde l'ancien comportement, la dernière gagne.

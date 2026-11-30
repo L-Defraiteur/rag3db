@@ -4575,12 +4575,20 @@ pub struct TaskInvocation {
 thread_local! {
     static INVOCATION_OF_CALL: std::cell::RefCell<Option<TaskInvocation>> = const { std::cell::RefCell::new(None) };
     static QUESTION_BOX_OF_CALL: std::cell::RefCell<Option<crate::dataflow::ask_node::SharedQuestionBox>> = const { std::cell::RefCell::new(None) };
+    static AGENT_ADAPTERS_OF_CALL: std::cell::RefCell<Option<crate::dataflow::agent_turn_node::AgentAdapters>> = const { std::cell::RefCell::new(None) };
     static PENDING_OF_CALL: std::cell::RefCell<Option<crate::dataflow::table_node::PendingDeclarations>> = const { std::cell::RefCell::new(None) };
 }
 
 /// **Runs `f` with the agents `adapters` lent to the graphs** (30 November 2026, `AgentTurnNode`).
 pub fn with_agent_adapters<T>(adapters: Option<crate::dataflow::agent_turn_node::AgentAdapters>, f: impl FnOnce() -> T) -> T {
-    let _ = adapters;
+    struct Restore(Option<crate::dataflow::agent_turn_node::AgentAdapters>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            AGENT_ADAPTERS_OF_CALL.with(|c| *c.borrow_mut() = self.0.take());
+        }
+    }
+    let before = AGENT_ADAPTERS_OF_CALL.with(|c| c.replace(adapters));
+    let _restore = Restore(before);
     f()
 }
 
@@ -6729,6 +6737,10 @@ impl Backend {
         // The task invocation, if the teammate set it (a background command of a task): as `GraphToolBox::call_with`.
         if let Some(qbox) = QUESTION_BOX_OF_CALL.with(|c| c.borrow().clone()) {
             services.register(crate::dataflow::ask_node::QUESTION_SERVICE, qbox);
+        }
+        // The agents the host lends the graphs of this call (`AgentTurnNode`, 30 November 2026).
+        if let Some(adapters) = AGENT_ADAPTERS_OF_CALL.with(|c| c.borrow().clone()) {
+            services.register(crate::dataflow::agent_turn_node::AGENT_ADAPTERS_SERVICE, adapters);
         }
         if let Some(inv) = INVOCATION_OF_CALL.with(|c| c.borrow().clone()) {
             services.register("tool_handle", inv.handle);

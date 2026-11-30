@@ -154,24 +154,8 @@ fn declared_values(root: &Value, s: &Value) -> Option<Vec<Value>> {
     s.get("enum").and_then(Value::as_array).map(|v| v.iter().filter(|x| !x.is_null()).cloned().collect())
 }
 
-/// **A range**: an object of exactly two bounds, `min` and `max`, of one ordered type (a price written `10-15`).
-/// It is filtered by `overlaps`; the type of its bounds is returned.
-pub fn range_bound(ty: &FieldType) -> Option<&FieldType> {
-    let FieldType::Struct(fields) = ty else { return None };
-    match (fields.len(), fields.get("min"), fields.get("max")) {
-        (2, Some(low), Some(high)) if low == high && matches!(low, FieldType::Int64 | FieldType::Integer | FieldType::Double | FieldType::Number | FieldType::String | FieldType::Timestamp) => Some(low),
-        _ => None,
-    }
-}
-
 fn describe(ty: &FieldType, path: Vec<String>, scopes: Vec<Vec<String>>, out: &mut Vec<FilterField>) {
     let ops: &[&str] = match ty {
-        // A range is one field for the agent, with its operator; its two bounds stay reachable by `path`.
-        FieldType::Struct(fields) if range_bound(ty).is_some() => {
-            out.push(FilterField { path: path.clone(), field_type: ty.clone(), nested_scopes: scopes.clone(), operators: vec!["overlaps".into(), "is_null".into()], values: None, example: None });
-            for (k,v) in fields { let mut p = path.clone(); p.push(k.clone()); describe(v,p,scopes.clone(),out); }
-            return;
-        }
         FieldType::Struct(fields) => {
             for (k,v) in fields { let mut p = path.clone(); p.push(k.clone()); describe(v,p,scopes.clone(),out); }
             return;
@@ -212,7 +196,6 @@ fn nom_de_type(ty: &FieldType) -> &'static str {
         FieldType::Boolean => "booléens",
         FieldType::List(_) => "listes",
         FieldType::Timestamp => "dates",
-        FieldType::Struct(_) => "intervalles",
         _ => "textes",
     }
 }
@@ -409,56 +392,6 @@ mod tests {
             assert!(JsonSchemaMapping::from_schema(&s).is_err());
         }
     }
-
-    /// **A range is advertised and filtered by overlap** (the catalogue's brick 8a, 30 November 2026). A price
-    /// written `10-15` is stored as an object of two bounds, `min` and `max`; the question « between 12 and 22 »
-    /// keeps every range that meets it, an absent bound leaves that side open, the bounds are inclusive. The
-    /// agent is told the field and its operator: an object was cut into `price.min` and `price.max`, which no
-    /// filter description shows. An overlap on a field that is not a range is refused before the base.
-    #[cfg(feature = "rag3db-native")]
-    #[test]
-    fn a_range_field_is_advertised_and_filtered_by_overlap() {
-        let schema = json!({"type":"object","properties":{
-            "key":{"type":"string"},
-            "price":{"type":"object","properties":{"min":{"type":"number"},"max":{"type":"number"}}},
-            "doors":{"type":"integer"}
-        }});
-        let mut mapping = JsonSchemaMapping::from_schema(&schema).unwrap();
-        let d = filter_description(&mapping.filter_fields);
-        assert!(d.contains("(overlaps") && d.contains(": price"), "the range is advertised with its operator: {d}");
-        mapping.fields.get_mut("key").unwrap().is_content = true;
-        let conn = crate::Rag3dbConnection::in_memory().expect("in-memory base");
-        let config = crate::config::CatalogConfig { name: Some("ranges".into()), embedding_dim: 4, ..Default::default() };
-        let mut cat = crate::catalog::Catalog::new(Box::new(conn), Box::new(crate::embedder::AbsentEmbedder::new("absent", 4)), config);
-        cat.initialize().unwrap();
-        let entity = crate::config::EntityConfig { fields: mapping.fields.clone(), signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() };
-        cat.register_entity("Offer", entity).unwrap();
-        // `d` is « from 40 »: its high bound is absent, the range is open above.
-        let rows: Vec<_> = [("a", json!(10.0), json!(15.0)), ("b", json!(20.0), json!(30.0)), ("c", json!(5.0), json!(8.0)), ("d", json!(40.0), Value::Null)]
-            .iter()
-            .map(|(k, lo, hi)| mapping.record(&json!({"key": k, "price": {"min": lo, "max": hi}, "doors": 3})).unwrap())
-            .collect();
-        let res = cat.ingest_entities("Offer", rows).unwrap();
-        assert_eq!(res.failed, 0, "{:?}", res.warnings);
-        let relations = HashMap::new();
-        let keys = |filter: Value| -> Vec<String> {
-            let c: crate::filter::FilterCondition = serde_json::from_value(filter.clone()).unwrap_or_else(|e| panic!("{filter}: {e}"));
-            validate_structured_filter(&c, &mapping.fields).unwrap_or_else(|e| panic!("{filter}: {e}"));
-            let parsed = crate::filter::FilterParser::new(&relations, &crate::dialect::Rag3dbDialect).parse_condition(&c, "Offer", "n").unwrap();
-            let cypher = format!("MATCH (n:Offer) WHERE {} RETURN n.key ORDER BY n.key", parsed.combine_where());
-            let r = cat.conn().execute_with_params(&cypher, &parsed.params).unwrap_or_else(|e| panic!("{cypher}: {e}"));
-            r.rows.iter().map(|row| match &row[0] { CypherValue::String(s) => s.clone(), v => panic!("{v:?}") }).collect()
-        };
-        let overlaps = |bounds: Value| json!({"field":{"key":"price","value":[{"op":"overlaps","value":bounds}]}});
-        assert_eq!(keys(overlaps(json!({"min": 12, "max": 22}))), ["a", "b"]);
-        assert_eq!(keys(overlaps(json!({"min": 25}))), ["b", "d"], "an open upper bound, asked and stored");
-        assert_eq!(keys(overlaps(json!({"max": 9}))), ["c"], "an open lower bound");
-        assert_eq!(keys(overlaps(json!({"min": 15, "max": 15}))), ["a"], "the bounds are inclusive");
-        let on_doors: crate::filter::FilterCondition =
-            serde_json::from_value(json!({"path":{"path":["doors"],"value":[{"op":"overlaps","value":{"min":1}}]}})).expect("overlaps is read");
-        let e = validate_structured_filter(&on_doors, &mapping.fields).expect_err("an overlap on a number is refused");
-        assert!(e.contains("overlaps") && e.contains("min") && e.contains("max"), "{e}");
-    }
 }
 
 /// Validate the explicit structured branches against the declared payload types.
@@ -533,12 +466,6 @@ fn validate_filter_value(ty: &FieldType, value: &crate::filter::FilterValue) -> 
                     O::Eq(v) | O::Neq(v) => check(ty,v)?,
                     O::In(vs) | O::NotIn(vs) => vs.iter().try_for_each(|v|check(ty,v))?,
                     O::Between(a,b) => { check(ty,a)?; check(ty,b)?; }
-                    O::Overlaps { min, max } => {
-                        let Some(bound) = range_bound(ty) else {
-                            return Err("overlaps needs a range: an object of two bounds, min and max, of one ordered type".into());
-                        };
-                        min.iter().chain(max).try_for_each(|v| check(bound,v))?;
-                    }
                     O::Contains(_) | O::ContainsFold(_) | O::WithinEdits { .. } | O::StartsWith(_) if !matches!(ty,FieldType::String|FieldType::Text) => return Err("text operator on non-text".into()),
                     O::ValuesCount {..} | O::IsEmpty | O::IsNotEmpty if !matches!(ty,FieldType::List(_) | FieldType::String | FieldType::Text) => return Err("size operator on scalar".into()),
                     _ => (),

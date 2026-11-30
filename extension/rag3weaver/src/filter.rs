@@ -440,8 +440,7 @@ impl<'a> FilterParser<'a> {
             | FilterOp::Contains(_)
             | FilterOp::ContainsFold(_)
             | FilterOp::WithinEdits { .. }
-            | FilterOp::ValuesCount { .. }
-            | FilterOp::Overlaps { .. } => {
+            | FilterOp::ValuesCount { .. } => {
                 return self.build_special_op_clause(prop, op, params);
             }
         };
@@ -537,20 +536,6 @@ impl<'a> FilterParser<'a> {
                 params.push(QueryParam::new(&p, CypherValue::String(value.clone())));
                 // A dialect without an edit distance admits nothing: never an open filter.
                 Some(self.dialect.filter_within_edits(prop, &p, *max).unwrap_or_else(|| "false".to_string()))
-            }
-            FilterOp::Overlaps { min, max } => {
-                // The stored range meets the asked one: its low bound is not above the asked high one, its high
-                // bound not below the asked low one. A stored bound absent is open; a range absent meets nothing.
-                let mut clauses = vec![format!("{prop} IS NOT NULL")];
-                for (asked, stored, operator) in [(max, "min", "<="), (min, "max", ">=")] {
-                    if let Some(v) = asked {
-                        let p = self.next_param();
-                        params.push(QueryParam::new(&p, v.clone()));
-                        let bound = format!("{prop}.{}", self.dialect.quote(stored));
-                        clauses.push(format!("({bound} IS NULL OR {bound} {operator} ${p})"));
-                    }
-                }
-                Some(clauses.join(" AND "))
             }
             FilterOp::ValuesCount { min, max } => {
                 let mut clauses = Vec::new();

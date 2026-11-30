@@ -58,8 +58,26 @@ pub type AgentAdapters = Arc<dyn Fn(&str) -> Option<Arc<dyn AgentAdapter>> + Sen
 
 /// The table of the agents (`dataflow/agents.json`, the user's copy in its place).
 pub fn agents_table(config: Option<&std::path::Path>) -> Value {
-    let _ = config;
-    Value::Null
+    const SHIPPED: &str = include_str!("../../templates/dataflow/agents.json");
+    super::table_node::read_table("dataflow/agents.json", config)
+        .map(|(v, _)| v)
+        .ok()
+        .filter(|v| v["agents"].is_object())
+        .unwrap_or_else(|| serde_json::from_str(SHIPPED).unwrap_or(Value::Null))
+}
+
+/// A value of the node: its port when wired, its configuration otherwise.
+fn given(ctx: &mut NodeContext, config: &Value, name: &str) -> Value {
+    ctx.take_input(name).and_then(take_or_clone::<Value>).unwrap_or_else(|| config.get(name).cloned().unwrap_or(Value::Null))
+}
+
+/// A list of texts from a value: a list, or one text.
+fn texts(v: &Value) -> Vec<String> {
+    match v {
+        Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+        Value::String(s) if !s.is_empty() => vec![s.clone()],
+        _ => Vec::new(),
+    }
 }
 
 pub struct AgentTurnNode {
@@ -92,8 +110,53 @@ impl Node for AgentTurnNode {
         Some(Box::new(self.config.clone()))
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
-        let _ = take_or_clone::<Value>;
-        ctx.set_output("turn", PortValue::new(json!({ "status": { "state": "not written" } })));
+        let agent = self.config.get("agent").and_then(Value::as_str).unwrap_or("teammate").to_string();
+        let config_dir = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+        let table = agents_table(config_dir.as_deref());
+        let Some(capabilities) = table["agents"].get(&agent).cloned() else {
+            let known: Vec<&String> = table["agents"].as_object().map(|o| o.keys().collect()).unwrap_or_default();
+            return Err(format!("AgentTurnNode « {} »: unknown agent « {agent} » (dataflow/agents.json declares: {known:?})", self.name));
+        };
+        let adapters = ctx
+            .service::<AgentAdapters>(AGENT_ADAPTERS_SERVICE)
+            .cloned()
+            .ok_or_else(|| format!("AgentTurnNode « {} »: no host lends agents to this graph", self.name))?;
+        let adapter = adapters(&agent).ok_or_else(|| format!("AgentTurnNode « {} »: the host has no adapter for « {agent} » (dataflow/agents.json)", self.name))?;
+        let prompt = given(ctx, &self.config, "prompt");
+        let input = TurnInput {
+            prompt: prompt.as_str().map(str::to_string).unwrap_or_else(|| if prompt.is_null() { String::new() } else { prompt.to_string() }),
+            context: texts(&given(ctx, &self.config, "context")),
+            session: given(ctx, &self.config, "session").as_str().map(str::to_string),
+            tools: texts(&given(ctx, &self.config, "tools")),
+            workspace: given(ctx, &self.config, "workspace").as_str().map(str::to_string),
+            limits: given(ctx, &self.config, "limits"),
+        };
+        if input.prompt.trim().is_empty() {
+            return Err(format!("AgentTurnNode « {} »: the turn has no prompt", self.name));
+        }
+        let mut out = adapter.turn(&input);
+        // **What the agent cannot give is empty, with its reason** (its table).
+        let cannot = |what: &str| format!("the agent « {agent} » does not {what} (dataflow/agents.json)");
+        if capabilities["resume_session"] != true {
+            out.session = None;
+            out.missing.insert("session".into(), json!(cannot("keep a session")));
+        }
+        if capabilities["streams_events"] != true {
+            out.events.clear();
+            out.missing.insert("events".into(), json!(cannot("stream its events")));
+        }
+        if capabilities["reports_usage"] != true {
+            out.usage = None;
+            out.missing.insert("usage".into(), json!(cannot("report its usage")));
+        }
+        if capabilities["delegates_writes"] != true {
+            out.missing.insert("diffs".into(), json!(cannot("delegate its writes: what it changed is seen by the net of the task's files")));
+        }
+        let turn = serde_json::to_value(&out).map_err(|e| e.to_string())?;
+        for port in ["report", "trace", "diffs", "session", "usage", "status", "events"] {
+            ctx.set_output(port, PortValue::new(turn[port].clone()));
+        }
+        ctx.set_output("turn", PortValue::new(turn));
         Ok(())
     }
 }
