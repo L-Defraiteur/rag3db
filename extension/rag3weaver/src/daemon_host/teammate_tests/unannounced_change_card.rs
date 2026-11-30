@@ -63,7 +63,10 @@ pub(super) fn watched_task(level: &str, first: (&'static str, Value)) -> Watched
     host.post_to_teammate(&h.id, "t", "lucie", "request", None, "Lance le script.", &json!({ "by": { "kind": "human", "client": "tty" }, "gate": level })).unwrap();
     let files = host.teammate_files(&h.id, "t").unwrap();
     let fin = Instant::now() + Duration::from_secs(120);
-    while !ended(&files.mailbox()) {
+    // The turn's end: the task ended, or its last report written while a card waits for the supervisor (an open
+    // agreement keeps a task from ending, as for a command held).
+    let turn_over = |m: &[Value]| ended(m) || m.iter().any(|l| l["from"] == "teammate" && l["kind"] == "report");
+    while !turn_over(&files.mailbox()) {
         assert!(Instant::now() < fin, "in 120 s: {:#?}", files.mailbox());
         std::thread::sleep(Duration::from_millis(100));
     }
