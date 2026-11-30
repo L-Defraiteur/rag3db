@@ -4507,6 +4507,9 @@ mod human_entry;
 /// The hive's home on the mock-up's grid, its projects, its shared components, its logo (29 November 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_layout_tests;
+/// The Workflows page shows the real graphs and opens one in the editor (30 November 2026, W), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_workflows_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
