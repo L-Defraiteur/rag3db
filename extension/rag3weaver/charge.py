@@ -113,9 +113,34 @@ def gros_processus(n=3):
     return sortie[:n]
 
 
+def lourds_en_cours():
+    """Heavy jobs of poste in progress: its records (`fiches/<pid>`) that hold the cpu place, of a process still alive.
+
+    Read from the files, without starting a process: a sample every five seconds stays cheap (30 November 2026, so
+    that a red under load says how many other heavy jobs ran when the memory fell).
+    """
+    dossier = os.path.join(os.environ.get("POSTE_LOCK_DIR") or os.path.expanduser("~/.cache/rag3weaver-build"), "fiches")
+    n = 0
+    try:
+        noms = os.listdir(dossier)
+    except OSError:
+        return "?"
+    for pid in noms:
+        if not pid.isdigit() or not lire(os.path.join(dossier, pid)).startswith("tient cpu"):
+            continue
+        try:
+            os.kill(int(pid), 0)
+        except ProcessLookupError:
+            continue
+        except PermissionError:
+            pass
+        n += 1
+    return str(n)
+
+
 ENTETE = [
     "heure", "io_full", "io_some", "mem_full", "cpu_some", "sales_mo",
-    "load1", "load/coeur", "cpu%", "ram_mo", "ram%", "swap_mo", "swap%",
+    "load1", "load/coeur", "cpu%", "ram_mo", "ram%", "swap_mo", "swap%", "dispo_mo", "lourds",
 ]
 for _c in CARTES:
     ENTETE += [f"{_c}_gpu%", f"{_c}_vram_mo"]
@@ -156,6 +181,8 @@ def echantillon(precedent):
         f"{100 * ram_util // max(m['MemTotal'], 1)}",
         str(swap_util),
         f"{100 * swap_util // max(m['SwapTotal'], 1)}" if m["SwapTotal"] else "0",
+        str(m["MemAvailable"]),
+        lourds_en_cours(),
     ]
     for carte in CARTES:
         d = f"/sys/class/drm/{carte}/device"
@@ -209,6 +236,18 @@ def resume(chemin):
         p = pic(colonne, unite)
         if p:
             print(f"  pic {libelle:<16} {p}")
+    # The memory still available at its lowest, when it was, and how many heavy jobs of poste ran then (30 Nov. 2026).
+    if "dispo_mo" in entete:
+        i = entete.index("dispo_mo")
+        j = entete.index("lourds") if "lourds" in entete else None
+        candidats = [(float(e[i]), e) for e in echantillons if i < len(e) and e[i] not in ("", "?")]
+        if candidats:
+            v, e = min(candidats, key=lambda c: c[0])
+            lourds = e[j] if j is not None and j < len(e) else "?"
+            print(f"  minimum mémoire disponible {v:g} Mo (à {e[0]}, {lourds} lourds en cours)")
+    p = pic("lourds")
+    if p:
+        print(f"  pic {'lourds du poste':<16} {p}")
     for carte in CARTES:
         g, v = pic(f"{carte}_gpu%", " %"), pic(f"{carte}_vram_mo", " Mo")
         if g or v:
