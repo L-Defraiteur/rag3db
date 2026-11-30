@@ -1102,6 +1102,22 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             let statut = if v["ok"] == json!(true) { 200 } else { 400 };
             let _ = request.respond(json_(statut, &v));
         }
+        // **The report since the last visit** (D6 of the demos' IDE, 30 November 2026): `{instant?, person?}`.
+        ("POST", "/ide/rapport") => {
+            let mut corps = Vec::new();
+            let v = match request.as_reader().read_to_end(&mut corps).map_err(|e| e.to_string()).and_then(|_| serde_json::from_slice::<Value>(if corps.is_empty() { b"{}" } else { &corps }).map_err(|e| e.to_string())) {
+                Err(e) => json!({ "ok": false, "error": format!("unreadable body: {e}") }),
+                Ok(c) => {
+                    let instant = c["instant"].as_u64().or_else(|| c["instant"].as_str().and_then(|v| crate::usage_ledger::iso_secs(v).map(|s| s as u64 * 1000)));
+                    match host.report(instant, c["person"].as_str().unwrap_or_default(), &crate::usage_ledger::user_ledger()) {
+                        Ok(v) => json!({ "ok": true, "result": v }),
+                        Err(e) => json!({ "ok": false, "error": e }),
+                    }
+                }
+            };
+            let statut = if v["ok"] == json!(true) { 200 } else { 400 };
+            let _ = request.respond(json_(statut, &v));
+        }
         ("POST", "/ide/roles") => {
             // **A role set on the user's yes** (« À intervenir », 29 November 2026): the host writes her `roles.json`
             // only when the call carries her title, as for a price.

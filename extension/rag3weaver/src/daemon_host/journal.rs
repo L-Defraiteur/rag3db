@@ -55,8 +55,59 @@ impl DaemonHost {
 
     /// **The report since an instant** (D6): the declared graph `ide/report.mmd` played on the journal.
     pub fn report(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger) -> Result<Value, String> {
-        let _ = (since, person, ledger);
-        Ok(json!({}))
+        use crate::dataflow::graph_tool::{execute_definition, GraphTool, NodeTypePolicy};
+        const SHIPPED: &str = include_str!("../../templates/ide/report.mmd");
+        const SECTIONS: [&str; 4] = ["Ce qui avance", "Ce qui bloque", "Les décisions à prendre", "Les chiffres"];
+        let journal = self.journal(since, person, ledger);
+        // The graph: the user's copy, or the shipped one.
+        let text = self
+            .racines_de_code()
+            .ok()
+            .and_then(|r| std::fs::read_to_string(r.config.join("templates/ide/report.mmd")).ok())
+            .unwrap_or_else(|| SHIPPED.to_string());
+        let graph = GraphTool::from_mermaid(&text).and_then(|g| g.bind(super::step_graphs::node_registry())).map_err(|e| format!("ide/report.mmd : {e}"))?;
+        let author = graph.params().iter().find(|p| p.name == "author").and_then(|p| p.default.as_ref()).and_then(Value::as_str).unwrap_or("@rapporteur").to_string();
+        // The model: the role `large`, as the user's configuration resolves it.
+        let resolved = self.resolve_model(&crate::model_source::Modeles::default(), &BTreeMap::new(), &["large".to_string()]);
+        let source = resolved.source.ok_or_else(|| format!("le rapport n'a pas de modèle : le rôle large ne se résout pas{}", resolved.said.map(|s| format!(" ({s})")).unwrap_or_default()))?;
+        let model = crate::model_source::Modeles::nom(&source).to_string();
+        let llm = (self.modele_nomme)(&source)?;
+        // The journal as the model reads it: its lines numbered, without their links.
+        let lines: Vec<Value> = journal["lines"].as_array().cloned().unwrap_or_default();
+        let numbered: Vec<Value> = lines.iter().enumerate().map(|(i, l)| json!({ "i": i, "at": l["at"], "kind": l["kind"], "project": l["project"], "text": l["text"] })).collect();
+        let given = json!({ "since": journal["since"], "cost": journal["cost"], "lines": numbered, "asks": journal["asks"].as_array().map(|a| a.len()).unwrap_or(0) });
+        let def = graph.instantiate(&json!({ "journal": given })).map_err(|e| e.to_string())?;
+        let mut services = crate::dataflow::ServiceRegistry::new();
+        services.register::<std::sync::Arc<dyn crate::llm::Llm>>(crate::dataflow::llm_nodes::LLM_SERVICE, llm);
+        let out = execute_definition(&def, super::step_graphs::node_registry(), std::sync::Arc::new(services), &NodeTypePolicy::All, graph.result()).map_err(|e| e.to_string())?;
+        let written: Value = serde_json::from_str(&out).map_err(|e| format!("le rapport ne se lit pas : {e} — {out}"))?;
+        // **The four sections in their fixed order**, whatever the model's; one it left out is empty.
+        let sections: Vec<Value> = SECTIONS
+            .iter()
+            .map(|t| {
+                let items = written["sections"].as_array().into_iter().flatten().find(|s| s["title"] == *t).map(|s| s["items"].clone()).unwrap_or_else(|| json!([]));
+                json!({ "title": t, "items": items })
+            })
+            .collect();
+        // **A source is a line of the journal**: any other is set aside, counted.
+        let mut sources = Vec::new();
+        let mut discarded = 0;
+        for s in written["sources"].as_array().into_iter().flatten() {
+            match s["line"].as_u64().and_then(|i| lines.get(i as usize)) {
+                Some(l) => sources.push(json!({ "text": s["text"], "at": l["at"], "kind": l["kind"], "project": l["project"], "link": l["link"] })),
+                None => discarded += 1,
+            }
+        }
+        Ok(json!({
+            "author": author,
+            "model": model,
+            "written": now_ms(),
+            "since": journal["since"],
+            "title": written["title"],
+            "sections": sections,
+            "sources": sources,
+            "discarded_sources": discarded,
+        }))
     }
 
     /// Keeps `person`'s visit at `at` (ms), now by default.

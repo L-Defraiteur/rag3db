@@ -5,6 +5,11 @@
   leurs fichiers ensemble, puis pose les marques ; une écriture sur cinq entités faisait cinq synchronisations à la
   suite. Une mort entre la synchronisation et les marques laisse, à la réouverture, chaque index avec ses lignes
   validées, sans rebâti.
+- 30 novembre 2026 — **Le rapport depuis ta dernière visite** (`POST /ide/rapport`) : l'hôte compose le journal et
+  joue le graphe déclaré `templates/ide/report.mmd` sur le rôle `large` ; il rend quatre sections dans leur ordre
+  (« Ce qui avance », « Ce qui bloque », « Les décisions à prendre », « Les chiffres ») et leurs sources, chacune liée
+  à une ligne du journal — une source que le journal n'a pas est écartée et comptée. Signé par l'agent du graphe, avec
+  le modèle qui l'a écrit ; ta copie du graphe remplace la livrée.
 - 30 novembre 2026 — **Un gros résultat ne revient jamais entier à un agent.** Au-delà de la taille que déclare
   `templates/dataflow/agent_results.json` (8 Kio par défaut, ta copie à sa place), une valeur rendue par `run_graph` ou
   `validate_graph` est remplacée par sa forme bornée : ce qu'elle est, un résumé (« liste : 2 000 éléments », « document :
