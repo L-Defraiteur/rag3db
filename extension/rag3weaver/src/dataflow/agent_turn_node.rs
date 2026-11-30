@@ -164,6 +164,26 @@ impl Node for AgentTurnNode {
 pub struct AgentTurnNodeFactory;
 
 impl NodeFactory for AgentTurnNodeFactory {
+    /// **Its dry-run nature, by its agent and the tools it is offered** (30 November 2026): our own agent
+    /// (`teammate`, which does not delegate its writes) offered in its configuration reading tools only — those of
+    /// the table's `reading_tools` — or none, is a model call, played under the task's budget. Another agent writes by
+    /// its own means; any other tool, or tools by the port only, is an effect: it stands in.
+    fn dry_run(&self, config: &Value) -> super::node_registry::DryRun {
+        use super::node_registry::DryRun;
+        let table = agents_table(None);
+        let agent = config.get("agent").and_then(Value::as_str).unwrap_or("teammate");
+        let ours = agent == "teammate" && table["agents"][agent]["delegates_writes"] == json!(false);
+        let Some(tools) = config.get("tools").and_then(Value::as_array).filter(|_| ours) else {
+            return DryRun::Effect("write");
+        };
+        let reading: Vec<&str> = table["reading_tools"].as_array().map(|r| r.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+        let reads = |name: &str| reading.contains(&name.strip_prefix("atelier_").unwrap_or(name));
+        if tools.iter().all(|t| t.as_str().is_some_and(reads)) {
+            DryRun::Model
+        } else {
+            DryRun::Effect("write")
+        }
+    }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         Ok(Box::new(AgentTurnNode { name: name.to_string(), config: config.clone() }))
     }
