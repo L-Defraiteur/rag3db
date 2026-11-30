@@ -12824,6 +12824,46 @@ mod tests {
         assert!(cat.get("Note", &uuid).unwrap().is_none(), "the validation played nothing");
     }
 
+    /// **A free graph is played dry** (the catalogue's brick 10b, 30 November 2026). `run_graph` with `dry_run`
+    /// plays every node that only reads or computes, and stands in for each node with an effect outside: the
+    /// ingestion says what it would have written — its entity, how many records, the first ones, and the refusals it
+    /// would have met — and writes nothing. A model node stands in too under `models: false`. A graph refused by the
+    /// validation is said as by `validate_graph`.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_free_graph_is_played_dry() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "RhaiNode", "IngestEntitiesNode", "LlmNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let mmd = "%% tool: probe\n%% description: read, normalize, ingest\n%% param: rows json! -- Rows\n%% result: i.done\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    r[\"RhaiNode(script='input.value')\"]\n    i[\"IngestEntitiesNode(entity='Note')\"]\n    v -->|value:value| r\n    r -->|result:records| i\n";
+        let note = |k: &str| json!({"key": k, "text": "x", "labels": [], "stage": "working"});
+        let play = |rows: Value, models: bool| backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"rows": rows}, "dry_run": true, "models": models})).unwrap_or_else(|e| panic!("run_graph answers: {e}"));
+        let r = play(json!([note("dry-a"), note("dry-b")]), true);
+        assert_eq!(r["dry_run"], json!(true), "{r}");
+        let played: Vec<&str> = r["played"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+        assert_eq!(played, ["r", "v"], "the value and the script are played: {r}");
+        let would = &r["would"][0];
+        assert_eq!((would["node"].clone(), would["node_type"].clone(), would["effect"].clone()), (json!("i"), json!("IngestEntitiesNode"), json!("write")), "{r}");
+        assert_eq!((would["detail"]["entity"].clone(), would["detail"]["records"].clone(), would["detail"]["first"][0]["key"].clone()), (json!("Note"), json!(2), json!("dry-a")), "{r}");
+        {
+            let cat = backend.catalog.lock().unwrap();
+            let mut row = BTreeMap::new();
+            for (k, v) in [("key", "dry-a"), ("text", "x"), ("stage", "working")] {
+                row.insert(k.to_string(), crate::connection::CypherValue::String(v.into()));
+            }
+            row.insert("labels".to_string(), crate::connection::CypherValue::List(vec![]));
+            let uuid = cat.entity_uuid("Note", &row).unwrap();
+            assert!(cat.get("Note", &uuid).unwrap().is_none(), "a dry run writes nothing");
+        }
+        let r = play(json!([note("twice"), note("twice")]), true);
+        assert!(r["would"][0]["detail"]["refusals"].to_string().contains("on_duplicate"), "the refusal it would have met: {r}");
+        let refused = backend.call("run_graph", json!({"mermaid": mmd.replace("RhaiNode", "BogusNode"), "arguments": {"rows": []}, "dry_run": true})).unwrap();
+        assert_eq!((refused["valid"].clone(), refused["error"].clone()), (json!(false), json!("unknown_node_type")), "{refused}");
+    }
+
     #[test]
     fn local_refs_remain_valid_inside_derived_tool_input() {
         let prepared = PreparedBackend::load(
