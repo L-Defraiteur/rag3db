@@ -21,7 +21,7 @@ echo '// lot' >> $W/src/lib.rs; git -C $H/git_workspaces/wt -c user.email=t@t -c
 cat > $W/run_e2e.sh <<'F'
 #!/bin/bash
 s=""; dernier=""; while [ $# -gt 0 ]; do [ "$1" = --test ] && s=$2; [ "$1" = --lib ] && s=lib; dernier=$1; shift; done
-echo "$s EMBED=$RAG3WEAVER_EMBED_SERVICE LIB=$RAG3DB_LIB REPLI=${RAG3WEAVER_TESTS_REPLI_PERIPHERIQUE:-absent}" >> "$FAUX_TRACE"
+echo "$s EMBED=$RAG3WEAVER_EMBED_SERVICE LIB=$RAG3DB_LIB REPLI=${RAG3WEAVER_TESTS_REPLI_PERIPHERIQUE:-absent} TMPDIR=${TMPDIR:-absent}" >> "$FAUX_TRACE"
 [ "${FAUX_NON_JOUEES:-}" = "$s" ] && echo "▸ ⚠ 1 suites NON JOUÉES faute de feature"
 [ "${FAUX_NON_JUGE:-}" = "$s" ] && echo "non jugé : la lib n'a pas la colonne state (format 43 requis), bascule à venir"
 [ "${FAUX_ROUGE:-}" = "$s" ] && { echo "test result: FAILED. 0 passed; 1 failed"; exit 101; }
@@ -80,6 +80,18 @@ grep -q '^commit [0-9a-f]\{7,\} — .* — lib fc64aca6f' $R && echo "vert   la 
 grep -q 'LIB=rag3db-build-fc64aca6f33a64e40ac4ed1b296629ef2fa6e2c5-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF ' $D/trace && echo "vert   les suites reçoivent la lib complète de la bascule" || { echo "ROUGE  la lib complète de la bascule manque aux suites"; rouge=1; }
 [ "$(cut -d' ' -f1 $D/trace | tr '\n' ' ')" = "e2e_lectures e2e_lectures e2e_code " ] && echo "vert   le témoin, puis e2e_lectures et e2e_code" || { echo "ROUGE  suites jouées : $(cut -d' ' -f1 $D/trace | tr '\n' ' ')"; rouge=1; }
 [ "$(cat $H/.cache/rag3weaver-build/j/base 2>/dev/null)" = "$BASE_JOUET" ] && echo "vert   la base testée est écrite pour la garde (<journaux>/base = master sous la tête)" || { echo "ROUGE  base testée : « $(cat $H/.cache/rag3weaver-build/j/base 2>/dev/null) », attendu $BASE_JOUET"; rouge=1; }
+# Les dossiers temporaires des passes en mémoire vive (30 novembre 2026, c7 : à luciepc, sous la charge du disque, un
+# témoin de la lib tombait en 100 s sur le NVMe et passait en 1,2 s avec TMPDIR sous /dev/shm ; tous les lots Rust
+# rougissaient en délai de lib depuis la veille au soir).
+passe VERT "TMPDIR en mémoire vive quand la mémoire le permet" PASSE_TMP_RAM_MIN_GO=0
+grep -q 'TMPDIR=/dev/shm/r3w-passe-' $D/trace && echo "vert   les suites reçoivent un TMPDIR sous /dev/shm" || { echo "ROUGE  TMPDIR des suites : $(head -1 $D/trace | grep -o 'TMPDIR=[^ ]*')"; rouge=1; }
+d=$(grep -o 'TMPDIR=/dev/shm/r3w-passe-[^ ]*' $D/trace | head -1 | cut -d= -f2)
+[ -n "$d" ] && [ ! -e "$d" ] && echo "vert   le dossier en mémoire est effacé à la fin de la passe" || { echo "ROUGE  le dossier en mémoire reste : « $d »"; rouge=1; }
+grep -q '^TMPDIR en mémoire vive' $R && echo "vert   le résumé dit où vont les dossiers temporaires" || { echo "ROUGE  le résumé ne dit pas le TMPDIR"; rouge=1; }
+passe VERT "sans assez de mémoire, TMPDIR reste où il était" PASSE_TMP_RAM_MIN_GO=999999
+grep -q 'TMPDIR=/dev/shm/r3w-passe-' $D/trace && { echo "ROUGE  TMPDIR en mémoire malgré le seuil"; rouge=1; } || echo "vert   sous le seuil, TMPDIR n'est pas déplacé"
+passe VERT "PASSE_TMP_DISQUE=1 garde le disque" PASSE_TMP_RAM_MIN_GO=0 PASSE_TMP_DISQUE=1
+grep -q 'TMPDIR=/dev/shm/r3w-passe-' $D/trace && { echo "ROUGE  PASSE_TMP_DISQUE ignoré"; rouge=1; } || echo "vert   PASSE_TMP_DISQUE=1 laisse TMPDIR sur le disque"
 passe VERT "sous RAG3WEAVER_MOTEUR_ANCIEN=1" RAG3WEAVER_MOTEUR_ANCIEN=1
 grep -q '^RAG3WEAVER_MOTEUR_ANCIEN=1 : le C++ du lot est plus neuf que la lib fc64aca6f' $R && echo "vert   RAG3WEAVER_MOTEUR_ANCIEN est dit au résumé" || { echo "ROUGE  RAG3WEAVER_MOTEUR_ANCIEN n'est pas dit au résumé"; rouge=1; }
 : > $D/trace; HOME=$H PATH=$D/bin:$PATH FAUX_TRACE=$D/trace bash "$X" wt j filtre temoins > /dev/null 2>&1
