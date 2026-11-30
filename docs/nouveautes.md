@@ -170,6 +170,11 @@
 - 30 novembre 2026 — **« Dis ce que tu veux » lance une vraie tâche** : la demande tapée sur l'accueil part à
   l'équipier du dépôt choisi (celui dont le volet est ouvert, sinon le premier projet), qui ouvre une tâche. Sa carte
   paraît sur le board, nommée par la demande, sans recharger la page.
+- 30 novembre 2026 — **Les thèmes dérivent de `ruche`** : un thème ne déclare plus que sa couleur principale
+  (`principale`), et l'hôte calcule ses jetons d'IDE en appliquant à cette couleur les écarts de chaque jeton de `ruche`
+  à la sienne (la teinte décalée du même angle, la saturation et la luminosité dans le même rapport, si bien qu'un fond
+  reste sombre). La table des écarts, `templates/theme-derivation.json`, est écrite par `scripts/themes_derivation.py`
+  depuis `ruche`, qui se redonne lui-même au pixel près. L'IDE et le terminal lisent le même résultat, servi par l'hôte.
 - 30 novembre 2026 — **L'éditeur d'un message est Tiptap** : un seul composant pour le fil d'un ticket, la fenêtre
   « Nouveau ticket » et le commentaire d'un ticket. En mode conversation, il n'a pas de barre d'outils : le markdown
   tapé se met en forme seul, Entrée envoie et Maj+Entrée va à la ligne. En mode complet, il a sa barre d'outils (gras,
