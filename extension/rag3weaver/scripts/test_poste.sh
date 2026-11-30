@@ -391,10 +391,12 @@ echo 2 > "$POSTE_LOCK_DIR/lourds-max"; rm -f "$POSTE_LOCK_DIR/lourds-max.retour"
 "$POSTE" places 1 > /dev/null 2>&1; rc=$?
 [ "$rc" = 2 ] && [ "$(cat "$POSTE_LOCK_DIR/lourds-max")" = 2 ]
 cas $? "une baisse des places sans heure de retour refuse, lourds-max inchangé (rc $rc)"
+# The day of the return is that of now + 2 h: after 22:00 it is tomorrow's (poste moves a past HH:MM to the next day;
+# 30 Nov. 2026, 22:07: this case was red at night for any lot that touched poste, its expected date being today's).
 h=$(date -d '+2 hours' +%H:%M)
 "$POSTE" places 1 "jusqu'à" "$h" > /dev/null 2>&1; rc=$?
 qui=$("$POSTE" --qui 2>&1)
-[ "$rc" = 0 ] && [ "$(cat "$POSTE_LOCK_DIR/lourds-max")" = 1 ] && echo "$qui" | grep -q "places réglées à 1 jusqu'au $(date -d "$h" +%d/%m) $h (puis 2)" && echo "$qui" | grep -q '/1 places'
+[ "$rc" = 0 ] && [ "$(cat "$POSTE_LOCK_DIR/lourds-max")" = 1 ] && echo "$qui" | grep -q "places réglées à 1 jusqu'au $(date -d '+2 hours' +%d/%m) $h (puis 2)" && echo "$qui" | grep -q '/1 places'
 cas $? "poste places 1 jusqu'à $h baisse à 1, et --qui le dit (rc $rc)"
 # L'heure passée : la valeur d'avant revient à la première lecture.
 read -r avant _ < "$POSTE_LOCK_DIR/lourds-max.retour"; echo "$avant $(( $(date +%s) - 60 ))" > "$POSTE_LOCK_DIR/lourds-max.retour"
