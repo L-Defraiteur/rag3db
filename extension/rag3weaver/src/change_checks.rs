@@ -32,6 +32,10 @@ pub struct Table {
     pub settle_ms: u64,
     pub max_seconds: f64,
     pub checks: Vec<Check>,
+    /// The tools that announce an edit, and the argument that names its path: a change of that path by that tool is
+    /// announced; any other change is not.
+    #[serde(default)]
+    pub announced_by: std::collections::BTreeMap<String, String>,
 }
 
 const SHIPPED: &str = include_str!("../templates/dataflow/change_checks.json");
@@ -52,6 +56,9 @@ pub struct Outcome {
     pub files: Vec<String>,
     pub ok: bool,
     pub too_long: bool,
+    /// Not run: its marker is nowhere above the files (« non vérifié », never read as a green).
+    #[serde(default)]
+    pub skipped: bool,
     /// What the check said (its output, cut), or why it could not run.
     pub said: String,
 }
@@ -96,7 +103,7 @@ pub fn judge(snapshot: &Snapshot, changes: &Changes, table: &Table, graph: Graph
                     said.push(e);
                 }
             }
-            outcomes.push(Outcome { check: check.name.clone(), ok: said.is_empty(), too_long: false, said: said.join("\n"), files });
+            outcomes.push(Outcome { check: check.name.clone(), ok: said.is_empty(), too_long: false, skipped: false, said: said.join("\n"), files });
             continue;
         }
         // Once per folder the command runs in.
@@ -146,7 +153,7 @@ fn nearest_with(root: &Path, file: &Path, marker: Option<&str>) -> PathBuf {
 /// second check is incremental in the space's own `target`.
 fn run_command(check: &Check, dir: &Path, files: &[String], max_seconds: f64) -> Outcome {
     use std::os::unix::process::CommandExt;
-    let outcome = |ok: bool, too_long: bool, said: String| Outcome { check: check.name.clone(), files: files.to_vec(), ok, too_long, said };
+    let outcome = |ok: bool, too_long: bool, said: String| Outcome { check: check.name.clone(), files: files.to_vec(), ok, too_long, skipped: false, said };
     let Some((program, args)) = check.command.split_first() else {
         return outcome(false, false, format!("the check « {} » has no command", check.name));
     };
@@ -196,6 +203,9 @@ fn run_command(check: &Check, dir: &Path, files: &[String], max_seconds: f64) ->
 #[cfg(test)]
 #[path = "change_checks/a_broken_build_is_given_back_tests.rs"]
 mod a_broken_build_is_given_back_tests;
+#[cfg(test)]
+#[path = "change_checks/a_check_without_its_marker_is_skipped_tests.rs"]
+mod a_check_without_its_marker_is_skipped_tests;
 #[cfg(all(test, feature = "code"))]
 #[path = "change_checks/a_broken_graph_is_given_back_tests.rs"]
 mod a_broken_graph_is_given_back_tests;
