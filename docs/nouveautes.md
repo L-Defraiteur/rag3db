@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un jeu à vide compte ses appels de modèle.** Les nœuds qui appellent un modèle jouent à vide
+  (le classement d'un schéma en a besoin), sous le budget de la tâche, et `run_graph` les compte à part : le nombre
+  d'appels, leurs jetons et leur coût au tarif des prix livrés, ou le modèle dit sans tarif — jamais compté à zéro.
 - 30 novembre 2026 — **Un agent joue son graphe à vide.** Sous `graph_runs`, l'outil `run_graph` avec `dry_run: true`
   valide le graphe comme `validate_graph`, puis joue chaque nœud qui ne fait que lire ou calculer, et remplace chaque nœud
   à effet (écriture, commande, réseau, question à un humain) : il dit ce qu'il aurait fait — pour une ingestion,
