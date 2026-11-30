@@ -2924,7 +2924,8 @@ fn the_page_of_a_task_follows_its_teammate_and_answers_its_approval() {
     let fil = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(servi, Some("j".into())));
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    n.aller(&format!("{racine}/ide/code/{}/taches/doc", h.id), "!!document.querySelector('[data-task-thread]') && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    // Every line at its place (?verbosite=tout): the approval line is a detail of the thread (D3b).
+    n.aller(&format!("{racine}/ide/code/{}/taches/doc?verbosite=tout", h.id), "!!document.querySelector('[data-task-thread]') && document.getElementById('lien')?.textContent === 'flux : ouvert'");
     n.evaluer("window.__pasRecharge = true");
     host.post_to_teammate(&h.id, "doc", "c7", "request", None, "Dis bonjour par echo.", &Value::Null).expect("la request");
     let carte = "document.querySelector('#attente-equipier')";
@@ -2932,7 +2933,7 @@ fn the_page_of_a_task_follows_its_teammate_and_answers_its_approval() {
     assert!(n.evaluer("!!document.querySelector('[data-task-thread] [data-line-kind=\"approval\"]')").as_bool().unwrap_or(false), "the thread holds the approval line");
     n.evaluer(&format!("{carte}.querySelector('button.accorder').click()"));
     n.attendre(
-        "[...document.querySelectorAll('[data-task-thread] [data-line-kind=\"step_done\"]')].some((l) => l.textContent.includes('echo joué après'))",
+        "[...document.querySelectorAll('[data-task-thread] [data-line-kind=\"step_done\"], [data-task-thread] [data-conclusion]')].some((l) => l.textContent.includes('echo joué après'))",
         "the command ran after the page's « oui », and the thread shows it",
     );
     assert_eq!(n.evaluer(&format!("!!{carte}")), json!(false), "the card goes once answered");
