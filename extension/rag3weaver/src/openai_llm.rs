@@ -1836,6 +1836,9 @@ mod thoughts_tests;
 #[path = "openai_llm_billed_output_tests.rs"]
 mod billed_output_tests;
 #[cfg(test)]
+#[path = "openai_llm_deepseek_cache_tests.rs"]
+mod deepseek_cache_tests;
+#[cfg(test)]
 #[path = "openai_llm_image_tests.rs"]
 mod image_tests;
 
