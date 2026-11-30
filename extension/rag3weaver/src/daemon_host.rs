@@ -4998,7 +4998,8 @@ mod tests {
     /// **A page's script never waits behind requests that hold the workers** (30 November 2026, ticket
     /// `docs/tickets/2026-11-30-app-js-jamais-demande-au-premier-rendu.md`): five lots rendered red that day on a page
     /// whose script never came. A host of two workers, both held by requests outside the IDE that never finish (a body
-    /// announced and never sent: the worker reads it); the page's script must still be answered within a second.
+    /// announced and never sent: the worker reads it — over 1024 bytes, since tiny_http reads a smaller body ahead, on
+    /// the connection's own thread); the page's script must still be answered within a second.
     #[test]
     fn a_pages_script_is_answered_while_the_workers_are_held() {
         use std::io::{Read, Write};
@@ -5006,7 +5007,7 @@ mod tests {
         let mut tenues = Vec::new();
         for _ in 0..2 {
             let mut c = std::net::TcpStream::connect(&adresse).unwrap();
-            write!(c, "POST /call HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer tenu\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{{\"tool\":").unwrap();
+            write!(c, "POST /call HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer tenu\r\nContent-Type: application/json\r\nContent-Length: 100000\r\n\r\n{{\"tool\":").unwrap();
             c.flush().unwrap();
             tenues.push(c);
         }
@@ -5035,7 +5036,7 @@ mod tests {
         let mut tenues = Vec::new();
         for _ in 0..2 {
             let mut c = std::net::TcpStream::connect(&adresse).unwrap();
-            write!(c, "POST /call HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer arret\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{{\"tool\":").unwrap();
+            write!(c, "POST /call HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer arret\r\nContent-Type: application/json\r\nContent-Length: 100000\r\n\r\n{{\"tool\":").unwrap();
             c.flush().unwrap();
             tenues.push(c);
         }
