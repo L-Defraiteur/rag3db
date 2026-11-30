@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Une écriture se synchronise en une seule phase, quel que soit le nombre d'entités qu'elle
+  touche.** Le plein texte en fichiers commet d'abord la génération de chaque index écrit, synchronise ensuite tous
+  leurs fichiers ensemble, puis pose les marques ; une écriture sur cinq entités faisait cinq synchronisations à la
+  suite. Une mort entre la synchronisation et les marques laisse, à la réouverture, chaque index avec ses lignes
+  validées, sans rebâti.
 - 30 novembre 2026 — **La trace d'un tour d'agent se lit d'un coup d'œil** (`TurnTraceNode`) : une ligne par appel
   (l'outil, sa cible, son issue), et au-delà de quatre appels du même outil dans un même dossier, une seule ligne
   (« 14 × read_file in src/teammate/ (1 failed) »). Écrite par l'hôte, exacte et gratuite : c'est la première couche
