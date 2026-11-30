@@ -13743,6 +13743,52 @@ mod tests {
         }
     }
 
+    /// **An ingestion takes its records by a port** (the catalogue's lot 10b′, 30 November 2026): a graph reads,
+    /// classes, normalizes, then ingests in one run, the records coming from the node before. Wired, the `records`
+    /// input stands for `records_json`, under the same checks: two records of one identity, a value outside a closed
+    /// vocabulary are refused, nothing written.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn an_ingestion_takes_its_records_by_a_port() {
+        use crate::dataflow::graph_tool::{execute_definition, GraphTool, NodeTypePolicy};
+        let conn = crate::Rag3dbConnection::in_memory().expect("in-memory base");
+        let mut cat = Catalog::new(Box::new(conn), Box::new(crate::embedder::AbsentEmbedder::new("absent", 4)), CatalogConfig { name: Some("by-port".into()), embedding_dim: 4, ..Default::default() });
+        cat.initialize().unwrap();
+        let fields: HashMap<String, SimpleFieldDef> = [
+            ("key", SimpleFieldDef { field_type: FieldType::String, is_content: true, ..Default::default() }),
+            ("fuel", SimpleFieldDef { field_type: FieldType::String, values: Some(vec!["Diesel".into(), "Essence".into()]), ..Default::default() }),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+        cat.register_entity("Car", EntityConfig { fields, signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() }).unwrap();
+        let cat = Arc::new(Mutex::new(cat));
+        let mut registry = crate::dataflow::NodeRegistry::new();
+        crate::dataflow::node_factories::register_builtins(&mut registry);
+        let mmd = "%% tool: t\n%% description: records by a port\n%% param: rows json! -- Rows\n%% result: v.value\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Car')\"]\n    v -->|value:records| i\n";
+        let run = |rows: serde_json::Value| -> Result<String, String> {
+            let tool = GraphTool::from_mermaid(mmd).and_then(|t| t.bind(&registry)).map_err(|e| e.to_string())?;
+            let def = tool.instantiate(&serde_json::json!({ "rows": rows })).map_err(|e| e.to_string())?;
+            let mut services = crate::dataflow::ServiceRegistry::new();
+            services.register("catalog", cat.clone());
+            execute_definition(&def, &registry, Arc::new(services), &NodeTypePolicy::All, tool.result()).map_err(|e| e.to_string())
+        };
+        run(serde_json::json!([{"key": "a", "fuel": "Diesel"}, {"key": "b", "fuel": "Essence"}])).unwrap_or_else(|e| panic!("records wired by a port are ingested: {e}"));
+        let row = |k: &str, f: &str| BTreeMap::from([("key".to_string(), CypherValue::String(k.into())), ("fuel".to_string(), CypherValue::String(f.into()))]);
+        {
+            let c = cat.lock().unwrap();
+            let uuid = c.entity_uuid("Car", &row("a", "Diesel")).unwrap();
+            assert!(c.get("Car", &uuid).unwrap().is_some(), "the record given by the port is written");
+        }
+        let e = run(serde_json::json!([{"key": "c", "fuel": "Gazole"}])).expect_err("a value outside the vocabulary");
+        assert!(e.contains("Gazole") && e.contains("on_unknown_value"), "{e}");
+        let e = run(serde_json::json!([{"key": "d", "fuel": "Diesel"}, {"key": "d", "fuel": "Diesel"}])).expect_err("twice one identity");
+        assert!(e.contains("on_duplicate"), "{e}");
+        let c = cat.lock().unwrap();
+        let uuid = c.entity_uuid("Car", &row("c", "Gazole")).unwrap();
+        assert!(c.get("Car", &uuid).unwrap().is_none(), "nothing written by a refused batch");
+    }
+
     /// Number of chunks produced by the Chunker for a given body text.
     #[allow(dead_code)] // conservé : utilitaire de test/diagnostic
     fn count_chunks(body: &str) -> usize {
