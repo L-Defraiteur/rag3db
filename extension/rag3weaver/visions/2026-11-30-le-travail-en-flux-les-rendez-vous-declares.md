@@ -101,7 +101,9 @@ Dans un fil, la place de l'arobase dit l'intention :
 1. **le destinataire reçoit le message** : une personne par son canal (la boîte « Pour toi » de l'IDE, un mail, un
    salon), avec le lien vers le fil ; un agent dans sa boîte, sous une forme faite pour un agent ;
 2. **il répond dans le même éditeur** (Tiptap), pièces jointes comprises ;
-3. **l'auteur du contact est notifié de la réponse.** S'il est un agent, il n'attend pas : il continue ce qui ne dépend
+3. **l'auteur du contact est notifié de la réponse, et l'agent du fil aussi.** Quand Lucie contacte quelqu'un depuis le
+   fil d'un agent, la réponse va aussi à cet agent, marquée « initié par Lucie » : il sait que la question venait d'une
+   personne et non de lui. S'il est un agent, il n'attend pas : il continue ce qui ne dépend
    pas de la réponse, en fond ;
 4. **à la réponse, il retrouve son contexte d'alors** : le contact porte une ancre sur le tour de la conversation où il
    a été écrit, que l'agent peut relire s'il en a besoin ;
