@@ -5026,6 +5026,31 @@ mod tests {
         fil.join().unwrap();
     }
 
+    /// **The host stops even while requests hold its handlers** (30 November 2026): two requests outside the IDE whose
+    /// body never comes; `POST /arret` answers, and the host's `serve` returns within ten seconds.
+    #[test]
+    fn the_host_stops_while_requests_hold_its_handlers() {
+        use std::io::Write;
+        let (adresse, fil) = hote_garde("arret");
+        let mut tenues = Vec::new();
+        for _ in 0..2 {
+            let mut c = std::net::TcpStream::connect(&adresse).unwrap();
+            write!(c, "POST /call HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer arret\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{{\"tool\":").unwrap();
+            c.flush().unwrap();
+            tenues.push(c);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let (statut, _) = demander("POST", &format!("http://{adresse}/arret"), Some("arret"));
+        assert_eq!(statut, 200, "the stop is received while the handlers are held");
+        let (fini, attente) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = fil.join();
+            let _ = fini.send(());
+        });
+        assert!(attente.recv_timeout(std::time::Duration::from_secs(10)).is_ok(), "the host's serve returns within ten seconds while two requests hold its handlers");
+        drop(tenues);
+    }
+
     pub(super) fn hote_garde(jeton: &str) -> (String, std::thread::JoinHandle<()>) {
         hote_garde_avec(jeton, |h| h)
     }
