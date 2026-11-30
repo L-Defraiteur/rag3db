@@ -12646,6 +12646,54 @@ mod tests {
         r.mermaid = " ".repeat(65537);
         assert!(p.prepare_search(&r).unwrap_err().contains("65536"));
     }
+    /// **A free graph is validated without being played** (the catalogue's brick 10a, 30 November 2026). A manifest
+    /// that declares `graph_runs` gives the tool `validate_graph`: the agent's `.mmd` is read, bound, given its
+    /// arguments and built under the declared node types, then said valid with its result port, or refused by a
+    /// stable kind with the detail, and the line of the node at fault when there is one. Nothing is played: an
+    /// ingestion graph is said valid and writes nothing.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_free_graph_is_validated_without_being_played() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["SelectRecordsNode", "IngestEntitiesNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let p = PreparedBackend::load(&path).unwrap_or_else(|e| panic!("graph_runs is declared in a manifest: {e}"));
+        let backend = p.open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let head = "%% tool: probe\n%% description: a free graph\n%% param: entity string! -- Entity\n%% param: filter json! -- Filter\n%% result: select.results\ngraph LR\n";
+        let select = format!("{head} select[\"SelectRecordsNode(entity=$entity, filter=$filter)\"]\n");
+        let args = json!({"entity": "Note", "filter": {"must": []}});
+        let validate = |mermaid: &str, arguments: Value| backend.call("validate_graph", json!({"mermaid": mermaid, "arguments": arguments})).unwrap_or_else(|e| panic!("validate_graph answers: {e}"));
+        let ok = validate(&select, args.clone());
+        assert_eq!((ok["valid"].clone(), ok["result"].clone()), (json!(true), json!({"node": "select", "port": "results"})), "{ok}");
+        let line_of = |mermaid: &str, what: &str| json!(mermaid.lines().position(|l| l.contains(what)).unwrap() + 1);
+        let forbidden = format!("{select} script[\"RhaiNode(script='1')\"]\n");
+        let r = validate(&forbidden, args.clone());
+        assert_eq!((r["valid"].clone(), r["error"].clone(), r["line"].clone()), (json!(false), json!("forbidden_node_type"), line_of(&forbidden, "RhaiNode")), "{r}");
+        assert!(r["detail"].as_str().is_some_and(|d| d.contains("RhaiNode")), "{r}");
+        let unknown = format!("{select} b[\"BogusNode()\"]\n");
+        assert_eq!(validate(&unknown, args.clone())["error"], json!("unknown_node_type"));
+        let bad_port = format!("{select} other[\"SelectRecordsNode(entity=$entity, filter=$filter)\"]\n select -->|nowhere:results| other\n");
+        assert_eq!(validate(&bad_port, args.clone())["error"], json!("build"), "a port that does not exist");
+        let r = validate(&select, json!({"entity": "Nobody", "filter": {"must": []}}));
+        assert!(r["error"] == json!("entity") && r["detail"].as_str().is_some_and(|d| d.contains("Nobody")), "{r}");
+        assert_eq!(validate(&select, json!({"entity": "Note"}))["error"], json!("arguments"), "a required argument missing");
+        // An ingestion is said valid, and nothing is written.
+        let mut row = BTreeMap::new();
+        for (k, v) in [("key", "validated-not-played"), ("text", "x"), ("stage", "working")] {
+            row.insert(k.to_string(), crate::connection::CypherValue::String(v.into()));
+        }
+        row.insert("labels".to_string(), crate::connection::CypherValue::List(vec![]));
+        let records = serde_json::to_value(vec![row.clone()]).unwrap().to_string();
+        let ingest = "%% tool: probe\n%% description: an ingestion\n%% param: records string! -- Records\n%% result: i.done\ngraph LR\n i[\"IngestEntitiesNode(entity='Note', records_json=$records)\"]\n";
+        let r = validate(ingest, json!({"records": records}));
+        assert_eq!(r["valid"], json!(true), "{r}");
+        let cat = backend.catalog.lock().unwrap();
+        let uuid = cat.entity_uuid("Note", &row).unwrap();
+        assert!(cat.get("Note", &uuid).unwrap().is_none(), "the validation played nothing");
+    }
+
     #[test]
     fn local_refs_remain_valid_inside_derived_tool_input() {
         let prepared = PreparedBackend::load(
