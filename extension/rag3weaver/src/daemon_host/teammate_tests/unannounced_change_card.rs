@@ -26,6 +26,11 @@ pub(super) struct Watched {
 }
 
 pub(super) fn watched_task(level: &str, first: (&'static str, Value)) -> Watched {
+    watched_task_running(level, first, json!({ "command": "sh gen.sh" }))
+}
+
+/// The same, the script run with `run` as `run_command`'s arguments.
+pub(super) fn watched_task_running(level: &str, first: (&'static str, Value), run: Value) -> Watched {
     let d = tempfile::tempdir().unwrap();
     let (depot, manifeste) = depot_inscrit(d.path(), true);
     let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifeste).unwrap()).unwrap();
@@ -36,7 +41,7 @@ pub(super) fn watched_task(level: &str, first: (&'static str, Value)) -> Watched
     let model: ChatModel = {
         let seen = seen.clone();
         Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
-            let (seen, first) = (seen.clone(), first.clone());
+            let (seen, first, run) = (seen.clone(), first.clone(), run.clone());
             Ok(Arc::new(CallbackLlm::new("faux-equipier", 16384, move |turns, opts, sink| {
                 let results = tool_results(turns);
                 if let Some(r) = results.last() {
@@ -44,7 +49,7 @@ pub(super) fn watched_task(level: &str, first: (&'static str, Value)) -> Watched
                 }
                 match results.len() {
                     0 => answer(turns, opts, sink, "", calls(&[(first.0, first.1.clone())])),
-                    1 if first.0 == "edit_file" && first.1["path"] == "gen.sh" => answer(turns, opts, sink, "", calls(&[("run_command", json!({ "command": "sh gen.sh" }))])),
+                    1 if first.0 == "edit_file" && first.1["path"] == "gen.sh" => answer(turns, opts, sink, "", calls(&[("run_command", run.clone())])),
                     _ => answer(turns, opts, sink, "Fait.", calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": "fait", "remaining": "" }))])),
                 }
             })))
