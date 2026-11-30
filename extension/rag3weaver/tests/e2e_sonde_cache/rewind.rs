@@ -14,10 +14,8 @@ pub(super) fn rewind(history: &[Turn], report: &str) -> Vec<Turn> {
         out.push(Turn::user(format!("Rapport : {report}")));
         return out;
     };
-    let ids: Vec<&str> = history[at].tool_calls.iter().map(|c| c.id.as_str()).collect();
-    // Everything before the call is the prefix, kept as it was; the call, its answers and what came after them go.
+    // Everything before the call is the prefix, kept as it was; the call, its answers and the judgement after them go.
     let mut out = history[..at].to_vec();
-    out.extend(history[at + 1..].iter().filter(|t| t.tool_call_id.as_deref().is_some_and(|id| !ids.contains(&id)) ).cloned());
     out.push(Turn::user(format!("Rapport : {report}")));
     out
 }
