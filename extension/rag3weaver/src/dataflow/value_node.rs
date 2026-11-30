@@ -84,6 +84,10 @@ impl ValueNodeFactory {
 }
 
 impl NodeFactory for ValueNodeFactory {
+    // It gives its value.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Play
+    }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         let value = config.get("value").cloned().ok_or("ValueNode: it needs `value`")?;
         Ok(Box::new(ValueNode { name: name.to_string(), value, port_type: port_type(config)? }))

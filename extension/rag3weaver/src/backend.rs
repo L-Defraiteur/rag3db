@@ -2560,7 +2560,7 @@ impl PreparedBackend {
             if manifest.graph_tool && name == GRAPH_TOOL {
                 return Err(format!("reserved tool {name} (graph_tool)"));
             }
-            if manifest.graph_runs.is_some() && name == VALIDATE_GRAPH {
+            if manifest.graph_runs.is_some() && (name == VALIDATE_GRAPH || name == RUN_GRAPH) {
                 return Err(format!("reserved tool {name} (graph_runs)"));
             }
             if attachment.graph.as_os_str().is_empty() {
@@ -3248,6 +3248,7 @@ impl PreparedBackend {
         }
         if self.manifest.graph_runs.is_some() {
             tools.push(validate_graph_definition());
+            tools.push(run_graph_definition());
         }
         json!({"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"capabilities":["journal","journal_read","index_state","verify_files"]})
     }
@@ -4079,6 +4080,33 @@ const GRAPH_TOOL: &str = "graph";
 
 /// The tool given when the manifest declares `graph_runs`.
 const VALIDATE_GRAPH: &str = "validate_graph";
+/// The tool that plays a free graph, dry (brick 10b).
+const RUN_GRAPH: &str = "run_graph";
+
+fn run_graph_definition() -> Value {
+    json!({"name":RUN_GRAPH,
+        "description":"Play your own Mermaid graph. With dry_run: true, every node that only reads or computes is played, and each node with an effect outside (a write, a command, a network call, a question) stands in: it says what it would have done — for an ingestion its entity, how many records, the first ones and the refusals it would have met — and nothing is written. Validated first, like validate_graph.",
+        "inputSchema":{"type":"object","additionalProperties":false,"required":["mermaid","dry_run"],"properties":{
+            "mermaid":{"type":"string","minLength":1,"maxLength":65536,"description":"GraphTool Mermaid, with its %% tool, %% param and %% result headers."},
+            "arguments":{"type":"object","description":"Values for the graph's parameters."},
+            "dry_run":{"type":"boolean","description":"true: play it dry. A real run is not open yet."},
+            "models":{"type":"boolean","description":"Dry run only: false stands in for the nodes that call a model too, for a free trial (default true)."}
+        }}})
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RunGraphRequest {
+    mermaid: String,
+    #[serde(default = "empty_object")]
+    arguments: Value,
+    dry_run: bool,
+    #[serde(default = "yes")]
+    models: bool,
+}
+fn yes() -> bool {
+    true
+}
 
 fn validate_graph_definition() -> Value {
     json!({"name":VALIDATE_GRAPH,
@@ -4367,6 +4395,35 @@ impl PreparedBackend {
             }
         }
         Ok(())
+    }
+
+    /// The plan of a dry run: each node with an effect (and each model node under `models: false`) replaced by its
+    /// stand-in, keeping its ports; the names of the nodes played.
+    fn dry_plan(&self, def: &GraphDefinition, models: bool, run: &str) -> (GraphDefinition, Vec<String>) {
+        use crate::dataflow::node_registry::DryRun;
+        let mut plan = def.clone();
+        let mut played = Vec::new();
+        for node in &mut plan.nodes {
+            let effect = match self.nodes.dry_run(&node.node_type, &node.config).unwrap_or(DryRun::Undeclared) {
+                DryRun::Play => None,
+                DryRun::Model if models => None,
+                DryRun::Model => Some("model"),
+                DryRun::Effect(e) => Some(e),
+                DryRun::Undeclared => Some("undeclared"),
+            };
+            match effect {
+                None => played.push(node.name.clone()),
+                Some(effect) => {
+                    let schema = crate::dataflow::wiring::wired_schema(def, &node.name, &self.nodes)
+                        .or_else(|| self.nodes.schema_for(&node.node_type, &node.config));
+                    if let Some(schema) = schema {
+                        node.config = crate::dataflow::would_node::stand_in_config(&node.node_type, &node.config, effect, run, &schema);
+                        node.node_type = crate::dataflow::would_node::WOULD_NODE.to_string();
+                    }
+                }
+            }
+        }
+        (plan, played)
     }
 
     /// **A free graph validated without being played** (brick 10a, 30 November 2026): read, bound, given its
@@ -6039,6 +6096,14 @@ impl Backend {
             let request: SearchGraphRequest = serde_json::from_value(args).map_err(|e| e.to_string())?;
             return Ok(prepared.validate_graph(runs, &request));
         }
+        if let Some(runs) = prepared.manifest.graph_runs.as_ref().filter(|_| name == RUN_GRAPH) {
+            jsonschema::validator_for(&run_graph_definition()["inputSchema"])
+                .map_err(|e| e.to_string())?
+                .validate(&args)
+                .map_err(|e| schema_refusal(&e))?;
+            let request: RunGraphRequest = serde_json::from_value(args).map_err(|e| e.to_string())?;
+            return self.run_graph_dry(prepared, runs, request);
+        }
         if prepared.manifest.search_graphs && SEARCH_TOOLS.contains(&name) {
             let definition = search_tool_definitions()
                 .into_iter()
@@ -7495,6 +7560,36 @@ impl Backend {
             eprintln!("[backend] {} : {poses} ligne(s) semée(s) par `seed`", prepared.manifest.name);
         }
         Ok(poses)
+    }
+
+    /// **A free graph played dry** (brick 10b, 30 November 2026): validated like `validate_graph`, then played with
+    /// each node with an effect stood in for ([`crate::dataflow::would_node`]). The answer says the nodes played, what
+    /// the others would have done, and the result when it did not depend on an effect.
+    fn run_graph_dry(&self, prepared: &PreparedBackend, runs: &GraphRuns, request: RunGraphRequest) -> Result<Value, String> {
+        if !request.dry_run {
+            return Err("run_graph: a real run is not open yet; play it dry with dry_run: true".into());
+        }
+        let search = SearchGraphRequest { mermaid: request.mermaid, arguments: request.arguments, metadata: Vec::new() };
+        let checked = prepared.validate_graph(runs, &search);
+        if checked["valid"] != json!(true) {
+            return Ok(checked);
+        }
+        let tool = GraphTool::from_mermaid(&search.mermaid).and_then(|t| t.bind(&prepared.nodes)).map_err(|e| e.to_string())?;
+        let def = tool.instantiate(&search.arguments).map_err(|e| e.to_string())?;
+        let run = crate::dataflow::would_node::new_run();
+        let (plan, mut played) = prepared.dry_plan(&def, request.models, &run);
+        let mut allowed = runs.nodes.clone();
+        allowed.push(crate::dataflow::would_node::WOULD_NODE.to_string());
+        let outcome = self.execute_plan(prepared, tool.result(), &plan, &[], &NodeTypePolicy::only(allowed), None);
+        let would = crate::dataflow::would_node::take_report(&run);
+        played.sort();
+        let mut answer = json!({"dry_run": true, "played": played, "would": would, "models": {"played": request.models}});
+        match outcome {
+            Ok(response) => answer["result"] = response.get("result").cloned().unwrap_or(Value::Null),
+            // A result that waited for an effect is not given: said, not an error of the dry run.
+            Err(e) => answer["not_played"] = json!(e),
+        }
+        Ok(answer)
     }
 
     fn execute_graph(
@@ -12838,9 +12933,9 @@ mod tests {
         m["graph_runs"] = json!({"nodes": ["ValueNode", "RhaiNode", "IngestEntitiesNode", "LlmNode"]});
         std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
         let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
-        let mmd = "%% tool: probe\n%% description: read, normalize, ingest\n%% param: rows json! -- Rows\n%% result: i.done\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    r[\"RhaiNode(script='input.value')\"]\n    i[\"IngestEntitiesNode(entity='Note')\"]\n    v -->|value:value| r\n    r -->|result:records| i\n";
+        let mmd = "%% tool: probe\n%% description: read, normalize, ingest\n%% param: rows json! -- Rows\n%% result: i.done\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    r[\"RhaiNode(script='input.items')\"]\n    i[\"IngestEntitiesNode(entity='Note')\"]\n    v -->|value:value| r\n    r -->|result:records| i\n";
         let note = |k: &str| json!({"key": k, "text": "x", "labels": [], "stage": "working"});
-        let play = |rows: Value, models: bool| backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"rows": rows}, "dry_run": true, "models": models})).unwrap_or_else(|e| panic!("run_graph answers: {e}"));
+        let play = |rows: Value, models: bool| backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"rows": {"items": rows}}, "dry_run": true, "models": models})).unwrap_or_else(|e| panic!("run_graph answers: {e}"));
         let r = play(json!([note("dry-a"), note("dry-b")]), true);
         assert_eq!(r["dry_run"], json!(true), "{r}");
         let played: Vec<&str> = r["played"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
@@ -12860,8 +12955,36 @@ mod tests {
         }
         let r = play(json!([note("twice"), note("twice")]), true);
         assert!(r["would"][0]["detail"]["refusals"].to_string().contains("on_duplicate"), "the refusal it would have met: {r}");
-        let refused = backend.call("run_graph", json!({"mermaid": mmd.replace("RhaiNode", "BogusNode"), "arguments": {"rows": []}, "dry_run": true})).unwrap();
+        let refused = backend.call("run_graph", json!({"mermaid": mmd.replace("RhaiNode", "BogusNode"), "arguments": {"rows": {"items": []}}, "dry_run": true})).unwrap();
         assert_eq!((refused["valid"].clone(), refused["error"].clone()), (json!(false), json!("unknown_node_type")), "{refused}");
+    }
+
+    /// **The node types still at the undeclared default of a dry run** (brick 10b, 30 November 2026): pinned. A new
+    /// node type declares what it does when played dry — it plays, calls a model, or has an effect — or this witness
+    /// names it: nobody forgets that a new effect must be marked. Declaring one of the list takes it out.
+    #[test]
+    fn the_node_types_without_a_dry_run_nature_are_pinned() {
+        let p = PreparedBackend::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/notebook/backend.json")).unwrap();
+        let mut undeclared: Vec<&str> = p
+            .nodes
+            .types()
+            .into_iter()
+            .filter(|t| p.nodes.dry_run(t, &json!({})) == Some(crate::dataflow::node_registry::DryRun::Undeclared))
+            .collect();
+        undeclared.sort_unstable();
+        // The state of 30 November 2026: each stands in as « undeclared » in a dry run until its factory says more.
+        const PINNED: &[&str] = &[
+            "AddRefNode", "AdoptTemplateNode", "All", "Any", "CallTool", "ChunkRecordNode", "ClosingStepDone", "CodeIngestNode",
+            "CohesionNode", "CreateRefTypeNode", "CypherNode", "Decide", "DefineRefNode", "DeleteRecordNode", "DeriveNode", "EcrireFichierNode",
+            "EditFileNode", "EmbedNode", "EventSourceNode", "FirstMatch", "FlushNode", "ForEachNode", "GraphNode", "IndexNode",
+            "InsertRecordNode", "InvokeToolNode", "KeepQuoted", "LinkRecordNode", "LireFichierNode", "ListenNode", "MarquerDecoupeNode", "Not",
+            "OcrNode", "OpenCard", "ParseCodeNode", "PlaceTemplateNode", "ReactTransitionNode", "ReadTableNode", "RechunkDeleteNode", "ReindexFileNode",
+            "RelationBatchNode", "RequestExpects", "Route", "SendMessageNode", "SnapshotFinishNode", "SnapshotSessionNode", "SnapshotUndoNode", "SparseCommitNode",
+            "SpawnNode", "SplitSections", "Spot", "StepFull", "TextAfterLastTool", "TokenEvents", "TraceSinkNode", "TurnAskedBy",
+            "TurnHasTeammateLine", "UpdateRecordNode", "UsedTools", "UsedToolsAmong", "ValidateNode", "ValidationMergeNode", "ValidationRuleNode", "WaitOutputNode",
+            "WorktreeNode", "WroteInStep",
+        ];
+        assert_eq!(undeclared, PINNED, "a node type without a dry-run nature: declare `dry_run` on its factory");
     }
 
     #[test]
