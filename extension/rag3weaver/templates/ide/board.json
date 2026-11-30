@@ -1,9 +1,82 @@
 {
-  "about": "The board of the hive's home (29 November 2026, the mock-up « L'accueil de la ruche »): its columns, in order, each with its title, its colour and what it takes — a card is a repository's open ticket (kind « ticket ») or an agent's task (kind « task », by its teammate's state: running, waiting, ended, error). A card goes to the first column that takes it. A column that takes nothing yet says what it waits for (« soon »). The user's copy, ~/.config/rag3weaver/board.json, replaces this table whole.",
+  "about": "The board of the hive's home (29 November 2026, the mock-up « L'accueil de la ruche »): its columns, in order, each with its title, its colour and what it takes — a card is a repository's open ticket (kind « ticket ») or an agent's task (kind « task », by its teammate's state: running, waiting, ended, error). A card goes to the first column that takes it. A column that takes nothing yet says what it waits for (« soon »). The user's copy, ~/.config/rag3weaver/board.json, replaces this table whole. « shown_per_column »: how many cards a column shows first, the rest behind « voir les N autres ». « gravity_ranks »: a ticket's order, from the gravest down, by how its Gravité begins (case aside); a gravity none of them begins goes after the ranked ones and before the last (« unranked_before »). « icon »: the name of a lucide icon the column shows before its title (from the IDE's registry of board icons).",
   "columns": [
-    { "id": "todo", "title": "À faire", "color": "#cac5ec", "takes": [{ "kind": "ticket" }] },
-    { "id": "doing", "title": "En cours", "color": "#b763bd", "takes": [{ "kind": "task", "state": ["running", "waiting"] }] },
-    { "id": "review", "title": "À relire", "color": "#d6b86a", "takes": [{ "kind": "task", "state": ["ended", "error"] }] },
-    { "id": "merge", "title": "Prêt à merger", "color": "#8fc9a8", "takes": [], "soon": "Une tâche relue et acceptée, qui attend son push : l'hôte ne le sait pas encore." }
-  ]
+    {
+      "id": "todo",
+      "title": "À faire",
+      "color": "#cac5ec",
+      "icon": "circle",
+      "takes": [
+        {
+          "kind": "ticket"
+        }
+      ]
+    },
+    {
+      "id": "doing",
+      "title": "En cours",
+      "color": "#b763bd",
+      "icon": "circle-dot",
+      "takes": [
+        {
+          "kind": "task",
+          "state": [
+            "running",
+            "waiting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "À relire",
+      "color": "#d6b86a",
+      "icon": "search",
+      "takes": [
+        {
+          "kind": "task",
+          "state": [
+            "ended",
+            "error"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "title": "Prêt à merger",
+      "color": "#8fc9a8",
+      "icon": "git-merge",
+      "takes": [],
+      "soon": "Une tâche relue et acceptée, qui attend son push : l'hôte ne le sait pas encore."
+    }
+  ],
+  "shown_per_column": 12,
+  "gravity_ranks": [
+    "blocage",
+    "bloquant",
+    "perte",
+    "réponse fausse",
+    "haute",
+    "faux rouge",
+    "un rouge",
+    "capacité manquante",
+    "fonction manquante",
+    "lenteur",
+    "coût",
+    "mémoire",
+    "place disque",
+    "réponse incomplète",
+    "moyenne",
+    "gêne",
+    "manque",
+    "test fragile",
+    "planification",
+    "fonction neuve",
+    "confort",
+    "souhait",
+    "faible",
+    "basse"
+  ],
+  "unranked_before": "faible"
 }

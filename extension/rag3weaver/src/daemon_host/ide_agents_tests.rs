@@ -49,8 +49,10 @@ fn the_welcome_is_the_tree_of_the_agents() {
     let mut browser = Navigateur::lancer(&browser_binary);
     browser.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     browser.attendre("document.querySelector('#needs-attention') && document.querySelector('#agents-tree')", "the welcome: what waits, then the tree");
-    let sections = browser.evaluer("[...document.querySelectorAll('#vue section')].map(s => s.id).join(',')");
-    assert!(sections.as_str().unwrap_or_default().starts_with("needs-attention"), "what waits comes first: {sections}");
+    // On the hive's home (29 November 2026), what waits is in the right zone, under « Pour toi », and still before the
+    // agents: the order between the two is the behaviour kept.
+    let sections = browser.evaluer("[...document.querySelectorAll('#vue section')].map(s => s.id).filter(Boolean).join(',')");
+    assert!(sections.as_str().unwrap_or_default().starts_with("needs-attention,agents-tree"), "what waits comes before the agents: {sections}");
     browser.attendre("[...document.querySelectorAll('#agents-tree .agent')].some(e => e.innerText.includes('witness'))", "the root agent « witness »");
     browser.evaluer("[...document.querySelectorAll('#agents-tree .agent')].find(e => e.innerText.includes('witness')).querySelector('.toggle').click()");
     browser.attendre("[...document.querySelectorAll('#agents-tree .sub-agent')].some(e => e.innerText.includes('lot'))", "its sub-agent, unfolded");
