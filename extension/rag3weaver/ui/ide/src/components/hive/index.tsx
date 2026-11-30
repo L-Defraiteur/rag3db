@@ -131,21 +131,42 @@ export function Soon({ id, label, what }: { id?: string; label: ReactNode; what:
   );
 }
 
-/// **« spécimen »**: a real place filled with an example, for want of real data; the tag is always seen — over the
-/// corner of a card, or after the content when `inline` (a field, a figure in a line).
+/// **« spécimen »**: a real place filled with an example, for want of real data. Discreet, so as never to hide the real
+/// layout (Lucie, 30 November 2026: a tag over a card hid its pin): a small dot in the element's corner, « spécimen » on
+/// hover; the page says it once, by `SpecimenLegend`. `inline`: the dot after the content (a field, a figure in a line).
 export function Specimen({ children, id, inline }: { children: ReactNode; id?: string; inline?: boolean }) {
-  const tag = (
-    <span className={cx("rounded-full border border-[var(--hive-wait)] px-1.5 py-px font-[family-name:var(--hive-font-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--hive-wait)]", inline ? "shrink-0" : "absolute right-1.5 top-1.5 z-10")}>spécimen</span>
+  const dot = (
+    <span role="img" aria-label="spécimen" title="spécimen : un contenu d'exemple, en attendant les vraies données"
+      className={cx("size-2 rounded-full bg-[var(--hive-wait)] ring-2 ring-[var(--hive-page)]", inline ? "shrink-0" : "absolute -right-1 -top-1 z-10")} />
   );
   return inline ? (
     <div data-component="Specimen" data-specimen={id ?? ""} className="flex min-w-0 items-center gap-2">
       <div className="min-w-0 flex-1">{children}</div>
-      {tag}
+      {dot}
     </div>
   ) : (
     <div data-component="Specimen" data-specimen={id ?? ""} className="relative min-w-0">
-      {tag}
+      {dot}
       {children}
+    </div>
+  );
+}
+
+/// **The page says it once**: « contenu d'exemple : spécimen », shown while the page holds at least one specimen.
+export function SpecimenLegend() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const look = () => setShown(!!document.querySelector('[data-component="Specimen"]'));
+    look();
+    const seen = new MutationObserver(look);
+    seen.observe(document.body, { childList: true, subtree: true });
+    return () => seen.disconnect();
+  }, []);
+  if (!shown) return null;
+  return (
+    <div data-specimen-legend className="mb-3 flex items-center justify-end gap-2 text-xs text-[var(--hive-text-2)]">
+      <span className="size-2 rounded-full bg-[var(--hive-wait)]" aria-hidden />
+      contenu d'exemple : spécimen
     </div>
   );
 }

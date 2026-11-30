@@ -64,7 +64,7 @@ export function Workflows() {
 function WorkflowCard({ card }: { card: WfCard }) {
   return (
     <article data-workflow-card className="flex h-full min-w-0 flex-col gap-2.5 rounded-[var(--hive-radius)] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-4">
-      <div className="flex min-w-0 items-center gap-2 pr-16">
+      <div className="flex min-w-0 items-center gap-2">
         <span className="truncate font-[family-name:var(--hive-font-mono)] text-[11px] uppercase tracking-[0.1em] text-[var(--hive-text-2)]">{card.kind}</span>
         {card.badge ? <Badge state={badgeOf(card.badge)}>{card.badge}</Badge> : null}
       </div>

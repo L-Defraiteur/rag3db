@@ -24,7 +24,7 @@ import { Components } from "@/views/Components";
 import { Workflows } from "@/views/Workflows";
 import { Memory, Settings, Since } from "@/views/Pages";
 import { Thread } from "@/views/Thread";
-import { AppShell, type Tab } from "@/components/hive";
+import { AppShell, SpecimenLegend, type Tab } from "@/components/hive";
 
 /// The hive's tabs (the mock-up's header): Ruche, Workflows, Mémoire, Paramètres; the pages not there yet say « bientôt ».
 const HIVE_TABS: Tab[] = [
@@ -291,6 +291,8 @@ function App() {
         </p>
       ) : null}
       <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows", "memoire", "parametres", "matin", "depuis", "fil"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
+        {/* Where the page holds examples, it says so once (the specimens' legend). */}
+        <SpecimenLegend />
         {error ? (
           <p className="text-destructive" role="alert">
             {error}

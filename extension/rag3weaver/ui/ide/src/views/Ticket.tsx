@@ -78,7 +78,7 @@ export function TicketDrawer({ ticket, state, onClose }: { ticket: OpenTicket; s
           <div className="space-y-1.5">{ticket.events.map(([at, what], i) => <ThreadMessage key={i} time={at}>{what}</ThreadMessage>)}</div>
         ) : (
           <Specimen id="ticket-activity">
-            <div className="space-y-1.5 pr-20">
+            <div className="space-y-1.5">
               {opened(ticket.state) ? <ThreadMessage time={opened(ticket.state)}>ouvert</ThreadMessage> : null}
               <ThreadMessage time="09:12">l'orchestrateur l'a rangé en « À faire »</ThreadMessage>
             </div>

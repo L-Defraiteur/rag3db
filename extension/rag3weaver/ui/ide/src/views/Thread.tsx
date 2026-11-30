@@ -24,7 +24,7 @@ export function Thread() {
             <div className="font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{T.ref}</div>
             <h1 className="font-[family-name:var(--hive-font-title)] text-2xl font-bold">{T.title}</h1>
           </div>
-          <span className="ml-auto mr-24 rounded-full border border-[var(--hive-action)] px-3 py-1 text-sm text-[var(--hive-lavender)]">{T.status}</span>
+          <span className="ml-auto rounded-full border border-[var(--hive-action)] px-3 py-1 text-sm text-[var(--hive-lavender)]">{T.status}</span>
         </div>
         <PageGrid
           centre={

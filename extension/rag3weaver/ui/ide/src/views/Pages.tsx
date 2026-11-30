@@ -50,7 +50,7 @@ export function Memory({ state }: { state: HostState }) {
       <div className="grid gap-4 min-[1100px]:[grid-template-columns:minmax(0,1fr)_340px]">
         <Panel title="Les fiches" aside="les plus récentes">
           <Specimen id="memory-fiches">
-            <div className="space-y-2 pr-20">
+            <div className="space-y-2">
               {SPEC.memory.fiches.map((f) => (
                 <Card key={f.title}>
                   <div className="flex min-w-0 items-center gap-2 font-[family-name:var(--hive-font-mono)] text-[11px] uppercase tracking-[0.08em] text-[var(--hive-text-2)]">fiche · {f.project} · {f.at}</div>
@@ -63,7 +63,7 @@ export function Memory({ state }: { state: HostState }) {
         </Panel>
         <Panel title="Rangé cette nuit" tone="action">
           <Specimen id="memory-night">
-            <ul className="space-y-1.5 pr-16 text-sm">
+            <ul className="space-y-1.5 text-sm">
               {SPEC.memory.night.map((n) => (
                 <li key={n.text} className="flex min-w-0 items-center gap-2"><Badge state={howState(n.how)}>{n.how}</Badge><span className="min-w-0">{n.text}</span></li>
               ))}
@@ -98,14 +98,14 @@ export function Settings({ state }: { state: HostState }) {
         </Panel>
         <Panel title="Les projets" aside="projects.json">
           <Specimen id="settings-projects">
-            <ul className="space-y-1.5 pr-20 text-sm">
+            <ul className="space-y-1.5 text-sm">
               {SPEC.settings.projects.map((p) => <li key={p.name}><span className="font-semibold">{p.name}</span> <span className="text-[var(--hive-text-2)]">· {p.repos.join(", ")}</span></li>)}
             </ul>
           </Specimen>
         </Panel>
         <Panel title="Rendez-vous" aside="rendezvous.json, par projet" className="[grid-column:1/-1]">
           <Specimen id="settings-rendezvous">
-            <div className="grid gap-4 pr-20 min-[1100px]:grid-cols-2">
+            <div className="grid gap-4 min-[1100px]:grid-cols-2">
               <div className="space-y-2">
                 <SectionHeader>Les cadences</SectionHeader>
                 <Cadences />
@@ -126,7 +126,7 @@ export function Settings({ state }: { state: HostState }) {
         </Panel>
         <Panel title="Les équipes" aside="leurs agents et leur modèle">
           <Specimen id="settings-teams">
-            <ul className="space-y-1.5 pr-20 text-sm">
+            <ul className="space-y-1.5 text-sm">
               {SPEC.settings.teams.map((t) => <TeamRow key={t.name} team={t} />)}
             </ul>
           </Specimen>

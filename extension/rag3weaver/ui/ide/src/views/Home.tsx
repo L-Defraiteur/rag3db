@@ -155,7 +155,7 @@ export function Home({ state }: { state: HostState }) {
             <div className="space-y-2">
               {SPEC.asks.map((a) => (
                 <Specimen key={a.id} id={`ask-${a.id}`}>
-                  <div className="space-y-1.5 rounded-[10px] bg-[var(--hive-card)] p-2.5 pr-20">
+                  <div className="space-y-1.5 rounded-[10px] bg-[var(--hive-card)] p-2.5">
                     <div className="text-sm font-semibold">{a.title}</div>
                     <div className="text-xs text-[var(--hive-text-2)]">{a.why}</div>
                     <div className="flex gap-2">
@@ -170,7 +170,7 @@ export function Home({ state }: { state: HostState }) {
           {/* « Les équipes »: the mock-up's teams while the host has none; the agents at work, when some are. */}
           <Panel title="Les équipes">
             <Specimen id="teams">
-              <ul className="space-y-1.5 pr-16">
+              <ul className="space-y-1.5">
                 {SPEC.teams.map((t) => {
                   const mine = SPEC.tickets.filter((k) => k.team === t.name && k.col === "doing");
                   return (
@@ -188,7 +188,7 @@ export function Home({ state }: { state: HostState }) {
           {/* « Le fil »: the night's recap, the mock-up's while the host does not write one. */}
           <Panel title="Le fil" aside={<a href="/ide/depuis" className="hover:text-[var(--hive-text)]">depuis ta dernière visite →</a>}>
             <Specimen id="night-recap">
-              <div className="space-y-1.5 pr-16">
+              <div className="space-y-1.5">
                 {SPEC.feed.map((f, i) => <ThreadMessage key={i} time={f.at}>{f.text}</ThreadMessage>)}
               </div>
             </Specimen>

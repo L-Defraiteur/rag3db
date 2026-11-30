@@ -221,7 +221,7 @@ function ColumnSpecimens({ column, columnTitle, compact, fallback, onOpen, sortB
           <Card compact={compact} data-card-specimen={String(t.id)}>
             <button type="button" className="block w-full space-y-1.5 text-left hover:opacity-90"
               onClick={() => onOpen({ specimen: true, ref: `#${t.id}`, title: t.title, project: t.project, column: columnTitle, about: t.about, events: t.events, actions: t.actions, assignee: [t.team, t.agent].filter(Boolean).join(" · "), labels: t.repos, gravity: t.prio === "urgent" ? "urgent" : t.prio === "bas" ? "basse" : "normale", pill: t.pill, rank: t.rank, rankWhy: t.rank_why, pinned: t.pinned })}>
-              <div className="flex min-w-0 items-center gap-1.5 pr-16 font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">
+              <div className="flex min-w-0 items-center gap-1.5 font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">
                 <span className="truncate">#{t.id} · {t.project}</span>
                 {t.prio === "urgent" ? <Badge state="urgent">urgent</Badge> : t.prio === "bas" ? <span>bas</span> : null}
                 {t.pill ? <Badge state={pillState(t.pill)}>{t.pill}</Badge> : null}
