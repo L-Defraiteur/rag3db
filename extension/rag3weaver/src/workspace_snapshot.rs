@@ -154,6 +154,29 @@ pub fn changes(snapshot: &Snapshot, exclude: &[String]) -> Result<Changes, Strin
     Ok(Changes { files, diff })
 }
 
+/// **Puts the snapshot's `paths` back as they were** (30 Nov 2026): a path the snapshot holds is written again from
+/// it, one it does not hold (a file added since) is removed. Nothing else of the space is touched: never a reset nor a
+/// clean of the whole. Gives back the paths restored.
+pub fn restore(snapshot: &Snapshot, paths: &[String]) -> Result<Vec<String>, String> {
+    let (root, store) = (snapshot.root.as_path(), snapshot.store.as_path());
+    let mode = mode_of(root, store)?;
+    let mut done = Vec::new();
+    for p in paths {
+        let held = !run(&mode, root, store, &["ls-tree", "--name-only", &snapshot.tree, "--", p])?.trim().is_empty();
+        if held {
+            run(&mode, root, store, &["checkout", &snapshot.tree, "--", p])?;
+        } else {
+            match std::fs::remove_file(root.join(p)) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(format!("{p}: {e}")),
+            }
+        }
+        done.push(p.clone());
+    }
+    Ok(done)
+}
+
 #[cfg(test)]
 #[path = "workspace_snapshot/destructive_diffs_tests.rs"]
 mod destructive_diffs_tests;
