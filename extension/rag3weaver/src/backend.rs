@@ -13007,6 +13007,40 @@ mod tests {
         assert_eq!((refused["valid"].clone(), refused["error"].clone()), (json!(false), json!("unknown_node_type")), "{refused}");
     }
 
+    /// **A free graph is played for real** (the catalogue's brick 10c, 30 November 2026). `run_graph` with
+    /// `dry_run: false` plays the graph the agent wrote, validated first, under the node types the manifest declares
+    /// in `graph_runs` and nothing else: the ingestion writes its records, and a batch the ingestion refuses writes
+    /// nothing and says why. Its model calls are counted like a dry run's.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_free_graph_is_played_for_real() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "RhaiNode", "IngestEntitiesNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let mmd = "%% tool: probe\n%% description: normalize, ingest\n%% param: rows list! -- Rows\n%% result: i.done\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    r[\"RhaiNode(script='input')\"]\n    i[\"IngestEntitiesNode(entity='Note')\"]\n    v -->|value:value| r\n    r -->|result:records| i\n";
+        let note = |k: &str| json!({"key": k, "text": "x", "labels": [], "stage": "working"});
+        let written = |k: &str| {
+            let cat = backend.catalog.lock().unwrap();
+            let mut row = BTreeMap::new();
+            for (f, v) in [("key", k), ("text", "x"), ("stage", "working")] {
+                row.insert(f.to_string(), crate::connection::CypherValue::String(v.into()));
+            }
+            row.insert("labels".to_string(), crate::connection::CypherValue::List(vec![]));
+            let uuid = cat.entity_uuid("Note", &row).unwrap();
+            cat.get("Note", &uuid).unwrap().is_some()
+        };
+        let play = |rows: Value| backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"rows": rows}, "dry_run": false}));
+        let r = play(json!([note("real-a"), note("real-b")])).unwrap_or_else(|e| panic!("a real run is open: {e}"));
+        assert_eq!((r["dry_run"].clone(), r["models"]["calls"].clone()), (json!(false), json!(0)), "{r}");
+        assert!(written("real-a") && written("real-b"), "the records are written: {r}");
+        let e = play(json!([note("twice"), note("twice")])).expect_err("a refused batch");
+        assert!(e.contains("on_duplicate"), "{e}");
+        assert!(!written("twice"), "nothing written by a refused batch");
+    }
+
     /// **A dry run counts its model calls and their cost** (the catalogue's lot 10b2, 30 November 2026). The nodes
     /// that call a model are played in a dry run — the classing of a schema needs them — under the task's budget, and
     /// the answer counts them apart: the calls, their tokens, their cost at the shipped prices, or the model said
