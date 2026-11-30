@@ -1,9 +1,54 @@
-//! **The progress line of a working teammate** (D3b, 30 November 2026). Not yet written: the witness comes first.
-use serde_json::Value;
+//! **The progress line of a working teammate** (D3b, 30 November 2026, Lucie: « il disait rien, il faisait que ses
+//! outils »). While a step runs, the host composes one line from the step's calls so far and the shared table
+//! `teammate/thread.json` (`progress`): the phrase of the last tool, with the folder, query, path or command it aimed at,
+//! and the count of that tool's calls in the step when the table counts it — « lit docs/tickets/… 7 fichiers lus »;
+//! « rédige son compte rendu… » once the teammate closes its step. The line goes to the task's files (`progress.json`)
+//! and to the host's stream (state `teammate_progress`), and the IDE and the terminal show it as it is.
+use serde_json::{json, Value};
 
-/// The line for the calls of the step so far.
-pub fn compose(_table: &Value, _calls: &[(String, Value)], _writing: bool) -> Value {
-    Value::Null
+/// The table: the person's copy in its place, else the shipped one.
+pub fn table() -> Value {
+    let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+    crate::dataflow::table_node::read_table("teammate/thread.json", config.as_deref())
+        .map(|(v, _)| v)
+        .or_else(|_| crate::dataflow::table_node::read_table("teammate/thread.json", None).map(|(v, _)| v))
+        .unwrap_or(Value::Null)
+}
+
+/// The folder of a path, as said: `docs/tickets/`, or `./` at the root.
+fn folder_of(path: &str) -> String {
+    match path.trim_start_matches("./").rsplit_once('/') {
+        Some((dir, _)) if !dir.is_empty() => format!("{dir}/"),
+        _ => "./".to_string(),
+    }
+}
+
+/// The line for the calls of the step so far (`{tool, arguments}` each, in order); `writing` once the step is closing.
+pub fn compose(table: &Value, calls: &[(String, Value)], writing: bool) -> Value {
+    let p = &table["progress"];
+    let n = calls.len();
+    if writing {
+        return json!({ "line": p["writing"].as_str().unwrap_or("…"), "phase": "writing", "n": n });
+    }
+    let Some((tool, args)) = calls.last() else {
+        return json!({ "line": p["thinking"].as_str().unwrap_or("…"), "phase": "thinking", "n": 0 });
+    };
+    let short = |s: &str| -> String { s.chars().take(60).collect() };
+    let path = args["path"].as_str().unwrap_or_default();
+    let query = args["query"].as_str().or_else(|| args["pattern"].as_str()).unwrap_or_default();
+    let phrase = match p["tools"][tool.as_str()].as_str() {
+        Some(t) => t
+            .replace("{folder}", &folder_of(path))
+            .replace("{path}", path)
+            .replace("{query}", &format!("« {} »", short(query)))
+            .replace("{command}", &format!("`{}`", short(args["command"].as_str().unwrap_or_default()))),
+        None => p["other"].as_str().unwrap_or("{tool}").replace("{tool}", tool),
+    };
+    let line = match p["counts"][tool.as_str()].as_str() {
+        Some(c) => format!("{phrase}… {}", c.replace("{n}", &calls.iter().filter(|(t, _)| t == tool).count().to_string())),
+        None => format!("{phrase}…"),
+    };
+    json!({ "line": line, "phase": "tools", "n": n })
 }
 
 #[cfg(test)]

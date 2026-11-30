@@ -218,12 +218,18 @@ const AWAITS_REPLY: [&str; 3] = ["question", "approval", "proposal"];
 const AWAITS_SEEN: [&str; 5] = ["report", "ended", "delivery", "message", "answer"];
 
 impl TeammateFiles {
-    /// **The last progress line, kept and relayed** (D3b): not yet written.
-    pub fn say_progress(&self, _line: &Value) {}
+    /// **The last progress line, kept and relayed** (D3b, 30 November 2026): written beside the mailbox
+    /// (`progress.json`), then given to the host's stream.
+    pub fn say_progress(&self, line: &Value) {
+        let _ = std::fs::write(self.dir.join("progress.json"), line.to_string());
+        if let Some(relay) = &self.progress_relay {
+            (relay.0)(line);
+        }
+    }
 
     /// The last progress line of the task, for who arrives during the turn.
     pub fn progress(&self) -> Option<Value> {
-        None
+        std::fs::read(self.dir.join("progress.json")).ok().and_then(|b| serde_json::from_slice(&b).ok())
     }
 
     pub fn new(dir: PathBuf, key: impl Into<String>) -> Self {
@@ -601,6 +607,8 @@ pub struct Step {
     wrote_any: std::sync::atomic::AtomicBool,
     /// The work tools the step called, in order, for the declared rules (`tools` in the step's facts).
     tools_called: std::sync::Mutex<Vec<String>>,
+    /// The step's calls so far, for its progress line (D3b, 30 November 2026).
+    progress_calls: std::sync::Mutex<Vec<(String, Value)>>,
     answered_nothing: std::sync::atomic::AtomicBool,
     reply_first: String,
     /// Ce que `step_done` a déclaré.
@@ -851,6 +859,7 @@ impl Step {
             used_tools: std::sync::atomic::AtomicBool::new(false),
             wrote_any: std::sync::atomic::AtomicBool::new(false),
             tools_called: std::sync::Mutex::new(Vec::new()),
+            progress_calls: std::sync::Mutex::new(Vec::new()),
             answered_nothing: std::sync::atomic::AtomicBool::new(false),
             reply_first: crate::backend::TeammatePolicy::default().reply_first,
             done: Mutex::new(None),
@@ -1113,6 +1122,21 @@ pub struct ContextMeter {
 }
 
 impl Step {
+
+    /// **The progress line at each call** (D3b, 30 November 2026): the step's calls so far, composed by the shared
+    /// table; closing the step (step_done, report) says it writes its report.
+    fn say_progress(&self, call: &ToolCall) {
+        let args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+        let writing = matches!(call.name.as_str(), STEP_DONE | REPORT);
+        let line = {
+            let mut calls = self.progress_calls.lock().unwrap_or_else(|p| p.into_inner());
+            if !writing {
+                calls.push((call.name.clone(), args));
+            }
+            super::thread_progress::compose(&super::thread_progress::table(), &calls, writing)
+        };
+        self.files.say_progress(&line);
+    }
 
     /// Note un outil de travail abouti : son rendu n'est pas une erreur.
     fn note_tool(&self, call: &ToolCall, turn: &Turn) {
@@ -2025,12 +2049,14 @@ impl crate::agent::ToolBox for StepTools<'_> {
     fn call(&self, call: &ToolCall) -> Turn {
         let rejouer = |c: &ToolCall| self.in_task(c, None, |c| self.inner.call(c));
         self.step.tool_of_work(&call.name);
+        self.step.say_progress(call);
         let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.watched(call, || self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer))));
         self.step.deliver(call, turn)
     }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
         let rejouer = |c: &ToolCall| self.in_task(c, None, |c| self.inner.call_in(c, run));
         self.step.tool_of_work(&call.name);
+        self.step.say_progress(call);
         let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.watched(call, || self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer))));
         self.step.deliver(call, turn)
     }
@@ -2039,6 +2065,7 @@ impl crate::agent::ToolBox for StepTools<'_> {
         // invocation, so a background command stays in the task's background scope (23 Nov 2026).
         let rejouer = |c: &ToolCall| self.in_task(c, Some(&inv.handle), |c| self.inner.call_with(c, run, inv));
         self.step.tool_of_work(&call.name);
+        self.step.say_progress(call);
         let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.watched(call, || self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer))));
         self.step.deliver(call, turn)
     }
@@ -2348,6 +2375,14 @@ impl DaemonHost {
         // Le `backend` de la trame est le manifeste de la tâche (son worktree), comme
         // pour ses autres événements : un client filtre le flux d'une tâche par lui seul.
         let cle = t.agent_key.clone();
+        // **The progress line** (D3b, 30 November 2026): on the stream, as a state — `teammate_progress`, keyed by
+        // « <parent>/<task> » —, which the IDE and the terminal show as it is.
+        let (weak, key) = (Arc::downgrade(self.ide_flux()), format!("{parent}/{task}"));
+        files.progress_relay = Some(MailboxRelay(Arc::new(move |line: &Value| {
+            if let Some(flux) = weak.upgrade() {
+                flux.publier_etat("teammate_progress", &key, line.clone());
+            }
+        })));
         let (flux, backend, p, t) = (Arc::downgrade(self.ide_flux()), t.manifest.display().to_string(), parent.to_string(), task.to_string());
         files.relay = Some(MailboxRelay(Arc::new(move |line: &Value| {
             if let Some(flux) = flux.upgrade() {
