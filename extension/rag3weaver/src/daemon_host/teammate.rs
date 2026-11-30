@@ -610,6 +610,12 @@ pub struct Step {
     /// The task's gate level (`bac`, `judge`, `cards`), when it has one (22 Nov 2026).
     #[cfg(feature = "code")]
     pub gate_level: Option<String>,
+    /// **The net of the task's files** (`teammate.watch_changes`, 30 Nov 2026), when the manifest asks for it.
+    #[cfg(feature = "code")]
+    pub watch: Option<Arc<ChangeWatch>>,
+    /// The gate of a change no edit announced, when the task has a gate level.
+    #[cfg(feature = "code")]
+    pub edit_gate: Option<super::gate::StepEditGate>,
     /// The relaunch of a cut reply: its text and bound (`teammate.cut_relaunch_*`).
     cut_relaunch: (String, usize),
     /// What the teammate may read on the web (`teammate.fetch`).
@@ -853,6 +859,10 @@ impl Step {
             open_root: None,
             #[cfg(feature = "code")]
             gate_level: None,
+            #[cfg(feature = "code")]
+            watch: None,
+            #[cfg(feature = "code")]
+            edit_gate: None,
             cut_relaunch: (crate::backend::TeammatePolicy::default().cut_relaunch_text, crate::backend::TeammatePolicy::default().cut_relaunches_per_step),
             fetch: crate::backend::FetchPolicy::default(),
             max_output_tokens: crate::backend::TeammatePolicy::default().max_output_tokens,
@@ -1644,6 +1654,16 @@ impl Step {
 
 /// **Les outils d'un pas** : ceux du chat dans la tâche, plus `edit_plan`,
 /// `step_done` et `report`, sous les bornes du pas.
+/// **What the net of a task's files needs** (30 Nov 2026): the space, the store of its snapshots (in the host's data,
+/// removed when the task closes), the checks' table, and the check of a tool graph the host lends.
+#[cfg(feature = "code")]
+pub struct ChangeWatch {
+    pub root: PathBuf,
+    pub store: PathBuf,
+    pub table: crate::change_checks::Table,
+    pub graph: Arc<dyn Fn(&str, &str) -> Result<(), String> + Send + Sync>,
+}
+
 pub struct StepTools<'a> {
     pub inner: &'a (dyn crate::agent::ToolBox + Sync),
     pub step: &'a Step,
@@ -1809,6 +1829,91 @@ impl StepTools<'_> {
     /// **A read refused for a view it should not have passed is played again without it** (29 Nov 2026: a model
     /// filled `view` by itself on a folder without such views, and twice the same refusal closed every step). The
     /// backend keeps its refusal; here the call goes again without `view`, and its result says so first.
+    /// **The net of the task's files** (30 Nov 2026; the vision « un gros modèle qui décide, un petit qui écrit »: no
+    /// modification escapes the judgement, whatever tool made it). A snapshot of the space before the tool; after it,
+    /// what changed is checked (`dataflow/change_checks.json`), and a failing or too long check undoes the change and
+    /// says why. A change no edit announced that passes its checks goes to the gate: a pass keeps it, said; a card
+    /// undoes it at once, and the agent reads that it waits for an agreement (a yes does not replay it yet).
+    #[cfg(feature = "code")]
+    fn watched(&self, call: &ToolCall, run: impl FnOnce() -> Turn) -> Turn {
+        use crate::change_checks::Verdict;
+        let Some(w) = self.step.watch.clone() else { return run() };
+        let snap = match crate::workspace_snapshot::take(&w.root, &w.store, &[]) {
+            Ok(s) => s,
+            Err(e) => {
+                let mut t = run();
+                t.content.push_str(&format!("\n\n_Le filet des fichiers n'a pas pris son instantané avant l'outil : {e}_"));
+                return t;
+            }
+        };
+        let mut turn = run();
+        let changes = match crate::workspace_snapshot::changes(&snap, &[]) {
+            Ok(c) if c.files.is_empty() => return turn,
+            Ok(c) => c,
+            Err(e) => {
+                turn.content.push_str(&format!("\n\n_Le filet des fichiers n'a pas lu ce que l'outil a changé : {e}_"));
+                return turn;
+            }
+        };
+        let texts = self.step.texts.clone().unwrap_or_else(super::prompts::Texts::shipped);
+        let paths = |v: &[String]| v.join(", ");
+        let graph = w.graph.clone();
+        match crate::change_checks::judge(&snap, &changes, &w.table, &|p, t| graph(p, t)) {
+            Ok(Verdict::Returned { outcomes, restored }) => {
+                let said: Vec<String> = outcomes.iter().filter(|o| !o.ok).map(|o| format!("{} : {}", o.check, o.said)).collect();
+                turn.content = texts.get("change.undone", &[("tool", call.name.as_str()), ("files", paths(&restored).as_str()), ("said", said.join("\n").as_str())]);
+                return turn;
+            }
+            Ok(Verdict::Kept(outcomes)) => {
+                for o in outcomes.iter().filter(|o| o.skipped) {
+                    turn.content.push_str(&format!("\n\n_{}_", o.said));
+                }
+            }
+            Err(e) => {
+                turn.content.push_str(&format!("\n\n_Le filet des fichiers n'a pas pu vérifier ce changement : {e}_"));
+                return turn;
+            }
+        }
+        let arguments: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+        let announced = crate::change_checks::announced_paths(&w.table, &call.name, &arguments);
+        let unannounced = changes.unannounced(&announced);
+        let Some(gate) = (!unannounced.is_empty()).then_some(()).and(self.step.edit_gate.clone()) else { return turn };
+        let diff: String = changes.diff.chars().take(4000).collect();
+        let summary = json!({
+            "tool": call.name,
+            "arguments": call.arguments.chars().take(400).collect::<String>(),
+            "files": changes.files.iter().filter(|c| unannounced.contains(&c.path)).map(|c| json!({ "path": c.path, "status": c.status })).collect::<Vec<_>>(),
+            "diff": diff,
+        });
+        match gate(&summary) {
+            super::gate::GateOutcome::Pass { by } => {
+                turn.content.push_str(&texts.get("change.unannounced_kept", &[("files", paths(&unannounced).as_str()), ("by", by.as_str())]));
+            }
+            super::gate::GateOutcome::Card { class } => {
+                // Undone at once: nothing may rest on a change not judged.
+                let undone = crate::workspace_snapshot::restore(&snap, &unannounced).map(|_| ()).err();
+                let line = super::card::open_card(&self.step.files, super::gate::UNANNOUNCED_EDIT, &summary, &class, "once")
+                    .and_then(|id| self.step.files.mailbox().into_iter().find(|l| l["id"] == id.as_str()).ok_or_else(|| "the card's line".to_string()));
+                let id = match &line {
+                    Ok(l) => {
+                        publish(self.step.bus.as_ref(), &self.step.task, l);
+                        l["id"].as_str().unwrap_or_default().to_string()
+                    }
+                    Err(e) => format!("? ({e})"),
+                };
+                turn.content.push_str(&texts.get("change.unannounced_card", &[("files", paths(&unannounced).as_str()), ("line", id.as_str())]));
+                if let Some(e) = undone {
+                    turn.content.push_str(&format!("\n\n_Le retour en arrière a échoué : {e}_"));
+                }
+            }
+        }
+        turn
+    }
+    #[cfg(not(feature = "code"))]
+    fn watched(&self, _call: &ToolCall, run: impl FnOnce() -> Turn) -> Turn {
+        run()
+    }
+
     fn without_a_bad_view(&self, call: &ToolCall, first: Turn, replay: &dyn Fn(&ToolCall) -> Turn) -> Turn {
         let mut args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
         let refused = first.content.contains("\"ok\":false") || first.content.contains("\"error\"");
@@ -1851,13 +1956,13 @@ impl crate::agent::ToolBox for StepTools<'_> {
     fn call(&self, call: &ToolCall) -> Turn {
         let rejouer = |c: &ToolCall| self.in_task(c, None, |c| self.inner.call(c));
         self.step.tool_of_work(&call.name);
-        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer)));
+        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.watched(call, || self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer))));
         self.step.deliver(call, turn)
     }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
         let rejouer = |c: &ToolCall| self.in_task(c, None, |c| self.inner.call_in(c, run));
         self.step.tool_of_work(&call.name);
-        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer)));
+        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.watched(call, || self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer))));
         self.step.deliver(call, turn)
     }
     fn call_with(&self, call: &ToolCall, run: &str, inv: &crate::agent::ToolInvocation) -> Turn {
@@ -1865,7 +1970,7 @@ impl crate::agent::ToolBox for StepTools<'_> {
         // invocation, so a background command stays in the task's background scope (23 Nov 2026).
         let rejouer = |c: &ToolCall| self.in_task(c, Some(&inv.handle), |c| self.inner.call_with(c, run, inv));
         self.step.tool_of_work(&call.name);
-        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer)));
+        let turn = self.step.ours(call).or_else(|| self.step.gate(call)).unwrap_or_else(|| self.watched(call, || self.noted(call, self.after(call, self.without_a_bad_view(call, rejouer(call), &rejouer), &rejouer))));
         self.step.deliver(call, turn)
     }
     fn tool_defs(&self) -> Vec<ToolDef> {
@@ -3035,9 +3140,27 @@ impl DaemonHost {
             {
                 if let Some(t) = self.tache(parent, task) {
                     let racine = t.workspace.as_ref().map(|w| w.racine.clone()).unwrap_or_else(|| t.arbre.clone());
-                    step.gate = self.step_gate(&t.id, &files, racine);
+                    step.gate = self.step_gate(&t.id, &files, racine.clone());
                     step.open_root = self.step_open_root(&t.id, &files);
                     step.gate_level = self.gate_level(&t.id, &files);
+                    // **The net of the task's files**, when its manifest asks for it (30 Nov 2026).
+                    let watch = crate::backend::PreparedBackend::load(&t.manifest).ok().and_then(|p| p.manifest.teammate.clone()).is_some_and(|p| p.watch_changes);
+                    if let (true, Some(store)) = (watch, self.change_store(&t)) {
+                        let config = self.racines_de_code().ok().map(|r| r.config);
+                        match crate::change_checks::Table::of(config.as_deref()) {
+                            Ok(table) => {
+                                let graph: Arc<dyn Fn(&str, &str) -> Result<(), String> + Send + Sync> = Arc::new(|name: &str, text: &str| {
+                                    let (nodes, plans) = crate::dataflow::graph_tool::shipped_tool_nodes().map_err(|e| e.to_string())?;
+                                    crate::dataflow::graph_tool::check_tool_graph(name, text, &nodes, &plans)
+                                });
+                                step.watch = Some(Arc::new(ChangeWatch { root: racine, store, table, graph }));
+                                step.edit_gate = self.step_edit_gate(&t.id, &files);
+                            }
+                            Err(e) => {
+                                let _ = files.append_with("host", "notice", None, &format!("le filet des fichiers n'est pas posé : {e}"), &json!({}));
+                            }
+                        }
+                    }
                 }
             }
             step.woke_by = woke_by.take();

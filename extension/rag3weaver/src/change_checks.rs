@@ -107,7 +107,21 @@ pub fn judge(snapshot: &Snapshot, changes: &Changes, table: &Table, graph: Graph
             continue;
         }
         // Once per folder the command runs in.
-        let mut dirs: Vec<PathBuf> = files.iter().map(|f| nearest_with(root, &root.join(f), check.at.as_deref())).collect();
+        let mut dirs: Vec<PathBuf> = Vec::new();
+        for f in &files {
+            match nearest_with(root, &root.join(f), check.at.as_deref()) {
+                Some(dir) => dirs.push(dir),
+                // **No marker above the file: not checked, and said** — never read as a green.
+                None => outcomes.push(Outcome {
+                    check: check.name.clone(),
+                    files: vec![f.clone()],
+                    ok: true,
+                    too_long: false,
+                    skipped: true,
+                    said: format!("non vérifié : aucun {} au-dessus de {f}", check.at.as_deref().unwrap_or_default()),
+                }),
+            }
+        }
         dirs.sort();
         dirs.dedup();
         for dir in dirs {
@@ -132,20 +146,25 @@ fn matches(pattern: &str, path: &str) -> bool {
     }
 }
 
-/// The nearest folder holding `marker`, from `file` up to `root`; `root` without a marker or without one found.
-fn nearest_with(root: &Path, file: &Path, marker: Option<&str>) -> PathBuf {
-    let Some(marker) = marker else { return root.to_path_buf() };
+/// The nearest folder holding `marker`, from `file` up to `root`; `root` without a marker; `None` when none holds it.
+fn nearest_with(root: &Path, file: &Path, marker: Option<&str>) -> Option<PathBuf> {
+    let Some(marker) = marker else { return Some(root.to_path_buf()) };
     let mut at = file.parent();
     while let Some(dir) = at {
         if dir.join(marker).exists() {
-            return dir.to_path_buf();
+            return Some(dir.to_path_buf());
         }
         if dir == root {
             break;
         }
         at = dir.parent();
     }
-    root.to_path_buf()
+    None
+}
+
+/// The paths a call announces it edits, by the table's `announced_by` (a tool, the argument naming its path).
+pub fn announced_paths(table: &Table, tool: &str, arguments: &serde_json::Value) -> Vec<String> {
+    table.announced_by.get(tool).and_then(|arg| arguments[arg.as_str()].as_str()).map(|p| vec![p.trim_start_matches("./").to_string()]).unwrap_or_default()
 }
 
 /// A check's command in `dir`, in a process group of its own so that past `max_seconds` the whole of it stops (a

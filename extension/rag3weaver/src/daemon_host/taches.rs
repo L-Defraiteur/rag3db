@@ -893,6 +893,12 @@ impl DaemonHost {
     /// **Fermer une tâche** : sa seconde instance fermée et oubliée de
     /// l'hôte, le worktree retiré, la branche effacée, la copie de base
     /// retirée. Le rejet et la fusion finissent par là.
+    /// **The store of a task's snapshots** (the net of its files, 30 Nov 2026): in the host's data, one folder per task.
+    pub(crate) fn change_store(&self, tache: &Tache) -> Option<PathBuf> {
+        let name: String = tache.id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+        self.racines_de_code().ok().map(|r| r.data.join("workspace-snapshots").join(name))
+    }
+
     pub fn fermer_une_tache(&self, parent: &str, nom: &str) -> Result<Tache, String> {
         self.fermer_en_gardant(parent, nom).map(|(t, _)| t)
     }
@@ -902,6 +908,10 @@ impl DaemonHost {
     /// the card says who it was: parent session, views, active view, agent key, final plan, archive, branch head.
     pub(crate) fn fermer_en_gardant(&self, parent: &str, nom: &str) -> Result<(Tache, Value), String> {
         let tache = self.tache(parent, nom).ok_or_else(|| format!("pas de tâche « {nom} » ouverte sur {parent}"))?;
+        // The snapshots of the net of its files go with it (30 Nov 2026).
+        if let Some(store) = self.change_store(&tache) {
+            let _ = std::fs::remove_dir_all(store);
+        }
         // The task's background commands die with it.
         self.end_task_background(parent, nom);
         if let Some(h) = self.hosted_existing(&tache.manifest) {

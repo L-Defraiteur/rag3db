@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Aucune modification n'échappe au jugement, quel que soit l'outil qui l'a faite** (à
+  déclarer : `teammate.watch_changes: true` dans le manifeste, éteint par défaut pour l'instant). Après chaque outil,
+  l'hôte compare l'espace de la tâche à l'instantané d'avant : un changement qui casse sa vérification est défait et
+  rendu avec l'erreur ; un changement qu'aucune édition n'annonçait (un script, une commande, un formateur) passe la
+  porte, comme une commande : le juge lit le diff comme une donnée, et seule ta parole l'autorise. Sur une carte, le
+  changement est défait tout de suite et attend ton accord. Un `.rs` hors de tout crate est dit « non vérifié ».
 - 30 novembre 2026 — **Une modification qui casse la compilation, ou un graphe, n'est jamais gardée.** Après un
   changement des fichiers d'une tâche, l'hôte joue la vérification déclarée pour chaque type de fichier
   (`templates/dataflow/change_checks.json` : `cargo check` là où est le `Cargo.toml`, et pour un `.mmd` la vérification
