@@ -2562,7 +2562,7 @@ impl PreparedBackend {
             if manifest.graph_tool && name == GRAPH_TOOL {
                 return Err(format!("reserved tool {name} (graph_tool)"));
             }
-            if manifest.graph_runs.is_some() && (name == VALIDATE_GRAPH || name == RUN_GRAPH) {
+            if manifest.graph_runs.is_some() && (name == VALIDATE_GRAPH || name == RUN_GRAPH || name == READ_RESULT) {
                 return Err(format!("reserved tool {name} (graph_runs)"));
             }
             if attachment.graph.as_os_str().is_empty() {
@@ -3251,6 +3251,7 @@ impl PreparedBackend {
         if self.manifest.graph_runs.is_some() {
             tools.push(validate_graph_definition());
             tools.push(run_graph_definition());
+            tools.push(read_result_definition());
         }
         json!({"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"capabilities":["journal","journal_read","index_state","verify_files"]})
     }
@@ -4084,6 +4085,18 @@ const GRAPH_TOOL: &str = "graph";
 const VALIDATE_GRAPH: &str = "validate_graph";
 /// The tool that plays a free graph, dry (brick 10b).
 const RUN_GRAPH: &str = "run_graph";
+/// The tool that reads a large result a bounded slice at a time ([`crate::bounded_results`]).
+const READ_RESULT: &str = "read_result";
+
+fn read_result_definition() -> Value {
+    json!({"name":READ_RESULT,
+        "description":"Read a large result a bounded slice at a time: a value of run_graph or validate_graph beyond the declared size comes back as {bounded, kind, summary, head, handle}; give its handle, an offset and a limit (elements of a list, sheets of a document, fields of an object, characters of a text). Says how many remain.",
+        "inputSchema":{"type":"object","additionalProperties":false,"required":["handle"],"properties":{
+            "handle":{"type":"string","description":"The handle of a bounded value."},
+            "offset":{"type":"integer","minimum":0,"description":"Where to start (default 0)."},
+            "limit":{"type":"integer","minimum":1,"description":"How many at most (default 20, capped by the table)."}
+        }}})
+}
 
 fn run_graph_definition() -> Value {
     json!({"name":RUN_GRAPH,
@@ -6102,7 +6115,20 @@ impl Backend {
                 .validate(&args)
                 .map_err(|e| schema_refusal(&e))?;
             let request: SearchGraphRequest = serde_json::from_value(args).map_err(|e| e.to_string())?;
-            return Ok(prepared.validate_graph(runs, &request));
+            let mut answer = prepared.validate_graph(runs, &request);
+            // Its plan carries the arguments as given: bounded like a result.
+            if let Some(plan) = answer.get_mut("plan") {
+                *plan = crate::bounded_results::bound(plan.take(), &crate::dataflow::would_node::new_run());
+            }
+            return Ok(answer);
+        }
+        if prepared.manifest.graph_runs.is_some() && name == READ_RESULT {
+            jsonschema::validator_for(&read_result_definition()["inputSchema"])
+                .map_err(|e| e.to_string())?
+                .validate(&args)
+                .map_err(|e| schema_refusal(&e))?;
+            let at = |k: &str, d: u64| args[k].as_u64().unwrap_or(d) as usize;
+            return crate::bounded_results::read_result(args["handle"].as_str().unwrap_or_default(), at("offset", 0), at("limit", 20));
         }
         if let Some(runs) = prepared.manifest.graph_runs.as_ref().filter(|_| name == RUN_GRAPH) {
             jsonschema::validator_for(&run_graph_definition()["inputSchema"])
@@ -7588,7 +7614,8 @@ impl Backend {
             let model_nodes: Vec<String> = def.nodes.iter().filter(|n| prepared.nodes.dry_run(&n.node_type, &n.config) == Some(DryRun::Model)).map(|n| n.name.clone()).collect();
             let usage_ports: Vec<OutputPort> = model_nodes.iter().map(|n| OutputPort { node: n.clone(), port: "usage".into() }).collect();
             let response = self.execute_plan(prepared, tool.result(), &def, &usage_ports, &NodeTypePolicy::only(runs.nodes.iter().cloned()), None)?;
-            return Ok(json!({"dry_run": false, "result": response.get("result").cloned().unwrap_or(Value::Null),
+            let run = response["run"].as_str().unwrap_or("graph").to_string();
+            return Ok(json!({"dry_run": false, "result": crate::bounded_results::bound(response.get("result").cloned().unwrap_or(Value::Null), &run),
                 "models": self.model_calls(true, &model_nodes, &response["metadata"]), "run": response["run"]}));
         }
         let run = crate::dataflow::would_node::new_run();
@@ -7598,13 +7625,14 @@ impl Backend {
         // The usage of each model node played, read as a terminal port (10b2).
         let usage_ports: Vec<OutputPort> = model_nodes.iter().map(|n| OutputPort { node: n.clone(), port: "usage".into() }).collect();
         let outcome = self.execute_plan(prepared, tool.result(), &plan, &usage_ports, &NodeTypePolicy::only(allowed), None);
-        let would = crate::dataflow::would_node::take_report(&run);
+        // What the stand-ins received may be large too (the records an ingestion would write): bounded.
+        let would: Vec<Value> = crate::dataflow::would_node::take_report(&run).into_iter().enumerate().map(|(i, w)| crate::bounded_results::bound(w, &format!("{run}/would/{i}"))).collect();
         played.sort();
         let mut answer = json!({"dry_run": true, "played": played, "would": would, "models": {"played": request.models, "calls": 0}});
         match outcome {
             Ok(response) => {
                 answer["models"] = self.model_calls(request.models, &model_nodes, &response["metadata"]);
-                answer["result"] = response.get("result").cloned().unwrap_or(Value::Null);
+                answer["result"] = crate::bounded_results::bound(response.get("result").cloned().unwrap_or(Value::Null), &run);
             }
             // A result that waited for an effect is not given: said, not an error of the dry run.
             Err(e) => answer["not_played"] = json!(e),
