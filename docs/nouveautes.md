@@ -130,6 +130,9 @@
   de la tâche, les accords encore ouverts à part, et ce que les modèles ont coûté depuis, par projet. Ta dernière
   visite est gardée (`POST /ide/journal/visite`) et sert d'instant par défaut. Ce qui n'a pas encore de source (les
   tickets, les lots, la mémoire) est dit tel quel.
+- 30 novembre 2026 — **Le défilement aimanté** du chat et du fil d'une tâche : près du bas (à moins de 80 px), ce
+  qui arrive est suivi en direct. Remontée, la vue ne bouge plus, même quand un message arrive ou qu'une image se
+  charge plus haut, et une pastille « nouveaux messages ↓ » ramène en bas d'un clic, ce qui relance le suivi.
 - 30 novembre 2026 — **Le fil d'une tâche** : la page d'une tâche s'ouvre sur son fil, sa vraie boîte aux lettres
   lue comme une conversation. Tes demandes et consignes sont à droite, les mots de l'équipier à gauche, les lignes de
   l'hôte et les pas en lignes courtes. Chaque message est ancré `#msg-<id>`, là où mènent les liens du journal. Le
