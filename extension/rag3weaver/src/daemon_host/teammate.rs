@@ -519,7 +519,7 @@ pub(crate) fn request_without_a_line(lignes: &[Value]) -> Option<usize> {
 pub(crate) fn tool_leaves_a_trace(prepared: Option<&crate::backend::PreparedBackend>, name: &str) -> bool {
     let Some(p) = prepared else { return true };
     match p.manifest.tools.get(name) {
-        Some(a) => a.policy.write_files || a.policy.run_commands || a.policy.attach_worktrees,
+        Some(a) => a.policy.write_files || a.policy.run_commands || a.policy.attach_worktrees || a.policy.declare_tables,
         None => true,
     }
 }

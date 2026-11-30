@@ -13,6 +13,10 @@
   le balisage des appels d'outil d'un modèle fuit dans les arguments (DeepSeek V4.1 Flash : `</｜DSML｜ parameter>` au
   milieu d'une requête de recherche), l'appel n'est pas fait, et son résultat demande des valeurs simples. Les balises
   sont dans `templates/teammate/graphs/tool_args_markup.json` ; ta copie les change sans rebâtir.
+- 30 novembre 2026 — **Un graphe apprend dans les tables de son backend.** `WriteTableNode(name=…, reason=…)` prépare
+  l'écriture de `tables/<nom>`, que l'hôte déclare quand l'appel a rendu (`declare_set`, commité avec la raison) ; un
+  appel qui échoue n'écrit rien. L'outil le déclare (`"policy": {"declare_tables": true}`), et une table au-delà de
+  `templates/dataflow/declared_tables.json` est refusée par son nom. Le résultat dit `pending` et `declared` (le commit).
 - 29 novembre 2026 — **Les tables d'un backend, versionnées avec lui.** `ReadTableNode` lit d'abord
   `<backend>/tables/<nom>`, puis ta copie, puis la table livrée. « Enregistrer les réglages » écrit par le même
   écrivain vérifié que les déclarations (`declare_set`) : la valeur est commitée avec le backend, et servie aussitôt,

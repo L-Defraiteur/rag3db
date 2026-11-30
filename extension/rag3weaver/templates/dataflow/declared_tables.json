@@ -1,0 +1,4 @@
+{
+  "about": "The largest table a graph may declare in its backend (WriteTableNode, 29 November 2026), in bytes of its JSON as written: past it, the writing is refused by the table's name. The backend's own file of this name under its tables/ folder, or your own under your configuration (templates/dataflow/declared_tables.json), takes this one's place.",
+  "max_bytes": 1048576
+}
