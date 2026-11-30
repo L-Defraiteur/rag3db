@@ -113,20 +113,20 @@ def gros_processus(n=3):
     return sortie[:n]
 
 
-def lourds_en_cours():
+def heavy_jobs_running():
     """Heavy jobs of poste in progress: its records (`fiches/<pid>`) that hold the cpu place, of a process still alive.
 
     Read from the files, without starting a process: a sample every five seconds stays cheap (30 November 2026, so
     that a red under load says how many other heavy jobs ran when the memory fell).
     """
-    dossier = os.path.join(os.environ.get("POSTE_LOCK_DIR") or os.path.expanduser("~/.cache/rag3weaver-build"), "fiches")
+    folder = os.path.join(os.environ.get("POSTE_LOCK_DIR") or os.path.expanduser("~/.cache/rag3weaver-build"), "fiches")
     n = 0
     try:
-        noms = os.listdir(dossier)
+        names = os.listdir(folder)
     except OSError:
         return "?"
-    for pid in noms:
-        if not pid.isdigit() or not lire(os.path.join(dossier, pid)).startswith("tient cpu"):
+    for pid in names:
+        if not pid.isdigit() or not lire(os.path.join(folder, pid)).startswith("tient cpu"):
             continue
         try:
             os.kill(int(pid), 0)
@@ -182,7 +182,7 @@ def echantillon(precedent):
         str(swap_util),
         f"{100 * swap_util // max(m['SwapTotal'], 1)}" if m["SwapTotal"] else "0",
         str(m["MemAvailable"]),
-        lourds_en_cours(),
+        heavy_jobs_running(),
     ]
     for carte in CARTES:
         d = f"/sys/class/drm/{carte}/device"
@@ -240,11 +240,11 @@ def resume(chemin):
     if "dispo_mo" in entete:
         i = entete.index("dispo_mo")
         j = entete.index("lourds") if "lourds" in entete else None
-        candidats = [(float(e[i]), e) for e in echantillons if i < len(e) and e[i] not in ("", "?")]
-        if candidats:
-            v, e = min(candidats, key=lambda c: c[0])
-            lourds = e[j] if j is not None and j < len(e) else "?"
-            print(f"  minimum mémoire disponible {v:g} Mo (à {e[0]}, {lourds} lourds en cours)")
+        found = [(float(e[i]), e) for e in echantillons if i < len(e) and e[i] not in ("", "?")]
+        if found:
+            v, e = min(found, key=lambda c: c[0])
+            heavy = e[j] if j is not None and j < len(e) else "?"
+            print(f"  minimum mémoire disponible {v:g} Mo (à {e[0]}, {heavy} lourds en cours)")
     p = pic("lourds")
     if p:
         print(f"  pic {'lourds du poste':<16} {p}")
