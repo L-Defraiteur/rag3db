@@ -238,6 +238,8 @@ pub fn param_type_name(t: &ConfigParamType) -> &'static str {
         ConfigParamType::Float => "float",
         ConfigParamType::Bool => "bool",
         ConfigParamType::Json => "json",
+        ConfigParamType::List => "list",
+        ConfigParamType::Any => "any",
     }
 }
 
@@ -248,6 +250,8 @@ fn param_type_from_name(s: &str) -> Option<ConfigParamType> {
         "float" => ConfigParamType::Float,
         "bool" => ConfigParamType::Bool,
         "json" => ConfigParamType::Json,
+        "list" => ConfigParamType::List,
+        "any" => ConfigParamType::Any,
         _ => return None,
     })
 }
@@ -292,6 +296,8 @@ fn value_matches(t: &ConfigParamType, v: &Value) -> bool {
         // ceux-là ont leur type à eux, et les accepter ici masquerait une
         // faute de frappe dans une fiche.
         ConfigParamType::Json => v.is_object() || v.is_array() || v.is_null(),
+        ConfigParamType::List => v.is_array() || v.is_null(),
+        ConfigParamType::Any => true,
     }
 }
 
@@ -1053,7 +1059,10 @@ impl GraphTool {
                 }
             } else {
                 for (at, w) in &wired {
-                    if w.param_type != p.param_type {
+                    // A list or any value feeds a node's json setting (30 November 2026).
+                    let fits = w.param_type == p.param_type
+                        || (w.param_type == ConfigParamType::Json && matches!(p.param_type, ConfigParamType::List | ConfigParamType::Any));
+                    if !fits {
                         return Err(spec(format!(
                             "paramètre '{}' de l'outil '{}' : déclaré {}, mais {at} attend {}",
                             p.name, self.name, param_type_name(&p.param_type), param_type_name(&w.param_type)
@@ -1787,7 +1796,7 @@ fn parse_param(line: &str) -> Result<(ConfigParam, bool), GraphToolError> {
     } else {
         param_type_from_name(type_name).ok_or_else(|| {
             spec(format!(
-                "param '{pname}' : type '{type_name}' inconnu (string, int, float, bool, json)"
+                "param '{pname}' : type '{type_name}' inconnu (string, int, float, bool, json, list, any)"
             ))
         })?
     };
@@ -2106,6 +2115,8 @@ pub fn check_tool_graph(nom: &str, source: &str, nodes: &NodeRegistry, schema_de
                     || matches!(&*p.name, "patterns" | "records" | "links");
                 if tableau { serde_json::json!([]) } else { serde_json::json!({}) }
             }
+            (ConfigParamType::List, _) => serde_json::json!([]),
+            (ConfigParamType::Any, _) => serde_json::json!({}),
         };
         args.insert(p.name.to_string(), neutre);
     }
