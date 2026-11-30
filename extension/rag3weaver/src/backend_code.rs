@@ -549,7 +549,8 @@ const BASE_NODES: &[&str] = &[
 const READ_NODES: &[&str] = &["ReadFileNode", "GrepNode", "ListFilesNode", "ScanFilesNode", "LireFichierNode", "SymbolNavigationNode"];
 const WRITE_NODES: &[&str] = &["EditFileNode", "EcrireFichierNode"];
 const RUN_NODES: &[&str] = &["RunCommandNode"];
-const MODEL_NODES: &[&str] = &["Decide"];
+/// `AgentTurnNode` (30 Nov 2026): one turn of an agent calls its model; the tools it is offered keep their own policy.
+const MODEL_NODES: &[&str] = &["Decide", "AgentTurnNode"];
 const WORKTREE_NODES: &[&str] = &["WorktreeNode"];
 /// The nodes that declare tables in their backend, under `declare_tables` (never in a reaction).
 const TABLE_NODES: &[&str] = &["WriteTableNode"];
