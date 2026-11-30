@@ -58,7 +58,7 @@ function PlanCard({ p, label }: { p: Plan; label: string }) {
 }
 
 /// **Who wrote a line** (page 07 of rag3weaver-archi: `by: {kind: human | agent | host, client}`, from who calls).
-function byLabel(by: unknown): string | null {
+export function byLabel(by: unknown): string | null {
   if (!by || typeof by !== "object") return null;
   const b = by as { kind?: string; client?: string };
   const kind = b.kind === "human" ? "humain" : b.kind === "agent" ? "agent" : b.kind === "host" ? "hôte" : b.kind;
@@ -147,7 +147,7 @@ function toolWords(tool: string): string {
   return ({ run_command: "lancer une commande", edit_file: "modifier un fichier", write_file: "écrire un fichier" } as Record<string, string>)[tool] ?? "une action";
 }
 
-function ApprovalCards({ mailbox, waitingId, onAnswer }: { mailbox: Line[]; waitingId: string | null; onAnswer: (line: Line, approved: boolean) => void }) {
+export function ApprovalCards({ mailbox, waitingId, onAnswer }: { mailbox: Line[]; waitingId: string | null; onAnswer: (line: Line, approved: boolean) => void }) {
   const cards = cardsOf(mailbox);
   if (!cards.length) return null;
   return (
@@ -291,10 +291,6 @@ function Activity({ manifest }: { manifest: string }) {
 function TeammateSection({ backend, task }: { backend: string; task: string }) {
   const [t, setT] = useState<Teammate | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const kind = useRef<HTMLSelectElement>(null);
-  const item = useRef<HTMLInputElement>(null);
-  const text = useRef<HTMLInputElement>(null);
-  const [note, setNote] = useState("");
   const load = () =>
     fetch(`/ide/teammate?${new URLSearchParams({ backend, task })}`)
       .then((r) => r.json())
@@ -313,33 +309,13 @@ function TeammateSection({ backend, task }: { backend: string; task: string }) {
       if (d.sujet === "mailbox" && e.kind === "MailboxLine" && d.backend === manifeste && e.task === task) load();
     });
   }, [manifeste, task]);
-  // **An answer to what waits** (the terminal's o / n): `answer`, in reply to the waiting line; `approved` for an approval.
-  const repondre = async (attente: Record<string, unknown>, texte: string, accord?: boolean) => {
-    setNote("envoi…");
-    const corps: Record<string, unknown> = { backend, task, kind: "answer", text: texte, reply_to: attente.id, from: "ide" };
-    if (accord !== undefined) corps.approved = accord;
-    const r = await (await fetch("/ide/teammate/mailbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) })).json();
-    setNote(r.ok ? (accord === undefined ? "répondu" : accord ? "accordé" : "refusé") : r.error);
-    await load();
-  };
-  const send = async () => {
-    setNote("envoi…");
-    const r = await (await fetch("/ide/teammate/mailbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ backend, task, kind: kind.current?.value ?? "request", item: item.current?.value || undefined, text: text.current?.value ?? "", from: "ide", gate: (kind.current?.value ?? "request") === "request" ? projectGate(backend) : undefined }) })).json();
-    if (!r.ok) {
-      setNote(r.error);
-      return;
-    }
-    setNote(r.result.started ? "envoyé ; l'équipier part" : "envoyé");
-    if (text.current) text.current.value = "";
-    await load();
-  };
   if (err) return <section className="equipier mt-6"><h2 className="text-base font-semibold">Équipier</h2><p className="refus text-destructive text-sm">{err}</p></section>;
   if (!t) return null;
   const active = t.plans.plans.filter((p) => p.state === "active");
   const paused = t.plans.plans.filter((p) => p.state === "paused");
   return (
     <section className="equipier mt-6 grid gap-3" data-running={String(t.running)}>
-      <h2 className="text-base font-semibold inline-flex items-center gap-2"><Bot className="size-4" /> Équipier{t.running ? " — en train de travailler" : ""}</h2>
+      <h2 className="text-base font-semibold inline-flex items-center gap-2"><Bot className="size-4" /> Les plans et l'activité de l'équipier</h2>
       {active.length || paused.length || t.closed.length ? null : <p className="note text-sm text-muted-foreground">Pas de plan : une petite demande se fait sans.</p>}
       {active.map((p) => <PlanCard key={p.number} p={p} label="actif" />)}
       {paused.map((p) => <PlanCard key={p.number} p={p} label="en pause" />)}
@@ -349,72 +325,7 @@ function TeammateSection({ backend, task }: { backend: string; task: string }) {
           <div className="grid gap-2 mt-2">{t.closed.map((p) => <PlanCard key={p.number} p={p} label={p.state === "accomplished" ? "accompli" : "obsolète"} />)}</div>
         </details>
       ) : null}
-      <ApprovalCards mailbox={t.mailbox} waitingId={t.waiting?.kind === "approval" ? String(t.waiting.id) : null} onAnswer={(line, approved) => repondre(line, approved ? "oui" : "non", approved)} />
-      {t.waiting && t.waiting.kind !== "approval" ? (
-        <div id="attente-equipier" role="status" data-kind={String(t.waiting.kind)} className="rounded-lg border border-primary/60 px-3.5 py-2.5 text-sm grid gap-2">
-          <p>
-            {t.waiting.kind === "approval" ? "L'équipier attend ton accord" : "L'équipier attend ta réponse"}
-            {t.waiting.command ? <> : <code className="font-mono">{String(t.waiting.command)}</code></> : null}
-          </p>
-          {t.waiting.text && !t.waiting.command ? <p className="text-muted-foreground">{String(t.waiting.text)}</p> : null}
-          {t.waiting.kind === "approval" ? (
-            <div className="flex gap-2">
-              <Button size="sm" className="accorder" onClick={() => repondre(t.waiting!, "oui", true)}>Oui</Button>
-              <Button size="sm" variant="outline" className="refuser" onClick={() => repondre(t.waiting!, "non", false)}>Non</Button>
-            </div>
-          ) : (
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const champ = (e.currentTarget.elements.namedItem("reponse") as HTMLInputElement); repondre(t.waiting!, champ.value); }}>
-              <input name="reponse" aria-label="réponse à l'équipier" className="flex-1 rounded-md border bg-input/30 px-2 py-1.5 text-sm" />
-              <Button size="sm" type="submit">Répondre</Button>
-            </form>
-          )}
-        </div>
-      ) : null}
       {manifeste ? <Activity manifest={manifeste} /> : null}
-      <h3 className="text-sm font-semibold">Boîte aux lettres</h3>
-      {(() => {
-        const g = [...t.mailbox].reverse().find((l) => l.kind === "gate_level" && l.from === "host");
-        return g ? <p className="gate-level text-xs text-muted-foreground">{String(g.text ?? `porte : ${String(g.level ?? "")}`)}</p> : null;
-      })()}
-      {t.mailbox.length ? (
-        <ul className="boite grid gap-1 text-sm">
-          {t.mailbox.filter((l) => l.kind !== "gate_level").map((l, k) => {
-            const v = ligneDeBoite(l);
-            return (
-              l.kind === "notice" ? (
-                <li key={k} data-kind="notice" data-from={String(l.from)}>
-                  <NoticeCard notice={{ from: String(l.from ?? ""), text: String(l.text ?? ""), link: (l.link as string | null | undefined) ?? null, at: l.at as number | string | undefined }} />
-                </li>
-              ) : (
-              <li key={k} data-kind={String(l.kind)} data-from={String(l.from)} data-session={v.session ? "1" : undefined}>
-                <span className="meta text-xs text-muted-foreground">
-                  {new Date(Number(l.at)).toLocaleTimeString()} · {v.qui}
-                  {v.vers ? ` → ${v.vers}` : ""} · {v.genre}
-                  {v.session ? " · session" : ""}
-                  {l.item ? ` [${String(l.item)}]` : ""}{" "}
-                  {byLabel(l.by) ? <span className="by"> · {byLabel(l.by)}</span> : null}
-                </span>
-                {v.texte}
-              </li>
-              )
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="note text-sm text-muted-foreground">Rien encore.</p>
-      )}
-      <div className="actions flex flex-wrap items-center gap-2">
-        <select id="equipier-kind" aria-label="genre du message" ref={kind} defaultValue="request" className="rounded-md border bg-input/30 px-2 py-1.5 text-sm">
-          <option value="request">demande</option>
-          <option value="instruction">consigne</option>
-          <option value="answer">réponse à un bloquant</option>
-          <option value="stop">arrêt</option>
-        </select>
-        <input id="equipier-item" ref={item} placeholder="élément (pour une réponse)" aria-label="élément" className="rounded-md border bg-input/30 px-2 py-1.5 text-sm" />
-        <input id="equipier-text" ref={text} placeholder="écrire à l'équipier" aria-label="message à l'équipier" className="flex-1 min-w-48 rounded-md border bg-input/30 px-2 py-1.5 text-sm" />
-        <Button id="equipier-envoyer" size="sm" onClick={send}>Écrire</Button>
-        <span className="note text-xs text-muted-foreground" id="equipier-note">{note}</span>
-      </div>
     </section>
   );
 }
@@ -457,9 +368,13 @@ export function TaskReview({ id, name, state }: { id: string; name: string; stat
         <a href="/ide/" className="hover:underline">dépôts</a> · <a href={`/ide/code/${id}/taches/`} className="hover:underline">{displayName(backend)}</a> · tâche {name}
       </p>
       {/* The task's thread, first and always: it reads the mailbox, which a task has from its first request on. */}
-      <div className="mb-4"><TaskThread backend={id} task={name} /></div>
+      <div className="mb-4"><TaskThread backend={id} task={name} human={state.human !== false} /></div>
       {error ? <p className="text-destructive" role="alert">{error}</p> : null}
       {r ? (
+        // **The review, under the thread** (D3b, 30 November 2026: one conversation per task): the files, the graphs,
+        // the plans and the activity, open when there is something to review, folded otherwise.
+        <details className="relecture" open={r.fichiers.length > 0 || r.graphes.length > 0}>
+        <summary className="cursor-pointer text-sm font-semibold text-muted-foreground mb-2">Relecture : fichiers et détails</summary>
         <div className="proposition grid gap-3">
           <h1 className="text-xl font-semibold">Tâche {r.tache.nom}</h1>
           <p className="note text-sm text-muted-foreground">
@@ -487,6 +402,7 @@ export function TaskReview({ id, name, state }: { id: string; name: string; stat
           ))}
           <TeammateSection backend={id} task={name} />
         </div>
+        </details>
       ) : error ? null : (
         <p className="note text-muted-foreground">Chargement…</p>
       )}
