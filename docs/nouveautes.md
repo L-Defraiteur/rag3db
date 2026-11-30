@@ -33,6 +33,11 @@
   équipier sur le rôle `small` de `templates/models/roles.json` ; ce qu'un agent ne sait pas faire est dit par
   `templates/dataflow/agents.json`. C'est la brique du « regarde » à venir, et celle où Claude Code ou Codex se
   brancheront.
+- 30 novembre 2026 — **Le journal de ce qui s'est passé depuis ta dernière visite** (`GET /ide/journal`) : des
+  lignes datées et typées (tâche, pas, accord, notice, dépense), chacune de son projet et liée à sa ligne dans la boîte
+  de la tâche, les accords encore ouverts à part, et ce que les modèles ont coûté depuis, par projet. Ta dernière
+  visite est gardée (`POST /ide/journal/visite`) et sert d'instant par défaut. Ce qui n'a pas encore de source (les
+  tickets, les lots, la mémoire) est dit tel quel.
 - 30 novembre 2026 — **Une commande peut annoncer qu'elle modifie le code** (`code_edit: true` et les fichiers
   attendus, avec le filet des fichiers). Ses changements annoncés sont vérifiés comme les autres mais ne demandent pas
   d'accord ; le résultat dit l'annoncé, le constaté et ce qui était annoncé sans changer, et ce qui change hors de

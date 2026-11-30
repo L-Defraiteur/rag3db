@@ -296,7 +296,7 @@ fn process_start(pid: u32) -> Option<u64> {
 }
 
 /// The Unix seconds of an ISO instant (`2026-11-29T12:49:32.123+01:00`, or ending in `Z`); `None` when it does not read.
-fn iso_secs(t: &str) -> Option<i64> {
+pub(crate) fn iso_secs(t: &str) -> Option<i64> {
     let (date, rest) = t.split_once('T')?;
     let mut d = date.split('-').map(|x| x.parse::<i64>());
     let (y, m, day) = (d.next()?.ok()?, d.next()?.ok()?, d.next()?.ok()?);
