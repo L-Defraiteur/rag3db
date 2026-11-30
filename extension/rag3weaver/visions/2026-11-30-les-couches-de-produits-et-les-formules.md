@@ -1,0 +1,66 @@
+# Les couches de produits et les formules
+
+30 novembre 2026. Lucie : « un backend plein texte seul en service, rag3db seul en service, rag3weaver en données seules,
+rag3weaver en exécution de workflows, la ruche… plusieurs licences ? » Puis : « une formule sans inférence, comme
+LiveKit : l'inférence intégrée se désactive, et s'ils apportent leurs propres modèles, ça fait 250 € par mois le service
+sans inférence ». Les prix sont des ordres de grandeur, à ajuster aux premiers clients.
+
+## Les couches
+
+Chacune s'appuie sur la précédente et peut se vendre seule ; toutes ne deviennent pas des produits hébergés.
+
+| Couche | Ce que c'est | Statut proposé |
+|---|---|---|
+| lucivy | le moteur plein texte | **open source**, publié ; la porte d'entrée des développeurs |
+| rag3db | la base graphe et vecteurs | brique, sous LRSL ; pas de service hébergé seul (un métier d'exploitation, avec astreinte) |
+| rag3weaver « données » | un backend indexé, interrogé par recherche et MCP, sans calcul | la porte d'entrée produit : « ton dépôt indexé, interrogeable depuis ton agent de code » |
+| rag3weaver « workflows » | l'exécution de graphes déclarés | compris dans la ruche, pas vendu seul d'abord |
+| la ruche | les essaims d'agents, l'IDE, la mémoire, les rendez-vous | le produit phare |
+
+## Les licences
+
+- **lucivy** est open source.
+- **rag3db et rag3weaver** sont sous la LRSL (Luciform Research Source License), une licence **à source disponible** :
+  code visible, modifiable et compilable par tous, usage libre pour la recherche, l'usage personnel et les structures
+  sous le seuil de revenus de la licence ; au-delà, une licence commerciale. Le code d'origine de Kuzu garde sa licence
+  MIT. Dire « source disponible », jamais « open source », pour ces deux-là.
+- C'est le modèle « fair source » : les petits adoptent gratuitement, les grandes entreprises paient même quand elles
+  hébergent elles-mêmes, l'hébergé est payant pour tous.
+
+## Les formules
+
+| Formule | Ce que le client a | Inférence | Prix |
+|---|---|---|---|
+| Gratuit | lucivy ; rag3weaver auto-hébergé sous le seuil LRSL | ses propres modèles | 0 |
+| Essai | la ruche hébergée | la nôtre, bornée en dollars et en durée, **annoncée dès l'inscription** | 0 |
+| Cloud sans inférence | la ruche hébergée par nous : index, workflows, mémoire, rendez-vous | **ses propres modèles**, par rôle (son compte Claude, ses clés, ses serveurs) ; l'inférence intégrée est désactivée | ~250 € par mois |
+| Ruche gérée | la même instance, inférence comprise, un interlocuteur | la nôtre, sur API puis sur nos GPU, sous des plafonds contractuels | ~6 000 € par mois |
+| Auto-hébergé commercial | rag3weaver chez le client, au-dessus du seuil LRSL | la sienne | sur devis |
+| Entreprise (plus tard) | connexion unique, audit, hébergement dans son nuage, engagement de service | au choix | sur devis |
+| Crédits (plus tard) | le client prépaie des crédits, chaque appel de modèle les consomme au coût plus une marge | la nôtre | à l'usage |
+
+**Pourquoi cette grille :**
+
+- **sans inférence, la marge est sûre** : nous ne payons que l'hébergement, aucun client gourmand ne la mange ;
+- **la ruche gérée vend l'absence de souci** : pas de clé, pas de facture de modèle. La marge vient de l'inférence, qui
+  passe des API à des GPU loués puis achetés quand la charge est régulière, sans changer le prix ;
+- **on monte naturellement** d'une formule à l'autre : l'essai montre la valeur, le cloud sans inférence la garde, la
+  ruche gérée retire le souci des modèles ;
+- **un pilote de trois mois** à prix réduit, avec un objectif écrit (tant de tickets livrés), ouvre la ruche gérée aux
+  équipes qui ne signeront pas le tarif plein d'emblée ;
+- **la fin d'un essai** vient après un premier vrai résultat (un ticket fini et relu), avec ce que la ruche a fait,
+  jamais au milieu d'un plan.
+
+**Conditions d'usage des fournisseurs** : dans le cloud sans inférence, le client branche lui-même son compte de modèle,
+l'usage que les conditions d'Anthropic permettent ; notre prix ne paie jamais Claude
+(`docs/orchestration/tickets/2026-11-28-un-protocole-d-agent-et-ses-adaptateurs.md`). Revendre l'inférence d'un
+fournisseur (ruche gérée, crédits) se vérifie dans ses conditions commerciales, fournisseur par fournisseur.
+
+## Ce que le produit doit avoir
+
+| Brique | Pour |
+|---|---|
+| ○ un réglage déclaré « inférence intégrée » par instance, les modèles du client branchés par rôle | cloud sans inférence |
+| ○ le plafond de dépense par tâche, puis par client et par mois (le registre des dépenses existe) | essai, ruche gérée, crédits |
+| ○ la fin d'essai : arrêt propre, bilan de ce qui a été fait | essai |
+| ○ un compte de crédits par client, le paiement en ligne, l'arrêt propre au solde épuisé | crédits, plus tard |
