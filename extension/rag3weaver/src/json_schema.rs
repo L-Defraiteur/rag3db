@@ -52,7 +52,19 @@ impl JsonSchemaMapping {
                 .and_then(Value::as_array)
                 .and_then(|e| e.first().cloned());
         }
-        let fields = properties.into_iter().map(|(k, field_type)| (k, SimpleFieldDef { field_type, ..Default::default() })).collect();
+        // **The schema's `enum` is the entity's vocabulary** (30 November 2026): one truth, checked at ingestion. Only
+        // an `enum` of texts: `values` names texts.
+        let vocabulary = |k: &str| -> Option<Vec<String>> {
+            let declared = declared_values(root, props?.get(k)?)?;
+            declared.iter().map(|v| v.as_str().map(str::to_string)).collect::<Option<Vec<_>>>().filter(|v| !v.is_empty())
+        };
+        let fields = properties
+            .into_iter()
+            .map(|(k, field_type)| {
+                let values = vocabulary(&k);
+                (k, SimpleFieldDef { field_type, values, ..Default::default() })
+            })
+            .collect();
         Ok(Self { fields, filter_fields, opaque_paths })
     }
 
@@ -429,7 +441,9 @@ mod tests {
         assert_eq!((values("doors"), values("key")), (None, None), "no texts, no vocabulary; no enum, open");
         let mut cat = crate::catalog::Catalog::new(Box::new(crate::connection::MockConnection::new()), Box::new(crate::embedder::MockEmbedder::new(4)), crate::config::CatalogConfig { embedding_dim: 4, allow_mock_embedder: true, ..Default::default() });
         cat.initialize().unwrap();
-        let entity = crate::config::EntityConfig { fields: mapping.fields.clone(), signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() };
+        let mut fields = mapping.fields.clone();
+        fields.get_mut("key").unwrap().is_content = true;
+        let entity = crate::config::EntityConfig { fields, signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() };
         cat.register_entity("Car", entity).unwrap();
         let record = mapping.record(&json!({"key":"a","fuel":"Gazole","options":["GPS"],"doors":3})).unwrap();
         let outside = cat.values_outside_vocabulary("Car", &[record]).unwrap();
