@@ -206,7 +206,7 @@ function CardView({ card, compact, onOpen }: { card: Card; compact: boolean; onO
     </div>
   );
   return (
-    <Card compact={compact} data-card={card.id} data-card-kind={card.kind}>
+    <Card compact={compact} data-card={card.id} data-card-kind={card.kind} thread={href}>
       {href ? <a href={href} className="block hover:opacity-90">{body}</a> : <button type="button" onClick={onOpen} className="block w-full text-left hover:opacity-90">{body}</button>}
     </Card>
   );
@@ -221,7 +221,7 @@ function ColumnSpecimens({ column, columnTitle, compact, fallback, onOpen, sortB
     <>
       {mine.map((t) => (
         <Specimen key={t.id} id={`ticket-${t.id}`} bare>
-          <Card compact={compact} data-card-specimen={String(t.id)} corner={t.pinned ? ["specimen", "pinned"] : ["specimen"]}>
+          <Card compact={compact} data-card-specimen={String(t.id)} corner={t.pinned ? ["specimen", "pinned"] : ["specimen"]} thread={t.actions?.includes("Ouvrir le fil") ? "/ide/fil" : undefined}>
             <button type="button" className="block w-full space-y-1.5 text-left hover:opacity-90"
               onClick={() => onOpen({ specimen: true, ref: `#${t.id}`, title: t.title, project: t.project, column: columnTitle, about: t.about, events: t.events, actions: t.actions, assignee: [t.team, t.agent].filter(Boolean).join(" · "), labels: t.repos, gravity: t.prio === "urgent" ? "urgent" : t.prio === "bas" ? "basse" : "normale", pill: t.pill, rank: t.rank, rankWhy: t.rank_why, pinned: t.pinned })}>
               <div className="flex min-w-0 flex-wrap items-center gap-1.5 font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">
