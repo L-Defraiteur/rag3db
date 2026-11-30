@@ -31,7 +31,7 @@ fn an_answer_to_a_person_with_no_tool_closes_the_step_without_a_relaunch() {
     host.post_to_teammate(&h.id, "t", "lucie", "request", None, "Que rend bonjour ?", &json!({ "by": { "kind": "human", "client": "tty" } })).unwrap();
     let files = host.teammate_files(&h.id, "t").unwrap();
     let fin = Instant::now() + Duration::from_secs(60);
-    let closed = |m: &[Value]| ended(m) || m.iter().any(|l| l["from"] == "host" && l["kind"] == "notice" && l["text"].as_str().is_some_and(|t| t.contains("sans relance")));
+    let closed = |m: &[Value]| ended(m) || m.iter().any(|l| l["from"] == "host" && l["kind"] == "notice" && l["text"].as_str().is_some_and(|t| t.contains("ni relance")));
     while !closed(&files.mailbox()) {
         assert!(Instant::now() < fin, "in 60 s: {:#?}", files.mailbox());
         std::thread::sleep(Duration::from_millis(100));
