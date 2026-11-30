@@ -36,7 +36,7 @@ fn the_page_of_a_task_shows_the_card_from_its_opening_to_its_closing() {
     let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string())));
     let mut browser = Navigateur::lancer(&browser_binary);
     browser.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    browser.aller(&format!("{base}/ide/code/{id}/taches/doc"), "!!document.querySelector('section.equipier')");
+    browser.aller(&format!("{base}/ide/code/{id}/taches/doc"), "!!document.querySelector('[data-task-thread]')");
 
     let card = open_card(&files, "run_command", &json!({ "command": "git push origin lot" }), "outbound", "once").unwrap();
     let selector = format!("document.querySelector('.approval-card[data-card=\"{card}\"]')");
@@ -58,7 +58,8 @@ fn the_page_of_a_task_shows_the_card_from_its_opening_to_its_closing() {
     let closed = text(&mut browser);
     assert!(closed.contains("accordé") && closed.contains("pousse quand c'est vert"), "the closed card says who decided and quotes the authorization: {closed}");
     assert_eq!(browser.evaluer(&format!("!!{selector}.querySelector('button.accept')")), json!(false), "no buttons on a closed card");
-    let by = browser.evaluer("[...document.querySelectorAll('ul.boite li')].find(l => l.dataset.kind === 'answer')?.querySelector('.by')?.innerText ?? ''");
+    // The thread's line, its « by » said for who reads it (D3b: one conversation per task).
+    let by = browser.evaluer("document.querySelector('[data-task-thread] [data-line-kind=\"answer\"] .by')?.textContent ?? ''");
     assert!(by.as_str().unwrap_or_default().contains("hôte"), "the closing line says its by: {by}");
 
     drop(browser);
