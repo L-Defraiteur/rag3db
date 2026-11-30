@@ -747,6 +747,17 @@ impl DaemonHost {
     }
 
     /// Les racines de l'atelier : celles posées, sinon celles de l'utilisateur.
+    /// **A backend created from a shipped template, opened at once** (lot 10d2a, 30 November 2026): posed by
+    /// [`crate::code_tree::create_backend`] under the code roots, then hosted. Gives its manifest, the id it is served
+    /// under, its name and its template.
+    pub fn create_backend(&self, template: &str, name: &str) -> Result<Value, String> {
+        let racines = self.racines_de_code()?;
+        let manifest = crate::code_tree::create_backend(&racines, template, name)?;
+        let hosted = self.hosted(&manifest)?;
+        self.with_backend(&hosted, |_| ())?;
+        Ok(json!({ "manifest": manifest.display().to_string(), "backend": hosted.id, "name": name, "template": template }))
+    }
+
     pub fn racines_de_code(&self) -> Result<crate::code_tree::Roots, String> {
         match &self.racines_de_code {
             Some(r) => Ok(r.clone()),
@@ -3730,6 +3741,21 @@ impl DaemonHost {
                 };
                 let reponse = if reponse["ok"] == json!(true) { json!({ "ok": true, "result": reponse }) } else { reponse };
                 (statut(&reponse), reponse)
+            }
+            // **A backend created from a shipped template** (the catalogue's lot 10d2a, 30 November 2026): posed under the
+            // host's code roots and opened at once; a name already taken is refused, never overwritten.
+            ("POST", "/backends/create") => {
+                let v = match corps() {
+                    Ok(v) => v,
+                    Err(e) => return (400, json!({ "ok": false, "error": e })),
+                };
+                match (v["template"].as_str(), v["name"].as_str()) {
+                    (Some(template), Some(name)) => match self.create_backend(template, name) {
+                        Ok(created) => (200, json!({ "ok": true, "result": created })),
+                        Err(e) => (400, json!({ "ok": false, "error": e })),
+                    },
+                    _ => (400, json!({ "ok": false, "error": "« template » and « name » are expected: the shipped template, the new backend's name" })),
+                }
             }
             // **The index of the instances**, for the MCP tool `list_instances` (29 November 2026).
             ("POST", "/instances") => {
