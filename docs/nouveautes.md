@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **La trace d'un tour d'agent se lit d'un coup d'œil** (`TurnTraceNode`) : une ligne par appel
+  (l'outil, sa cible, son issue), et au-delà de quatre appels du même outil dans un même dossier, une seule ligne
+  (« 14 × read_file in src/teammate/ (1 failed) »). Écrite par l'hôte, exacte et gratuite : c'est la première couche
+  du rapport du petit modèle. Le seuil est dans `templates/dataflow/turn_trace.json`.
 - 30 novembre 2026 — **Un tour d'agent est un nœud de graphe, le même quel que soit l'agent** (`AgentTurnNode`). Le
   graphe compose la demande, le contexte, les outils offerts et les bornes ; l'agent fait son tour ; il rend sa réponse,
   la trace de ses appels écrite par l'hôte, son usage et son statut (fini, arrêté, échoué). Le premier agent est notre
