@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un tour d'agent dit sa nature au jeu à vide.** Un `AgentTurnNode` de notre équipier à qui l'on
+  n'offre que des outils de lecture (la liste `reading_tools` de `templates/dataflow/agents.json`, ta copie à sa place),
+  ou aucun, est un appel de modèle et joue à vide sous le budget de la tâche ; un autre agent, un outil d'édition ou de
+  commande, ou des outils reçus par le seul port, en font un effet, remplacé dans un jeu à vide.
 - 30 novembre 2026 — **Un agent joue son graphe à vide.** Sous `graph_runs`, l'outil `run_graph` avec `dry_run: true`
   valide le graphe comme `validate_graph`, puis joue chaque nœud qui ne fait que lire ou calculer, et remplace chaque nœud
   à effet (écriture, commande, réseau, question à un humain) : il dit ce qu'il aurait fait — pour une ingestion,

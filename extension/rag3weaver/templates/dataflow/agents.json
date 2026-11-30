@@ -1,5 +1,5 @@
 {
-  "about": "The agents an AgentTurnNode can run a turn of (the ticket « un protocole d'agent et ses adaptateurs », 28-29 Nov 2026), and what each can do. An output the agent cannot give is empty, with its reason. `teammate`: our own loop, on a role of templates/models/roles.json (`small` by default). Your own file of this name under your configuration (templates/dataflow/agents.json) takes its place.",
+  "about": "The agents an AgentTurnNode can run a turn of (the ticket « un protocole d'agent et ses adaptateurs », 28-29 Nov 2026), and what each can do. An output the agent cannot give is empty, with its reason. `teammate`: our own loop, on a role of templates/models/roles.json (`small` by default). Your own file of this name under your configuration (templates/dataflow/agents.json) takes its place. `reading_tools`: the tools that only read; a turn of `teammate` offered only these (or none) is a model call in a dry run, any other an effect (30 November 2026).",
   "agents": {
     "teammate": {
       "role": "small",
@@ -8,5 +8,24 @@
       "delegates_writes": false,
       "streams_events": false
     }
-  }
+  },
+  "reading_tools": [
+    "read_file",
+    "read_scope",
+    "search_code",
+    "grep_files",
+    "grep",
+    "glob",
+    "list_files",
+    "outline",
+    "usages",
+    "callees",
+    "impact",
+    "navigate_symbols",
+    "schema",
+    "recall_fiches",
+    "get_fiche",
+    "recall_apports",
+    "cited_by"
+  ]
 }
