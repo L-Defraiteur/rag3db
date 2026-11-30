@@ -26,3 +26,10 @@ Sur une erreur de `commit_tagged(g)` dans `flush_blob_store`, ramener l'index à
 (`revert_to(g_base)`) avant de rendre l'erreur, et le dire dans l'erreur. Témoin rouge d'abord : un `commit_tagged`
 mis en échec par une faute injectée, puis une fermeture normale et une réouverture ; le document du commit raté ne
 doit pas être servi.
+
+**Une limite** (lucivy, même jour) : `revert_to` refuse tant qu'il reste des documents non commités
+(`ensure_writable_for_tagged`). Si `commit_tagged` échoue **avant** le commit des fragments (par exemple une erreur
+d'écriture de `generations.json`), il faut d'abord jeter ces écritures. lucivy ajoute pour cela un
+`discard_uncommitted()` public sur `ShardedHandle`, et une porte de faute `tagged::before_commit`. Le témoin injecte
+l'échec aux deux endroits : avant le commit des fragments (`discard_uncommitted()`, puis `revert_to(g_base)`) et après
+(`tagged::before_root`, `revert_to(g_base)` seul). Le correctif attend la version de lucivy qui porte les deux.
