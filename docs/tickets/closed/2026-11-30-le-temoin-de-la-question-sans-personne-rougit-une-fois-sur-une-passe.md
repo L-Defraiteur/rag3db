@@ -1,6 +1,6 @@
 # Le témoin de la question sans personne à qui la poser rougit une fois dans une passe
 
-- **État** : ouvert, le 30 novembre 2026
+- **État** : fermé le 30 novembre 2026 par la session tty. La cause était dans le registre des lancements, pas dans le témoin : `Registry::close_question` retirait la question des vivants, relâchait le verrou, puis seulement gardait sa fin. Entre les deux, le `ListenNode` ne la voyait ni vivante ni gardée, la disait `lost`, et ne posait rien sur `l.q`. La clôture garde maintenant sa fin avant de quitter les vivants, sous le même verrou (`cx-question-closed-atomically`). Un témoin déterministe force la fenêtre, en tenant le verrou des fins pendant une clôture : `a_question_closed_is_never_neither_living_nor_kept`, rouge avant, vert après. Joué seul vingt fois sur master avant le correctif, le témoin d'origine était vert vingt fois sur vingt : la fenêtre est trop étroite pour une boucle.
 - **Famille** : produit
 - **Gravité** : basse : un témoin qui a rougi une fois sur sept passes complètes. Une passe rouge à tort fait perdre
   une passe et retarde un dépôt ; si le défaut est dans le nœud, un graphe sans personne à qui demander pourrait aussi
