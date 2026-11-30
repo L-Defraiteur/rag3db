@@ -4550,6 +4550,9 @@ mod hive_launch_tests;
 /// The Workflows page shows the real graphs and opens one in the editor (30 November 2026, W), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_workflows_tests;
+/// A card tied to a thread shows its shortcut (30 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_thread_link_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
