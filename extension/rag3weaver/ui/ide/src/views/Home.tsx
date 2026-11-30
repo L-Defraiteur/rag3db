@@ -30,6 +30,12 @@ export function Home({ state }: { state: HostState }) {
   // The dialogs of the left zone (Lucie, 29 November 2026): a project is first a board — « Nouveau projet » makes an
   // empty one, with a name; its repositories are plugged into it from there (« + ajouter un dépôt »).
   const [newProject, setNewProject] = useState(false);
+  // **« Dis ce que tu veux », for real** (D1, 30 November 2026): the request goes to the teammate of the chosen
+  // repository — the one whose panel is open, else the first project's —, which opens a task; the board reads again.
+  const [ask, setAsk] = useState("");
+  const [launching, setLaunching] = useState(false);
+  const [launchNote, setLaunchNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [boardTick, setBoardTick] = useState(0);
   const [addingTo, setAddingTo] = useState<string | null>(() => (new URLSearchParams(location.search).has("ouvrir") ? "" : null));
   // The side zones fold, and stay as the person left them (this browser only).
   const kept = (k: string) => { try { return localStorage.getItem(k) !== "0"; } catch { return true; } };
@@ -64,21 +70,45 @@ export function Home({ state }: { state: HostState }) {
   // A repository in no project of the table is a project of its own (the table comes with the host's projects).
   const projects = repos.map((b) => ({ name: repoName(b), repos: [b] }));
   const repoOpen = scope.kind === "repo" ? repos.find((b) => b.root === scope.path || b.repo === scope.path) : undefined;
+  const target = repoOpen ?? repos[0];
+  const launch = async () => {
+    if (!target || !ask.trim()) return;
+    setLaunching(true);
+    setLaunchNote(null);
+    try {
+      const r = await (await fetch("/ide/teammate/mailbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ backend: target.id, task: taskName(ask), kind: "request", text: ask.trim() }),
+      })).json();
+      if (!r.ok) throw new Error(r.error ?? "la demande est refusée");
+      setLaunchNote({ ok: true, text: `lancé sur ${repoName(target)} : la tâche s'ouvre` });
+      setAsk("");
+      setBoardTick((n) => n + 1);
+    } catch (e) {
+      setLaunchNote({ ok: false, text: (e as Error).message });
+    } finally {
+      setLaunching(false);
+    }
+  };
   return (
     <PageGrid
       leftOpen={leftOpen}
       rightOpen={rightOpen}
       head={
         <div className="flex flex-wrap items-center gap-3" data-home-header>
-          <div className="min-w-0 flex-1">
-            <Specimen id="ask" inline>
-              <div className="flex min-w-0 gap-2">
-                <input data-ask placeholder="Dis ce que tu veux : « ajoute un filtre par carburant à la page des véhicules »"
-                  className="min-w-0 flex-1 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-3.5 py-2.5 text-[15px] placeholder:text-[var(--hive-text-2)]" />
-                <button type="button" className="shrink-0 rounded-[10px] bg-[var(--hive-action)] px-4 text-sm font-semibold text-[var(--hive-page)]">Lancer</button>
-              </div>
-            </Specimen>
-          </div>
+          <form className="min-w-0 flex-1 space-y-1" onSubmit={(e) => { e.preventDefault(); void launch(); }}>
+            <div className="flex min-w-0 gap-2">
+              <input data-ask value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Dis ce que tu veux : « ajoute un filtre par carburant à la page des véhicules »"
+                className="min-w-0 flex-1 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-3.5 py-2.5 text-[15px] placeholder:text-[var(--hive-text-2)]" />
+              <button type="submit" data-launch disabled={launching || !ask.trim() || !target}
+                title={target ? `une tâche s'ouvre sur ${repoName(target)}` : "ouvre d'abord un dépôt"}
+                className="shrink-0 rounded-[10px] bg-[var(--hive-action)] px-4 text-sm font-semibold text-[var(--hive-page)] disabled:opacity-60">{launching ? "Lancement…" : "Lancer"}</button>
+            </div>
+            <div className="text-xs text-[var(--hive-text-2)]" data-launch-note role={launchNote && !launchNote.ok ? "alert" : undefined}>
+              {launchNote ? launchNote.text : target ? `sur ${repoName(target)}` : "aucun dépôt ouvert"}
+            </div>
+          </form>
           <Specimen id="cost-today" inline>
             <div className="flex items-baseline gap-2 text-sm text-[var(--hive-text-2)]">
               aujourd'hui <span className="font-[family-name:var(--hive-font-title)] text-xl font-bold text-[var(--hive-text)]">{SPEC.cost_today}</span>
@@ -157,7 +187,7 @@ export function Home({ state }: { state: HostState }) {
           <p className="text-xs"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-3" /> Avancé : la plomberie du poste</a></p>
         </div>
       }
-      centre={<Board state={state} scope={scope} leftOpen={leftOpen} rightOpen={rightOpen} onLeft={() => fold("ruche-gauche", !leftOpen, setLeftOpen)} onRight={() => fold("ruche-droite", !rightOpen, setRightOpen)} />}
+      centre={<Board state={state} scope={scope} tick={boardTick} leftOpen={leftOpen} rightOpen={rightOpen} onLeft={() => fold("ruche-gauche", !leftOpen, setLeftOpen)} onRight={() => fold("ruche-droite", !rightOpen, setRightOpen)} />}
       right={
         <div className="space-y-3" data-home-side>
           {/* « Pour toi »: what comes back to the person — the answer to a contact, with its two anchored links. */}
@@ -279,6 +309,13 @@ function AddRepoDialog({ project, repos, onClose, open = false }: { project: str
       </Dialog>
     </div>
   );
+}
+
+/// A task's name from its request: its first words, plain, and a short mark of the moment so that two close requests
+/// open two tasks.
+function taskName(text: string): string {
+  const words = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").slice(0, 6).join("-");
+  return `${(words || "tache").slice(0, 40)}-${Date.now().toString(36).slice(-4)}`;
 }
 
 /// The folder a code backend serves, its name, and the state of its index as the mock-up says it.
