@@ -406,7 +406,7 @@ function TaskProgress({ chatId, m }: { chatId: string; m: MovedToTask }) {
       ) : end.state === "over" ? (
         <>
           <p className="font-medium">C'est fini.</p>
-          {end.report ? <div className="body markdown break-words" dangerouslySetInnerHTML={{ __html: renderMarkdown(end.report, chatId) }} /> : null}
+          {end.report ? <div className="body markdown hive-prose break-words" dangerouslySetInnerHTML={{ __html: renderMarkdown(end.report, chatId) }} /> : null}
         </>
       ) : null}
     </div>
@@ -1119,7 +1119,7 @@ export function Chat({ id, state }: { id: string; state: HostState }) {
                   const contexte = p.kind === "tool" ? toolContext(p.args, p.metadata, id) : { id };
                   return p.kind === "text" ? (
                     it.role === "assistant" && !it.live ? (
-                      <div key={n} className="body markdown break-words" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.text, id) }} />
+                      <div key={n} className="body markdown hive-prose break-words" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.text, id) }} />
                     ) : (
                       <div key={n} className="body whitespace-pre-wrap break-words">{withInlineCode(p.text, id)}</div>
                     )

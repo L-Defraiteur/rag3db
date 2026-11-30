@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Composer, type Attached } from "@/components/hive/Composer";
 import { ThreadMessage } from "@/components/hive";
 import { MagnetScroll } from "@/components/hive/MagnetScroll";
+import { NoticeCard } from "@/components/NoticeCard";
 import { onEtat, onFlux, type FluxEvent } from "@/lib/host";
 import { ligneDeBoite } from "@/lib/boite";
 import { useAnchor } from "@/views/Thread";
@@ -65,7 +66,10 @@ function readable(lines: Line[], conversation: Set<string>): { items: Item[]; te
       if (replied.has(stepOf(i)) || longest((reports.get(stepOf(i)) ?? []).filter((r) => typeof r.conclusion !== "string")) !== l) technical.push(l);
       return;
     }
-    if (String(l.from) !== "host" && conversation.has(String(l.kind))) items.push({ kind: "line", l });
+    // A notice (an action done, a server's address: tty's ticket of 29 November 2026) is said to the person, from the
+    // teammate or the host: a card of the conversation, its link clickable — never folded away.
+    if (l.kind === "notice" && String(l.text ?? "").trim()) items.push({ kind: "line", l });
+    else if (String(l.from) !== "host" && conversation.has(String(l.kind))) items.push({ kind: "line", l });
     else technical.push(l);
   });
   return { items, technical };
@@ -226,7 +230,7 @@ function Conclusion({ it }: { it: Extract<Item, { kind: "conclusion" }> }) {
         {bodyText.trim() ? (
           <details id={body?.id ? `msg-${String(body.id)}` : undefined} className={lit}>
             <summary className="cursor-pointer text-xs text-[var(--hive-text-2)]">le compte rendu</summary>
-            <div className="markdown mt-1.5" dangerouslySetInnerHTML={{ __html: md(bodyText) }} />
+            <div className="hive-prose mt-1.5" dangerouslySetInnerHTML={{ __html: md(bodyText) }} />
           </details>
         ) : null}
       </div>
@@ -239,6 +243,12 @@ function Line({ l }: { l: Line }) {
   const id = l.id ? `msg-${String(l.id)}` : undefined;
   const lit = "scroll-mt-24 rounded-[12px] transition-shadow data-[lit=true]:ring-2 data-[lit=true]:ring-[var(--hive-action)]";
   const from = String(l.from ?? "");
+  if (l.kind === "notice")
+    return (
+      <div id={id} data-line-kind="notice" className={lit}>
+        <NoticeCard notice={{ from, text: String(l.text ?? ""), link: (l.link as string | null | undefined) ?? null, at: l.at as number | string | undefined }} />
+      </div>
+    );
   if (MARKS.has(String(l.kind)) || from === "host")
     return (
       <div id={id} data-line-kind={String(l.kind)} className={lit}>
@@ -253,8 +263,8 @@ function Line({ l }: { l: Line }) {
       <div className={`font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)] ${mine ? "text-right" : ""}`}>
         {mine ? "toi" : v.qui}{v.vers ? ` → ${v.vers}` : ""} · {v.genre} · {hour(l.at)}
       </div>
-      <div className={`${from === "teammate" ? "" : "whitespace-pre-wrap"} px-3.5 py-2.5 text-sm leading-[1.45] ${mine ? "max-w-[70%] rounded-[12px_12px_2px_12px] border border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "max-w-[78%] rounded-[12px_12px_12px_2px] border border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
-        {from === "teammate" ? <div className="markdown" dangerouslySetInnerHTML={{ __html: md(v.texte) }} /> : v.texte}
+      <div className={`px-3.5 py-2.5 text-sm leading-[1.45] ${mine ? "max-w-[70%] rounded-[12px_12px_2px_12px] border border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "max-w-[78%] rounded-[12px_12px_12px_2px] border border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
+        <div className="hive-prose" dangerouslySetInnerHTML={{ __html: md(v.texte) }} />
       </div>
     </div>
   );
