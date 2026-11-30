@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 30 novembre 2026 — **L'hôte crée un backend depuis un gabarit et le sert aussitôt.** `POST /backends/create
+  {template, name}` pose le backend sous les racines de l'hôte et l'ouvre ; la réponse donne son manifeste et l'id sous
+  lequel l'hôte le sert. Un nom pris est refusé, jamais écrasé.
 - 30 novembre 2026 — **Un backend se crée depuis un gabarit livré.** `code_tree::create_backend(gabarit, nom)` pose le
   gabarit sous `<config>/backends/<nom>`, son manifeste à son nom et sa base à lui sous `<data>/backends` ; un nom pris
   est refusé sans rien écraser, un gabarit inconnu est refusé avec la liste de ceux qui existent. C'est la brique de
