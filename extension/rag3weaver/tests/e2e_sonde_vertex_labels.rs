@@ -15,9 +15,14 @@
 //! Played by hand only, with your own access, read from the environment and never printed:
 //!
 //! ```sh
-//! GOOGLE_APPLICATION_CREDENTIALS=<your service account file> GOOGLE_CLOUD_PROJECT=<your project> \
-//!   cargo test --test e2e e2e_sonde_vertex_labels:: -- --ignored --nocapture
+//! RAG3WEAVER_PROBE_VERTEX_LABELS=1 GOOGLE_APPLICATION_CREDENTIALS=<your service account file> \
+//!   GOOGLE_CLOUD_PROJECT=<your project> cargo test --test e2e e2e_sonde_vertex_labels:: -- --ignored --nocapture
 //! ```
+//!
+//! **Only on that word**: the suites' runner plays the `#[ignore]` cases too, and a battery that had your access in its
+//! environment would otherwise pay these calls at each pass; without `RAG3WEAVER_PROBE_VERTEX_LABELS=1` the probe
+//! calls nothing and says so. What proves the lot is the witness without access,
+//! `the_four_forms_carry_the_label_where_they_say`.
 //!
 //! `VERTEX_LABELS_LOCATION` (default `us-central1`) and `VERTEX_LABELS_MODEL` (default `gemini-2.5-flash-lite`) choose
 //! where and what. These four calls are not written to the spending ledger: the e2e binary runs with a state folder of
@@ -112,6 +117,10 @@ fn the_four_forms_carry_the_label_where_they_say() {
 #[test]
 #[ignore]
 fn which_labels_form_vertex_takes_on_a_chat_call() {
+    if std::env::var("RAG3WEAVER_PROBE_VERTEX_LABELS").as_deref() != Ok("1") {
+        eprintln!("[labels] not asked (RAG3WEAVER_PROBE_VERTEX_LABELS=1): no call made");
+        return;
+    }
     let a = Access::from_env().unwrap_or_else(|e| panic!("the probe needs your Vertex access in the environment: {e}"));
     let forms = forms(&a.project, &a.location, &a.model);
     let mut seen = Vec::new();
