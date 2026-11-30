@@ -527,8 +527,58 @@ pub fn unregister(address: &str, manifest: &Path) -> Result<Value, String> {
 /// A name already taken is refused, never overwritten; an unknown template is refused with the list. Gives the
 /// manifest's path.
 pub fn create_backend(roots: &Roots, template: &str, name: &str) -> Result<PathBuf, String> {
-    let _ = (roots, template, name);
-    Err("create_backend: not written yet".into())
+    use serde_json::{json, Value};
+    let identifier = !name.is_empty()
+        && name.len() <= 64
+        && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+        && !name.starts_with(['-', '_']);
+    if !identifier {
+        return Err(format!("create_backend: « {name} » is not a backend name — lower case letters, digits, - and _, 64 at most"));
+    }
+    let gabarits = crate::builtin_templates::root()?;
+    let mut templates: Vec<String> = std::fs::read_dir(gabarits.join("backends"))
+        .map_err(|e| format!("{} : {e}", gabarits.display()))?
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().join("backend.json").is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    templates.sort();
+    if !templates.iter().any(|t| t == template) {
+        return Err(format!("create_backend: no template « {template} »; the templates are {}", templates.join(", ")));
+    }
+    let parent = roots.config.join("backends");
+    std::fs::create_dir_all(&parent).map_err(|e| format!("{} : {e}", parent.display()))?;
+    let dossier = parent.join(name);
+    // Never over another: the folder is made here or not at all, even with two creations at once.
+    if let Err(e) = std::fs::create_dir(&dossier) {
+        return Err(match e.kind() {
+            std::io::ErrorKind::AlreadyExists => format!("create_backend: a backend « {name} » already exists at {} — it is never overwritten; choose another name", dossier.display()),
+            _ => format!("{} : {e}", dossier.display()),
+        });
+    }
+    let statut = std::process::Command::new("cp")
+        .arg("-r")
+        .arg(&gabarits)
+        .arg(dossier.join("templates"))
+        .status()
+        .map_err(|e| format!("cp : {e}"))?;
+    if !statut.success() {
+        return Err(format!("the copy of the delivered templates to {} failed", dossier.display()));
+    }
+    let manifeste = dossier.join("templates/backends").join(template).join("backend.json");
+    let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifeste).map_err(|e| format!("{} : {e}", manifeste.display()))?)
+        .map_err(|e| e.to_string())?;
+    let bases = roots.data.join("backends");
+    std::fs::create_dir_all(&bases).map_err(|e| format!("{} : {e}", bases.display()))?;
+    m["name"] = json!(name);
+    m["database"] = json!(bases.join(format!("{name}.rag3db")).display().to_string());
+    if let Some(dir) = manifeste.parent() {
+        crate::builtin_templates::link(dir, &mut m);
+    }
+    std::fs::write(&manifeste, serde_json::to_string_pretty(&m).map_err(|e| e.to_string())? + "\n")
+        .map_err(|e| format!("{} : {e}", manifeste.display()))?;
+    crate::builtin_templates::record(&manifeste, &format!("backends/{template}/backend.json"))?;
+    Ok(manifeste)
 }
 
 #[cfg(test)]
