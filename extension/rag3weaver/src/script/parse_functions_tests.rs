@@ -24,9 +24,9 @@ fn a_script_reads_a_date_with_its_precision_and_checks_the_calendar() {
         "[parse_date(`2024`), parse_date(`03/2024`), parse_date(`12/03/2024`), parse_date(`2024-03-12`), parse_date(`29/02/2023`), parse_date(`bientôt`)]",
     )
     .expect("the script runs");
-    assert_eq!(out[0], json!({ "iso": "2024", "precision": "year", "year": 2024, "month": null, "day": null }));
-    assert_eq!(out[1], json!({ "iso": "2024-03", "precision": "month", "year": 2024, "month": 3, "day": null }));
-    assert_eq!(out[2], json!({ "iso": "2024-03-12", "precision": "day", "year": 2024, "month": 3, "day": 12 }), "day first");
+    assert_eq!(out[0], json!({ "iso": "2024", "precision": "year", "year": 2024, "month": null, "day": null, "min": "2024-01-01", "max": "2024-12-31" }));
+    assert_eq!(out[1], json!({ "iso": "2024-03", "precision": "month", "year": 2024, "month": 3, "day": null, "min": "2024-03-01", "max": "2024-03-31" }));
+    assert_eq!(out[2], json!({ "iso": "2024-03-12", "precision": "day", "year": 2024, "month": 3, "day": 12, "min": "2024-03-12", "max": "2024-03-12" }), "day first");
     assert_eq!(out[3]["iso"], json!("2024-03-12"));
     assert_eq!((out[4].clone(), out[5].clone()), (Value::Null, Value::Null), "no 29 February in 2023; no date in a word");
 }

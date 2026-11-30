@@ -154,12 +154,13 @@ fn declared_values(root: &Value, s: &Value) -> Option<Vec<Value>> {
     s.get("enum").and_then(Value::as_array).map(|v| v.iter().filter(|x| !x.is_null()).cloned().collect())
 }
 
-/// **A range**: an object of exactly two bounds, `min` and `max`, of one ordered type (a price written `10-15`).
-/// It is filtered by `overlaps`; the type of its bounds is returned.
+/// **A range**: an object with two bounds, `min` and `max`, of one ordered type (a price written `10-15`, a date
+/// with its precision and its first and last day). Its other fields do not make it less a range. It is filtered by
+/// `overlaps`; the type of its bounds is returned.
 pub fn range_bound(ty: &FieldType) -> Option<&FieldType> {
     let FieldType::Struct(fields) = ty else { return None };
-    match (fields.len(), fields.get("min"), fields.get("max")) {
-        (2, Some(low), Some(high)) if low == high && matches!(low, FieldType::Int64 | FieldType::Integer | FieldType::Double | FieldType::Number | FieldType::String | FieldType::Timestamp) => Some(low),
+    match (fields.get("min"), fields.get("max")) {
+        (Some(low), Some(high)) if low == high && matches!(low, FieldType::Int64 | FieldType::Integer | FieldType::Double | FieldType::Number | FieldType::String | FieldType::Timestamp) => Some(low),
         _ => None,
     }
 }
@@ -572,7 +573,7 @@ fn validate_filter_value(ty: &FieldType, value: &crate::filter::FilterValue) -> 
                     O::Between(a,b) => { check(ty,a)?; check(ty,b)?; }
                     O::Overlaps { min, max } => {
                         let Some(bound) = range_bound(ty) else {
-                            return Err("overlaps needs a range: an object of two bounds, min and max, of one ordered type".into());
+                            return Err("overlaps needs a range: an object with two bounds, min and max, of one ordered type".into());
                         };
                         min.iter().chain(max).try_for_each(|v| check(bound,v))?;
                     }
