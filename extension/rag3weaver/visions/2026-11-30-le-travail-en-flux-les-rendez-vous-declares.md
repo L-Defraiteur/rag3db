@@ -120,3 +120,39 @@ Dans un fil, la place de l'arobase dit l'intention :
 
 **Les briques** : la boîte des agents et les questions (`AskNode`, `ListenNode`) existent ; restent la résolution d'une
 mention en destinataire (agent, équipe, membre avec son canal), la livraison par canal, et l'ancre de contexte.
+
+## Des fils à sujets, et le ticket comme sujet (Lucie, 30 novembre 2026)
+
+**Tout est un fil avec un sujet.** Une conversation entre deux personnes, ou le salon d'une équipe, est une liste de
+sujets : un message court (le titre), et sa discussion dans un sous-fil, le format « epic » des équipes. **Un ticket est
+un sujet avec un en-tête structuré** (état, priorités, rang machine, dépôts, lots) ; son fil est son sous-fil, qui peut
+avoir ses propres sujets (« le schéma », « les images »).
+
+**Le préfixe dit l'intention :**
+
+- **« @machin » en début de message** : contacter (section précédente) ;
+- **« #52 » en début de message** : le message part dans le fil du ticket #52, même écrit ailleurs (dans une conversation
+  avec une personne, dans le fil d'un agent), et l'endroit où il a été écrit garde un renvoi (« → posté dans #52 ») :
+  la discussion ne sort pas du ticket ;
+- **« @ » ou « # » ailleurs dans la phrase** : une référence, avec son lien.
+
+**`#courant`** (alias `#current`, `#active`, déclarés dans une table) : le ticket en cours de l'agent du fil, **résolu par
+l'hôte au moment de l'écriture**, jamais deviné par l'agent après coup :
+
+- un seul ticket actif : la puce devient aussitôt « #52 Ingérer le catalogue xlsx », visible avant l'envoi ;
+- plusieurs : l'éditeur propose ses tickets actifs, le plus récent d'abord ; envoyé sans choix, le message reste dans la
+  conversation avec une puce « à quel ticket ? » ;
+- aucun : la puce le dit, et le message reste dans la conversation ;
+- **« Nouveau ticket »**, toujours proposé dans ce choix : le message devient le brouillon d'un ticket neuf, et l'on se
+  retrouve dans sa création (titre proposé d'après la première ligne, projet repris du contexte, contenu dans l'éditeur,
+  pièces jointes comprises) ; créé, le ticket reçoit le message comme premier contenu, et la conversation garde le lien ;
+- un agent peut écrire `#courant` aussi ; s'il a plusieurs tickets actifs, il doit en nommer un.
+
+**Les passerelles, sans jamais copier :**
+
+- « Faire un ticket de ce sujet » : le sous-fil devient le fil du ticket, tel quel, avec le lien des deux côtés ;
+- un ticket apparaît aussi comme sujet dans le salon de son projet, et y répondre écrit dans son fil ;
+- une conversation qui revient souvent sur un même ticket se voit proposer de s'y déplacer, jamais d'office.
+
+**Les agents** écrivent dans le fil du ticket qu'ils traitent, comme un membre de l'équipe ; un contact par « @ » dans un
+sous-fil garde son ancre sur ce sous-fil.
