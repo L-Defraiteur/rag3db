@@ -1903,8 +1903,11 @@ fn read_threads() -> u64 {
             // **Un dossier en avance qui garde la génération de la base** (lucivy 4.4, décision (A) du 21 novembre
             // 2026) : un arrêt ou un ROLLBACK entre ses fichiers et la validation du paquet. Il revient à elle, sans
             // rebâti, une fois ouvert. Un dossier en retard, ou qui ne la garde pas, est jeté et rebâti comme avant.
+            // Le dossier est en avance aussi quand lucivy a validé une génération que sa marque ne nomme pas encore :
+            // une mort entre la synchronisation et les marques (30 novembre 2026).
             if !interrompu && !self.lecture_seule {
                 if let (Some(m), Some(d)) = (marque, sur_disque) {
+                    let d = d.max(crate::fts_directory::tagged_generation(&dir).unwrap_or(0));
                     if d > m && crate::fts_directory::FtsShardStorage::kept_generations(&dir).contains(&m) {
                         revert_to_generation = Some((m, d));
                     }
@@ -10230,12 +10233,15 @@ fn read_threads() -> u64 {
         if !self.fts_files.is_empty() && !self.lecture_seule {
             tuer_avant_la_synchronisation_du_plein_texte();
             let t = std::time::Instant::now();
-            let mut synchronise = false;
+            // **Trois phases pour toutes les entités ensemble** (30 novembre 2026 : une écriture qui touchait quatre ou
+            // cinq entités les synchronisait l'une après l'autre). Pour chaque index, l'ordre reste celui du 21 novembre :
+            // son commit étiqueté, puis la synchronisation, puis sa marque.
+            //
+            // (a) **L'index étiqueté de la génération à venir** (lucivy 4.4, décision (A) du 21 novembre 2026) : ses
+            // fichiers de génération s'écrivent avant la synchronisation, et partent avec elle. lucivy garde alors
+            // toute génération au-dessus de celle que la base a validée : un arrêt ou un ROLLBACK avant la validation
+            // revient à elle à l'ouverture, sans rebâti.
             for storage in &self.fts_files {
-                // **L'index étiqueté de la génération à venir** (lucivy 4.4, décision (A) du 21 novembre 2026) : ses
-                // fichiers de génération s'écrivent avant la synchronisation, et partent avec elle. lucivy garde alors
-                // toute génération au-dessus de celle que la base a validée : un arrêt ou un ROLLBACK avant la
-                // validation revient à elle à l'ouverture, sans rebâti.
                 if storage.pending_writes() > 0 {
                     if let Some(h) = self.handle_of_folder(&storage.key()) {
                         let g = storage.next_generation();
@@ -10243,26 +10249,28 @@ fn read_threads() -> u64 {
                             .map_err(|e| CatalogError::IndexPersistence(format!("plein texte ({context}) : génération {g} : {e}")))?;
                     }
                 }
-                let ecrits = storage
-                    .sync_generation()
-                    .map_err(|e| CatalogError::IndexPersistence(format!("plein texte ({context}) : {e}")))?;
-                if ecrits > 0 && !synchronise {
-                    synchronise = true;
-                    tuer_apres_la_synchronisation_avant_les_marques();
+            }
+            // (b) Une seule synchronisation : les fichiers de tous les index ensemble, puis leurs dossiers.
+            let storages: Vec<&crate::fts_directory::FtsShardStorage> = self.fts_files.iter().map(|s| s.as_ref()).collect();
+            let ecrits = crate::fts_directory::sync_generations(&storages)
+                .map_err(|e| CatalogError::IndexPersistence(format!("plein texte ({context}) : {e}")))?;
+            if ecrits.iter().any(|n| *n > 0) {
+                tuer_apres_la_synchronisation_avant_les_marques();
+            }
+            // (c) Les marques des index qui ont écrit : le dossier d'abord, durable ; la base ensuite, sur la même
+            // connexion que les lignes (validée avec elles sous la transaction par paquet).
+            for (storage, n) in self.fts_files.iter().zip(ecrits) {
+                if n == 0 {
+                    continue;
                 }
-                if ecrits > 0 {
-                    // Le dossier d'abord, durable ; la base ensuite, sur la
-                    // même connexion que les lignes (validée avec elles sous
-                    // la transaction par paquet).
-                    let g = storage
-                        .mark_next_generation()
-                        .map_err(|e| CatalogError::IndexPersistence(format!("plein texte ({context}) : marque : {e}")))?;
-                    self.persist_meta_key(&format!("fts_generation:{}", storage.key()), &g.to_string())?;
-                    // Hors transaction, la marque est validée tout de suite : ce qui est en dessous part. Sous la
-                    // transaction d'un paquet, après son COMMIT (`release_validated_generations`).
-                    if !self.in_transaction {
-                        self.release_below_in(&storage.key(), g);
-                    }
+                let g = storage
+                    .mark_next_generation()
+                    .map_err(|e| CatalogError::IndexPersistence(format!("plein texte ({context}) : marque : {e}")))?;
+                self.persist_meta_key(&format!("fts_generation:{}", storage.key()), &g.to_string())?;
+                // Hors transaction, la marque est validée tout de suite : ce qui est en dessous part. Sous la
+                // transaction d'un paquet, après son COMMIT (`release_validated_generations`).
+                if !self.in_transaction {
+                    self.release_below_in(&storage.key(), g);
                 }
             }
             // La promesse est tenue : fichiers synchronisés, génération
