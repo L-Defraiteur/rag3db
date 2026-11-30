@@ -254,6 +254,9 @@ impl ChatSession {
         }
         let mut user = Turn::user(message);
         user.images = std::mem::take(&mut self.pending_images);
+        if let Some(m) = &options.user_metadata {
+            user.metadata = Some(m.clone());
+        }
         self.turns.push(user);
         if let Some(name) = &config.completion_tool {
             if !tools.tool_defs().iter().any(|t| &t.name == name) {
