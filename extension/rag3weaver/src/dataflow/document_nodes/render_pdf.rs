@@ -44,14 +44,62 @@ impl Settings {
     }
 }
 
+/// The output's path under the boundary: its folder must exist and be allowed; the file itself may not exist yet.
+fn output_path(access: &RootPolicy, output: &str) -> Result<PathBuf, String> {
+    let path = Path::new(output);
+    let name = path.file_name().ok_or_else(|| format!("RenderPdfNode: `output` '{output}' names no file"))?;
+    let folder = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    let folder = access.resolve(&folder.display().to_string()).map_err(|e| format!("RenderPdfNode: {e}"))?;
+    Ok(folder.join(name))
+}
+
 /// Renders without writing: the PDF, its pages, and the output path it belongs at (resolved under the boundary).
-pub fn render_with(_access: &RootPolicy, _settings: &Settings, _data: &Value) -> Result<(crate::pdf::Rendered, PathBuf), String> {
-    Err("RenderPdfNode: not built yet".into())
+pub fn render_with(access: &RootPolicy, settings: &Settings, data: &Value) -> Result<(crate::pdf::Rendered, PathBuf), String> {
+    let output = output_path(access, &settings.output)?;
+    let (template_name, template) = match settings.template.strip_prefix(crate::builtin_templates::PREFIX) {
+        Some(name) => {
+            let bytes = crate::builtin_templates::get(name).ok_or_else(|| format!("RenderPdfNode: no shipped template {name}"))?;
+            let text = String::from_utf8(bytes.to_vec()).map_err(|_| format!("RenderPdfNode: {name} is not UTF-8"))?;
+            (Path::new(name).file_name().map_or_else(|| name.to_string(), |f| f.to_string_lossy().into_owned()), text)
+        }
+        None => {
+            if crate::commande::secret_file(&settings.template) {
+                return Err(crate::commande::secret_refusal(&settings.template));
+            }
+            let path = access.resolve(&settings.template).map_err(|e| format!("RenderPdfNode: {e}"))?;
+            let text = std::fs::read_to_string(&path).map_err(|e| format!("RenderPdfNode: {}: {e}", settings.template))?;
+            (path.file_name().map_or_else(|| settings.template.clone(), |f| f.to_string_lossy().into_owned()), text)
+        }
+    };
+    let root = match &settings.root {
+        Some(r) => access.resolve(r).map_err(|e| format!("RenderPdfNode: {e}"))?,
+        None => output.parent().map(Path::to_path_buf).unwrap_or_default(),
+    };
+    let fonts = match &settings.fonts {
+        Some(f) => access.resolve(f).map_err(|e| format!("RenderPdfNode: {e}"))?,
+        None => PathBuf::new(),
+    };
+    let rendered = crate::pdf::render(&crate::pdf::PdfRequest {
+        template_name: &template_name,
+        template: &template,
+        data,
+        root: &root,
+        fonts: &fonts,
+        max_pages: settings.max_pages,
+    })?;
+    Ok((rendered, output))
 }
 
 /// What the node would have written, for its stand-in in a dry run: the output, the pages and the bytes, or the error.
-pub fn dry_detail(_access: &RootPolicy, _config: &Value, _data: Option<&Value>) -> Value {
-    json!({})
+pub fn dry_detail(access: &RootPolicy, config: &Value, data: Option<&Value>) -> Value {
+    let attempt = Settings::from(config).and_then(|s| render_with(access, &s, data.unwrap_or(&Value::Null)));
+    match attempt {
+        Ok((r, output)) => json!({"would_write": output.display().to_string(), "pages": r.pages, "bytes": r.pdf.len(), "refusals": []}),
+        Err(e) => json!({"would_write": config.get("output").cloned().unwrap_or(Value::Null), "refusals": [e]}),
+    }
 }
 
 pub struct RenderPdfNode {
@@ -76,18 +124,23 @@ impl Node for RenderPdfNode {
     fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
         Some(Box::new(self.config.clone()))
     }
-    fn execute(&mut self, _ctx: &mut NodeContext) -> Result<(), String> {
-        let s = &self.settings;
-        let _ = (&s.template, &s.output, &s.root, &s.fonts, s.max_pages, Path::new(""), Arc::new(()), FILE_ACCESS_SERVICE, PortValue::new(json!(null)));
-        Err("RenderPdfNode: not built yet".into())
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        let data = ctx.input("data").and_then(|v| v.downcast::<Value>().cloned()).unwrap_or(Value::Null);
+        let access = ctx.service::<Arc<RootPolicy>>(FILE_ACCESS_SERVICE).cloned().unwrap_or_else(|| Arc::new(RootPolicy::closed()));
+        let (rendered, output) = render_with(&access, &self.settings, &data)?;
+        std::fs::write(&output, &rendered.pdf).map_err(|e| format!("RenderPdfNode: {}: {e}", output.display()))?;
+        ctx.info(&format!("RenderPdfNode: {} pages, {} bytes in {}", rendered.pages, rendered.pdf.len(), output.display()));
+        ctx.set_output("pdf", PortValue::new(json!({"path": output.display().to_string(), "bytes": rendered.pdf.len(), "pages": rendered.pages})));
+        Ok(())
     }
 }
 
 pub struct RenderPdfNodeFactory;
 
 impl NodeFactory for RenderPdfNodeFactory {
+    // It writes a file; its stand-in renders in memory and says what it would have written.
     fn dry_run(&self, _config: &Value) -> DryRun {
-        DryRun::Undeclared
+        DryRun::Effect("write")
     }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         Ok(Box::new(RenderPdfNode { name: name.to_string(), config: config.clone(), settings: Settings::from(config)? }))
