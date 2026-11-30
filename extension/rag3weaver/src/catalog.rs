@@ -13708,6 +13708,41 @@ mod tests {
         assert!(typo.is_err_and(|e| e.contains("refuse or keep")), "an unknown choice is refused");
     }
 
+    /// **A link and an original value are declared, always returned, never indexed** (the catalogue's bricks 8d and
+    /// 8e, 30 November 2026). A photo's address is declared `kind: "link"`, the price as written next to the normalized
+    /// one `rawOf: "price"`: both come back with every found record without `returnFields`, the schema map says what
+    /// they are, and neither is ever a title or a content. A link is a text; an original names another field.
+    #[test]
+    fn a_link_and_an_original_value_are_declared_returned_and_never_indexed() {
+        let mut cat = make_catalog();
+        cat.initialize().unwrap();
+        let entity = |extra: serde_json::Value| -> EntityConfig {
+            let mut fields = serde_json::json!({
+                "key": {"type": "string"}, "name": {"type": "string", "isTitle": true}, "body": {"type": "string", "isContent": true},
+                "photo": {"type": "string", "kind": "link"}, "price": {"type": "double"}, "price_raw": {"type": "string", "rawOf": "price"}
+            });
+            for (k, v) in extra.as_object().unwrap() {
+                fields[k] = v.clone();
+            }
+            EntityConfig { fields: serde_json::from_value(fields).unwrap(), signals: crate::search::SearchSignals::BM25, hashsafe: Some(vec!["key".into()]), ..Default::default() }
+        };
+        cat.register_entity("Car", entity(serde_json::json!({}))).unwrap();
+        let returned = cat.resolve_search_target("Car").unwrap().enrich_fields;
+        assert!(returned.iter().any(|f| f == "photo") && returned.iter().any(|f| f == "price_raw"), "returned without returnFields: {returned:?}");
+        let champs = crate::dataflow::schema_nodes::construire(&cat, "Car").targets[0].champs.clone();
+        assert!(champs.iter().any(|c| c == "photo (lien)") && champs.iter().any(|c| c == "price_raw (valeur d'origine de price)"), "{champs:?}");
+        for (name, extra, said) in [
+            ("IndexedLink", serde_json::json!({"photo": {"type": "string", "kind": "link", "isContent": true}}), "photo"),
+            ("NumberLink", serde_json::json!({"photo": {"type": "double", "kind": "link"}}), "photo"),
+            ("IndexedRaw", serde_json::json!({"price_raw": {"type": "string", "rawOf": "price", "isTitle": true}, "name": {"type": "string"}}), "price_raw"),
+            ("UnknownRaw", serde_json::json!({"price_raw": {"type": "string", "rawOf": "prix"}}), "prix"),
+            ("SelfRaw", serde_json::json!({"price_raw": {"type": "string", "rawOf": "price_raw"}}), "price_raw"),
+        ] {
+            let e = cat.register_entity(name, entity(extra)).expect_err(name).to_string();
+            assert!(e.contains(said), "{name}: {e}");
+        }
+    }
+
     /// Number of chunks produced by the Chunker for a given body text.
     #[allow(dead_code)] // conservé : utilitaire de test/diagnostic
     fn count_chunks(body: &str) -> usize {
