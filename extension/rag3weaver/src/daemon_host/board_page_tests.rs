@@ -61,8 +61,10 @@ fn the_home_is_the_board_of_the_hive() {
     // Lucie, 29 November 2026: « tout est en À faire » — the four columns side by side, always shown, even empty.
     let tops = browser.evaluer("[...new Set([...document.querySelectorAll('#board [data-column]')].map(c => Math.round(c.getBoundingClientRect().top)))].length");
     assert_eq!(tops, json!(1), "the four columns side by side, in one row");
-    let empty = browser.evaluer("document.querySelector('#board [data-column=\"doing\"]').textContent");
-    assert!(empty.as_str().unwrap_or_default().contains("rien ici pour l'instant"), "an empty column says so: {empty}");
+    // A column with no real card says so, or shows the mock-up's specimens, marked (Lucie, 29 November 2026: the
+    // specimens fill what has no data yet) — never a real card.
+    let empty = browser.evaluer("(() => { const c = document.querySelector('#board [data-column=\"doing\"]'); return [c.textContent.includes(\"rien ici pour l'instant\") || !!c.querySelector('[data-card-specimen]'), c.querySelectorAll('[data-card]').length]; })()");
+    assert_eq!(empty, json!([true, 0]), "an empty column says so or shows its specimens, and no real card");
     // The first cards by gravity, then « voir les N autres ».
     let shown = browser.evaluer("document.querySelectorAll('#board [data-column=\"todo\"] [data-card]').length");
     assert_eq!(shown, json!(2), "the table of this witness shows 2 cards first");
