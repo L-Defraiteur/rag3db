@@ -427,7 +427,24 @@
       "Ouvrir le fil": "Fil.dc.html",
       "Lui parler": "Merge.dc.html",
       "Voir la revue": "Revue.dc.html"
-    }
+    },
+    "for_you": [
+      {
+        "text": "@relecteur-2 a répondu à ton contact sur le schéma du catalogue",
+        "initiated": "Lucie",
+        "at": "09:46",
+        "links": [
+          {
+            "label": "sa réponse",
+            "href": "/ide/fil/relecteur-2#msg-r1"
+          },
+          {
+            "label": "là où tu l'as écrit",
+            "href": "/ide/fil#msg-9"
+          }
+        ]
+      }
+    ]
   },
   "workflows": {
     "filters": [
@@ -639,13 +656,15 @@
         "kind": "text",
         "who": "toi",
         "at": "09:18",
-        "text": "Ingère le catalogue des véhicules (catalogue-xlsx/vehicules.xlsx) pour la page de vente."
+        "text": "Ingère le catalogue des véhicules (catalogue-xlsx/vehicules.xlsx) pour la page de vente.",
+        "id": "1"
       },
       {
         "kind": "text",
         "who": "orchestrateur",
         "at": "09:19",
-        "text": "Ticket #52 ouvert dans la quête, priorité normale, aucune dépendance. Assigné à @ingestion : une session libre de l’équipe Feature, déjà sur catalogue-xlsx (règle d’affinité). #53 attend ce ticket."
+        "text": "Ticket #52 ouvert dans la quête, priorité normale, aucune dépendance. Assigné à @ingestion : une session libre de l’équipe Feature, déjà sur catalogue-xlsx (règle d’affinité). #53 attend ce ticket.",
+        "id": "2"
       },
       {
         "kind": "tool",
@@ -653,19 +672,22 @@
         "at": "09:20",
         "tool": "search_code",
         "sum": "« lecture xlsx » · 2 résultats",
-        "out": "catalogue-xlsx/README.md:12  « les catalogues arrivent en xlsx, deux onglets »\nsite-vehicules/src/search.ts:31  searchVehicles(query, filters)"
+        "out": "catalogue-xlsx/README.md:12  « les catalogues arrivent en xlsx, deux onglets »\nsite-vehicules/src/search.ts:31  searchVehicles(query, filters)",
+        "id": "3"
       },
       {
         "kind": "text",
         "who": "@ingestion",
         "at": "09:21",
-        "text": "Je monte le DAG d’ingestion à partir de la consigne du catalogue, puis je le joue à vide."
+        "text": "Je monte le DAG d’ingestion à partir de la consigne du catalogue, puis je le joue à vide.",
+        "id": "4"
       },
       {
         "kind": "graph",
         "who": "@ingestion",
         "at": "09:24",
-        "at2": 1
+        "at2": 1,
+        "id": "5"
       },
       {
         "kind": "tool",
@@ -673,18 +695,39 @@
         "at": "09:28",
         "tool": "run_graph",
         "sum": "catalog_ingest · lire",
-        "out": "onglets lus : Citadines (34 lignes), SUV (21 lignes)\ncellules fusionnées dépliées : 3 ; lignes de section : 2"
+        "out": "onglets lus : Citadines (34 lignes), SUV (21 lignes)\ncellules fusionnées dépliées : 3 ; lignes de section : 2",
+        "id": "6"
       },
       {
         "kind": "schema",
         "who": "@ingestion",
-        "at": "09:31"
+        "at": "09:31",
+        "id": "7"
       },
       {
         "kind": "ask",
         "who": "@ingestion",
         "at": "09:32",
-        "text": "Le schéma te va ? Je regroupe aussi « Gazole », « GO » et « Diesl » sous « Diesel », et je laisse « Bicarburation » tel quel, marqué non regroupé."
+        "text": "Le schéma te va ? Je regroupe aussi « Gazole », « GO » et « Diesl » sous « Diesel », et je laisse « Bicarburation » tel quel, marqué non regroupé.",
+        "id": "8"
+      },
+      {
+        "id": "9",
+        "kind": "contact",
+        "who": "toi",
+        "author": "Lucie",
+        "to": "relecteur-2",
+        "at": "09:40",
+        "text": "peux-tu relire le schéma du catalogue avant que je dise oui ?",
+        "state": "répondu",
+        "reply": {
+          "id": "r1",
+          "who": "@relecteur-2",
+          "at": "09:46",
+          "text": "Lu : les cinq champs tiennent ; garder « Bicarburation » à part est le bon choix. Tu peux dire oui.",
+          "initiated": "Lucie",
+          "href": "/ide/fil/relecteur-2#msg-r1"
+        }
       }
     ],
     "steps": [
@@ -737,6 +780,32 @@
           "text": "La galerie photo · lit les liens d'images"
         }
       ]
+    },
+    "conversations": {
+      "relecteur-2": {
+        "title": "Toi et @relecteur-2",
+        "messages": [
+          {
+            "id": "r0",
+            "kind": "text",
+            "who": "toi",
+            "at": "09:40",
+            "text": "peux-tu relire le schéma du catalogue avant que je dise oui ?",
+            "from": {
+              "label": "écrit dans le fil de #52",
+              "href": "/ide/fil#msg-9"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "text",
+            "who": "@relecteur-2",
+            "at": "09:46",
+            "text": "Lu : les cinq champs tiennent ; garder « Bicarburation » à part est le bon choix. Tu peux dire oui.",
+            "initiated": "Lucie"
+          }
+        ]
+      }
     }
   },
   "memory": {

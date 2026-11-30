@@ -831,6 +831,10 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         ("GET", "/ide/favicon.png") => {
             let _ = request.respond(reponse_octets(200, "image/png", bundle("favicon.png")));
         }
+        // A thread by its name (`/ide/fil/<fil>`): the page routes it.
+        ("GET", p) if p.starts_with("/ide/fil/") => {
+            let _ = request.respond(reponse_octets(200, "text/html; charset=utf-8", bundle("index.html")));
+        }
         ("GET", p) if vue_portee(p) => {
             let _ = request.respond(reponse_octets(200, "text/html; charset=utf-8", bundle("index.html")));
         }

@@ -8,6 +8,7 @@ import { Dialog, PageGrid, Panel, SectionHeader, Specimen, ThreadMessage } from 
 import specimens from "@/lib/specimens.json";
 
 type HomeSpecimens = {
+  for_you: { text: string; initiated?: string; at: string; links: { label: string; href: string }[] }[];
   cost_today: string;
   asks: { id: string; project: string; title: string; why: string }[];
   teams: { name: string; color: string }[];
@@ -150,6 +151,20 @@ export function Home({ state }: { state: HostState }) {
       centre={<Board state={state} scope={scope} leftOpen={leftOpen} rightOpen={rightOpen} onLeft={() => fold("ruche-gauche", !leftOpen, setLeftOpen)} onRight={() => fold("ruche-droite", !rightOpen, setRightOpen)} />}
       right={
         <div className="space-y-3" data-home-side>
+          {/* « Pour toi »: what comes back to the person — the answer to a contact, with its two anchored links. */}
+          <Panel title="Pour toi">
+            <Specimen id="for-you">
+              <ul className="space-y-2">
+                {SPEC.for_you.map((n, i) => (
+                  <li key={i} className="space-y-1.5 rounded-[10px] bg-[var(--hive-card)] p-2.5 text-sm" data-notification>
+                    <div className="flex flex-wrap items-baseline gap-2"><span className="font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{n.at}</span><span className="min-w-0">{n.text}</span></div>
+                    {n.initiated ? <div className="text-xs text-[var(--hive-wait)]">initié par {n.initiated}</div> : null}
+                    <div className="flex flex-wrap gap-3 text-xs">{n.links.map((l) => <a key={l.href} href={l.href} className="text-[var(--hive-lavender)] hover:text-[var(--hive-ready)]">{l.label} →</a>)}</div>
+                  </li>
+                ))}
+              </ul>
+            </Specimen>
+          </Panel>
           {/* « Attend ton oui »: what really waits, else the mock-up's asks. */}
           <NeedsAttention state={state} hive emptyCount={SPEC.asks.length} empty={
             <div className="space-y-2">

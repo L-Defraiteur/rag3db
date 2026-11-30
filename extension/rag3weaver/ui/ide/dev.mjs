@@ -65,7 +65,7 @@ createServer((req, res) => {
     res.end(readFileSync(join(here, "../../templates/ide/app", path.slice(5))));
     return;
   }
-  if (pages.has(path)) req.url = "/ide/";
+  if (pages.has(path) || path.startsWith("/ide/fil/")) req.url = "/ide/";
   // Everything else is the host's: the API, the stream, the pages (an HTML page gets the reload script).
   const p = httpRequest({ hostname: upstream.hostname, port: upstream.port, path: req.url, method: req.method, headers: { ...req.headers, host: upstream.host } }, (up) => {
     const html = (up.headers["content-type"] ?? "").startsWith("text/html");

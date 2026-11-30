@@ -347,7 +347,7 @@ function View({ state, reload }: { state: HostState; reload: () => Promise<unkno
     return <Since />;
   }
   if (r.view === "depuis") return <Since />;
-  if (r.view === "fil") return <Thread />;
+  if (r.view === "fil") return <Thread name={r.rest || undefined} />;
   return <Home state={state} />;
 }
 

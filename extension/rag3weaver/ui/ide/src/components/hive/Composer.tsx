@@ -78,6 +78,9 @@ export function Composer({ text, onText, images, onImages, placeholder, rows = 3
   const [over, setOver] = useState(false);
   const [seen, setSeen] = useState<Attached | null>(null);
   const [suggest, setSuggest] = useState<Suggest>(null);
+  // **The place of the « @ » says the intent** (Lucie, 30 November 2026): leading the message, it contacts that agent or
+  // person — the message goes to them, their answer comes back; anywhere else, it is a mere reference.
+  const [contact, setContact] = useState<string | null>(null);
   const list = useRef<{ key: (e: KeyboardEvent) => boolean }>(null);
   const latest = useRef(images);
   latest.current = images;
@@ -152,7 +155,11 @@ export function Composer({ text, onText, images, onImages, placeholder, rows = 3
       handlePaste: (_view, e) => { const files = [...(e.clipboardData?.files ?? [])]; if (!files.length) return false; void take(files); return true; },
       handleDrop: (_view, e) => { const files = [...((e as DragEvent).dataTransfer?.files ?? [])]; if (!files.length) return false; void take(files); setOver(false); return true; },
     },
-    onUpdate: ({ editor }) => onText((editor as Editor & { getMarkdown: () => string }).getMarkdown()),
+    onUpdate: ({ editor }) => {
+      onText((editor as Editor & { getMarkdown: () => string }).getMarkdown());
+      const first = editor.getJSON().content?.[0]?.content?.[0] as { type?: string; attrs?: { label?: string; id?: string } } | undefined;
+      setContact(first?.type === "mention" ? String(first.attrs?.label ?? first.attrs?.id ?? "") : null);
+    },
   });
 
   const remove = (i: number) => {
@@ -181,6 +188,12 @@ export function Composer({ text, onText, images, onImages, placeholder, rows = 3
           {tool("liste numérotée", e.isActive("orderedList"), () => e.chain().focus().toggleOrderedList().run(), <ListOrdered className="size-4" />)}
           {tool("liste de tâches", e.isActive("taskList"), () => e.chain().focus().toggleTaskList().run(), <ListChecks className="size-4" />)}
           {tool("bloc de code", e.isActive("codeBlock"), () => e.chain().focus().toggleCodeBlock().run(), <SquareCode className="size-4" />)}
+        </div>
+      ) : null}
+      {contact ? (
+        <div data-contact-chip className="flex flex-wrap items-center gap-2 border-b border-[var(--hive-border)] px-3.5 py-1.5 text-xs">
+          <span className="rounded-full bg-[var(--hive-action)] px-2 py-0.5 font-semibold text-[var(--hive-page)]">contacter @{contact}</span>
+          <span className="text-[var(--hive-text-2)]">le message lui part ; sa réponse te reviendra, ici et dans « Pour toi »</span>
         </div>
       ) : null}
       <EditorContent editor={editor} />
