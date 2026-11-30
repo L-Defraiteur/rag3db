@@ -1,6 +1,7 @@
 {
   "nom": "cyberpunk",
   "mode": "sombre",
+  "principale": "#00f0ff",
   "palette": {
     "nuit": {
       "role": "fond",
