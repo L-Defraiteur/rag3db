@@ -94,6 +94,8 @@ mod turn_failures;
 mod turn_sees_instructions;
 mod unannounced_change_card;
 mod unannounced_change_judge_input;
+mod unannounced_change_moved_is_not_forced;
+mod unannounced_change_replayed_on_yes;
 mod view_in_a_folder_without_views;
 mod web;
 mod witness_host_data;
