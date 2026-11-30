@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un gros résultat ne revient jamais entier à un agent.** Au-delà de la taille que déclare
+  `templates/dataflow/agent_results.json` (8 Kio par défaut, ta copie à sa place), une valeur rendue par `run_graph` ou
+  `validate_graph` est remplacée par sa forme bornée : ce qu'elle est, un résumé (« liste : 2 000 éléments », « document :
+  3 feuilles, 900 lignes »), ses premiers éléments et une poignée. L'outil `read_result` la parcourt par tranches bornées,
+  en disant combien il en reste ; un document porte aussi sa source, pour les vues qui relisent le fichier.
 - 30 novembre 2026 — **L'hôte crée un backend depuis un gabarit et le sert aussitôt.** `POST /backends/create
   {template, name}` pose le backend sous les racines de l'hôte et l'ouvre ; la réponse donne son manifeste et l'id sous
   lequel l'hôte le sert. Un nom pris est refusé, jamais écrasé.
