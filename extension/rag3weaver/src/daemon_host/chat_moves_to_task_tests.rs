@@ -93,6 +93,10 @@ fn the_report_of_the_task_comes_back_in_the_chat() {
     let files = host.teammate_files(&id, &task).expect("the task's files");
     files.append("teammate", "report", None, "# La page est prête\n\nLance-la avec `python3 -m http.server 8000`, puis ouvre http://localhost:8000.").unwrap();
     files.append("host", "ended", None, "fait sans plan").unwrap();
+    // Red on purpose (30 November 2026): the real teammate of the task, on the fake model, stops by itself after three
+    // steps without a success and writes its own report; waiting for it *after* the witness's end makes that report the
+    // last one, as it was under the browser suite's load.
+    wait_for_the_teammates_own_stop(&files);
     n.aller(&format!("{base}/ide/code/{id}/chat"), "!!document.querySelector('.moved-to-task')");
     n.attendre("(document.querySelector('.task-report')?.innerText ?? '').includes('python3 -m http.server 8000')", "the agent's last report in the chat");
     let said = n.evaluer("document.querySelector('.task-report').innerText").as_str().unwrap_or_default().to_string();
@@ -147,4 +151,17 @@ fn a_task_in_the_folder_shows_nothing_to_merge() {
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
     thread.join().unwrap();
+}
+
+/// **The teammate's own stop**: on the fake model, it stops after three steps without a success and writes « … pas de
+/// suite sans élément réussi : je m'arrête » — waited for by the step, not by the clock (at most two minutes).
+fn wait_for_the_teammates_own_stop(files: &crate::daemon_host::teammate::TeammateFiles) {
+    let since = std::time::Instant::now();
+    while since.elapsed() < std::time::Duration::from_secs(120) {
+        if files.mailbox().iter().any(|l| l["text"].as_str().is_some_and(|t| t.contains("pas de suite sans élément réussi"))) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    panic!("the teammate did not stop by itself in two minutes");
 }
