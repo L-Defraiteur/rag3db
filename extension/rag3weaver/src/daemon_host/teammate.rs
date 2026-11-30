@@ -3428,14 +3428,30 @@ impl DaemonHost {
                     }
                     answer_delivered = true;
                 }
-                relance = Some(match r["repeated_error"].as_object() {
-                    Some(e) => {
-                        let detail: String = e.get("detail").and_then(Value::as_str).unwrap_or("").chars().take(600).collect();
-                        textes.get("relaunch.repeated_error", &[("tool", e.get("tool").and_then(Value::as_str).unwrap_or("?")), ("error", detail.as_str())])
-                    }
-                    None => textes.get("relaunch.no_step_done", &[]),
-                });
-                encore = true;
+                // **An answer to a person closes the step** (Lucie, 30 Nov 2026, the choice (b)): to a human request,
+                // a text that called no tool, with no plan item open, is the answer; the step closes on it, said, and is
+                // not relaunched. Work under way (tools called, a plan open) keeps its relaunch.
+                let asked_by_a_person = files.mailbox()[..avant.min(files.mailbox().len())]
+                    .iter()
+                    .rev()
+                    .find(|l| l["from"] != "host" && l["from"] != "teammate")
+                    .is_some_and(|l| l["by"]["kind"] == "human" && matches!(l["kind"].as_str(), Some("request" | "instruction" | "message" | "answer")));
+                let plan_open = files.read_plans().active().is_some_and(|p| p.items.iter().any(|i| matches!(i.status, Status::Todo | Status::Doing)));
+                let answered = !texte.is_empty() && step.tool_calls() == 0 && asked_by_a_person && !plan_open && r["repeated_error"].is_null();
+                if answered {
+                    answer_delivered = false;
+                    let line = files.append("host", "notice", None, &format!("le pas {number} s'est clos sur sa réponse à ta demande, sans step_done ni relance"))?;
+                    publish(bus.as_ref(), task, &line);
+                } else {
+                    relance = Some(match r["repeated_error"].as_object() {
+                        Some(e) => {
+                            let detail: String = e.get("detail").and_then(Value::as_str).unwrap_or("").chars().take(600).collect();
+                            textes.get("relaunch.repeated_error", &[("tool", e.get("tool").and_then(Value::as_str).unwrap_or("?")), ("error", detail.as_str())])
+                        }
+                        None => textes.get("relaunch.no_step_done", &[]),
+                    });
+                    encore = true;
+                }
             }
             {
                 let mut plans = files.read_plans();
