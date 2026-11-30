@@ -41,6 +41,9 @@ fn opening_a_folder_lands_on_its_chat_with_a_welcome() {
     let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string())));
     let mut n = Navigateur::lancer(&binary);
     n.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
+    // « Ouvrir un dossier » by its link (29–30 November 2026: on the hive's home, the field shows by itself when there
+    // is no project yet, and `/ide/?ouvrir` unfolds it in any case).
+    n.aller(&format!("{base}/ide/?ouvrir"), "location.search.includes('ouvrir')");
     n.attendre("document.querySelector('#ouvrir input[name=chemin]')", "the field « Ouvrir un dossier »");
     let folder = d.path().join("essai-auto");
     n.evaluer("document.querySelector('#ouvrir input[name=chemin]').focus()");
@@ -98,6 +101,9 @@ fn the_input_takes_the_focus_when_the_chat_is_ready_before_it_is_mounted() {
     let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string())));
     let mut n = Navigateur::lancer(&binary);
     n.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
+    // « Ouvrir un dossier » by its link (29–30 November 2026: on the hive's home, the field shows by itself when there
+    // is no project yet, and `/ide/?ouvrir` unfolds it in any case).
+    n.aller(&format!("{base}/ide/?ouvrir"), "location.search.includes('ouvrir')");
     n.attendre("document.querySelector('#ouvrir input[name=chemin]')", "the field « Ouvrir un dossier »");
     let folder = d.path().join("essai-focus");
     n.evaluer("document.querySelector('#ouvrir input[name=chemin]').focus()");
@@ -169,6 +175,9 @@ fn the_input_takes_the_typing_before_the_chat_answers() {
     let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string())));
     let mut n = Navigateur::lancer(&binary);
     n.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
+    // « Ouvrir un dossier » by its link (29–30 November 2026: on the hive's home, the field shows by itself when there
+    // is no project yet, and `/ide/?ouvrir` unfolds it in any case).
+    n.aller(&format!("{base}/ide/?ouvrir"), "location.search.includes('ouvrir')");
     n.attendre("document.querySelector('#ouvrir input[name=chemin]')", "the field « Ouvrir un dossier »");
     // From the next document on: the chat's state answers 2.5 s late, and the page says when it did.
     n.commande(

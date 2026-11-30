@@ -1,10 +1,20 @@
 {
   "sha256": {
-    "app.js": "21c0f0785cae88fb916fd84484009d782c3ac2b9bbff9bc1fa20cb97d7a022ad",
-    "app.css": "cb0e869b62007a26aeae3a766cd9de326446f1939cef371faba18808df793210",
+    "app.js": "87d27e69cd7fc102a8cbbe24997540773f4489d3af913cb5e4c074ba33a197e2",
+    "app.css": "ff4193226433d25455a59fa26c4e08ca2c6edfab571394858c9055a04a373d10",
     "flux-worker.js": "fa929d6e626fb13b4d22f1815156a9222da1afdbeff243021d429482c7f42dbf"
   },
   "versions": {
+    "@tiptap/extension-image": "3.34.0",
+    "@tiptap/extension-link": "3.34.0",
+    "@tiptap/extension-mention": "3.34.0",
+    "@tiptap/extension-placeholder": "3.34.0",
+    "@tiptap/extension-task-item": "3.34.0",
+    "@tiptap/extension-task-list": "3.34.0",
+    "@tiptap/markdown": "3.34.0",
+    "@tiptap/pm": "3.34.0",
+    "@tiptap/react": "3.34.0",
+    "@tiptap/starter-kit": "3.34.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "dompurify": "3.4.17",
