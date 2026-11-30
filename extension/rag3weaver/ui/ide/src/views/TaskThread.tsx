@@ -5,6 +5,55 @@ import { MagnetScroll } from "@/components/hive/MagnetScroll";
 import { onFlux, type FluxEvent } from "@/lib/host";
 import { ligneDeBoite } from "@/lib/boite";
 import { useAnchor } from "@/views/Thread";
+import { marked } from "marked";
+import DOMPurify from "dompurify";
+import shipped from "../../../../templates/teammate/thread.json";
+
+// **How the thread reads** (D3b, 30 November 2026, Lucie: « trop de bruit […] pour moi, illisible »): the table the IDE
+// and the terminal share (`templates/teammate/thread.json`), the host's merge of the person's copy over it when it says.
+type ThreadTable = { verbosity: { default: string; values: string[] }; conversation: string[]; host_instruction: string; technical: { one: string; many: string } };
+const TABLE = shipped as unknown as ThreadTable;
+const md = (text: string) => DOMPurify.sanitize(marked.parse(text, { async: false, gfm: true, breaks: true }) as string, { USE_PROFILES: { html: true } });
+/// The summary of a step's `step_done`: its text before « — reste », without « fait : » or « raté : ».
+const summaryOf = (t: string) => t.split(/\s+—\s+reste\b/)[0].replace(/^\s*(fait|raté)\s*:\s*/i, "").trim();
+
+type Item = { kind: "line"; l: Line } | { kind: "conclusion"; done: Line; report: Line | null };
+/// The thread as a person reads it: the conversation and one conclusion per step; the rest is technical. A turn runs from
+/// a person's line to the next; each report of the teammate belongs to the `step_done` before it in its turn (the
+/// teammate writes its report after closing the step), else to the next one in its turn.
+function readable(lines: Line[], conversation: Set<string>): { items: Item[]; technical: Line[] } {
+  const items: Item[] = [];
+  const technical: Line[] = [];
+  const dones = lines.map((l, i) => (l.kind === "step_done" && l.from === "teammate" ? i : -1)).filter((i) => i >= 0);
+  const human = lines.map((l, i) => (String(l.from) !== "host" && String(l.from) !== "teammate" && conversation.has(String(l.kind)) ? i : -1)).filter((i) => i >= 0);
+  const stepOf = (i: number) => {
+    const start = [...human].reverse().find((h) => h < i) ?? -1;
+    const end = human.find((h) => h > i) ?? lines.length;
+    const before = [...dones].reverse().find((d) => d < i && d > start);
+    return before ?? dones.find((d) => d > i && d < end) ?? -1;
+  };
+  const reports = new Map<number, Line[]>();
+  lines.forEach((l, i) => {
+    if (l.kind === "report" && l.from === "teammate") {
+      const s = stepOf(i);
+      if (s >= 0) reports.set(s, [...(reports.get(s) ?? []), l]);
+    }
+  });
+  const longest = (ls: Line[]) => ls.reduce<Line | null>((a, b) => (!a || String(b.text ?? "").length > String(a.text ?? "").length ? b : a), null);
+  lines.forEach((l, i) => {
+    if (l.kind === "step_done" && l.from === "teammate") {
+      items.push({ kind: "conclusion", done: l, report: longest(reports.get(i) ?? []) });
+      return;
+    }
+    if (l.kind === "report" && l.from === "teammate" && stepOf(i) >= 0) {
+      if (longest(reports.get(stepOf(i)) ?? []) !== l) technical.push(l);
+      return;
+    }
+    if (String(l.from) !== "host" && conversation.has(String(l.kind))) items.push({ kind: "line", l });
+    else technical.push(l);
+  });
+  return { items, technical };
+}
 
 // **A task's thread** (D3, 30 November 2026, the demo's path): the task's real mailbox, read as the hive's thread — the
 // human's requests and instructions on the right, the teammate's words on the left, the host's and the steps' lines as
@@ -40,6 +89,11 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
   const [text, setText] = useState("");
   const [images, setImages] = useState<Attached[]>([]);
   const [sending, setSending] = useState(false);
+  // The verbosity: the table's default, the person's choice in this browser over it.
+  const [verbosity, setVerbosityState] = useState<string>(() => {
+    try { return localStorage.getItem("fil-verbosite") ?? TABLE.verbosity.default; } catch { return TABLE.verbosity.default; }
+  });
+  const setVerbosity = (v: string) => { setVerbosityState(v); try { localStorage.setItem("fil-verbosite", v); } catch { /* this page only */ } };
   useAnchor();
   const load = () =>
     fetch(`/ide/teammate?${new URLSearchParams({ backend, task })}`)
@@ -84,17 +138,40 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
     }
   };
   return (
-    <section data-task-thread data-running={String(running)} className="flex min-w-0 flex-col gap-3 rounded-[var(--hive-radius)] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-4">
+    <section data-task-thread data-running={String(running)} data-verbosity={verbosity} className="flex min-w-0 flex-col gap-3 rounded-[var(--hive-radius)] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-4">
       <div className="flex items-center gap-2 text-sm">
         <span className="font-semibold">Le fil</span>
         <span className="text-xs text-[var(--hive-text-2)]">{running ? "l'équipier travaille" : "l'équipier attend"}</span>
+        <span className="ml-auto inline-flex rounded-[8px] border border-[var(--hive-border)] p-0.5 text-xs" role="group" aria-label="verbosité">
+          {TABLE.verbosity.values.map((v) => (
+            <button key={v} type="button" data-verbosity-choice={v} aria-pressed={verbosity === v} onClick={() => setVerbosity(v)}
+              className={`rounded-[6px] px-2 py-0.5 ${verbosity === v ? "bg-[var(--hive-card)] text-[var(--hive-text)]" : "text-[var(--hive-text-2)]"}`}>{v === "verbose" ? "tout" : "conversation"}</button>
+          ))}
+        </span>
       </div>
       {error ? <p role="alert" className="text-sm text-[var(--hive-wait)]">{error}</p> : null}
       {lines === null && !error ? <p className="text-sm text-[var(--hive-text-2)]">Chargement du fil…</p> : null}
       {lines?.length === 0 ? <p className="text-sm text-[var(--hive-text-2)]">Rien encore dans ce fil.</p> : null}
       {lines?.length ? (
-        <MagnetScroll tick={lines.length} className="max-h-[60vh] pr-1">
-          <div className="flex flex-col gap-3">{lines.map((l, k) => <Line key={String(l.id ?? k)} l={l} />)}</div>
+        <MagnetScroll tick={lines.length} className="max-h-[calc(100vh-17rem)] pr-1">
+          <div className="flex flex-col gap-3">
+            {verbosity === "verbose"
+              ? lines.map((l, k) => <Line key={String(l.id ?? k)} l={l} />)
+              : (() => {
+                  const { items, technical } = readable(lines, new Set(TABLE.conversation));
+                  return (
+                    <>
+                      {items.map((it, k) => (it.kind === "line" ? <Line key={String(it.l.id ?? k)} l={it.l} /> : <Conclusion key={String(it.done.id ?? k)} done={it.done} report={it.report} />))}
+                      {technical.length ? (
+                        <details data-technical className="rounded-[8px] border border-dashed border-[var(--hive-border)] px-2.5 py-1.5 text-xs text-[var(--hive-text-2)]">
+                          <summary className="cursor-pointer">{technical.length === 1 ? TABLE.technical.one : TABLE.technical.many.replace("{n}", String(technical.length))}</summary>
+                          <div className="mt-2 flex flex-col gap-2">{technical.map((l, k) => <Line key={String(l.id ?? k)} l={l} />)}</div>
+                        </details>
+                      ) : null}
+                    </>
+                  );
+                })()}
+          </div>
         </MagnetScroll>
       ) : null}
       <div className="pt-1" data-thread-composer>
@@ -108,6 +185,26 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
           } />
       </div>
     </section>
+  );
+}
+
+/// **A step's conclusion**: its summary first, in a sentence or two; its full report, rendered, to unfold below.
+function Conclusion({ done, report }: { done: Line; report: Line | null }) {
+  const lit = "scroll-mt-24 rounded-[12px] transition-shadow data-[lit=true]:ring-2 data-[lit=true]:ring-[var(--hive-action)]";
+  const failed = /^\s*raté\s*:/i.test(String(done.text ?? ""));
+  return (
+    <div id={done.id ? `msg-${String(done.id)}` : undefined} data-conclusion data-line-kind="step_done" className={`${lit} space-y-1`}>
+      <div className="font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">équipier · {failed ? "pas raté" : "conclusion"} · {hour(done.at)}</div>
+      <div className={`max-w-[85%] space-y-2 rounded-[12px_12px_12px_2px] border bg-[var(--hive-card)] px-3.5 py-2.5 text-sm leading-[1.45] ${failed ? "border-[var(--hive-wait)]" : "border-[var(--hive-ready)]"}`}>
+        <div data-conclusion-head className="font-semibold">{summaryOf(String(done.text ?? ""))}</div>
+        {report ? (
+          <details id={report.id ? `msg-${String(report.id)}` : undefined} className={lit}>
+            <summary className="cursor-pointer text-xs text-[var(--hive-text-2)]">le compte rendu</summary>
+            <div className="markdown mt-1.5" dangerouslySetInnerHTML={{ __html: md(String(report.text ?? "")) }} />
+          </details>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -130,8 +227,8 @@ function Line({ l }: { l: Line }) {
       <div className={`font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)] ${mine ? "text-right" : ""}`}>
         {mine ? "toi" : v.qui}{v.vers ? ` → ${v.vers}` : ""} · {v.genre} · {hour(l.at)}
       </div>
-      <div className={`whitespace-pre-wrap px-3.5 py-2.5 text-sm leading-[1.45] ${mine ? "max-w-[70%] rounded-[12px_12px_2px_12px] border border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "max-w-[78%] rounded-[12px_12px_12px_2px] border border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
-        {v.texte}
+      <div className={`${from === "teammate" ? "" : "whitespace-pre-wrap"} px-3.5 py-2.5 text-sm leading-[1.45] ${mine ? "max-w-[70%] rounded-[12px_12px_2px_12px] border border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "max-w-[78%] rounded-[12px_12px_12px_2px] border border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
+        {from === "teammate" ? <div className="markdown" dangerouslySetInnerHTML={{ __html: md(v.texte) }} /> : v.texte}
       </div>
     </div>
   );
