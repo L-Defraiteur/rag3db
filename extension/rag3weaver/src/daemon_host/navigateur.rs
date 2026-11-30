@@ -37,16 +37,23 @@ const CANDIDATS: &[&str] = &[
 /// candidats dans le PATH, sinon un Chromium de Playwright
 /// (`~/.cache/ms-playwright/<version>/<dossier>/chrome`, le plus récent).
 pub(crate) fn trouver_navigateur() -> Option<PathBuf> {
-    choisir_navigateur(
+    let choix = choisir_navigateur(
         std::env::var_os("RAG3WEAVER_NAVIGATEUR").filter(|p| !p.is_empty()),
         std::env::var_os("PATH").unwrap_or_default(),
         std::env::var_os("HOME").map(PathBuf::from),
-    )
-    .map(|(p, _)| p)
+    )?;
+    // Said once per test binary: which browser the witnesses run under, and why.
+    static DIT: std::sync::Once = std::sync::Once::new();
+    DIT.call_once(|| eprintln!("[navigateur] {} ({})", choix.0.display(), choix.1));
+    Some(choix.0)
 }
 
+/// The headless binaries, taken before the full Chromium.
+const SANS_TETE: &[&str] = &["chrome-headless-shell", "headless_shell"];
+
 /// **Le choix du navigateur, sans l'environnement** : le binaire déclaré, le `PATH` et le `HOME` sont donnés, et la
-/// raison du choix rendue avec lui.
+/// raison du choix rendue avec lui. L'ordre : le binaire déclaré ; un binaire sans tête du PATH, puis le plus récent
+/// de Playwright ; puis le Chromium complet du PATH (`CANDIDATS`), puis celui de Playwright.
 pub(crate) fn choisir_navigateur(
     declare: Option<std::ffi::OsString>,
     path: std::ffi::OsString,
@@ -55,23 +62,32 @@ pub(crate) fn choisir_navigateur(
     if let Some(p) = declare {
         return Some((PathBuf::from(p), "déclaré par RAG3WEAVER_NAVIGATEUR"));
     }
-    if let Some(p) = CANDIDATS
-        .iter()
-        .flat_map(|nom| std::env::split_paths(&path).map(move |d| d.join(nom)))
-        .find(|p| p.is_file())
-    {
-        return Some((p, "du PATH"));
+    let du_path = |noms: &[&str]| -> Option<PathBuf> {
+        noms.iter().flat_map(|nom| std::env::split_paths(&path).map(move |d| d.join(nom))).find(|p| p.is_file())
+    };
+    // The newest of Playwright's binaries of these names (`~/.cache/ms-playwright/<version>/<folder>/<name>`).
+    let de_playwright = |noms: &[&str]| -> Option<PathBuf> {
+        let playwright = home.as_ref()?.join(".cache/ms-playwright");
+        let mut trouves: Vec<PathBuf> = std::fs::read_dir(playwright)
+            .ok()?
+            .flatten()
+            .flat_map(|v| std::fs::read_dir(v.path()).into_iter().flatten().flatten())
+            .flat_map(|d| noms.iter().map(move |n| d.path().join(n)).collect::<Vec<_>>())
+            .filter(|p| p.is_file())
+            .collect();
+        trouves.sort();
+        trouves.pop()
+    };
+    if let Some(p) = du_path(SANS_TETE) {
+        return Some((p, "sans tête, du PATH"));
     }
-    let playwright = home?.join(".cache/ms-playwright");
-    let mut trouves: Vec<PathBuf> = std::fs::read_dir(playwright)
-        .ok()?
-        .flatten()
-        .flat_map(|v| std::fs::read_dir(v.path()).into_iter().flatten().flatten())
-        .flat_map(|d| ["chrome", "chrome-headless-shell", "headless_shell"].map(|n| d.path().join(n)))
-        .filter(|p| p.is_file())
-        .collect();
-    trouves.sort();
-    trouves.pop().map(|p| (p, "de Playwright"))
+    if let Some(p) = de_playwright(SANS_TETE) {
+        return Some((p, "sans tête, le plus récent de Playwright"));
+    }
+    if let Some(p) = du_path(CANDIDATS) {
+        return Some((p, "Chromium complet du PATH, faute de binaire sans tête"));
+    }
+    de_playwright(&["chrome"]).map(|p| (p, "Chromium complet de Playwright, faute de binaire sans tête"))
 }
 
 /// **Le navigateur sans tête passe devant le Chromium complet** (30 novembre 2026, l'étude des navigateurs des témoins :
