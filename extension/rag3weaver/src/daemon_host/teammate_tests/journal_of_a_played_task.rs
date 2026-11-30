@@ -45,7 +45,7 @@ fn the_journal_of_a_played_task_says_its_lines_since_an_instant() {
     assert!(!lines.is_empty() && ats.windows(2).all(|w| w[0] <= w[1]) && ats.iter().all(|a| *a >= before), "dated lines, in order, since the instant: {j:#}");
     let find = |kind: &str, words: &str| lines.iter().find(|l| l["kind"] == kind && l["text"].as_str().unwrap_or_default().contains(words)).cloned();
     let request = find("tâche", "Lis src/lib.rs").unwrap_or_else(|| panic!("the request as a tâche: {j:#}"));
-    assert_eq!((request["project"].clone(), request["link"]["task"].clone()), (json!("petit-depot"), json!("t")), "its project, its task: {request}");
+    assert_eq!((request["project"].clone(), request["link"]["task"].clone()), (json!("code-petit"), json!("t")), "its project (the name the repository is registered under, as the board says it), its task: {request}");
     assert!(request["link"]["line"].as_str().is_some_and(|l| !l.is_empty()), "linked to its line: {request}");
     assert!(find("pas", "src/lib.rs lu").is_some(), "the step as a pas: {j:#}");
     assert!(find("dépense", "").is_some(), "the spending as a dépense: {j:#}");
