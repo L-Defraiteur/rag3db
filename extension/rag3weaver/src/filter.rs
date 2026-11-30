@@ -545,7 +545,7 @@ impl<'a> FilterParser<'a> {
                 for (asked, stored, operator) in [(max, "min", "<="), (min, "max", ">=")] {
                     if let Some(v) = asked {
                         let p = self.next_param();
-                        params.push(QueryParam::new(&p, v.clone()));
+                        params.push(QueryParam::new(&p, bound_of(v)));
                         let bound = format!("{prop}.{}", self.dialect.quote(stored));
                         clauses.push(format!("({bound} IS NULL OR {bound} {operator} ${p})"));
                     }
@@ -577,6 +577,26 @@ impl<'a> FilterParser<'a> {
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+/// **The day of an ISO date with an hour** (30 November 2026): `2024-03-12T10:00`, `2024-03-12 23:30:00+02:00` or
+/// `2024-03-12T10:00:00Z` give `2024-03-12`, the day as written, its zone not applied. A date range is compared by its
+/// days in ISO: an hour left on a bound, compared as a text, put « 2024-03-12 » before « 2024-03-12T10:00 ». `None`
+/// when the text is not a day followed by an hour.
+pub(crate) fn iso_day_of_a_time(text: &str) -> Option<&str> {
+    let b = text.as_bytes();
+    let digits = |r: std::ops::Range<usize>| b.get(r).is_some_and(|s| s.iter().all(u8::is_ascii_digit));
+    let day = b.len() > 10 && digits(0..4) && b[4] == b'-' && digits(5..7) && b[7] == b'-' && digits(8..10);
+    let hour = matches!(b.get(10), Some(b'T' | b' ')) && digits(11..13) && b.get(13) == Some(&b':') && digits(14..16);
+    (day && hour).then(|| &text[..10])
+}
+
+/// An asked bound of `overlaps`: a date with an hour is brought to its day, any other value is kept.
+fn bound_of(v: &CypherValue) -> CypherValue {
+    match v {
+        CypherValue::String(s) => iso_day_of_a_time(s).map_or_else(|| v.clone(), |d| CypherValue::String(d.to_string())),
+        _ => v.clone(),
+    }
+}
 
 struct FoundRelation {
     name: String,
