@@ -644,10 +644,20 @@ mem_admits() {
     reason="mémoire : $((_avail / 1073741824)) Gio disponibles, il en faut $(( (${_pic:-0} + ${_res:-0}) / 1073741824 )) (pic attendu + réserve de l'écran)"
     return 1
   fi
-  _last=$(cat "$V/last-entry" 2>/dev/null); _spacing=${POSTE_MEM_SPACING:-90}
-  case "$_last" in ''|*[!0-9]*) _last=0 ;; esac
-  if [ $(( $(date +%s) - _last )) -lt "$_spacing" ]; then
-    reason="mémoire : un lourd est entré il y a moins de $_spacing s, sa croissance ne se voit pas encore"
+  # **The growth to come, not a blind wait** (30 November 2026: at 21:2x, 69 GiB free, one place held out of four and
+  # eight waiting; the spacing let one heavy job in every 90 s, even when the one before had ended). Each heavy job that
+  # entered less than POSTE_MEM_SPACING seconds ago and is still alive may still grow to its expected peak: it adds
+  # that peak to what this one needs. With memory to spare, several enter together; with little, the next waits until
+  # the young ones have grown (their growth then shows in MemAvailable) or ended.
+  _spacing=${POSTE_MEM_SPACING:-90}; _now=$(date +%s); _young=0
+  while read -r _t _p; do
+    case "$_t" in ''|*[!0-9]*) continue ;; esac
+    [ $(( _now - _t )) -lt "$_spacing" ] || continue
+    case "$_p" in ''|*[!0-9]*) _young=$((_young + 1)); continue ;; esac
+    kill -0 "$_p" 2>/dev/null && _young=$((_young + 1))
+  done < "$V/last-entry" 2>/dev/null
+  if [ "$_young" -gt 0 ] && [ "$_avail" -lt $(( ${_pic:-0} + ${_res:-0} + _young * ${_pic:-0} )) ]; then
+    reason="mémoire : $((_avail / 1073741824)) Gio disponibles ; $_young lourd(s) entré(s) il y a moins de $_spacing s peuvent encore grandir, il en faut $(( (${_pic:-0} + ${_res:-0} + _young * ${_pic:-0}) / 1073741824 ))"
     return 1
   fi
   return 0
@@ -849,7 +859,11 @@ case "$mode" in
       fi
       if [ "$passe" = 1 ] && { [ -n "$GPU_NESTED" ] || flock -n -s 9; }; then
         [ "$billet" = /dev/null ] || rm -f -- "$billet"; [ "$gpu_ticket" = /dev/null ] || rm -f -- "$gpu_ticket"
-        [ "$prend_cpu" = 1 ] && date +%s > "$V/last-entry"
+        # One line per entry, « time pid » (poste stays alive while its command runs); only the recent ones are kept.
+        if [ "$prend_cpu" = 1 ]; then
+          { _now=$(date +%s); awk -v now="$_now" -v keep="${POSTE_MEM_SPACING:-90}" 'NF == 2 && $1 ~ /^[0-9]+$/ && now - $1 < keep' "$V/last-entry" 2>/dev/null
+            echo "$_now $$"; } > "$V/last-entry.neuf" && mv "$V/last-entry.neuf" "$V/last-entry"
+        fi
         dire tient
         if [ "$mode" = gpu ] && [ -z "$GPU_NESTED" ]; then flock -u 7; exec 7>&-; fi
         flock -u 8; exec 8>&-
