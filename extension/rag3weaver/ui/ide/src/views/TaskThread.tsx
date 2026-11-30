@@ -61,15 +61,36 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
   };
   // **The thread as the host composes it** (GET /ide/teammate/thread): shown as it is.
   const [items, setItems] = useState<ThreadItem[] | null>(null);
+  // A host too old for this route answers a page (or 404), not JSON: said plainly, never a parser's error, and read
+  // again by itself every few seconds until the host serves it (Lucie, 30 November 2026).
+  const TOO_OLD = "L'hôte ne sert pas encore le fil de tâche (version trop ancienne) ; il se relira seul quand il sera à jour.";
+  const [tooOld, setTooOld] = useState(false);
   const loadThread = () =>
     fetch(`/ide/teammate/thread?${new URLSearchParams({ backend, task, verbosity })}`)
-      .then((r) => r.json())
-      .then((r) => (r.ok ? setItems(r.result.items ?? []) : setError(r.error ?? "le fil ne se lit pas")))
-      .catch((e: Error) => setError(e.message));
+      .then(async (r) => {
+        const json = (r.headers.get("Content-Type") ?? "").includes("json");
+        if (!r.ok || !json) {
+          setTooOld(true);
+          return;
+        }
+        const v = await r.json();
+        setTooOld(false);
+        if (v.ok) {
+          setItems(v.result.items ?? []);
+          setError(null);
+        } else setError(v.error ?? "le fil ne se lit pas");
+      })
+      .catch(() => setTooOld(true));
   useEffect(() => {
     void loadThread();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend, task, verbosity]);
+  useEffect(() => {
+    if (!tooOld) return;
+    const t = setInterval(() => void loadThread(), 5000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tooOld, backend, task, verbosity]);
   useAnchor();
   const load = () =>
     fetch(`/ide/teammate?${new URLSearchParams({ backend, task })}`)
@@ -152,8 +173,8 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
         const g = [...(lines ?? [])].reverse().find((l) => l.kind === "gate_level" && l.from === "host");
         return g ? <p className="gate-level text-xs text-[var(--hive-text-2)]">{String(g.text ?? `porte : ${String(g.level ?? "")}`)}</p> : null;
       })()}
-      {error ? <p role="alert" className="text-sm text-[var(--hive-wait)]">{error}</p> : null}
-      {items === null && !error ? <p className="text-sm text-[var(--hive-text-2)]">Chargement du fil…</p> : null}
+      {tooOld ? <p role="alert" className="text-sm text-[var(--hive-wait)]">{TOO_OLD}</p> : error ? <p role="alert" className="text-sm text-[var(--hive-wait)]">{error}</p> : null}
+      {items === null && !error && !tooOld ? <p className="text-sm text-[var(--hive-text-2)]">Chargement du fil…</p> : null}
       {items?.length === 0 ? <p className="text-sm text-[var(--hive-text-2)]">Rien encore dans ce fil.</p> : null}
       {items?.length ? (
         <MagnetScroll tick={`${items.length}·${running ? progress?.line ?? "" : ""}`} className="max-h-[calc(100vh-17rem)] pr-1">
