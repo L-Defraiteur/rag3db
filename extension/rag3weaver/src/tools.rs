@@ -65,6 +65,11 @@ pub fn param_schema(param: &ConfigParam) -> Value {
         ConfigParamType::Bool => {
             schema.insert("type".into(), json!("boolean"));
         }
+        ConfigParamType::List => {
+            schema.insert("type".into(), json!("array"));
+        }
+        // Any JSON value: no type said.
+        ConfigParamType::Any => {}
         ConfigParamType::Json => match &param.json_schema {
             // Le sous-schéma déclaré par le nœud, tel quel ; description et
             // défaut de la fiche par-dessus. A declaration that says only `x-…` keywords (`x-editable`, 28 November

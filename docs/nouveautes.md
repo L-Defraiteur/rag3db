@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un paramètre de graphe dit `list` ou `any`.** `%% param: rows list!` est annoncé et vérifié
+  comme un tableau, `%% param: seed any!` prend toute valeur JSON ; l'un et l'autre alimentent un réglage `json` d'un
+  nœud, et se réécrivent tels que déclarés. Une liste de fiches ne passe plus enveloppée dans un objet. Un paramètre
+  `json` garde son sens, et un refus dit le type attendu.
 - 30 novembre 2026 — **Un jeu à vide compte ses appels de modèle.** Les nœuds qui appellent un modèle jouent à vide
   (le classement d'un schéma en a besoin), sous le budget de la tâche, et `run_graph` les compte à part : le nombre
   d'appels, leurs jetons et leur coût au tarif des prix livrés, ou le modèle dit sans tarif — jamais compté à zéro.
