@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Square, SendHorizontal, MessageSquare, FileDiff, Scale, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useMagnet } from "@/components/hive/MagnetScroll";
 import { marked } from "marked";
 import { forgetSymbols, highlightBlock, inlineCodeHtml, onHostHighlight, withInlineCode } from "@/lib/code";
 import { ToolResultView, toolContext } from "@/lib/toolview";
@@ -521,7 +522,9 @@ export function Chat({ id, state }: { id: string; state: HostState }) {
   // décide. Collée en bas (à moins de 40 px), la liste suit le flux, sans
   // animation ; remontée, elle ne bouge plus. Seul un événement du flux ou un
   // envoi demande de suivre (`follow`) ; déplier un outil ne recolle jamais.
-  const stuck = useRef(true);
+  // The magnet (30 November 2026, Lucie): the same as a task's thread's — 80 px, and the « nouveaux messages » pill.
+  const magnet = useMagnet(messages, false);
+  const stuck = magnet.near;
   const follow = useRef(false);
 
   // **Toutes les conversations de l'hôte** (Lucie, 7 novembre 2026) : chaque
@@ -792,7 +795,7 @@ export function Chat({ id, state }: { id: string; state: HostState }) {
   // Recoller en bas, seulement si on le demande et si la personne y était.
   useLayoutEffect(() => {
     const m = messages.current;
-    if (m && follow.current && stuck.current) m.scrollTop = m.scrollHeight;
+    if (m && follow.current) magnet.arrived();
     follow.current = false;
   }, [items]);
 
@@ -1067,16 +1070,14 @@ export function Chat({ id, state }: { id: string; state: HostState }) {
             </span>
           </nav>
         </header>
+        <div className="relative flex min-h-0 flex-1 flex-col">
         <section
           id="messages"
           ref={messages}
           aria-label="Conversation"
           aria-live="polite"
           className="flex-1 min-h-0 overflow-auto px-6 py-6"
-          onScroll={(e) => {
-            const m = e.currentTarget;
-            stuck.current = m.scrollHeight - m.scrollTop - m.clientHeight < 40;
-          }}
+          onScroll={magnet.onScroll}
         >
           {items.length ? null : <Welcome id={id} state={state} />}
           <RagDesDepots.Provider value={ragDesDepots}>
@@ -1162,6 +1163,8 @@ export function Chat({ id, state }: { id: string; state: HostState }) {
           )}
           </RagDesDepots.Provider>
         </section>
+        {magnet.pill}
+        </div>
         <Invocation actif={pense && busy} />
         <form
           id="composer"
