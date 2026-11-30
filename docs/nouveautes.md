@@ -9,6 +9,9 @@
   défaite le temps de ta décision, est gardée avec son diff ; ton « oui » la remet telle quelle si les fichiers n'ont
   pas bougé depuis, et sinon la carte et l'agent le disent, sans rien forcer. Un « non » dit à l'agent de ne pas la
   refaire.
+- 30 novembre 2026 — **L'`enum` d'un schéma JSON est le vocabulaire de l'entité.** Un champ dont le schéma déclare un
+  `enum` de textes (ou ses éléments, pour une liste) le prend pour `values` : une ingestion refuse alors une valeur
+  qu'il ne nomme pas, comme pour tout vocabulaire fermé, et la carte du schéma le montre. Une seule vérité du vocabulaire.
 - 30 novembre 2026 — **Un lien et une valeur d'origine se déclarent, toujours rendus, jamais indexés.** Un champ
   `kind: "link"` (l'adresse d'une photo) et un champ `rawOf: "price"` (le prix tel qu'écrit, à côté du prix normalisé)
   reviennent avec chaque fiche trouvée sans `returnFields`, et la carte du schéma dit ce qu'ils sont. Aucun des deux ne
