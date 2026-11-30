@@ -77,7 +77,7 @@ impl Node for RenderPdfNode {
         Some(Box::new(self.config.clone()))
     }
     fn execute(&mut self, _ctx: &mut NodeContext) -> Result<(), String> {
-        let _ = (&self.settings, Path::new(""), Arc::new(()));
+        let _ = (&self.settings, Path::new(""), Arc::new(()), FILE_ACCESS_SERVICE, PortValue::new(json!(null)));
         Err("RenderPdfNode: not built yet".into())
     }
 }
@@ -95,9 +95,9 @@ impl NodeFactory for RenderPdfNodeFactory {
         NODE_TYPE
     }
     fn schema(&self) -> NodeSchema {
-        let p = |name: &str, t: ConfigParamType, required: bool, description: &str| ConfigParam {
-            name: name.into(), param_type: t, required, default: None, description: description.into(), choices: None, json_schema: None,
-        };
+        fn p(name: &'static str, t: ConfigParamType, required: bool, description: &'static str) -> ConfigParam {
+            ConfigParam { name: name.into(), param_type: t, required, default: None, description: description.into(), choices: None, json_schema: None }
+        }
         NodeSchema {
             node_type: NODE_TYPE.into(),
             description: "Writes a PDF from a Typst template and the JSON data on its port `data` (read by the template as \
