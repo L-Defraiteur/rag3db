@@ -7,10 +7,10 @@ use super::*;
 use crate::dataflow::document_nodes::tests::run;
 
 const BOOK: &str = "#let data = json(\"data.json\")\n= #data.title\n#for r in data.entries [\n  #pagebreak()\n  == #r.name\n]\n";
-const DATA: &str = "d[\"RhaiNode(script='#{title: `A book`, entries: [#{name: `one`}, #{name: `two`}]}')\"]";
+const DATA: &str = "d[\"ValueNode(type='Map', value={\"title\": \"A book\", \"entries\": [{\"name\": \"one\"}, {\"name\": \"two\"}]})\"]";
 
 fn graph(template: &Path, output: &Path) -> String {
-    format!("    {DATA}\n    p[\"RenderPdfNode(template='{}', output='{}')\"]\n    d -->|result:data| p\n", template.display(), output.display())
+    format!("    {DATA}\n    p[\"RenderPdfNode(template='{}', output='{}')\"]\n    d -->|value:data| p\n", template.display(), output.display())
 }
 
 #[test]
