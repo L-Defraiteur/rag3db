@@ -2399,7 +2399,7 @@ impl DaemonHost {
     }
 
     /// Toutes les tâches de l'hôte, avec les fichiers de leur équipier.
-    fn every_teammate(&self) -> Vec<(super::taches::Tache, TeammateFiles)> {
+    pub(super) fn every_teammate(&self) -> Vec<(super::taches::Tache, TeammateFiles)> {
         let taches: Vec<super::taches::Tache> = self.taches.lock().unwrap_or_else(|p| p.into_inner()).values().cloned().collect();
         taches.into_iter().filter_map(|t| self.teammate_files(&t.parent, &t.nom).ok().map(|f| (t, f))).collect()
     }
