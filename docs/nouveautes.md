@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Une ingestion prend ses fiches par un port.** `IngestEntitiesNode` gagne une entrée `records`
+  (un tableau JSON de fiches) : câblée, elle tient lieu de `records_json`, avec les mêmes contrôles (identité en double,
+  valeur hors vocabulaire, rien d'écrit). Un graphe lit, classe, normalise puis ingère d'un seul tenant ; les graphes
+  enregistrés gardent leurs octets.
 - 30 novembre 2026 — **Un agent fait valider son propre graphe sans le jouer.** Un backend qui déclare `graph_runs`
   (`{"nodes": [...]}`, les types de nœuds qu'un graphe libre peut employer) donne l'outil `validate_graph`, servi par MCP
   et vu par l'équipier : le `.mmd` est lu, lié, reçoit ses arguments, ses entités et relations sont vérifiées, puis il est
