@@ -75,4 +75,4 @@ An entry:
 ## Errors
 
 A missing **required** key or a wrong type is said at the line of `book.typ` that reads it, for example
-`book.typ:58:4: dictionary does not contain key "title"`. An image that is not on disk is said as a file not found.
+`book.typ:<line>:<column>: dictionary does not contain key "title"`. An image that is not on disk is said as a file not found.
