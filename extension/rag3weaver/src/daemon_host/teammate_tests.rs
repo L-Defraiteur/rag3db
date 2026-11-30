@@ -2924,16 +2924,16 @@ fn the_page_of_a_task_follows_its_teammate_and_answers_its_approval() {
     let fil = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(servi, Some("j".into())));
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    n.aller(&format!("{racine}/ide/code/{}/taches/doc", h.id), "!!document.querySelector('section.equipier') && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{}/taches/doc", h.id), "!!document.querySelector('[data-task-thread]') && document.getElementById('lien')?.textContent === 'flux : ouvert'");
     n.evaluer("window.__pasRecharge = true");
     host.post_to_teammate(&h.id, "doc", "c7", "request", None, "Dis bonjour par echo.", &Value::Null).expect("la request");
     let carte = "document.querySelector('#attente-equipier')";
     n.attendre(&format!("({carte}?.textContent ?? '').includes('echo accorde-moi') && !!{carte}?.querySelector('button.accorder')"), "the page shows the held command as a card, by the stream");
-    assert!(n.evaluer("[...document.querySelectorAll('ul.boite li')].some((l) => l.dataset.kind === 'approval')").as_bool().unwrap_or(false), "the mailbox shows the approval line");
+    assert!(n.evaluer("!!document.querySelector('[data-task-thread] [data-line-kind=\"approval\"]')").as_bool().unwrap_or(false), "the thread holds the approval line");
     n.evaluer(&format!("{carte}.querySelector('button.accorder').click()"));
     n.attendre(
-        "[...document.querySelectorAll('ul.boite li')].some((l) => l.dataset.kind === 'step_done' && l.textContent.includes('echo joué après'))",
-        "the command ran after the page's « oui », and the mailbox shows it",
+        "[...document.querySelectorAll('[data-task-thread] [data-line-kind=\"step_done\"]')].some((l) => l.textContent.includes('echo joué après'))",
+        "the command ran after the page's « oui », and the thread shows it",
     );
     assert_eq!(n.evaluer(&format!("!!{carte}")), json!(false), "the card goes once answered");
     assert_eq!(n.evaluer("window.__pasRecharge === true"), json!(true), "followed without reloading the page");
