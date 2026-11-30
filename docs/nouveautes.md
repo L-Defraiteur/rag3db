@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Une commande peut annoncer qu'elle modifie le code** (`code_edit: true` et les fichiers
+  attendus, avec le filet des fichiers). Ses changements annoncés sont vérifiés comme les autres mais ne demandent pas
+  d'accord ; le résultat dit l'annoncé, le constaté et ce qui était annoncé sans changer, et ce qui change hors de
+  l'annonce reste une modification non annoncée. L'annonce ne vaut que dans l'espace de la tâche, et ne fait jamais
+  passer la commande elle-même : la porte des commandes la juge comme avant.
 - 30 novembre 2026 — **Un « oui » sur la carte d'une modification non annoncée la réapplique.** La modification,
   défaite le temps de ta décision, est gardée avec son diff ; ton « oui » la remet telle quelle si les fichiers n'ont
   pas bougé depuis, et sinon la carte et l'agent le disent, sans rien forcer. Un « non » dit à l'agent de ne pas la
