@@ -41,7 +41,7 @@ const STATE_TEXT: Record<string, string> = { running: "au travail", waiting: "at
 /// A ticket's short reference: its file name, without the date and the extension.
 const refOf = (path = "") => (path.split("/").pop() ?? path).replace(/\.md$/, "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
 
-export function Board({ state, scope = { kind: "all" }, leftOpen = true, rightOpen = true, onLeft, onRight }: { state: HostState; scope?: Scope; leftOpen?: boolean; rightOpen?: boolean; onLeft?: () => void; onRight?: () => void }) {
+export function Board({ state, scope = { kind: "all" }, tick = 0, leftOpen = true, rightOpen = true, onLeft, onRight }: { state: HostState; scope?: Scope; tick?: number; leftOpen?: boolean; rightOpen?: boolean; onLeft?: () => void; onRight?: () => void }) {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [compact, setCompact] = useState(true);
@@ -69,7 +69,7 @@ export function Board({ state, scope = { kind: "all" }, leftOpen = true, rightOp
         setError(null);
       })
       .catch((e: Error) => setError(e.message));
-  }, [state]);
+  }, [state, tick]);
 
   const inScope = (k: Card) =>
     scope.kind === "all" ||

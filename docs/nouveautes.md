@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 30 novembre 2026 — **« Dis ce que tu veux » lance une vraie tâche** : la demande tapée sur l'accueil part à
+  l'équipier du dépôt choisi (celui dont le volet est ouvert, sinon le premier projet), qui ouvre une tâche. Sa carte
+  paraît sur le board, nommée par la demande, sans recharger la page.
 - 30 novembre 2026 — **L'éditeur d'un message est Tiptap** : un seul composant pour le fil d'un ticket, la fenêtre
   « Nouveau ticket » et le commentaire d'un ticket. En mode conversation, il n'a pas de barre d'outils : le markdown
   tapé se met en forme seul, Entrée envoie et Maj+Entrée va à la ligne. En mode complet, il a sa barre d'outils (gras,
