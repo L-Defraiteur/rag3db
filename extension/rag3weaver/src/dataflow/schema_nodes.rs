@@ -133,8 +133,11 @@ pub fn construire_par(catalog: &crate::read_view::Forme<'_>, cible: &str) -> Sch
                     // dire sur quoi : le filtre existe et reste inutilisable.
                     cfg.fields
                         .iter()
-                        .map(|(nom, def)| match &def.values {
-                            Some(v) if !v.is_empty() => format!("{nom} ({})", v.join(" | ")),
+                        .map(|(nom, def)| match (&def.values, def.kind, &def.raw_of) {
+                            // A link and an original value say what they are (30 November 2026).
+                            (_, Some(crate::config::FieldKind::Link), _) => format!("{nom} (lien)"),
+                            (_, _, Some(of)) => format!("{nom} (valeur d'origine de {of})"),
+                            (Some(v), ..) if !v.is_empty() => format!("{nom} ({})", v.join(" | ")),
                             _ => nom.clone(),
                         })
                         .collect::<Vec<_>>(),

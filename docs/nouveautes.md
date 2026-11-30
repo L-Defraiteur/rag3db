@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un lien et une valeur d'origine se déclarent, toujours rendus, jamais indexés.** Un champ
+  `kind: "link"` (l'adresse d'une photo) et un champ `rawOf: "price"` (le prix tel qu'écrit, à côté du prix normalisé)
+  reviennent avec chaque fiche trouvée sans `returnFields`, et la carte du schéma dit ce qu'ils sont. Aucun des deux ne
+  peut être titre ou contenu ; un lien est un texte, une valeur d'origine nomme un autre champ.
 - 30 novembre 2026 — **Une valeur hors d'un vocabulaire fermé est dite à l'ingestion.** Un champ qui déclare ses
   `values` n'en prend pas d'autre : `IngestEntitiesNode` et l'outil `ingest_snapshot` refusent le lot, rien n'est écrit,
   en nommant chaque valeur, son champ, ses positions et le vocabulaire, pour une valeur comme pour un élément de liste.
