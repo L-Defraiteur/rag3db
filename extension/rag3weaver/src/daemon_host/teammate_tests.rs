@@ -17,6 +17,8 @@ mod agents;
 mod announced_broken_graph;
 mod announced_command_edit;
 mod announced_command_edit_gap;
+mod announced_command_still_gated;
+mod announced_path_outside_refused;
 mod asked_by_an_agent;
 mod attente_commande;
 mod author;
