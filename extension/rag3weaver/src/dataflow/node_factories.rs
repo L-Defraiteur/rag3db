@@ -1804,7 +1804,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
 /// Nombre de types de nœuds enregistrés par [`register_builtins`] — les tests
 /// de comptage le lisent ici pour suivre les features.
 pub const BUILTIN_NODE_COUNT: usize =
-    82 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
+    83 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
 /// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
 const DOCUMENT_NODE_COUNT: usize = 2;

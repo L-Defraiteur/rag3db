@@ -604,6 +604,8 @@ pub struct Step {
     /// The gate of the auto mode, when the task's backend is in it (page 07 of rag3weaver-archi).
     #[cfg(feature = "code")]
     pub gate: Option<super::gate::StepGate>,
+    /// **The agents the step's graphs may run a turn of** (`AgentTurnNode`, 30 Nov 2026), lent by the host.
+    pub agents: Option<crate::dataflow::agent_turn_node::AgentAdapters>,
     /// The `judge_all` gate: a path outside the sandbox's roots (page 07 of rag3weaver-archi, « suite »).
     #[cfg(feature = "code")]
     pub open_root: Option<super::gate::StepOpenRoot>,
@@ -855,6 +857,7 @@ impl Step {
             browser: None,
             #[cfg(feature = "code")]
             gate: None,
+            agents: None,
             #[cfg(feature = "code")]
             open_root: None,
             #[cfg(feature = "code")]
@@ -1689,7 +1692,8 @@ impl StepTools<'_> {
         let qbox = self.step.background.as_ref().map(|bg| {
             Arc::new(crate::dataflow::ask_node::BusQuestionBox { bus: bg.bus.clone(), inbox: bg.inbox.clone(), tool: call.name.clone() }) as crate::dataflow::ask_node::SharedQuestionBox
         });
-        crate::backend::with_question_box(qbox, || self.in_task_with_its_box(call, handle, f))
+        // **And the agents they may run a turn of** (`AgentTurnNode`, 30 Nov 2026).
+        crate::backend::with_question_box(qbox, || crate::backend::with_agent_adapters(self.step.agents.clone(), || self.in_task_with_its_box(call, handle, f)))
     }
 
     fn in_task_with_its_box(&self, call: &ToolCall, handle: Option<&str>, f: impl FnOnce(&ToolCall) -> Turn) -> Turn {
@@ -3171,6 +3175,8 @@ impl DaemonHost {
                 let (t, files) = (t.clone(), files.clone());
                 Arc::new(move || host.vision_model(&t, &files)) as VisionModel
             });
+            // **The agents the step's graphs may run a turn of** (`AgentTurnNode`, 30 Nov 2026).
+            step.agents = self.soi.get().and_then(std::sync::Weak::upgrade).map(|host| host.agent_adapters(&t.id));
             #[cfg(feature = "code")]
             {
                 if let Some(t) = self.tache(parent, task) {
