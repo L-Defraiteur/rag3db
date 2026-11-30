@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un intervalle se filtre par recouvrement.** Un champ fait de deux bornes, `min` et `max` (un prix
+  écrit `10-15`), est annoncé à l'agent comme un seul champ, avec l'opérateur `overlaps` : `{"op":"overlaps","value":
+  {"min":12,"max":22}}` garde chaque intervalle qui rencontre celui demandé, bornes comprises ; une borne absente, demandée
+  ou stockée, laisse ce côté ouvert. Sur un champ qui n'est pas un intervalle, le filtre est refusé avant la base.
 - 30 novembre 2026 — **Deux fiches de la même identité dans un lot sont dites, plus fondues en silence.** Une ingestion
   (`IngestEntitiesNode`, l'outil `ingest_snapshot`) refuse le lot en nommant chaque identité en double et ses positions ;
   `on_duplicate: "last"` garde l'ancien comportement, la dernière gagne.
