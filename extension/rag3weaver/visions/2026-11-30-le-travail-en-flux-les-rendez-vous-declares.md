@@ -39,3 +39,50 @@ récap du matin » sont notre cas à nous, pas un concept du produit.
 | ○ `DeliverNode` | un canal déclaré : l'IDE, un mail, un salon |
 | ○ table `rendezvous.json` | les rendez-vous d'un projet : déclencheur, public, forme, canal |
 | ✓ la notification de l'équipier | l'urgence |
+
+## La replanification du lundi : la priorité machine (Lucie, 30 novembre 2026)
+
+Deux priorités, deux rôles :
+
+- **la priorité humaine** : urgent, haute, normale, basse, et les échéances. C'est l'intention, posée par l'utilisatrice ou
+  l'équipe ;
+- **la priorité machine** : un rang (1, 2, 3…) sur tous les tickets ouverts du board, l'ordre d'exécution que
+  l'orchestrateur suit quand une équipe se libère.
+
+La replanification est un rendez-vous livré par défaut (le lundi), et un graphe :
+
+1. **le point sur l'en-cours** : les tickets en cours, ce qui avance, ce qui bloque depuis trop longtemps ;
+2. **ouvrir depuis le backlog** jusqu'à la capacité déclarée de chaque équipe (une limite de tickets ouverts à la fois),
+   les plus prioritaires d'abord ;
+3. **le pré-calcul algorithmique**, déterministe et explicable :
+   - les dépendances d'abord : un ticket ne passe jamais devant ce qui le bloque ;
+   - les échéances, par la marge (la date moins l'effort estimé) ;
+   - la priorité humaine, l'âge du ticket, l'affinité avec l'équipe.
+
+   Les poids sont dans une table déclarée, et chaque rang porte sa raison (« bloque #47 ; échéance dans 4 jours ») ;
+4. **l'agent ajuste** ce que l'algorithme ne voit pas :
+   - des tickets qui touchent les mêmes fichiers, à grouper ;
+   - un ticket en fait bloqué ou déjà à moitié fait ;
+   - une estimation fausse.
+
+   Il ne déplace qu'un nombre déclaré de tickets, et justifie chacun ;
+5. **la vérification déterministe** :
+   - les dépendances sont respectées ;
+   - un urgent ne passe jamais derrière un normal sans justification, et il est alors signalé ;
+   - les limites de capacité tiennent ;
+   - la différence avec le plan d'avant est notée ;
+6. **l'humain a le dernier mot** : une carte glissée sur le board est épinglée, et la machine ne la défait pas au plan
+   suivant.
+
+Pourquoi cet ordre : l'algorithme rend le plan reproductible et bon marché, l'agent apporte le jugement sur le contenu,
+et la vérification empêche qu'un agent trompé (par le texte d'un ticket, par exemple) chamboule les priorités.
+
+En semaine, un ticket urgent neuf ou un blocage levé relance seulement les étapes 3 et 5, sans agent, pour garder le rang
+à jour.
+
+| Brique | Rôle |
+|---|---|
+| ○ table `planning.json` | capacités par équipe, poids du score, nombre de déplacements permis à l'agent |
+| ○ `RankTicketsNode` | le pré-calcul : rang et raison, dépendances d'abord |
+| ○ `CheckPlanNode` | la vérification des invariants, la différence avec le plan d'avant |
+| ○ épingles | les choix de l'utilisatrice sur le board, que le plan respecte |
