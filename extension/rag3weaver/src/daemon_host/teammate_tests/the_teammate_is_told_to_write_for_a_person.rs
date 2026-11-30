@@ -38,7 +38,7 @@ fn the_teammate_is_told_to_write_for_a_person() {
         std::thread::sleep(Duration::from_millis(100));
     }
     let system = system.lock().unwrap().clone();
-    for words in ["one short sentence before a group of tool calls", "End each turn with a short summary of what you did", "the short answer that follows from that summary", "never for a simple question", "no internal words"] {
+    for words in ["one short sentence before a group of tool calls", "End each turn with a short summary of what you did", "the short answer that follows from that summary", "never for a simple question", "unless the person explicitly asks for a full analysis or a report", "no internal words"] {
         assert!(system.contains(words), "the instructions say « {words} »: {system}");
     }
 }
