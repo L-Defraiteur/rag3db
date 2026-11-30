@@ -5338,7 +5338,11 @@ mod tests {
         for nom in &noms {
             let (tete, corps) = get(&format!("/ide/theme/{nom}.json"));
             assert!(tete.starts_with("HTTP/1.1 200") && tete.contains("application/json"), "{nom} : {tete}");
-            assert_eq!(corps, std::fs::read_to_string(dossier.join(format!("{nom}.json"))).unwrap(), "/ide/theme/{nom}.json sert templates/themes/{nom}.json");
+            // Since 30 November 2026 a theme is served with its IDE tokens derived from « ruche » when it declares
+            // only its principal colour: the file, derived — the same values for the IDE and the terminal.
+            let fichier: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dossier.join(format!("{nom}.json"))).unwrap()).unwrap();
+            let servi: serde_json::Value = serde_json::from_str(&corps).unwrap_or_else(|e| panic!("/ide/theme/{nom}.json : {e}"));
+            assert_eq!(servi, crate::theme_derivation::derive_theme(fichier), "/ide/theme/{nom}.json sert templates/themes/{nom}.json, dérivé");
         }
         let (tete, corps) = get("/ide/themes.json");
         assert!(tete.starts_with("HTTP/1.1 200") && tete.contains("application/json"), "{tete}");
