@@ -216,3 +216,11 @@ que soit l'outil qui l'a faite. L'annonce sert à attendre au bon moment ; le fi
 |---|---|
 | ○ `VerifyCitationsNode` | relire chaque citation `fichier:lignes` du rapport à sa révision ; rendre les fausses |
 | ○ `DetectChangesNode` | le diff de l'espace de la tâche contre l'instantané, après chaque outil et à chaque pas ; l'écart avec ce qui était annoncé |
+
+**Correction du 30 novembre : l'instantané de fichiers est neuf.** `SnapshotSessionNode` et `SnapshotUndoNode`, comptés
+plus haut comme « les nœuds d'instantané, qui annulent », portent sur les sessions de synchronisation des entités du
+catalogue ; ils ne touchent aucun fichier. L'instantané de l'espace d'une tâche est une brique à faire :
+`WorkspaceSnapshotNode` écrit l'arbre de l'espace dans un index et un magasin d'objets privés, sous le dossier d'état
+de la tâche (le magasin du dépôt n'est que lu, en alternat, et ne reçoit aucun objet) ; `DetectChangesNode` compare
+l'espace à cet arbre ; `WorkspaceRestoreNode` remet les seuls chemins du diff. Dans le graphe `small_hand_turn.mmd`,
+ce sont eux qui prennent la place de `SnapshotSessionNode` et de `SnapshotUndoNode`.
