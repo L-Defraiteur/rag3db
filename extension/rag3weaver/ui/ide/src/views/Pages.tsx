@@ -1,17 +1,24 @@
 import { useEffect, useState } from "react";
 import type { HostState } from "@/lib/host";
 import { applyTheme, storedTheme, themesLivres } from "@/lib/theme";
-import { Badge, Card, Field, Panel, SectionHeader, Specimen, ThreadMessage } from "@/components/hive";
+import { Badge, Card, Field, Panel, SectionHeader, Specimen, StepStrip, ThreadMessage } from "@/components/hive";
 import { CapAction } from "@/views/Agents";
 import specimens from "@/lib/specimens.json";
 
 // **The tabs' pages** (29–30 November 2026, Lucie: the mock-up in place, specimens where the data is missing): Mémoire
-// (what the hive knows), Paramètres (what exists, and the rest as specimens), Le matin (the night's recap, the mock-up
-// « Le matin »). Each place shows its real data first; its specimen (`specimens.json`) otherwise, tagged.
+// (what the hive knows), Paramètres (what exists, and the rest as specimens), Depuis ta dernière visite (the mock-up
+// « Le matin », renamed on 30 November 2026: the recap is relative to who reads, not to the hour). Each place shows its real data first; its specimen (`specimens.json`) otherwise, tagged.
 type Spec = {
   memory: { fiches: { title: string; source?: string; project: string; at: string }[]; night: { how: string; text: string }[] };
-  morning: { when: string; lead: string; cost: string; ask: { title: string; why: string }; teams: { name: string; color: string; text: string; items: string[]; link: string }[] };
-  settings: { teams: { name: string; agents: string; model: string }[]; projects: { name: string; repos: string[] }[] };
+  since: { when: string; lead: string; cost: string; ask: { title: string; why: string }; teams: { name: string; color: string; text: string; items: string[]; link: string }[] };
+  settings: {
+    teams: { name: string; agents: string; model: string }[];
+    projects: { name: string; repos: string[] }[];
+    rendezvous: {
+      cadences: { what: string; when: string; form: string; public: string; channel: string }[];
+      deadlines: { what: string; due: string; project: string; steps: { label: string; due: string; state: "done" | "current" | "todo" }[]; risk: string; channel: string }[];
+    };
+  };
 };
 const SPEC = specimens as unknown as Spec;
 
@@ -93,6 +100,32 @@ export function Settings({ state }: { state: HostState }) {
             </ul>
           </Specimen>
         </Panel>
+        <Panel title="Rendez-vous" aside="rendezvous.json, par projet" className="[grid-column:1/-1]">
+          <Specimen id="settings-rendezvous">
+            <div className="grid gap-4 pr-20 min-[1100px]:grid-cols-2">
+              <div className="space-y-2">
+                <SectionHeader>Les cadences</SectionHeader>
+                {SPEC.settings.rendezvous.cadences.map((c) => (
+                  <Card key={c.what}>
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2"><span className="font-semibold">{c.what}</span><span className="text-sm text-[var(--hive-lavender)]">{c.when}</span></div>
+                    <div className="text-xs text-[var(--hive-text-2)]">{c.form} · pour {c.public} · par {c.channel}</div>
+                  </Card>
+                ))}
+              </div>
+              <div className="space-y-2">
+                <SectionHeader>Les échéances</SectionHeader>
+                {SPEC.settings.rendezvous.deadlines.map((d) => (
+                  <Card key={d.what}>
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2"><span className="font-semibold">{d.what}</span><span className="text-sm text-[var(--hive-lavender)]">pour {d.due}</span><span className="text-xs text-[var(--hive-text-2)]">· {d.project}</span></div>
+                    <div className="mt-2"><StepStrip steps={d.steps.map((s) => ({ label: `${s.label} · ${s.due}`, state: s.state }))} /></div>
+                    <div className="mt-2 flex min-w-0 items-center gap-2 text-xs"><Badge state="attend">menacée</Badge><span className="min-w-0 text-[var(--hive-text-2)]">{d.risk}</span></div>
+                    <div className="mt-1 text-xs text-[var(--hive-text-2)]">par {d.channel}</div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </Specimen>
+        </Panel>
         <Panel title="Les équipes" aside="leurs agents et leur modèle">
           <Specimen id="settings-teams">
             <ul className="space-y-1.5 pr-20 text-sm">
@@ -105,14 +138,15 @@ export function Settings({ state }: { state: HostState }) {
   );
 }
 
-/// **Le matin**: what the agents did during the night, the mock-up « Le matin ».
-export function Morning() {
-  const m = SPEC.morning;
+/// **Depuis ta dernière visite** (the mock-up « Le matin », renamed by Lucie on 30 November 2026): what the agents did
+/// since the person looked — a night, a week-end or two hours —, relative to who reads, not to the hour.
+export function Since() {
+  const m = SPEC.since;
   return (
-    <Specimen id="morning">
-      <div className="mx-auto max-w-[1300px] space-y-7 px-2 pt-2" data-page="matin">
-        <Title eyebrow={m.when} title="Le matin" lead={m.lead} right={
-          <div className="text-right"><div className="text-xs text-[var(--hive-text-2)]">Coût de la nuit</div><div className="font-[family-name:var(--hive-font-title)] text-[28px] font-bold">{m.cost}</div></div>
+    <Specimen id="since">
+      <div className="mx-auto max-w-[1300px] space-y-7 px-2 pt-2" data-page="depuis">
+        <Title eyebrow={m.when} title="Depuis ta dernière visite" lead={m.lead} right={
+          <div className="text-right"><div className="text-xs text-[var(--hive-text-2)]">Coût depuis ta visite</div><div className="font-[family-name:var(--hive-font-title)] text-[28px] font-bold">{m.cost}</div></div>
         } />
         <Panel title="Attend ton oui" tone="wait">
           <div className="space-y-2 rounded-[10px] bg-[var(--hive-card)] p-3.5">
@@ -131,7 +165,7 @@ export function Morning() {
             </article>
           ))}
         </div>
-        <Panel title="Ce que l'équipe a appris cette nuit">
+        <Panel title="Ce que l'équipe a appris depuis">
           <div className="space-y-1.5">{SPEC.memory.fiches.slice(0, 3).map((f) => <ThreadMessage key={f.title} time="fiche">{f.title}</ThreadMessage>)}</div>
         </Panel>
         <SectionHeader>Le fil complet, par heure : bientôt</SectionHeader>

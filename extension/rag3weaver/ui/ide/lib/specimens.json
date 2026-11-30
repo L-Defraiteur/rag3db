@@ -763,49 +763,6 @@
       }
     ]
   },
-  "morning": {
-    "when": "8 h 00 · tisserande",
-    "lead": "Tes agents ont travaillé toute la nuit. Voici ce qu'ils ont fait.",
-    "cost": "3,80 €",
-    "ask": {
-      "title": "Support · correcteur : mettre Three.js à jour (0.187.0)",
-      "why": "Sa raison : le repli WebGL corrige l'écran blanc sur les machines sans WebGPU. Le juge : à confirmer, la mise à jour touche le package.json."
-    },
-    "teams": [
-      {
-        "name": "Feature",
-        "color": "#b763bd",
-        "text": "Le nœud Scatter est fini : densité par attribut, graine, nombre de points. Ses tests passent.",
-        "items": [
-          "Branche : feature/scatter-sop",
-          "Tickets fermés : #42, #43",
-          "Relu par : relecteur, deux remarques traitées"
-        ],
-        "link": "Voir le diff et les raisons"
-      },
-      {
-        "name": "Support",
-        "color": "#d6b86a",
-        "text": "Cinq tickets traités, un en attente de ton oui (ci-dessus).",
-        "items": [
-          "#38 l'écran blanc : cause trouvée, correctif prêt",
-          "#39 à #41 : fermés, avec un test chacun",
-          "#44 : bloqué, il manque un fichier de modèle 3D"
-        ],
-        "link": "Voir les tickets"
-      },
-      {
-        "name": "Produit",
-        "color": "#8fc9a8",
-        "text": "Le scénario de la démo est écrit, à partir des tickets fermés cette nuit.",
-        "items": [
-          "Fichier : docs/demo/scenario.md",
-          "L'archiviste a rangé la nuit en 7 fiches"
-        ],
-        "link": "Lire le scénario"
-      }
-    ]
-  },
   "settings": {
     "teams": [
       {
@@ -845,6 +802,100 @@
           "rag3db",
           "codeparsers"
         ]
+      }
+    ],
+    "rendezvous": {
+      "cadences": [
+        {
+          "what": "Le point du matin",
+          "when": "chaque jour ouvré à 9 h",
+          "form": "récapitulatif",
+          "public": "toi",
+          "channel": "l'IDE"
+        },
+        {
+          "what": "Le bilan de la semaine",
+          "when": "chaque vendredi à 17 h",
+          "form": "bilan, avec captures",
+          "public": "l'équipe",
+          "channel": "le salon #tisserande"
+        },
+        {
+          "what": "Les notes de version",
+          "when": "à chaque jalon atteint",
+          "form": "notes de version",
+          "public": "les clients",
+          "channel": "un mail"
+        }
+      ],
+      "deadlines": [
+        {
+          "what": "La page des véhicules",
+          "due": "le 15 décembre",
+          "project": "Quête : les véhicules",
+          "steps": [
+            {
+              "label": "les filtres (#53)",
+              "due": "5 déc.",
+              "state": "done"
+            },
+            {
+              "label": "la galerie (#50)",
+              "due": "8 déc.",
+              "state": "current"
+            },
+            {
+              "label": "l'ingestion du catalogue (#52)",
+              "due": "10 déc.",
+              "state": "todo"
+            }
+          ],
+          "risk": "l'ingestion attend ton oui sur le schéma : l'étape du 10 est menacée",
+          "channel": "l'IDE, et un mail si l'échéance est menacée"
+        }
+      ]
+    }
+  },
+  "since": {
+    "when": "ta dernière visite : hier, 19 h 40 · tisserande",
+    "lead": "Ce que tes agents ont fait depuis que tu as regardé, à la bonne taille : une nuit, un week-end ou deux heures.",
+    "cost": "3,80 €",
+    "ask": {
+      "title": "Support · correcteur : mettre Three.js à jour (0.187.0)",
+      "why": "Sa raison : le repli WebGL corrige l'écran blanc sur les machines sans WebGPU. Le juge : à confirmer, la mise à jour touche le package.json."
+    },
+    "teams": [
+      {
+        "name": "Feature",
+        "color": "#b763bd",
+        "text": "Le nœud Scatter est fini : densité par attribut, graine, nombre de points. Ses tests passent.",
+        "items": [
+          "Branche : feature/scatter-sop",
+          "Tickets fermés : #42, #43",
+          "Relu par : relecteur, deux remarques traitées"
+        ],
+        "link": "Voir le diff et les raisons"
+      },
+      {
+        "name": "Support",
+        "color": "#d6b86a",
+        "text": "Cinq tickets traités, un en attente de ton oui (ci-dessus).",
+        "items": [
+          "#38 l'écran blanc : cause trouvée, correctif prêt",
+          "#39 à #41 : fermés, avec un test chacun",
+          "#44 : bloqué, il manque un fichier de modèle 3D"
+        ],
+        "link": "Voir les tickets"
+      },
+      {
+        "name": "Produit",
+        "color": "#8fc9a8",
+        "text": "Le scénario de la démo est écrit, à partir des tickets fermés cette nuit.",
+        "items": [
+          "Fichier : docs/demo/scenario.md",
+          "L'archiviste a rangé la nuit en 7 fiches"
+        ],
+        "link": "Lire le scénario"
       }
     ]
   }

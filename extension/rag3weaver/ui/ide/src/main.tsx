@@ -22,7 +22,7 @@ import { applyTheme, effectiveTheme, storedTheme, themesLivres, type Theme } fro
 import { Home } from "@/views/Home";
 import { Components } from "@/views/Components";
 import { Workflows } from "@/views/Workflows";
-import { Memory, Morning, Settings } from "@/views/Pages";
+import { Memory, Settings, Since } from "@/views/Pages";
 import { Thread } from "@/views/Thread";
 import { AppShell, type Tab } from "@/components/hive";
 
@@ -236,7 +236,7 @@ function App() {
         id="entete"
         data-fenetre={fenetre ?? undefined}
         tabs={HIVE_TABS}
-        active={["home", "matin", "fil"].includes(route().view) ? "ruche" : ["workflows", "memoire", "parametres"].includes(route().view) ? route().view : undefined}
+        active={["home", "matin", "depuis", "fil"].includes(route().view) ? "ruche" : ["workflows", "memoire", "parametres"].includes(route().view) ? route().view : undefined}
         brand={fenetre ? (
           <>
             <span className="text-xs text-muted-foreground">{`fenêtre : ${fenetre === "depot" ? "dépôt" : fenetre}`}</span>
@@ -290,7 +290,7 @@ function App() {
           (<code className="font-mono">rag3weaver-backend ide --open</code>), ou réponds dans le terminal.
         </p>
       ) : null}
-      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows", "memoire", "parametres", "matin", "fil"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
+      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows", "memoire", "parametres", "matin", "depuis", "fil"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
         {error ? (
           <p className="text-destructive" role="alert">
             {error}
@@ -336,7 +336,12 @@ function View({ state, reload }: { state: HostState; reload: () => Promise<unkno
   if (r.view === "workflows") return <Workflows />;
   if (r.view === "memoire") return <Memory state={state} />;
   if (r.view === "parametres") return <Settings state={state} />;
-  if (r.view === "matin") return <Morning />;
+  // « Le matin » is « Depuis ta dernière visite » now (30 November 2026): the old address leads there.
+  if (r.view === "matin") {
+    history.replaceState(null, "", "/ide/depuis");
+    return <Since />;
+  }
+  if (r.view === "depuis") return <Since />;
   if (r.view === "fil") return <Thread />;
   return <Home state={state} />;
 }
