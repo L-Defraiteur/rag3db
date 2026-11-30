@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Une date avec sa précision se filtre comme un intervalle.** `parse_date` rend aussi le premier et
+  le dernier jour de la période, `min` et `max` en ISO (une année, du 1er janvier au 31 décembre ; un mois, jusqu'à son
+  dernier jour). Une date stockée ainsi est annoncée à l'agent avec `overlaps` : « en mars 2024 » garde l'année 2024, le
+  mois de mars et ses jours. Un objet reste un intervalle quand il porte d'autres champs à côté de ses deux bornes.
 - 30 novembre 2026 — **Un intervalle se filtre par recouvrement.** Un champ fait de deux bornes, `min` et `max` (un prix
   écrit `10-15`), est annoncé à l'agent comme un seul champ, avec l'opérateur `overlaps` : `{"op":"overlaps","value":
   {"min":12,"max":22}}` garde chaque intervalle qui rencontre celui demandé, bornes comprises ; une borne absente, demandée

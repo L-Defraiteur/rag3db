@@ -54,7 +54,8 @@ fn days_in(year: i64, month: i64) -> i64 {
 }
 
 /// **A date with its precision**: `YYYY`; `MM/YYYY`, `MM-YYYY` or `YYYY-MM`; `DD/MM/YYYY`, `DD-MM-YYYY`,
-/// `DD.MM.YYYY` (day first) or `YYYY-MM-DD`. The calendar is checked.
+/// `DD.MM.YYYY` (day first) or `YYYY-MM-DD`. The calendar is checked. `min` and `max` are the period's first and last
+/// day, in ISO: a date of any precision is a range, filtered by `overlaps`.
 fn parse_date(text: &str) -> Option<Map> {
     let parts: Vec<&str> = text.trim().split(['/', '-', '.']).collect();
     let n = |s: &str, len: std::ops::RangeInclusive<usize>| -> Option<i64> { (len.contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit())).then(|| s.parse().ok()).flatten() };
@@ -74,7 +75,14 @@ fn parse_date(text: &str) -> Option<Map> {
         (Some(m), None) => (format!("{year:04}-{m:02}"), "month"),
         _ => (format!("{year:04}"), "year"),
     };
+    let (first, last) = match (month, day) {
+        (Some(m), Some(d)) => ((m, d), (m, d)),
+        (Some(m), None) => ((m, 1), (m, days_in(year, m))),
+        _ => ((1, 1), (12, 31)),
+    };
     let mut out = Map::new();
+    out.insert("min".into(), format!("{year:04}-{:02}-{:02}", first.0, first.1).into());
+    out.insert("max".into(), format!("{year:04}-{:02}-{:02}", last.0, last.1).into());
     out.insert("iso".into(), iso.into());
     out.insert("precision".into(), precision.into());
     out.insert("year".into(), year.into());
