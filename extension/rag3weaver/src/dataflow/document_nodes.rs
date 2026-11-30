@@ -170,6 +170,10 @@ impl NodeFactory for ReadDocumentNodeFactory {
 
 pub mod profile;
 pub use profile::{ProfileColumnsNode, ProfileColumnsNodeFactory};
+#[cfg(feature = "pdf")]
+pub mod render_pdf;
+#[cfg(feature = "pdf")]
+pub use render_pdf::{RenderPdfNode, RenderPdfNodeFactory};
 
 #[cfg(test)]
 mod profile_tests;
