@@ -2243,6 +2243,8 @@ impl PreparedBackend {
             }
         }
         let (mut nodes, _) = builtin_graph_tools().map_err(|e| e.to_string())?;
+        // The stand-in of a dry run (brick 10b): the backend's own, never a builtin a model sees as a tool.
+        nodes.register(Box::new(crate::dataflow::would_node::WouldNodeFactory));
         nodes.register(Box::new(crate::backend_nodes::EntityRecordFactory));
         nodes.register(Box::new(crate::backend_nodes::EntityBatchFactory));
         nodes.register(Box::new(crate::backend_nodes::SnapshotFinishFactory));
