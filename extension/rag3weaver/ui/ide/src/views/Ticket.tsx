@@ -86,9 +86,11 @@ export function TicketDrawer({ ticket, state, onClose }: { ticket: OpenTicket; s
         </div>
       </div>
       {ticket.actions?.length ? (
-        <div className="flex flex-wrap gap-2">{ticket.actions.map((a, i) => (
-          <span key={a} className={`rounded-[7px] px-3 py-1.5 text-[13px] ${i === 0 ? "bg-[var(--hive-action)] font-semibold text-[var(--hive-page)]" : "border border-[var(--hive-border)]"}`}>{a}</span>
-        ))}</div>
+        <div className="flex flex-wrap gap-2">{ticket.actions.map((a, i) => {
+          const cls = `rounded-[7px] px-3 py-1.5 text-[13px] ${i === 0 ? "bg-[var(--hive-action)] font-semibold text-[var(--hive-page)]" : "border border-[var(--hive-border)]"}`;
+          // « Ouvrir le fil » leads to the ticket's thread (a specimen for now); the other actions are to come.
+          return a === "Ouvrir le fil" ? <a key={a} href="/ide/fil" className={cls}>{a}</a> : <span key={a} className={cls}>{a}</span>;
+        })}</div>
       ) : null}
     </div>
   );

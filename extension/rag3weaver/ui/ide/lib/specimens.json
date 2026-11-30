@@ -670,7 +670,50 @@
       "relire",
       "normaliser",
       "ingérer"
-    ]
+    ],
+    "ref": "#52 · Quête : les véhicules · catalogue-xlsx + site-vehicules",
+    "title": "Ingérer le catalogue xlsx",
+    "status": "en cours · tour 3",
+    "graph": {
+      "file": "catalog_ingest.mmd",
+      "nodes": 8,
+      "state": "validé"
+    },
+    "schema_lead": "Le schéma proposé, 5 champs sur 14 :",
+    "aside": {
+      "team": "Feature",
+      "agent": "@ingestion, petite main sur luciepc",
+      "opened": "par l'orchestrateur, depuis la quête",
+      "cost": "0,42 €",
+      "repos": [
+        "catalogue-xlsx",
+        "site-vehicules"
+      ],
+      "files": [
+        {
+          "mark": "+",
+          "path": "catalogue-xlsx/ingest/catalog_ingest.mmd"
+        },
+        {
+          "mark": "+",
+          "path": "catalogue-xlsx/schema/vehicules.json"
+        },
+        {
+          "mark": "~",
+          "path": "site-vehicules/src/search.ts"
+        }
+      ],
+      "linked": [
+        {
+          "id": "#53",
+          "text": "Filtres prix et carburant · attend ce lot"
+        },
+        {
+          "id": "#50",
+          "text": "La galerie photo · lit les liens d'images"
+        }
+      ]
+    }
   },
   "memory": {
     "fiches": [

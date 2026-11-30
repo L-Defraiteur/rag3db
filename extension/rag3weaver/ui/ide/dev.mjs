@@ -39,7 +39,7 @@ const fonts = fontCss(here);
 const live = `<script>(() => { const s = new EventSource("/ide/__dev"); s.onmessage = (e) => { if (e.data === "css") { const l = document.querySelector('link[href^="/ide/app.css"]'); if (l) l.href = "/ide/app.css?t=" + Date.now(); } else location.reload(); }; })();</script>`;
 
 // The pages the IDE routes itself, served as its index by the host's `/ide/`; and the images of the bundle.
-const pages = new Set(["/ide/composants", "/ide/workflows", "/ide/memoire", "/ide/parametres", "/ide/matin"]);
+const pages = new Set(["/ide/composants", "/ide/workflows", "/ide/memoire", "/ide/parametres", "/ide/matin", "/ide/fil"]);
 const images = { "/ide/logo.webp": "image/webp", "/ide/favicon.png": "image/png" };
 const own = { "/ide/app.js": ["app.js", "text/javascript; charset=utf-8"], "/ide/flux-worker.js": ["flux-worker.js", "text/javascript; charset=utf-8"], "/ide/app.css": ["app.css", "text/css; charset=utf-8"] };
 
