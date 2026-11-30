@@ -3432,7 +3432,9 @@ impl DaemonHost {
                 // **An answer to a person closes the step** (Lucie, 30 Nov 2026, the choice (b)): to a human request,
                 // a text that called no tool, with no plan item open, is the answer; the step closes on it, said, and is
                 // not relaunched. Work under way (tools called, a plan open) keeps its relaunch.
-                let asked_by_a_person = files.mailbox()[..avant.min(files.mailbox().len())]
+                // The last line from someone else than the host and the teammate: the step only writes theirs.
+                let asked_by_a_person = files
+                    .mailbox()
                     .iter()
                     .rev()
                     .find(|l| l["from"] != "host" && l["from"] != "teammate")
@@ -3441,7 +3443,7 @@ impl DaemonHost {
                 let answered = !texte.is_empty() && step.tool_calls() == 0 && asked_by_a_person && !plan_open && r["repeated_error"].is_null();
                 if answered {
                     answer_delivered = false;
-                    let line = files.append("host", "notice", None, &format!("le pas {number} s'est clos sur sa réponse à ta demande, sans step_done ni relance"))?;
+                    let line = files.append("host", "report", None, &format!("le pas {number} s'est clos sur sa réponse à ta demande, sans step_done ni relance"))?;
                     publish(bus.as_ref(), task, &line);
                     // The step ends as a step_done would: declared done, its answer the step's text, so the task's turn
                     // ends as before (its end, its report back in the chat).

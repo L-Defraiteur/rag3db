@@ -39,5 +39,5 @@ fn a_step_that_worked_with_tools_and_ends_in_text_keeps_its_relaunch() {
         std::thread::sleep(Duration::from_millis(100));
     }
     assert!(*called.lock().unwrap() >= 3, "relaunched after the text, then declared: {:#?}", files.mailbox());
-    assert!(!files.mailbox().iter().any(|l| l["kind"] == "notice" && l["text"].as_str().is_some_and(|t| t.contains("ni relance"))), "not closed by the net");
+    assert!(!files.mailbox().iter().any(|l| l["from"] == "host" && l["text"].as_str().is_some_and(|t| t.contains("ni relance"))), "not closed by the net");
 }
