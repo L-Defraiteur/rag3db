@@ -1,0 +1,9 @@
+{
+  "about": "What checks a change of a task's files before it is kept (30 Nov 2026, the vision « un gros modèle qui décide, un petit qui écrit »). Each check names the files it is for (`*.rs`: by extension; `Cargo.toml`: by name) and either a command, run in the nearest folder holding `at` (or the space's root), or `graph: true`, the check the shipped tool graphs pass. A change whose check fails, or lasts past `max_seconds`, is undone and given back to the model with what was said; it is never kept by default. `settle_ms`: the wait before checking, for the writes of one tool to end. Your own file of this name under your configuration (templates/dataflow/change_checks.json) takes its place.",
+  "settle_ms": 300,
+  "max_seconds": 180,
+  "checks": [
+    { "name": "rust", "files": ["*.rs", "Cargo.toml"], "command": ["cargo", "check", "--quiet", "--message-format", "short"], "at": "Cargo.toml" },
+    { "name": "graph", "files": ["*.mmd"], "graph": true }
+  ]
+}

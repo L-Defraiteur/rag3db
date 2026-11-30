@@ -2046,6 +2046,73 @@ pub const BUILTIN_TOOL_NAMES: [&str; 2] = ["schema", "search"];
 /// Le type de nœud sous lequel `search` est enregistré pour être contenu.
 pub const SEARCH_TOOL_NODE_TYPE: &str = "SearchTool";
 
+/// **The registry a shipped tool graph is checked under**: the provided nodes, plus the factories `backend.rs`
+/// registers itself (snapshot, batches of entities and relations), and the schema the cited Plans are read against.
+/// Without the backend's own factories, the `*_snapshot` graphs would fail for a wrong reason.
+pub fn shipped_tool_nodes() -> Result<(NodeRegistry, rag3weaver_ir::PlanSchema), GraphToolError> {
+    let (mut nodes, _) = builtin_graph_tools()?;
+    nodes.register(Box::new(crate::backend_nodes::EntityRecordFactory));
+    nodes.register(Box::new(crate::backend_nodes::EntityBatchFactory));
+    nodes.register(Box::new(crate::backend_nodes::SnapshotFinishFactory));
+    nodes.register(Box::new(crate::backend_nodes::SnapshotUndoFactory));
+    nodes.register(Box::new(crate::backend_nodes::SnapshotSessionFactory));
+    nodes.register(Box::new(crate::backend_nodes::RelationBatchFactory));
+    nodes.register(Box::new(crate::dataflow::plan_node::PlanNodeFactory));
+    // Les Plans cités se lisent comme au chargement d'un manifeste (`backend.rs`), contre le schéma du code.
+    #[cfg(feature = "code")]
+    let schema_des_plans = {
+        let (tables, relations) = crate::code::plan_schema();
+        rag3weaver_ir::PlanSchema { tables, relations }
+    };
+    #[cfg(not(feature = "code"))]
+    let schema_des_plans = rag3weaver_ir::PlanSchema { tables: Default::default(), relations: Default::default() };
+    Ok((nodes, schema_des_plans))
+}
+
+/// **A tool graph checked as a shipped one is** (30 November 2026: the shipped tools' net, made a function, so that a
+/// changed `.mmd` in a task is checked the same way before it is kept): it parses and binds, its Plans resolve, its
+/// wiring holds, and it builds with a neutral value of each parameter's type — the form of the graph, not its
+/// semantics. The error names the graph.
+pub fn check_tool_graph(nom: &str, source: &str, nodes: &NodeRegistry, schema_des_plans: &rag3weaver_ir::PlanSchema) -> Result<(), String> {
+    let mut outil = GraphTool::from_mermaid(source).and_then(|t| t.bind(nodes)).map_err(|e| format!("{nom} : {e}"))?;
+    crate::dataflow::plan_node::resoudre_les_plans(
+        &mut outil,
+        |c| match c.strip_prefix(crate::builtin_templates::PREFIX) {
+            // Les outils livrés lisent leurs Plans livrés dans le binaire.
+            Some(livre) => crate::builtin_templates::get(livre)
+                .map(|o| String::from_utf8_lossy(o).into_owned())
+                .ok_or_else(|| format!("aucun Plan livré « {livre} »")),
+            None => Err(format!("{c} : un outil livré cite son Plan par @builtin:")),
+        },
+        schema_des_plans,
+    )
+    .map_err(|e| format!("{nom} : {e}"))?;
+    if let Err(e) = crate::dataflow::render_nodes::verifier_le_cablage(nom, outil.template()) {
+        return Err(e);
+    }
+    let mut args = serde_json::Map::new();
+    for p in &outil.params {
+        // Une chaîne à valeurs admises prend la PREMIÈRE admise : le filet prouve la forme du graphe, pas la sémantique.
+        let neutre = match (&p.param_type, &p.choices) {
+            (_, Some(crate::dataflow::Choices::Fixed(v))) if !v.is_empty() => serde_json::json!(v[0]),
+            (ConfigParamType::String, _) => serde_json::json!("x"),
+            (ConfigParamType::Int, _) => serde_json::json!(1),
+            (ConfigParamType::Float, _) => serde_json::json!(1.0),
+            (ConfigParamType::Bool, _) => serde_json::json!(false),
+            // Un json a deux formes neutres : tableau si son schéma le dit (ou si son nom est l'une des listes connues
+            // — patterns, records, links), objet sinon.
+            (ConfigParamType::Json, _) => {
+                let tableau = p.json_schema.as_ref().and_then(|s| s["type"].as_str()) == Some("array")
+                    || matches!(&*p.name, "patterns" | "records" | "links");
+                if tableau { serde_json::json!([]) } else { serde_json::json!({}) }
+            }
+        };
+        args.insert(p.name.to_string(), neutre);
+    }
+    let def = substitute_definition(&outil.template, &args);
+    build_definition(&def, nodes, &NodeTypePolicy::all()).map(|_| ()).map_err(|e| format!("{nom} : {e}"))
+}
+
 /// Les deux registres prêts à l'emploi : les nœuds (28 fournis + `SearchTool`)
 /// et les graphes-outils offerts à un agent.
 ///
@@ -3342,27 +3409,7 @@ mod tests {
             fiches.len()
         );
 
-        // Le registre RÉEL d'un backend : les fournis + les fabriques que
-        // backend.rs enregistre lui-même (snapshot, lots d'entités et de
-        // relations) — sans elles, les fiches *_snapshot rougiraient pour
-        // une mauvaise raison.
-        let (mut nodes, _) = builtin_graph_tools().expect("les registres fournis");
-        nodes.register(Box::new(crate::backend_nodes::EntityRecordFactory));
-        nodes.register(Box::new(crate::backend_nodes::EntityBatchFactory));
-        nodes.register(Box::new(crate::backend_nodes::SnapshotFinishFactory));
-        nodes.register(Box::new(crate::backend_nodes::SnapshotUndoFactory));
-        nodes.register(Box::new(crate::backend_nodes::SnapshotSessionFactory));
-        nodes.register(Box::new(crate::backend_nodes::RelationBatchFactory));
-        nodes.register(Box::new(crate::dataflow::plan_node::PlanNodeFactory));
-        // Les Plans cités se lisent comme au chargement d'un manifeste (`backend.rs`), contre le
-        // schéma du code : un Plan livré faux rougit ici aussi.
-        #[cfg(feature = "code")]
-        let schema_des_plans = {
-            let (tables, relations) = crate::code::plan_schema();
-            rag3weaver_ir::PlanSchema { tables, relations }
-        };
-        #[cfg(not(feature = "code"))]
-        let schema_des_plans = rag3weaver_ir::PlanSchema { tables: Default::default(), relations: Default::default() };
+        let (nodes, schema_des_plans) = shipped_tool_nodes().expect("les registres fournis");
         let mut echecs: Vec<String> = Vec::new();
         for fiche in &fiches {
             let nom = fiche.file_name().unwrap_or_default().to_string_lossy().to_string();
@@ -3375,61 +3422,8 @@ mod tests {
             };
             // Tous essayés avant de rendre : un filet qui s'arrête au premier
             // échec cache les autres.
-            let mut outil = match GraphTool::from_mermaid(&source).and_then(|t| t.bind(&nodes)) {
-                Ok(t) => t,
-                Err(e) => {
-                    echecs.push(format!("{nom} : {e}"));
-                    continue;
-                }
-            };
-            if let Err(e) = crate::dataflow::plan_node::resoudre_les_plans(
-                &mut outil,
-                |c| match c.strip_prefix(crate::builtin_templates::PREFIX) {
-                    // Les outils livrés lisent leurs Plans livrés dans le binaire.
-                    Some(livre) => crate::builtin_templates::get(livre)
-                        .map(|o| String::from_utf8_lossy(o).into_owned())
-                        .ok_or_else(|| format!("aucun Plan livré « {livre} »")),
-                    None => Err(format!("{c} : un outil livré cite son Plan par @builtin:")),
-                },
-                &schema_des_plans,
-            ) {
-                echecs.push(format!("{nom} : {e}"));
-                continue;
-            }
-            if let Err(e) = crate::dataflow::render_nodes::verifier_le_cablage(&nom, outil.template()) {
+            if let Err(e) = check_tool_graph(&nom, &source, &nodes, &schema_des_plans) {
                 echecs.push(e);
-                continue;
-            }
-            let mut args = serde_json::Map::new();
-            for p in &outil.params {
-                // Une chaîne à valeurs admises prend la PREMIÈRE admise :
-                // le filet prouve la forme du graphe, pas la sémantique.
-                let neutre = match (&p.param_type, &p.choices) {
-                    (_, Some(crate::dataflow::Choices::Fixed(v))) if !v.is_empty() => {
-                        serde_json::json!(v[0])
-                    }
-                    (ConfigParamType::String, _) => serde_json::json!("x"),
-                    (ConfigParamType::Int, _) => serde_json::json!(1),
-                    (ConfigParamType::Float, _) => serde_json::json!(1.0),
-                    (ConfigParamType::Bool, _) => serde_json::json!(false),
-                    // Un json a deux formes neutres : tableau si son schéma
-                    // le dit (ou si son nom est l'une des listes connues —
-                    // patterns, records, links), objet sinon.
-                    (ConfigParamType::Json, _) => {
-                        let tableau = p
-                            .json_schema
-                            .as_ref()
-                            .and_then(|s| s["type"].as_str())
-                            == Some("array")
-                            || matches!(&*p.name, "patterns" | "records" | "links");
-                        if tableau { serde_json::json!([]) } else { serde_json::json!({}) }
-                    }
-                };
-                args.insert(p.name.to_string(), neutre);
-            }
-            let def = substitute_definition(&outil.template, &args);
-            if let Err(e) = build_definition(&def, &nodes, &NodeTypePolicy::all()) {
-                echecs.push(format!("{nom} : {e}"));
             }
         }
         assert!(
