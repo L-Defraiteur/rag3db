@@ -70,3 +70,25 @@ fn a_card_goes_to_the_first_column_that_takes_it() {
         assert_eq!(column_of(columns, &card).as_deref(), column, "{card}");
     }
 }
+
+/// **The tickets are ordered by their gravity, as the table ranks it** (Lucie, 29 November 2026: « 335 cartes, c'est
+/// trop »): the column says how many cards it shows first (`shown`, from the table), and its cards come from the
+/// gravest down — a gravity the table does not rank goes between the ranked ones and the last; within a rank, by path.
+#[test]
+fn the_tickets_are_ordered_by_their_gravity_as_the_table_ranks_it() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let depot = petit_depot(d.path());
+    for (name, gravity) in [("a", "basse"), ("b", "blocage : rien ne passe"), ("c", "quelque chose d'inconnu"), ("d", "réponse fausse"), ("e", "Blocage du push")] {
+        let rel = format!("docs/tickets/{name}.md");
+        std::fs::create_dir_all(depot.join(&rel).parent().unwrap()).unwrap();
+        std::fs::write(depot.join(&rel), ticket(name, "ouvert").replace("- **Gravité** : gêne", &format!("- **Gravité** : {gravity}"))).unwrap();
+    }
+    a.appeler("attach_worktree", json!({ "path": depot })).unwrap();
+    attendre_l_index(&a, &depot);
+    let board = a.host.board_with(&d.path().join("no-user-copy.json"));
+    let todo = &board["columns"][0];
+    let order: Vec<&str> = todo["cards"].as_array().unwrap().iter().map(|c| c["title"].as_str().unwrap()).collect();
+    assert_eq!(order, ["b", "e", "d", "c", "a"], "{board}");
+    assert!(todo["shown"].as_u64().is_some_and(|n| n > 0), "the column says how many it shows first: {todo}");
+}

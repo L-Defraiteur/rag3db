@@ -1,0 +1,220 @@
+{
+  "nom": "ruche",
+  "mode": "sombre",
+  "palette": {
+    "nuit": {
+      "role": "fond",
+      "oklch": [
+        0.17724,
+        0.0246,
+        291.32
+      ]
+    },
+    "brume": {
+      "role": "neutre",
+      "oklch": [
+        0.72713,
+        0.07856,
+        296.286
+      ]
+    },
+    "lavande": {
+      "role": "accent",
+      "oklch": [
+        0.84005,
+        0.05421,
+        291.063
+      ]
+    },
+    "pollen": {
+      "role": "halo",
+      "oklch": [
+        0.62918,
+        0.15787,
+        324.754
+      ]
+    },
+    "alveole": {
+      "role": "halo2",
+      "oklch": [
+        0.32931,
+        0.04903,
+        288.305
+      ]
+    },
+    "menthe": {
+      "role": "teinte",
+      "oklch": [
+        0.78677,
+        0.07631,
+        159.092
+      ]
+    },
+    "ocre": {
+      "role": "teinte",
+      "oklch": [
+        0.79208,
+        0.10352,
+        88.95
+      ]
+    }
+  },
+  "roles": {},
+  "couleurs": {
+    "fond": "#110f1b",
+    "texte": "#cac5ec",
+    "halo": [
+      "#b763bd",
+      "#34314d"
+    ],
+    "sourdine": "#ab9dd3"
+  },
+  "police": "'JetBrains Mono', 'Fira Code', ui-monospace, monospace",
+  "ide": {
+    "_": "Les jetons de l'IDE pour ce thème (la maquette « L'accueil de la ruche », validée par Lucie le 29 novembre 2026) : posés en variables par l'IDE, à côté des couleurs dérivées que lit aussi le terminal. Un thème sans ce bloc garde le rendu de ses couleurs seules.",
+    "fond": "#110f1b",
+    "surface": "#1a1827",
+    "carte": "#241f35",
+    "selection": "#2a2238",
+    "bordure": "#34314d",
+    "rayon": "14px",
+    "texte": "#ebe8f8",
+    "texte_second": "#ab9dd3",
+    "lavande": "#cac5ec",
+    "action": "#b763bd",
+    "pret": "#8fc9a8",
+    "attend": "#d6b86a",
+    "bordure_pret": "#3c5a4b",
+    "polices": {
+      "titres": "'Chakra Petch', 'Rajdhani', 'Segoe UI', system-ui, sans-serif",
+      "texte": "'IBM Plex Sans', 'Noto Sans', system-ui, sans-serif",
+      "etiquettes": "'JetBrains Mono', 'Fira Code', ui-monospace, monospace"
+    }
+  },
+  "animations": {
+    "reflechit": {
+      "forme": "cercle",
+      "ms": 150,
+      "glyphes": [
+        "⬡",
+        "⬢",
+        "✦",
+        "❖",
+        "⬡",
+        "⬢",
+        "✧"
+      ],
+      "coeur": "⬢",
+      "gabarits": [
+        "⟪ {gauche} {coeur} {droite} ⟫ LA RUCHE RÉFLÉCHIT..."
+      ]
+    },
+    "lit": {
+      "forme": "transmutation",
+      "ms": 200,
+      "glyphes": [
+        "⬡",
+        "⬢",
+        "◈",
+        "◇",
+        "◆",
+        "⬢",
+        "⬡"
+      ],
+      "coeur": "⬢",
+      "gabarits": [
+        "⁅ {coeur} ⁆—[ {s} ]—⁅ {coeur} ⁆ LES ÉCLAIREUSES CHERCHENT..."
+      ]
+    },
+    "ecrit": {
+      "forme": "glitch",
+      "ms": 100,
+      "glyphes": [
+        "⁂",
+        "∴",
+        "⁖",
+        "⁘",
+        "⁙",
+        "⬡",
+        "⬢",
+        "✦",
+        "✧"
+      ],
+      "coeur": "⬢",
+      "gabarits": [
+        "[{a} {coeur} {b}] ...L'ESSAIM ÉCRIT...",
+        "❬{a}{b} {coeur} {c}❭ ...LES ALVÉOLES SE REMPLISSENT...",
+        " {a} ⸢{coeur}⸣ {b}  ...LE RAYON SE BÂTIT..."
+      ]
+    },
+    "repos": {
+      "forme": "transmutation",
+      "ms": 260,
+      "glyphes": [
+        "⬡",
+        "⬢",
+        "◈",
+        "◇",
+        "◆",
+        "◇",
+        "◈",
+        "⬢"
+      ],
+      "coeur": "⬢",
+      "gabarits": [
+        "⁅ {s} ⁆ {coeur} ⁅ {s} ⁆ LA RUCHE T'ÉCOUTE..."
+      ]
+    }
+  },
+  "replis": {},
+  "ascii": {
+    "coeur": "#",
+    "glyphes": [
+      "*",
+      "o",
+      "+",
+      "."
+    ],
+    "cadre": {
+      "⟪": "<<",
+      "⟫": ">>",
+      "⁅": "[",
+      "⁆": "]",
+      "—": "-",
+      "⸢": "[",
+      "⸣": "]",
+      "❬": "<",
+      "❭": ">",
+      "⬢": "#",
+      "⬡": "o",
+      "É": "E",
+      "È": "E",
+      "Ê": "E",
+      "À": "A"
+    }
+  },
+  "labels": {
+    "welcome_agent": "la ruche",
+    "welcome_greeting": "Bienvenue dans la ruche. Tes essaims travaillent ; dis-moi ce que tu veux leur confier."
+  },
+  "code": {
+    "keyword": "#cac5ec",
+    "type": "#b763bd",
+    "function": "#d2ba6a",
+    "string": "#9ac6a9",
+    "comment": "#ab9dd3",
+    "number": "#d9b76a",
+    "constant": "#d9b76a",
+    "variable": "#e7dfff",
+    "property": "#b6b5ca",
+    "operator": "#cac6e5",
+    "punctuation": "#8a7cb0",
+    "attribute": "#99a3c4",
+    "label": "#99a3c4",
+    "module": "#99a3c4",
+    "other": "#dbcfff",
+    "en_ligne": "#d6b86a",
+    "cadre": "#ab9dd3"
+  },
+  "derive": "couleurs et code sont dérivés de palette par scripts/themes_palettes.py (rôles : templates/theme-roles.json) : ne pas les éditer à la main"
+}

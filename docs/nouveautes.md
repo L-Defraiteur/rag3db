@@ -74,6 +74,15 @@
   de la tâche, les accords encore ouverts à part, et ce que les modèles ont coûté depuis, par projet. Ta dernière
   visite est gardée (`POST /ide/journal/visite`) et sert d'instant par défaut. Ce qui n'a pas encore de source (les
   tickets, les lots, la mémoire) est dit tel quel.
+- 30 novembre 2026 — **L'éditeur d'un message est Tiptap** : un seul composant pour le fil d'un ticket, la fenêtre
+  « Nouveau ticket » et le commentaire d'un ticket. En mode conversation, il n'a pas de barre d'outils : le markdown
+  tapé se met en forme seul, Entrée envoie et Maj+Entrée va à la ligne. En mode complet, il a sa barre d'outils (gras,
+  italique, code, titre, listes, tâches, bloc de code). Le contenu reste du markdown, si bien qu'un ticket est un `.md`
+  propre. On y colle, glisse ou joint (le trombone) images et fichiers, dans les bornes de `templates/teammate/images.json`,
+  et une mention `@` d'un agent, d'une équipe ou d'une personne s'écrit `[@nom](mention:<id>)`. Paquets : `@tiptap/react`,
+  `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extension-image`, `-link`, `-task-list`, `-task-item`, `-mention`,
+  `-placeholder` et `@tiptap/markdown`, en 3.34.0, licence MIT (lue à cette version), le cœur seulement, sans extension
+  payante ; leurs dépendances sont sous MIT, ISC ou Apache-2.0.
 - 30 novembre 2026 — **Une commande peut annoncer qu'elle modifie le code** (`code_edit: true` et les fichiers
   attendus, avec le filet des fichiers). Ses changements annoncés sont vérifiés comme les autres mais ne demandent pas
   d'accord ; le résultat dit l'annoncé, le constaté et ce qui était annoncé sans changer, et ce qui change hors de
@@ -163,6 +172,23 @@
   le balisage des appels d'outil d'un modèle fuit dans les arguments (DeepSeek V4.1 Flash : `</｜DSML｜ parameter>` au
   milieu d'une requête de recherche), l'appel n'est pas fait, et son résultat demande des valeurs simples. Les balises
   sont dans `templates/teammate/graphs/tool_args_markup.json` ; ta copie les change sans rebâtir.
+- 29 novembre 2026 — **Le thème `ruche`, celui de la maquette, est le thème par défaut de l'IDE** : le fond
+  `#110f1b`, les cartes `#1a1827` bordées de `#34314d` au rayon de 14 px, le texte `#ebe8f8` et son second `#ab9dd3`,
+  les accents violet (l'action, « en cours »), vert (« prêt ») et ocre (« t'attend ») ; Chakra Petch pour les titres,
+  IBM Plex Sans pour le texte, JetBrains Mono pour les étiquettes et les références, servies avec la feuille
+  (`@fontsource`, licence OFL-1.1). C'est un thème déclaré (`templates/themes/ruche.json`, dont un bloc `ide` porte les
+  jetons de l'IDE) que le terminal lit aussi ; le défaut se déclare dans `ui/ide/lib/defaults.json`. Le clair, le
+  sombre et les autres thèmes restent choisissables, et le choix est gardé.
+- 29 novembre 2026 — **Le board après le premier regard de Lucie** : les quatre colonnes côte à côte, toujours
+  visibles même vides (« rien ici pour l'instant »), qui défilent dans le board quand la place manque ; les douze
+  premières cartes d'une colonne, puis « voir les N autres » ; les tickets du plus grave au moins grave, par une liste
+  de débuts de gravité déclarée dans `templates/ide/board.json` (avec le nombre montré d'abord) ; deux puces au-dessus
+  du board, la famille et « atteignable en service ».
+- 29 novembre 2026 — **L'accueil devient le board de la ruche** (la maquette v2 validée par Lucie) : les dépôts à
+  gauche, avec « Ouvrir un dossier » en bas ; au centre, le board et ses colonnes déclarées (À faire, En cours, À
+  relire, Prêt à merger), avec les tickets ouverts et les tâches des agents en cartes compactes ou normales ; une carte
+  de tâche mène à sa relecture. À droite, « À intervenir » et les équipes. Ce que l'hôte ne sert pas encore reste en
+  place avec « bientôt » : la demande en une phrase, le coût du jour, le fil de la nuit, la colonne « Prêt à merger ».
 - 30 novembre 2026 — **Un graphe apprend dans les tables de son backend.** `WriteTableNode(name=…, reason=…)` prépare
   l'écriture de `tables/<nom>`, que l'hôte déclare quand l'appel a rendu (`declare_set`, commité avec la raison) ; un
   appel qui échoue n'écrit rien. L'outil le déclare (`"policy": {"declare_tables": true}`), et une table au-delà de
