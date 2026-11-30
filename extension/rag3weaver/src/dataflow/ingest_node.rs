@@ -17,6 +17,8 @@ pub struct IngestEntitiesNode {
     entity: String,
     records_json: String,
     records: Vec<BTreeMap<String, CypherValue>>,
+    /// Two records of one identity: refused (the default), or the last one wins (`on_duplicate: "last"`).
+    last_wins: bool,
 }
 impl Node for IngestEntitiesNode {
     fn name(&self) -> &str {
@@ -33,7 +35,12 @@ impl Node for IngestEntitiesNode {
     }
     fn node_config(&self) -> Option<Box<dyn Any + Send>> {
         Some(Box::new(
-            serde_json::json!({"entity":self.entity,"records_json":self.records_json}),
+            // `on_duplicate` only when it is not the default: a persisted graph keeps its bytes.
+            if self.last_wins {
+                serde_json::json!({"entity":self.entity,"records_json":self.records_json,"on_duplicate":"last"})
+            } else {
+                serde_json::json!({"entity":self.entity,"records_json":self.records_json})
+            },
         ))
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
@@ -41,11 +48,15 @@ impl Node for IngestEntitiesNode {
             .service::<Arc<Mutex<Catalog>>>("catalog")
             .cloned()
             .ok_or("IngestEntitiesNode: catalog service missing")?;
-        let result = catalog
-            .lock()
-            .map_err(|e| e.to_string())?
-            .ingest_entities(&self.entity, self.records.clone())
-            .map_err(|e| e.to_string())?;
+        let mut catalog = catalog.lock().map_err(|e| e.to_string())?;
+        // Two records of one identity are never merged in silence (30 November 2026).
+        if !self.last_wins {
+            let twice = catalog.duplicate_identities(&self.entity, &self.records).map_err(|e| e.to_string())?;
+            if !twice.is_empty() {
+                return Err(format!("IngestEntitiesNode: {}", crate::catalog::duplicates_refusal(&self.entity, &twice)));
+            }
+        }
+        let result = catalog.ingest_entities(&self.entity, self.records.clone()).map_err(|e| e.to_string())?;
         if result.failed != 0 {
             return Err(format!(
                 "IngestEntitiesNode: {} failed: {:?}",
@@ -80,11 +91,17 @@ impl NodeFactory for IngestEntitiesNodeFactory {
         {
             return Err("IngestEntitiesNode: records_json must be canonical, complete JSON".into());
         }
+        let last_wins = match config.get("on_duplicate").and_then(|v| v.as_str()).unwrap_or("refuse") {
+            "refuse" => false,
+            "last" => true,
+            other => return Err(format!("IngestEntitiesNode: on_duplicate is refuse or last, not « {other} »")),
+        };
         Ok(Box::new(IngestEntitiesNode {
             name: name.into(),
             entity: entity.into(),
             records_json: records_json.into(),
             records,
+            last_wins,
         }))
     }
     fn schema(&self) -> NodeSchema {
@@ -99,7 +116,15 @@ impl NodeFactory for IngestEntitiesNodeFactory {
             ].into_iter().map(|(name, description)| ConfigParam {
                 name:name.into(), description:description.into(), param_type:ConfigParamType::String,
                 required:true, default:None, choices:None, json_schema:None,
-            }).collect(),
+            }).chain(std::iter::once(ConfigParam {
+                name: "on_duplicate".into(),
+                description: "two records of one identity: refuse (the default, saying them) or last (the last one wins)".into(),
+                param_type: ConfigParamType::String,
+                required: false,
+                default: Some(serde_json::json!("refuse")),
+                choices: None,
+                json_schema: None,
+            })).collect(),
         }
     }
 }
