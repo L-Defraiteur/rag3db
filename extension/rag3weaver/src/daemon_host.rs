@@ -4486,6 +4486,8 @@ mod ide_ouvrir_tests;
 
 /// Open a folder typed with `~` (22 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
+mod create_backend_tests;
+#[cfg(all(test, unix, feature = "code"))]
 mod open_folder_tilde_tests;
 
 /// Opening a folder leads to its chat (22 November 2026), its witness in its file.
