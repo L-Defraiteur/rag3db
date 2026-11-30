@@ -15,6 +15,8 @@ mod agent_key;
 mod agent_message;
 mod agents;
 mod announced_broken_graph;
+mod announced_command_edit;
+mod announced_command_edit_gap;
 mod asked_by_an_agent;
 mod attente_commande;
 mod author;
