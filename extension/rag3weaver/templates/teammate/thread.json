@@ -1,10 +1,28 @@
 {
-  "about": "How a task's thread reads, for the IDE and the terminal alike (30 November 2026, Lucie: « trop de bruit […] pour moi, illisible »). One table, read as it is on both sides; the person's copy (~/.config/rag3weaver/teammate/thread.json) replaces the keys it names. `verbosity`: `conversation` (the default) shows the conversation and folds the rest into one line « N détails techniques »; `verbose` shows everything (the terminal's --verbose, the thread's switch). `conversation`: the mailbox kinds that are words of someone, shown as messages; every other kind, and every line of the host, is a technical detail. `conclusion`: the rule of a step's single conclusion. `progress`: the phrases of the line the host composes while the agent works (published on the stream, subject `etat`, `de: teammate_progress`), never recomposed by a client.",
-  "verbosity": { "default": "conversation", "values": ["conversation", "verbose"] },
-  "conversation": ["request", "instruction", "answer", "report", "message", "approval", "question"],
+  "about": "How a task's thread reads, for the IDE and the terminal alike (30 November 2026, Lucie: « trop de bruit […] pour moi, illisible »). One table, read as it is on both sides; the person's copy (~/.config/rag3weaver/teammate/thread.json) replaces the keys it names. `verbosity`: `conversation` (the default) shows the conversation and folds the rest into one line « N détails techniques »; `verbose` shows everything (the terminal's --verbose, the thread's switch). `conversation`: the mailbox kinds that are words of someone, shown as messages; every other kind, and every line of the host, is a technical detail. `conclusion`: the rule of a step's single conclusion. `names`: who speaks — the person's name (her copy says « Lucie »), the teammate's when its lines carry none. `tools`: the tool calls are shown at their place in time, each on one line; up to `one_by_one` consecutive calls one after another, more as one line « {n} appels d'outils » that unfolds; the `control` tools are said by the mailbox and never shown as calls. `progress`: the phrases of the line the host composes while the agent works (published on the stream, subject `etat`, `de: teammate_progress`), never recomposed by a client.",
+  "verbosity": {
+    "default": "conversation",
+    "values": [
+      "conversation",
+      "verbose"
+    ],
+    "about": "`conversation`: the person's and the teammate's messages, the tool calls, the conclusions, the notices; `verbose` adds every other line at its place (step_done, turn_changes, ended, context_rewrite, the host's instruction). Also set by the page's address: ?verbosite=tout (or verbose)."
+  },
+  "conversation": [
+    "request",
+    "instruction",
+    "answer",
+    "report",
+    "message",
+    "approval",
+    "question"
+  ],
   "host_instruction": "consigne de l'hôte",
   "conclusion": "For each step, one conclusion: at its head, the summary of its step_done — its text before « — reste », without « fait : » or « raté : »; below, to unfold, the longest report of that step, rendered as markdown. A turn runs from a person's line (a conversation kind not from the teammate nor the host) to the next; a report of the teammate belongs to the step_done before it in its turn (the teammate writes its report after closing the step), else to the next one in its turn. The step's other reports are technical details.",
-  "technical": { "one": "1 détail technique", "many": "{n} détails techniques" },
+  "technical": {
+    "one": "1 détail technique",
+    "many": "{n} détails techniques"
+  },
   "progress": {
     "tools": {
       "read_file": "lit {folder}",
@@ -16,8 +34,28 @@
       "run_command": "lance {command}"
     },
     "other": "utilise {tool}",
-    "counts": { "read_file": "{n} fichiers lus", "edit_file": "{n} fichiers écrits", "run_command": "{n} commandes" },
+    "counts": {
+      "read_file": "{n} fichiers lus",
+      "edit_file": "{n} fichiers écrits",
+      "run_command": "{n} commandes"
+    },
     "writing": "rédige son compte rendu…",
     "thinking": "réfléchit…"
+  },
+  "names": {
+    "person": "toi",
+    "teammate": "équipier"
+  },
+  "tools": {
+    "one_by_one": 2,
+    "group": "{n} appels d'outils",
+    "control": [
+      "step_done",
+      "report",
+      "notify_user",
+      "edit_plan",
+      "question",
+      "send_to_session"
+    ]
   }
 }
