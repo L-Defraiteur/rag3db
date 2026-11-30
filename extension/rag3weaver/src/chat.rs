@@ -209,6 +209,9 @@ pub struct ChatRunOptions<'a> {
     /// **What a too-large tool output becomes** ([`crate::agent::ToolOutputSpill`]); absent, the plain bound
     /// (`max_tool_output_bytes`).
     pub tool_output_spill: Option<&'a (dyn crate::agent::ToolOutputSpill + Sync)>,
+    /// **What the message's turn says of itself** (D3b, 30 November 2026): `{"origin": "host_instruction"}` when the
+    /// host wrote it (a teammate's step), so that a reader never shows it as a person's message.
+    pub user_metadata: Option<serde_json::Value>,
 }
 
 impl ChatSession {
@@ -536,6 +539,27 @@ mod tests {
         session.save(&path).unwrap();
         let restored: ChatSession = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
         assert_eq!(restored.turns, session.turns);
+    }
+    /// **The host's instruction says it is the host's** (D3b, 30 November 2026): a turn run with the user turn's
+    /// metadata keeps it on that turn, and in the saved session.
+    #[test]
+    fn a_turn_keeps_what_its_message_says_of_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let tools = ArtifactTools { root: dir.path().into() };
+        let mut session = ChatSession::new("Help with notes");
+        session
+            .run_with(
+                "[Pas 1]\n\nBoîte aux lettres",
+                &MockLlm::new("ok"),
+                &tools,
+                &config(),
+                Arc::new(|_| {}),
+                Arc::new(AtomicBool::new(false)),
+                ChatRunOptions { user_metadata: Some(json!({ "origin": "host_instruction" })), ..Default::default() },
+            )
+            .unwrap();
+        let user = session.turns.iter().find(|t| t.role == "user").expect("the user turn");
+        assert_eq!(user.metadata, Some(json!({ "origin": "host_instruction" })));
     }
     #[test]
     fn cancellation_prevents_artifact_side_effects() {
