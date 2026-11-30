@@ -411,6 +411,31 @@ mod tests {
         }
     }
 
+    /// **The schema's `enum` is the entity's vocabulary** (30 November 2026): one truth of the vocabulary. A field
+    /// whose `enum` (or its items' `enum`) is made of texts declares them as its `values`, so an ingestion checks them
+    /// like any closed vocabulary; an `enum` of numbers declares none, a field without `enum` stays open.
+    #[test]
+    fn the_schema_enum_is_the_entity_vocabulary() {
+        let schema = json!({"type":"object","properties":{
+            "key":{"type":"string"},
+            "fuel":{"anyOf":[{"type":"string","enum":["Diesel","Essence",null]},{"type":"null"}]},
+            "options":{"type":"array","items":{"type":"string","enum":["GPS","Clim"]}},
+            "doors":{"type":"integer","enum":[3,5]}
+        }});
+        let mapping = JsonSchemaMapping::from_schema(&schema).unwrap();
+        let values = |k: &str| mapping.fields[k].values.clone();
+        assert_eq!(values("fuel"), Some(vec!["Diesel".to_string(), "Essence".to_string()]), "the enum of a text, null aside");
+        assert_eq!(values("options"), Some(vec!["GPS".to_string(), "Clim".to_string()]), "the enum of a list's items");
+        assert_eq!((values("doors"), values("key")), (None, None), "no texts, no vocabulary; no enum, open");
+        let mut cat = crate::catalog::Catalog::new(Box::new(crate::connection::MockConnection::new()), Box::new(crate::embedder::MockEmbedder::new(4)), crate::config::CatalogConfig { embedding_dim: 4, allow_mock_embedder: true, ..Default::default() });
+        cat.initialize().unwrap();
+        let entity = crate::config::EntityConfig { fields: mapping.fields.clone(), signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() };
+        cat.register_entity("Car", entity).unwrap();
+        let record = mapping.record(&json!({"key":"a","fuel":"Gazole","options":["GPS"],"doors":3})).unwrap();
+        let outside = cat.values_outside_vocabulary("Car", &[record]).unwrap();
+        assert_eq!(outside.iter().map(|o| (o.field.as_str(), o.value.as_str())).collect::<Vec<_>>(), [("fuel", "Gazole")]);
+    }
+
     /// **A range is advertised and filtered by overlap** (the catalogue's brick 8a, 30 November 2026). A price
     /// written `10-15` is stored as an object of two bounds, `min` and `max`; the question « between 12 and 22 »
     /// keeps every range that meets it, an absent bound leaves that side open, the bounds are inclusive. The
