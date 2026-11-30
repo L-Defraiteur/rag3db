@@ -11,9 +11,11 @@ use std::sync::{Arc, Mutex};
 
 /// The witnesses of a lot, each in a file of its own (21 Nov. 2026), **sorted, one per line** (23 Nov. 2026): two
 /// lots that add a witness then write at different places, never on the same last line.
+mod a_step_with_tools_keeps_its_relaunch;
 mod agent_key;
 mod agent_message;
 mod agents;
+mod an_answer_to_a_person_closes_the_step;
 mod announced_broken_graph;
 mod announced_command_edit;
 mod announced_command_edit_gap;
@@ -96,6 +98,7 @@ mod stop_stops;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod teammate_takes_large;
 mod text_first;
+mod the_teammate_is_told_to_write_for_a_person;
 mod tool_args_markup_refused;
 mod turn_changes;
 mod turn_failures;
