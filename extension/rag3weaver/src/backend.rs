@@ -12961,6 +12961,30 @@ mod tests {
         assert_eq!((refused["valid"].clone(), refused["error"].clone()), (json!(false), json!("unknown_node_type")), "{refused}");
     }
 
+    /// **A dry run counts its model calls and their cost** (the catalogue's lot 10b2, 30 November 2026). The nodes
+    /// that call a model are played in a dry run — the classing of a schema needs them — under the task's budget, and
+    /// the answer counts them apart: the calls, their tokens, their cost at the shipped prices, or the model said
+    /// unpriced. Under `models: false` they stand in, and nothing is called.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_dry_run_counts_its_model_calls() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "LlmNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let mut backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        backend.llm = Some(Arc::new(crate::llm::MockLlm::new("Diesel est un carburant")));
+        let mmd = "%% tool: probe\n%% description: a model asked\n%% param: q json! -- The prompt\n%% result: m.text\ngraph LR\n    v[\"ValueNode(type='Any', value=$q)\"]\n    m[\"LlmNode(max_tokens=16)\"]\n    v -->|value:value| m\n";
+        let play = |models: bool| backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"q": {"prompt": "Quel carburant ?"}}, "dry_run": true, "models": models})).unwrap_or_else(|e| panic!("run_graph answers: {e}"));
+        let r = play(true);
+        assert_eq!(r["models"]["calls"], json!(1), "one model call, counted: {r}");
+        assert!(r["models"]["tokens"]["output"].as_u64().is_some_and(|n| n > 0), "its tokens: {r}");
+        assert!(r["models"]["cost"].is_null() && r["models"]["price"].as_str().is_some_and(|p| p.contains("mock-llm")), "an unpriced model is said, never counted at zero: {r}");
+        let r = play(false);
+        assert_eq!((r["would"][0]["node"].clone(), r["would"][0]["effect"].clone(), r["models"]["calls"].clone()), (json!("m"), json!("model"), json!(0)), "{r}");
+    }
+
     /// **The node types still at the undeclared default of a dry run** (brick 10b, 30 November 2026): pinned. A new
     /// node type declares what it does when played dry — it plays, calls a model, or has an effect — or this witness
     /// names it: nobody forgets that a new effect must be marked. Declaring one of the list takes it out.
