@@ -2,6 +2,11 @@
 
 - 30 novembre 2026 — **Le cache de DeepSeek est compté.** Son API dit les jetons relus du cache dans
   `prompt_cache_hit_tokens` ; le registre et les mesures du cache les lisaient comme absents.
+- 30 novembre 2026 — **L'instantané des fichiers d'une tâche, et ce qui a changé depuis.** L'hôte sait prendre
+  l'arbre de l'espace d'une tâche dans un index et un magasin d'objets privés (le dépôt ne reçoit aucun objet, ni
+  commit, ni référence), puis dire quels fichiers ont été ajoutés, modifiés ou retirés depuis, avec leur diff, et
+  lesquels aucune édition annoncée n'explique. C'est la première pièce du filet qui ne laissera passer aucune
+  modification sans jugement, quel que soit l'outil qui l'a faite ; un espace sans git passe par un dépôt privé.
 - 29 novembre 2026 — **La page de l'IDE ne reste plus figée sur « l'état de l'hôte se lit »** : la lecture de
   l'état a un délai (12 s) ; passé ce délai, ou sur une erreur, la page le dit (« l'hôte ne répond pas : nouvel essai
   dans 3 s ») avec un bouton « Réessayer », et réessaie d'elle-même, 3 s puis 6, 12, jusqu'à 30 s d'écart ; revenir
