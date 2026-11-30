@@ -99,15 +99,6 @@ fn the_home_holds_the_mock_ups_grid_at_every_width() {
             assert!(m["board"].as_f64().unwrap() >= inner / 2.0, "2560 px: the board takes at least half the width: {m}");
         }
     }
-    // A card with no field of the normal density keeps its height in both densities (Lucie, 30 Nov.: the right
-    // columns grew a little at « Normales », with nothing more shown).
-    width(&mut n, 1920);
-    n.aller(&format!("{base}/ide/"), "!!document.querySelector('#board [data-card-specimen]')");
-    let height = |n: &mut Navigateur| n.evaluer("Math.round(document.querySelector('#board [data-column=\"doing\"] [data-card-specimen]').getBoundingClientRect().height)");
-    let compact = height(&mut n);
-    n.cliquer("#board [data-density-choice=\"normal\"]");
-    n.attendre("document.querySelector('#board').dataset.density === 'normal'", "the normal density");
-    assert_eq!(height(&mut n), compact, "a card with nothing more to show keeps its height");
     drop(n);
     stop(&base, thread);
 }

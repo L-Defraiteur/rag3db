@@ -110,9 +110,7 @@ export function CornerMarks({ marks }: { marks: Pastille[] }) {
 export function Card({ open, compact, corner, children, className, ...rest }: { open?: boolean; compact?: boolean; corner?: Pastille[]; children?: ReactNode; className?: string; [k: `data-${string}`]: string | undefined }) {
   return (
     <div data-component="Card" data-open={open ? "true" : undefined} {...rest}
-      // The same padding in both densities: a card that has nothing more to show keeps its height (Lucie, 30 Nov.).
-      data-density={compact ? "compact" : "normal"}
-      className={cx("min-w-0 overflow-hidden rounded-[var(--hive-radius-card)] border px-3 py-2.5",
+      className={cx("min-w-0 overflow-hidden rounded-[var(--hive-radius-card)] border", compact ? "px-2.5 py-2" : "px-3 py-2.5",
         open ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]", className)}>
       {corner?.length ? <CornerMarks marks={corner} /> : null}
       {children}

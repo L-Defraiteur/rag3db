@@ -193,8 +193,7 @@ function CardView({ card, compact, onOpen }: { card: Card; compact: boolean; onO
         </span>
       </div>
       <div className="text-sm font-semibold leading-[1.3]" data-card-title>{title}</div>
-      {/* A row with nothing to show is not drawn: the normal density adds only what the card has. */}
-      {!compact && !isTask && (card.gravity || card.reachable || card.path) ? (
+      {!compact ? (
         <div className="space-y-0.5 text-xs text-[var(--hive-text-2)]" data-card-meta>
           {!isTask && card.gravity ? <div title="Gravité">{card.gravity}</div> : null}
           {!isTask && card.reachable ? <div title="Atteignable en service">en service : {card.reachable}</div> : null}
