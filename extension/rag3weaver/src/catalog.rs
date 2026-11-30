@@ -6978,6 +6978,41 @@ fn read_threads() -> u64 {
             .collect())
     }
 
+    /// **The values outside a closed vocabulary in a batch** (30 November 2026): for each field that declares its
+    /// `values`, each value or list element it does not name, with the positions of its records. An absent value is
+    /// not outside. An ingestion of records refuses them by default ([`crate::dataflow::ingest_node`]); an entity
+    /// without a declared configuration has no vocabulary.
+    pub fn values_outside_vocabulary(&self, entity_name: &str, records: &[BTreeMap<String, CypherValue>]) -> Result<Vec<OutsideValue>, CatalogError> {
+        if !self.config.entities.contains_key(entity_name) {
+            return Err(CatalogError::UnknownEntity(entity_name.to_string()));
+        }
+        let Some(config) = self.entity_config(entity_name) else { return Ok(Vec::new()) };
+        let mut fields: Vec<(&String, &Vec<String>)> = config.fields.iter().filter_map(|(k, f)| f.values.as_ref().map(|v| (k, v))).collect();
+        fields.sort_by_key(|(k, _)| k.as_str());
+        let mut out: Vec<OutsideValue> = Vec::new();
+        for (field, vocabulary) in fields {
+            for (i, record) in records.iter().enumerate() {
+                let written: Vec<&str> = match record.get(field.as_str()) {
+                    Some(CypherValue::String(s)) => vec![s.as_str()],
+                    Some(CypherValue::List(items)) => items.iter().filter_map(|v| if let CypherValue::String(s) = v { Some(s.as_str()) } else { None }).collect(),
+                    _ => Vec::new(),
+                };
+                for value in written.into_iter().filter(|v| !vocabulary.iter().any(|w| w == v)) {
+                    match out.iter_mut().find(|o| o.field == *field && o.value == value) {
+                        Some(o) if o.positions.last() == Some(&i) => {}
+                        Some(o) => o.positions.push(i),
+                        None => {
+                            let mut said = vocabulary.clone();
+                            said.sort();
+                            out.push(OutsideValue { field: field.clone(), value: value.to_string(), vocabulary: said, positions: vec![i] });
+                        }
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
     /// Le verbe de lot, **complet** : quand il rend, tout est prêt, étage GPU
     /// compris. C'est son contrat depuis toujours et il ne bouge pas.
     pub fn ingest_entities(
@@ -12923,6 +12958,32 @@ pub fn duplicates_refusal(entity: &str, twice: &[DuplicateIdentity]) -> String {
         twice.len(),
         said.join(" ; ")
     )
+}
+
+/// The refusal of a batch with values outside a closed vocabulary: each value, its field, its positions and the
+/// vocabulary, and the ways out.
+pub fn vocabulary_refusal(entity: &str, outside: &[OutsideValue]) -> String {
+    let said: Vec<String> = outside
+        .iter()
+        .map(|o| {
+            let positions = o.positions.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(", ");
+            format!("{} « {} » aux positions {positions} (vocabulaire : {})", o.field, o.value, o.vocabulary.join(", "))
+        })
+        .collect();
+    format!(
+        "{} valeur(s) hors du vocabulaire de {entity}, rien n'est écrit : {} — corrigez la source, ajoutez la valeur au vocabulaire du champ, ou déclarez on_unknown_value: \"keep\" pour les écrire telles quelles",
+        outside.len(),
+        said.join(" ; ")
+    )
+}
+
+/// A value outside a field's closed vocabulary in a batch: the field, the value, the vocabulary (sorted) and where.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OutsideValue {
+    pub field: String,
+    pub value: String,
+    pub vocabulary: Vec<String>,
+    pub positions: Vec<usize>,
 }
 
 /// An identity that comes twice in a batch: what it is (the declared identity's values, else its uuid) and where.

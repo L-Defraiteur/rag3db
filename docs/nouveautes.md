@@ -9,6 +9,10 @@
   défaite le temps de ta décision, est gardée avec son diff ; ton « oui » la remet telle quelle si les fichiers n'ont
   pas bougé depuis, et sinon la carte et l'agent le disent, sans rien forcer. Un « non » dit à l'agent de ne pas la
   refaire.
+- 30 novembre 2026 — **Une valeur hors d'un vocabulaire fermé est dite à l'ingestion.** Un champ qui déclare ses
+  `values` n'en prend pas d'autre : `IngestEntitiesNode` et l'outil `ingest_snapshot` refusent le lot, rien n'est écrit,
+  en nommant chaque valeur, son champ, ses positions et le vocabulaire, pour une valeur comme pour un élément de liste.
+  `on_unknown_value: "keep"` les écrit telles quelles.
 - 30 novembre 2026 — **Une date à l'heure près est ramenée à son jour.** `parse_date` lit `2024-03-12T10:00` ou
   `2024-03-12 23:30:00+02:00` comme le 12 mars 2024, à la précision du jour, au lieu de ne rien lire ; une borne demandée
   à `overlaps` avec une heure est ramenée à son jour, sans quoi la ligne du 12 manquait.
