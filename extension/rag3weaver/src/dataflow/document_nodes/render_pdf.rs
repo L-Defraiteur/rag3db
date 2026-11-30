@@ -1,0 +1,122 @@
+//! **`RenderPdfNode`: a PDF written from a Typst template and JSON data** (the PDF brick, lot 2, 30 November 2026).
+//!
+//! Its template is a shipped one by name (`builtin:pdf/<name>.typ`) or a file under the declared access boundary (the
+//! user's copy in its place); its data come on the port `data`, read by the template as `json("data.json")`; its images
+//! are read under `root`; the PDF is written at `output`, under the same boundary. No package and no network (see
+//! [`crate::pdf`]). Its nature in a dry run is a write: its stand-in renders in memory, writes nothing, and says the pages
+//! and the size it would have written ([`dry_detail`]).
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use serde_json::{json, Value};
+
+use crate::code_tools::{RootPolicy, FILE_ACCESS_SERVICE};
+use crate::dataflow::node::{Node, NodeContext};
+use crate::dataflow::node_registry::{ConfigParam, ConfigParamType, DryRun, NodeFactory, NodeSchema};
+use crate::dataflow::port::{PortDef, PortType, PortValue};
+
+pub const NODE_TYPE: &str = "RenderPdfNode";
+
+/// The node's settings, read from its configuration.
+#[derive(Clone, Debug)]
+pub struct Settings {
+    template: String,
+    output: String,
+    root: Option<String>,
+    fonts: Option<String>,
+    max_pages: usize,
+}
+
+impl Settings {
+    fn from(config: &Value) -> Result<Self, String> {
+        let text = |k: &str| config.get(k).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(String::from);
+        Ok(Settings {
+            template: text("template").ok_or("RenderPdfNode: `template` (builtin:pdf/<name>.typ or a path) is required")?,
+            output: text("output").ok_or("RenderPdfNode: `output` (the PDF's path) is required")?,
+            root: text("root"),
+            fonts: text("fonts"),
+            max_pages: match config.get("max_pages") {
+                None | Some(Value::Null) => 500,
+                Some(v) => v.as_u64().filter(|n| *n > 0).ok_or_else(|| format!("RenderPdfNode: `max_pages` is a count above 0, not {v}"))? as usize,
+            },
+        })
+    }
+}
+
+/// Renders without writing: the PDF, its pages, and the output path it belongs at (resolved under the boundary).
+pub fn render_with(_access: &RootPolicy, _settings: &Settings, _data: &Value) -> Result<(crate::pdf::Rendered, PathBuf), String> {
+    Err("RenderPdfNode: not built yet".into())
+}
+
+/// What the node would have written, for its stand-in in a dry run: the output, the pages and the bytes, or the error.
+pub fn dry_detail(_access: &RootPolicy, _config: &Value, _data: Option<&Value>) -> Value {
+    json!({})
+}
+
+pub struct RenderPdfNode {
+    name: String,
+    config: Value,
+    settings: Settings,
+}
+
+impl Node for RenderPdfNode {
+    fn node_type(&self) -> &'static str {
+        NODE_TYPE
+    }
+    fn name(&self) -> &str {
+        &self.name
+    }
+    fn inputs(&self) -> Vec<PortDef> {
+        vec![PortDef::value("data", PortType::Any, true)]
+    }
+    fn outputs(&self) -> Vec<PortDef> {
+        vec![PortDef::value("pdf", PortType::Map, false)]
+    }
+    fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
+        Some(Box::new(self.config.clone()))
+    }
+    fn execute(&mut self, _ctx: &mut NodeContext) -> Result<(), String> {
+        let _ = (&self.settings, Path::new(""), Arc::new(()));
+        Err("RenderPdfNode: not built yet".into())
+    }
+}
+
+pub struct RenderPdfNodeFactory;
+
+impl NodeFactory for RenderPdfNodeFactory {
+    fn dry_run(&self, _config: &Value) -> DryRun {
+        DryRun::Undeclared
+    }
+    fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
+        Ok(Box::new(RenderPdfNode { name: name.to_string(), config: config.clone(), settings: Settings::from(config)? }))
+    }
+    fn node_type(&self) -> &str {
+        NODE_TYPE
+    }
+    fn schema(&self) -> NodeSchema {
+        let p = |name: &str, t: ConfigParamType, required: bool, description: &str| ConfigParam {
+            name: name.into(), param_type: t, required, default: None, description: description.into(), choices: None, json_schema: None,
+        };
+        NodeSchema {
+            node_type: NODE_TYPE.into(),
+            description: "Writes a PDF from a Typst template and the JSON data on its port `data` (read by the template as \
+                          json(\"data.json\")); images read under `root`, fonts from `fonts`, no package and no network; \
+                          the PDF written at `output` under the declared access boundary. Gives {path, bytes, pages}."
+                .into(),
+            inputs: vec![PortDef::value("data", PortType::Any, true)],
+            outputs: vec![PortDef::value("pdf", PortType::Map, false)],
+            config_params: vec![
+                p("template", ConfigParamType::String, true, "builtin:pdf/<name>.typ, or the path of a .typ under the boundary"),
+                p("output", ConfigParamType::String, true, "the PDF's path, under the boundary"),
+                p("root", ConfigParamType::String, false, "the folder the template's images are read under; by default the output's folder"),
+                p("fonts", ConfigParamType::String, false, "the folder of the fonts; by default none"),
+                p("max_pages", ConfigParamType::Int, false, "a bound on the pages, 500 by default"),
+            ],
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "render_pdf_tests.rs"]
+mod tests;
