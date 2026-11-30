@@ -4995,6 +4995,37 @@ mod tests {
         assert!(rendu < seconde, "the page's bundle waited {rendu:?} behind a window that stopped reading");
     }
 
+    /// **A page's script never waits behind requests that hold the workers** (30 November 2026, ticket
+    /// `docs/tickets/2026-11-30-app-js-jamais-demande-au-premier-rendu.md`): five lots rendered red that day on a page
+    /// whose script never came. A host of two workers, both held by requests outside the IDE that never finish (a body
+    /// announced and never sent: the worker reads it); the page's script must still be answered within a second.
+    #[test]
+    fn a_pages_script_is_answered_while_the_workers_are_held() {
+        use std::io::{Read, Write};
+        let (adresse, fil) = hote_garde("tenu");
+        let mut tenues = Vec::new();
+        for _ in 0..2 {
+            let mut c = std::net::TcpStream::connect(&adresse).unwrap();
+            write!(c, "POST /call HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer tenu\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{{\"tool\":").unwrap();
+            c.flush().unwrap();
+            tenues.push(c);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let debut = std::time::Instant::now();
+        let mut c = std::net::TcpStream::connect(&adresse).unwrap();
+        c.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+        write!(c, "GET /ide/app.js HTTP/1.1\r\nHost: x\r\nCookie: rag3weaver_ide=tenu\r\nConnection: close\r\n\r\n").unwrap();
+        let mut tete = [0u8; 12];
+        let lu = c.read(&mut tete).unwrap_or(0);
+        let attendu = debut.elapsed();
+        assert!(lu > 0 && tete.starts_with(b"HTTP/1.1 200"), "the script, while the workers are held: {:?} after {attendu:?}", String::from_utf8_lossy(&tete[..lu]));
+        assert!(attendu < std::time::Duration::from_secs(1), "the script answered within a second while the workers are held: {attendu:?}");
+        drop(tenues);
+        let (statut, _) = demander("POST", &format!("http://{adresse}/arret"), Some("tenu"));
+        assert_eq!(statut, 200);
+        fil.join().unwrap();
+    }
+
     pub(super) fn hote_garde(jeton: &str) -> (String, std::thread::JoinHandle<()>) {
         hote_garde_avec(jeton, |h| h)
     }
