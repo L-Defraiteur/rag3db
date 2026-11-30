@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, X, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ligneDeBoite } from "@/lib/boite";
+import { TaskThread } from "@/views/TaskThread";
 import { lineDiff } from "@/lib/diff";
 import { GraphDiffSection, type GraphDiff } from "@/lib/graph";
 import { displayName, onFlux, type FluxEvent, type HostState } from "@/lib/host";
@@ -455,6 +456,8 @@ export function TaskReview({ id, name, state }: { id: string; name: string; stat
       <p id="fil" className="text-xs text-muted-foreground mb-3">
         <a href="/ide/" className="hover:underline">dépôts</a> · <a href={`/ide/code/${id}/taches/`} className="hover:underline">{displayName(backend)}</a> · tâche {name}
       </p>
+      {/* The task's thread, first and always: it reads the mailbox, which a task has from its first request on. */}
+      <div className="mb-4"><TaskThread backend={id} task={name} /></div>
       {error ? <p className="text-destructive" role="alert">{error}</p> : null}
       {r ? (
         <div className="proposition grid gap-3">
