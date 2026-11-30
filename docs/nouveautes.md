@@ -9,6 +9,12 @@
   défaite le temps de ta décision, est gardée avec son diff ; ton « oui » la remet telle quelle si les fichiers n'ont
   pas bougé depuis, et sinon la carte et l'agent le disent, sans rien forcer. Un « non » dit à l'agent de ne pas la
   refaire.
+- 30 novembre 2026 — **Un agent fait valider son propre graphe sans le jouer.** Un backend qui déclare `graph_runs`
+  (`{"nodes": [...]}`, les types de nœuds qu'un graphe libre peut employer) donne l'outil `validate_graph`, servi par MCP
+  et vu par l'équipier : le `.mmd` est lu, lié, reçoit ses arguments, ses entités et relations sont vérifiées, puis il est
+  construit sous les types permis. La réponse dit valide avec son port de résultat, ou refuse par un genre stable
+  (`unknown_node_type`, `forbidden_node_type`, `build`, `entity`, `arguments`…), le détail et la ligne du nœud fautif.
+  Rien n'est joué : une ingestion validée n'écrit rien.
 - 30 novembre 2026 — **L'`enum` d'un schéma JSON est le vocabulaire de l'entité.** Un champ dont le schéma déclare un
   `enum` de textes (ou ses éléments, pour une liste) le prend pour `values` : une ingestion refuse alors une valeur
   qu'il ne nomme pas, comme pour tout vocabulaire fermé, et la carte du schéma le montre. Une seule vérité du vocabulaire.

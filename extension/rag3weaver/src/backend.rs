@@ -510,6 +510,14 @@ pub struct IndexOffer {
     pub markers: Vec<String>,
 }
 
+/// What a free graph may use ([`BackendManifest::graph_runs`]).
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphRuns {
+    /// The node types a free graph may name; any other is refused by `forbidden_node_type`.
+    pub nodes: Vec<String>,
+}
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BackendManifest {
@@ -610,6 +618,10 @@ pub struct BackendManifest {
     /// Opt in to discovery and ad-hoc read-only Mermaid search tools.
     #[serde(default)]
     pub search_graphs: bool,
+    /// **Free graphs** (the catalogue's brick 10, 30 November 2026): the node types an agent's own `.mmd` may use.
+    /// Gives the tool `validate_graph`, served by MCP and seen by a teammate like the backend's own tools.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub graph_runs: Option<GraphRuns>,
     /// **Ce que le chat de ce backend doit savoir de plus** : ajouté au message système
     /// du chat (l'atelier : l'ordre de ses outils, jamais « faites-le dans votre
     /// terminal »).
@@ -2548,6 +2560,9 @@ impl PreparedBackend {
             if manifest.graph_tool && name == GRAPH_TOOL {
                 return Err(format!("reserved tool {name} (graph_tool)"));
             }
+            if manifest.graph_runs.is_some() && name == VALIDATE_GRAPH {
+                return Err(format!("reserved tool {name} (graph_runs)"));
+            }
             if attachment.graph.as_os_str().is_empty() {
                 return Err(format!("{name}: a tool names its template by `graph`, or an instance by `instance`"));
             }
@@ -3230,6 +3245,9 @@ impl PreparedBackend {
         }
         if self.manifest.graph_tool {
             tools.push(graph_tool_definition());
+        }
+        if self.manifest.graph_runs.is_some() {
+            tools.push(validate_graph_definition());
         }
         json!({"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"capabilities":["journal","journal_read","index_state","verify_files"]})
     }
@@ -4059,6 +4077,18 @@ const SEARCH_TOOLS: &[&str] = &["describe_backend", "validate_search", "run_sear
 /// L'outil fourni par l'hôte quand le manifeste dit `graph_tool`.
 const GRAPH_TOOL: &str = "graph";
 
+/// The tool given when the manifest declares `graph_runs`.
+const VALIDATE_GRAPH: &str = "validate_graph";
+
+fn validate_graph_definition() -> Value {
+    json!({"name":VALIDATE_GRAPH,
+        "description":"Validate your own Mermaid graph without playing it: read, bound, given its arguments, built under this backend's allowed node types (ports, types, entities, relations). Answers valid with its result port, or refused by a stable error kind, the detail and the line of the node at fault.",
+        "inputSchema":{"type":"object","additionalProperties":false,"required":["mermaid"],"properties":{
+            "mermaid":{"type":"string","minLength":1,"maxLength":65536,"description":"GraphTool Mermaid, with its %% tool, %% param and %% result headers."},
+            "arguments":{"type":"object","description":"Values for the graph's parameters."}
+        }}})
+}
+
 fn graph_tool_definition() -> Value {
     json!({"name":GRAPH_TOOL,
         "description":"The graph of one of this backend's tools, reactions or UI components, as JSON: nodes (name, node_type, config as written, declaring line, node schema with ports) and edges (from_node, from_port, to_node, to_port). Give exactly one of tool, reaction, component.",
@@ -4273,6 +4303,138 @@ impl PreparedBackend {
             "limits":{"mermaid_bytes":65536,"nodes":64,"edges":256,"metadata_ports":16},
             "notes":["Ad-hoc graphs are read-only; declared named tools may permit writes.","Validation checks graph structure and declared endpoints, not query cost or runtime service health.","No implicit top-k on intermediate selections; use PaginateNode explicitly for final presentation.","FuseResultsNode merges duplicates by entity and UUID by default; use its duplicates option to retain occurrences."]})
     }
+    /// **The names a graph's nodes give** — entities, filters, relations — checked against this backend; a refusal
+    /// names the node at fault.
+    fn check_graph_names(&self, def: &GraphDefinition) -> Result<(), (String, String)> {
+        for node in &def.nodes {
+            for key in ["entity", "target_name", "source_entity"] {
+                if let Some(name) = node
+                    .config
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .filter(|n| !n.is_empty())
+                {
+                    if !self.entities.contains_key(name) {
+                        return Err((node.name.clone(), format!("{}.{}: unknown entity {name}", node.name, key)));
+                    }
+                }
+            }
+            let entity = node
+                .config
+                .get("entity")
+                .or_else(|| node.config.get("target_name"))
+                .and_then(Value::as_str);
+            let filter = node.config.get("filter").or_else(|| {
+                node.config
+                    .get("options")
+                    .and_then(|o| o.get("filter_condition"))
+            });
+            if let (Some(entity), Some(filter)) = (entity, filter) {
+                if !filter.is_null() {
+                    let condition: crate::filter::FilterCondition =
+                        serde_json::from_value(filter.clone()).map_err(|e| (node.name.clone(), e.to_string()))?;
+                    crate::json_schema::validate_structured_filter(
+                        &condition,
+                        &self.entities[entity].fields,
+                    )
+                    .map_err(|e| (node.name.clone(), e))?;
+                }
+            }
+            if let Some(name) = node.config.get("relation").and_then(Value::as_str) {
+                let relation = self
+                    .manifest
+                    .relations
+                    .get(name)
+                    .ok_or_else(|| (node.name.clone(), format!("{}: unknown relation {name}", node.name)))?;
+                if let Some(source) = node
+                    .config
+                    .get("source_entity")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                {
+                    let expected = if node.config["direction"].as_str() == Some("Incoming") {
+                        &relation.to
+                    } else {
+                        &relation.from
+                    };
+                    if source != expected {
+                        return Err((node.name.clone(), format!(
+                            "{}: source_entity must be {expected} for this relation direction",
+                            node.name
+                        )));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// **A free graph validated without being played** (brick 10a, 30 November 2026): read, bound, given its
+    /// arguments, its names checked, built under the declared node types. Valid with its result port, or refused by
+    /// a stable kind, the detail and the line of the node at fault.
+    fn validate_graph(&self, runs: &GraphRuns, request: &SearchGraphRequest) -> Value {
+        let lines = crate::dataflow::clic::lignes_des_noeuds(&request.mermaid);
+        let refuse = |kind: &str, detail: String, node: Option<&str>| {
+            let mut r = json!({"valid": false, "error": kind, "detail": detail});
+            if let Some(line) = node.and_then(|n| lines.get(n)) {
+                r["line"] = json!(line);
+            }
+            r
+        };
+        let node_of = |e: &crate::dataflow::GraphToolError| -> Option<String> {
+            use crate::dataflow::GraphToolError as E;
+            match e {
+                E::UnknownNodeType { node, .. } | E::ForbiddenNodeType { node, .. } | E::NoResult { node, .. } => Some(node.clone()),
+                E::Cycle { nodes } => nodes.first().cloned(),
+                _ => None,
+            }
+        };
+        let graph_error = |e: crate::dataflow::GraphToolError| refuse(e.kind(), e.to_string(), node_of(&e).as_deref());
+        if request.mermaid.len() > 65536 {
+            return refuse("too_large", "Mermaid exceeds 65536 bytes".into(), None);
+        }
+        let tool = match GraphTool::from_mermaid(&request.mermaid).and_then(|t| t.bind(&self.nodes)) {
+            Ok(t) => t,
+            Err(e) => return graph_error(e),
+        };
+        let mut schema = tool.tool_def().parameters;
+        schema["additionalProperties"] = json!(false);
+        let checked = jsonschema::validator_for(&schema).map_err(|e| e.to_string()).and_then(|v| v.validate(&request.arguments).map_err(|e| schema_refusal(&e)));
+        if let Err(detail) = checked {
+            return refuse("arguments", detail, None);
+        }
+        let def = match tool.instantiate(&request.arguments) {
+            Ok(d) => d,
+            Err(e) => return graph_error(e),
+        };
+        if def.nodes.len() > 64 || def.edges.len() > 256 {
+            return refuse("too_large", "a free graph has at most 64 nodes and 256 edges".into(), None);
+        }
+        if let Err((node, detail)) = self.check_graph_names(&def) {
+            return refuse("entity", detail, Some(&node));
+        }
+        // An unknown type before a forbidden one (a typo is not a policy), each saying the types allowed here.
+        let allowed = runs.nodes.join(", ");
+        for n in &def.nodes {
+            if !self.nodes.has(&n.node_type) {
+                return refuse("unknown_node_type", format!("{}: no node type {}; a free graph here may use {allowed}", n.name, n.node_type), Some(&n.name));
+            }
+            if !runs.nodes.contains(&n.node_type) {
+                return refuse("forbidden_node_type", format!("{}: {} is not allowed in a free graph here; allowed: {allowed}", n.name, n.node_type), Some(&n.name));
+            }
+        }
+        if let Err(e) = build_definition(&def, &self.nodes, &NodeTypePolicy::only(runs.nodes.iter().cloned())) {
+            return graph_error(e);
+        }
+        let (node, port) = tool.result();
+        let declared = def.nodes.iter().find(|n| n.name == node).and_then(|n| self.nodes.schema_for(&n.node_type, &n.config)).is_some_and(|s| s.outputs.iter().any(|p| p.name == port));
+        if !declared {
+            return refuse("no_result", format!("the result {node}.{port} is not an output of the graph"), Some(node));
+        }
+        json!({"valid": true, "graph_hash": def.hash(), "plan": def, "result": {"node": node, "port": port},
+            "validation": "structure, node types, arguments, entities, relations and ports; nothing played"})
+    }
+
     fn prepare_search(
         &self,
         request: &SearchGraphRequest,
@@ -4295,65 +4457,7 @@ impl PreparedBackend {
         if def.nodes.len() > 64 || def.edges.len() > 256 {
             return Err("search graph exceeds 64 nodes or 256 edges".into());
         }
-        for node in &def.nodes {
-            for key in ["entity", "target_name", "source_entity"] {
-                if let Some(name) = node
-                    .config
-                    .get(key)
-                    .and_then(Value::as_str)
-                    .filter(|n| !n.is_empty())
-                {
-                    if !self.entities.contains_key(name) {
-                        return Err(format!("{}.{}: unknown entity {name}", node.name, key));
-                    }
-                }
-            }
-            let entity = node
-                .config
-                .get("entity")
-                .or_else(|| node.config.get("target_name"))
-                .and_then(Value::as_str);
-            let filter = node.config.get("filter").or_else(|| {
-                node.config
-                    .get("options")
-                    .and_then(|o| o.get("filter_condition"))
-            });
-            if let (Some(entity), Some(filter)) = (entity, filter) {
-                if !filter.is_null() {
-                    let condition: crate::filter::FilterCondition =
-                        serde_json::from_value(filter.clone()).map_err(|e| e.to_string())?;
-                    crate::json_schema::validate_structured_filter(
-                        &condition,
-                        &self.entities[entity].fields,
-                    )?;
-                }
-            }
-            if let Some(name) = node.config.get("relation").and_then(Value::as_str) {
-                let relation = self
-                    .manifest
-                    .relations
-                    .get(name)
-                    .ok_or_else(|| format!("{}: unknown relation {name}", node.name))?;
-                if let Some(source) = node
-                    .config
-                    .get("source_entity")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                {
-                    let expected = if node.config["direction"].as_str() == Some("Incoming") {
-                        &relation.to
-                    } else {
-                        &relation.from
-                    };
-                    if source != expected {
-                        return Err(format!(
-                            "{}: source_entity must be {expected} for this relation direction",
-                            node.name
-                        ));
-                    }
-                }
-            }
-        }
+        self.check_graph_names(&def).map_err(|(_, detail)| detail)?;
         build_definition(
             &def,
             &self.nodes,
@@ -5912,6 +6016,14 @@ impl Backend {
                 .validate(&args)
                 .map_err(|e| schema_refusal(&e))?;
             return prepared.graph_json(&GraphTarget::from_args(&args)?);
+        }
+        if let Some(runs) = prepared.manifest.graph_runs.as_ref().filter(|_| name == VALIDATE_GRAPH) {
+            jsonschema::validator_for(&validate_graph_definition()["inputSchema"])
+                .map_err(|e| e.to_string())?
+                .validate(&args)
+                .map_err(|e| schema_refusal(&e))?;
+            let request: SearchGraphRequest = serde_json::from_value(args).map_err(|e| e.to_string())?;
+            return Ok(prepared.validate_graph(runs, &request));
         }
         if prepared.manifest.search_graphs && SEARCH_TOOLS.contains(&name) {
             let definition = search_tool_definitions()
