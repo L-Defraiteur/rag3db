@@ -15,6 +15,7 @@ fn a_check_past_its_bound_is_stopped_said_too_long_and_keeps_nothing() {
         settle_ms: 0,
         max_seconds: 1.0,
         checks: vec![Check { name: "slow".into(), files: vec!["*.txt".into()], command: vec!["sleep".into(), "30".into()], at: None, graph: false }],
+        announced_by: Default::default(),
     };
     let snap = take(&root, &store, &[]).unwrap();
     std::fs::write(root.join("notes.txt"), "after\n").unwrap();

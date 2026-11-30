@@ -146,6 +146,11 @@ pub struct TeammatePolicy {
     /// Default: 60 (the former fixed budget was 12).
     #[serde(default = "TeammatePolicy::max_tool_calls_per_step_default")]
     pub max_tool_calls_per_step: usize,
+    /// **The net of the task's files** (30 Nov 2026): after each tool, what changed in the task's space is checked
+    /// (`dataflow/change_checks.json`), and a change no edit announced goes to the gate. Off by default until its cost
+    /// is measured on real tasks.
+    #[serde(default)]
+    pub watch_changes: bool,
     /// A safety bound on the model calls of a step, passed as the step's `max_iterations`
     /// (the host's chat turn defaults to 12 otherwise). At most 100. Default: 40.
     #[serde(default = "TeammatePolicy::max_model_calls_per_step_default")]
@@ -251,6 +256,7 @@ impl Default for TeammatePolicy {
             step_context_tokens: Self::step_context_tokens_default(),
             step_context_share: Self::step_context_share_default(),
             max_tool_calls_per_step: Self::max_tool_calls_per_step_default(),
+            watch_changes: false,
             max_model_calls_per_step: Self::max_model_calls_per_step_default(),
             carry_over_chars: Self::carry_over_chars_default(),
             carry_over_node: None,
