@@ -1812,7 +1812,7 @@ pub const BUILTIN_NODE_COUNT: usize =
     84 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
 /// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
-const DOCUMENT_NODE_COUNT: usize = 2;
+const DOCUMENT_NODE_COUNT: usize = 2 + if cfg!(feature = "pdf") { 1 } else { 0 };
 
 // ─── Tests ──────────────────────────────────────────────────────────────────
 
@@ -2101,6 +2101,7 @@ mod tests {
                 "ValueNode" => serde_json::json!({ "value": 5 }),
                 "ReadDocumentNode" => serde_json::json!({ "path": "catalogue.xlsx" }),
                 "ProfileColumnsNode" => serde_json::json!({}),
+                "RenderPdfNode" => serde_json::json!({ "template": "builtin:pdf/book.typ", "output": "book.pdf" }),
                 "ReadTableNode" => serde_json::json!({ "name": "models/roles.json" }),
                 "WriteTableNode" => serde_json::json!({ "name": "catalog/synonyms.json", "reason": "le témoin" }),
                 "ListenNode" => serde_json::json!({}),
