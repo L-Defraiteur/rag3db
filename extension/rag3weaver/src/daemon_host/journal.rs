@@ -119,7 +119,10 @@ impl DaemonHost {
         if let Some(prices) = &prices {
             for month in months(since, until) {
                 for c in ledger.calls(prices, &month).0.into_iter().filter(|c| !c.stale && !c.open) {
-                    let Some(at) = crate::usage_ledger::iso_secs(&c.line.t).map(|s| s as u64 * 1000).filter(|a| *a >= since) else { continue };
+                    // A ledger line is dated to the second, the instant to the millisecond: a spending in the very second
+                    // of the instant is since it (its second ends after the instant).
+                    let Some(at) = crate::usage_ledger::iso_secs(&c.line.t).map(|s| s as u64 * 1000).filter(|a| a + 999 >= since) else { continue };
+                    let at = at.max(since);
                     let cost = c.cost.unwrap_or(0.0);
                     let project = agent_project.get(&c.line.caller.agent).cloned().unwrap_or_else(|| "hors des tâches".to_string());
                     amount += cost;
