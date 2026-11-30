@@ -9,6 +9,23 @@ use crate::llm::{CallbackLlm, Llm, MockLlm};
 use serde_json::json;
 use std::sync::Arc;
 
+/// The same model, slow on the teammate's steps (every call that does not offer `open_code_task`): the teammate's own
+/// stop comes seconds after the chat opened the task, as under the browser suite's load.
+fn opens_the_task_slowly() -> ChatModel {
+    Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
+        Ok(Arc::new(CallbackLlm::new("faux-modele", 8192, move |turns, opts, sink| {
+            let offered = opts.tools.iter().any(|t| t.name == "open_code_task");
+            if !offered {
+                std::thread::sleep(std::time::Duration::from_secs(3));
+            }
+            if !offered || turns.last().is_some_and(|t| t.role == "tool") {
+                return MockLlm::new("C'est parti dans la tâche.").generate(turns, opts, sink);
+            }
+            MockLlm::new("").with_tool_calls(vec![("open_code_task", "{}")]).generate(turns, opts, sink)
+        })))
+    })
+}
+
 fn opens_the_task() -> ChatModel {
     Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
         Ok(Arc::new(CallbackLlm::new("faux-modele", 8192, move |turns, opts, sink| {
@@ -73,7 +90,7 @@ fn the_report_of_the_task_comes_back_in_the_chat() {
     };
     let d = tempfile::tempdir().unwrap();
     let (_repository, manifest) = depot_inscrit(d.path(), true);
-    let host = Arc::new(hote(d.path(), opens_the_task()));
+    let host = Arc::new(hote(d.path(), opens_the_task_slowly()));
     host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
     host.with_backend(&h, |_| ()).expect("the repository opens");
@@ -93,6 +110,9 @@ fn the_report_of_the_task_comes_back_in_the_chat() {
     let files = host.teammate_files(&id, &task).expect("the task's files");
     files.append("teammate", "report", None, "# La page est prête\n\nLance-la avec `python3 -m http.server 8000`, puis ouvre http://localhost:8000.").unwrap();
     files.append("host", "ended", None, "fait sans plan").unwrap();
+    // Red on purpose (30 November 2026): with the teammate slowed, its own stop — three steps without a success, and its
+    // report « … je m'arrête » — comes after the witness's end; waited for here, it is the last line.
+    wait_for_the_teammates_own_stop(&files);
     n.aller(&format!("{base}/ide/code/{id}/chat"), "!!document.querySelector('.moved-to-task')");
     n.attendre("(document.querySelector('.task-report')?.innerText ?? '').includes('python3 -m http.server 8000')", "the agent's last report in the chat");
     let said = n.evaluer("document.querySelector('.task-report').innerText").as_str().unwrap_or_default().to_string();
@@ -147,4 +167,17 @@ fn a_task_in_the_folder_shows_nothing_to_merge() {
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
     thread.join().unwrap();
+}
+
+/// **The teammate's own stop**: on the fake model, it stops after three steps without a success and writes « … pas de
+/// suite sans élément réussi : je m'arrête » — waited for by the step, not by the clock (at most two minutes).
+fn wait_for_the_teammates_own_stop(files: &crate::daemon_host::teammate::TeammateFiles) {
+    let since = std::time::Instant::now();
+    while since.elapsed() < std::time::Duration::from_secs(120) {
+        if files.mailbox().iter().any(|l| l["text"].as_str().is_some_and(|t| t.contains("pas de suite sans élément réussi"))) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    panic!("the teammate did not stop by itself in two minutes");
 }
