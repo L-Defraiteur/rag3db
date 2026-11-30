@@ -392,6 +392,32 @@ fn usage_cli(args: &[String]) -> Result<(), String> {
     const USAGE: &str = "usage: rag3weaver-backend usage check|record --slug S --provider P [--input N] [--output N] [--cache-write N] [--cache-read N] [--agent A] [--run R] [--batch]\n       rag3weaver-backend usage report [YYYY-MM]";
     use rag3weaver::usage_ledger::{is_private_address, user_ledger, utc_day, Caller, Tokens};
     let Some((verbe, reste)) = args.split_first() else { return Err(USAGE.into()) };
+    // **Every machine's ledger, summed by day and by model** (29 Nov 2026): `usage totals [YYYY-MM] [--ledger
+    // <machine>=<usage dir>]…`, this machine's own ledger when none is named; one price table, the user's.
+    if verbe == "totals" {
+        let today = utc_day(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0));
+        let mut month = today[..7].to_string();
+        let mut ledgers: Vec<(String, std::path::PathBuf)> = Vec::new();
+        let mut i = 0;
+        while i < reste.len() {
+            match reste[i].as_str() {
+                "--ledger" if i + 1 < reste.len() => {
+                    let (machine, dir) = reste[i + 1].split_once('=').ok_or("--ledger <machine>=<usage dir>")?;
+                    ledgers.push((machine.to_string(), std::path::PathBuf::from(dir)));
+                    i += 1;
+                }
+                m if m.len() == 7 && m.as_bytes()[4] == b'-' => month = m.to_string(),
+                o => return Err(format!("{o}: unknown\nusage: rag3weaver-backend usage totals [YYYY-MM] [--ledger <machine>=<usage dir>]…")),
+            }
+            i += 1;
+        }
+        if ledgers.is_empty() {
+            ledgers.push(("here".into(), user_ledger().dir.clone()));
+        }
+        let t = rag3weaver::usage_ledger::totals_across(&ledgers, &user_ledger().prices_path, &month)?;
+        println!("{}", serde_json::to_string_pretty(&t).unwrap_or_default());
+        return Ok(());
+    }
     if verbe == "report" {
         let today = utc_day(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0));
         let month = reste.first().cloned().unwrap_or_else(|| today[..7].to_string());

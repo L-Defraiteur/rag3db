@@ -4,6 +4,11 @@
   l'état a un délai (12 s) ; passé ce délai, ou sur une erreur, la page le dit (« l'hôte ne répond pas : nouvel essai
   dans 3 s ») avec un bouton « Réessayer », et réessaie d'elle-même, 3 s puis 6, 12, jusqu'à 30 s d'écart ; revenir
   sur l'onglet réessaie aussitôt. Plus besoin de tuer la page pour la débloquer.
+- 29 novembre 2026 — **Les registres de dépense de tous les postes, sommés par jour et par modèle.**
+  `rag3weaver-backend usage totals [YYYY-MM] --ledger tablette=<dossier> --ledger luciepc=<dossier> …` lit chaque
+  registre comme le plafond le lit, le prix d'une seule table, et rend pour chaque jour et chaque modèle les appels,
+  les jetons (entrée, cache, sortie) et le coût, avec la part de chaque poste : de quoi mettre la facture de Google en
+  regard de tout ce qui l'a appelé, hôtes de test et sessions compris.
 - 29 novembre 2026 — **Un appel d'outil qui porte le balisage du modèle est refusé, et le modèle le sait.** Quand
   le balisage des appels d'outil d'un modèle fuit dans les arguments (DeepSeek V4.1 Flash : `</｜DSML｜ parameter>` au
   milieu d'une requête de recherche), l'appel n'est pas fait, et son résultat demande des valeurs simples. Les balises
