@@ -55,9 +55,12 @@ fn days_in(year: i64, month: i64) -> i64 {
 
 /// **A date with its precision**: `YYYY`; `MM/YYYY`, `MM-YYYY` or `YYYY-MM`; `DD/MM/YYYY`, `DD-MM-YYYY`,
 /// `DD.MM.YYYY` (day first) or `YYYY-MM-DD`. The calendar is checked. `min` and `max` are the period's first and last
-/// day, in ISO: a date of any precision is a range, filtered by `overlaps`.
+/// day, in ISO: a date of any precision is a range, filtered by `overlaps`. A day followed by an hour, with or without
+/// a zone (`2024-03-12T10:00+02:00`), is brought to its day: the catalogue filters on days.
 fn parse_date(text: &str) -> Option<Map> {
-    let parts: Vec<&str> = text.trim().split(['/', '-', '.']).collect();
+    let text = text.trim();
+    let text = crate::filter::iso_day_of_a_time(text).unwrap_or(text);
+    let parts: Vec<&str> = text.split(['/', '-', '.']).collect();
     let n = |s: &str, len: std::ops::RangeInclusive<usize>| -> Option<i64> { (len.contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit())).then(|| s.parse().ok()).flatten() };
     let (year, month, day) = match parts.as_slice() {
         [y] => (n(y, 4..=4)?, None, None),

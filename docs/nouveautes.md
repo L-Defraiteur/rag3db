@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Une date à l'heure près est ramenée à son jour.** `parse_date` lit `2024-03-12T10:00` ou
+  `2024-03-12 23:30:00+02:00` comme le 12 mars 2024, à la précision du jour, au lieu de ne rien lire ; une borne demandée
+  à `overlaps` avec une heure est ramenée à son jour, sans quoi la ligne du 12 manquait.
 - 30 novembre 2026 — **Une date avec sa précision se filtre comme un intervalle.** `parse_date` rend aussi le premier et
   le dernier jour de la période, `min` et `max` en ISO (une année, du 1er janvier au 31 décembre ; un mois, jusqu'à son
   dernier jour). Une date stockée ainsi est annoncée à l'agent avec `overlaps` : « en mars 2024 » garde l'année 2024, le
