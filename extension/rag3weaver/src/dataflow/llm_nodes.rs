@@ -511,6 +511,10 @@ fn opt_f32(config: &serde_json::Value, key: &str, default: f32, lo: f64, hi: f64
 }
 
 impl NodeFactory for LlmNodeFactory {
+    // It calls a model.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Model
+    }
     fn create(&self, name: &str, config: &serde_json::Value) -> Result<Box<dyn Node>, String> {
         let max_tokens = match config.get("max_tokens") {
             None | Some(serde_json::Value::Null) => 512usize,

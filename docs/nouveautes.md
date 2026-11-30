@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un agent joue son graphe à vide.** Sous `graph_runs`, l'outil `run_graph` avec `dry_run: true`
+  valide le graphe comme `validate_graph`, puis joue chaque nœud qui ne fait que lire ou calculer, et remplace chaque nœud
+  à effet (écriture, commande, réseau, question à un humain) : il dit ce qu'il aurait fait — pour une ingestion,
+  l'entité, le nombre de fiches, les premières et les refus qu'elle aurait rencontrés — et rien n'est écrit.
+  `models: false` remplace aussi les nœuds qui appellent un modèle. Chaque type de nœud déclare sa nature ; ceux qui ne
+  la déclarent pas encore sont épinglés par un témoin, et un type neuf doit la déclarer.
 - 30 novembre 2026 — **La trace d'un tour d'agent se lit d'un coup d'œil** (`TurnTraceNode`) : une ligne par appel
   (l'outil, sa cible, son issue), et au-delà de quatre appels du même outil dans un même dossier, une seule ligne
   (« 14 × read_file in src/teammate/ (1 failed) »). Écrite par l'hôte, exacte et gratuite : c'est la première couche

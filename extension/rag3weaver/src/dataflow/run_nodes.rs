@@ -859,6 +859,10 @@ use super::node_registry::{ConfigParam, ConfigParamType, NodeFactory, NodeSchema
 pub struct RunCommandNodeFactory;
 
 impl NodeFactory for RunCommandNodeFactory {
+    // It runs a command.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Effect("command")
+    }
     fn create(&self, name: &str, config: &serde_json::Value) -> Result<Box<dyn Node>, String> {
         let ligne = config
             .get("command")
