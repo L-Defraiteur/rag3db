@@ -4425,10 +4425,10 @@ mod human_routes;
 mod human_entry;
 /// The hive's home on the mock-up's grid, its projects, its shared components, its logo (29 November 2026).
 #[cfg(all(test, unix, feature = "code"))]
+mod hive_layout_tests;
 /// « Lancer » opens a real task whose card appears on the board (30 November 2026, D1), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_launch_tests;
-mod hive_layout_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
