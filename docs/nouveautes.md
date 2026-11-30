@@ -4,7 +4,8 @@
   lui poses une question et qu'il te répond sans avoir besoin d'outil ni de plan, son tour s'arrête là, sans un appel
   de modèle de plus pour se déclarer fini ; la boîte le dit. Sa consigne lui demande une phrase courte avant ses
   recherches (ce qu'il cherche et pourquoi), chaque tour fini par un résumé de ce qu'il a fait, puis, si tu posais une question, la réponse courte qui s'en
-  déduit, le détail seulement s'il apporte quelque chose (jamais pour une simple question, sauf si tu demandes une analyse complète ou un rapport), et pas de jargon
+  déduit, le détail seulement s'il apporte quelque chose (jamais pour une simple question, sauf si tu demandes une analyse complète ou un rapport ; pour une modification de code, seulement si elle n'est pas
+  triviale), et pas de jargon
   interne.
 - 30 novembre 2026 — **Un seul compte rendu par tour, qui commence par une conclusion.** Quand l'agent écrivait sa
   réponse sans `step_done`, puis était relancé pour la déclarer, sa phrase de clôture (« la synthèse est déjà écrite
