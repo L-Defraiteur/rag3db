@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { FileText, GitBranch, ListFilter, PanelLeft, PanelRight, Plus, Search } from "lucide-react";
 import { BoardIcon } from "@/components/hive/icons";
-import type { HostState } from "@/lib/host";
+import { onFlux, type HostState } from "@/lib/host";
 import { Badge, Board as Kanban, BoardColumn, Card, EmptyState, FilterChips, Soon, Specimen, type BadgeState } from "@/components/hive";
 import specimens from "@/lib/specimens.json";
 import { NewTicketDialog, TicketDrawer, type OpenTicket } from "@/views/Ticket";
@@ -59,6 +59,24 @@ export function Board({ state, scope = { kind: "all" }, tick = 0, leftOpen = tru
   // The order of a column (Lucie, 30 November 2026): the gravity (the human's priority) or the machine's rank, which the
   // Monday replanning sets.
   const [sortBy, setSortBy] = useState<"gravity" | "rank">("gravity");
+  // **The board is live** (D2b, 30 November 2026): a line in a task's mailbox (a task opened, a step, an end — from
+  // this page, another tab, the terminal or an agent) or a ticket's file that changes makes the board read again, the
+  // events of one burst grouped into one read.
+  const [live, setLive] = useState(0);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = onFlux((d) => {
+      const ev = d.evenement ?? {};
+      const moves = d.sujet === "mailbox" || (d.sujet === "files" && /(^|\/)tickets\//.test(String(ev.path ?? "")));
+      if (!moves) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => setLive((n) => n + 1), 300);
+    });
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, []);
   // The host pushes its state when something moves: the board is read again then.
   useEffect(() => {
     fetch("/ide/board")
@@ -69,7 +87,7 @@ export function Board({ state, scope = { kind: "all" }, tick = 0, leftOpen = tru
         setError(null);
       })
       .catch((e: Error) => setError(e.message));
-  }, [state, tick]);
+  }, [state, tick, live]);
 
   const inScope = (k: Card) =>
     scope.kind === "all" ||

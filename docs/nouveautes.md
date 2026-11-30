@@ -95,6 +95,9 @@
   de la tâche, les accords encore ouverts à part, et ce que les modèles ont coûté depuis, par projet. Ta dernière
   visite est gardée (`POST /ide/journal/visite`) et sert d'instant par défaut. Ce qui n'a pas encore de source (les
   tickets, les lots, la mémoire) est dit tel quel.
+- 30 novembre 2026 — **Le board en direct** : une tâche ouverte ailleurs (un autre onglet, le terminal, un agent), un
+  pas ou une fin dans sa boîte, un fichier de ticket qui change : le board se relit seul, par le flux de l'hôte, sans
+  recharger la page. Et une carte liée à un fil montre son raccourci, une icône de fil dans son coin, aux deux densités.
 - 30 novembre 2026 — **« Dis ce que tu veux » lance une vraie tâche** : la demande tapée sur l'accueil part à
   l'équipier du dépôt choisi (celui dont le volet est ouvert, sinon le premier projet), qui ouvre une tâche. Sa carte
   paraît sur le board, nommée par la demande, sans recharger la page.
