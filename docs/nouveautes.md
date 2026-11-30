@@ -1,5 +1,7 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Le cache de DeepSeek est compté.** Son API dit les jetons relus du cache dans
+  `prompt_cache_hit_tokens` ; le registre et les mesures du cache les lisaient comme absents.
 - 29 novembre 2026 — **La page de l'IDE ne reste plus figée sur « l'état de l'hôte se lit »** : la lecture de
   l'état a un délai (12 s) ; passé ce délai, ou sur une erreur, la page le dit (« l'hôte ne répond pas : nouvel essai
   dans 3 s ») avec un bouton « Réessayer », et réessaie d'elle-même, 3 s puis 6, 12, jusqu'à 30 s d'écart ; revenir

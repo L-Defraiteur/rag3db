@@ -1622,7 +1622,11 @@ fn read_sse(
             // pour les API compatibles OpenAI, `cached_content_token_count`
             // quand Gemini transparaît sous la compatibilité. On lit les deux
             // plutôt que de parier sur laquelle arrivera.
-            let cached = u["prompt_tokens_details"]["cached_tokens"].as_u64().or_else(|| u["cached_content_token_count"].as_u64());
+            // DeepSeek's own API says it in `prompt_cache_hit_tokens` (30 Nov 2026); the OpenAI form first when both are there.
+            let cached = u["prompt_tokens_details"]["cached_tokens"]
+                .as_u64()
+                .or_else(|| u["cached_content_token_count"].as_u64())
+                .or_else(|| u["prompt_cache_hit_tokens"].as_u64());
             // **An absent count is not a zero**: `cache_reported` says the provider spoke.
             usage.cached_prompt_tokens = cached.unwrap_or(0) as usize;
             usage.cache_reported = cached.is_some();
