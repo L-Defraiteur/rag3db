@@ -1,0 +1,4 @@
+{
+  "about": "Which tables a graph may read by its name (ReadTableNode, 29 November 2026): a flat name (`synonyms.json`), or a name under one of these prefixes (`catalog/synonyms.json`). Any other name is refused at load: templates/ also holds templates/secrets/, which no table names. Your own file of this name under your configuration (templates/dataflow/readable_tables.json) takes this one's place.",
+  "prefixes": ["catalog", "dataflow", "models", "teammate"]
+}

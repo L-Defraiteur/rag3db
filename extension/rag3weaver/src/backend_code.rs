@@ -534,6 +534,9 @@ const BASE_NODES: &[&str] = &[
     // **A question to whoever the graph runs for** (29 November 2026): it reads and writes nothing; its card says it is
     // the graph's, its text is bounded, its answer is checked against its choices and grants nothing.
     "AskNode",
+    // **A declared data table, read by its name** (29 November 2026): a flat name or under a prefix of
+    // dataflow/readable_tables.json, checked at load below — templates/ also holds templates/secrets/. It writes nothing.
+    "ReadTableNode",
 ];
 
 // Le balayage lit les fichiers de la source : il demande le même droit que
@@ -864,6 +867,11 @@ pub fn validate_tool_policy(
         }
         // The registry of the ends keeps every launch of the host, other tools and tasks included: a tool's listening
         // node waits only on handles wired in its own graph.
+        if node_type == "ReadTableNode" {
+            if let Some(name) = config.get("name").and_then(serde_json::Value::as_str) {
+                crate::dataflow::table_node::readable_name(name).map_err(|e| format!("l'outil « {tool_name} » : {e}"))?;
+            }
+        }
         if node_type == "ListenNode" && config.get("channels").is_some_and(|c| !c.is_null() && c != &serde_json::json!([]) && c != &serde_json::json!("")) {
             return Err(format!(
                 "l'outil « {tool_name} » : canal en texte interdit dans un outil de backend — son ListenNode attend un canal \

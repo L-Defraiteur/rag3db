@@ -6640,8 +6640,6 @@ impl Backend {
 
     fn build_services(&self, prepared: &PreparedBackend) -> ServiceRegistry {
         let mut services = ServiceRegistry::new();
-        // The backend's folder, for its own tables (`ReadTableNode`, 29 November 2026).
-        services.register(crate::dataflow::table_node::BACKEND_DIR_SERVICE, prepared.path(Path::new("")));
         // La cellule de l'appel, si `call_in` l'a posée : ses index et sa
         // cellule remplacent ceux du catalogue pour les nœuds de cet appel.
         let cell = CELL_OF_CALL.with(|c| c.borrow().clone());
@@ -6677,6 +6675,9 @@ impl Backend {
         if let Some(agent) = AGENT_OF_CALL.with(|c| c.borrow().clone()) {
             services.register(AGENT_SERVICE, agent);
         }
+        // The backend's folder, for its own tables (`ReadTableNode`, 29 November 2026): after the cell's branch, which
+        // replaces the registry — before it, a call with a read view lost it.
+        services.register(crate::dataflow::table_node::BACKEND_DIR_SERVICE, prepared.path(Path::new("")));
         // The task invocation, if the teammate set it (a background command of a task): as `GraphToolBox::call_with`.
         if let Some(qbox) = QUESTION_BOX_OF_CALL.with(|c| c.borrow().clone()) {
             services.register(crate::dataflow::ask_node::QUESTION_SERVICE, qbox);
@@ -8464,7 +8465,9 @@ mod tests {
             // the registry of the ends, like WaitOutputNode its journals; a channel named in text is refused in a tool.
             // AskNode (29 November 2026, the catalogue's review pause): puts a question to whoever the graph runs for,
             // reads and writes nothing; its answer is checked against its choices and grants nothing.
-            51 + usize::from(cfg!(feature = "code"))
+            // ReadTableNode (29 November 2026, the catalogue): reads a declared data table by its name, a flat one or under
+            // a prefix of dataflow/readable_tables.json (never templates/secrets/), and writes nothing.
+            52 + usize::from(cfg!(feature = "code"))
                 // SlowReadNode, in the test builds only (`backend::lecture_lente`): the slow read on the call's
                 // snapshot that the host-path witness of the interruption stops. Never in the product.
                 + usize::from(cfg!(test)),
