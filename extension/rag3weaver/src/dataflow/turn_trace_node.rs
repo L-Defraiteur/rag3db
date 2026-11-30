@@ -11,14 +11,74 @@ use super::port::{take_or_clone, PortDef, PortType, PortValue};
 
 /// The table's threshold (`dataflow/turn_trace.json`, the user's copy in its place).
 pub fn group_from(config: Option<&std::path::Path>) -> usize {
-    let _ = config;
-    usize::MAX
+    const SHIPPED: &str = include_str!("../../templates/dataflow/turn_trace.json");
+    let read = |v: &Value| v["group_from"].as_u64().map(|n| n.max(2) as usize);
+    super::table_node::read_table("dataflow/turn_trace.json", config)
+        .ok()
+        .and_then(|(v, _)| read(&v))
+        .or_else(|| serde_json::from_str::<Value>(SHIPPED).ok().and_then(|v| read(&v)))
+        .unwrap_or(4)
+}
+
+/// What a call aimed at, as said in a line, and its path when it had one.
+fn target_of(target: &str) -> (String, Option<String>) {
+    let args: Value = serde_json::from_str(target).unwrap_or(Value::Null);
+    if let Some(p) = args["path"].as_str() {
+        return (p.to_string(), Some(p.trim_start_matches("./").to_string()));
+    }
+    for (key, open, close) in [("query", "« ", " »"), ("pattern", "« ", " »"), ("command", "`", "`")] {
+        if let Some(q) = args[key].as_str() {
+            let q: String = q.chars().take(80).collect();
+            return (format!("{open}{q}{close}"), None);
+        }
+    }
+    (target.chars().take(80).collect(), None)
+}
+
+/// The folder of a path, as said: `src/teammate/`, or `./` at the root.
+fn folder_of(path: &str) -> String {
+    match path.rsplit_once('/') {
+        Some((dir, _)) if !dir.is_empty() => format!("{dir}/"),
+        _ => "./".to_string(),
+    }
 }
 
 /// The lines of a trace: `{tool, target, outcome}` each; grouped by tool and folder from `from` calls.
 pub fn trace_lines(trace: &[Value], from: usize) -> Vec<String> {
-    let _ = (trace, from);
-    Vec::new()
+    use std::collections::HashMap;
+    let key = |c: &Value| -> Option<(String, String)> {
+        let (_, path) = target_of(c["target"].as_str().unwrap_or_default());
+        path.map(|p| (c["tool"].as_str().unwrap_or_default().to_string(), folder_of(&p)))
+    };
+    let mut counts: HashMap<(String, String), (usize, usize)> = HashMap::new();
+    for c in trace {
+        if let Some(k) = key(c) {
+            let e = counts.entry(k).or_default();
+            e.0 += 1;
+            if c["outcome"] != "ok" {
+                e.1 += 1;
+            }
+        }
+    }
+    let mut said: std::collections::HashSet<(String, String)> = Default::default();
+    let mut lines = Vec::new();
+    for c in trace {
+        let tool = c["tool"].as_str().unwrap_or_default();
+        match key(c).filter(|k| counts.get(k).is_some_and(|(n, _)| *n >= from)) {
+            Some(k) => {
+                if said.insert(k.clone()) {
+                    let (n, failed) = counts[&k];
+                    let failed = if failed > 0 { format!(" ({failed} failed)") } else { String::new() };
+                    lines.push(format!("{n} × {tool} in {}{failed}", k.1));
+                }
+            }
+            None => {
+                let (shown, _) = target_of(c["target"].as_str().unwrap_or_default());
+                lines.push(format!("{tool} {shown} — {}", c["outcome"].as_str().unwrap_or("?")));
+            }
+        }
+    }
+    lines
 }
 
 pub struct TurnTraceNode {
