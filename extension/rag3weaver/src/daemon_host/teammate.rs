@@ -1890,6 +1890,16 @@ impl StepTools<'_> {
                 turn.content.push_str(&texts.get("change.unannounced_kept", &[("files", paths(&unannounced).as_str()), ("by", by.as_str())]));
             }
             super::gate::GateOutcome::Card { class } => {
+                // The change's own diff is kept with the task's snapshots, for a yes to replay it (removed with the task).
+                let mut summary = summary;
+                let held = w.store.join("held");
+                let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+                let patch = held.join(format!("{stamp}.patch"));
+                let kept = crate::workspace_snapshot::diff_of(&snap, &unannounced, &[])
+                    .and_then(|d| std::fs::create_dir_all(&held).and_then(|_| std::fs::write(&patch, d)).map_err(|e| e.to_string()));
+                if kept.is_ok() {
+                    summary["patch_file"] = json!(patch.to_string_lossy());
+                }
                 // Undone at once: nothing may rest on a change not judged.
                 let undone = crate::workspace_snapshot::restore(&snap, &unannounced).map(|_| ()).err();
                 let line = super::card::open_card(&self.step.files, super::gate::UNANNOUNCED_EDIT, &summary, &class, "once")
@@ -2559,6 +2569,23 @@ impl DaemonHost {
         #[cfg(feature = "code")]
         if kind == "answer" && extra["approved"] == true && extra["by"]["kind"] == "human" {
             let visee = extra["reply_to"].as_str().and_then(|r| files.mailbox().into_iter().find(|l| l["id"] == r));
+            // **A yes on an unannounced change's card replays its kept diff** (30 Nov 2026), only if it applies cleanly.
+            if let Some(carte) = visee.as_ref().filter(|l| l["kind"] == "approval" && l["class"] == super::gate::UNANNOUNCED_EDIT) {
+                let racine = t.workspace.as_ref().map(|w| w.racine.clone()).unwrap_or_else(|| t.arbre.clone());
+                let names: Vec<String> = carte["args"]["files"].as_array().into_iter().flatten().filter_map(|f| f["path"].as_str().map(str::to_string)).collect();
+                let names = names.join(", ");
+                let note = match carte["args"]["patch_file"].as_str() {
+                    None => format!("la modification ({names}) n'a pas de diff gardé : rien n'est réappliqué ; refais-la avec un outil d'édition"),
+                    Some(p) => match crate::workspace_snapshot::reapply(&racine, std::path::Path::new(p)) {
+                        Ok(()) => format!("modification réappliquée : {names}"),
+                        Err(e) => format!("la modification ({names}) ne s'applique plus proprement : rien n'est forcé ; refais-la avec un outil d'édition — {e}"),
+                    },
+                };
+                if let Some(o) = extra.as_object_mut() {
+                    o.insert("granted".into(), Value::String(note.clone()));
+                }
+                accord = Some(note);
+            }
             if let Some(ligne) = visee.as_ref().filter(|l| l["kind"] == "approval").and_then(|l| l["command"].as_str().map(str::to_string)) {
                 let carte = visee.clone().unwrap_or(Value::Null);
                 let classe = carte["class"].as_str().unwrap_or_default().to_string();
@@ -2605,6 +2632,14 @@ impl DaemonHost {
         let mut refus: Option<String> = None;
         if kind == "answer" && extra["approved"] == false {
             let visee = extra["reply_to"].as_str().and_then(|r| files.mailbox().into_iter().find(|l| l["id"] == r));
+            if let Some(carte) = visee.as_ref().filter(|l| l["kind"] == "approval" && l["class"] == "unannounced_edit") {
+                let names: Vec<String> = carte["args"]["files"].as_array().into_iter().flatten().filter_map(|f| f["path"].as_str().map(str::to_string)).collect();
+                let note = format!("modification non annoncée refusée par l'utilisateur : {} — ne la refais pas ; continue sans elle, ou demande autre chose", names.join(", "));
+                if let Some(o) = extra.as_object_mut() {
+                    o.insert("granted".into(), Value::String(note.clone()));
+                }
+                refus = Some(note);
+            }
             if let Some(ligne) = visee.as_ref().filter(|l| l["kind"] == "approval").and_then(|l| l["command"].as_str().map(str::to_string)) {
                 let note = format!("commande refusée par l'utilisateur : {ligne} — ne la relance pas ; continue sans elle, ou demande autre chose");
                 if let Some(o) = extra.as_object_mut() {

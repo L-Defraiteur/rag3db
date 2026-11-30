@@ -154,6 +154,33 @@ pub fn changes(snapshot: &Snapshot, exclude: &[String]) -> Result<Changes, Strin
     Ok(Changes { files, diff })
 }
 
+/// **The diff of `paths` since the snapshot**, binary included, so that [`reapply`] can put it back as it was made.
+pub fn diff_of(snapshot: &Snapshot, paths: &[String], exclude: &[String]) -> Result<String, String> {
+    let (root, store) = (snapshot.root.as_path(), snapshot.store.as_path());
+    let mode = mode_of(root, store)?;
+    let now = tree_now(&mode, root, store, exclude)?;
+    let mut args = vec!["diff", "--binary", "--no-color", "--no-ext-diff", "--no-renames", "--relative", snapshot.tree.as_str(), now.as_str(), "--"];
+    args.extend(paths.iter().map(String::as_str));
+    run(&mode, root, store, &args)
+}
+
+/// **Applies a kept diff to `root`, only if it applies cleanly** (30 Nov 2026, the yes on an unannounced change's card):
+/// checked first, never forced; the error says why when the files have moved since.
+pub fn reapply(root: &Path, patch: &Path) -> Result<(), String> {
+    let apply = |check: bool| -> Result<(), String> {
+        let mut c = std::process::Command::new("git");
+        c.current_dir(root).env_remove("GIT_DIR").env_remove("GIT_WORK_TREE").env_remove("GIT_INDEX_FILE").env_remove("GIT_OBJECT_DIRECTORY");
+        c.arg("apply").arg("--whitespace=nowarn");
+        if check {
+            c.arg("--check");
+        }
+        let out = c.arg(patch).output().map_err(|e| format!("git apply: {e}"))?;
+        if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_string()) }
+    };
+    apply(true)?;
+    apply(false)
+}
+
 /// **Puts the snapshot's `paths` back as they were** (30 Nov 2026): a path the snapshot holds is written again from
 /// it, one it does not hold (a file added since) is removed. Nothing else of the space is touched: never a reset nor a
 /// clean of the whole. Gives back the paths restored.
