@@ -83,6 +83,15 @@ impl Node for WouldNode {
         }
         let detail = match of.as_str() {
             "IngestEntitiesNode" => ingest_detail(ctx, &self.config["config"], received.get("records")),
+            // A PDF: rendered in memory, nothing written; the pages and the size it would have written (30 November 2026).
+            #[cfg(all(feature = "documents", feature = "code", feature = "pdf"))]
+            "RenderPdfNode" => {
+                let access = ctx
+                    .service::<Arc<crate::code_tools::RootPolicy>>(crate::code_tools::FILE_ACCESS_SERVICE)
+                    .cloned()
+                    .unwrap_or_else(|| Arc::new(crate::code_tools::RootPolicy::closed()));
+                crate::dataflow::document_nodes::render_pdf::dry_detail(&access, &self.config["config"], received.get("data"))
+            }
             _ => json!({"config": self.config["config"], "inputs": received}),
         };
         let run = self.config["run"].as_str().unwrap_or_default().to_string();
