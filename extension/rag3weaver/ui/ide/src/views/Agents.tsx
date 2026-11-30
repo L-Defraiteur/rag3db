@@ -7,7 +7,7 @@ import { PriceCard } from "@/components/PriceCard";
 import { RoleChoice } from "@/components/RoleChoice";
 
 /// **The cap of the month, raised on the user's yes** (« À intervenir », 28 November 2026): a field and its button.
-function CapAction() {
+export function CapAction() {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);

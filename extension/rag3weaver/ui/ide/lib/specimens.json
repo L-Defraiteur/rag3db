@@ -671,5 +671,138 @@
       "normaliser",
       "ingérer"
     ]
+  },
+  "memory": {
+    "fiches": [
+      {
+        "title": "Le viewport tombe sur WebGL quand WebGPU n'a pas d'adaptateur",
+        "source": "src/engine/Engine.ts",
+        "project": "tisserande",
+        "at": "cette nuit"
+      },
+      {
+        "title": "Un nœud de géométrie fige ses normales dans l'attribut N du maillage",
+        "project": "tisserande",
+        "at": "cette nuit"
+      },
+      {
+        "title": "Le Scatter lit sa densité dans un attribut de sommet, pas dans une texture",
+        "project": "tisserande",
+        "at": "cette nuit"
+      },
+      {
+        "title": "Le catalogue xlsx a 18 colonnes, dont 4 vides : on ingère les 14 autres",
+        "project": "quete",
+        "at": "hier"
+      },
+      {
+        "title": "Un plafond de dépenses par défaut protège une nuit d'agents sans surveillance",
+        "project": "r3w",
+        "at": "hier"
+      }
+    ],
+    "night": [
+      {
+        "how": "complétée",
+        "text": "Le repli WebGL du viewport"
+      },
+      {
+        "how": "créée",
+        "text": "Les normales figées d'un nœud de géométrie"
+      },
+      {
+        "how": "créée",
+        "text": "La densité du Scatter"
+      },
+      {
+        "how": "non rangé",
+        "text": "Une section sans sujet net, laissée de côté"
+      }
+    ]
+  },
+  "morning": {
+    "when": "8 h 00 · tisserande",
+    "lead": "Tes agents ont travaillé toute la nuit. Voici ce qu'ils ont fait.",
+    "cost": "3,80 €",
+    "ask": {
+      "title": "Support · correcteur : mettre Three.js à jour (0.187.0)",
+      "why": "Sa raison : le repli WebGL corrige l'écran blanc sur les machines sans WebGPU. Le juge : à confirmer, la mise à jour touche le package.json."
+    },
+    "teams": [
+      {
+        "name": "Feature",
+        "color": "#b763bd",
+        "text": "Le nœud Scatter est fini : densité par attribut, graine, nombre de points. Ses tests passent.",
+        "items": [
+          "Branche : feature/scatter-sop",
+          "Tickets fermés : #42, #43",
+          "Relu par : relecteur, deux remarques traitées"
+        ],
+        "link": "Voir le diff et les raisons"
+      },
+      {
+        "name": "Support",
+        "color": "#d6b86a",
+        "text": "Cinq tickets traités, un en attente de ton oui (ci-dessus).",
+        "items": [
+          "#38 l'écran blanc : cause trouvée, correctif prêt",
+          "#39 à #41 : fermés, avec un test chacun",
+          "#44 : bloqué, il manque un fichier de modèle 3D"
+        ],
+        "link": "Voir les tickets"
+      },
+      {
+        "name": "Produit",
+        "color": "#8fc9a8",
+        "text": "Le scénario de la démo est écrit, à partir des tickets fermés cette nuit.",
+        "items": [
+          "Fichier : docs/demo/scenario.md",
+          "L'archiviste a rangé la nuit en 7 fiches"
+        ],
+        "link": "Lire le scénario"
+      }
+    ]
+  },
+  "settings": {
+    "teams": [
+      {
+        "name": "Feature",
+        "agents": "codeur-1, codeur-2, interface",
+        "model": "claude-sonnet"
+      },
+      {
+        "name": "Support",
+        "agents": "correcteur, relecteur",
+        "model": "gemini-flash"
+      },
+      {
+        "name": "Produit",
+        "agents": "rédacteur",
+        "model": "gemini-pro"
+      }
+    ],
+    "projects": [
+      {
+        "name": "tisserande",
+        "repos": [
+          "tisserande",
+          "tisserande-docs"
+        ]
+      },
+      {
+        "name": "Quête : les véhicules",
+        "repos": [
+          "site-vehicules",
+          "catalogue-xlsx"
+        ]
+      },
+      {
+        "name": "rag3weaver",
+        "repos": [
+          "rag3db",
+          "codeparsers"
+        ]
+      }
+    ]
   }
 }

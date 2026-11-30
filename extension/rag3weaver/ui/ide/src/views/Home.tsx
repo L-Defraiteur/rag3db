@@ -186,7 +186,7 @@ export function Home({ state }: { state: HostState }) {
             <Agents state={state} withAttention={false} onlyActive />
           </Panel>
           {/* « Le fil »: the night's recap, the mock-up's while the host does not write one. */}
-          <Panel title="Le fil" aside="le récapitulatif de la nuit">
+          <Panel title="Le fil" aside={<a href="/ide/matin" className="hover:text-[var(--hive-text)]">le récapitulatif de la nuit →</a>}>
             <Specimen id="night-recap">
               <div className="space-y-1.5 pr-16">
                 {SPEC.feed.map((f, i) => <ThreadMessage key={i} time={f.at}>{f.text}</ThreadMessage>)}
