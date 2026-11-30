@@ -135,6 +135,10 @@ impl Node for AskNode {
 pub struct AskNodeFactory;
 
 impl NodeFactory for AskNodeFactory {
+    // It asks a human.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Effect("question")
+    }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         let question = config.get("question").and_then(Value::as_str).filter(|q| !q.trim().is_empty()).ok_or("AskNode: `question` is required")?.to_string();
         let choices = match config.get("choices") {
