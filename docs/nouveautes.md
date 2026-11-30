@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un PDF depuis un gabarit Typst et des données JSON.** Sous la feature `pdf`, `rag3weaver::pdf::render`
+  rend un gabarit `.typ` avec ses données (lues par `json("data.json")`), ses images sous une racine et les polices d'un
+  dossier, sans paquet ni réseau : un livre de 41 pages se rend en moins de 100 ms. Une erreur dit sa ligne du gabarit
+  (`book.typ:5:7: …`), et une borne de pages refuse un document trop long. Le nœud de graphe qui écrit le PDF suit.
 - 30 novembre 2026 — **Un paramètre de graphe dit `list` ou `any`.** `%% param: rows list!` est annoncé et vérifié
   comme un tableau, `%% param: seed any!` prend toute valeur JSON ; l'un et l'autre alimentent un réglage `json` d'un
   nœud, et se réécrivent tels que déclarés. Une liste de fiches ne passe plus enveloppée dans un objet. Un paramètre
