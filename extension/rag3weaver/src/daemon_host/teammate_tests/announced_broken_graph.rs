@@ -22,5 +22,5 @@ fn an_announced_edit_that_breaks_a_tool_graph_is_undone_and_given_back() {
     let seen = w.seen.lock().unwrap().clone();
     let first = seen.first().cloned().unwrap_or_default();
     assert!(!w.depot.join("templates/tools/broken.mmd").exists(), "the broken graph is undone: {seen:#?}");
-    assert!(first.contains("défaite") && first.contains("broken.mmd"), "the agent reads the change was undone, with the check's words: {first}");
+    assert!(first.contains("The change was undone") && first.contains("broken.mmd") && first.contains("is not connected"), "the agent reads the change was undone, with the check's words: {first}");
 }
