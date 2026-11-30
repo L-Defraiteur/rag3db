@@ -4291,8 +4291,44 @@ impl DaemonServer {
                 })
                 .expect("le fil de l'entretien")
         };
+        // **Receiving never waits behind handling** (30 November 2026, ticket « app.js jamais demandé au premier
+        // rendu »): the workers only receive — an IDE request on a thread of its own, the token and the stop checked at
+        // once —, and every other request goes by a channel to as many handlers, which read its body and answer it. A
+        // request that holds its handler (a body slow to come, a long call) no longer keeps the host from receiving: a
+        // page's script is answered while every handler is busy.
+        let (envoi, recu) = std::sync::mpsc::channel::<(tiny_http::Request, String, String)>();
+        let recu = Arc::new(Mutex::new(recu));
+        let traitants: Vec<_> = (0..self.threads)
+            .map(|i| {
+                let (recu, host, activite) = (recu.clone(), host.clone(), self.activity.clone());
+                std::thread::Builder::new()
+                    .name(format!("demon-traite-{i}"))
+                    .spawn(move || loop {
+                        let suivante = recu.lock().unwrap_or_else(|p| p.into_inner()).recv();
+                        let Ok((mut request, method, path)) = suivante else { break };
+                        let session = request
+                            .headers()
+                            .iter()
+                            .find(|h| h.field.equiv(SESSION_HEADER))
+                            .map(|h| h.value.as_str().to_string());
+                        let mut body = Vec::new();
+                        // In flight once its body is read: a body that never comes holds a handler, never the host's
+                        // rest nor its stop.
+                        let (status, answer) = match request.as_reader().read_to_end(&mut body) {
+                            Err(e) => (400, json!({ "ok": false, "error": format!("corps illisible : {e}") })),
+                            Ok(_) => {
+                                let _en_vol = (!(method == "GET" && path == "/sante")).then(|| activite.entrer());
+                                host.handle(&method, &path, session.as_deref(), &body)
+                            }
+                        };
+                        let _ = request.respond(json_response(status, &answer));
+                    })
+                    .expect("un fil de traitement du démon")
+            })
+            .collect();
         let workers: Vec<_> = (0..self.threads)
             .map(|i| {
+                let envoi = envoi.clone();
                 let (server, host, stopping, stopper, activite) =
                     (self.server.clone(), host.clone(), self.stopping.clone(), stopper.clone(), self.activity.clone());
                 let attendu = token.as_ref().map(|t| format!("Bearer {t}"));
@@ -4342,7 +4378,6 @@ impl DaemonServer {
                                 }
                                 continue;
                             }
-                            let _en_vol = en_vol;
                             if let Some(attendu) = &attendu {
                                 let porte = request
                                     .headers()
@@ -4363,25 +4398,29 @@ impl DaemonServer {
                                 stopper.stop();
                                 break;
                             }
-                            let session = request
-                                .headers()
-                                .iter()
-                                .find(|h| h.field.equiv(SESSION_HEADER))
-                                .map(|h| h.value.as_str().to_string());
-                            let mut body = Vec::new();
-                            let (status, answer) = match request.as_reader().read_to_end(&mut body) {
-                                Err(e) => (400, json!({ "ok": false, "error": format!("corps illisible : {e}") })),
-                                Ok(_) => host.handle(&method, &path, session.as_deref(), &body),
-                            };
-                            let _ = request.respond(json_response(status, &answer));
+                            drop(en_vol);
+                            if envoi.send((request, method, path)).is_err() {
+                                break;
+                            }
                         }
                     })
                     .expect("un fil du démon")
             })
             .collect();
+        drop(envoi);
         for worker in workers {
             let _ = worker.join();
         }
+        // The workers gone, the channel closes: each handler ends its request, then stops — waited for five seconds at
+        // most: a handler held by a body that never comes does not hold the host's stop (it ends with its connection).
+        let (fini, attente) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for traitant in traitants {
+                let _ = traitant.join();
+            }
+            let _ = fini.send(());
+        });
+        let _ = attente.recv_timeout(std::time::Duration::from_secs(5));
         self.activity.attendre_le_repos(std::time::Duration::from_secs(60));
         let _ = releve.join();
         for erreur in host.shutdown() {
