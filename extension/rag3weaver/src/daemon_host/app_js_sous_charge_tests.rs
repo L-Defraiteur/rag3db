@@ -38,7 +38,8 @@ fn app_js_sous_charge() {
     let vue = "document.readyState !== 'loading' && (document.getElementById('vue')?.innerText ?? '').trim().length > 0";
     for k in 0..fois {
         let page = &pages[k % pages.len()];
-        eprintln!("[charge] {k} {page}");
+        let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        eprintln!("[charge] {k} {page} {ms}");
         n.aller(&format!("{base}{page}"), vue);
     }
     eprintln!("[charge] {fois} chargements sans calage");
