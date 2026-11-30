@@ -1772,6 +1772,9 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     registry.register(Box::new(super::document_nodes::ReadDocumentNodeFactory));
     #[cfg(all(feature = "documents", feature = "code"))]
     registry.register(Box::new(super::document_nodes::ProfileColumnsNodeFactory));
+    // A PDF written from a Typst template and JSON data (30 November 2026, the PDF brick).
+    #[cfg(all(feature = "documents", feature = "code", feature = "pdf"))]
+    registry.register(Box::new(super::document_nodes::RenderPdfNodeFactory));
     // Les sections d'un Markdown, pour l'archiviste (M4).
     registry.register(Box::new(super::split_sections::SplitSectionsNodeFactory));
     registry.register(Box::new(super::token_nodes::TokenEventsFactory));
