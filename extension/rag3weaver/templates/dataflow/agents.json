@@ -1,0 +1,12 @@
+{
+  "about": "The agents an AgentTurnNode can run a turn of (the ticket « un protocole d'agent et ses adaptateurs », 28-29 Nov 2026), and what each can do. An output the agent cannot give is empty, with its reason. `teammate`: our own loop, on a role of templates/models/roles.json (`small` by default). Your own file of this name under your configuration (templates/dataflow/agents.json) takes its place.",
+  "agents": {
+    "teammate": {
+      "role": "small",
+      "resume_session": false,
+      "reports_usage": true,
+      "delegates_writes": false,
+      "streams_events": false
+    }
+  }
+}

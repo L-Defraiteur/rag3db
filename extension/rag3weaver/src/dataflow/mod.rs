@@ -14,6 +14,8 @@ pub mod field_weight;
 pub mod checkpoint_store;
 pub mod background;
 pub mod spawn_nodes;
+/// One turn of an agent, the same node whatever the agent (30 November 2026, L1).
+pub mod agent_turn_node;
 pub mod guard_nodes;
 pub mod step_conditions;
 pub mod call_tool_node;

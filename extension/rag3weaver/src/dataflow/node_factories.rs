@@ -1759,6 +1759,8 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     registry.register(Box::new(super::listen_node::ListenNodeFactory));
     // A question in a graph, awaited by a ListenNode (29 November 2026, the catalogue's review pause).
     registry.register(Box::new(super::ask_node::AskNodeFactory));
+    // One turn of an agent, whatever the agent (30 November 2026, L1 of « un gros modèle qui décide »).
+    registry.register(Box::new(super::agent_turn_node::AgentTurnNodeFactory));
     // A declared table by its name, the user's copy in its place (29 November 2026, the vehicle catalogue).
     registry.register(Box::new(super::table_node::ReadTableNodeFactory));
     // A table a graph declares in its backend, at the end of its call (29 November 2026).
