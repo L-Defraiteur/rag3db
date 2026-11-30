@@ -70,6 +70,21 @@ fn a_finished_task_reads_as_its_request_and_one_conclusion() {
     n.aller(&format!("{base}/ide/code/{id}/taches/lisible?verbosite=tout"), "document.querySelector('[data-task-thread]')?.dataset.verbosity === 'verbose' && !!document.querySelector('[data-task-thread] [data-item=\"detail\"]')");
     let all = n.evaluer("[...document.querySelectorAll('[data-task-thread] [data-item]')].map((e) => e.dataset.item === 'detail' ? e.dataset.lineKind : e.dataset.item).join(',')");
     assert_eq!(all, json!("message,report,conclusion,step_done,report,turn_changes,ended"), "every line at its place");
+    // **A host too old for the thread's route** (Lucie, 30 November 2026: « Unexpected token '<' » in the thread): the
+    // route answers a page, not JSON — the thread says so plainly, never a parser's error, and reads itself again once
+    // the host serves it.
+    n.evaluer(r#"(() => {
+        const real = window.fetch;
+        window.__realFetch = real;
+        window.fetch = (u, o) => String(u).startsWith('/ide/teammate/thread') ? Promise.resolve(new Response('<!doctype html><p>page</p>', { status: 200, headers: { 'Content-Type': 'text/html' } })) : real(u, o);
+        return true;
+    })()"#);
+    n.cliquer("[data-task-thread] [data-verbosity-choice=\"conversation\"]");
+    n.attendre("(document.querySelector('[data-task-thread] [role=alert]')?.innerText ?? '').includes('ne sert pas encore le fil')", "the plain sentence");
+    let said = n.evaluer("document.querySelector('[data-task-thread] [role=alert]').innerText");
+    assert!(!said.as_str().unwrap_or_default().contains("Unexpected token") && !said.as_str().unwrap_or_default().contains("JSON"), "never a parser's error: {said}");
+    n.evaluer("window.fetch = window.__realFetch; true");
+    n.attendre("!document.querySelector('[data-task-thread] [role=alert]') && !!document.querySelector('[data-task-thread] [data-conclusion]')", "the thread read again by itself");
     drop(n);
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
