@@ -338,6 +338,14 @@ fn reserver_alive(line: &Line) -> bool {
     }
 }
 
+/// **The ledgers of several machines, summed by day and by model** (29 Nov 2026: Google's invoice counted 10 to 20 % more
+/// than one machine's ledger). Each `(machine, usage dir)` is read as the monthly cap reads it (its settles, its open
+/// reservations at their bound, a stale or orphaned one at nothing), priced by the one table `prices`, and summed:
+/// `{days: {<day>: {<slug>: {calls, input, cache_read, cache_write, output, cost, machines: {<machine>: {…}}}}}, unpriced}`.
+pub fn totals_across(_ledgers: &[(String, PathBuf)], _prices: &Path, _month: &str) -> Result<serde_json::Value, String> {
+    Ok(serde_json::json!({}))
+}
+
 /// What a month has spent.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spent {
@@ -1066,6 +1074,10 @@ mod ghost_spending_tests;
 #[cfg(test)]
 #[path = "usage_ledger/observed_output_tests.rs"]
 mod observed_output_tests;
+/// The ledgers of every machine, summed by day and by model (29 November 2026).
+#[cfg(test)]
+#[path = "usage_ledger/totals_across_machines_tests.rs"]
+mod totals_across_machines_tests;
 
 /// The prices read from the shipped template, the user's file over it (28 November 2026), their witnesses in their file.
 #[cfg(test)]
