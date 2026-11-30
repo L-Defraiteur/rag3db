@@ -4513,6 +4513,9 @@ mod instance_values_tests;
 /// A tool reads its backend's own table (29 November 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod backend_tables_tests;
+/// A graph declares a table in its backend at the end of its call (29 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod declared_tables_tests;
 /// The teammate's notice as a card, in the task's page and in the chat (29 November 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod notice_card_tests;
