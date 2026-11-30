@@ -3,6 +3,7 @@ import { Composer, type Attached } from "@/components/hive/Composer";
 import { ThreadMessage } from "@/components/hive";
 import { MagnetScroll } from "@/components/hive/MagnetScroll";
 import { NoticeCard } from "@/components/NoticeCard";
+import { ApprovalCards, byLabel } from "@/views/TaskReview";
 import { onEtat, onFlux, type FluxEvent } from "@/lib/host";
 import { ligneDeBoite } from "@/lib/boite";
 import { useAnchor } from "@/views/Thread";
@@ -101,9 +102,11 @@ function hour(at: unknown): string {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-export function TaskThread({ backend, task }: { backend: string; task: string }) {
+export function TaskThread({ backend, task, human = true }: { backend: string; task: string; human?: boolean }) {
   const [lines, setLines] = useState<Line[] | null>(null);
   const [running, setRunning] = useState(false);
+  // What waits for the person (a question, a held command), as the host computes it for the teammate itself.
+  const [waiting, setWaiting] = useState<Record<string, unknown> | null>(null);
   const [manifest, setManifest] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -125,6 +128,7 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
         if (!r.ok) throw new Error(r.error ?? "la tâche ne se lit pas");
         setLines(r.result.mailbox ?? []);
         setRunning(Boolean(r.result.running));
+        setWaiting(r.result.waiting ?? null);
         setManifest(r.result.backend ?? null);
         if (r.result.progress) setProgress(r.result.progress);
         setError(null);
@@ -142,6 +146,15 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manifest, task]);
+  // **An answer to what waits** (the terminal's o / n): `answer`, in reply to the waiting line; `approved` for an
+  // approval or a held command.
+  const answer = async (to: Record<string, unknown>, text: string, approved?: boolean) => {
+    const body: Record<string, unknown> = { backend, task, kind: "answer", text, reply_to: to.id, from: "ide" };
+    if (approved !== undefined) body.approved = approved;
+    const r = await (await fetch("/ide/teammate/mailbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+    if (!r.ok) setError(r.error ?? "la réponse est refusée");
+    await load();
+  };
   const send = async () => {
     if (!text.trim() || sending) return;
     setSending(true);
@@ -173,6 +186,11 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
           ))}
         </span>
       </div>
+      {(() => {
+        // The gate of the task's requests, said once at the head (never as a line of the thread).
+        const g = [...(lines ?? [])].reverse().find((l) => l.kind === "gate_level" && l.from === "host");
+        return g ? <p className="gate-level text-xs text-[var(--hive-text-2)]">{String(g.text ?? `porte : ${String(g.level ?? "")}`)}</p> : null;
+      })()}
       {error ? <p role="alert" className="text-sm text-[var(--hive-wait)]">{error}</p> : null}
       {lines === null && !error ? <p className="text-sm text-[var(--hive-text-2)]">Chargement du fil…</p> : null}
       {lines?.length === 0 ? <p className="text-sm text-[var(--hive-text-2)]">Rien encore dans ce fil.</p> : null}
@@ -180,9 +198,9 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
         <MagnetScroll tick={`${lines.length}·${running ? progress?.line ?? "" : ""}`} className="max-h-[calc(100vh-17rem)] pr-1">
           <div className="flex flex-col gap-3">
             {verbosity === "verbose"
-              ? lines.map((l, k) => <Line key={String(l.id ?? k)} l={l} />)
+              ? lines.filter((l) => l.kind !== "gate_level").map((l, k) => <Line key={String(l.id ?? k)} l={l} />)
               : (() => {
-                  const { items, technical } = readable(lines, new Set(TABLE.conversation));
+                  const { items, technical } = readable(lines.filter((l) => l.kind !== "gate_level"), new Set(TABLE.conversation));
                   return (
                     <>
                       {items.map((it, k) => (it.kind === "line" ? <Line key={String(it.l.id ?? k)} l={it.l} /> : <Conclusion key={String(it.anchor.id ?? k)} it={it} />))}
@@ -204,6 +222,27 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
           </div>
         </MagnetScroll>
       ) : null}
+      {lines ? <ApprovalCards mailbox={lines} waitingId={waiting?.kind === "approval" ? String(waiting.id) : null} onAnswer={(line, ok) => void answer(line, ok ? "oui" : "non", ok)} /> : null}
+      {waiting && waiting.kind !== "approval" ? (
+        <div id="attente-equipier" role="status" data-kind={String(waiting.kind)} className="grid gap-2 rounded-[10px] border border-[var(--hive-wait)] bg-[var(--hive-card)] px-3.5 py-2.5 text-sm">
+          <p>
+            {waiting.command ? "L'équipier attend ton accord" : "L'équipier attend ta réponse"}
+            {waiting.command ? <> : <code className="font-[family-name:var(--hive-font-mono)]">{String(waiting.command)}</code></> : null}
+          </p>
+          {waiting.text && !waiting.command ? <p className="text-[var(--hive-text-2)]">{String(waiting.text)}</p> : null}
+          {waiting.command ? (
+            <div className="flex gap-2">
+              <button type="button" className="accorder rounded-[7px] bg-[var(--hive-ready)] px-3 py-1 text-xs font-semibold text-[var(--hive-page)]" onClick={() => void answer(waiting, "oui", true)}>Oui</button>
+              <button type="button" className="refuser rounded-[7px] border border-[var(--hive-border)] px-3 py-1 text-xs" onClick={() => void answer(waiting, "non", false)}>Non</button>
+            </div>
+          ) : (
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget.elements.namedItem("reponse") as HTMLInputElement; void answer(waiting, f.value); }}>
+              <input name="reponse" aria-label="réponse à l'équipier" className="flex-1 rounded-[7px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-2 py-1.5 text-sm" />
+              <button type="submit" className="rounded-[7px] bg-[var(--hive-action)] px-3 text-xs font-semibold text-[var(--hive-page)]">Répondre</button>
+            </form>
+          )}
+        </div>
+      ) : null}
       <div className="pt-1" data-thread-composer>
         <Composer text={text} onText={setText} images={images} onImages={setImages} onSend={() => void send()} rows={2}
           placeholder={running ? "Une consigne pour l'équipier, pendant qu'il travaille" : "Écrire à l'équipier : il repart sur cette tâche"}
@@ -213,6 +252,12 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
               {sending ? "Envoi…" : running ? "Envoyer la consigne" : "Envoyer"}
             </button>
           } />
+        {human ? null : (
+          <p data-not-in-her-name className="mt-1.5 text-xs text-[var(--hive-wait)]">
+            Cette page n'est pas ouverte en ton nom : ce que tu écris ici est signé comme un agent, et tes « oui » ne comptent pas.
+            Entre en ton nom avec <code className="font-[family-name:var(--hive-font-mono)]">rag3weaver-backend ide</code>.
+          </p>
+        )}
       </div>
     </section>
   );
@@ -227,6 +272,7 @@ function Conclusion({ it }: { it: Extract<Item, { kind: "conclusion" }> }) {
       <div className="font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">équipier · {failed ? "pas raté" : "conclusion"} · {hour(anchor.at)}</div>
       <div className={`max-w-[85%] space-y-2 rounded-[12px_12px_12px_2px] border bg-[var(--hive-card)] px-3.5 py-2.5 text-sm leading-[1.45] ${failed ? "border-[var(--hive-wait)]" : "border-[var(--hive-ready)]"}`}>
         <div data-conclusion-head className="font-semibold">{head}</div>
+        {anchor.kind === "step_done" ? <span className="sr-only">{String(anchor.text ?? "")}</span> : null}
         {bodyText.trim() ? (
           <details id={body?.id ? `msg-${String(body.id)}` : undefined} className={lit}>
             <summary className="cursor-pointer text-xs text-[var(--hive-text-2)]">le compte rendu</summary>
@@ -254,6 +300,7 @@ function Line({ l }: { l: Line }) {
       <div id={id} data-line-kind={String(l.kind)} className={lit}>
         <ThreadMessage time={hour(l.at)}>
           <span className="text-[var(--hive-text-2)]">{v.qui} · {v.genre}</span> {v.texte}
+          {byLabel(l.by) ? <span className="by sr-only"> · {byLabel(l.by)}</span> : null}
         </ThreadMessage>
       </div>
     );
@@ -262,6 +309,7 @@ function Line({ l }: { l: Line }) {
     <div id={id} data-line-kind={String(l.kind)} data-mine={mine ? "true" : undefined} className={`${lit} space-y-1 ${mine ? "flex flex-col items-end" : ""}`}>
       <div className={`font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)] ${mine ? "text-right" : ""}`}>
         {mine ? "toi" : v.qui}{v.vers ? ` → ${v.vers}` : ""} · {v.genre} · {hour(l.at)}
+        {byLabel(l.by) ? <span className="by sr-only"> · {byLabel(l.by)}</span> : null}
       </div>
       <div className={`px-3.5 py-2.5 text-sm leading-[1.45] ${mine ? "max-w-[70%] rounded-[12px_12px_2px_12px] border border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "max-w-[78%] rounded-[12px_12px_12px_2px] border border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
         <div className="hive-prose" dangerouslySetInnerHTML={{ __html: md(v.texte) }} />
