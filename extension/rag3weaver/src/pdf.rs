@@ -24,7 +24,7 @@ pub struct PdfRequest<'a> {
     pub data: &'a Value,
     /// The folder the template's files (images) are read under; nothing outside it.
     pub root: &'a Path,
-    /// The folder of the fonts; no other font is looked for.
+    /// A folder of fonts added to the shipped ones (`fonts/pdf`, OFL); no font of the system is looked for.
     pub fonts: &'a Path,
     /// A bound on the pages of the document.
     pub max_pages: usize,
@@ -55,10 +55,17 @@ pub fn render(request: &PdfRequest) -> Result<Rendered, String> {
 }
 
 /// The fonts shipped with the crate (`fonts/pdf`, under the SIL Open Font License, named in NOTICE.md).
-const SHIPPED_FONTS: [&[u8]; 0] = [];
+const SHIPPED_FONTS: [&[u8]; 6] = [
+    include_bytes!("../fonts/pdf/NotoSans-Bold.ttf"),
+    include_bytes!("../fonts/pdf/NotoSans-Regular.ttf"),
+    include_bytes!("../fonts/pdf/NotoSansMono-Regular.ttf"),
+    include_bytes!("../fonts/pdf/NotoSerif-Bold.ttf"),
+    include_bytes!("../fonts/pdf/NotoSerif-Italic.ttf"),
+    include_bytes!("../fonts/pdf/NotoSerif-Regular.ttf"),
+];
 
 /// The world of one render: the template in memory as `/<template_name>`, the data as `/data.json`, every other file read
-/// under the root, the fonts of one folder. A package is refused: Typst would fetch it from the network.
+/// under the root, the shipped fonts and those of one folder. A package is refused: Typst would fetch it from the network.
 struct PdfWorld {
     library: LazyHash<Library>,
     book: LazyHash<FontBook>,
@@ -79,7 +86,8 @@ impl PdfWorld {
         };
         let main = file(request.template_name)?;
         let data = file("data.json")?;
-        let mut fonts = Vec::new();
+        // The shipped fonts first, then those of the declared folder; no font of the system is looked for.
+        let mut fonts: Vec<Font> = SHIPPED_FONTS.iter().flat_map(|b| Font::iter(Bytes::new(*b))).collect();
         if let Ok(entries) = std::fs::read_dir(request.fonts) {
             let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
             paths.sort();
