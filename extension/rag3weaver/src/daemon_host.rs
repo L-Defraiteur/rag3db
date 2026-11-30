@@ -496,6 +496,8 @@ pub mod juge;
 pub mod teammate;
 /// **The progress line of a working teammate** (D3b, 30 November 2026).
 pub(crate) mod thread_progress;
+/// **A task's thread, composed by the host** (D3b, 30 November 2026).
+pub(crate) mod thread_view;
 pub mod web_fetch;
 /// The teammate's browser family (tty, 21 November 2026): read the tabs, a page and its console, through the bridge.
 pub mod browser_tools;
