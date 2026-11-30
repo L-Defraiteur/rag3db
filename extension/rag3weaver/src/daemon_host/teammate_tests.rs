@@ -71,6 +71,7 @@ mod model_roles_manifest;
 mod nom_d_enfant;
 mod notify_user;
 mod observed_content;
+mod one_report_conclusion_first;
 mod output_limit;
 mod posture_auto;
 mod prompt_index_first;
