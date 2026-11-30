@@ -154,8 +154,24 @@ fn declared_values(root: &Value, s: &Value) -> Option<Vec<Value>> {
     s.get("enum").and_then(Value::as_array).map(|v| v.iter().filter(|x| !x.is_null()).cloned().collect())
 }
 
+/// **A range**: an object of exactly two bounds, `min` and `max`, of one ordered type (a price written `10-15`).
+/// It is filtered by `overlaps`; the type of its bounds is returned.
+pub fn range_bound(ty: &FieldType) -> Option<&FieldType> {
+    let FieldType::Struct(fields) = ty else { return None };
+    match (fields.len(), fields.get("min"), fields.get("max")) {
+        (2, Some(low), Some(high)) if low == high && matches!(low, FieldType::Int64 | FieldType::Integer | FieldType::Double | FieldType::Number | FieldType::String | FieldType::Timestamp) => Some(low),
+        _ => None,
+    }
+}
+
 fn describe(ty: &FieldType, path: Vec<String>, scopes: Vec<Vec<String>>, out: &mut Vec<FilterField>) {
     let ops: &[&str] = match ty {
+        // A range is one field for the agent, with its operator; its two bounds stay reachable by `path`.
+        FieldType::Struct(fields) if range_bound(ty).is_some() => {
+            out.push(FilterField { path: path.clone(), field_type: ty.clone(), nested_scopes: scopes.clone(), operators: vec!["overlaps".into(), "is_null".into()], values: None, example: None });
+            for (k,v) in fields { let mut p = path.clone(); p.push(k.clone()); describe(v,p,scopes.clone(),out); }
+            return;
+        }
         FieldType::Struct(fields) => {
             for (k,v) in fields { let mut p = path.clone(); p.push(k.clone()); describe(v,p,scopes.clone(),out); }
             return;
@@ -196,6 +212,7 @@ fn nom_de_type(ty: &FieldType) -> &'static str {
         FieldType::Boolean => "booléens",
         FieldType::List(_) => "listes",
         FieldType::Timestamp => "dates",
+        FieldType::Struct(_) => "intervalles",
         _ => "textes",
     }
 }
@@ -416,7 +433,8 @@ mod tests {
         cat.initialize().unwrap();
         let entity = crate::config::EntityConfig { fields: mapping.fields.clone(), signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() };
         cat.register_entity("Offer", entity).unwrap();
-        let rows: Vec<_> = [("a", 10.0, 15.0), ("b", 20.0, 30.0), ("c", 5.0, 8.0)]
+        // `d` is « from 40 »: its high bound is absent, the range is open above.
+        let rows: Vec<_> = [("a", json!(10.0), json!(15.0)), ("b", json!(20.0), json!(30.0)), ("c", json!(5.0), json!(8.0)), ("d", json!(40.0), Value::Null)]
             .iter()
             .map(|(k, lo, hi)| mapping.record(&json!({"key": k, "price": {"min": lo, "max": hi}, "doors": 3})).unwrap())
             .collect();
@@ -433,7 +451,7 @@ mod tests {
         };
         let overlaps = |bounds: Value| json!({"field":{"key":"price","value":[{"op":"overlaps","value":bounds}]}});
         assert_eq!(keys(overlaps(json!({"min": 12, "max": 22}))), ["a", "b"]);
-        assert_eq!(keys(overlaps(json!({"min": 25}))), ["b"], "an open upper bound");
+        assert_eq!(keys(overlaps(json!({"min": 25}))), ["b", "d"], "an open upper bound, asked and stored");
         assert_eq!(keys(overlaps(json!({"max": 9}))), ["c"], "an open lower bound");
         assert_eq!(keys(overlaps(json!({"min": 15, "max": 15}))), ["a"], "the bounds are inclusive");
         let on_doors: crate::filter::FilterCondition =
@@ -515,6 +533,12 @@ fn validate_filter_value(ty: &FieldType, value: &crate::filter::FilterValue) -> 
                     O::Eq(v) | O::Neq(v) => check(ty,v)?,
                     O::In(vs) | O::NotIn(vs) => vs.iter().try_for_each(|v|check(ty,v))?,
                     O::Between(a,b) => { check(ty,a)?; check(ty,b)?; }
+                    O::Overlaps { min, max } => {
+                        let Some(bound) = range_bound(ty) else {
+                            return Err("overlaps needs a range: an object of two bounds, min and max, of one ordered type".into());
+                        };
+                        min.iter().chain(max).try_for_each(|v| check(bound,v))?;
+                    }
                     O::Contains(_) | O::ContainsFold(_) | O::WithinEdits { .. } | O::StartsWith(_) if !matches!(ty,FieldType::String|FieldType::Text) => return Err("text operator on non-text".into()),
                     O::ValuesCount {..} | O::IsEmpty | O::IsNotEmpty if !matches!(ty,FieldType::List(_) | FieldType::String | FieldType::Text) => return Err("size operator on scalar".into()),
                     _ => (),

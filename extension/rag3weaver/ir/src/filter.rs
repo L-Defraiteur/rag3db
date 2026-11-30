@@ -40,6 +40,15 @@ pub enum FilterOp {
         min: Option<usize>,
         max: Option<usize>,
     },
+    /// **A range meets the asked one** (30 November 2026, the catalogue's prices written `10-15`): the field is an
+    /// object of two bounds, `min` and `max`, and it is kept when `field.min <= max` and `field.max >= min`. The
+    /// bounds are inclusive; an absent bound, asked or stored, leaves that side open.
+    Overlaps {
+        #[serde(default)]
+        min: Option<Value>,
+        #[serde(default)]
+        max: Option<Value>,
+    },
 }
 
 /// A filter value: direct value, list (IN shorthand), or operator list.
