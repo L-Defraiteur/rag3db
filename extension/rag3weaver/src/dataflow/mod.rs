@@ -16,6 +16,8 @@ pub mod background;
 pub mod spawn_nodes;
 /// One turn of an agent, the same node whatever the agent (30 November 2026, L1).
 pub mod agent_turn_node;
+/// The first layer of an agent's report, written by the host (30 November 2026, L2).
+pub mod turn_trace_node;
 pub mod guard_nodes;
 pub mod step_conditions;
 pub mod call_tool_node;
