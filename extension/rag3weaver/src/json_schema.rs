@@ -392,6 +392,55 @@ mod tests {
             assert!(JsonSchemaMapping::from_schema(&s).is_err());
         }
     }
+
+    /// **A range is advertised and filtered by overlap** (the catalogue's brick 8a, 30 November 2026). A price
+    /// written `10-15` is stored as an object of two bounds, `min` and `max`; the question « between 12 and 22 »
+    /// keeps every range that meets it, an absent bound leaves that side open, the bounds are inclusive. The
+    /// agent is told the field and its operator: an object was cut into `price.min` and `price.max`, which no
+    /// filter description shows. An overlap on a field that is not a range is refused before the base.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_range_field_is_advertised_and_filtered_by_overlap() {
+        let schema = json!({"type":"object","properties":{
+            "key":{"type":"string"},
+            "price":{"type":"object","properties":{"min":{"type":"number"},"max":{"type":"number"}}},
+            "doors":{"type":"integer"}
+        }});
+        let mut mapping = JsonSchemaMapping::from_schema(&schema).unwrap();
+        let d = filter_description(&mapping.filter_fields);
+        assert!(d.contains("(overlaps") && d.contains(": price"), "the range is advertised with its operator: {d}");
+        mapping.fields.get_mut("key").unwrap().is_content = true;
+        let conn = crate::Rag3dbConnection::in_memory().expect("in-memory base");
+        let config = crate::config::CatalogConfig { name: Some("ranges".into()), embedding_dim: 4, ..Default::default() };
+        let mut cat = crate::catalog::Catalog::new(Box::new(conn), Box::new(crate::embedder::AbsentEmbedder::new("absent", 4)), config);
+        cat.initialize().unwrap();
+        let entity = crate::config::EntityConfig { fields: mapping.fields.clone(), signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() };
+        cat.register_entity("Offer", entity).unwrap();
+        let rows: Vec<_> = [("a", 10.0, 15.0), ("b", 20.0, 30.0), ("c", 5.0, 8.0)]
+            .iter()
+            .map(|(k, lo, hi)| mapping.record(&json!({"key": k, "price": {"min": lo, "max": hi}, "doors": 3})).unwrap())
+            .collect();
+        let res = cat.ingest_entities("Offer", rows).unwrap();
+        assert_eq!(res.failed, 0, "{:?}", res.warnings);
+        let relations = HashMap::new();
+        let keys = |filter: Value| -> Vec<String> {
+            let c: crate::filter::FilterCondition = serde_json::from_value(filter.clone()).unwrap_or_else(|e| panic!("{filter}: {e}"));
+            validate_structured_filter(&c, &mapping.fields).unwrap_or_else(|e| panic!("{filter}: {e}"));
+            let parsed = crate::filter::FilterParser::new(&relations, &crate::dialect::Rag3dbDialect).parse_condition(&c, "Offer", "n").unwrap();
+            let cypher = format!("MATCH (n:Offer) WHERE {} RETURN n.key ORDER BY n.key", parsed.combine_where());
+            let r = cat.conn().execute_with_params(&cypher, &parsed.params).unwrap_or_else(|e| panic!("{cypher}: {e}"));
+            r.rows.iter().map(|row| match &row[0] { CypherValue::String(s) => s.clone(), v => panic!("{v:?}") }).collect()
+        };
+        let overlaps = |bounds: Value| json!({"field":{"key":"price","value":[{"op":"overlaps","value":bounds}]}});
+        assert_eq!(keys(overlaps(json!({"min": 12, "max": 22}))), ["a", "b"]);
+        assert_eq!(keys(overlaps(json!({"min": 25}))), ["b"], "an open upper bound");
+        assert_eq!(keys(overlaps(json!({"max": 9}))), ["c"], "an open lower bound");
+        assert_eq!(keys(overlaps(json!({"min": 15, "max": 15}))), ["a"], "the bounds are inclusive");
+        let on_doors: crate::filter::FilterCondition =
+            serde_json::from_value(json!({"path":{"path":["doors"],"value":[{"op":"overlaps","value":{"min":1}}]}})).expect("overlaps is read");
+        let e = validate_structured_filter(&on_doors, &mapping.fields).expect_err("an overlap on a number is refused");
+        assert!(e.contains("overlaps") && e.contains("min") && e.contains("max"), "{e}");
+    }
 }
 
 /// Validate the explicit structured branches against the declared payload types.
