@@ -3,6 +3,7 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { call, type HostState } from "@/lib/host";
 import { Badge, Dialog, Drawer, EmptyState, Field, SectionHeader, Specimen, ThreadMessage, type BadgeState } from "@/components/hive";
+import { Composer, type Attached } from "@/components/hive/Composer";
 
 // **A ticket, opened from the board** (29 November 2026, Lucie: « quand on ouvre un ticket dans kaneo, on peut avoir ça
 // aussi de notre côté ? »): a side sheet over the board — the breadcrumb, the title, the ticket's own text (its file,
@@ -54,6 +55,8 @@ const gravityState = (g = ""): BadgeState => (/blocage|bloquant|perte|fausse|hau
 export function TicketDrawer({ ticket, state, onClose }: { ticket: OpenTicket; state: HostState; onClose: () => void }) {
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [comment, setComment] = useState("");
+  const [images, setImages] = useState<Attached[]>([]);
   useEffect(() => {
     if (ticket.specimen || !ticket.path) return;
     const b = state.backends.find((x) => !x.tache && (x.root === ticket.repo || x.repo === ticket.repo));
@@ -84,9 +87,8 @@ export function TicketDrawer({ ticket, state, onClose }: { ticket: OpenTicket; s
             </div>
           </Specimen>
         )}
-        <div className="rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-page)] p-3">
-          <textarea disabled placeholder="Laisser un commentaire… (bientôt)" className="h-16 w-full resize-none bg-transparent text-sm placeholder:text-[var(--hive-text-2)]" />
-          <div className="flex justify-end"><span className="rounded-[7px] border border-[var(--hive-border)] px-2.5 py-1 text-xs text-[var(--hive-text-2)]">Envoyer · bientôt</span></div>
+        <div data-comment-composer>
+          <Composer text={comment} onText={setComment} images={images} onImages={setImages} placeholder="Laisser un commentaire…" footer={<span className="rounded-[8px] bg-[var(--hive-action)] px-3 py-1.5 text-sm font-semibold text-[var(--hive-page)] opacity-70" aria-disabled="true" title="Ranger les images et envoyer : bientôt (la route de l'hôte viendra avec les tickets).">Envoyer · bientôt</span>} />
         </div>
       </div>
       {ticket.actions?.length ? (
@@ -143,6 +145,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /// labels). Writing the ticket's file is to come: « Créer » says so.
 export function NewTicketDialog({ project, column = "À faire", onClose }: { project: string; column?: string; onClose: () => void }) {
   const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [images, setImages] = useState<Attached[]>([]);
   const chip = (label: string) => <span key={label} className="rounded-[8px] border border-[var(--hive-border)] px-2.5 py-1.5 text-[13px] text-[var(--hive-text-2)]">{label}</span>;
   return (
     <div data-new-ticket>
@@ -159,7 +163,9 @@ export function NewTicketDialog({ project, column = "À faire", onClose }: { pro
       >
         <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre du ticket"
           className="w-full bg-transparent font-[family-name:var(--hive-font-title)] text-[28px] font-bold placeholder:text-[var(--hive-text-2)] focus:outline-none" />
-        <textarea placeholder="Ajoute ce qu'il faut savoir : ce que c'est, comment le voir, ce qu'il faudrait…" className="mt-4 h-48 w-full resize-none bg-transparent text-[15px] placeholder:text-[var(--hive-text-2)] focus:outline-none" />
+        <div className="mt-4" data-new-ticket-composer>
+          <Composer text={body} onText={setBody} images={images} onImages={setImages} rows={8} big placeholder="Ajoute ce qu'il faut savoir : ce que c'est, comment le voir, ce qu'il faudrait… Colle une capture ici." />
+        </div>
         <div className="mt-2 flex flex-wrap gap-2">{[`○ ${column}`, "— Gravité", "Famille", "Atteignable en service", "Assigner", "Étiquettes"].map(chip)}</div>
       </Dialog>
     </div>

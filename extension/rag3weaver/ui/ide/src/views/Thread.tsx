@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Composer, type Attached } from "@/components/hive/Composer";
 import { PageGrid, Panel, Specimen, StepStrip } from "@/components/hive";
 import specimens from "@/lib/specimens.json";
 
@@ -15,6 +16,8 @@ type ThreadSpec = {
 const T = (specimens as unknown as { thread: ThreadSpec }).thread;
 
 export function Thread() {
+  const [text, setText] = useState("");
+  const [images, setImages] = useState<Attached[]>([]);
   return (
     <Specimen id="thread">
       <div className="space-y-4 pt-2" data-page="fil">
@@ -30,9 +33,8 @@ export function Thread() {
           centre={
             <section className="flex min-w-0 flex-col gap-4 rounded-[var(--hive-radius)] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-4">
               {T.script.map((m, i) => <Message key={i} m={m} />)}
-              <div className="flex min-w-0 gap-2 pt-2">
-                <input placeholder="Écrire dans le fil" className="min-w-0 flex-1 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-3.5 py-3 text-[15px] placeholder:text-[var(--hive-text-2)]" />
-                <span className="shrink-0 rounded-[10px] bg-[var(--hive-action)] px-4 py-3 text-sm font-semibold text-[var(--hive-page)] opacity-70" aria-disabled="true" title="Écrire dans le fil d'un ticket : bientôt.">Envoyer</span>
+              <div className="pt-2" data-thread-composer>
+                <Composer text={text} onText={setText} images={images} onImages={setImages} placeholder="Écrire dans le fil" rows={2} big footer={<span className="rounded-[8px] bg-[var(--hive-action)] px-3 py-1.5 text-sm font-semibold text-[var(--hive-page)] opacity-70" aria-disabled="true" title="Ranger les images et envoyer : bientôt (la route de l'hôte viendra avec les tickets).">Envoyer · bientôt</span>} />
               </div>
             </section>
           }
