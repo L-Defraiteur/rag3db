@@ -4344,7 +4344,7 @@ impl DaemonServer {
                             if trace {
                                 eprintln!("[trace] {} fil {i} attend", ms());
                             }
-                            let Ok(mut request) = server.recv() else { break };
+                            let Ok(request) = server.recv() else { break };
                             if stopping.load(Ordering::SeqCst) {
                                 let _ = request.respond(json_response(503, &json!({ "ok": false, "error": "l'hôte s'arrête" })));
                                 break;
