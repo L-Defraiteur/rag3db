@@ -1383,6 +1383,23 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             };
             let _ = request.respond(json_(200, &v));
         }
+        ("GET", "/ide/teammate/thread") => {
+            // **A task's thread, composed by the host** (D3b, 30 November 2026): its mailbox and its chat merged in the
+            // order of real times, by the shared table (the person's copy in its place); `verbosity` is `conversation`
+            // (the default) or `verbose`. The IDE and the terminal show the items as they are.
+            let (backend, task) = (param("backend").unwrap_or_default(), param("task").unwrap_or_default());
+            let verbosity = param("verbosity").unwrap_or_default();
+            let v = match host.teammate_files(&backend, &task) {
+                Ok(f) => {
+                    let table = crate::daemon_host::thread_progress::table();
+                    let turns = host.tache(&backend, &task).and_then(|t| host.chat_state(&t.id).ok()).and_then(|s| s["turns"].as_array().cloned()).unwrap_or_default();
+                    let verbosity = if verbosity.is_empty() { table["verbosity"]["default"].as_str().unwrap_or("conversation").to_string() } else { verbosity };
+                    json!({ "ok": true, "result": crate::daemon_host::thread_view::compose(&table, &f.mailbox(), &turns, &verbosity) })
+                }
+                Err(e) => json!({ "ok": false, "error": e }),
+            };
+            let _ = request.respond(json_(200, &v));
+        }
         ("GET", "/ide/teammate/pending") => {
             // **Ce qui attend une clé** (`claude-code:<id>`, `codex:<nom>`,
             // `teammate:<parent>/<task>`, `supervisor`…, sans liste fermée) :
