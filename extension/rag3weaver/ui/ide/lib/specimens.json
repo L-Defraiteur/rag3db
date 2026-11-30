@@ -447,28 +447,6 @@
     ]
   },
   "workflows": {
-    "filters": [
-      {
-        "id": "tous",
-        "label": "Tous"
-      },
-      {
-        "id": "agents",
-        "label": "Agents"
-      },
-      {
-        "id": "equipes",
-        "label": "Équipes"
-      },
-      {
-        "id": "memoire",
-        "label": "Mémoire"
-      },
-      {
-        "id": "donnees",
-        "label": "Données"
-      }
-    ],
     "cards": [
       {
         "kind": "agent",
