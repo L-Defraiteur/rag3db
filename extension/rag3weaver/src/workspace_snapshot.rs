@@ -10,7 +10,8 @@
 //! (a task's copy) goes through a bare repository of its own in the same store. What the space ignores
 //! (`.gitignore`), and the paths given as excluded, are left out.
 //!
-//! Restoring a space to a snapshot comes with the checks of a change (`change_checks.json`), in the next lot.
+//! Restoring a space to a snapshot comes with the checks of a change (`change_checks.json`), in the next lot; the
+//! graph nodes, with the teammate that wires them after each tool.
 
 use std::path::{Path, PathBuf};
 
@@ -39,30 +40,118 @@ pub struct Changes {
 impl Changes {
     /// The changed paths no announced edit explains, in the order of the files.
     pub fn unannounced(&self, announced: &[String]) -> Vec<String> {
-        let _ = announced;
-        Vec::new()
+        self.files.iter().filter(|c| !announced.iter().any(|a| a == &c.path)).map(|c| c.path.clone()).collect()
     }
 }
 
 /// The store of a space's snapshots by default: `<data>/workspace-snapshots/<a digest of its path>`.
 pub fn default_store(root: &Path) -> Result<PathBuf, String> {
-    let _ = root;
-    Err("default_store: not written yet".into())
+    use std::hash::{Hash, Hasher};
+    let canonical = root.canonicalize().map_err(|e| format!("{}: {e}", root.display()))?;
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    canonical.hash(&mut h);
+    Ok(crate::code_tree::Roots::of_user()?.data.join("workspace-snapshots").join(format!("{:016x}", h.finish())))
+}
+
+/// How the space is read: its repository's objects as an alternate, or a bare repository of the store's own.
+enum Mode {
+    Repository { objects: PathBuf },
+    Private,
+}
+
+fn mode_of(root: &Path, store: &Path) -> Result<Mode, String> {
+    for sub in ["objects/info", "objects/pack"] {
+        std::fs::create_dir_all(store.join(sub)).map_err(|e| format!("{}: {e}", store.display()))?;
+    }
+    let out = std::process::Command::new("git")
+        .current_dir(root)
+        .args(["rev-parse", "--path-format=absolute", "--git-common-dir"])
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_OBJECT_DIRECTORY")
+        .output()
+        .map_err(|e| format!("git: {e}"))?;
+    if out.status.success() {
+        let common = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
+        return Ok(Mode::Repository { objects: common.join("objects") });
+    }
+    let bare = store.join("repo.git");
+    if !bare.join("HEAD").exists() {
+        run_plain(store, &["init", "-q", "--bare", "repo.git"])?;
+    }
+    Ok(Mode::Private)
+}
+
+fn run_plain(dir: &Path, args: &[&str]) -> Result<String, String> {
+    let out = std::process::Command::new("git").current_dir(dir).args(args).output().map_err(|e| format!("git: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("git {}: {}", args.join(" "), String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// A git command on the space, its index and its new objects in the store; the repository's store only read.
+fn run(mode: &Mode, root: &Path, store: &Path, args: &[&str]) -> Result<String, String> {
+    let mut c = std::process::Command::new("git");
+    c.current_dir(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env("GIT_INDEX_FILE", store.join("index"))
+        .env("GIT_OBJECT_DIRECTORY", store.join("objects"));
+    match mode {
+        Mode::Repository { objects } => {
+            c.env("GIT_ALTERNATE_OBJECT_DIRECTORIES", objects);
+        }
+        Mode::Private => {
+            c.env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES").env("GIT_DIR", store.join("repo.git")).env("GIT_WORK_TREE", root);
+        }
+    }
+    let out = c.args(args).output().map_err(|e| format!("git: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("git {}: {}", args.join(" "), String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// The tree of the space as it is now, written into the store.
+fn tree_now(mode: &Mode, root: &Path, store: &Path, exclude: &[String]) -> Result<String, String> {
+    let excluded: Vec<String> = exclude.iter().map(|e| format!(":(exclude){e}")).collect();
+    let mut add = vec!["add", "-A", "--", "."];
+    add.extend(excluded.iter().map(String::as_str));
+    run(mode, root, store, &add)?;
+    Ok(run(mode, root, store, &["write-tree"])?.trim().to_string())
 }
 
 /// Takes the snapshot of `root` into `store`, leaving out `exclude` (paths relative to `root`).
 pub fn take(root: &Path, store: &Path, exclude: &[String]) -> Result<Snapshot, String> {
-    Ok(Snapshot { tree: String::new(), root: root.to_path_buf(), store: store.to_path_buf() })
-        .map(|s| {
-            let _ = exclude;
-            s
-        })
+    let mode = mode_of(root, store)?;
+    let tree = tree_now(&mode, root, store, exclude)?;
+    Ok(Snapshot { tree, root: root.to_path_buf(), store: store.to_path_buf() })
 }
 
-/// What changed in the snapshot's space since it was taken.
+/// What changed in the snapshot's space since it was taken: the files, relative to the space, and the unified diff.
 pub fn changes(snapshot: &Snapshot, exclude: &[String]) -> Result<Changes, String> {
-    let _ = (snapshot, exclude);
-    Ok(Changes::default())
+    let (root, store) = (snapshot.root.as_path(), snapshot.store.as_path());
+    let mode = mode_of(root, store)?;
+    let now = tree_now(&mode, root, store, exclude)?;
+    let listed = run(&mode, root, store, &["diff-tree", "-r", "-z", "--no-renames", "--relative", "--name-status", &snapshot.tree, &now])?;
+    let mut parts = listed.split('\0').filter(|p| !p.is_empty());
+    let mut files = Vec::new();
+    while let (Some(status), Some(path)) = (parts.next(), parts.next()) {
+        let status = match status {
+            "A" => "added",
+            "D" => "deleted",
+            _ => "modified",
+        };
+        files.push(Change { path: path.to_string(), status: status.to_string() });
+    }
+    let diff = if files.is_empty() {
+        String::new()
+    } else {
+        run(&mode, root, store, &["diff", "--no-color", "--no-ext-diff", "--no-renames", "--relative", &snapshot.tree, &now])?
+    };
+    Ok(Changes { files, diff })
 }
 
 #[cfg(test)]
