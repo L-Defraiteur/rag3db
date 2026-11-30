@@ -1,0 +1,75 @@
+{
+  "_": "Les écarts de chaque jeton couleur de ruche à sa couleur principale, en HSV : `h` s'ajoute à la teinte (en tours), `s` et `v` multiplient la saturation et la luminosité. Écrits par scripts/themes_derivation.py : ne pas éditer à la main. Un thème qui ne déclare que sa `principale` reçoit ses jetons en appliquant ces écarts à sa couleur ; `copied` est repris tel quel.",
+  "from": "ruche",
+  "principal": "#b763bd",
+  "deltas": {
+    "fond": {
+      "h": -0.12777777777777777,
+      "s": 0.9333333333333332,
+      "v": 0.14285714285714285
+    },
+    "surface": {
+      "h": -0.13333333333333353,
+      "s": 0.8076923076923078,
+      "v": 0.20634920634920637
+    },
+    "carte": {
+      "h": -0.11767676767676771,
+      "s": 0.8716981132075472,
+      "v": 0.2804232804232804
+    },
+    "selection": {
+      "h": -0.09494949494949512,
+      "s": 0.825,
+      "v": 0.2962962962962963
+    },
+    "bordure": {
+      "h": -0.13769841269841288,
+      "s": 0.7636363636363633,
+      "v": 0.4074074074074074
+    },
+    "texte": {
+      "h": -0.12430555555555578,
+      "s": 0.13548387096774192,
+      "v": 1.312169312169312
+    },
+    "texte_second": {
+      "h": -0.11234567901234582,
+      "s": 0.5374407582938386,
+      "v": 1.1164021164021163
+    },
+    "lavande": {
+      "h": -0.13418803418803438,
+      "s": 0.34703389830508474,
+      "v": 1.2486772486772486
+    },
+    "action": {
+      "h": 0.0,
+      "s": 1.0,
+      "v": 1.0
+    },
+    "pret": {
+      "h": -0.4170498084291189,
+      "s": 0.6059701492537313,
+      "v": 1.0634920634920635
+    },
+    "attend": {
+      "h": -0.701851851851852,
+      "s": 1.0598130841121494,
+      "v": 1.1322751322751323
+    },
+    "bordure_pret": {
+      "h": -0.4055555555555556,
+      "s": 0.7000000000000001,
+      "v": 0.4761904761904762
+    }
+  },
+  "copied": {
+    "rayon": "14px",
+    "polices": {
+      "titres": "'Chakra Petch', 'Rajdhani', 'Segoe UI', system-ui, sans-serif",
+      "texte": "'IBM Plex Sans', 'Noto Sans', system-ui, sans-serif",
+      "etiquettes": "'JetBrains Mono', 'Fira Code', ui-monospace, monospace"
+    }
+  }
+}

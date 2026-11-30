@@ -1,6 +1,7 @@
 {
   "nom": "foret",
   "mode": "sombre",
+  "principale": "#c5f07a",
   "palette": {
     "sous-bois": {
       "role": "fond",

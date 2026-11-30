@@ -1,6 +1,7 @@
 {
   "nom": "alien",
   "mode": "sombre",
+  "principale": "#b6ff3b",
   "palette": {
     "vide": {
       "role": "fond",
