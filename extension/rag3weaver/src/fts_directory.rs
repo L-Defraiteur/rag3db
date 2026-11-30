@@ -283,6 +283,15 @@ pub fn generation_on_disk(base_path: &Path) -> Option<u64> {
     std::fs::read_to_string(base_path.join(GENERATION_FILE)).ok().and_then(|s| s.trim().parse().ok())
 }
 
+/// **The generation lucivy last committed** in an index folder (`_generations.json` of the root, `current`), if it is
+/// tagged. Above [`generation_on_disk`] after a death between the synchronisation of a generation and its mark.
+pub fn tagged_generation(base_path: &Path) -> Option<u64> {
+    std::fs::read(base_path.join("_generations.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v["current"].as_u64())
+}
+
 impl FtsShardStorage {
     pub fn new(base_path: &Path) -> io::Result<Arc<Self>> {
         std::fs::create_dir_all(base_path)?;
@@ -360,20 +369,37 @@ impl FtsShardStorage {
     /// dans tous les morceaux, puis le dossier de l'index. Rend le nombre de
     /// fichiers synchronisés.
     pub fn sync_generation(&self) -> io::Result<usize> {
-        // The files of every fragment together, then each folder that had some, then the base.
-        let taken: Vec<(PathBuf, Vec<PathBuf>)> = self.directories.lock().unwrap().iter().map(|d| (d.root.clone(), d.drain_pending())).collect();
-        let all: Vec<PathBuf> = taken.iter().flat_map(|(_, p)| p.iter().cloned()).collect();
-        fsync_all(&all)?;
-        for (root, paths) in &taken {
-            if !paths.is_empty() {
-                fsync_dir(root)?;
-            }
-        }
-        if !all.is_empty() {
-            fsync_dir(&self.base_path)?;
-        }
-        Ok(all.len())
+        Ok(sync_generations(&[self])?[0])
     }
+
+    /// The files written in the fragments since the last synchronisation, taken: the caller makes them durable.
+    fn drain_pending(&self) -> Vec<(PathBuf, Vec<PathBuf>)> {
+        self.directories.lock().unwrap().iter().map(|d| (d.root.clone(), d.drain_pending())).collect()
+    }
+}
+
+/// **The generations of several indexes made durable in one phase** (30 November 2026: a write that touches four or
+/// five full-text entities synced them one after the other): the files of every fragment of every index together, by
+/// one [`fsync_all`]; then each fragment folder that had some; then the base folder of each index that had some.
+/// Returns, for each storage in order, the number of files synced.
+pub fn sync_generations(storages: &[&FtsShardStorage]) -> io::Result<Vec<usize>> {
+    let taken: Vec<Vec<(PathBuf, Vec<PathBuf>)>> = storages.iter().map(|s| s.drain_pending()).collect();
+    let all: Vec<PathBuf> = taken.iter().flatten().flat_map(|(_, p)| p.iter().cloned()).collect();
+    fsync_all(&all)?;
+    for (root, paths) in taken.iter().flatten() {
+        if !paths.is_empty() {
+            fsync_dir(root)?;
+        }
+    }
+    let mut counts = Vec::with_capacity(storages.len());
+    for (storage, fragments) in storages.iter().zip(&taken) {
+        let n: usize = fragments.iter().map(|(_, p)| p.len()).sum();
+        if n > 0 {
+            fsync_dir(&storage.base_path)?;
+        }
+        counts.push(n);
+    }
+    Ok(counts)
 }
 
 /// L'enveloppe que lucivy prend en propriété ; le catalogue garde l'`Arc`.

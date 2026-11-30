@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Une écriture se synchronise en une seule phase, quel que soit le nombre d'entités qu'elle
+  touche.** Le plein texte en fichiers commet d'abord la génération de chaque index écrit, synchronise ensuite tous
+  leurs fichiers ensemble, puis pose les marques ; une écriture sur cinq entités faisait cinq synchronisations à la
+  suite. Une mort entre la synchronisation et les marques laisse, à la réouverture, chaque index avec ses lignes
+  validées, sans rebâti.
 - 30 novembre 2026 — **Un gros résultat ne revient jamais entier à un agent.** Au-delà de la taille que déclare
   `templates/dataflow/agent_results.json` (8 Kio par défaut, ta copie à sa place), une valeur rendue par `run_graph` ou
   `validate_graph` est remplacée par sa forme bornée : ce qu'elle est, un résumé (« liste : 2 000 éléments », « document :
