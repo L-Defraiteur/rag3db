@@ -1,5 +1,5 @@
 {
-  "change.unannounced_card": "\n\n_A change no edit announced ({$files}) was undone at once: it waits for an agreement in the supervisor's mailbox (line {$line}). Go on without it; a yes on that card does not replay it yet (ne la réapplique pas encore): make the change again with an edit tool once it is granted._",
+  "change.unannounced_card": "\n\n_A change no edit announced ({$files}) was undone at once: it waits for an agreement in the supervisor's mailbox (line {$line}). Go on without it; a yes on that card replays it from the diff kept, if the files have not moved since (otherwise it says so, and you make the change again with an edit tool)._",
   "change.unannounced_kept": "\n\n_A change no edit announced ({$files}) was kept: the gate let it through ({$by})._",
   "change.undone": "**The change was undone** ({$files}): what `{$tool}` changed does not pass its check, and was put back as it was. What the check said:\n{$said}\nFix the cause, then change it again.",
   "context_rewrite.facts": "Les lieux que ce résultat donnait, gardés tels quels :\n{$facts}",

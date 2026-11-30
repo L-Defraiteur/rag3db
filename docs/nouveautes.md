@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un « oui » sur la carte d'une modification non annoncée la réapplique.** La modification,
+  défaite le temps de ta décision, est gardée avec son diff ; ton « oui » la remet telle quelle si les fichiers n'ont
+  pas bougé depuis, et sinon la carte et l'agent le disent, sans rien forcer. Un « non » dit à l'agent de ne pas la
+  refaire.
 - 30 novembre 2026 — **Deux fiches de la même identité dans un lot sont dites, plus fondues en silence.** Une ingestion
   (`IngestEntitiesNode`, l'outil `ingest_snapshot`) refuse le lot en nommant chaque identité en double et ses positions ;
   `on_duplicate: "last"` garde l'ancien comportement, la dernière gagne.
