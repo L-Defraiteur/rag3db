@@ -296,6 +296,8 @@ mod e2e_seed_du_manifeste;
 mod e2e_service_spans;
 #[path = "../e2e_simple_entity.rs"]
 mod e2e_simple_entity;
+#[path = "../e2e_sonde_cache.rs"]
+mod e2e_sonde_cache;
 #[path = "../e2e_sparse_dump.rs"]
 mod e2e_sparse_dump;
 #[path = "../e2e_stockage_du_plein_texte.rs"]
