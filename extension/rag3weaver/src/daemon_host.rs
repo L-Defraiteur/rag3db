@@ -4510,6 +4510,18 @@ mod instance_index_tests;
 /// « Enregistrer les réglages » writes into the instance (29 November 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod instance_values_tests;
+/// **The agents this host lends a backend's graphs** (30 November 2026, `AgentTurnNode`).
+impl DaemonHost {
+    pub(crate) fn agent_adapters(self: &Arc<Self>, backend_id: &str) -> crate::dataflow::agent_turn_node::AgentAdapters {
+        let _ = backend_id;
+        Arc::new(|_name: &str| None)
+    }
+}
+
+/// The witnesses of `AgentTurnNode` with our teammate on a role (30 November 2026), each in its file.
+#[cfg(all(test, unix, feature = "code", feature = "openai-llm"))]
+mod agent_turn_tests;
+
 /// A tool reads its backend's own table (29 November 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod backend_tables_tests;
