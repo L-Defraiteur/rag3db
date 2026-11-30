@@ -103,7 +103,9 @@ Dans un fil, la place de l'arobase dit l'intention :
 2. **il répond dans le même éditeur** (Tiptap), pièces jointes comprises ;
 3. **l'auteur du contact est notifié de la réponse, et l'agent du fil aussi.** Quand Lucie contacte quelqu'un depuis le
    fil d'un agent, la réponse va aussi à cet agent, marquée « initié par Lucie » : il sait que la question venait d'une
-   personne et non de lui. S'il est un agent, il n'attend pas : il continue ce qui ne dépend
+   personne et non de lui. **La notification de la réponse porte deux liens, chacun ancré à son endroit** : le fil de la
+   conversation avec la personne ou l'agent contacté, et le fil de l'agent depuis lequel le contact est parti, au tour
+   où il a été écrit. S'il est un agent, il n'attend pas : il continue ce qui ne dépend
    pas de la réponse, en fond ;
 4. **à la réponse, il retrouve son contexte d'alors** : le contact porte une ancre sur le tour de la conversation où il
    a été écrit, que l'agent peut relire s'il en a besoin ;
