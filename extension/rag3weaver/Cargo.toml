@@ -185,6 +185,11 @@ image = { version = "0.25", optional = true, default-features = false, features 
 # relations résolues. Crate du dépôt, feature `code`.
 codeparsers = { path = "codeparsers", optional = true }
 docparsers = { path = "docparsers", optional = true }
+# PDF from a Typst template and JSON data (the PDF brick, 30 November 2026): the library alone, without typst-kit (its
+# `dirs` pulls option-ext under MPL-2.0) nor Typst's embedded fonts (New Computer Modern, GUST and GPL); feature `pdf`.
+typst = { version = "0.15.1", optional = true }
+typst-layout = { version = "0.15.1", optional = true }
+typst-pdf = { version = "0.15.1", optional = true }
 # Le bac à sable des commandes (Landlock : règles de fichiers sans privilège,
 # posées avant exec, irrévocables). Linux seulement ; ailleurs, bubblewrap ou
 # off, dits au chargement.
@@ -292,6 +297,8 @@ ocr = ["dep:image"]
 code = ["dep:codeparsers", "dep:ignore", "dep:landlock", "dep:notify", "documents"]
 # Documents read into a typed representation (docparsers: spreadsheets), for the graphs that ingest them.
 documents = ["dep:docparsers"]
+# A PDF rendered from a Typst template and JSON data, with no network and no package (src/pdf.rs).
+pdf = ["dep:typst", "dep:typst-layout", "dep:typst-pdf"]
 # PP-OCRv6 tiny (détection DB + reconnaissance CTC) sur burn — sans tokenizers.
 # Les graphes générés vivent dans generated/ppocrv6_tiny_{det,rec}_onnx.rs ; les
 # poids (.bpk) et le dictionnaire se chargent depuis un dossier (cf generated/README.md).

@@ -228,6 +228,8 @@ pub mod relation_directions;
 pub mod dataflow;
 #[cfg(feature = "documents")]
 pub mod documents;
+#[cfg(feature = "pdf")]
+pub mod pdf;
 pub mod refs;
 #[cfg(feature = "daemon")]
 pub mod atelier;
