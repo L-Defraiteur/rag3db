@@ -66,6 +66,8 @@ use lucivy_core::sharded_handle::ShardStorage;
 /// fichier qu'un autre handle tient (partage refusé, os error 32) est laissé
 /// à NTFS, qui journalise, en le disant une fois.
 fn fsync_file(path: &Path) -> io::Result<()> {
+    #[cfg(test)]
+    let _watch = watch::enter(path);
     #[cfg(not(windows))]
     {
         File::open(path)?.sync_data()
@@ -390,9 +392,71 @@ impl ShardStorage for SharedFtsStorage {
     }
 }
 
+/// **How many fsyncs run at once under a watched root** (a witness's instrument): only the paths under the root
+/// a witness watches count, so that a neighbouring test syncing at the same time does not move the measure.
+#[cfg(test)]
+mod watch {
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+
+    static ROOT: Mutex<Option<PathBuf>> = Mutex::new(None);
+    static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
+    static MOST: AtomicUsize = AtomicUsize::new(0);
+
+    pub struct Entered(bool);
+    impl Drop for Entered {
+        fn drop(&mut self) {
+            if self.0 {
+                IN_FLIGHT.fetch_sub(1, Ordering::SeqCst);
+            }
+        }
+    }
+
+    pub fn enter(path: &Path) -> Entered {
+        let watched = ROOT.lock().unwrap().as_ref().is_some_and(|r| path.starts_with(r));
+        if watched {
+            let now = IN_FLIGHT.fetch_add(1, Ordering::SeqCst) + 1;
+            MOST.fetch_max(now, Ordering::SeqCst);
+            // Long enough for another fsync of the same generation to start meanwhile, if one can.
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        Entered(watched)
+    }
+
+    /// Watch this root from now on, and return the most fsyncs seen at once under it.
+    pub fn watch(root: &Path) {
+        *ROOT.lock().unwrap() = Some(root.to_path_buf());
+        MOST.store(0, Ordering::SeqCst);
+    }
+
+    pub fn most_at_once() -> usize {
+        MOST.load(Ordering::SeqCst)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **The files of a generation are made durable together** (lucivy's measure of 30 November 2026: a write of one
+    /// small file commits about 250 files on five entities, each fsynced one after the other, seconds on the tablet's
+    /// SSD): `sync_generation` fsyncs them in parallel, bounded, then the folder — the same files, the same order of
+    /// durability (the folder after its files).
+    #[test]
+    fn the_files_of_a_generation_are_fsynced_in_parallel() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = FtsDirectory::open(tmp.path()).unwrap();
+        for i in 0..40 {
+            let mut w = dir.open_write(Path::new(&format!("seg{i}.idx"))).unwrap();
+            w.write_all(b"octets").unwrap();
+            w.terminate().unwrap();
+        }
+        watch::watch(tmp.path());
+        assert_eq!(dir.sync_generation().unwrap(), 40, "every file written is synced");
+        assert!(watch::most_at_once() >= 2, "the fsyncs of a generation run one at a time: {}", watch::most_at_once());
+        assert_eq!(dir.sync_generation().unwrap(), 0, "nothing new, nothing to sync");
+    }
 
     /// Écrire ne synchronise rien ; la génération synchronise ce qui a été
     /// écrit, une fois, et le renommage d'`atomic_write` est retenu.
