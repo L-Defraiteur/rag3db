@@ -2657,6 +2657,26 @@ mod tests {
     /// se voyait refuser son propre défaut `[]`. La règle validait la forme que
     /// `param_schema` annonce faute de sous-schéma, ce qui était juste tant que
     /// personne n'en déclarait.
+    /// **A graph parameter says `list` or `any`** (30 November 2026): `json` is announced as an object, so a list of
+    /// records passed wrapped. `list` is announced and checked as an array, `any` takes any JSON value; both feed a
+    /// node's `json` setting, and are written back as they were declared. A `json` parameter keeps its meaning, and a
+    /// refusal says the type expected.
+    #[test]
+    fn a_graph_parameter_says_list_or_any() {
+        let (nodes, _) = builtin_graph_tools().unwrap();
+        let mmd = "%% tool: t\n%% description: kinds of parameters\n%% param: rows list! -- Rows\n%% param: seed any! -- Anything\n%% param: options json! -- Options\n%% result: v.value\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    w[\"ValueNode(type='Any', value=$seed)\"]\n    o[\"ValueNode(type='Any', value=$options)\"]\n";
+        let tool = GraphTool::from_mermaid(mmd).and_then(|t| t.bind(&nodes)).unwrap_or_else(|e| panic!("list and any are parameter types: {e}"));
+        let props = &tool.tool_def().parameters["properties"];
+        assert_eq!((props["rows"]["type"].clone(), props["options"]["type"].clone()), (json!("array"), json!("object")), "{props}");
+        assert!(props["seed"].get("type").is_none(), "any announces no type: {props}");
+        tool.instantiate(&json!({"rows": [{"key": "a"}], "seed": "text", "options": {}})).unwrap_or_else(|e| panic!("{e}"));
+        tool.instantiate(&json!({"rows": [], "seed": 3, "options": {}})).unwrap_or_else(|e| panic!("{e}"));
+        let e = tool.instantiate(&json!({"rows": {"key": "a"}, "seed": 1, "options": {}})).expect_err("an object is not a list").to_string();
+        assert!(e.contains("rows") && e.contains("list"), "the refusal says the type expected: {e}");
+        let again = tool.to_mermaid();
+        assert!(again.contains("rows list!") && again.contains("seed any!") && again.contains("options json!"), "{again}");
+    }
+
     #[test]
     fn un_parametre_json_accepte_un_tableau_pour_defaut() {
         use crate::dataflow::node_registry::ConfigParamType;
