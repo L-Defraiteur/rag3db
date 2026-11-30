@@ -13765,7 +13765,7 @@ mod tests {
         let cat = Arc::new(Mutex::new(cat));
         let mut registry = crate::dataflow::NodeRegistry::new();
         crate::dataflow::node_factories::register_builtins(&mut registry);
-        let mmd = "%% tool: t\n%% description: records by a port\n%% param: rows json! -- Rows\n%% result: v.value\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Car')\"]\n    v -->|value:records| i\n";
+        let mmd = "%% tool: t\n%% description: records by a port\n%% param: rows json! -- Rows\n%% result: i.done\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Car')\"]\n    v -->|value:records| i\n";
         let run = |rows: serde_json::Value| -> Result<String, String> {
             let tool = GraphTool::from_mermaid(mmd).and_then(|t| t.bind(&registry)).map_err(|e| e.to_string())?;
             let def = tool.instantiate(&serde_json::json!({ "rows": rows })).map_err(|e| e.to_string())?;

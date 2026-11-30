@@ -15,7 +15,9 @@ use std::{
 pub struct IngestEntitiesNode {
     name: String,
     entity: String,
-    records_json: String,
+    /// The records given in the configuration, persisted with the graph; absent when they come by the `records`
+    /// input (30 November 2026).
+    records_json: Option<String>,
     records: Vec<BTreeMap<String, CypherValue>>,
     /// Two records of one identity: refused (the default), or the last one wins (`on_duplicate: "last"`).
     last_wins: bool,
@@ -40,7 +42,10 @@ impl Node for IngestEntitiesNode {
         Some(Box::new(
             // The choices only when they are not the default: a persisted graph keeps its bytes.
             {
-                let mut config = serde_json::json!({"entity":self.entity,"records_json":self.records_json});
+                let mut config = serde_json::json!({"entity":self.entity});
+                if let Some(records_json) = &self.records_json {
+                    config["records_json"] = records_json.clone().into();
+                }
                 if self.last_wins {
                     config["on_duplicate"] = "last".into();
                 }
@@ -56,22 +61,31 @@ impl Node for IngestEntitiesNode {
             .service::<Arc<Mutex<Catalog>>>("catalog")
             .cloned()
             .ok_or("IngestEntitiesNode: catalog service missing")?;
+        // **The records by a port** (30 November 2026): wired, the `records` input stands for `records_json`.
+        let records: Vec<BTreeMap<String, CypherValue>> = match ctx.input("records") {
+            Some(v) => {
+                let json = v.downcast::<serde_json::Value>().ok_or("IngestEntitiesNode: records input requires a JSON array of record objects")?;
+                serde_json::from_value(json.clone()).map_err(|e| format!("IngestEntitiesNode: records input is not an array of record objects: {e}"))?
+            }
+            None if self.records_json.is_some() => self.records.clone(),
+            None => return Err("IngestEntitiesNode: no records — wire the records input or give records_json".into()),
+        };
         let mut catalog = catalog.lock().map_err(|e| e.to_string())?;
         // Two records of one identity are never merged in silence (30 November 2026).
         if !self.last_wins {
-            let twice = catalog.duplicate_identities(&self.entity, &self.records).map_err(|e| e.to_string())?;
+            let twice = catalog.duplicate_identities(&self.entity, &records).map_err(|e| e.to_string())?;
             if !twice.is_empty() {
                 return Err(format!("IngestEntitiesNode: {}", crate::catalog::duplicates_refusal(&self.entity, &twice)));
             }
         }
         // Nor a value outside a closed vocabulary (30 November 2026).
         if !self.keep_unknown {
-            let outside = catalog.values_outside_vocabulary(&self.entity, &self.records).map_err(|e| e.to_string())?;
+            let outside = catalog.values_outside_vocabulary(&self.entity, &records).map_err(|e| e.to_string())?;
             if !outside.is_empty() {
                 return Err(format!("IngestEntitiesNode: {}", crate::catalog::vocabulary_refusal(&self.entity, &outside)));
             }
         }
-        let result = catalog.ingest_entities(&self.entity, self.records.clone()).map_err(|e| e.to_string())?;
+        let result = catalog.ingest_entities(&self.entity, records).map_err(|e| e.to_string())?;
         if result.failed != 0 {
             return Err(format!(
                 "IngestEntitiesNode: {} failed: {:?}",
@@ -94,17 +108,19 @@ impl NodeFactory for IngestEntitiesNodeFactory {
             .as_str()
             .ok_or("IngestEntitiesNode: entity missing")?;
         crate::schema::validate_identifier(entity, "entity").map_err(|e| e.to_string())?;
-        let records_json = config["records_json"]
-            .as_str()
-            .ok_or("IngestEntitiesNode: records_json missing")?;
-        let records: Vec<BTreeMap<String, CypherValue>> =
-            serde_json::from_str(records_json).map_err(|e| e.to_string())?;
-        if serde_json::to_value(&records)
-            .map_err(|e| e.to_string())?
-            .to_string()
-            != records_json
-        {
-            return Err("IngestEntitiesNode: records_json must be canonical, complete JSON".into());
+        // Absent when the records come by the `records` input; the run says it when neither is given.
+        let records_json = match config.get("records_json").filter(|v| !v.is_null()) {
+            Some(v) => Some(v.as_str().ok_or("IngestEntitiesNode: records_json must be a string")?),
+            None => None,
+        };
+        let records: Vec<BTreeMap<String, CypherValue>> = match records_json {
+            Some(text) => serde_json::from_str(text).map_err(|e| e.to_string())?,
+            None => Vec::new(),
+        };
+        if let Some(text) = records_json {
+            if serde_json::to_value(&records).map_err(|e| e.to_string())?.to_string() != text {
+                return Err("IngestEntitiesNode: records_json must be canonical, complete JSON".into());
+            }
         }
         let last_wins = match config.get("on_duplicate").and_then(|v| v.as_str()).unwrap_or("refuse") {
             "refuse" => false,
@@ -119,7 +135,7 @@ impl NodeFactory for IngestEntitiesNodeFactory {
         Ok(Box::new(IngestEntitiesNode {
             name: name.into(),
             entity: entity.into(),
-            records_json: records_json.into(),
+            records_json: records_json.map(str::to_string),
             records,
             last_wins,
             keep_unknown,
@@ -129,14 +145,18 @@ impl NodeFactory for IngestEntitiesNodeFactory {
         NodeSchema {
             node_type: "IngestEntitiesNode".into(),
             description: "Ingest complete records through the catalog's declared derivation and index pipeline".into(),
-            inputs: vec![PortDef::value("trigger", PortType::Empty, false)],
+            inputs: vec![
+                PortDef::value("trigger", PortType::Empty, false),
+                // The records by a port: a JSON array of record objects, standing for records_json when wired.
+                PortDef::value("records", PortType::Any, false),
+            ],
             outputs: vec![PortDef::value("done", PortType::Empty, false)],
             config_params: [
-                ("entity", "Declared source entity"),
-                ("records_json", "Complete array of record objects, persisted with the graph"),
-            ].into_iter().map(|(name, description)| ConfigParam {
+                ("entity", "Declared source entity", true),
+                ("records_json", "Complete array of record objects, persisted with the graph; absent when the records input is wired", false),
+            ].into_iter().map(|(name, description, required)| ConfigParam {
                 name:name.into(), description:description.into(), param_type:ConfigParamType::String,
-                required:true, default:None, choices:None, json_schema:None,
+                required, default:None, choices:None, json_schema:None,
             }).chain(std::iter::once(ConfigParam {
                 name: "on_duplicate".into(),
                 description: "two records of one identity: refuse (the default, saying them) or last (the last one wins)".into(),
