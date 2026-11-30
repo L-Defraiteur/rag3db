@@ -43,6 +43,27 @@ Sur les 512 journaux navigateur du pousseur à luciepc, le relevé « ressources
 ces deux lots-là (`grep 'ressources\":\[\[\"/ide/app.css\",[0-9]*,[0-9]*,200\]\]'`). Les trois fois, la page est
 servie par un hôte de témoin à deux fils (`DaemonServer::new(server, 2)`).
 
+## Ce qui a été mesuré (30 novembre 2026, au soir)
+
+- **« Rien en vol » ne disait rien du script** : le pilote du navigateur ne relevait que `fetch()`. Il suit désormais
+  chaque requête de la page vers l'hôte (envoyée, réponse, finie, échec ; lot `ed-reseau-des-temoins`), et l'hôte a une
+  trace derrière `RAG3WEAVER_TRACE_REQUETES` (chaque fil qui attend, chaque requête reçue, chaque requête de l'IDE
+  servie).
+- **Une reproduction**, `app_js_sous_charge` (`#[ignore]`, jouée exprès) : le chat, la liste des tâches, l'arbre et
+  l'accueil chargés à la suite. **5 700 chargements sans un seul calage** : 400 sur master sous la charge d'une lib
+  entière, 800 sur `ed-hive-d0-2` sous la même charge, et 3 × 1 500 en parallèle pendant la suite navigateur entière
+  (elle-même verte, 89/0).
+- **La mémoire pendant ces 4 500 derniers** (un relevé toutes les 2 s) : swap utilisé de 35 à 42 Go sur 96, des rafales
+  d'échange (`so` jusqu'à 364 600), **mais `MemAvailable` jamais sous 59 Go**. Les passes rouges du pousseur avaient un
+  swap du même ordre (35 à 39 Gio) : le swap seul ne fait pas caler la page ; une condition manque, sans doute la charge
+  des autres sessions en même temps. Le relevé du minimum de `MemAvailable` et du nombre de lourds simultanés est demandé
+  dans le résumé de charge des passes, pour le prochain calage.
+- **Une hypothèse écartée comme cause unique** : deux fils de réception de l'hôte tenus par des requêtes hors IDE. Le
+  défaut existe (deux requêtes dont le corps de plus de 1024 octets n'arrive jamais rendent un hôte à deux fils sourd,
+  et l'empêchent de s'arrêter) et il est corrigé dans `ed-reseau-des-temoins` avec ses deux témoins ; mais une page de
+  l'IDE n'envoie que des requêtes servies sur un fil à elles, et `tiny_http` lit d'avance les petits corps : rien
+  n'indique que ce soit la cause des calages vus.
+
 ## Pistes
 
 - **Côté hôte** : le bundle servi pendant un rebâti, ou une réponse de `/ide/app.js` jamais émise (une connexion du
