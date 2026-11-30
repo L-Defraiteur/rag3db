@@ -369,8 +369,9 @@ pub struct Turn {
     /// Pour un tour `tool` : le nom de l'outil. Facultatif chez OpenAI, mais
     /// certains fournisseurs le lisent, et il rend un historique lisible.
     pub tool_name: Option<String>,
-    /// Pour un tour `tool` : **l'heure où le résultat est revenu** (ms epoch),
-    /// posée par la boucle de l'agent. Absente des tours d'avant.
+    /// **L'heure du tour** (ms epoch) : pour un tour `tool`, l'heure où le résultat est revenu ;
+    /// pour un tour `assistant`, celle où sa réponse est arrivée ; pour le tour de la personne,
+    /// son arrivée (D3b, 30 novembre 2026). Absente des tours d'avant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_ms: Option<u64>,
     /// Pour un tour `tool` : **ce que la page rend sous le tour** (Lucie, 8 novembre 2026,
