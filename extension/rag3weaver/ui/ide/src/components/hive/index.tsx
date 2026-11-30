@@ -4,6 +4,7 @@
 // `app.css` — never a colour written here (a witness reads this folder for one). Each root carries `data-component`,
 // which the reference page `/ide/composants` and its witness read.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Clock, Pin } from "lucide-react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -87,12 +88,33 @@ export function SectionHeader({ children, right }: { children: ReactNode; right?
   );
 }
 
-/// **A card** inside a panel or a column: the card surface; `open` marks the selected one.
-export function Card({ open, compact, children, className, ...rest }: { open?: boolean; compact?: boolean; children?: ReactNode; className?: string; [k: `data-${string}`]: string | undefined }) {
+/// **A corner mark** of a card (Lucie, 30 November 2026: « si plus tard on veut mettre d'autres types de pastilles »):
+/// a specimen, something unread, a pin, a deadline at risk. Small, its meaning on hover.
+export type Pastille = "specimen" | "unread" | "pinned" | "deadline";
+const PASTILLE: Record<Pastille, { title: string; node: ReactNode }> = {
+  specimen: { title: "spécimen : un contenu d'exemple, en attendant les vraies données", node: <span className="block size-2 rounded-full bg-[var(--hive-wait)]" /> },
+  unread: { title: "non lu depuis ta dernière visite", node: <span className="block size-2 rounded-full bg-[var(--hive-action)]" /> },
+  pinned: { title: "épinglé : ton choix, gardé au prochain plan", node: <Pin className="size-3 text-[var(--hive-wait)]" /> },
+  deadline: { title: "son échéance est menacée", node: <Clock className="size-3 text-[var(--hive-wait)]" /> },
+};
+export function CornerMarks({ marks }: { marks: Pastille[] }) {
+  return (
+    <span data-corner className="float-right ml-2 flex items-center gap-1 pt-0.5">
+      {marks.map((m) => <span key={m} role="img" aria-label={PASTILLE[m].title} title={PASTILLE[m].title} data-pastille={m}>{PASTILLE[m].node}</span>)}
+    </span>
+  );
+}
+
+/// **A card** inside a panel or a column: the card surface; `open` marks the selected one. `corner`: its marks, in a row
+/// of the top corner **inside** its borders, in the flow — they stack, never spill over the card nor cover its header.
+export function Card({ open, compact, corner, children, className, ...rest }: { open?: boolean; compact?: boolean; corner?: Pastille[]; children?: ReactNode; className?: string; [k: `data-${string}`]: string | undefined }) {
   return (
     <div data-component="Card" data-open={open ? "true" : undefined} {...rest}
-      className={cx("min-w-0 rounded-[var(--hive-radius-card)] border", compact ? "px-2.5 py-2" : "px-3 py-2.5",
+      // The same padding in both densities: a card that has nothing more to show keeps its height (Lucie, 30 Nov.).
+      data-density={compact ? "compact" : "normal"}
+      className={cx("min-w-0 overflow-hidden rounded-[var(--hive-radius-card)] border px-3 py-2.5",
         open ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]", className)}>
+      {corner?.length ? <CornerMarks marks={corner} /> : null}
       {children}
     </div>
   );
@@ -134,10 +156,12 @@ export function Soon({ id, label, what }: { id?: string; label: ReactNode; what:
 /// **« spécimen »**: a real place filled with an example, for want of real data. Discreet, so as never to hide the real
 /// layout (Lucie, 30 November 2026: a tag over a card hid its pin): a small dot in the element's corner, « spécimen » on
 /// hover; the page says it once, by `SpecimenLegend`. `inline`: the dot after the content (a field, a figure in a line).
-export function Specimen({ children, id, inline }: { children: ReactNode; id?: string; inline?: boolean }) {
-  const dot = (
-    <span role="img" aria-label="spécimen" title="spécimen : un contenu d'exemple, en attendant les vraies données"
-      className={cx("size-2 rounded-full bg-[var(--hive-wait)] ring-2 ring-[var(--hive-page)]", inline ? "shrink-0" : "absolute -right-1 -top-1 z-10")} />
+/// `bare`: the content marks itself (a card's `corner={["specimen"]}`), so the dot is not drawn twice.
+export function Specimen({ children, id, inline, bare }: { children: ReactNode; id?: string; inline?: boolean; bare?: boolean }) {
+  // Inside the element's bounds, never spilling over: a scrolling column would cut it (Lucie, 30 November 2026).
+  const dot = bare ? null : (
+    <span role="img" aria-label="spécimen" title="spécimen : un contenu d'exemple, en attendant les vraies données" data-pastille="specimen"
+      className={cx("size-2 rounded-full bg-[var(--hive-wait)]", inline ? "shrink-0" : "absolute right-1.5 top-1.5 z-10")} />
   );
   return inline ? (
     <div data-component="Specimen" data-specimen={id ?? ""} className="flex min-w-0 items-center gap-2">

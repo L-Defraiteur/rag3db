@@ -81,6 +81,12 @@ fn the_home_holds_the_mock_ups_grid_at_every_width() {
                 return { inner: innerWidth, page: document.querySelector('#vue').getBoundingClientRect().width, board: board.width, crossing, whole, scroll: document.documentElement.scrollWidth };
             })()",
         );
+        // No corner mark spills over its card, where a scrolling column would cut it (Lucie, 30 Nov.: the specimen's
+        // dot, set over the corner, went under the column's edge): each mark lies inside its card's rectangle.
+        let spilling = n.evaluer(
+            "[...document.querySelectorAll('#board [data-pastille]')].filter(p => { const r = p.getBoundingClientRect(); const k = p.closest('[data-component=\"Card\"], [data-component=\"Specimen\"]')?.getBoundingClientRect(); return !k || r.left < k.left - 0.5 || r.right > k.right + 0.5 || r.top < k.top - 0.5 || r.bottom > k.bottom + 0.5; }).length",
+        );
+        assert_eq!(spilling, json!(0), "{w} px: a corner mark spills over its card");
         capture(&mut n, &format!("accueil-{w}.png"));
         let inner = m["inner"].as_f64().unwrap();
         assert!(m["page"].as_f64().unwrap() >= inner - 40.0, "{w} px: the page takes the whole width: {m}");
@@ -93,6 +99,15 @@ fn the_home_holds_the_mock_ups_grid_at_every_width() {
             assert!(m["board"].as_f64().unwrap() >= inner / 2.0, "2560 px: the board takes at least half the width: {m}");
         }
     }
+    // A card with no field of the normal density keeps its height in both densities (Lucie, 30 Nov.: the right
+    // columns grew a little at « Normales », with nothing more shown).
+    width(&mut n, 1920);
+    n.aller(&format!("{base}/ide/"), "!!document.querySelector('#board [data-card-specimen]')");
+    let height = |n: &mut Navigateur| n.evaluer("Math.round(document.querySelector('#board [data-column=\"doing\"] [data-card-specimen]').getBoundingClientRect().height)");
+    let compact = height(&mut n);
+    n.cliquer("#board [data-density-choice=\"normal\"]");
+    n.attendre("document.querySelector('#board').dataset.density === 'normal'", "the normal density");
+    assert_eq!(height(&mut n), compact, "a card with nothing more to show keeps its height");
     drop(n);
     stop(&base, thread);
 }

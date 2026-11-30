@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FileText, GitBranch, ListFilter, PanelLeft, PanelRight, Pin, Plus, Search } from "lucide-react";
+import { FileText, GitBranch, ListFilter, PanelLeft, PanelRight, Plus, Search } from "lucide-react";
 import { BoardIcon } from "@/components/hive/icons";
 import type { HostState } from "@/lib/host";
 import { Badge, Board as Kanban, BoardColumn, Card, EmptyState, FilterChips, Soon, Specimen, type BadgeState } from "@/components/hive";
@@ -193,7 +193,8 @@ function CardView({ card, compact, onOpen }: { card: Card; compact: boolean; onO
         </span>
       </div>
       <div className="text-sm font-semibold leading-[1.3]" data-card-title>{title}</div>
-      {!compact ? (
+      {/* A row with nothing to show is not drawn: the normal density adds only what the card has. */}
+      {!compact && !isTask && (card.gravity || card.reachable || card.path) ? (
         <div className="space-y-0.5 text-xs text-[var(--hive-text-2)]" data-card-meta>
           {!isTask && card.gravity ? <div title="Gravité">{card.gravity}</div> : null}
           {!isTask && card.reachable ? <div title="Atteignable en service">en service : {card.reachable}</div> : null}
@@ -217,16 +218,15 @@ function ColumnSpecimens({ column, columnTitle, compact, fallback, onOpen, sortB
   return (
     <>
       {mine.map((t) => (
-        <Specimen key={t.id} id={`ticket-${t.id}`}>
-          <Card compact={compact} data-card-specimen={String(t.id)}>
+        <Specimen key={t.id} id={`ticket-${t.id}`} bare>
+          <Card compact={compact} data-card-specimen={String(t.id)} corner={t.pinned ? ["specimen", "pinned"] : ["specimen"]}>
             <button type="button" className="block w-full space-y-1.5 text-left hover:opacity-90"
               onClick={() => onOpen({ specimen: true, ref: `#${t.id}`, title: t.title, project: t.project, column: columnTitle, about: t.about, events: t.events, actions: t.actions, assignee: [t.team, t.agent].filter(Boolean).join(" · "), labels: t.repos, gravity: t.prio === "urgent" ? "urgent" : t.prio === "bas" ? "basse" : "normale", pill: t.pill, rank: t.rank, rankWhy: t.rank_why, pinned: t.pinned })}>
-              <div className="flex min-w-0 items-center gap-1.5 font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">
-                <span className="truncate">#{t.id} · {t.project}</span>
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">
+                <span className="min-w-0 break-words">#{t.id} · {t.project}</span>
                 {t.prio === "urgent" ? <Badge state="urgent">urgent</Badge> : t.prio === "bas" ? <span>bas</span> : null}
                 {t.pill ? <Badge state={pillState(t.pill)}>{t.pill}</Badge> : null}
-                {t.rank ? <span data-rank={t.rank} title={`rang machine : ${t.rank_why ?? ""}`} className="ml-auto shrink-0 rounded-[5px] border border-[var(--hive-border)] px-1 text-[10.5px] text-[var(--hive-lavender)]">n° {t.rank}</span> : null}
-                {t.pinned ? <span data-pinned title="ton choix, gardé au prochain plan" className="shrink-0 text-[var(--hive-wait)]"><Pin className="size-3" /></span> : null}
+                {t.rank ? <span data-rank={t.rank} title={`rang machine : ${t.rank_why ?? ""}`} className="shrink-0 rounded-[5px] border border-[var(--hive-border)] px-1 text-[10.5px] text-[var(--hive-lavender)]">n° {t.rank}</span> : null}
               </div>
               <div className="text-sm font-semibold leading-[1.3]">{t.title}</div>
               <div className="flex flex-wrap gap-1">
