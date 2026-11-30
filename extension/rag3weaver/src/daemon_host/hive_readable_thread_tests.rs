@@ -1,7 +1,8 @@
-//! The witness of D3b (30 November 2026, Lucie on a real task's thread: « trop de bruit […] c'est technique et pas
-//! résumé ; pour moi, illisible »): a finished task shows, in the `conversation` verbosity of
-//! `templates/teammate/thread.json`, the request, one conclusion bubble — the step's summary at its head, its report
-//! rendered as markdown below — and one folded line of the technical details; `verbose` shows every line.
+//! The witness of D3b (30 November 2026, Lucie on a real task's thread: « trop de bruit […] pour moi, illisible »; then
+//! « les événements dont la personne se moque sont cachés par défaut »): a finished task shows, in the `conversation`
+//! verbosity of `templates/teammate/thread.json`, the request by the person's name and one conclusion bubble — the
+//! step's summary at its head, its report rendered as markdown below —, nothing else; `?verbosite=tout` shows every
+//! line at its place. The thread is the host's (`GET /ide/teammate/thread`), shown as it is.
 
 use serde_json::json;
 
@@ -9,9 +10,9 @@ use crate::daemon_host::atelier_fichiers::tests::{atelier, attendre_l_index as w
 
 #[test]
 #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
-fn a_finished_task_reads_as_its_request_one_conclusion_and_folded_details() {
+fn a_finished_task_reads_as_its_request_and_one_conclusion() {
     use crate::daemon_host::navigateur::{navigateur_ou_saut, Navigateur};
-    let Some(binary) = navigateur_ou_saut("a_finished_task_reads_as_its_request_one_conclusion_and_folded_details") else {
+    let Some(binary) = navigateur_ou_saut("a_finished_task_reads_as_its_request_and_one_conclusion") else {
         return;
     };
     let dir = tempfile::tempdir().unwrap();
@@ -49,30 +50,26 @@ fn a_finished_task_reads_as_its_request_one_conclusion_and_folded_details() {
     n.aller(&format!("{base}/ide/code/{id}/taches/lisible"), "!!document.querySelector('[data-task-thread] [data-conclusion]')");
     let seen = n.evaluer(r#"(() => {
         const t = document.querySelector('[data-task-thread]');
-        const visible = (e) => !!e && e.getClientRects().length > 0;
         const c = t.querySelector('[data-conclusion]');
         return {
             verbosity: t.dataset.verbosity,
-            request: [...t.querySelectorAll('[data-line-kind="request"]')].filter(visible).length,
-            conclusions: [...t.querySelectorAll('[data-conclusion]')].filter(visible).length,
+            kinds: [...t.querySelectorAll('[data-item]')].map((e) => e.dataset.item).join(','),
+            who: t.querySelector('[data-item="message"] [data-who]')?.textContent,
             head: c.querySelector('[data-conclusion-head]').innerText.trim(),
             rendered: !!c.querySelector('h3') && c.querySelectorAll('li').length === 2 && !!c.querySelector('strong') && !c.innerText.includes('**'),
-            redundant: [...t.querySelectorAll('[id^="msg-"]')].filter(visible).some((m) => m.innerText.includes('déjà écrite')),
-            folded: (t.querySelector('[data-technical] summary')?.innerText ?? '').trim(),
+            details: t.querySelectorAll('[data-item="detail"]').length,
         };
     })()"#);
     assert_eq!(seen["verbosity"], json!("conversation"), "the table's default: {seen}");
-    assert_eq!(seen["request"], json!(1), "the request: {seen}");
-    assert_eq!(seen["conclusions"], json!(1), "one conclusion: {seen}");
+    assert_eq!(seen["kinds"], json!("message,conclusion"), "the request and one conclusion, nothing the person does not care about: {seen}");
+    assert_eq!(seen["who"], json!("toi"), "the person by the table's name: {seen}");
     assert_eq!(seen["head"], json!("Résumé les trois tickets en une phrase chacun."), "the step's summary at the head: {seen}");
     assert_eq!(seen["rendered"], json!(true), "the report rendered as markdown: {seen}");
-    assert_eq!(seen["redundant"], json!(false), "the redundant report is folded away: {seen}");
-    assert_eq!(seen["folded"], json!("4 détails techniques"), "the rest, one folded line: {seen}");
-    // `verbose` shows every line.
-    n.cliquer("[data-task-thread] [data-verbosity-choice=\"verbose\"]");
-    n.attendre("document.querySelector('[data-task-thread]').dataset.verbosity === 'verbose'", "verbose");
-    let all = n.evaluer("[...document.querySelectorAll('[data-task-thread] [id^=\"msg-\"]')].filter((e) => e.getClientRects().length > 0).length");
-    assert_eq!(all, json!(7), "every line in verbose");
+    assert_eq!(seen["details"], json!(0), "no detail: {seen}");
+    // `?verbosite=tout` shows every line at its place.
+    n.aller(&format!("{base}/ide/code/{id}/taches/lisible?verbosite=tout"), "document.querySelector('[data-task-thread]')?.dataset.verbosity === 'verbose' && !!document.querySelector('[data-task-thread] [data-item=\"detail\"]')");
+    let all = n.evaluer("[...document.querySelectorAll('[data-task-thread] [data-item]')].map((e) => e.dataset.item === 'detail' ? e.dataset.lineKind : e.dataset.item).join(',')");
+    assert_eq!(all, json!("message,report,conclusion,step_done,report,turn_changes,ended"), "every line at its place");
     drop(n);
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
