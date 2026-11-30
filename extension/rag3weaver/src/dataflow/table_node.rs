@@ -229,6 +229,10 @@ impl Node for WriteTableNode {
 pub struct WriteTableNodeFactory;
 
 impl NodeFactory for WriteTableNodeFactory {
+    // It writes a table.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Effect("write")
+    }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         let table = config.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or("WriteTableNode: `name` (the table's name under tables/) is required")?.to_string();
         check_name(&table)?;

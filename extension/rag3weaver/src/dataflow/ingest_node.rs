@@ -100,6 +100,10 @@ impl Node for IngestEntitiesNode {
 
 pub struct IngestEntitiesNodeFactory;
 impl NodeFactory for IngestEntitiesNodeFactory {
+    // It writes records.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Effect("write")
+    }
     fn node_type(&self) -> &str {
         "IngestEntitiesNode"
     }

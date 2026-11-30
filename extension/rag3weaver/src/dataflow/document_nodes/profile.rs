@@ -84,6 +84,10 @@ fn param(name: &'static str, param_type: ConfigParamType, default: Option<Value>
 }
 
 impl NodeFactory for ProfileColumnsNodeFactory {
+    // It computes a profile.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Play
+    }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         let sheet = match config.get("sheet") {
             None | Some(Value::Null) => None,
