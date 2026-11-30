@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un agent joue son graphe pour de bon.** `run_graph` avec `dry_run: false` joue le graphe que
+  l'agent a écrit, validé d'abord, sous les seuls types de nœuds que le manifeste permet dans `graph_runs` : l'ingestion
+  écrit ses fiches, un lot qu'elle refuse n'écrit rien et dit pourquoi, et ses appels de modèle sont comptés comme ceux
+  d'un jeu à vide.
 - 30 novembre 2026 — **Un paramètre de graphe dit `list` ou `any`.** `%% param: rows list!` est annoncé et vérifié
   comme un tableau, `%% param: seed any!` prend toute valeur JSON ; l'un et l'autre alimentent un réglage `json` d'un
   nœud, et se réécrivent tels que déclarés. Une liste de fiches ne passe plus enveloppée dans un objet. Un paramètre
