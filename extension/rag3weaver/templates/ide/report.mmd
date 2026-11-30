@@ -7,7 +7,7 @@
 %% result: model.json
 
 graph LR
-    journal["RhaiNode(script='#{name: `journal`, title: `The journal since the last visit, its lines numbered i`, value: input}', value=$journal)"]
+    journal["RhaiNode(script='#{name: `journal`, title: `The journal since the last visit, its lines numbered i; the report is signed $author`, value: input}', value=$journal)"]
     parts["Collect(inputs='journal')"]
     model["LlmNode(instruction=$instruction, response_schema=$schema, max_tokens=4096)"]
     journal -->|result:journal| parts
