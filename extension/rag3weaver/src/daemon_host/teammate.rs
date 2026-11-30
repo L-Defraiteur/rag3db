@@ -3358,7 +3358,8 @@ impl DaemonHost {
                     continue;
                 }
             };
-            let declared = step.declared();
+            #[allow(unused_mut)]
+            let mut declared = step.declared();
             let run = r["run"].as_str().unwrap_or_default().to_string();
             // The text the model wrote in this step, for the guard « un compte rendu n'est pas le contenu ».
             let mut texte_du_pas = String::new();
@@ -3442,6 +3443,11 @@ impl DaemonHost {
                     answer_delivered = false;
                     let line = files.append("host", "notice", None, &format!("le pas {number} s'est clos sur sa réponse à ta demande, sans step_done ni relance"))?;
                     publish(bus.as_ref(), task, &line);
+                    // The step ends as a step_done would: declared done, its answer the step's text, so the task's turn
+                    // ends as before (its end, its report back in the chat).
+                    let first: String = texte.lines().next().unwrap_or_default().chars().take(200).collect();
+                    declared = Some(json!({ "item": "", "succeeded": true, "done": first, "remaining": "" }));
+                    texte_du_pas = texte.to_string();
                 } else {
                     relance = Some(match r["repeated_error"].as_object() {
                         Some(e) => {
