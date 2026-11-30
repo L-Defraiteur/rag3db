@@ -295,8 +295,9 @@ burn-fusion = ["burn/fusion"]
 # PP-OCRv6 sur burn est sous `burn-ocr`.
 ocr = ["dep:image"]
 code = ["dep:codeparsers", "dep:ignore", "dep:landlock", "dep:notify", "documents"]
-# Documents read into a typed representation (docparsers: spreadsheets), for the graphs that ingest them.
-documents = ["dep:docparsers"]
+# Documents read into a typed representation (docparsers: spreadsheets), for the graphs that ingest them; and written:
+# a PDF from a Typst template (`pdf`, 30 November 2026), so that the passes and the host, which take `code`, have it.
+documents = ["dep:docparsers", "pdf"]
 # A PDF rendered from a Typst template and JSON data, with no network and no package (src/pdf.rs).
 pdf = ["dep:typst", "dep:typst-layout", "dep:typst-pdf"]
 # PP-OCRv6 tiny (détection DB + reconnaissance CTC) sur burn — sans tokenizers.
