@@ -110,7 +110,9 @@ export function CornerMarks({ marks }: { marks: Pastille[] }) {
 export function Card({ open, compact, corner, children, className, ...rest }: { open?: boolean; compact?: boolean; corner?: Pastille[]; children?: ReactNode; className?: string; [k: `data-${string}`]: string | undefined }) {
   return (
     <div data-component="Card" data-open={open ? "true" : undefined} {...rest}
-      className={cx("min-w-0 overflow-hidden rounded-[var(--hive-radius-card)] border", compact ? "px-2.5 py-2" : "px-3 py-2.5",
+      // `shrink-0`: in a column that scrolls (a flex column), a card keeps the height of its content and the column
+      // scrolls; it never gets crushed to fit (30 November 2026: an `overflow: hidden` let the cards shrink and cut).
+      className={cx("min-w-0 shrink-0 rounded-[var(--hive-radius-card)] border", compact ? "px-2.5 py-2" : "px-3 py-2.5",
         open ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]", className)}>
       {corner?.length ? <CornerMarks marks={corner} /> : null}
       {children}
@@ -167,7 +169,7 @@ export function Specimen({ children, id, inline, bare }: { children: ReactNode; 
       {dot}
     </div>
   ) : (
-    <div data-component="Specimen" data-specimen={id ?? ""} className="relative min-w-0">
+    <div data-component="Specimen" data-specimen={id ?? ""} className="relative min-w-0 shrink-0">
       {dot}
       {children}
     </div>

@@ -87,6 +87,17 @@ fn the_home_holds_the_mock_ups_grid_at_every_width() {
             "[...document.querySelectorAll('#board [data-pastille]')].filter(p => { const r = p.getBoundingClientRect(); const k = p.closest('[data-component=\"Card\"], [data-component=\"Specimen\"]')?.getBoundingClientRect(); return !k || r.left < k.left - 0.5 || r.right > k.right + 0.5 || r.top < k.top - 0.5 || r.bottom > k.bottom + 0.5; }).length",
         );
         assert_eq!(spilling, json!(0), "{w} px: a corner mark spills over its card");
+        // In both densities: no card is lower than its content (30 Nov.: crushed cards in a full column, their lines cut),
+        // and a column fuller than its place scrolls instead.
+        for density in ["compact", "normal"] {
+            n.cliquer(&format!("#board [data-density-choice=\"{density}\"]"));
+            n.attendre(&format!("document.querySelector('#board').dataset.density === '{density}'"), "the density");
+            let crushed = n.evaluer("[...document.querySelectorAll('#board [data-component=\"Card\"]')].filter(k => k.scrollHeight > k.clientHeight + 1).length");
+            assert_eq!(crushed, json!(0), "{w} px, {density}: a card lower than its content");
+            let full = n.evaluer("(() => { const c = document.querySelector('#board [data-column=\"todo\"] [data-column-cards]'); return c.scrollHeight > c.clientHeight + 1 ? getComputedStyle(c).overflowY : 'pas pleine'; })()");
+            assert!(full == json!("auto") || full == json!("pas pleine"), "{w} px, {density}: a full column scrolls: {full}");
+        }
+        n.cliquer("#board [data-density-choice=\"compact\"]");
         capture(&mut n, &format!("accueil-{w}.png"));
         let inner = m["inner"].as_f64().unwrap();
         assert!(m["page"].as_f64().unwrap() >= inner - 40.0, "{w} px: the page takes the whole width: {m}");
