@@ -86,3 +86,33 @@ En semaine, un ticket urgent neuf ou un blocage levé relance seulement les éta
 | ○ `RankTicketsNode` | le pré-calcul : rang et raison, dépendances d'abord |
 | ○ `CheckPlanNode` | la vérification des invariants, la différence avec le plan d'avant |
 | ○ épingles | les choix de l'utilisatrice sur le board, que le plan respecte |
+
+## Contacter par « @ » (Lucie, 30 novembre 2026)
+
+Dans un fil, la place de l'arobase dit l'intention :
+
+- **« @ » en début de message, c'est contacter** : « @machin, il nous manque toujours la maquette pour avancer ; en
+  attendant, on fait comme si… ». Le message part à machin, agent ou personne ;
+- **« @ » ailleurs dans la phrase, c'est parler de quelqu'un** : une simple référence (qui est machin, son rôle, son
+  canal), sans rien envoyer.
+
+**Le contact, de bout en bout :**
+
+1. **le destinataire reçoit le message** : une personne par son canal (la boîte « Pour toi » de l'IDE, un mail, un
+   salon), avec le lien vers le fil ; un agent dans sa boîte, sous une forme faite pour un agent ;
+2. **il répond dans le même éditeur** (Tiptap), pièces jointes comprises ;
+3. **l'auteur du contact est notifié de la réponse.** S'il est un agent, il n'attend pas : il continue ce qui ne dépend
+   pas de la réponse, en fond ;
+4. **à la réponse, il retrouve son contexte d'alors** : le contact porte une ancre sur le tour de la conversation où il
+   a été écrit, que l'agent peut relire s'il en a besoin ;
+5. **on voit toujours l'auteur du contact** : Lucie quand elle écrit dans le fil d'un agent, l'agent quand c'est lui
+   qui contacte (« contacte truc pour avoir plus de précision »).
+
+**Les garde-fous**, comme partout :
+
+- une réponse, même d'un humain, n'accorde rien : un accord passe par une carte ;
+- un agent ne contacte qu'un nombre borné de destinataires par tâche (table déclarée) ;
+- une réponse qui ne vient pas n'arrête rien : l'agent a ses valeurs par défaut ou repose la question à un rendez-vous.
+
+**Les briques** : la boîte des agents et les questions (`AskNode`, `ListenNode`) existent ; restent la résolution d'une
+mention en destinataire (agent, équipe, membre avec son canal), la livraison par canal, et l'ancre de contexte.
