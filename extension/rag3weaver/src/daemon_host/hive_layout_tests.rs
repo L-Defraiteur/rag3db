@@ -97,6 +97,19 @@ fn the_home_holds_the_mock_ups_grid_at_every_width() {
             let full = n.evaluer("(() => { const c = document.querySelector('#board [data-column=\"todo\"] [data-column-cards]'); return c.scrollHeight > c.clientHeight + 1 ? getComputedStyle(c).overflowY : 'pas pleine'; })()");
             assert!(full == json!("auto") || full == json!("pas pleine"), "{w} px, {density}: a full column scrolls: {full}");
         }
+        // A card with no field of the normal density does not move between the two views (Lucie, 30 Nov.): same height,
+        // same place of its corner mark and of its title, to the pixel.
+        let place = |n: &mut Navigateur| {
+            n.evaluer(
+                "(() => { const k = document.querySelector('#board [data-column=\"doing\"] [data-card-specimen]'); const r = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; }; return { card: r(k), mark: r(k.querySelector('[data-pastille]')), title: r(k.querySelector('.font-semibold')) }; })()",
+            )
+        };
+        n.cliquer("#board [data-density-choice=\"compact\"]");
+        n.attendre("document.querySelector('#board').dataset.density === 'compact'", "the compact density");
+        let compact = place(&mut n);
+        n.cliquer("#board [data-density-choice=\"normal\"]");
+        n.attendre("document.querySelector('#board').dataset.density === 'normal'", "the normal density");
+        assert_eq!(place(&mut n), compact, "{w} px: a card with nothing more to show moves between the densities");
         n.cliquer("#board [data-density-choice=\"compact\"]");
         capture(&mut n, &format!("accueil-{w}.png"));
         let inner = m["inner"].as_f64().unwrap();
