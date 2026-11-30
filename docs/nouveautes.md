@@ -3,7 +3,8 @@
 - 29 novembre 2026 — **Les tables d'un backend, versionnées avec lui.** `ReadTableNode` lit d'abord
   `<backend>/tables/<nom>`, puis ta copie, puis la table livrée. « Enregistrer les réglages » écrit par le même
   écrivain vérifié que les déclarations (`declare_set`) : la valeur est commitée avec le backend, et servie aussitôt,
-  sans le rouvrir.
+  sans le rouvrir. Un outil de backend peut lire une table (`ReadTableNode`) : un nom plat, ou sous un préfixe de
+  `templates/dataflow/readable_tables.json` ; tout autre nom, `secrets/…` compris, est refusé au chargement.
 - 29 novembre 2026 — **Un pas arrêté par une erreur répétée le dit au pas suivant.** Quand le même outil rend deux
   fois la même erreur et que la garde arrête le pas, le pas suivant lit quel outil et quelle erreur (la clé
   `relaunch.repeated_error` de `texts.json`), et la boîte de la tâche le dit aussi ; avant, il ne lisait que « le pas a

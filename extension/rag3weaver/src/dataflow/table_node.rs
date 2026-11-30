@@ -65,6 +65,25 @@ pub fn read_table_in(name: &str, backend: Option<&std::path::Path>, config: Opti
     read_table(name, config)
 }
 
+/// **A name a graph may read**: a table's name ([`check_name`]), flat or under a prefix of the declared table
+/// `dataflow/readable_tables.json` — templates/ also holds templates/secrets/, which no table names.
+pub fn readable_name(name: &str) -> Result<(), String> {
+    check_name(name)?;
+    let Some((first, _)) = name.split_once('/') else { return Ok(()) };
+    let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+    let prefixes: Vec<String> = read_table("dataflow/readable_tables.json", config.as_deref())
+        .ok()
+        .and_then(|(v, _)| v["prefixes"].as_array().map(|a| a.iter().filter_map(|p| p.as_str().map(str::to_string)).collect()))
+        .unwrap_or_default();
+    if prefixes.iter().any(|p| p == first) {
+        return Ok(());
+    }
+    Err(format!(
+        "ReadTableNode: « {name} » is not a readable table — a flat name, or under one of the prefixes of dataflow/readable_tables.json ({})",
+        prefixes.join(", ")
+    ))
+}
+
 /// A table's name: under `templates/` or `tables/`, ending in `.json`, without `..` or a root.
 fn check_name(name: &str) -> Result<(), String> {
     let path = std::path::Path::new(name);
@@ -101,6 +120,7 @@ impl NodeFactory for ReadTableNodeFactory {
             Some(Value::String(s)) if !s.is_empty() => s.clone(),
             _ => return Err("ReadTableNode: `name` (the table's name under templates/, such as catalog/catalog_rules.json) is required".into()),
         };
+        readable_name(&table)?;
         Ok(Box::new(ReadTableNode { name: name.to_string(), config: config.clone(), table }))
     }
     fn node_type(&self) -> &str {
