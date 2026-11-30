@@ -77,7 +77,8 @@ impl Node for RenderPdfNode {
         Some(Box::new(self.config.clone()))
     }
     fn execute(&mut self, _ctx: &mut NodeContext) -> Result<(), String> {
-        let _ = (&self.settings, Path::new(""), Arc::new(()), FILE_ACCESS_SERVICE, PortValue::new(json!(null)));
+        let s = &self.settings;
+        let _ = (&s.template, &s.output, &s.root, &s.fonts, s.max_pages, Path::new(""), Arc::new(()), FILE_ACCESS_SERVICE, PortValue::new(json!(null)));
         Err("RenderPdfNode: not built yet".into())
     }
 }
