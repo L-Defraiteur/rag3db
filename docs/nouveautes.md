@@ -5,6 +5,9 @@
   leurs fichiers ensemble, puis pose les marques ; une écriture sur cinq entités faisait cinq synchronisations à la
   suite. Une mort entre la synchronisation et les marques laisse, à la réouverture, chaque index avec ses lignes
   validées, sans rebâti.
+- 1er décembre 2026 — **On sait ce qu'a coûté chaque tâche.** Les appels de modèle d'une tâche sont signés de sa
+  session (`teammate:<dépôt>/<tâche>`) et de son agent dans le registre de dépense ; la fin de la tâche dit ses appels
+  et leur coût, et le journal range chaque dépense sous sa tâche, avec son lien.
 - 30 novembre 2026 — **Le rapport depuis ta dernière visite** (`POST /ide/rapport`) : l'hôte compose le journal et
   joue le graphe déclaré `templates/ide/report.mmd` sur le rôle `large` ; il rend quatre sections dans leur ordre
   (« Ce qui avance », « Ce qui bloque », « Les décisions à prendre », « Les chiffres ») et leurs sources, chacune liée
