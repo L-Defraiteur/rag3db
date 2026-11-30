@@ -1397,6 +1397,8 @@ impl DaemonHost {
                 // fournisseur en le disant dans la boîte.
                 retry_budget: Some(if step.is_some() { crate::llm::BUDGET_DES_RECULS_DE_L_EQUIPIER } else { crate::llm::BUDGET_DES_RECULS_DU_CHAT }),
                 tool_output_spill: offload.as_ref().map(|o| o as &(dyn crate::agent::ToolOutputSpill + Sync)),
+                // A teammate's step: the message is the host's instruction, never a person's (D3b, 30 Nov 2026).
+                user_metadata: step.map(|_| serde_json::json!({ "origin": "host_instruction" })),
             },
         );
         let consomme: Vec<Value> = self
