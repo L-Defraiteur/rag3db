@@ -1071,5 +1071,55 @@
         "journal des dépenses, 30 nov."
       ]
     }
-  }
+  },
+  "mentions": [
+    {
+      "id": "agent:ingestion",
+      "label": "ingestion",
+      "kind": "agent",
+      "about": "équipe Feature, petite main sur luciepc"
+    },
+    {
+      "id": "agent:codeur-2",
+      "label": "codeur-2",
+      "kind": "agent",
+      "about": "équipe Support"
+    },
+    {
+      "id": "agent:relecteur-2",
+      "label": "relecteur-2",
+      "kind": "agent",
+      "about": "relit les lots"
+    },
+    {
+      "id": "agent:orchestrateur",
+      "label": "orchestrateur",
+      "kind": "agent",
+      "about": "découpe les quêtes, assigne les tickets"
+    },
+    {
+      "id": "team:feature",
+      "label": "Feature",
+      "kind": "équipe",
+      "about": "codeur-1, codeur-2, interface"
+    },
+    {
+      "id": "team:support",
+      "label": "Support",
+      "kind": "équipe",
+      "about": "correcteur, relecteur"
+    },
+    {
+      "id": "member:lucie",
+      "label": "Lucie",
+      "kind": "membre",
+      "about": "tout le projet, par l'IDE"
+    },
+    {
+      "id": "member:camille",
+      "label": "Camille",
+      "kind": "membre",
+      "about": "le site des véhicules, par mail"
+    }
+  ]
 }

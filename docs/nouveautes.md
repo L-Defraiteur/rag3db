@@ -1,5 +1,14 @@
 # Nouveautés
 
+- 30 novembre 2026 — **L'éditeur d'un message est Tiptap** : un seul composant pour le fil d'un ticket, la fenêtre
+  « Nouveau ticket » et le commentaire d'un ticket. En mode conversation, il n'a pas de barre d'outils : le markdown
+  tapé se met en forme seul, Entrée envoie et Maj+Entrée va à la ligne. En mode complet, il a sa barre d'outils (gras,
+  italique, code, titre, listes, tâches, bloc de code). Le contenu reste du markdown, si bien qu'un ticket est un `.md`
+  propre. On y colle, glisse ou joint (le trombone) images et fichiers, dans les bornes de `templates/teammate/images.json`,
+  et une mention `@` d'un agent, d'une équipe ou d'une personne s'écrit `[@nom](mention:<id>)`. Paquets : `@tiptap/react`,
+  `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extension-image`, `-link`, `-task-list`, `-task-item`, `-mention`,
+  `-placeholder` et `@tiptap/markdown`, en 3.34.0, licence MIT (lue à cette version), le cœur seulement, sans extension
+  payante ; leurs dépendances sont sous MIT, ISC ou Apache-2.0.
 - 29 novembre 2026 — **La page de l'IDE ne reste plus figée sur « l'état de l'hôte se lit »** : la lecture de
   l'état a un délai (12 s) ; passé ce délai, ou sur une erreur, la page le dit (« l'hôte ne répond pas : nouvel essai
   dans 3 s ») avec un bouton « Réessayer », et réessaie d'elle-même, 3 s puis 6, 12, jusqu'à 30 s d'écart ; revenir

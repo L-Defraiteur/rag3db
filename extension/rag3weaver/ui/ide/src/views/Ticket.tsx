@@ -164,7 +164,7 @@ export function NewTicketDialog({ project, column = "À faire", onClose }: { pro
         <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre du ticket"
           className="w-full bg-transparent font-[family-name:var(--hive-font-title)] text-[28px] font-bold placeholder:text-[var(--hive-text-2)] focus:outline-none" />
         <div className="mt-4" data-new-ticket-composer>
-          <Composer text={body} onText={setBody} images={images} onImages={setImages} rows={8} big placeholder="Ajoute ce qu'il faut savoir : ce que c'est, comment le voir, ce qu'il faudrait… Colle une capture ici." />
+          <Composer mode="full" text={body} onText={setBody} images={images} onImages={setImages} rows={8} big placeholder="Ajoute ce qu'il faut savoir : ce que c'est, comment le voir, ce qu'il faudrait… Colle une capture ici." />
         </div>
         <div className="mt-2 flex flex-wrap gap-2">{[`○ ${column}`, "— Gravité", "Famille", "Atteignable en service", "Assigner", "Étiquettes"].map(chip)}</div>
       </Dialog>
