@@ -58,7 +58,8 @@ fn the_page_of_a_task_shows_the_card_from_its_opening_to_its_closing() {
     let closed = text(&mut browser);
     assert!(closed.contains("accordé") && closed.contains("pousse quand c'est vert"), "the closed card says who decided and quotes the authorization: {closed}");
     assert_eq!(browser.evaluer(&format!("!!{selector}.querySelector('button.accept')")), json!(false), "no buttons on a closed card");
-    // The thread's line, its « by » said for who reads it (D3b: one conversation per task).
+    // The host's closing line is a detail: shown with ?verbosite=tout, its « by » said for who reads it (D3b).
+    browser.aller(&format!("{base}/ide/code/{id}/taches/doc?verbosite=tout"), "!!document.querySelector('[data-task-thread] [data-line-kind=\"answer\"]')");
     let by = browser.evaluer("document.querySelector('[data-task-thread] [data-line-kind=\"answer\"] .by')?.textContent ?? ''");
     assert!(by.as_str().unwrap_or_default().contains("hôte"), "the closing line says its by: {by}");
 
