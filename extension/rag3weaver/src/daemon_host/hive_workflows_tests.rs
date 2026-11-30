@@ -31,6 +31,13 @@ fn the_workflows_page_shows_the_real_graphs_and_opens_one_in_the_editor() {
     let href = n.evaluer("document.querySelector('[data-workflow-real=\"search_code\"] a[data-open-graph]').getAttribute('href')").as_str().unwrap_or_default().to_string();
     assert!(href.ends_with("/workflow/tool/search_code"), "« Ouvrir le graphe » leads to the editor on that graph: {href}");
     assert_eq!(n.evaluer("!!document.querySelector('[data-workflow-real] [data-component=\"Specimen\"], [data-component=\"Specimen\"] [data-workflow-real]')"), json!(false), "a real card is not a specimen");
+    // A long description is cut at three lines, and the card's « more » shows it whole, by a click (touch and
+    // keyboard, not hover only) — so a row of cards no longer stretches around one long description (30 Nov 2026).
+    let cut = "(() => { const d = document.querySelector('[data-workflow-real=\"search_code\"] [data-description]'); return !!d && d.scrollHeight > d.clientHeight + 1; })()";
+    assert_eq!(n.evaluer(cut), json!(true), "search_code's long description is cut at three lines");
+    n.cliquer("[data-workflow-real=\"search_code\"] button[data-expand]");
+    n.attendre("(() => { const d = document.querySelector('[data-workflow-real=\"search_code\"] [data-description]'); return !!d && d.scrollHeight <= d.clientHeight + 1; })()", "the unfolded card shows the whole description");
+    assert_eq!(n.evaluer("document.querySelector('[data-workflow-real=\"search_code\"] button[data-expand]').getAttribute('aria-expanded')"), json!("true"));
     n.cliquer("[data-workflow-real=\"search_code\"] a[data-open-graph]");
     n.attendre("location.pathname.endsWith('/workflow/tool/search_code') && !!document.querySelector('#workflow [data-node]')", "the real graph in the editor");
     drop(n);
