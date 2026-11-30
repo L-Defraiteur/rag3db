@@ -156,3 +156,19 @@ l'hôte au moment de l'écriture**, jamais deviné par l'agent après coup :
 
 **Les agents** écrivent dans le fil du ticket qu'ils traitent, comme un membre de l'équipe ; un contact par « @ » dans un
 sous-fil garde son ancre sur ce sous-fil.
+
+## Un salon natif, ouvert par Matrix (Lucie, 30 novembre 2026)
+
+« Un équivalent de Slack ou de Discord, intégré ? »
+
+1. **Le cœur reste à nous** : les fils à sujets ci-dessus (un salon par projet, des conversations privées, les tickets
+   comme sujets, le contact par « @ », `#courant`, les ancres), dans l'hôte et dans rag3db. C'est ce qui rend
+   conversations et tickets indissociables, ce qu'aucun Slack n'offre.
+2. **L'ouverture par Matrix**, ensuite : un pont, par `matrix-rust-sdk` (Apache-2.0), qui expose salons et fils en Matrix.
+   Une équipe suit alors la ruche depuis un client Matrix sur son téléphone, ou relie un salon à son Slack ou à son
+   Discord par les passerelles Matrix existantes. Pour un client qui veut tout chez lui, un serveur Matrix en Rust
+   (Tuwunel, issu de conduwuit, sous Apache-2.0 à vérifier à la version) peut tourner à côté de l'hôte.
+3. **Zulip** (Apache-2.0) sert de modèle : ses sujets dans les salons sont nos fils à sujets, éprouvés par beaucoup
+   d'équipes.
+
+Écartés par la règle des licences (Apache, MIT ou BSD) : Revolt, Mattermost, Element (AGPL en tout ou partie).
