@@ -521,9 +521,45 @@ pub fn unregister(address: &str, manifest: &Path) -> Result<Value, String> {
     r
 }
 
+/// **A backend created from a shipped template** (the catalogue's brick 10d, 30 November 2026): `template` is one of
+/// `templates/backends/<template>`; the backend is posed under `<config>/backends/<name>/templates` (the delivered tree
+/// copied, as the atelier is), its base under `<data>/backends/<name>.rag3db`, its manifest's `name` set to `name`.
+/// A name already taken is refused, never overwritten; an unknown template is refused with the list. Gives the
+/// manifest's path.
+pub fn create_backend(roots: &Roots, template: &str, name: &str) -> Result<PathBuf, String> {
+    let _ = (roots, template, name);
+    Err("create_backend: not written yet".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **A backend is created from a shipped template, never over another** (brick 10d1, 30 November 2026): the
+    /// template is copied under `<config>/backends/<name>`, its manifest names it and points to its own base under
+    /// `<data>/backends`, and it loads; the same name again is refused and the first one left as it was; an unknown
+    /// template is refused with the list of those that exist; a name that is not an identifier is refused.
+    #[test]
+    fn a_backend_is_created_from_a_template_never_over_another() {
+        let cible = std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target"));
+        let racine = cible.join("code-tree-tests").join("create-backend");
+        let _ = std::fs::remove_dir_all(&racine);
+        let roots = Roots { config: racine.join("config"), data: racine.join("data") };
+        let manifest = create_backend(&roots, "notebook", "catalogue-vo").unwrap_or_else(|e| panic!("a backend is created: {e}"));
+        assert!(manifest.starts_with(roots.config.join("backends/catalogue-vo")), "{}", manifest.display());
+        let m: Value = serde_json::from_str(&std::fs::read_to_string(&manifest).unwrap()).unwrap();
+        assert_eq!(m["name"], Value::String("catalogue-vo".into()));
+        assert_eq!(m["database"], Value::String(roots.data.join("backends/catalogue-vo.rag3db").display().to_string()));
+        crate::backend::PreparedBackend::load(&manifest).unwrap_or_else(|e| panic!("the created backend loads: {e}"));
+        std::fs::write(manifest.with_file_name("mark"), "first").unwrap();
+        let e = create_backend(&roots, "notebook", "catalogue-vo").expect_err("a name already taken");
+        assert!(e.contains("catalogue-vo") && e.contains("exist"), "{e}");
+        assert_eq!(std::fs::read_to_string(manifest.with_file_name("mark")).unwrap(), "first", "never overwritten");
+        let e = create_backend(&roots, "nothing-such", "other").expect_err("an unknown template");
+        assert!(e.contains("nothing-such") && e.contains("notebook") && e.contains("memory"), "the list of templates: {e}");
+        let e = create_backend(&roots, "notebook", "../escape").expect_err("a name that is not an identifier");
+        assert!(e.contains("../escape"), "{e}");
+    }
 
     /// Un poste jouet : un `--from` avec son gabarit (celui du dépôt) et une
     /// base factice (des fichiers, pas une vraie base), sous le target (un
