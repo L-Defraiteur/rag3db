@@ -161,7 +161,9 @@ export function Board({ state, scope = { kind: "all" }, leftOpen = true, rightOp
                   voir les {rest} autres
                 </button>
               ) : null}
-              {!cards.length ? <ColumnSpecimens column={c.id} columnTitle={c.title} onOpen={setOpen} compact={compact} sortBy={sortBy} fallback={c.soon ? <Soon id={`column-${c.id}`} label="bientôt dans cette colonne" what={c.soon} /> : <EmptyState />} /> : null}
+              {/* A column the host does not fill yet says so, even when the mock-up's specimens show what it will hold. */}
+              {!cards.length && c.soon ? <Soon id={`column-${c.id}`} label="bientôt dans cette colonne" what={c.soon} /> : null}
+              {!cards.length ? <ColumnSpecimens column={c.id} columnTitle={c.title} onOpen={setOpen} compact={compact} sortBy={sortBy} fallback={c.soon ? null : <EmptyState />} /> : null}
             </BoardColumn>
           );
         })}
