@@ -107,6 +107,27 @@ fn fsync_dir(path: &Path) -> io::Result<()> {
     }
 }
 
+/// **The fsyncs of a generation, together** (lucivy's measure of 30 November 2026: about 250 files for one small
+/// file written, one after the other, seconds on the tablet's SSD): at most [`FSYNC_THREADS`] at once. A file
+/// removed meanwhile is skipped. The caller syncs the folders after, as before.
+const FSYNC_THREADS: usize = 4;
+
+fn fsync_all(paths: &[PathBuf]) -> io::Result<()> {
+    let one = |path: &PathBuf| match fsync_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    };
+    if paths.len() <= 1 {
+        return paths.iter().try_for_each(one);
+    }
+    let threads = FSYNC_THREADS.min(paths.len());
+    std::thread::scope(|s| {
+        let workers: Vec<_> = (0..threads).map(|k| s.spawn(move || paths.iter().skip(k).step_by(threads).try_for_each(one))).collect();
+        workers.into_iter().try_for_each(|w| w.join().unwrap_or_else(|_| Err(io::Error::other("un fsync a paniqué"))))
+    })
+}
+
 /// Les chemins écrits depuis la dernière génération synchronisée.
 type Pending = Arc<Mutex<HashSet<PathBuf>>>;
 
@@ -135,18 +156,17 @@ impl FtsDirectory {
     /// dernière fois, puis le dossier (un renommage n'est durable qu'avec son
     /// dossier). Un fichier supprimé entre-temps est ignoré.
     pub fn sync_generation(&self) -> io::Result<usize> {
-        let paths: Vec<PathBuf> = self.pending.lock().unwrap().drain().collect();
-        for path in &paths {
-            match fsync_file(path) {
-                Ok(()) => {}
-                Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-                Err(e) => return Err(e),
-            }
-        }
+        let paths = self.drain_pending();
+        fsync_all(&paths)?;
         if !paths.is_empty() {
             fsync_dir(&self.root)?;
         }
         Ok(paths.len())
+    }
+
+    /// The files written since the last synchronisation, taken: the caller makes them durable.
+    fn drain_pending(&self) -> Vec<PathBuf> {
+        self.pending.lock().unwrap().drain().collect()
     }
 
     /// Les fichiers écrits depuis la dernière synchronisation.
@@ -338,14 +358,19 @@ impl FtsShardStorage {
     /// dans tous les morceaux, puis le dossier de l'index. Rend le nombre de
     /// fichiers synchronisés.
     pub fn sync_generation(&self) -> io::Result<usize> {
-        let mut n = 0;
-        for dir in self.directories.lock().unwrap().iter() {
-            n += dir.sync_generation()?;
+        // The files of every fragment together, then each folder that had some, then the base.
+        let taken: Vec<(PathBuf, Vec<PathBuf>)> = self.directories.lock().unwrap().iter().map(|d| (d.root.clone(), d.drain_pending())).collect();
+        let all: Vec<PathBuf> = taken.iter().flat_map(|(_, p)| p.iter().cloned()).collect();
+        fsync_all(&all)?;
+        for (root, paths) in &taken {
+            if !paths.is_empty() {
+                fsync_dir(root)?;
+            }
         }
-        if n > 0 {
+        if !all.is_empty() {
             fsync_dir(&self.base_path)?;
         }
-        Ok(n)
+        Ok(all.len())
     }
 }
 
