@@ -6951,8 +6951,31 @@ fn read_threads() -> u64 {
     /// **The identities that come twice in a batch** (30 November 2026): each with the positions of its records, its
     /// declared identity (`hashsafe`) said when there is one. An ingestion of records refuses them by default
     /// ([`crate::dataflow::ingest_node`]), never merged in silence.
-    pub fn duplicate_identities(&self, _entity_name: &str, _records: &[BTreeMap<String, CypherValue>]) -> Result<Vec<DuplicateIdentity>, CatalogError> {
-        Ok(Vec::new())
+    pub fn duplicate_identities(&self, entity_name: &str, records: &[BTreeMap<String, CypherValue>]) -> Result<Vec<DuplicateIdentity>, CatalogError> {
+        let entity_def = self.config.entities.get(entity_name).ok_or_else(|| CatalogError::UnknownEntity(entity_name.to_string()))?;
+        let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
+        for (i, data) in records.iter().enumerate() {
+            let uuid = Self::uuid_for_in(&self.cellule_de(data), entity_name, entity_def, data);
+            match groups.iter_mut().find(|(u, _)| *u == uuid) {
+                Some((_, at)) => at.push(i),
+                None => groups.push((uuid, vec![i])),
+            }
+        }
+        Ok(groups
+            .into_iter()
+            .filter(|(_, at)| at.len() > 1)
+            .map(|(uuid, positions)| {
+                let identity = match &entity_def.hashsafe {
+                    Some(fields) => fields
+                        .iter()
+                        .map(|f| format!("{f}={}", records[positions[0]].get(f).map(identity_text).unwrap_or_default()))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    None => format!("_uuid={uuid}"),
+                };
+                DuplicateIdentity { identity, positions }
+            })
+            .collect())
     }
 
     /// Le verbe de lot, **complet** : quand il rend, tout est prêt, étage GPU
@@ -12886,6 +12909,20 @@ fn identity_text(v: &CypherValue) -> String {
         CypherValue::Typed { value, .. } => identity_text(value),
         other => serde_json::to_string(other).unwrap_or_default(),
     }
+}
+
+/// **The refusal of a batch with identities that come twice** (30 November 2026), said for its caller: each identity
+/// and its positions, and how to let the last one win.
+pub fn duplicates_refusal(entity: &str, twice: &[DuplicateIdentity]) -> String {
+    let said: Vec<String> = twice
+        .iter()
+        .map(|d| format!("{} aux positions {}", d.identity, d.positions.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(", ")))
+        .collect();
+    format!(
+        "{} identité(s) de {entity} en double dans le lot, rien n'est écrit : {} — corrigez la source, ou déclarez on_duplicate: \"last\" pour garder la dernière",
+        twice.len(),
+        said.join(" ; ")
+    )
 }
 
 /// An identity that comes twice in a batch: what it is (the declared identity's values, else its uuid) and where.

@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Deux fiches de la même identité dans un lot sont dites, plus fondues en silence.** Une ingestion
+  (`IngestEntitiesNode`, l'outil `ingest_snapshot`) refuse le lot en nommant chaque identité en double et ses positions ;
+  `on_duplicate: "last"` garde l'ancien comportement, la dernière gagne.
 - 30 novembre 2026 — **Une identité numérique ne confond plus les lignes.** Une entité dont l'identité déclarée
   (`hashsafe`) est un nombre donnait le même identifiant à toutes ses lignes, chacune écrasant la précédente, sans un mot ;
   un champ numérique n'entrait pas non plus dans l'identité de tous les champs. Toute valeur y entre maintenant par son

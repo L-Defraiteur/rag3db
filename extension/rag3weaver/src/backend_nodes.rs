@@ -601,6 +601,13 @@ impl Node for EntityBatchNode {
                 }
             }
         };
+        // **Two records of one identity are named, not merged** (30 November 2026), unless `on_duplicate: "last"`.
+        if self.config.get("on_duplicate").and_then(Value::as_str) != Some("last") {
+            let twice = cat.duplicate_identities(entity, &rows).map_err(|e| e.to_string())?;
+            if !twice.is_empty() {
+                return Err(crate::catalog::duplicates_refusal(entity, &twice));
+            }
+        }
         // A lifecycle is checked like the schema: all-or-nothing, before any
         // write. The ingestion applies the same rule again while writing
         // (the catalog lock is held from here on), so nothing slips through.
