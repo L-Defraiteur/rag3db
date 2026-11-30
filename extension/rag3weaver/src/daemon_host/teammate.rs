@@ -1837,6 +1837,7 @@ impl StepTools<'_> {
     #[cfg(feature = "code")]
     fn watched(&self, call: &ToolCall, run: impl FnOnce() -> Turn) -> Turn {
         use crate::change_checks::Verdict;
+        eprintln!("[debug-d3] watched {} watch {}", call.name, self.step.watch.is_some());
         let Some(w) = self.step.watch.clone() else { return run() };
         let snap = match crate::workspace_snapshot::take(&w.root, &w.store, &[]) {
             Ok(s) => s,
@@ -3145,6 +3146,7 @@ impl DaemonHost {
                     step.gate_level = self.gate_level(&t.id, &files);
                     // **The net of the task's files**, when its manifest asks for it (30 Nov 2026).
                     let watch = crate::backend::PreparedBackend::load(&t.manifest).ok().and_then(|p| p.manifest.teammate.clone()).is_some_and(|p| p.watch_changes);
+                    eprintln!("[debug-d3] manifest {} load {:?} watch {watch} store {:?}", t.manifest.display(), crate::backend::PreparedBackend::load(&t.manifest).err(), self.change_store(&t));
                     if let (true, Some(store)) = (watch, self.change_store(&t)) {
                         let config = self.racines_de_code().ok().map(|r| r.config);
                         match crate::change_checks::Table::of(config.as_deref()) {
