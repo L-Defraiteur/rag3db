@@ -57,6 +57,11 @@
   équipier sur le rôle `small` de `templates/models/roles.json` ; ce qu'un agent ne sait pas faire est dit par
   `templates/dataflow/agents.json`. C'est la brique du « regarde » à venir, et celle où Claude Code ou Codex se
   brancheront.
+- 30 novembre 2026 — **Le rapport depuis ta dernière visite** (`POST /ide/rapport`) : l'hôte compose le journal et
+  joue le graphe déclaré `templates/ide/report.mmd` sur le rôle `large` ; il rend quatre sections dans leur ordre
+  (« Ce qui avance », « Ce qui bloque », « Les décisions à prendre », « Les chiffres ») et leurs sources, chacune liée
+  à une ligne du journal — une source que le journal n'a pas est écartée et comptée. Signé par l'agent du graphe, avec
+  le modèle qui l'a écrit ; ta copie du graphe remplace la livrée.
 - 30 novembre 2026 — **Le journal de ce qui s'est passé depuis ta dernière visite** (`GET /ide/journal`) : des
   lignes datées et typées (tâche, pas, accord, notice, dépense), chacune de son projet et liée à sa ligne dans la boîte
   de la tâche, les accords encore ouverts à part, et ce que les modèles ont coûté depuis, par projet. Ta dernière
