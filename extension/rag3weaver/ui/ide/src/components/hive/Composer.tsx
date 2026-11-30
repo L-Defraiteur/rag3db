@@ -162,6 +162,11 @@ export function Composer({ text, onText, images, onImages, placeholder, rows = 3
     },
   });
 
+  // A text set back to empty by the page (a message sent) empties the editor; typing never comes back here.
+  useEffect(() => {
+    if (editor && text === "" && !editor.isEmpty) editor.commands.clearContent();
+  }, [editor, text]);
+
   const remove = (i: number) => {
     URL.revokeObjectURL(images[i].url);
     onImages(images.filter((_, k) => k !== i));

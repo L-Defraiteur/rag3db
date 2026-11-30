@@ -130,6 +130,11 @@
   de la tâche, les accords encore ouverts à part, et ce que les modèles ont coûté depuis, par projet. Ta dernière
   visite est gardée (`POST /ide/journal/visite`) et sert d'instant par défaut. Ce qui n'a pas encore de source (les
   tickets, les lots, la mémoire) est dit tel quel.
+- 30 novembre 2026 — **Le fil d'une tâche** : la page d'une tâche s'ouvre sur son fil, sa vraie boîte aux lettres
+  lue comme une conversation. Tes demandes et consignes sont à droite, les mots de l'équipier à gauche, les lignes de
+  l'hôte et les pas en lignes courtes. Chaque message est ancré `#msg-<id>`, là où mènent les liens du journal. Le
+  fil se relit à chaque ligne, par le flux. L'éditeur écrit à l'équipier : une consigne pendant qu'il travaille, une
+  demande qui le relance sinon, images comprises.
 - 30 novembre 2026 — **Le board en direct** : une tâche ouverte ailleurs (un autre onglet, le terminal, un agent), un
   pas ou une fin dans sa boîte, un fichier de ticket qui change : le board se relit seul, par le flux de l'hôte, sans
   recharger la page. Et une carte liée à un fil montre son raccourci, une icône de fil dans son coin, aux deux densités.
