@@ -608,6 +608,13 @@ impl Node for EntityBatchNode {
                 return Err(crate::catalog::duplicates_refusal(entity, &twice));
             }
         }
+        // **Nor a value outside a closed vocabulary** (30 November 2026), unless `on_unknown_value: "keep"`.
+        if self.config.get("on_unknown_value").and_then(Value::as_str) != Some("keep") {
+            let outside = cat.values_outside_vocabulary(entity, &rows).map_err(|e| e.to_string())?;
+            if !outside.is_empty() {
+                return Err(crate::catalog::vocabulary_refusal(entity, &outside));
+            }
+        }
         // A lifecycle is checked like the schema: all-or-nothing, before any
         // write. The ingestion applies the same rule again while writing
         // (the catalog lock is held from here on), so nothing slips through.

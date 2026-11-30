@@ -19,6 +19,9 @@ pub struct IngestEntitiesNode {
     records: Vec<BTreeMap<String, CypherValue>>,
     /// Two records of one identity: refused (the default), or the last one wins (`on_duplicate: "last"`).
     last_wins: bool,
+    /// A value outside a field's closed vocabulary: refused (the default), or written as it is
+    /// (`on_unknown_value: "keep"`).
+    keep_unknown: bool,
 }
 impl Node for IngestEntitiesNode {
     fn name(&self) -> &str {
@@ -35,11 +38,16 @@ impl Node for IngestEntitiesNode {
     }
     fn node_config(&self) -> Option<Box<dyn Any + Send>> {
         Some(Box::new(
-            // `on_duplicate` only when it is not the default: a persisted graph keeps its bytes.
-            if self.last_wins {
-                serde_json::json!({"entity":self.entity,"records_json":self.records_json,"on_duplicate":"last"})
-            } else {
-                serde_json::json!({"entity":self.entity,"records_json":self.records_json})
+            // The choices only when they are not the default: a persisted graph keeps its bytes.
+            {
+                let mut config = serde_json::json!({"entity":self.entity,"records_json":self.records_json});
+                if self.last_wins {
+                    config["on_duplicate"] = "last".into();
+                }
+                if self.keep_unknown {
+                    config["on_unknown_value"] = "keep".into();
+                }
+                config
             },
         ))
     }
@@ -54,6 +62,13 @@ impl Node for IngestEntitiesNode {
             let twice = catalog.duplicate_identities(&self.entity, &self.records).map_err(|e| e.to_string())?;
             if !twice.is_empty() {
                 return Err(format!("IngestEntitiesNode: {}", crate::catalog::duplicates_refusal(&self.entity, &twice)));
+            }
+        }
+        // Nor a value outside a closed vocabulary (30 November 2026).
+        if !self.keep_unknown {
+            let outside = catalog.values_outside_vocabulary(&self.entity, &self.records).map_err(|e| e.to_string())?;
+            if !outside.is_empty() {
+                return Err(format!("IngestEntitiesNode: {}", crate::catalog::vocabulary_refusal(&self.entity, &outside)));
             }
         }
         let result = catalog.ingest_entities(&self.entity, self.records.clone()).map_err(|e| e.to_string())?;
@@ -96,12 +111,18 @@ impl NodeFactory for IngestEntitiesNodeFactory {
             "last" => true,
             other => return Err(format!("IngestEntitiesNode: on_duplicate is refuse or last, not « {other} »")),
         };
+        let keep_unknown = match config.get("on_unknown_value").and_then(|v| v.as_str()).unwrap_or("refuse") {
+            "refuse" => false,
+            "keep" => true,
+            other => return Err(format!("IngestEntitiesNode: on_unknown_value is refuse or keep, not « {other} »")),
+        };
         Ok(Box::new(IngestEntitiesNode {
             name: name.into(),
             entity: entity.into(),
             records_json: records_json.into(),
             records,
             last_wins,
+            keep_unknown,
         }))
     }
     fn schema(&self) -> NodeSchema {
@@ -119,6 +140,14 @@ impl NodeFactory for IngestEntitiesNodeFactory {
             }).chain(std::iter::once(ConfigParam {
                 name: "on_duplicate".into(),
                 description: "two records of one identity: refuse (the default, saying them) or last (the last one wins)".into(),
+                param_type: ConfigParamType::String,
+                required: false,
+                default: Some(serde_json::json!("refuse")),
+                choices: None,
+                json_schema: None,
+            })).chain(std::iter::once(ConfigParam {
+                name: "on_unknown_value".into(),
+                description: "a value outside a field's closed vocabulary: refuse (the default, saying it) or keep (written as it is)".into(),
                 param_type: ConfigParamType::String,
                 required: false,
                 default: Some(serde_json::json!("refuse")),
