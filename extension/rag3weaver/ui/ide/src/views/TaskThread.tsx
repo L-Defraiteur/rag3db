@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Composer, type Attached } from "@/components/hive/Composer";
 import { ThreadMessage } from "@/components/hive";
 import { MagnetScroll } from "@/components/hive/MagnetScroll";
-import { onFlux, type FluxEvent } from "@/lib/host";
+import { onEtat, onFlux, type FluxEvent } from "@/lib/host";
 import { ligneDeBoite } from "@/lib/boite";
 import { useAnchor } from "@/views/Thread";
 import { marked } from "marked";
@@ -17,7 +17,7 @@ const md = (text: string) => DOMPurify.sanitize(marked.parse(text, { async: fals
 /// The summary of a step's `step_done`: its text before « — reste », without « fait : » or « raté : ».
 const summaryOf = (t: string) => t.split(/\s+—\s+reste\b/)[0].replace(/^\s*(fait|raté)\s*:\s*/i, "").trim();
 
-type Item = { kind: "line"; l: Line } | { kind: "conclusion"; done: Line; report: Line | null };
+type Item = { kind: "line"; l: Line } | { kind: "conclusion"; anchor: Line; head: string; failed: boolean; body: Line | null; bodyText: string };
 /// The thread as a person reads it: the conversation and one conclusion per step; the rest is technical. A turn runs from
 /// a person's line to the next; each report of the teammate belongs to the `step_done` before it in its turn (the
 /// teammate writes its report after closing the step), else to the next one in its turn.
@@ -40,13 +40,29 @@ function readable(lines: Line[], conversation: Set<string>): { items: Item[]; te
     }
   });
   const longest = (ls: Line[]) => ls.reduce<Line | null>((a, b) => (!a || String(b.text ?? "").length > String(a.text ?? "").length ? b : a), null);
+  // **The teammate's reply** (`reply_to_user`, archi, 30 November 2026): a report that carries its `conclusion` is a
+  // conclusion of its own — its `details` below —; its step's step_done is then a technical detail.
+  const replied = new Set<number>();
   lines.forEach((l, i) => {
+    if (l.kind === "report" && l.from === "teammate" && typeof l.conclusion === "string") replied.add(stepOf(i));
+  });
+  lines.forEach((l, i) => {
+    if (l.kind === "report" && l.from === "teammate" && typeof l.conclusion === "string") {
+      items.push({ kind: "conclusion", anchor: l, head: l.conclusion, failed: false, body: null, bodyText: typeof l.details === "string" ? l.details : "" });
+      return;
+    }
     if (l.kind === "step_done" && l.from === "teammate") {
-      items.push({ kind: "conclusion", done: l, report: longest(reports.get(i) ?? []) });
+      if (replied.has(i)) {
+        technical.push(l);
+        return;
+      }
+      const report = longest((reports.get(i) ?? []).filter((r) => typeof r.conclusion !== "string"));
+      const text = String(l.text ?? "");
+      items.push({ kind: "conclusion", anchor: l, head: summaryOf(text), failed: /^\s*raté\s*:/i.test(text), body: report, bodyText: String(report?.text ?? "") });
       return;
     }
     if (l.kind === "report" && l.from === "teammate" && stepOf(i) >= 0) {
-      if (longest(reports.get(stepOf(i)) ?? []) !== l) technical.push(l);
+      if (replied.has(stepOf(i)) || longest((reports.get(stepOf(i)) ?? []).filter((r) => typeof r.conclusion !== "string")) !== l) technical.push(l);
       return;
     }
     if (String(l.from) !== "host" && conversation.has(String(l.kind))) items.push({ kind: "line", l });
@@ -89,6 +105,9 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
   const [text, setText] = useState("");
   const [images, setImages] = useState<Attached[]>([]);
   const [sending, setSending] = useState(false);
+  // **The progress line** (D3b): composed by the host, shown as it is — the last one at load, then the stream's.
+  const [progress, setProgress] = useState<{ line: string; phase: string } | null>(null);
+  useEffect(() => onEtat<{ line: string; phase: string }>("teammate_progress", `${backend}/${task}`, (e) => setProgress(e)), [backend, task]);
   // The verbosity: the table's default, the person's choice in this browser over it.
   const [verbosity, setVerbosityState] = useState<string>(() => {
     try { return localStorage.getItem("fil-verbosite") ?? TABLE.verbosity.default; } catch { return TABLE.verbosity.default; }
@@ -103,6 +122,7 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
         setLines(r.result.mailbox ?? []);
         setRunning(Boolean(r.result.running));
         setManifest(r.result.backend ?? null);
+        if (r.result.progress) setProgress(r.result.progress);
         setError(null);
       })
       .catch((e: Error) => setError(e.message));
@@ -153,7 +173,7 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
       {lines === null && !error ? <p className="text-sm text-[var(--hive-text-2)]">Chargement du fil…</p> : null}
       {lines?.length === 0 ? <p className="text-sm text-[var(--hive-text-2)]">Rien encore dans ce fil.</p> : null}
       {lines?.length ? (
-        <MagnetScroll tick={lines.length} className="max-h-[calc(100vh-17rem)] pr-1">
+        <MagnetScroll tick={`${lines.length}·${running ? progress?.line ?? "" : ""}`} className="max-h-[calc(100vh-17rem)] pr-1">
           <div className="flex flex-col gap-3">
             {verbosity === "verbose"
               ? lines.map((l, k) => <Line key={String(l.id ?? k)} l={l} />)
@@ -161,7 +181,7 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
                   const { items, technical } = readable(lines, new Set(TABLE.conversation));
                   return (
                     <>
-                      {items.map((it, k) => (it.kind === "line" ? <Line key={String(it.l.id ?? k)} l={it.l} /> : <Conclusion key={String(it.done.id ?? k)} done={it.done} report={it.report} />))}
+                      {items.map((it, k) => (it.kind === "line" ? <Line key={String(it.l.id ?? k)} l={it.l} /> : <Conclusion key={String(it.anchor.id ?? k)} it={it} />))}
                       {technical.length ? (
                         <details data-technical className="rounded-[8px] border border-dashed border-[var(--hive-border)] px-2.5 py-1.5 text-xs text-[var(--hive-text-2)]">
                           <summary className="cursor-pointer">{technical.length === 1 ? TABLE.technical.one : TABLE.technical.many.replace("{n}", String(technical.length))}</summary>
@@ -171,6 +191,12 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
                     </>
                   );
                 })()}
+            {running && progress ? (
+              <div data-progress={progress.phase} className="flex items-center gap-2 text-xs text-[var(--hive-lavender)]" role="status">
+                <span className="size-1.5 animate-pulse rounded-full bg-[var(--hive-action)]" aria-hidden />
+                <span>équipier · {progress.line}</span>
+              </div>
+            ) : null}
           </div>
         </MagnetScroll>
       ) : null}
@@ -189,18 +215,18 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
 }
 
 /// **A step's conclusion**: its summary first, in a sentence or two; its full report, rendered, to unfold below.
-function Conclusion({ done, report }: { done: Line; report: Line | null }) {
+function Conclusion({ it }: { it: Extract<Item, { kind: "conclusion" }> }) {
   const lit = "scroll-mt-24 rounded-[12px] transition-shadow data-[lit=true]:ring-2 data-[lit=true]:ring-[var(--hive-action)]";
-  const failed = /^\s*raté\s*:/i.test(String(done.text ?? ""));
+  const { anchor, head, failed, body, bodyText } = it;
   return (
-    <div id={done.id ? `msg-${String(done.id)}` : undefined} data-conclusion data-line-kind="step_done" className={`${lit} space-y-1`}>
-      <div className="font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">équipier · {failed ? "pas raté" : "conclusion"} · {hour(done.at)}</div>
+    <div id={anchor.id ? `msg-${String(anchor.id)}` : undefined} data-conclusion data-line-kind={String(anchor.kind)} className={`${lit} space-y-1`}>
+      <div className="font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">équipier · {failed ? "pas raté" : "conclusion"} · {hour(anchor.at)}</div>
       <div className={`max-w-[85%] space-y-2 rounded-[12px_12px_12px_2px] border bg-[var(--hive-card)] px-3.5 py-2.5 text-sm leading-[1.45] ${failed ? "border-[var(--hive-wait)]" : "border-[var(--hive-ready)]"}`}>
-        <div data-conclusion-head className="font-semibold">{summaryOf(String(done.text ?? ""))}</div>
-        {report ? (
-          <details id={report.id ? `msg-${String(report.id)}` : undefined} className={lit}>
+        <div data-conclusion-head className="font-semibold">{head}</div>
+        {bodyText.trim() ? (
+          <details id={body?.id ? `msg-${String(body.id)}` : undefined} className={lit}>
             <summary className="cursor-pointer text-xs text-[var(--hive-text-2)]">le compte rendu</summary>
-            <div className="markdown mt-1.5" dangerouslySetInnerHTML={{ __html: md(String(report.text ?? "")) }} />
+            <div className="markdown mt-1.5" dangerouslySetInnerHTML={{ __html: md(bodyText) }} />
           </details>
         ) : null}
       </div>
