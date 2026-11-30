@@ -4299,7 +4299,15 @@ impl DaemonServer {
                 std::thread::Builder::new()
                     .name(format!("demon-{i}"))
                     .spawn(move || {
+                        // **The trace of the requests** (30 November 2026, ticket « app.js jamais demandé au premier
+                        // rendu »): with RAG3WEAVER_TRACE_REQUETES set, each worker says when it waits, each
+                        // request when it is received and by which worker, each IDE request when it is served.
+                        let trace = std::env::var_os("RAG3WEAVER_TRACE_REQUETES").is_some();
+                        let ms = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
                         while !stopping.load(Ordering::SeqCst) {
+                            if trace {
+                                eprintln!("[trace] {} fil {i} attend", ms());
+                            }
                             let Ok(mut request) = server.recv() else { break };
                             if stopping.load(Ordering::SeqCst) {
                                 let _ = request.respond(json_response(503, &json!({ "ok": false, "error": "l'hôte s'arrête" })));
@@ -4309,6 +4317,9 @@ impl DaemonServer {
                             let url = request.url().to_string();
                             let path = url.split('?').next().unwrap_or("").to_string();
                             let en_vol = (!(method == "GET" && path == "/sante")).then(|| activite.entrer());
+                            if trace {
+                                eprintln!("[trace] {} fil {i} reçoit {method} {path} de {:?}", ms(), request.remote_addr());
+                            }
                             // L'IDE a sa propre porte : le jeton par le cookie de
                             // l'entrée, ou l'en-tête (`crate::ide`).
                             // **A page's request never waits behind another** (29 November 2026): a chat turn holds its
@@ -4319,7 +4330,12 @@ impl DaemonServer {
                                 let (host, attendu) = (host.clone(), attendu.clone());
                                 let servie = std::thread::Builder::new().name("ide-requete".into()).spawn(move || {
                                     let _en_vol = en_vol;
+                                    let debut = std::time::Instant::now();
+                                    let p = if trace { path.clone() } else { String::new() };
                                     crate::ide::servir(&host, request, attendu.as_deref());
+                                    if trace {
+                                        eprintln!("[trace] {} servie {p} en {} ms", ms(), debut.elapsed().as_millis());
+                                    }
                                 });
                                 if let Err(e) = servie {
                                     eprintln!("[démon] une requête de l'IDE sans fil : {e}");
@@ -4448,6 +4464,9 @@ mod captures_du_readme;
 /// L'IDE par le flux : ce que la page demande à l'hôte hors du flux.
 #[cfg(all(test, unix, feature = "code"))]
 mod ide_par_le_flux;
+/// Reproducing « app.js never requested » under load (30 November 2026), played on purpose.
+#[cfg(all(test, unix, feature = "code"))]
+mod app_js_sous_charge_tests;
 /// Mes recherches, avec les clics (8 novembre 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod mes_recherches;
