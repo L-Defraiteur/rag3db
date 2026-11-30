@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un jeu à vide compte ses appels de modèle.** Les nœuds qui appellent un modèle jouent à vide
+  (le classement d'un schéma en a besoin), sous le budget de la tâche, et `run_graph` les compte à part : le nombre
+  d'appels, leurs jetons et leur coût au tarif des prix livrés, ou le modèle dit sans tarif — jamais compté à zéro.
 - 30 novembre 2026 — **Un tour d'agent dit sa nature au jeu à vide.** Un `AgentTurnNode` de notre équipier à qui l'on
   n'offre que des outils de lecture (la liste `reading_tools` de `templates/dataflow/agents.json`, ta copie à sa place),
   ou aucun, est un appel de modèle et joue à vide sous le budget de la tâche ; un autre agent, un outil d'édition ou de

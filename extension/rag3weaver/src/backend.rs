@@ -4401,12 +4401,18 @@ impl PreparedBackend {
 
     /// The plan of a dry run: each node with an effect (and each model node under `models: false`) replaced by its
     /// stand-in, keeping its ports; the names of the nodes played.
-    fn dry_plan(&self, def: &GraphDefinition, models: bool, run: &str) -> (GraphDefinition, Vec<String>) {
+    fn dry_plan(&self, def: &GraphDefinition, models: bool, run: &str) -> (GraphDefinition, Vec<String>, Vec<String>) {
         use crate::dataflow::node_registry::DryRun;
         let mut plan = def.clone();
         let mut played = Vec::new();
+        // The model nodes played, whose calls the answer counts.
+        let mut model_nodes = Vec::new();
         for node in &mut plan.nodes {
-            let effect = match self.nodes.dry_run(&node.node_type, &node.config).unwrap_or(DryRun::Undeclared) {
+            let nature = self.nodes.dry_run(&node.node_type, &node.config).unwrap_or(DryRun::Undeclared);
+            if nature == DryRun::Model && models {
+                model_nodes.push(node.name.clone());
+            }
+            let effect = match nature {
                 DryRun::Play => None,
                 DryRun::Model if models => None,
                 DryRun::Model => Some("model"),
@@ -4425,7 +4431,7 @@ impl PreparedBackend {
                 }
             }
         }
-        (plan, played)
+        (plan, played, model_nodes)
     }
 
     /// **A free graph validated without being played** (brick 10a, 30 November 2026): read, bound, given its
@@ -7579,19 +7585,59 @@ impl Backend {
         let tool = GraphTool::from_mermaid(&search.mermaid).and_then(|t| t.bind(&prepared.nodes)).map_err(|e| e.to_string())?;
         let def = tool.instantiate(&search.arguments).map_err(|e| e.to_string())?;
         let run = crate::dataflow::would_node::new_run();
-        let (plan, mut played) = prepared.dry_plan(&def, request.models, &run);
+        let (plan, mut played, model_nodes) = prepared.dry_plan(&def, request.models, &run);
         let mut allowed = runs.nodes.clone();
         allowed.push(crate::dataflow::would_node::WOULD_NODE.to_string());
-        let outcome = self.execute_plan(prepared, tool.result(), &plan, &[], &NodeTypePolicy::only(allowed), None);
+        // The usage of each model node played, read as a terminal port (10b2).
+        let usage_ports: Vec<OutputPort> = model_nodes.iter().map(|n| OutputPort { node: n.clone(), port: "usage".into() }).collect();
+        let outcome = self.execute_plan(prepared, tool.result(), &plan, &usage_ports, &NodeTypePolicy::only(allowed), None);
         let would = crate::dataflow::would_node::take_report(&run);
         played.sort();
-        let mut answer = json!({"dry_run": true, "played": played, "would": would, "models": {"played": request.models}});
+        let mut answer = json!({"dry_run": true, "played": played, "would": would, "models": {"played": request.models, "calls": 0}});
         match outcome {
-            Ok(response) => answer["result"] = response.get("result").cloned().unwrap_or(Value::Null),
+            Ok(response) => {
+                answer["models"] = self.model_calls(request.models, &model_nodes, &response["metadata"]);
+                answer["result"] = response.get("result").cloned().unwrap_or(Value::Null);
+            }
             // A result that waited for an effect is not given: said, not an error of the dry run.
             Err(e) => answer["not_played"] = json!(e),
         }
         Ok(answer)
+    }
+
+    /// **The model calls of a dry run, counted apart** (10b2, 30 November 2026): the calls, their tokens, and their
+    /// cost at the shipped prices (`templates/prices.json`) for this backend's model — or the model said unpriced,
+    /// never counted at zero. The calls themselves pass under the task's budget, like any call of the model.
+    fn model_calls(&self, played: bool, model_nodes: &[String], metadata: &Value) -> Value {
+        let (mut input, mut cached, mut output) = (0u64, 0u64, 0u64);
+        let mut calls = 0;
+        for n in model_nodes {
+            let usage = &metadata[format!("{n}.usage")];
+            if usage.is_object() {
+                calls += 1;
+                let prompt = usage["prompt_tokens"].as_u64().unwrap_or(0);
+                let read = usage["cached_prompt_tokens"].as_u64().unwrap_or(0);
+                input += prompt.saturating_sub(read);
+                cached += read;
+                output += usage["completion_tokens"].as_u64().unwrap_or(0);
+            }
+        }
+        let tokens = crate::usage_ledger::Tokens { input, cache_write: 0, cache_read: cached, output };
+        let mut answer = json!({"played": played, "calls": calls, "tokens": {"input": input, "cached": cached, "output": output}, "cost": null});
+        if calls > 0 {
+            let slug = self.llm.as_ref().map_or("llm", |l| l.name()).to_string();
+            let prices = crate::usage_ledger::Prices::default_file();
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+            match prices.tariff(&slug, &crate::usage_ledger::utc_day(now)) {
+                Some(tariff) => {
+                    answer["cost"] = json!(tokens.cost(tariff, false));
+                    answer["currency"] = json!(prices.currency);
+                    answer["price"] = json!(format!("{slug}, at the shipped prices"));
+                }
+                None => answer["price"] = json!(format!("no shipped price for {slug}: its cost is not counted, never at zero")),
+            }
+        }
+        answer
     }
 
     fn execute_graph(
