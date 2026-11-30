@@ -2129,7 +2129,8 @@ impl<'a> Agent<'a> {
                     }
                 }
                 if !text.is_empty() {
-                    turns.push(Turn::assistant(text));
+                    // The time its answer came (D3b, 30 Nov 2026): a thread orders by real times.
+                    turns.push(Turn { at_ms: Some(crate::events::maintenant_ms()), ..Turn::assistant(text) });
                 }
                 // **A reply cut at max_tokens is relaunched** (page 19-11-2026/06 of rag3weaver-archi):
                 // said in the trace (cut_reply: the cap, the reasoning, the completion), bounded.
@@ -2161,7 +2162,7 @@ impl<'a> Agent<'a> {
             // ── Des outils : tous les appels d'abord ────────────────────
             // L'ordre est le contrat du protocole : un tour d'assistant qui
             // annonce N appels, puis N tours `tool`, sans rien entre eux.
-            turns.push(Turn::assistant_with_calls(text, finish.tool_calls.clone()));
+            turns.push(Turn { at_ms: Some(crate::events::maintenant_ms()), ..Turn::assistant_with_calls(text, finish.tool_calls.clone()) });
             // Le tour qui annonce les appels : chacun y reçoit l'heure où il part.
             let announced = turns.len() - 1;
 
