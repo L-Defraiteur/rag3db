@@ -207,6 +207,7 @@ pub mod filter;
 pub mod exclusion;
 pub mod generated;
 pub mod workspace_path;
+pub mod workspace_snapshot;
 pub mod fts_handle;
 pub mod fts_maintenance;
 pub mod fts_directory;
