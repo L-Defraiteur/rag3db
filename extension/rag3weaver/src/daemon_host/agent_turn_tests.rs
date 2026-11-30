@@ -58,7 +58,8 @@ pub(super) fn turn_of(replies: Vec<fake_sse::Reply>, node: &str) -> Result<Value
     std::fs::write(dir.join("agent_turn_probe.mmd"), format!("%% tool: agent_turn_probe\n%% description: one turn of an agent\n%% result: turn.turn\ngraph LR\n    turn[\"AgentTurnNode({node})\"]\n")).unwrap();
     let mut m: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
     m["tools"]["fact"] = json!({ "graph": "fact.mmd" });
-    m["tools"]["agent_turn_probe"] = json!({ "graph": "agent_turn_probe.mmd" });
+    // A turn of an agent calls a model: its tool declares it, as any graph that calls one.
+    m["tools"]["agent_turn_probe"] = json!({ "graph": "agent_turn_probe.mmd", "policy": { "call_models": true } });
     std::fs::write(&manifest, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
     let models = d.path().join("code-roots/config/templates/models");
     std::fs::create_dir_all(&models).unwrap();
