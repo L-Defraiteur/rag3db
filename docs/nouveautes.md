@@ -9,6 +9,12 @@
   texte ; une identité faite de textes ne change pas.
 - 30 novembre 2026 — **Le cache de DeepSeek est compté.** Son API dit les jetons relus du cache dans
   `prompt_cache_hit_tokens` ; le registre et les mesures du cache les lisaient comme absents.
+- 30 novembre 2026 — **Une modification qui casse la compilation, ou un graphe, n'est jamais gardée.** Après un
+  changement des fichiers d'une tâche, l'hôte joue la vérification déclarée pour chaque type de fichier
+  (`templates/dataflow/change_checks.json` : `cargo check` là où est le `Cargo.toml`, et pour un `.mmd` la vérification
+  que passent les outils livrés). Rouge, ou plus long que sa borne (« vérification trop longue »), le changement est
+  défait par l'instantané, sur ses seuls fichiers, et rendu avec ce que la vérification a dit. Les deux diffs
+  destructeurs de DeepSeek du 29 novembre en sont les témoins.
 - 30 novembre 2026 — **L'instantané des fichiers d'une tâche, et ce qui a changé depuis.** L'hôte sait prendre
   l'arbre de l'espace d'une tâche dans un index et un magasin d'objets privés (le dépôt ne reçoit aucun objet, ni
   commit, ni référence), puis dire quels fichiers ont été ajoutés, modifiés ou retirés depuis, avec leur diff, et

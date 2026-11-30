@@ -68,14 +68,129 @@ pub type GraphCheck<'a> = &'a dyn Fn(&str, &str) -> Result<(), String>;
 
 /// Runs the checks of `table` on what changed since `snapshot`; a failing or too long one restores the diff's paths.
 pub fn judge(snapshot: &Snapshot, changes: &Changes, table: &Table, graph: GraphCheck) -> Result<Verdict, String> {
-    let _ = (snapshot, changes, table, graph);
-    Ok(Verdict::Kept(Vec::new()))
+    if changes.files.is_empty() {
+        return Ok(Verdict::Kept(Vec::new()));
+    }
+    // The writes of one tool may still be landing.
+    std::thread::sleep(std::time::Duration::from_millis(table.settle_ms));
+    let root = snapshot.root.as_path();
+    let mut outcomes = Vec::new();
+    for check in &table.checks {
+        // A command checks a deletion too (a removed `.rs` breaks a build as well); a graph is read where it is.
+        let files: Vec<String> = changes
+            .files
+            .iter()
+            .filter(|c| !check.graph || c.status != "deleted")
+            .map(|c| c.path.as_str())
+            .filter(|p| check.files.iter().any(|f| matches(f, p)))
+            .map(str::to_string)
+            .collect();
+        if files.is_empty() {
+            continue;
+        }
+        if check.graph {
+            let mut said = Vec::new();
+            for f in &files {
+                let text = std::fs::read_to_string(root.join(f)).map_err(|e| format!("{f}: {e}"))?;
+                if let Err(e) = graph(f, &text) {
+                    said.push(e);
+                }
+            }
+            outcomes.push(Outcome { check: check.name.clone(), ok: said.is_empty(), too_long: false, said: said.join("\n"), files });
+            continue;
+        }
+        // Once per folder the command runs in.
+        let mut dirs: Vec<PathBuf> = files.iter().map(|f| nearest_with(root, &root.join(f), check.at.as_deref())).collect();
+        dirs.sort();
+        dirs.dedup();
+        for dir in dirs {
+            outcomes.push(run_command(check, &dir, &files, table.max_seconds));
+        }
+    }
+    if outcomes.iter().all(|o| o.ok) {
+        return Ok(Verdict::Kept(outcomes));
+    }
+    let paths: Vec<String> = changes.files.iter().map(|c| c.path.clone()).collect();
+    let restored = crate::workspace_snapshot::restore(snapshot, &paths)?;
+    Ok(Verdict::Returned { outcomes, restored })
 }
 
-#[allow(dead_code)]
-fn nearest_with(root: &Path, file: &Path, marker: &str) -> PathBuf {
-    let _ = (file, marker);
+/// `*.rs` by extension; a bare name by file name; anything else by the whole relative path.
+fn matches(pattern: &str, path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    match pattern.strip_prefix("*.") {
+        Some(ext) => name.rsplit_once('.').is_some_and(|(_, e)| e == ext),
+        None if !pattern.contains('/') => name == pattern,
+        None => path == pattern,
+    }
+}
+
+/// The nearest folder holding `marker`, from `file` up to `root`; `root` without a marker or without one found.
+fn nearest_with(root: &Path, file: &Path, marker: Option<&str>) -> PathBuf {
+    let Some(marker) = marker else { return root.to_path_buf() };
+    let mut at = file.parent();
+    while let Some(dir) = at {
+        if dir.join(marker).exists() {
+            return dir.to_path_buf();
+        }
+        if dir == root {
+            break;
+        }
+        at = dir.parent();
+    }
     root.to_path_buf()
+}
+
+/// A check's command in `dir`, in a process group of its own so that past `max_seconds` the whole of it stops (a
+/// `cargo check` and its compilers). It builds where the space builds: `CARGO_TARGET_DIR` is not passed down, so the
+/// second check is incremental in the space's own `target`.
+fn run_command(check: &Check, dir: &Path, files: &[String], max_seconds: f64) -> Outcome {
+    use std::os::unix::process::CommandExt;
+    let outcome = |ok: bool, too_long: bool, said: String| Outcome { check: check.name.clone(), files: files.to_vec(), ok, too_long, said };
+    let Some((program, args)) = check.command.split_first() else {
+        return outcome(false, false, format!("the check « {} » has no command", check.name));
+    };
+    let out = std::env::temp_dir().join(format!("change-check-{}-{}.out", std::process::id(), check.name));
+    let file = match std::fs::File::create(&out) {
+        Ok(f) => f,
+        Err(e) => return outcome(false, false, format!("{}: {e}", out.display())),
+    };
+    let child = std::process::Command::new(program)
+        .args(args)
+        .current_dir(dir)
+        .env_remove("CARGO_TARGET_DIR")
+        .stdin(std::process::Stdio::null())
+        .stdout(file.try_clone().map(std::process::Stdio::from).unwrap_or_else(|_| std::process::Stdio::null()))
+        .stderr(std::process::Stdio::from(file))
+        .process_group(0)
+        .spawn();
+    let mut child = match child {
+        Ok(c) => c,
+        Err(e) => return outcome(false, false, format!("{program}: {e}")),
+    };
+    let t0 = std::time::Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break Some(s),
+            Ok(None) if t0.elapsed().as_secs_f64() > max_seconds => {
+                let _ = std::process::Command::new("kill").args(["-KILL", "--", &format!("-{}", child.id())]).status();
+                let _ = child.wait();
+                break None;
+            }
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(50)),
+            Err(e) => {
+                let _ = std::fs::remove_file(&out);
+                return outcome(false, false, format!("{program}: {e}"));
+            }
+        }
+    };
+    let text = std::fs::read_to_string(&out).unwrap_or_default();
+    let _ = std::fs::remove_file(&out);
+    let tail: String = { let c: Vec<char> = text.chars().collect(); c[c.len().saturating_sub(4000)..].iter().collect() };
+    match status {
+        None => outcome(false, true, format!("vérification trop longue : « {} » dépasse {max_seconds} s, la modification n'est pas gardée", check.name)),
+        Some(s) => outcome(s.success(), false, tail.trim().to_string()),
+    }
 }
 
 #[cfg(test)]
