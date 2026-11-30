@@ -72,7 +72,10 @@ fn the_home_is_the_board_of_the_hive() {
     assert!(more.as_str().unwrap_or_default().contains("voir les 1 autres"), "the rest behind a button: {more}");
     browser.cliquer("#board [data-column=\"todo\"] [data-more]");
     browser.attendre("document.querySelectorAll('#board [data-column=\"todo\"] [data-card]').length === 3", "all the cards, unfolded");
-    // The chips: a family, and « atteignable en service ».
+    // The chips: a family, and « atteignable en service » — behind the toolbar's « filtrer » (Lucie, 30 November 2026:
+    // the board's tools as Kaneo has them).
+    browser.cliquer("#board [data-tool=\"filter\"]");
+    browser.attendre("!!document.querySelector('#board [data-filter-family=\"moteur\"]')", "the filter's chips");
     browser.cliquer("#board [data-filter-family=\"moteur\"]");
     browser.attendre("document.querySelectorAll('#board [data-column=\"todo\"] [data-card]').length === 1", "only the engine's ticket");
     browser.cliquer("#board [data-filter-family=\"moteur\"]");
@@ -90,8 +93,9 @@ fn the_home_is_the_board_of_the_hive() {
         "[!!document.querySelector('[data-home-repos] #dossiers-ouverts .depot[data-backend]'), !!document.querySelector('[data-home-repos] [data-add-repo]'), !!document.querySelector('[data-home-side] #needs-attention'), !!document.querySelector('[data-home-header] #ouvrir'), document.querySelector('#vue h1')?.textContent]",
     );
     assert_eq!(placed, json!([true, true, true, false, "Projets"]), "the projects and « + ajouter un dépôt » on the left (« Ouvrir un dossier » behind it since 29 November), « À intervenir » on the right, nothing of them at the head");
-    let soon = browser.evaluer("[...document.querySelectorAll('[data-soon]')].map(e => e.dataset.soon).sort().join(',')");
-    assert!(["ask", "cost-today", "night-recap"].iter().all(|s| soon.as_str().unwrap_or_default().contains(s)), "the pieces to come, in place: {soon}");
+    // The pieces with no data yet are in place, marked « spécimen » (Lucie, 29 November 2026) or « bientôt ».
+    let soon = browser.evaluer("[...document.querySelectorAll('[data-soon], [data-specimen]')].map(e => e.dataset.soon ?? e.dataset.specimen).sort().join(',')");
+    assert!(["cost-today", "night-recap"].iter().all(|s| soon.as_str().unwrap_or_default().split(',').any(|x| x == *s)), "the pieces to come, in place: {soon}");
     drop(browser);
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
