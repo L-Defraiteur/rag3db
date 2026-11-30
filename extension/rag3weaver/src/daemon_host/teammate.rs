@@ -157,6 +157,8 @@ pub struct TeammateFiles {
     pub dir: PathBuf,
     pub key: String,
     pub relay: Option<MailboxRelay>,
+    /// **The progress line's relay** (D3b, 30 November 2026): the host's stream, state `teammate_progress`.
+    pub progress_relay: Option<MailboxRelay>,
     /// **Le nom de l'agent** (Algareth, 15 novembre 2026) : écrit en `name` sur chaque ligne du rôle
     /// `teammate`, à côté du rôle, que les gardes de la boucle lisent seul.
     pub nom: Option<String>,
@@ -216,8 +218,16 @@ const AWAITS_REPLY: [&str; 3] = ["question", "approval", "proposal"];
 const AWAITS_SEEN: [&str; 5] = ["report", "ended", "delivery", "message", "answer"];
 
 impl TeammateFiles {
+    /// **The last progress line, kept and relayed** (D3b): not yet written.
+    pub fn say_progress(&self, _line: &Value) {}
+
+    /// The last progress line of the task, for who arrives during the turn.
+    pub fn progress(&self) -> Option<Value> {
+        None
+    }
+
     pub fn new(dir: PathBuf, key: impl Into<String>) -> Self {
-        TeammateFiles { dir, key: key.into(), relay: None, nom: None }
+        TeammateFiles { dir, key: key.into(), relay: None, progress_relay: None, nom: None }
     }
     pub fn plan_path(&self) -> PathBuf {
         self.dir.join("plan.json")
