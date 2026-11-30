@@ -96,6 +96,9 @@ pub(crate) struct Navigateur {
     onglets: Vec<String>,
     /// Les erreurs vues : exceptions, `console.error`/`warn`, journal en erreur.
     pub(crate) erreurs: Vec<String>,
+    /// **The page's requests to the host and where each stopped** (`Network`, 30 November 2026): `(id, path, state)`,
+    /// the state « envoyée », « réponse <status> », « finie » or « échec <error> ». A script counts as much as a fetch.
+    reseau: Vec<(String, String, String)>,
     _profil: tempfile::TempDir,
 }
 
@@ -196,6 +199,7 @@ impl Navigateur {
             session: String::new(),
             onglets: Vec::new(),
             erreurs: Vec::new(),
+            reseau: Vec::new(),
             _profil: profil,
         };
         let cibles = n.commande("Target.getTargets", json!({}));
@@ -214,7 +218,7 @@ impl Navigateur {
         let attache = self.commande("Target.attachToTarget", json!({ "targetId": cible, "flatten": true }));
         self.session = attache["sessionId"].as_str().unwrap().to_string();
         self.onglets.push(self.session.clone());
-        for domaine in ["Runtime.enable", "Log.enable", "Page.enable"] {
+        for domaine in ["Runtime.enable", "Log.enable", "Page.enable", "Network.enable"] {
             self.commande(domaine, json!({}));
         }
         // Les appels en vol, relevés dès la création de chaque document : une
@@ -347,6 +351,31 @@ impl Navigateur {
                     .collect();
                 self.erreurs.push(format!("console.{} : {}", p["type"].as_str().unwrap(), args.join(" ")));
             }
+            Some("Network.requestWillBeSent") => {
+                let url = p["request"]["url"].as_str().unwrap_or_default();
+                if let Some(i) = url.find("/ide/") {
+                    // A new document starts a new list: what the page asks is what the diagnosis says.
+                    if p["type"] == "Document" {
+                        self.reseau.clear();
+                    }
+                    let path = url[i..].split('?').next().unwrap_or_default().to_string();
+                    self.reseau.push((p["requestId"].as_str().unwrap_or_default().to_string(), path, "envoyée".into()));
+                    if self.reseau.len() > 60 {
+                        self.reseau.remove(0);
+                    }
+                }
+            }
+            Some("Network.responseReceived") | Some("Network.loadingFinished") | Some("Network.loadingFailed") => {
+                let id = p["requestId"].as_str().unwrap_or_default();
+                let state = match v["method"].as_str() {
+                    Some("Network.responseReceived") => format!("réponse {}", p["response"]["status"]),
+                    Some("Network.loadingFinished") => "finie".into(),
+                    _ => format!("échec {}{}", p["errorText"].as_str().unwrap_or("?"), if p["canceled"] == true { " (annulée)" } else { "" }),
+                };
+                if let Some(r) = self.reseau.iter_mut().find(|r| r.0 == id) {
+                    r.2 = state;
+                }
+            }
             Some("Log.entryAdded") if p["entry"]["level"] == "error" => {
                 let e = &p["entry"];
                 self.erreurs.push(format!("journal : {} {}", e["text"].as_str().unwrap_or("?"), e["url"].as_str().unwrap_or("")));
@@ -438,11 +467,15 @@ impl Navigateur {
                      ressources: performance.getEntriesByType('resource').slice(-30).map(r => \
                        [r.name.replace(location.origin, ''), Math.round(r.startTime), Math.round(r.duration), r.responseStatus ?? null])})",
                 );
+                // **Each request of the page and where it stopped** (30 November 2026): a script sent and never
+                // answered shows here, which « in flight » (fetch only) never said.
+                let reseau: Vec<String> = self.reseau.iter().filter(|r| !(r.1.starts_with("/ide/flux") && r.2 == "envoyée")).map(|r| format!("{} {}", r.1, r.2)).collect();
                 panic!(
-                    "{quoi} : « {condition} » jamais vraie en {} s ({} s de calme) ; la vue : {vue} ; en vol : {en_vol} ; erreurs : {:?} ; état : {etat}",
+                    "{quoi} : « {condition} » jamais vraie en {} s ({} s de calme) ; la vue : {vue} ; en vol : {en_vol} ; erreurs : {:?} ; réseau : {:?} ; état : {etat}",
                     depart.elapsed().as_secs(),
                     calme_depuis.elapsed().as_secs(),
-                    self.erreurs
+                    self.erreurs,
+                    reseau
                 );
             }
             while self.recevoir(Duration::from_millis(100)).is_some() {}
