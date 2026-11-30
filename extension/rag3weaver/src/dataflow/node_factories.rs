@@ -1761,6 +1761,8 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     registry.register(Box::new(super::ask_node::AskNodeFactory));
     // A declared table by its name, the user's copy in its place (29 November 2026, the vehicle catalogue).
     registry.register(Box::new(super::table_node::ReadTableNodeFactory));
+    // A table a graph declares in its backend, at the end of its call (29 November 2026).
+    registry.register(Box::new(super::table_node::WriteTableNodeFactory));
     // A spreadsheet read as it is (29 November 2026, the vehicle catalogue).
     #[cfg(all(feature = "documents", feature = "code"))]
     registry.register(Box::new(super::document_nodes::ReadDocumentNodeFactory));
@@ -1800,7 +1802,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
 /// Nombre de types de nœuds enregistrés par [`register_builtins`] — les tests
 /// de comptage le lisent ici pour suivre les features.
 pub const BUILTIN_NODE_COUNT: usize =
-    81 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
+    82 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
 /// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
 const DOCUMENT_NODE_COUNT: usize = 2;
@@ -2093,6 +2095,7 @@ mod tests {
                 "ReadDocumentNode" => serde_json::json!({ "path": "catalogue.xlsx" }),
                 "ProfileColumnsNode" => serde_json::json!({}),
                 "ReadTableNode" => serde_json::json!({ "name": "models/roles.json" }),
+                "WriteTableNode" => serde_json::json!({ "name": "catalog/synonyms.json", "reason": "le témoin" }),
                 "ListenNode" => serde_json::json!({}),
                 "AskNode" => serde_json::json!({ "question": "?", "default": "oui" }),
                 "CallTool" => serde_json::json!({ "tool": "recall_for_request" }),

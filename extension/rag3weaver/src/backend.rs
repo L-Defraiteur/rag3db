@@ -1930,7 +1930,7 @@ impl PreparedBackend {
     pub fn reads_only(&self, operation: &str, arguments: &Value) -> bool {
         let (Some(tool), Some(attachment)) = (self.tools.get(operation), self.manifest.tools.get(operation)) else { return false };
         let policy = attachment.policy;
-        if policy.write_files || policy.run_commands || policy.call_models || policy.attach_worktrees {
+        if policy.write_files || policy.run_commands || policy.call_models || policy.attach_worktrees || policy.declare_tables {
             return false;
         }
         if !attachment.harness.before.is_empty() || !attachment.harness.after.is_empty() || !attachment.harness.on_accept.is_empty() {
@@ -4569,6 +4569,7 @@ pub struct TaskInvocation {
 thread_local! {
     static INVOCATION_OF_CALL: std::cell::RefCell<Option<TaskInvocation>> = const { std::cell::RefCell::new(None) };
     static QUESTION_BOX_OF_CALL: std::cell::RefCell<Option<crate::dataflow::ask_node::SharedQuestionBox>> = const { std::cell::RefCell::new(None) };
+    static PENDING_OF_CALL: std::cell::RefCell<Option<crate::dataflow::table_node::PendingDeclarations>> = const { std::cell::RefCell::new(None) };
 }
 
 /// **Runs `f` with the question box `qbox`** (29 November 2026): the graphs the backend runs in this thread meanwhile
@@ -5728,7 +5729,7 @@ impl Backend {
         let tool = prepared.tools.get(operation).ok_or("opération cible non exposée")?;
         let attachment = &prepared.manifest.tools[operation];
         let policy = attachment.policy;
-        if (policy.read_files && !authority.policy.read_files) || policy.write_files || policy.run_commands || policy.call_models || policy.attach_worktrees {
+        if (policy.read_files && !authority.policy.read_files) || policy.write_files || policy.run_commands || policy.call_models || policy.attach_worktrees || policy.declare_tables {
             return Err("invocation refusée : capacités de lecture de l'appelant et de la cible incompatibles".into());
         }
         if !attachment.harness.before.is_empty() || !attachment.harness.after.is_empty() || !attachment.harness.on_accept.is_empty() {
@@ -5862,7 +5863,38 @@ impl Backend {
     }
 
     /// Un appel sur **une** version des déclarations, de bout en bout.
-    fn call_tool_on(
+    /// **A call, then what its graphs prepared declared** (29 November 2026, `WriteTableNode`): the writings are
+    /// declared by `declare_set` once the call has returned, all or nothing with its result — a call that fails
+    /// declares nothing. The response says them (`pending`) and their commit (`declared`).
+    fn call_tool_on(&self, prepared: &PreparedBackend, name: &str, args: Value) -> Result<Value, String> {
+        let pending: crate::dataflow::table_node::PendingDeclarations = Default::default();
+        let response = {
+            struct Restore(Option<crate::dataflow::table_node::PendingDeclarations>);
+            impl Drop for Restore {
+                fn drop(&mut self) {
+                    PENDING_OF_CALL.with(|c| *c.borrow_mut() = self.0.take());
+                }
+            }
+            let _restore = Restore(PENDING_OF_CALL.with(|c| c.replace(Some(pending.clone()))));
+            self.call_tool_on_its_graph(prepared, name, args)
+        };
+        let files = std::mem::take(&mut *pending.lock().unwrap_or_else(|p| p.into_inner()));
+        let mut response = response?;
+        if files.is_empty() {
+            return Ok(response);
+        }
+        let said: Vec<Value> = files.iter().map(|f| json!({ "path": f.path, "reason": f.reason })).collect();
+        let reason = files.iter().map(|f| f.reason.as_str()).collect::<Vec<_>>().join(" ; ");
+        let set: Vec<(String, String)> = files.into_iter().map(|f| (f.path, f.text)).collect();
+        let declared = self.declare_set(&set, &reason)?;
+        if let Some(o) = response.as_object_mut() {
+            o.insert("pending".into(), json!(said));
+            o.insert("declared".into(), json!({ "commit": declared.commit, "paths": declared.paths }));
+        }
+        Ok(response)
+    }
+
+    fn call_tool_on_its_graph(
         &self,
         prepared: &PreparedBackend,
         name: &str,
@@ -6642,6 +6674,10 @@ impl Backend {
         let mut services = ServiceRegistry::new();
         // The backend's folder, for its own tables (`ReadTableNode`, 29 November 2026).
         services.register(crate::dataflow::table_node::BACKEND_DIR_SERVICE, prepared.path(Path::new("")));
+        // The writings this call's graphs prepare, declared at its end (`WriteTableNode`).
+        if let Some(p) = PENDING_OF_CALL.with(|c| c.borrow().clone()) {
+            services.register(crate::dataflow::table_node::PENDING_DECLARATIONS_SERVICE, p);
+        }
         // La cellule de l'appel, si `call_in` l'a posée : ses index et sa
         // cellule remplacent ceux du catalogue pour les nœuds de cet appel.
         let cell = CELL_OF_CALL.with(|c| c.borrow().clone());

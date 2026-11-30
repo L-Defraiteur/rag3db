@@ -412,6 +412,11 @@ pub struct ToolPolicy {
     /// écriture du workspace : il se déclare outil par outil, comme les commandes.
     #[serde(default)]
     pub attach_worktrees: bool,
+    /// **Declare tables in its backend** (`WriteTableNode`, 29 November 2026): a graph that learns (the catalogue's
+    /// accepted synonyms) writes `tables/<name>`, declared at the end of its call, committed with the backend. A new
+    /// power — what the next ingestions do changes without a model —, declared tool by tool.
+    #[serde(default)]
+    pub declare_tables: bool,
     /// **Appelable d'un écran** (un `Effet` d'un graphe de clic, par `/ide/call`) : `"lecture"`
     /// ou `"ecriture"` (alors derrière un `Confirmer`). Sans lui, aucun écran ne l'appelle —
     /// tranché par l'orchestration le 18 octobre 2026, à relire par Lucie : les droits d'écran
@@ -543,6 +548,8 @@ const WRITE_NODES: &[&str] = &["EditFileNode", "EcrireFichierNode"];
 const RUN_NODES: &[&str] = &["RunCommandNode"];
 const MODEL_NODES: &[&str] = &["Decide"];
 const WORKTREE_NODES: &[&str] = &["WorktreeNode"];
+/// The nodes that declare tables in their backend, under `declare_tables` (never in a reaction).
+const TABLE_NODES: &[&str] = &["WriteTableNode"];
 
 /// **Les deux nœuds réservés aux graphes réactifs.** Un outil est appelé par
 /// l'agent, une réaction par un événement, et ces deux nœuds n'ont de sens
@@ -812,6 +819,9 @@ pub fn allowed_nodes(policy: &ToolPolicy) -> Vec<&'static str> {
     if policy.attach_worktrees {
         nodes.extend_from_slice(WORKTREE_NODES);
     }
+    if policy.declare_tables {
+        nodes.extend_from_slice(TABLE_NODES);
+    }
     nodes
 }
 
@@ -828,6 +838,8 @@ pub fn capacite_pour(node_type: &str) -> Option<&'static str> {
         Some("call_models")
     } else if WORKTREE_NODES.contains(&node_type) {
         Some("attach_worktrees")
+    } else if TABLE_NODES.contains(&node_type) {
+        Some("declare_tables")
     } else {
         None
     }
@@ -1387,7 +1399,7 @@ mod tests {
     /// soit la politique déclarée.
     #[test]
     fn un_crochet_n_ecrit_pas_ne_bloque_pas_ne_lance_pas() {
-        let tout = ToolPolicy { read_files: true, write_files: true, run_commands: true, call_models: true, attach_worktrees: true, ecran: None };
+        let tout = ToolPolicy { read_files: true, write_files: true, run_commands: true, call_models: true, attach_worktrees: true, declare_tables: true, ecran: None };
         let nodes = hook_nodes(&tout);
         for interdit in ["EntityRecordNode", "SnapshotFinishNode", "IndexNode", "WaitOutputNode", "RunCommandNode", "EditFileNode"] {
             assert!(!nodes.contains(&interdit), "{interdit} permis dans un crochet");
@@ -1428,6 +1440,7 @@ mod tests {
                 run_commands: run,
                 call_models: false,
                 attach_worktrees: false,
+                declare_tables: false,
                 ecran: None,
             };
             assert!(
