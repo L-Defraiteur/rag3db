@@ -1,7 +1,7 @@
 {
   "sha256": {
-    "app.js": "2581734fd9a1fbb2e6e3ba6b04cf0ed11cc629225669f3e3dc8341169656712a",
-    "app.css": "8718f99827238f48f3732ef06b8c18596f18231e4021f3908724239aefc74770",
+    "app.js": "ad37b3169cf95ba0a2b941fa299917e73778455ddbc2a54101fe93fefc99ea05",
+    "app.css": "1f9df5d7e7dabcd2c39e150d96b881f4c54daea255c5b35278e5d94a259ad31e",
     "flux-worker.js": "fa929d6e626fb13b4d22f1815156a9222da1afdbeff243021d429482c7f42dbf"
   },
   "versions": {
