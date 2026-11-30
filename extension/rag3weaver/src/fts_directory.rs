@@ -492,6 +492,7 @@ mod watch {
 /// `fsync_all` with files under the root is one phase. Counted per root, so that a neighbouring test does not move
 /// the measure.
 #[cfg(test)]
+#[cfg_attr(not(feature = "rag3db-native"), allow(dead_code))] // its witness opens a catalog: rag3db-native only
 pub(crate) mod phases {
     use std::path::{Path, PathBuf};
     use std::sync::Mutex;
