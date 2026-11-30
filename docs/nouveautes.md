@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un tour d'agent est un nœud de graphe, le même quel que soit l'agent** (`AgentTurnNode`). Le
+  graphe compose la demande, le contexte, les outils offerts et les bornes ; l'agent fait son tour ; il rend sa réponse,
+  la trace de ses appels écrite par l'hôte, son usage et son statut (fini, arrêté, échoué). Le premier agent est notre
+  équipier sur le rôle `small` de `templates/models/roles.json` ; ce qu'un agent ne sait pas faire est dit par
+  `templates/dataflow/agents.json`. C'est la brique du « regarde » à venir, et celle où Claude Code ou Codex se
+  brancheront.
 - 30 novembre 2026 — **Une commande peut annoncer qu'elle modifie le code** (`code_edit: true` et les fichiers
   attendus, avec le filet des fichiers). Ses changements annoncés sont vérifiés comme les autres mais ne demandent pas
   d'accord ; le résultat dit l'annoncé, le constaté et ce qui était annoncé sans changer, et ce qui change hors de
