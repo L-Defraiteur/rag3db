@@ -586,8 +586,10 @@ cas $? "20 Gio disponibles pour 14 + 12 : le lourd attend en disant la mémoire,
 dispo 20; : > "$J"
 POSTE_EXPECTED_PEAK=4G POSTE_SCREEN_RESERVE=12G "$POSTE" cpu -- bash -c 'note P début' > /dev/null 2>&1
 [ -n "$(instant P début)" ]; cas $? "un petit pic déclaré (4 + 12 sous 20 Gio) entre sans attendre"
-dispo 90; : > "$J"; rm -f "$POSTE_LOCK_DIR/last-entry"
-POSTE_MEM_SPACING=3 travail lourd R1 1 &
+# 30 Gio : un lourd y entre (14 + 12), deux non (14 + 12 + 14) : le second attend que le premier, encore vivant, ait
+# passé le recul.
+dispo 30; : > "$J"; rm -f "$POSTE_LOCK_DIR/last-entry"
+POSTE_MEM_SPACING=3 travail lourd R1 4 &
 sleep 0.3
 POSTE_MEM_SPACING=3 travail lourd R2 1 &
 wait
@@ -611,4 +613,25 @@ wait
 [ -n "$(instant P début)" ] && [ "$(instant P début)" -ge "$(instant L2 fin)" ] && grep -q 'voie ordinaire' "$ICI/sortie-voie"
 cas $? "POSTE_VOIE=pousseur hors du service du pousseur : voie ordinaire, derrière L2 arrivé avant, et dit"
 rm -f "$POSTE_LOCK_DIR/lourds-max"
+# 63. Le recul compte la croissance à venir, pas une attente aveugle (30 nov. 2026 : à 21 h 2x, 69 Gio libres, une place
+# tenue sur quatre et huit lourds en file ; le recul de 90 s laissait entrer un lourd par 90 s, même quand le précédent
+# avait fini). Un lourd entré depuis moins du recul et encore vivant ajoute son pic attendu au besoin du suivant.
+echo 4 > "$POSTE_LOCK_DIR/lourds-max"
+dispo 90; : > "$J"; rm -f "$POSTE_LOCK_DIR/last-entry"
+POSTE_MEM_SPACING=20 travail lourd S1 2 &
+sleep 0.3
+POSTE_MEM_SPACING=20 travail lourd S2 1 &
+wait
+e=$(( $(instant S2 début) - $(instant S1 début) )); e=${e#-}
+[ -n "$(instant S1 début)" ] && [ -n "$(instant S2 début)" ] && [ "$e" -lt 1500 ]
+cas $? "90 Gio libres : deux lourds arrivés ensemble entrent ensemble, sans attendre le recul ($e ms)"
+dispo 30; : > "$J"; rm -f "$POSTE_LOCK_DIR/last-entry"
+POSTE_MEM_SPACING=20 travail lourd T1 1 &
+sleep 0.3
+POSTE_MEM_SPACING=20 travail lourd T2 1 &
+wait
+e=$(( $(instant T2 début) - $(instant T1 fin) ))
+[ -n "$(instant T2 début)" ] && [ "$(instant T2 début)" -ge "$(instant T1 fin)" ] && [ "$e" -lt 3000 ]
+cas $? "30 Gio libres : le second attend le premier, puis entre dès qu'il a fini, sans attendre les 20 s du recul ($e ms après)"
+rm -f "$POSTE_LOCK_DIR/lourds-max" "$POSTE_LOCK_DIR/last-entry"
 exit $echec
