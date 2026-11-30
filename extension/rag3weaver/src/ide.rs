@@ -1082,6 +1082,26 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             };
             let _ = request.respond(json_(200, &v));
         }
+        // **The journal since an instant** (D5 of the demos' IDE, 30 November 2026): `instant` in ms (or ISO), by
+        // default the person's last visit, else the last 24 hours.
+        ("GET", "/ide/journal") => {
+            let instant = param("instant").and_then(|v| v.parse::<u64>().ok().or_else(|| crate::usage_ledger::iso_secs(&v).map(|s| s as u64 * 1000)));
+            let person = param("person").unwrap_or_default();
+            let _ = request.respond(json_(200, &json!({ "ok": true, "result": host.journal(instant, &person, &crate::usage_ledger::user_ledger()) })));
+        }
+        // **The last visit, kept per person** (D5): `{person, at?}`, now by default.
+        ("POST", "/ide/journal/visite") => {
+            let mut corps = Vec::new();
+            let v = match request.as_reader().read_to_end(&mut corps).map_err(|e| e.to_string()).and_then(|_| serde_json::from_slice::<Value>(if corps.is_empty() { b"{}" } else { &corps }).map_err(|e| e.to_string())) {
+                Err(e) => json!({ "ok": false, "error": format!("unreadable body: {e}") }),
+                Ok(c) => match host.record_visit(c["person"].as_str().unwrap_or_default(), c["at"].as_u64()) {
+                    Ok(v) => json!({ "ok": true, "result": v }),
+                    Err(e) => json!({ "ok": false, "error": e }),
+                },
+            };
+            let statut = if v["ok"] == json!(true) { 200 } else { 400 };
+            let _ = request.respond(json_(statut, &v));
+        }
         ("POST", "/ide/roles") => {
             // **A role set on the user's yes** (« À intervenir », 29 November 2026): the host writes her `roles.json`
             // only when the call carries her title, as for a price.
