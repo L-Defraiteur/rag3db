@@ -3,7 +3,7 @@
   "verbosity": { "default": "conversation", "values": ["conversation", "verbose"] },
   "conversation": ["request", "instruction", "answer", "report", "message", "approval", "question"],
   "host_instruction": "consigne de l'hôte",
-  "conclusion": "For each step, one conclusion: at its head, the summary of its step_done — its text before « — reste », without « fait : » or « raté : »; below, to unfold, the longest report of that step, rendered as markdown. The step's other reports are technical details.",
+  "conclusion": "For each step, one conclusion: at its head, the summary of its step_done — its text before « — reste », without « fait : » or « raté : »; below, to unfold, the longest report of that step, rendered as markdown. A turn runs from a person's line (a conversation kind not from the teammate nor the host) to the next; a report of the teammate belongs to the step_done before it in its turn (the teammate writes its report after closing the step), else to the next one in its turn. The step's other reports are technical details.",
   "technical": { "one": "1 détail technique", "many": "{n} détails techniques" },
   "progress": {
     "tools": {
