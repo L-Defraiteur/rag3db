@@ -27,6 +27,8 @@ pub mod retard;
 const INDEX_RATE_KEY: &str = "index_rate_ms_per_file";
 mod synchronisation;
 #[cfg(all(test, feature = "rag3db-native"))]
+mod one_sync_per_write_tests;
+#[cfg(all(test, feature = "rag3db-native"))]
 mod reuse_by_text_hash_tests;
 #[cfg(all(test, feature = "rag3db-native"))]
 mod shared_text_tests;
@@ -10228,6 +10230,7 @@ fn read_threads() -> u64 {
         if !self.fts_files.is_empty() && !self.lecture_seule {
             tuer_avant_la_synchronisation_du_plein_texte();
             let t = std::time::Instant::now();
+            let mut synchronise = false;
             for storage in &self.fts_files {
                 // **L'index étiqueté de la génération à venir** (lucivy 4.4, décision (A) du 21 novembre 2026) : ses
                 // fichiers de génération s'écrivent avant la synchronisation, et partent avec elle. lucivy garde alors
@@ -10243,6 +10246,10 @@ fn read_threads() -> u64 {
                 let ecrits = storage
                     .sync_generation()
                     .map_err(|e| CatalogError::IndexPersistence(format!("plein texte ({context}) : {e}")))?;
+                if ecrits > 0 && !synchronise {
+                    synchronise = true;
+                    tuer_apres_la_synchronisation_avant_les_marques();
+                }
                 if ecrits > 0 {
                     // Le dossier d'abord, durable ; la base ensuite, sur la
                     // même connexion que les lignes (validée avec elles sous
@@ -15843,6 +15850,26 @@ fn tuer_avant_la_synchronisation_du_plein_texte() {
     };
     if APPELS.fetch_add(1, Ordering::SeqCst) + 1 == n {
         eprintln!("[rag3weaver] crochet de test : SIGKILL avant la synchronisation {n} du plein texte");
+        let _ = std::process::Command::new("kill").args(["-KILL", &std::process::id().to_string()]).status();
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
+    }
+}
+
+/// **Crochet de test** (`RAG3WEAVER_TEST_KILL_AFTER_FTS_SYNC=<n>`) : le
+/// processus se tue par SIGKILL au n-ième vidage du plein texte en fichiers qui
+/// a synchronisé quelque chose, après la synchronisation et avant les marques
+/// de génération — des fichiers durables, ni le dossier ni la base ne les
+/// nomment encore (`tests/e2e_generations_kill_between_sync_and_marks.rs`).
+fn tuer_apres_la_synchronisation_avant_les_marques() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static APPELS: AtomicUsize = AtomicUsize::new(0);
+    let Some(n) = std::env::var("RAG3WEAVER_TEST_KILL_AFTER_FTS_SYNC").ok().and_then(|v| v.parse::<usize>().ok()) else {
+        return;
+    };
+    if APPELS.fetch_add(1, Ordering::SeqCst) + 1 == n {
+        eprintln!("[rag3weaver] crochet de test : SIGKILL après la synchronisation {n} du plein texte, avant ses marques");
         let _ = std::process::Command::new("kill").args(["-KILL", &std::process::id().to_string()]).status();
         loop {
             std::thread::sleep(std::time::Duration::from_secs(1));
