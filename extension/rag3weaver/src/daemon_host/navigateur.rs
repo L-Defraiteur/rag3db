@@ -42,9 +42,13 @@ pub(crate) fn trouver_navigateur() -> Option<PathBuf> {
         std::env::var_os("PATH").unwrap_or_default(),
         std::env::var_os("HOME").map(PathBuf::from),
     )?;
-    // Said once per test binary: which browser the witnesses run under, and why.
+    // Said once per test binary: which browser the witnesses run under, and why. Written to the stderr handle, not by
+    // `eprintln!`, which the test harness captures and shows only for a failed test.
     static DIT: std::sync::Once = std::sync::Once::new();
-    DIT.call_once(|| eprintln!("[navigateur] {} ({})", choix.0.display(), choix.1));
+    DIT.call_once(|| {
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "[navigateur] {} ({})", choix.0.display(), choix.1);
+    });
     Some(choix.0)
 }
 
