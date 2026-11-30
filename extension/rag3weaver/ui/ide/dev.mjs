@@ -20,8 +20,11 @@ const upstream = new URL(arg("--host", "http://127.0.0.1:7991"));
 const out = join(here, ".dev");
 mkdirSync(out, { recursive: true });
 
-const clients = new Set();
-const tell = (what) => { for (const c of clients) c.write(`data: ${what}\n\n`); };
+// **What changed, by a counter the page asks for** (30 November 2026): each tab used to hold an event stream here, a
+// long connection; with the IDE's own shared stream, five tabs reached the browser's six connections to an origin, and
+// a new request (the host's state) waited for ever. A tab now asks every second, by a short request that holds nothing.
+const version = { js: 0, css: 0 };
+const tell = (what) => { version[what === "css" ? "css" : "js"]++; };
 
 const reloadOnEnd = { name: "reload", setup(b) { b.onEnd((r) => { if (!r.errors.length) { console.log(`[dev] ${b.initialOptions.outfile.split("/").pop()} rebâti`); tell("js"); } }); } };
 const common = { bundle: true, target: "es2022", sourcemap: "inline", logLevel: "warning", absWorkingDir: here, plugins: [reloadOnEnd] };
@@ -36,7 +39,7 @@ const watchCss = () => watch(out, (_, f) => { if (f === "app.css") { clearTimeou
 watchCss();
 
 const fonts = fontCss(here);
-const live = `<script>(() => { const s = new EventSource("/ide/__dev"); s.onmessage = (e) => { if (e.data === "css") { const l = document.querySelector('link[href^="/ide/app.css"]'); if (l) l.href = "/ide/app.css?t=" + Date.now(); } else location.reload(); }; })();</script>`;
+const live = `<script>(() => { let seen = null; const ask = async () => { try { const v = await (await fetch("/ide/__dev", { cache: "no-store" })).json(); if (seen && v.js !== seen.js) return location.reload(); if (seen && v.css !== seen.css) { const l = document.querySelector('link[href^="/ide/app.css"]'); if (l) l.href = "/ide/app.css?t=" + Date.now(); } seen = v; } catch {} setTimeout(ask, 1000); }; ask(); })();</script>`;
 
 // The pages the IDE routes itself, served as its index by the host's `/ide/`; and the images of the bundle.
 const pages = new Set(["/ide/composants", "/ide/workflows", "/ide/memoire", "/ide/parametres", "/ide/matin", "/ide/depuis", "/ide/fil"]);
@@ -46,10 +49,8 @@ const own = { "/ide/app.js": ["app.js", "text/javascript; charset=utf-8"], "/ide
 createServer((req, res) => {
   const path = (req.url ?? "/").split("?")[0];
   if (path === "/ide/__dev") {
-    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
-    res.write(": ouvert\n\n");
-    clients.add(res);
-    req.on("close", () => clients.delete(res));
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(version));
     return;
   }
   if (own[path] && existsSync(join(out, own[path][0]))) {

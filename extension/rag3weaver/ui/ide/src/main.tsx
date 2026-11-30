@@ -303,6 +303,9 @@ function App() {
           waiting ? (
           <div data-state-waiting role="status" className="flex flex-wrap items-center gap-3 text-sm">
             <span>{waiting.why} : nouvel essai dans {Math.max(0, Math.ceil((waiting.at - Date.now()) / 1000))} s.</span>
+            {/* The host may well be answering: a browser holds at most six connections to an origin, and open tabs can
+                use them all (30 November 2026). Said as what it is, a likely cause, not a certainty. */}
+            <span className="basis-full text-xs text-muted-foreground">Si plusieurs onglets de l'IDE sont ouverts, le navigateur attend peut-être une connexion libre vers l'hôte : ferme un onglet de l'IDE.</span>
             <Button size="sm" variant="outline" data-retry onClick={() => void reloadState()}>Réessayer</Button>
           </div>
         ) : (
