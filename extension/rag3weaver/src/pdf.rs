@@ -116,7 +116,7 @@ impl PdfWorld {
     }
 
     fn path(&self, id: FileId) -> FileResult<PathBuf> {
-        if id.package().is_some() {
+        if matches!(id.root(), VirtualRoot::Package(_)) {
             return Err(FileError::Other(Some("a package is never fetched: no network".into())));
         }
         id.vpath().realize(&self.root).map_err(|_| FileError::AccessDenied)
