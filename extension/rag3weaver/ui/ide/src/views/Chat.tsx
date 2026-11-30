@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Square, SendHorizontal, MessageSquare, FileDiff, Scale, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMagnet } from "@/components/hive/MagnetScroll";
+import THREAD from "../../../../templates/teammate/thread.json";
 import { marked } from "marked";
 import { forgetSymbols, highlightBlock, inlineCodeHtml, onHostHighlight, withInlineCode } from "@/lib/code";
 import { ToolResultView, toolContext } from "@/lib/toolview";
@@ -56,7 +57,7 @@ type ToolBlock = { id: string; name: string; args: string; result?: string; ok?:
 type Part = { kind: "text"; text: string } | ({ kind: "tool" } & ToolBlock);
 // `during`: a message of the person received while a turn ran (28 November 2026), shown « reçu pendant le tour ».
 type Message = { kind: "message"; role: "user" | "assistant" | "error"; parts: Part[]; run?: string; live?: boolean; during?: boolean; propositions: TurnResult["propositions"]; task?: { tache: NonNullable<TurnResult["tache"]>; fichiers: string[] } };
-type Item = Message | { kind: "info"; text: string; cls?: string } | { kind: "price"; slug: string; resend: string };
+type Item = Message | { kind: "info"; text: string; cls?: string } | { kind: "price"; slug: string; resend: string } | { kind: "host_instruction"; text: string };
 type TokenLog = { received: Record<string, number[]>; applied: Record<string, number[]>; missed: { sujet: string; count: number }[] };
 
 const textOf = (m: Message) => m.parts.filter((p) => p.kind === "text").map((p) => (p as { text: string }).text).join("");
@@ -94,6 +95,13 @@ function fromTurns(turns: ChatTurn[]): Item[] {
         for (const n of notes) items.push(message("user", String(n.text ?? ""), { during: true }));
         current = null;
       }
+      continue;
+    }
+    // **The host's instruction of a teammate's step** (D3b, 30 November 2026): the host says it wrote it (`origin`);
+    // folded under its own name, never shown as the person's message.
+    if (t.role === "user" && (t.metadata as { origin?: string } | undefined)?.origin === "host_instruction") {
+      current = null;
+      items.push({ kind: "host_instruction", text: t.content ?? "" });
       continue;
     }
     if (t.role === "user") {
@@ -1082,7 +1090,12 @@ export function Chat({ id, state }: { id: string; state: HostState }) {
           {items.length ? null : <Welcome id={id} state={state} />}
           <RagDesDepots.Provider value={ragDesDepots}>
           {items.map((it, k) =>
-            it.kind === "info" ? (
+            it.kind === "host_instruction" ? (
+              <details key={k} className="consigne-de-l-hote my-2 rounded-md border border-dashed px-3 py-1.5 text-xs text-muted-foreground" data-host-instruction>
+                <summary className="cursor-pointer">{THREAD.host_instruction}</summary>
+                <pre className="mt-2 whitespace-pre-wrap font-mono text-[11px]">{it.text}</pre>
+              </details>
+            ) : it.kind === "info" ? (
               <p key={k} className={`text-xs text-muted-foreground ${it.cls ?? ""}`}>{it.text}</p>
             ) : it.kind === "price" ? (
               <PriceCard
