@@ -8,14 +8,15 @@
 //!
 //! **Only on its word**: the suites' runner plays the `#[ignore]` cases too, so without `RAG3WEAVER_PROBE_CACHE=1` the
 //! probes call nothing and say so. The targets come from the environment, never printed:
-//! - Vertex: `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_CLOUD_PROJECT`, `CACHE_PROBE_VERTEX_LOCATION` (`global` by
-//!   default), `CACHE_PROBE_VERTEX_MODEL` (`google/gemini-3.8-flash` by default);
-//! - DeepSeek: `CACHE_PROBE_DEEPSEEK_MODEL` (no default: without it, DeepSeek is not probed), `DEEPSEEK_API_KEY`,
-//!   `CACHE_PROBE_DEEPSEEK_BASE` (`https://api.deepseek.com/v1` by default).
+//! both through Vertex's OpenAI-compatible endpoint, with the same access (`GOOGLE_APPLICATION_CREDENTIALS`,
+//! `GOOGLE_CLOUD_PROJECT`, `CACHE_PROBE_VERTEX_LOCATION`, `global` by default):
+//! - Gemini, `CACHE_PROBE_GEMINI_MODEL` (`google/gemini-3.8-flash` by default), with the Google extensions;
+//! - DeepSeek as a model of Vertex's (MaaS), `CACHE_PROBE_DEEPSEEK_MODEL` (`deepseek-ai/deepseek-v4.1-flash-maas` by
+//!   default), without the Google extensions and with `reasoning_effort: medium`, as the bench's configuration has it.
+//!   `CACHE_PROBE_MODELS=gemini` or `deepseek` probes one only.
 //!
 //! ```sh
 //! RAG3WEAVER_PROBE_CACHE=1 GOOGLE_APPLICATION_CREDENTIALS=<…> GOOGLE_CLOUD_PROJECT=<…> \
-//!   CACHE_PROBE_DEEPSEEK_MODEL=<…> DEEPSEEK_API_KEY=<…> \
 //!   cargo test --test e2e e2e_sonde_cache:: -- --ignored --nocapture --test-threads=1
 //! ```
 //!
@@ -27,7 +28,7 @@
 
 use std::sync::Arc;
 
-use rag3weaver::llm::{GenOptions, Llm, StringSink, Turn};
+use rag3weaver::llm::{GenOptions, Llm, ReasoningEffort, StringSink, Turn};
 
 #[path = "e2e_sonde_cache/lifetime.rs"]
 mod lifetime;
@@ -63,26 +64,43 @@ pub(crate) fn prefix_tokens() -> usize {
     std::env::var("CACHE_PROBE_PREFIX_TOKENS").ok().and_then(|v| v.parse().ok()).unwrap_or(30_000)
 }
 
-/// The models to probe, from the environment: (label, client).
-pub(crate) fn targets() -> Vec<(String, Arc<dyn Llm>)> {
-    use rag3weaver::openai_llm::{Auth, OpenAiLlm};
-    let mut out: Vec<(String, Arc<dyn Llm>)> = Vec::new();
-    if let Ok(project) = std::env::var("GOOGLE_CLOUD_PROJECT") {
-        let location = std::env::var("CACHE_PROBE_VERTEX_LOCATION").unwrap_or_else(|_| "global".into());
-        let model = std::env::var("CACHE_PROBE_VERTEX_MODEL").unwrap_or_else(|_| "google/gemini-3.8-flash".into());
-        match rag3weaver::gcp_auth::TokenSource::from_env() {
-            Ok(source) => out.push((model.clone(), Arc::new(OpenAiLlm::vertex_with_source(&project, &location, Arc::new(source), model)))),
-            Err(e) => eprintln!("[cache] Vertex not probed: {e}"),
+/// A model to probe: its name, its client, and the reasoning effort its calls carry.
+pub(crate) struct Target {
+    pub label: String,
+    pub llm: Arc<dyn Llm>,
+    pub effort: Option<ReasoningEffort>,
+}
+
+impl Target {
+    /// The options of a call to this model: at most `max_tokens` out, its effort.
+    pub fn opts(&self, max_tokens: usize) -> GenOptions {
+        let o = GenOptions::default().with_max_tokens(max_tokens);
+        match self.effort {
+            Some(e) => o.with_reasoning(e),
+            None => o,
         }
     }
-    if let Ok(model) = std::env::var("CACHE_PROBE_DEEPSEEK_MODEL") {
-        let base = std::env::var("CACHE_PROBE_DEEPSEEK_BASE").unwrap_or_else(|_| "https://api.deepseek.com/v1".into());
-        match std::env::var("DEEPSEEK_API_KEY") {
-            Ok(key) => out.push((model.clone(), Arc::new(OpenAiLlm::new(base, model).with_auth(Auth::Bearer(key))))),
-            Err(_) => eprintln!("[cache] DeepSeek not probed: DEEPSEEK_API_KEY is not set"),
-        }
+}
+
+/// The models to probe, both through Vertex's compatible endpoint with the access of the environment.
+pub(crate) fn targets() -> Vec<Target> {
+    use rag3weaver::openai_llm::OpenAiLlm;
+    let project = std::env::var("GOOGLE_CLOUD_PROJECT").unwrap_or_else(|_| panic!("asked, but GOOGLE_CLOUD_PROJECT is not set"));
+    let location = std::env::var("CACHE_PROBE_VERTEX_LOCATION").unwrap_or_else(|_| "global".into());
+    let source: Arc<dyn rag3weaver::gcp_auth::AccessTokenSource> =
+        Arc::new(rag3weaver::gcp_auth::TokenSource::from_env().unwrap_or_else(|e| panic!("asked, but no Vertex access: {e}")));
+    let only = std::env::var("CACHE_PROBE_MODELS").unwrap_or_default();
+    let mut out = Vec::new();
+    if only.is_empty() || only.contains("gemini") {
+        let model = std::env::var("CACHE_PROBE_GEMINI_MODEL").unwrap_or_else(|_| "google/gemini-3.8-flash".into());
+        out.push(Target { label: model.clone(), llm: Arc::new(OpenAiLlm::vertex_with_source(&project, &location, source.clone(), model)), effort: None });
     }
-    assert!(!out.is_empty(), "asked, but no model to probe in the environment (see the suite's head)");
+    if only.is_empty() || only.contains("deepseek") {
+        let model = std::env::var("CACHE_PROBE_DEEPSEEK_MODEL").unwrap_or_else(|_| "deepseek-ai/deepseek-v4.1-flash-maas".into());
+        let llm = OpenAiLlm::vertex_with_source(&project, &location, source.clone(), model.clone()).without_google_extras();
+        out.push(Target { label: model, llm: Arc::new(llm), effort: Some(ReasoningEffort::Medium) });
+    }
+    assert!(!out.is_empty(), "CACHE_PROBE_MODELS names neither gemini nor deepseek");
     out
 }
 

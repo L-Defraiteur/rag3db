@@ -35,9 +35,9 @@ fn how_long_the_cache_keeps_a_prefix() {
     }
     let p = prefix(prefix_tokens());
     let ds = delays(std::env::var("CACHE_PROBE_DELAYS").ok().as_deref());
-    let opts = GenOptions::default().with_max_tokens(8);
     let (mut input, mut cached_total) = (0usize, 0usize);
-    for (label, llm) in targets() {
+    for t in targets() {
+        let (label, llm, opts) = (&t.label, &t.llm, t.opts(8));
         let first = call(llm.as_ref(), &turns(&p, 0), &opts);
         eprintln!("[cache] {label} write: {first:?}");
         for (n, d) in ds.iter().enumerate() {

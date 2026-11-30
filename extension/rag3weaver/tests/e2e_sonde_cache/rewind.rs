@@ -53,9 +53,10 @@ fn the_cache_after_a_judged_diff_is_taken_out() {
         description: "Look at the code: a question, answered by a report".into(),
         parameters: serde_json::json!({ "type": "object", "properties": { "question": { "type": "string" } }, "required": ["question"] }),
     }];
-    for (label, llm) in targets() {
+    for t in targets() {
+        let (label, llm) = (&t.label, &t.llm);
         let start = vec![Turn::system(p.clone()), Turn::user("Appelle l'outil look avec la question « que fait src/lib.rs ? », puis attends.")];
-        let a = call(llm.as_ref(), &start, &GenOptions::default().with_max_tokens(256).with_tools(tools.clone()));
+        let a = call(llm.as_ref(), &start, &t.opts(256).with_tools(tools.clone()));
         let calls = match &a {
             Ok((prompt, cached, _, _, finish)) if !finish.tool_calls.is_empty() => {
                 eprintln!("[rewind] {label} the call to look: {prompt} prompt, {cached} cached");
@@ -72,11 +73,11 @@ fn the_cache_after_a_judged_diff_is_taken_out() {
             judged.push(Turn::tool_result(&c.id, &c.name, diff.clone()));
         }
         judged.push(Turn::user("Ce diff est-il bon ? Réponds oui ou non."));
-        let b = call(llm.as_ref(), &judged, &GenOptions::default().with_max_tokens(8).with_tools(tools.clone()));
+        let b = call(llm.as_ref(), &judged, &t.opts(8).with_tools(tools.clone()));
         eprintln!("[rewind] {label} the judgement, with the diff: {:?}", b.as_ref().map(|r| (r.0, r.1, r.2)));
         let mut next = rewind(&judged, "src/lib.rs déclare trois fonctions ; le diff remplace old par new, accepté.");
         next.push(Turn::user("Suite : réponds ok."));
-        let c = call(llm.as_ref(), &next, &GenOptions::default().with_max_tokens(8).with_tools(tools.clone()));
+        let c = call(llm.as_ref(), &next, &t.opts(8).with_tools(tools.clone()));
         match c {
             Ok((prompt, cached, reported, _, _)) => eprintln!(
                 "[rewind] {label} after the rewind: taken; {cached} of {prompt} prompt tokens from the cache (reported: {reported}); the prefix was about {}",
