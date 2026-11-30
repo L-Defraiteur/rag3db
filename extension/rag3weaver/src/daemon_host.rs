@@ -494,6 +494,8 @@ pub mod juge;
 /// L'équipier : un agent qui accomplit une tâche seul, par pas, et parle à un
 /// superviseur par une boîte aux lettres.
 pub mod teammate;
+/// **The progress line of a working teammate** (D3b, 30 November 2026).
+pub(crate) mod thread_progress;
 pub mod web_fetch;
 /// The teammate's browser family (tty, 21 November 2026): read the tabs, a page and its console, through the bridge.
 pub mod browser_tools;
