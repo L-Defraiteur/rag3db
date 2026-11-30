@@ -31,6 +31,19 @@ fn a_script_reads_a_date_with_its_precision_and_checks_the_calendar() {
     assert_eq!((out[4].clone(), out[5].clone()), (Value::Null, Value::Null), "no 29 February in 2023; no date in a word");
 }
 
+/// **A date carries its first and last day** (the catalogue's brick 8b, 30 November 2026): `min` and `max`, in ISO, so
+/// that a date of any precision is a range, filtered by `overlaps` like a price. A year runs from 1 January to 31
+/// December, a month to its last day (29 February in a leap year), a day is its own range.
+#[test]
+fn a_date_carries_its_first_and_last_day() {
+    let out = script_on(json!({}), "[parse_date(`2024`), parse_date(`02/2024`), parse_date(`2023-02`), parse_date(`12/03/2024`)]").expect("the script runs");
+    let bounds = |v: &Value| (v["min"].clone(), v["max"].clone());
+    assert_eq!(bounds(&out[0]), (json!("2024-01-01"), json!("2024-12-31")), "a year: {}", out[0]);
+    assert_eq!(bounds(&out[1]), (json!("2024-02-01"), json!("2024-02-29")), "a month of a leap year: {}", out[1]);
+    assert_eq!(bounds(&out[2]), (json!("2023-02-01"), json!("2023-02-28")), "a month: {}", out[2]);
+    assert_eq!(bounds(&out[3]), (json!("2024-03-12"), json!("2024-03-12")), "a day: {}", out[3]);
+}
+
 /// **A link checked by its form**, without the network: its scheme, host and path, and whether it names an image.
 #[test]
 fn a_script_checks_a_link_by_its_form() {

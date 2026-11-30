@@ -459,6 +459,43 @@ mod tests {
         let e = validate_structured_filter(&on_doors, &mapping.fields).expect_err("an overlap on a number is refused");
         assert!(e.contains("overlaps") && e.contains("min") && e.contains("max"), "{e}");
     }
+
+    /// **A date with its precision is a range** (the catalogue's brick 8b, 30 November 2026). `parse_date` gives the
+    /// date as written, its precision, and its first and last day, `min` and `max`: the object is advertised as one
+    /// field with `overlaps`, and « in March 2024 » keeps the year 2024, the month of March 2024 and its days, not
+    /// November 2023. Its other fields do not make it less a range.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_date_with_its_precision_is_filtered_by_overlap() {
+        let text = json!({"type":"string"});
+        let schema = json!({"type":"object","properties":{
+            "key":{"type":"string"},
+            "registered":{"type":"object","properties":{"iso":text,"precision":text,"min":text,"max":text}}
+        }});
+        let mut mapping = JsonSchemaMapping::from_schema(&schema).unwrap();
+        let d = filter_description(&mapping.filter_fields);
+        assert!(d.contains("(overlaps") && d.contains(": registered"), "the date is advertised as a range: {d}");
+        mapping.fields.get_mut("key").unwrap().is_content = true;
+        let conn = crate::Rag3dbConnection::in_memory().expect("in-memory base");
+        let config = crate::config::CatalogConfig { name: Some("dates".into()), embedding_dim: 4, ..Default::default() };
+        let mut cat = crate::catalog::Catalog::new(Box::new(conn), Box::new(crate::embedder::AbsentEmbedder::new("absent", 4)), config);
+        cat.initialize().unwrap();
+        let entity = crate::config::EntityConfig { fields: mapping.fields.clone(), signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() };
+        cat.register_entity("Car", entity).unwrap();
+        let rows: Vec<_> = [("year", "2024", "year", "2024-01-01", "2024-12-31"), ("month", "2024-03", "month", "2024-03-01", "2024-03-31"), ("day", "2024-03-12", "day", "2024-03-12", "2024-03-12"), ("before", "2023-11", "month", "2023-11-01", "2023-11-30")]
+            .iter()
+            .map(|(k, iso, precision, lo, hi)| mapping.record(&json!({"key": k, "registered": {"iso": iso, "precision": precision, "min": lo, "max": hi}})).unwrap())
+            .collect();
+        let res = cat.ingest_entities("Car", rows).unwrap();
+        assert_eq!(res.failed, 0, "{:?}", res.warnings);
+        let c: crate::filter::FilterCondition = serde_json::from_value(json!({"field":{"key":"registered","value":[{"op":"overlaps","value":{"min":"2024-03-01","max":"2024-03-31"}}]}})).unwrap();
+        let relations = HashMap::new();
+        let parsed = crate::filter::FilterParser::new(&relations, &crate::dialect::Rag3dbDialect).parse_condition(&c, "Car", "n").unwrap();
+        let cypher = format!("MATCH (n:Car) WHERE {} RETURN n.key ORDER BY n.key", parsed.combine_where());
+        let r = cat.conn().execute_with_params(&cypher, &parsed.params).unwrap_or_else(|e| panic!("{cypher}: {e}"));
+        let keys: Vec<_> = r.rows.iter().map(|row| match &row[0] { CypherValue::String(s) => s.clone(), v => panic!("{v:?}") }).collect();
+        assert_eq!(keys, ["day", "month", "year"]);
+    }
 }
 
 /// Validate the explicit structured branches against the declared payload types.
