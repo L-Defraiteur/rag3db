@@ -2,7 +2,7 @@
 
 - **État** : ouvert le 30 novembre 2026 par la session everything declarative, au rouge du pousseur sur `ed-hive-d0`.
 - **Famille** : produit
-- **Gravité** : page blanche — une vue de l'IDE reste vide, sans erreur ni requête en vol ; vu une fois, sous charge.
+- **Gravité** : page blanche — une vue de l'IDE reste vide, sans erreur ni requête en vol ; vu trois fois, sous charge.
 - **Atteignable en service** : non établi : vu dans la suite navigateur du pousseur, pas encore en service.
 - **Touche rag3weaver** : oui (le service du bundle par l'hôte, `src/ide.rs`, ou le chargement de la page).
 - **Pour** : everything declarative (l'IDE).
@@ -20,6 +20,22 @@ Le 30 novembre 2026, 16 h 42, le pousseur joue `ed-hive-d0` (journal à luciepc 
 
 Le même témoin est vert dans la passe de la même tête à luciepc, une heure plus tôt (suite navigateur 93/0), et master
 n'a rien changé à l'IDE entre la base du lot et la repose (aucun fichier sous `ui/`, `templates/ide/`, ni `src/ide.rs`).
+
+## Deux autres fois
+
+- **Le 29 novembre 2026, 12 h 52**, avant tout lot de la ruche : le pousseur joue `board`
+  (`pusher-20261129-125244-265-board+1/navigateur.log`) ; le témoin
+  `ide_card_root_tests::the_card_of_a_root_says_its_root_its_mode_and_its_warning` ouvre la page d'une tâche
+  (`/ide/code/<id>/taches/doc`) : les ressources ne montrent que `["/ide/app.css", 7, 4, 200]`. Le lien de la page vers
+  `/ide/favicon.png` n'existait pas encore (il est du même jour, 19 h 38) : **le favicon n'en est pas la cause**, ni la
+  ruche.
+- **Le 30 novembre 2026, vers 18 h**, dans la passe de `ed-hive-d0-2` à luciepc (`journaux-ed/nav-d0r.log`) : le témoin
+  `ide_ouvrir_tests::a_folder_opens_from_the_ide_and_is_listed` ouvre `/ide/?ouvrir` : vue vide, document
+  `interactive`, seulement `["/ide/app.css", 6, 3, 200]`.
+
+Sur les 512 journaux navigateur du pousseur à luciepc, le relevé « ressources : seulement app.css » ne paraît que dans
+ces deux lots-là (`grep 'ressources\":\[\[\"/ide/app.css\",[0-9]*,[0-9]*,200\]\]'`). Les trois fois, la page est
+servie par un hôte de témoin à deux fils (`DaemonServer::new(server, 2)`).
 
 ## Pistes
 
