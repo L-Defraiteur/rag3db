@@ -296,6 +296,8 @@ mod e2e_seed_du_manifeste;
 mod e2e_service_spans;
 #[path = "../e2e_simple_entity.rs"]
 mod e2e_simple_entity;
+#[path = "../e2e_sonde_cache.rs"]
+mod e2e_sonde_cache;
 #[path = "../e2e_sonde_vertex_labels.rs"]
 mod e2e_sonde_vertex_labels;
 #[path = "../e2e_sparse_dump.rs"]
