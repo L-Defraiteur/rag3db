@@ -3143,8 +3143,11 @@ impl DaemonHost {
                     step.gate = self.step_gate(&t.id, &files, racine.clone());
                     step.open_root = self.step_open_root(&t.id, &files);
                     step.gate_level = self.gate_level(&t.id, &files);
-                    // **The net of the task's files**, when its manifest asks for it (30 Nov 2026).
-                    let watch = crate::backend::PreparedBackend::load(&t.manifest).ok().and_then(|p| p.manifest.teammate.clone()).is_some_and(|p| p.watch_changes);
+                    // **The net of the task's files**, when the project's manifest asks for it (30 Nov 2026): read on the
+                    // parent's manifest, the one the user declares (the task's copy of its tree is taken from the
+                    // repository, without what she has not committed), the task's own as a fallback.
+                    let declared = |m: &Path| crate::backend::PreparedBackend::load(m).ok().and_then(|p| p.manifest.teammate.clone()).map(|p| p.watch_changes);
+                    let watch = declared(&t.parent_manifest).or_else(|| declared(&t.manifest)).unwrap_or(false);
                     if let (true, Some(store)) = (watch, self.change_store(&t)) {
                         let config = self.racines_de_code().ok().map(|r| r.config);
                         match crate::change_checks::Table::of(config.as_deref()) {
