@@ -64,7 +64,10 @@ pub(super) fn watched_task(level: &str, first: (&'static str, Value)) -> Watched
     let files = host.teammate_files(&h.id, "t").unwrap();
     let fin = Instant::now() + Duration::from_secs(120);
     while !ended(&files.mailbox()) {
-        assert!(Instant::now() < fin, "in 120 s: {:#?}", files.mailbox());
+        if Instant::now() > fin {
+            for l in files.mailbox() { eprintln!("[debug-d3] mailbox {} {} {}", l["from"], l["kind"], l["text"].as_str().unwrap_or_default().chars().take(160).collect::<String>()); }
+        }
+        assert!(Instant::now() < fin, "in 120 s");
         std::thread::sleep(Duration::from_millis(100));
     }
     Watched { host, files, depot, seen, judged, _d: d }

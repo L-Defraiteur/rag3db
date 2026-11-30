@@ -1847,6 +1847,7 @@ impl StepTools<'_> {
             }
         };
         let mut turn = run();
+        eprintln!("[debug-d3] {} root {} tree {} changes {:?}", call.name, w.root.display(), snap.tree, crate::workspace_snapshot::changes(&snap, &[]).map(|c| c.files));
         let changes = match crate::workspace_snapshot::changes(&snap, &[]) {
             Ok(c) if c.files.is_empty() => return turn,
             Ok(c) => c,
@@ -1858,7 +1859,9 @@ impl StepTools<'_> {
         let texts = self.step.texts.clone().unwrap_or_else(super::prompts::Texts::shipped);
         let paths = |v: &[String]| v.join(", ");
         let graph = w.graph.clone();
-        match crate::change_checks::judge(&snap, &changes, &w.table, &|p, t| graph(p, t)) {
+        let v = crate::change_checks::judge(&snap, &changes, &w.table, &|p, t| graph(p, t));
+        eprintln!("[debug-d3] verdict {v:?}");
+        match v {
             Ok(Verdict::Returned { outcomes, restored }) => {
                 let said: Vec<String> = outcomes.iter().filter(|o| !o.ok).map(|o| format!("{} : {}", o.check, o.said)).collect();
                 turn.content = texts.get("change.undone", &[("tool", call.name.as_str()), ("files", paths(&restored).as_str()), ("said", said.join("\n").as_str())]);
@@ -1885,7 +1888,9 @@ impl StepTools<'_> {
             "files": changes.files.iter().filter(|c| unannounced.contains(&c.path)).map(|c| json!({ "path": c.path, "status": c.status })).collect::<Vec<_>>(),
             "diff": diff,
         });
-        match gate(&summary) {
+        let o = gate(&summary);
+        eprintln!("[debug-d3] gate {o:?}");
+        match o {
             super::gate::GateOutcome::Pass { by } => {
                 turn.content.push_str(&texts.get("change.unannounced_kept", &[("files", paths(&unannounced).as_str()), ("by", by.as_str())]));
             }
