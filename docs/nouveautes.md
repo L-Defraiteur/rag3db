@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Une identité numérique ne confond plus les lignes.** Une entité dont l'identité déclarée
+  (`hashsafe`) est un nombre donnait le même identifiant à toutes ses lignes, chacune écrasant la précédente, sans un mot ;
+  un champ numérique n'entrait pas non plus dans l'identité de tous les champs. Toute valeur y entre maintenant par son
+  texte ; une identité faite de textes ne change pas.
 - 30 novembre 2026 — **Le cache de DeepSeek est compté.** Son API dit les jetons relus du cache dans
   `prompt_cache_hit_tokens` ; le registre et les mesures du cache les lisaient comme absents.
 - 29 novembre 2026 — **La page de l'IDE ne reste plus figée sur « l'état de l'hôte se lit »** : la lecture de

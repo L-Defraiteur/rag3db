@@ -2656,7 +2656,7 @@ fn read_threads() -> u64 {
         let mut field_values: Vec<String> = if let Some(ref hashsafe_fields) = entity_def.hashsafe {
             hashsafe_fields
                 .iter()
-                .map(|f| data.get(f).and_then(|v| v.as_str()).unwrap_or("").to_string())
+                .map(|f| data.get(f).map(identity_text).unwrap_or_default())
                 .collect()
         } else {
             // Tous les champs de la ligne, sauf sa cellule : elle n'y était pas
@@ -2665,7 +2665,8 @@ fn read_threads() -> u64 {
             let mut v: Vec<String> = data
                 .iter()
                 .filter(|(k, _)| k.as_str() != crate::scope::ORG_COLUMN && k.as_str() != crate::scope::PROJECT_COLUMN)
-                .map(|(k, v)| format!("{}={}", k, v.as_str().unwrap_or("")))
+                // A system column (`_…`) as before: its formula is the existing bases' identity.
+                .map(|(k, v)| if k.starts_with('_') { format!("{}={}", k, v.as_str().unwrap_or("")) } else { format!("{}={}", k, identity_text(v)) })
                 .collect();
             v.sort();
             v
@@ -12866,6 +12867,19 @@ fn json_to_cypher_value(v: &serde_json::Value) -> CypherValue {
 }
 
 // ─── Tests ─────────────────────────────────────────────────────────────────
+
+
+/// **A value as a row's identity reads it** (30 November 2026): a text as it is, an absent or null one as an empty text
+/// (as before), any other value — a number, a boolean, a list, a map — by its canonical JSON text. Before, every value
+/// that was not a text was hashed as an empty one: rows with an integer identity overwrote each other.
+fn identity_text(v: &CypherValue) -> String {
+    match v {
+        CypherValue::String(s) => s.clone(),
+        CypherValue::Null | CypherValue::Blob(_) => String::new(),
+        CypherValue::Typed { value, .. } => identity_text(value),
+        other => serde_json::to_string(other).unwrap_or_default(),
+    }
+}
 
 #[cfg(test)]
 mod tests {
