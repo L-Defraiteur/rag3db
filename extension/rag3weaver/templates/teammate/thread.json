@@ -1,0 +1,23 @@
+{
+  "about": "How a task's thread reads, for the IDE and the terminal alike (30 November 2026, Lucie: « trop de bruit […] pour moi, illisible »). One table, read as it is on both sides; the person's copy (~/.config/rag3weaver/teammate/thread.json) replaces the keys it names. `verbosity`: `conversation` (the default) shows the conversation and folds the rest into one line « N détails techniques »; `verbose` shows everything (the terminal's --verbose, the thread's switch). `conversation`: the mailbox kinds that are words of someone, shown as messages; every other kind, and every line of the host, is a technical detail. `conclusion`: the rule of a step's single conclusion. `progress`: the phrases of the line the host composes while the agent works (published on the stream, subject `etat`, `de: teammate_progress`), never recomposed by a client.",
+  "verbosity": { "default": "conversation", "values": ["conversation", "verbose"] },
+  "conversation": ["request", "instruction", "answer", "report", "message", "approval", "question"],
+  "host_instruction": "consigne de l'hôte",
+  "conclusion": "For each step, one conclusion: at its head, the summary of its step_done — its text before « — reste », without « fait : » or « raté : »; below, to unfold, the longest report of that step, rendered as markdown. The step's other reports are technical details.",
+  "technical": { "one": "1 détail technique", "many": "{n} détails techniques" },
+  "progress": {
+    "tools": {
+      "read_file": "lit {folder}",
+      "list_files": "parcourt {folder}",
+      "grep_files": "cherche {query}",
+      "search_code": "cherche {query}",
+      "outline": "lit le plan de {path}",
+      "edit_file": "écrit {path}",
+      "run_command": "lance {command}"
+    },
+    "other": "utilise {tool}",
+    "counts": { "read_file": "{n} fichiers lus", "edit_file": "{n} fichiers écrits", "run_command": "{n} commandes" },
+    "writing": "rédige son compte rendu…",
+    "thinking": "réfléchit…"
+  }
+}
