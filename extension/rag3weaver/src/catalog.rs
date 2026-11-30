@@ -13594,6 +13594,59 @@ mod tests {
         assert!(last.as_ref().map_or_else(|e| !e.contains("on_duplicate"), |_| true), "the last wins when asked: {last:?}");
     }
 
+    /// **A value outside a closed vocabulary is named at ingestion** (the catalogue's brick 8c, 30 November 2026). A
+    /// field that declares its `values` takes no other: `Gazole` where the vocabulary says `Diesel, Essence` is refused
+    /// with its field, its positions and the vocabulary, nothing written, an element of a list as well as a value; an
+    /// absent value is not outside. `on_unknown_value: "keep"` writes them as they are.
+    #[test]
+    fn a_value_outside_a_closed_vocabulary_is_named_at_ingestion() {
+        let mut cat = make_catalog();
+        cat.initialize().unwrap();
+        let vocabulary = |v: &[&str]| Some(v.iter().map(|s| s.to_string()).collect());
+        let fields: HashMap<String, SimpleFieldDef> = [
+            ("key", SimpleFieldDef { field_type: FieldType::String, is_content: true, ..Default::default() }),
+            ("fuel", SimpleFieldDef { field_type: FieldType::String, values: vocabulary(&["Diesel", "Essence"]), ..Default::default() }),
+            ("options", SimpleFieldDef { field_type: FieldType::List(Box::new(FieldType::String)), values: vocabulary(&["GPS", "Clim"]), ..Default::default() }),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+        cat.register_entity("Car", EntityConfig { fields, signals: crate::search::SearchSignals::NONE, hashsafe: Some(vec!["key".into()]), ..Default::default() }).unwrap();
+        let record = |key: &str, fuel: Option<&str>, options: Option<&[&str]>| -> BTreeMap<String, CypherValue> {
+            let mut r = BTreeMap::new();
+            r.insert("key".into(), CypherValue::String(key.into()));
+            r.insert("fuel".into(), fuel.map_or(CypherValue::Null, |f| CypherValue::String(f.into())));
+            r.insert("options".into(), options.map_or(CypherValue::Null, |o| CypherValue::List(o.iter().map(|s| CypherValue::String(s.to_string())).collect())));
+            r
+        };
+        let records = vec![
+            record("a", Some("Diesel"), Some(&["GPS"])),
+            record("b", Some("Gazole"), Some(&["Clim"])),
+            record("c", Some("Essence"), Some(&["GPS", "Toit"])),
+            record("d", Some("Gazole"), None),
+            record("e", None, Some(&[])),
+        ];
+        let cat = Arc::new(Mutex::new(cat));
+        let json = serde_json::to_value(&records).unwrap().to_string();
+        let run = |config: serde_json::Value| -> Result<(), String> {
+            use crate::dataflow::node_registry::NodeFactory;
+            let mut node = crate::dataflow::ingest_node::IngestEntitiesNodeFactory.create("i", &config)?;
+            let mut services = crate::dataflow::ServiceRegistry::new();
+            services.register("catalog", cat.clone());
+            let mut ctx = crate::dataflow::node::NodeContext::with_services(Arc::new(services));
+            node.execute(&mut ctx)
+        };
+        let e = run(serde_json::json!({ "entity": "Car", "records_json": json })).expect_err("refused");
+        for said in ["fuel « Gazole » aux positions 1, 3", "Diesel, Essence", "options « Toit » aux positions 2", "Clim, GPS", "on_unknown_value"] {
+            assert!(e.contains(said), "« {said} » is said: {e}");
+        }
+        assert!(!e.contains("Diesel »") && !e.contains("« GPS"), "a value of the vocabulary is not named: {e}");
+        let keep = run(serde_json::json!({ "entity": "Car", "records_json": json, "on_unknown_value": "keep" }));
+        assert!(keep.as_ref().map_or_else(|e| !e.contains("on_unknown_value"), |_| true), "kept when asked: {keep:?}");
+        let typo = run(serde_json::json!({ "entity": "Car", "records_json": json, "on_unknown_value": "garder" }));
+        assert!(typo.is_err_and(|e| e.contains("refuse or keep")), "an unknown choice is refused");
+    }
+
     /// Number of chunks produced by the Chunker for a given body text.
     #[allow(dead_code)] // conservé : utilitaire de test/diagnostic
     fn count_chunks(body: &str) -> usize {
