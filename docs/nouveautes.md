@@ -13,6 +13,11 @@
   l'entité, le nombre de fiches, les premières et les refus qu'elle aurait rencontrés — et rien n'est écrit.
   `models: false` remplace aussi les nœuds qui appellent un modèle. Chaque type de nœud déclare sa nature ; ceux qui ne
   la déclarent pas encore sont épinglés par un témoin, et un type neuf doit la déclarer.
+- 30 novembre 2026 — **Un seul compte rendu par tour, qui commence par une conclusion.** Quand l'agent écrivait sa
+  réponse sans `step_done`, puis était relancé pour la déclarer, sa phrase de clôture (« la synthèse est déjà écrite
+  ci-dessus ») devenait un second compte rendu : elle ne l'est plus. Et la consigne de l'équipier lui demande de
+  commencer par deux ou trois phrases simples pour un humain (ce qui a été fait, la réponse, ce qu'on attend de toi),
+  puis le détail.
 - 30 novembre 2026 — **La trace d'un tour d'agent se lit d'un coup d'œil** (`TurnTraceNode`) : une ligne par appel
   (l'outil, sa cible, son issue), et au-delà de quatre appels du même outil dans un même dossier, une seule ligne
   (« 14 × read_file in src/teammate/ (1 failed) »). Écrite par l'hôte, exacte et gratuite : c'est la première couche

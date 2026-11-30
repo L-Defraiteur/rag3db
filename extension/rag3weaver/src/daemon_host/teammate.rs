@@ -3043,6 +3043,9 @@ impl DaemonHost {
         let mut trace = false;
         let mut relancee: Option<usize> = None;
         let mut relance: Option<String> = None;
+        // **The answer of a step that ended without step_done is delivered** (copied as the report): the step
+        // relaunched to declare it adds no second report (Lucie, 30 Nov 2026: « la synthèse est déjà écrite ci-dessus »).
+        let mut answer_delivered = false;
         // The red verifications of this task (`teammate.verify`).
         let mut rouges = 0usize;
         // What the last step did, carried to the next frontier (S2).
@@ -3366,6 +3369,8 @@ impl DaemonHost {
                 let texte = self.step_text(&t.id);
                 let texte = texte.trim();
                 texte_du_pas = texte.to_string();
+                // The step only declares an answer already delivered: its sentence is not a second report.
+                let texte = if std::mem::take(&mut answer_delivered) { "" } else { texte };
                 let deja = files
                     .mailbox()
                     .iter()
@@ -3421,6 +3426,7 @@ impl DaemonHost {
                         let line = files.append_with("teammate", "report", None, &in_her_folder(step.folders.as_ref(), texte), &json!({ "origin": "host_copy" }))?;
                         publish(bus.as_ref(), task, &line);
                     }
+                    answer_delivered = true;
                 }
                 relance = Some(match r["repeated_error"].as_object() {
                     Some(e) => {
