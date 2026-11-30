@@ -37,7 +37,7 @@ const CANDIDATS: &[&str] = &[
 /// candidats dans le PATH, sinon un Chromium de Playwright
 /// (`~/.cache/ms-playwright/<version>/<dossier>/chrome`, le plus récent).
 pub(crate) fn trouver_navigateur() -> Option<PathBuf> {
-    let choix = choisir_navigateur(
+    let choix = choose_browser(
         std::env::var_os("RAG3WEAVER_NAVIGATEUR").filter(|p| !p.is_empty()),
         std::env::var_os("PATH").unwrap_or_default(),
         std::env::var_os("HOME").map(PathBuf::from),
@@ -53,12 +53,12 @@ pub(crate) fn trouver_navigateur() -> Option<PathBuf> {
 }
 
 /// The headless binaries, taken before the full Chromium.
-const SANS_TETE: &[&str] = &["chrome-headless-shell", "headless_shell"];
+const HEADLESS: &[&str] = &["chrome-headless-shell", "headless_shell"];
 
 /// **Le choix du navigateur, sans l'environnement** : le binaire déclaré, le `PATH` et le `HOME` sont donnés, et la
 /// raison du choix rendue avec lui. L'ordre : le binaire déclaré ; un binaire sans tête du PATH, puis le plus récent
 /// de Playwright ; puis le Chromium complet du PATH (`CANDIDATS`), puis celui de Playwright.
-pub(crate) fn choisir_navigateur(
+pub(crate) fn choose_browser(
     declare: Option<std::ffi::OsString>,
     path: std::ffi::OsString,
     home: Option<PathBuf>,
@@ -82,10 +82,10 @@ pub(crate) fn choisir_navigateur(
         trouves.sort();
         trouves.pop()
     };
-    if let Some(p) = du_path(SANS_TETE) {
+    if let Some(p) = du_path(HEADLESS) {
         return Some((p, "sans tête, du PATH"));
     }
-    if let Some(p) = de_playwright(SANS_TETE) {
+    if let Some(p) = de_playwright(HEADLESS) {
         return Some((p, "sans tête, le plus récent de Playwright"));
     }
     if let Some(p) = du_path(CANDIDATS) {
@@ -99,7 +99,7 @@ pub(crate) fn choisir_navigateur(
 /// un `chrome-headless-shell`, celui du PATH ou le plus récent de Playwright, est pris avant `chromium`, et le choix
 /// dit pourquoi. Le binaire déclaré l'emporte toujours ; sans binaire sans tête, le Chromium complet reste pris.
 #[test]
-fn le_navigateur_sans_tete_passe_avant_le_chromium_complet() {
+fn a_headless_shell_comes_before_the_full_chromium() {
     let d = tempfile::tempdir().unwrap();
     let fichier = |chemin: &std::path::Path| {
         std::fs::create_dir_all(chemin.parent().unwrap()).unwrap();
@@ -112,15 +112,15 @@ fn le_navigateur_sans_tete_passe_avant_le_chromium_complet() {
     fichier(&pw.join("chromium_headless_shell-1208/chrome-headless-shell-linux64/chrome-headless-shell"));
     fichier(&pw.join("chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell"));
     let path = std::env::join_paths([&bin]).unwrap();
-    let (choisi, raison) = choisir_navigateur(None, path.clone(), Some(home.clone())).expect("un navigateur");
+    let (choisi, raison) = choose_browser(None, path.clone(), Some(home.clone())).expect("un navigateur");
     assert!(choisi.ends_with("chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell"), "le sans-tête le plus récent : {}", choisi.display());
     assert!(raison.contains("sans tête"), "la raison le dit : {raison}");
     // Le binaire déclaré l'emporte.
-    let (declare, _) = choisir_navigateur(Some("/ici/chrome".into()), path.clone(), Some(home.clone())).unwrap();
+    let (declare, _) = choose_browser(Some("/ici/chrome".into()), path.clone(), Some(home.clone())).unwrap();
     assert_eq!(declare, PathBuf::from("/ici/chrome"));
     // Sans binaire sans tête, le Chromium complet du PATH reste pris.
     std::fs::remove_dir_all(&pw).unwrap();
-    let (complet, _) = choisir_navigateur(None, path, Some(home)).unwrap();
+    let (complet, _) = choose_browser(None, path, Some(home)).unwrap();
     assert_eq!(complet, bin.join("chromium"));
 }
 
