@@ -1,0 +1,15 @@
+diff --git a/src/suivies.rs b/src/suivies.rs
+index 64a715d..a5ca6f0 100644
+--- a/src/suivies.rs
++++ b/src/suivies.rs
+@@ -702,9 +702,7 @@ impl Resolveur {
+         use std::hash::{Hash, Hasher};
+         let refs = crate::couches::git(racine, &["for-each-ref", "--format=%(refname)%00%(objectname)%00%(*objectname)"])?;
+         let worktrees = crate::couches::git(racine, &["worktree", "list", "--porcelain"])?;
+-        let mut h = std::collections::hash_map::DefaultHasher::new();
+-        (refs, worktrees, format!("{declaration:?}"), worktree_du_backend).hash(&mut h);
+-        let empreinte = h.finish();
++
+         let mut cache = self.cache.lock().unwrap_or_else(|p| p.into_inner());
+         if let Some((e, resolution)) = cache.as_ref() {
+             if *e == empreinte {
