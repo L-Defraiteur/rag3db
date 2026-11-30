@@ -14,10 +14,11 @@ type Spec = {
     journal: { at: string; kind: string; project: string; text: string }[];
     report: { author: string; model: string; written: string; title: string; sections: { title: string; items: string[] }[]; sources: string[] }; ask: { title: string; why: string }; teams: { name: string; color: string; text: string; items: string[]; link: string }[] };
   settings: {
-    teams: { name: string; agents: string; model: string }[];
+    teams: { name: string; agents: string; model: string; capacity?: number }[];
     projects: { name: string; repos: string[] }[];
     rendezvous: {
-      cadences: { what: string; when: string; form: string; public: string; channel: string; time?: string; on?: boolean; shipped?: boolean }[];
+      cadences: { what: string; when: string; form: string; public: string; channel: string; time?: string; on?: boolean; shipped?: boolean;
+        last?: { at: string; opened: string[]; moved: { ref: string; from: string; to: string; why: string }[]; agent_moves: { ref: string; to: string; why: string }[]; urgent?: string } }[];
       deadlines: { what: string; due: string; project: string; steps: { label: string; due: string; state: "done" | "current" | "todo" }[]; risk: string; channel: string }[];
     };
   };
@@ -126,7 +127,7 @@ export function Settings({ state }: { state: HostState }) {
         <Panel title="Les équipes" aside="leurs agents et leur modèle">
           <Specimen id="settings-teams">
             <ul className="space-y-1.5 pr-20 text-sm">
-              {SPEC.settings.teams.map((t) => <li key={t.name}><span className="font-semibold">{t.name}</span> <span className="text-[var(--hive-text-2)]">· {t.agents} · {t.model}</span></li>)}
+              {SPEC.settings.teams.map((t) => <TeamRow key={t.name} team={t} />)}
             </ul>
           </Specimen>
         </Panel>
@@ -211,10 +212,36 @@ function Cadences() {
             <span>par</span>
             <select value={c.channel} onChange={(e) => set(i, { channel: e.target.value })} className={field}>{["l'IDE", "un mail", "le salon #tisserande", c.channel].filter((v, k, a) => a.indexOf(v) === k).map((v) => <option key={v}>{v}</option>)}</select>
           </div>
+          {c.last ? (
+            <details className="mt-2 text-xs" data-replan-last>
+              <summary className="cursor-pointer text-[var(--hive-lavender)]">son dernier plan · {c.last.at}</summary>
+              <div className="mt-2 space-y-2">
+                <div><span className="text-[var(--hive-text-2)]">Ouverts depuis le backlog :</span><ul className="list-disc pl-5">{c.last.opened.map((o) => <li key={o}>{o}</li>)}</ul></div>
+                <div><span className="text-[var(--hive-text-2)]">Les rangs qui ont bougé :</span><ul className="list-disc pl-5">{c.last.moved.map((m) => <li key={m.ref}><span className="font-[family-name:var(--hive-font-mono)]">{m.ref}</span> {m.from} → {m.to} : {m.why}</li>)}</ul></div>
+                <div><span className="text-[var(--hive-text-2)]">Ce que l'agent a déplacé :</span><ul className="list-disc pl-5">{c.last.agent_moves.map((m) => <li key={m.ref}><span className="font-[family-name:var(--hive-font-mono)]">{m.ref}</span> vers {m.to} : {m.why}</li>)}</ul></div>
+                {c.last.urgent ? <div className="flex items-center gap-2"><Badge state="urgent">urgent</Badge><span>{c.last.urgent}</span></div> : null}
+              </div>
+            </details>
+          ) : null}
         </Card>
       ))}
       <button type="button" data-add-rendezvous onClick={() => setRows([...rows, { what: "", when: "chaque lundi", form: "récapitulatif", public: "toi", channel: "l'IDE", time: "09:00", on: true }])}
         className="w-full rounded-[10px] border border-dashed border-[var(--hive-border)] px-3 py-2 text-left text-sm text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">+ Ajouter un rendez-vous</button>
     </div>
+  );
+}
+
+/// A team with its capacity: how many tickets it holds open at once, adjustable (the Monday replanning respects it).
+function TeamRow({ team }: { team: Spec["settings"]["teams"][number] }) {
+  const [capacity, setCapacity] = useState(team.capacity ?? 2);
+  return (
+    <li className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="font-semibold">{team.name}</span>
+      <span className="min-w-0 text-[var(--hive-text-2)]">· {team.agents} · {team.model}</span>
+      <label className="ml-auto flex items-center gap-1.5 text-xs text-[var(--hive-text-2)]">capacité
+        <input type="number" min={1} max={20} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} data-capacity={team.name}
+          className="w-14 rounded-[7px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-1.5 py-0.5 text-[var(--hive-text)]" /> tickets ouverts
+      </label>
+    </li>
   );
 }

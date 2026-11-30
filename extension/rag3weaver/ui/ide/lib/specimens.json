@@ -140,7 +140,10 @@
         "actions": [
           "Assigner",
           "Ouvrir le fil"
-        ]
+        ],
+        "rank": 2,
+        "rank_why": "petite, aucune dépendance",
+        "pinned": false
       },
       {
         "id": 53,
@@ -171,7 +174,10 @@
         "actions": [
           "Assigner",
           "Ouvrir le fil"
-        ]
+        ],
+        "rank": 1,
+        "rank_why": "attend #52 ; échéance dans 15 jours",
+        "pinned": false
       },
       {
         "id": 44,
@@ -196,7 +202,10 @@
         "actions": [
           "Déposer le fichier",
           "Ouvrir le fil"
-        ]
+        ],
+        "rank": 3,
+        "rank_why": "bloqué : attend un fichier",
+        "pinned": false
       },
       {
         "id": 52,
@@ -231,7 +240,10 @@
         "actions": [
           "Ouvrir le fil",
           "Voir le diff"
-        ]
+        ],
+        "rank": 1,
+        "rank_why": "bloque #53 ; l'échéance de la page des véhicules est dans 15 jours",
+        "pinned": false
       },
       {
         "id": 50,
@@ -261,7 +273,10 @@
         "actions": [
           "Ouvrir le fil",
           "Voir la capture"
-        ]
+        ],
+        "rank": 3,
+        "rank_why": "bloque la démo du 8 déc. ; échéance dans 4 jours",
+        "pinned": false
       },
       {
         "id": 49,
@@ -291,7 +306,10 @@
         "actions": [
           "Ouvrir le fil",
           "Voir le diff"
-        ]
+        ],
+        "rank": 2,
+        "rank_why": "le plafond protège les nuits sans surveillance",
+        "pinned": false
       },
       {
         "id": 47,
@@ -321,7 +339,10 @@
         "actions": [
           "Voir la revue",
           "Ouvrir le fil"
-        ]
+        ],
+        "rank": 1,
+        "rank_why": "écran blanc chez les clients sans WebGPU",
+        "pinned": true
       },
       {
         "id": 42,
@@ -352,7 +373,10 @@
         "actions": [
           "Merger",
           "Lui parler"
-        ]
+        ],
+        "rank": 1,
+        "rank_why": "prêt, CI verte : à merger avant le bilan du vendredi",
+        "pinned": false
       }
     ],
     "flows": {
@@ -768,17 +792,20 @@
       {
         "name": "Feature",
         "agents": "codeur-1, codeur-2, interface",
-        "model": "claude-sonnet"
+        "model": "claude-sonnet",
+        "capacity": 3
       },
       {
         "name": "Support",
         "agents": "correcteur, relecteur",
-        "model": "gemini-flash"
+        "model": "gemini-flash",
+        "capacity": 2
       },
       {
         "name": "Produit",
         "agents": "rédacteur",
-        "model": "gemini-pro"
+        "model": "gemini-pro",
+        "capacity": 1
       }
     ],
     "projects": [
@@ -806,6 +833,45 @@
     ],
     "rendezvous": {
       "cadences": [
+        {
+          "what": "La replanification",
+          "when": "chaque lundi",
+          "time": "08:00",
+          "form": "plan de la semaine",
+          "public": "toi",
+          "channel": "l'IDE",
+          "on": true,
+          "shipped": true,
+          "last": {
+            "at": "lundi 1er déc., 8 h 00",
+            "opened": [
+              "#53 Filtres prix et carburant, depuis le backlog : #52 avance, l'échéance du 15 approche",
+              "#51 Exposer la graine du Scatter : petite, aucune dépendance"
+            ],
+            "moved": [
+              {
+                "ref": "#50",
+                "from": "n° 5",
+                "to": "n° 3",
+                "why": "bloque la démo du 8 déc."
+              },
+              {
+                "ref": "#44",
+                "from": "n° 2",
+                "to": "n° 3",
+                "why": "bloqué depuis 3 jours : attend un fichier"
+              }
+            ],
+            "agent_moves": [
+              {
+                "ref": "#49",
+                "to": "Support",
+                "why": "l'équipe Feature est à sa capacité (3 tickets ouverts)"
+              }
+            ],
+            "urgent": "#47 l'écran blanc : épinglé par toi, gardé en tête"
+          }
+        },
         {
           "what": "Le point du matin",
           "when": "chaque jour ouvré à 9 h",

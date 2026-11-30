@@ -27,6 +27,10 @@ export type OpenTicket = {
   events?: [string, string][];
   actions?: string[];
   pill?: string;
+  /// The machine's rank (the Monday replanning) and its reason; pinned by the person.
+  rank?: number;
+  rankWhy?: string;
+  pinned?: boolean;
 };
 
 marked.setOptions({ gfm: true, breaks: false });
@@ -99,6 +103,7 @@ export function TicketDrawer({ ticket, state, onClose }: { ticket: OpenTicket; s
       <div className="pb-2">
         <Field label="Statut">{ticket.column ?? "À faire"}</Field>
         <Field label="Priorité">{ticket.gravity ? <Badge state={gravityState(ticket.gravity)}>{ticket.gravity.split(/[.—:;]/)[0].trim()}</Badge> : "—"}</Field>
+        <Field label="Rang machine">{ticket.rank ? <span><span className="font-[family-name:var(--hive-font-mono)] text-[var(--hive-lavender)]">n° {ticket.rank}</span> <span className="text-[var(--hive-text-2)]">· {ticket.rankWhy}</span>{ticket.pinned ? <span className="block text-xs text-[var(--hive-wait)]">épinglé : ton choix, gardé au prochain plan</span> : null}</span> : <span className="text-[var(--hive-text-2)]">au prochain plan</span>}</Field>
         <Field label="Assigné">{ticket.assignee || <span className="text-[var(--hive-text-2)]">non assigné</span>}</Field>
         <Field label="Étiquettes">
           <span className="flex flex-wrap gap-1">

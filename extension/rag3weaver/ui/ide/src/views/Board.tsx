@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FileText, GitBranch, ListFilter, PanelLeft, PanelRight, Plus, Search } from "lucide-react";
+import { FileText, GitBranch, ListFilter, PanelLeft, PanelRight, Pin, Plus, Search } from "lucide-react";
 import { BoardIcon } from "@/components/hive/icons";
 import type { HostState } from "@/lib/host";
 import { Badge, Board as Kanban, BoardColumn, Card, EmptyState, FilterChips, Soon, Specimen, type BadgeState } from "@/components/hive";
@@ -7,7 +7,7 @@ import specimens from "@/lib/specimens.json";
 import { NewTicketDialog, TicketDrawer, type OpenTicket } from "@/views/Ticket";
 
 /// A ticket of the mock-up (`specimens.json`, home.tickets): what a column shows while it has no real card.
-type SpecimenTicket = { id: number; prio?: string; project: string; repos?: string[]; col: string; title: string; team?: string; agent?: string; pill?: string; about?: string; events?: [string, string][]; actions?: string[] };
+type SpecimenTicket = { id: number; prio?: string; project: string; repos?: string[]; col: string; title: string; team?: string; agent?: string; pill?: string; about?: string; events?: [string, string][]; actions?: string[]; rank?: number; rank_why?: string; pinned?: boolean };
 const SPECIMEN_TICKETS = (specimens as unknown as { home: { tickets: SpecimenTicket[] } }).home.tickets;
 /// The badge of a mock-up's pill, by how it reads.
 const pillState = (pill = ""): BadgeState =>
@@ -56,6 +56,9 @@ export function Board({ state, scope = { kind: "all" }, leftOpen = true, rightOp
   const [searching, setSearching] = useState(false);
   const [filtering, setFiltering] = useState(false);
   const [view, setView] = useState<"board" | "backlog">("board");
+  // The order of a column (Lucie, 30 November 2026): the gravity (the human's priority) or the machine's rank, which the
+  // Monday replanning sets.
+  const [sortBy, setSortBy] = useState<"gravity" | "rank">("gravity");
   // The host pushes its state when something moves: the board is read again then.
   useEffect(() => {
     fetch("/ide/board")
@@ -106,6 +109,12 @@ export function Board({ state, scope = { kind: "all" }, leftOpen = true, rightOp
           ))}
         </div>
         <button type="button" data-new-ticket-open onClick={() => setCreating("À faire")} className="inline-flex items-center gap-1 rounded-[8px] bg-[var(--hive-action)] px-2.5 py-1 text-[13px] font-semibold text-[var(--hive-page)]"><Plus className="size-3.5" /> Nouveau ticket</button>
+        <label className="flex items-center gap-1.5 text-[13px] text-[var(--hive-text-2)]">trier par
+          <select data-sort value={sortBy} onChange={(e) => setSortBy(e.target.value as "gravity" | "rank")} className="rounded-[7px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-1.5 py-0.5 text-[13px] text-[var(--hive-text)]">
+            <option value="gravity">gravité</option>
+            <option value="rank">rang machine</option>
+          </select>
+        </label>
         <span className="text-[13px] text-[var(--hive-text-2)]" data-total>{columns.flatMap((c) => c.cards.filter(keep)).length} tickets</span>
         {searching ? (
           <input autoFocus data-board-search value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un ticket, un dépôt, un chemin…"
@@ -152,7 +161,7 @@ export function Board({ state, scope = { kind: "all" }, leftOpen = true, rightOp
                   voir les {rest} autres
                 </button>
               ) : null}
-              {!cards.length ? <ColumnSpecimens column={c.id} columnTitle={c.title} onOpen={setOpen} compact={compact} fallback={c.soon ? <Soon id={`column-${c.id}`} label="bientôt dans cette colonne" what={c.soon} /> : <EmptyState />} /> : null}
+              {!cards.length ? <ColumnSpecimens column={c.id} columnTitle={c.title} onOpen={setOpen} compact={compact} sortBy={sortBy} fallback={c.soon ? <Soon id={`column-${c.id}`} label="bientôt dans cette colonne" what={c.soon} /> : <EmptyState />} /> : null}
             </BoardColumn>
           );
         })}
@@ -202,8 +211,8 @@ function CardView({ card, compact, onOpen }: { card: Card; compact: boolean; onO
 
 /// **A column's specimens**: the mock-up's cards of this column, each tagged « spécimen », while it has no real card;
 /// a column the mock-up leaves empty keeps its empty state.
-function ColumnSpecimens({ column, columnTitle, compact, fallback, onOpen }: { column: string; columnTitle: string; compact: boolean; fallback: React.ReactNode; onOpen: (t: OpenTicket) => void }) {
-  const mine = SPECIMEN_TICKETS.filter((t) => t.col === column);
+function ColumnSpecimens({ column, columnTitle, compact, fallback, onOpen, sortBy }: { column: string; columnTitle: string; compact: boolean; fallback: React.ReactNode; onOpen: (t: OpenTicket) => void; sortBy: "gravity" | "rank" }) {
+  const mine = SPECIMEN_TICKETS.filter((t) => t.col === column).sort((a, b) => (sortBy === "rank" ? (a.rank ?? 99) - (b.rank ?? 99) : 0));
   if (!mine.length) return <>{fallback}</>;
   return (
     <>
@@ -211,11 +220,13 @@ function ColumnSpecimens({ column, columnTitle, compact, fallback, onOpen }: { c
         <Specimen key={t.id} id={`ticket-${t.id}`}>
           <Card compact={compact} data-card-specimen={String(t.id)}>
             <button type="button" className="block w-full space-y-1.5 text-left hover:opacity-90"
-              onClick={() => onOpen({ specimen: true, ref: `#${t.id}`, title: t.title, project: t.project, column: columnTitle, about: t.about, events: t.events, actions: t.actions, assignee: [t.team, t.agent].filter(Boolean).join(" · "), labels: t.repos, gravity: t.prio === "urgent" ? "urgent" : t.prio === "bas" ? "basse" : "normale", pill: t.pill })}>
+              onClick={() => onOpen({ specimen: true, ref: `#${t.id}`, title: t.title, project: t.project, column: columnTitle, about: t.about, events: t.events, actions: t.actions, assignee: [t.team, t.agent].filter(Boolean).join(" · "), labels: t.repos, gravity: t.prio === "urgent" ? "urgent" : t.prio === "bas" ? "basse" : "normale", pill: t.pill, rank: t.rank, rankWhy: t.rank_why, pinned: t.pinned })}>
               <div className="flex min-w-0 items-center gap-1.5 pr-16 font-[family-name:var(--hive-font-mono)] text-[11px] text-[var(--hive-text-2)]">
                 <span className="truncate">#{t.id} · {t.project}</span>
                 {t.prio === "urgent" ? <Badge state="urgent">urgent</Badge> : t.prio === "bas" ? <span>bas</span> : null}
                 {t.pill ? <Badge state={pillState(t.pill)}>{t.pill}</Badge> : null}
+                {t.rank ? <span data-rank={t.rank} title={`rang machine : ${t.rank_why ?? ""}`} className="ml-auto shrink-0 rounded-[5px] border border-[var(--hive-border)] px-1 text-[10.5px] text-[var(--hive-lavender)]">n° {t.rank}</span> : null}
+                {t.pinned ? <span data-pinned title="ton choix, gardé au prochain plan" className="shrink-0 text-[var(--hive-wait)]"><Pin className="size-3" /></span> : null}
               </div>
               <div className="text-sm font-semibold leading-[1.3]">{t.title}</div>
               <div className="flex flex-wrap gap-1">
