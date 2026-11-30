@@ -54,6 +54,9 @@ pub fn render(request: &PdfRequest) -> Result<Rendered, String> {
     Ok(Rendered { pdf, pages })
 }
 
+/// The fonts shipped with the crate (`fonts/pdf`, under the SIL Open Font License, named in NOTICE.md).
+const SHIPPED_FONTS: [&[u8]; 0] = [];
+
 /// The world of one render: the template in memory as `/<template_name>`, the data as `/data.json`, every other file read
 /// under the root, the fonts of one folder. A package is refused: Typst would fetch it from the network.
 struct PdfWorld {
