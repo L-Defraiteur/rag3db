@@ -47,3 +47,15 @@ Par `fake_sse`, rouges d'abord :
 - une requête d'un pas d'équipier porte `labels` avec sa session, son agent et sa tâche ;
 - une valeur trop longue ou en majuscules part nettoyée ;
 - un appel sans `Caller` porte `session: inconnu`.
+
+## Le 30 novembre 2026 : une partie de l'écart venait de la lecture de la facture
+
+Lucie a trouvé une cause de l'écart du côté de la facture elle-même. Pour lire le coût sans ses crédits gratuits, elle
+décochait **tous** les crédits du rapport de facturation. Cela retirait aussi **les remises que tout le monde a**, dont
+celle du cache. Les montants lus étaient donc plus hauts que le vrai prix.
+
+**Le chiffre à comparer au registre** est celui où seules les **promotions** (les crédits Google for Startups) sont
+décochées, les remises gardées. Les comptes en jetons cités plus haut (7,75 M d'entrée, 37,06 M de cache) ne sont pas
+touchés par ce réglage : ce sont des volumes, et l'écart en jetons (7 % et 19 %) reste à expliquer par les appels hors
+du registre. Un écart **en montant** attribué à ces appels doit être relu sur la facture lue de la bonne façon, avant
+d'être imputé à un poste ou à une session.
