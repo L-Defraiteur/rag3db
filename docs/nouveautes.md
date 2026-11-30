@@ -37,6 +37,11 @@
   l'entité, le nombre de fiches, les premières et les refus qu'elle aurait rencontrés — et rien n'est écrit.
   `models: false` remplace aussi les nœuds qui appellent un modèle. Chaque type de nœud déclare sa nature ; ceux qui ne
   la déclarent pas encore sont épinglés par un témoin, et un type neuf doit la déclarer.
+- 30 novembre 2026 — **L'agent répond comme à une personne, et une réponse à ta question clôt son tour.** Quand tu
+  lui poses une question et qu'il te répond sans avoir besoin d'outil ni de plan, son tour s'arrête là, sans un appel
+  de modèle de plus pour se déclarer fini ; la boîte le dit. Sa consigne lui demande une phrase courte avant ses
+  recherches (ce qu'il cherche et pourquoi), chaque tour fini par un résumé de ce qu'il a fait, puis, si tu posais une question, la réponse courte qui s'en
+  déduit, et pas de jargon interne.
 - 30 novembre 2026 — **Un seul compte rendu par tour, qui commence par une conclusion.** Quand l'agent écrivait sa
   réponse sans `step_done`, puis était relancé pour la déclarer, sa phrase de clôture (« la synthèse est déjà écrite
   ci-dessus ») devenait un second compte rendu : elle ne l'est plus. Et la consigne de l'équipier lui demande de

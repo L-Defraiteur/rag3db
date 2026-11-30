@@ -1,6 +1,6 @@
 //! **The teammate is told to write for a person** (Lucie, 30 Nov 2026: « plus humain en général »): a short sentence
-//! before a group of tools, saying what it looks for and why; a final answer that begins with its conclusion; no
-//! internal words for the person. The instructions are sent with the step; their effect is seen on a real task. By the
+//! before a group of tools, saying what it looks for and why; each turn ending with a summary of what it did, then,
+//! to a question, the short answer that follows from it; no internal words for the person. The instructions are sent with the step; their effect is seen on a real task. By the
 //! host's own path. A module of its own.
 #![cfg(all(feature = "code", feature = "rag3db-native", target_os = "linux"))]
 
@@ -38,7 +38,7 @@ fn the_teammate_is_told_to_write_for_a_person() {
         std::thread::sleep(Duration::from_millis(100));
     }
     let system = system.lock().unwrap().clone();
-    for words in ["one short sentence before a group of tool calls", "begins with a conclusion for a human", "no internal words"] {
+    for words in ["one short sentence before a group of tool calls", "End each turn with a short summary of what you did", "the short answer that follows from that summary", "no internal words"] {
         assert!(system.contains(words), "the instructions say « {words} »: {system}");
     }
 }
