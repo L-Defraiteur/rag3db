@@ -4,22 +4,22 @@
 
 use super::*;
 
-use crate::config::{EntityDef, FieldDef, FieldType};
+use crate::config::{EntityConfig, FieldType, SimpleFieldDef};
 use crate::connection::CypherValue;
 
 const ENTITIES: [&str; 3] = ["Alpha", "Beta", "Gamma"];
 
 fn catalog(root: &std::path::Path) -> Catalog {
-    let body = FieldDef { field_type: FieldType::Text, title_for: None, content_for: None, boost: None, default_value: None };
-    let entities = ENTITIES
-        .iter()
-        .map(|e| (e.to_string(), EntityDef { fields: HashMap::from([("body".to_string(), body.clone())]), hashsafe: None, derived_from: None }))
-        .collect();
-    let config = CatalogConfig { name: Some("one-sync-per-write".into()), entities, embedding_dim: 4, ..Default::default() };
+    let config = CatalogConfig { name: Some("one-sync-per-write".into()), embedding_dim: 4, ..Default::default() };
     let conn = crate::Rag3dbConnection::in_memory().expect("in-memory base");
     let mut catalog = Catalog::without_embedding_model(Box::new(conn), config);
     catalog.set_fts_storage(crate::fts_handle::FtsStorage::Files { base_path: root.to_string_lossy().into_owned() });
     catalog.initialize().unwrap();
+    for e in ENTITIES {
+        let body = SimpleFieldDef { field_type: FieldType::Text, is_content: true, ..Default::default() };
+        let config = EntityConfig { fields: HashMap::from([("body".to_string(), body)]), signals: crate::search::SearchSignals::BM25, ..Default::default() };
+        catalog.register_entity(e, config).unwrap();
+    }
     catalog
 }
 
