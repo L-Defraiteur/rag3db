@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Deux sondes disent comment le cache des fournisseurs se comporte.** `e2e_sonde_cache`,
+  jouée à la main avec `RAG3WEAVER_PROBE_CACHE=1` et ses accès, mesure combien de temps un préfixe reste en cache entre
+  deux appels (Gemini sur Vertex, DeepSeek), puis si une requête dont on a retiré un appel d'outil jugé et sa réponse
+  passe encore, et quelle part en est relue du cache. C'est l'étape 0 de « un gros modèle qui décide, un petit qui
+  écrit », avant de construire.
 - 30 novembre 2026 — **Le cache de DeepSeek est compté.** Son API dit les jetons relus du cache dans
   `prompt_cache_hit_tokens` ; le registre et les mesures du cache les lisaient comme absents.
 - 29 novembre 2026 — **La page de l'IDE ne reste plus figée sur « l'état de l'hôte se lit »** : la lecture de

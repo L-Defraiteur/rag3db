@@ -9,8 +9,17 @@ use rag3weaver::llm::ToolCall;
 /// The history after a judged diff: the last call of the assistant and every tool answer to it taken out, the report
 /// added as the user's.
 pub(super) fn rewind(history: &[Turn], report: &str) -> Vec<Turn> {
-    let _ = (history, report);
-    Vec::new()
+    let Some(at) = history.iter().rposition(|t| !t.tool_calls.is_empty()) else {
+        let mut out = history.to_vec();
+        out.push(Turn::user(format!("Rapport : {report}")));
+        return out;
+    };
+    let ids: Vec<&str> = history[at].tool_calls.iter().map(|c| c.id.as_str()).collect();
+    // Everything before the call is the prefix, kept as it was; the call, its answers and what came after them go.
+    let mut out = history[..at].to_vec();
+    out.extend(history[at + 1..].iter().filter(|t| t.tool_call_id.as_deref().is_some_and(|id| !ids.contains(&id)) ).cloned());
+    out.push(Turn::user(format!("Rapport : {report}")));
+    out
 }
 
 fn look_call(id: &str) -> ToolCall {

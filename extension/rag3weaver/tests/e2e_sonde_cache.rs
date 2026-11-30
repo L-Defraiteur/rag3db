@@ -45,8 +45,17 @@ pub(crate) fn asked() -> bool {
 
 /// A prefix of about `tokens` tokens: distinct lines of code, the same at each call.
 pub(crate) fn prefix(tokens: usize) -> String {
-    let _ = tokens;
-    String::new()
+    // About four characters a token; each line its own numbers, so that nothing repeats.
+    let wanted = tokens * 4;
+    let mut out = String::with_capacity(wanted);
+    for i in 0u64.. {
+        let line = format!("fn step_{i}(x: u64) -> u64 {{ x.wrapping_mul({}) ^ {} }}\n", i * 2_654_435_761 % 1_000_003, i * 40_503 % 65_521);
+        if out.len() + line.len() > wanted {
+            break;
+        }
+        out.push_str(&line);
+    }
+    out
 }
 
 /// The prefix's size asked for.

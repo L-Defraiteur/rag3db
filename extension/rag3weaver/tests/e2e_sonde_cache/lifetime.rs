@@ -6,14 +6,15 @@ use super::*;
 
 /// The delays, in seconds, from `CACHE_PROBE_DELAYS` (`0,60,…`), or the default.
 pub(super) fn delays(declared: Option<&str>) -> Vec<u64> {
-    let _ = declared;
-    Vec::new()
+    match declared {
+        Some(d) if !d.trim().is_empty() => d.split(',').filter_map(|s| s.trim().parse().ok()).collect(),
+        _ => vec![0, 60, 180, 300, 600, 1200],
+    }
 }
 
 /// The turns of the `n`-th call: the prefix as the system's, then a question of its own.
 pub(super) fn turns(prefix: &str, n: usize) -> Vec<Turn> {
-    let _ = (prefix, n);
-    Vec::new()
+    vec![Turn::system(prefix), Turn::user(format!("Appel {n} : réponds ok."))]
 }
 
 #[test]
