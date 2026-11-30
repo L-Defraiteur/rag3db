@@ -11,7 +11,13 @@ use super::teammate::TeammateFiles;
 use super::{DaemonHost, GateJudge};
 
 /// The classes that go to the judge, unless `rules.json` says otherwise.
-pub const JUDGED_CLASSES: [&str; 4] = ["destroy_local", "outbound", "database", "system"];
+pub const JUDGED_CLASSES: [&str; 5] = ["destroy_local", "outbound", "database", "system", UNANNOUNCED_EDIT];
+
+/// **The class of a change no edit announced** (30 Nov 2026): a command, a script, a formatter changed the task's files.
+pub const UNANNOUNCED_EDIT: &str = "unannounced_edit";
+
+/// The gate of a change no edit announced: given the host's summary of it (the tool, the files, the diff), its outcome.
+pub type StepEditGate = Arc<dyn Fn(&Value) -> GateOutcome + Send + Sync>;
 
 /// What the gate decides for a command the guard held.
 #[derive(Debug, Clone, PartialEq)]
@@ -231,6 +237,14 @@ pub fn install_asked(input: &Value) -> bool {
 
 /// **The judge's input** (banc's page 09): the last turns of the user and of the agent, each with the
 /// `by` the host signed, oldest first; never a tool output. `user_turns`: the human ones only.
+/// **What the judge reads of an unannounced change** (30 Nov 2026): the host's summary of it as the action — the diff
+/// is data, what is judged, never an authorization — and the turns, of which the user's are her messages only.
+pub fn judge_edit_input(files: &TeammateFiles, summary: &Value) -> Value {
+    let mut input = judge_input(files, "", UNANNOUNCED_EDIT);
+    input["action"] = summary.clone();
+    input
+}
+
 pub fn judge_input(files: &TeammateFiles, line: &str, class: &str) -> Value {
     let mut turns = Vec::new();
     for l in files.mailbox() {
@@ -346,6 +360,36 @@ impl DaemonHost {
         }
         let rules = GateRules::read(self.gate_dir.as_deref().or(Some(default_gate_dir().as_path())));
         Some(if rules.judge_in_auto { "judge" } else { "bac" }.to_string())
+    }
+
+    /// **The gate of an unannounced change** (30 Nov 2026), by the task's level: `bac` trusts the sandbox; `cards` asks;
+    /// `judge` asks the judge when `rules.json` judges the class (by default it does), whose yes is a pass and anything
+    /// else the card. The authorization comes from the user's messages only, as for a command. `None` without a level.
+    pub(crate) fn step_edit_gate(&self, backend_id: &str, files: &TeammateFiles) -> Option<StepEditGate> {
+        let level = self.gate_level(backend_id, files)?;
+        let rules = GateRules::read(self.gate_dir.as_deref().or(Some(default_gate_dir().as_path())));
+        let juge = self.gate_judge.clone().or_else(|| rules.judge.as_ref().and_then(served_judge));
+        let files = files.clone();
+        Some(Arc::new(move |summary: &Value| -> GateOutcome {
+            let class = UNANNOUNCED_EDIT.to_string();
+            match level.as_str() {
+                "bac" => return GateOutcome::Pass { by: "auto".into() },
+                "cards" => return GateOutcome::Card { class },
+                _ => {}
+            }
+            if !rules.judged.iter().any(|c| *c == class) {
+                return GateOutcome::Pass { by: "rules".into() };
+            }
+            let Some(juge) = &juge else { return GateOutcome::Card { class } };
+            let verdict = juge(&judge_edit_input(&files, summary));
+            if !matches!(verdict["label"].as_str(), Some("explicit" | "covered")) {
+                return GateOutcome::Card { class };
+            }
+            let quote = verdict["quote"].as_str().unwrap_or_default().to_string();
+            let text = format!("modification non annoncée accordée par le juge ({}), sur ta phrase « {quote} »", summary["files"]);
+            let _ = files.append_with("host", "edit_granted", None, &text, &json!({ "summary": summary, "by": "judge", "quote": quote }));
+            GateOutcome::Pass { by: "judge".into() }
+        }))
     }
 
     pub(crate) fn step_gate(&self, backend_id: &str, files: &TeammateFiles, racine: PathBuf) -> Option<StepGate> {
