@@ -54,9 +54,12 @@ export function Home({ state }: { state: HostState }) {
       </div>
     );
   }
-  // The projects: every repository or folder opened, a code repository or a declarative project, as the former home
-  // listed them (the host's own folder too, named by its folder, never « atelier ») — not the memory.
-  const repos = backends.filter((b) => !b.tache && b.kind !== "memory");
+  // The projects: every repository or folder opened, a code repository or a declarative project — not the memory. The
+  // host's workshop (the backend under `backends/atelier/`) is its plumbing beside other repositories; alone, it is the
+  // person's folder, listed by its folder's name, never « atelier ».
+  const opened = backends.filter((b) => !b.tache && b.kind !== "memory");
+  const others = opened.filter((b) => !b.manifest.includes("/backends/atelier/"));
+  const repos = others.length ? others : opened;
   const tasksOf = (b: Backend) => backends.filter((t) => t.tache && t.tache.parent === b.id);
   // A repository in no project of the table is a project of its own (the table comes with the host's projects).
   const projects = repos.map((b) => ({ name: repoName(b), repos: [b] }));
