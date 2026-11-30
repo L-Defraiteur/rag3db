@@ -1,0 +1,1194 @@
+{
+  "about": "Les spécimens de l'IDE (Lucie, 29 novembre 2026) : le contenu de la maquette, posé à sa place dans le site en attendant les vraies données, chaque élément marqué « spécimen ». Un emplacement montre ses vraies données dès qu'il en a ; sinon, le spécimen d'ici. Repris tels quels des planches (~/Documents/rag3weaver-presentation/maquette : Accueil, Workflows, Fil) ; on ne les écrit jamais dans le code d'une page.",
+  "home": {
+    "cost_today": "4,12 €",
+    "asks": [
+      {
+        "id": "three",
+        "project": "tisserande",
+        "title": "Mettre Three.js à jour (0.187.0)",
+        "why": "Le correcteur de #47 en a besoin pour le repli WebGL ; la mise à jour touche le package.json."
+      },
+      {
+        "id": "fiches",
+        "project": "r3w",
+        "title": "Créer 3 fiches de mémoire",
+        "why": "L’archiviste a trouvé 3 sujets sans fiche proche cette nuit."
+      }
+    ],
+    "teams": [
+      {
+        "name": "Feature",
+        "color": "#b763bd"
+      },
+      {
+        "name": "Support",
+        "color": "#d6b86a"
+      },
+      {
+        "name": "Produit",
+        "color": "#8fc9a8"
+      }
+    ],
+    "feed": [
+      {
+        "at": "09:31",
+        "text": "@ingestion : profil du catalogue, 14 colonnes sur 18",
+        "project": "quete"
+      },
+      {
+        "at": "09:30",
+        "text": "@codeur-2 : témoin rouge vu sur #49",
+        "project": "r3w"
+      },
+      {
+        "at": "09:25",
+        "text": "@interface : une capture de la galerie",
+        "project": "quete"
+      },
+      {
+        "at": "09:22",
+        "text": "@relecteur-2 relit #47",
+        "project": "tisserande"
+      },
+      {
+        "at": "08:56",
+        "text": "l’agent de merge de la PR #18 t’attend",
+        "project": "tisserande"
+      },
+      {
+        "at": "08:40",
+        "text": "l’orchestrateur a découpé la quête en 4 tickets",
+        "project": "quete"
+      },
+      {
+        "at": "03:20",
+        "text": "#44 bloqué : il manque un fichier",
+        "project": "tisserande"
+      }
+    ],
+    "projects": [
+      {
+        "id": "tisserande",
+        "name": "tisserande",
+        "repos": [
+          [
+            "tisserande",
+            "index à jour",
+            "ok"
+          ],
+          [
+            "tisserande-docs",
+            "index à jour",
+            "ok"
+          ]
+        ]
+      },
+      {
+        "id": "quete",
+        "name": "Quête : les véhicules",
+        "repos": [
+          [
+            "site-vehicules",
+            "index en cours 64 %",
+            "busy"
+          ],
+          [
+            "catalogue-xlsx",
+            "index à jour",
+            "ok"
+          ]
+        ]
+      },
+      {
+        "id": "r3w",
+        "name": "rag3weaver",
+        "repos": [
+          [
+            "rag3db",
+            "index à jour",
+            "ok"
+          ],
+          [
+            "codeparsers",
+            "index à jour",
+            "ok"
+          ]
+        ]
+      }
+    ],
+    "tickets": [
+      {
+        "id": 51,
+        "prio": "bas",
+        "project": "tisserande",
+        "repos": [
+          "tisserande"
+        ],
+        "col": "todo",
+        "title": "Exposer la graine du Scatter",
+        "team": "Feature",
+        "agent": "",
+        "pill": "à prendre",
+        "about": "La remarque mineure de la revue de #42 : le paramètre seed n’est pas dans le panneau d’inspection.",
+        "events": [
+          [
+            "09:12",
+            "ouvert par l’agent de merge de la PR #18"
+          ]
+        ],
+        "actions": [
+          "Assigner",
+          "Ouvrir le fil"
+        ],
+        "rank": 2,
+        "rank_why": "petite, aucune dépendance",
+        "pinned": false
+      },
+      {
+        "id": 53,
+        "prio": "normal",
+        "deps": [
+          52
+        ],
+        "project": "quete",
+        "repos": [
+          "site-vehicules"
+        ],
+        "col": "todo",
+        "title": "Filtres prix et carburant",
+        "team": "Feature",
+        "agent": "",
+        "pill": "attend #52",
+        "about": "Sur la page des véhicules : un curseur de prix et une liste de carburants, tirés du catalogue. Il dépend de l’ingestion : l’orchestrateur l’ouvrira à la fermeture de #52.",
+        "events": [
+          [
+            "08:41",
+            "l’orchestrateur : attend #52, encore ouvert"
+          ],
+          [
+            "08:40",
+            "découpé de la quête par l’orchestrateur"
+          ]
+        ],
+        "actions": [
+          "Assigner",
+          "Ouvrir le fil"
+        ],
+        "rank": 1,
+        "rank_why": "attend #52 ; échéance dans 15 jours",
+        "pinned": false
+      },
+      {
+        "id": 44,
+        "prio": "normal",
+        "project": "tisserande",
+        "repos": [
+          "tisserande",
+          "tisserande-docs"
+        ],
+        "col": "todo",
+        "title": "Le modèle 3D du tutoriel",
+        "team": "Support",
+        "agent": "",
+        "pill": "bloqué",
+        "about": "Il manque le fichier du modèle 3D ; l’agent attend que tu le déposes.",
+        "events": [
+          [
+            "03:20",
+            "bloqué : fichier introuvable"
+          ]
+        ],
+        "actions": [
+          "Déposer le fichier",
+          "Ouvrir le fil"
+        ],
+        "rank": 3,
+        "rank_why": "bloqué : attend un fichier",
+        "pinned": false
+      },
+      {
+        "id": 52,
+        "prio": "normal",
+        "project": "quete",
+        "repos": [
+          "catalogue-xlsx",
+          "site-vehicules"
+        ],
+        "col": "doing",
+        "title": "Ingérer le catalogue xlsx",
+        "team": "Feature",
+        "agent": "@ingestion",
+        "pill": "en cours",
+        "flow": "catalog",
+        "at": 2,
+        "about": "Un seul lot sur deux dépôts : le DAG d’ingestion dans catalogue-xlsx, la recherche branchée dans site-vehicules.",
+        "events": [
+          [
+            "09:31",
+            "profil : 14 colonnes sur 18"
+          ],
+          [
+            "09:28",
+            "onglets lus : Citadines, SUV"
+          ],
+          [
+            "09:20",
+            "DAG assemblé par l’agent"
+          ]
+        ],
+        "actions": [
+          "Ouvrir le fil",
+          "Voir le diff"
+        ],
+        "rank": 1,
+        "rank_why": "bloque #53 ; l'échéance de la page des véhicules est dans 15 jours",
+        "pinned": false
+      },
+      {
+        "id": 50,
+        "prio": "normal",
+        "project": "quete",
+        "repos": [
+          "site-vehicules"
+        ],
+        "col": "doing",
+        "title": "La galerie photo d’un véhicule",
+        "team": "Feature",
+        "agent": "@interface",
+        "pill": "en cours",
+        "flow": "code",
+        "at": 2,
+        "about": "Une galerie à vignettes, la première photo du catalogue en grand.",
+        "events": [
+          [
+            "09:25",
+            "capture de la page ajoutée au fil"
+          ],
+          [
+            "09:10",
+            "composant créé"
+          ]
+        ],
+        "actions": [
+          "Ouvrir le fil",
+          "Voir la capture"
+        ],
+        "rank": 3,
+        "rank_why": "bloque la démo du 8 déc. ; échéance dans 4 jours",
+        "pinned": false
+      },
+      {
+        "id": 49,
+        "prio": "normal",
+        "project": "r3w",
+        "repos": [
+          "rag3db"
+        ],
+        "col": "doing",
+        "title": "Le plafond de dépenses par défaut",
+        "team": "Support",
+        "agent": "@codeur-2",
+        "pill": "en cours",
+        "flow": "code",
+        "at": 1,
+        "about": "Sans fichier de prix dans la config, l’hôte prend ceux du gabarit livré.",
+        "events": [
+          [
+            "09:30",
+            "témoin rouge vu"
+          ],
+          [
+            "09:05",
+            "pris par @codeur-2"
+          ]
+        ],
+        "actions": [
+          "Ouvrir le fil",
+          "Voir le diff"
+        ],
+        "rank": 2,
+        "rank_why": "le plafond protège les nuits sans surveillance",
+        "pinned": false
+      },
+      {
+        "id": 47,
+        "prio": "urgent",
+        "project": "tisserande",
+        "repos": [
+          "tisserande"
+        ],
+        "col": "review",
+        "title": "L’écran blanc sans WebGPU",
+        "team": "Support",
+        "agent": "@relecteur-2",
+        "pill": "tour 1",
+        "flow": "review",
+        "at": 2,
+        "about": "Le repli sur WebGL quand aucun adaptateur WebGPU ne répond.",
+        "events": [
+          [
+            "09:22",
+            "revue en cours par @relecteur-2"
+          ],
+          [
+            "09:02",
+            "passé « à relire »"
+          ]
+        ],
+        "actions": [
+          "Voir la revue",
+          "Ouvrir le fil"
+        ],
+        "rank": 1,
+        "rank_why": "écran blanc chez les clients sans WebGPU",
+        "pinned": true
+      },
+      {
+        "id": 42,
+        "prio": "normal",
+        "project": "tisserande",
+        "repos": [
+          "tisserande",
+          "tisserande-docs"
+        ],
+        "col": "merge",
+        "title": "Le nœud Scatter",
+        "team": "Feature",
+        "agent": "agent de merge",
+        "pill": "CI verte",
+        "flow": "merge",
+        "at": 0,
+        "about": "PR #18 : deux tours de revue, approuvée ; l’agent de merge t’a écrit son résumé.",
+        "events": [
+          [
+            "08:55",
+            "approuvée au tour 2"
+          ],
+          [
+            "08:56",
+            "agent de merge lancé"
+          ]
+        ],
+        "actions": [
+          "Merger",
+          "Lui parler"
+        ],
+        "rank": 1,
+        "rank_why": "prêt, CI verte : à merger avant le bilan du vendredi",
+        "pinned": false
+      }
+    ],
+    "flows": {
+      "code": {
+        "name": "le tour de l’agent",
+        "link": "Agent.dc.html",
+        "steps": [
+          "éclaireur",
+          "pas",
+          "outils",
+          "atterrir",
+          "compte rendu"
+        ]
+      },
+      "catalog": {
+        "name": "le DAG du catalogue",
+        "link": "Agent.dc.html",
+        "steps": [
+          "lire",
+          "profiler",
+          "classer",
+          "normaliser",
+          "ingérer"
+        ]
+      },
+      "review": {
+        "name": "la boucle de revue",
+        "link": "Revue.dc.html",
+        "steps": [
+          "à relire",
+          "qui relit ?",
+          "revue",
+          "bloquants ?",
+          "merge"
+        ]
+      },
+      "merge": {
+        "name": "l’agent de merge",
+        "link": "Merge.dc.html",
+        "steps": [
+          "résumé",
+          "questions",
+          "merge"
+        ]
+      }
+    },
+    "links": {
+      "Ouvrir le fil": "Fil.dc.html",
+      "Lui parler": "Merge.dc.html",
+      "Voir la revue": "Revue.dc.html"
+    },
+    "for_you": [
+      {
+        "text": "@relecteur-2 a répondu à ton contact sur le schéma du catalogue",
+        "initiated": "Lucie",
+        "at": "09:46",
+        "links": [
+          {
+            "label": "sa réponse",
+            "href": "/ide/fil/relecteur-2#msg-r1"
+          },
+          {
+            "label": "là où tu l'as écrit",
+            "href": "/ide/fil#msg-9"
+          }
+        ]
+      }
+    ]
+  },
+  "workflows": {
+    "filters": [
+      {
+        "id": "tous",
+        "label": "Tous"
+      },
+      {
+        "id": "agents",
+        "label": "Agents"
+      },
+      {
+        "id": "equipes",
+        "label": "Équipes"
+      },
+      {
+        "id": "memoire",
+        "label": "Mémoire"
+      },
+      {
+        "id": "donnees",
+        "label": "Données"
+      }
+    ],
+    "cards": [
+      {
+        "kind": "agent",
+        "title": "L’agent de code",
+        "about": "Un tour de l’équipier : l’éclaireur de l’index, les pas, les outils, l’atterrissage et le compte rendu.",
+        "steps": [
+          "éclaireur",
+          "pas",
+          "outils",
+          "atterrir",
+          "compte rendu"
+        ],
+        "at": 2,
+        "where": "3 instances · tisserande, Quête : les véhicules, rag3weaver",
+        "runs": "41 tours aujourd’hui · 2 en cours",
+        "link": "Agent.dc.html",
+        "file": "at_turn.mmd",
+        "badge": "en cours",
+        "tag": "agents"
+      },
+      {
+        "kind": "équipe",
+        "title": "La boucle de revue",
+        "about": "Un ticket passe « à relire » : un relecteur le prend, les bloquants repartent au codeur, puis l’agent de merge.",
+        "steps": [
+          "à relire",
+          "qui relit ?",
+          "revue",
+          "bloquants ?",
+          "merge"
+        ],
+        "at": 2,
+        "where": "2 instances · tisserande, rag3weaver",
+        "runs": "6 revues aujourd’hui · 1 en cours",
+        "link": "Revue.dc.html",
+        "file": "at_ticket_review.mmd",
+        "badge": "en cours",
+        "tag": "equipes"
+      },
+      {
+        "kind": "équipe",
+        "title": "L’agent de merge",
+        "about": "Un agent par PR, avec la description et toute la boucle de revue ; il t’écrit son résumé et te répond.",
+        "steps": [
+          "résumé",
+          "questions",
+          "merge"
+        ],
+        "at": 0,
+        "where": "1 instance · tisserande",
+        "runs": "1 PR t’attend",
+        "link": "Merge.dc.html",
+        "file": "at_pr_ready.mmd",
+        "badge": "t’attend",
+        "tag": "equipes"
+      },
+      {
+        "kind": "mémoire",
+        "title": "L’archiviste",
+        "about": "Range chaque conversation en fiches : sujets, fiches candidates, décision, écriture, liens aux sources.",
+        "steps": [
+          "tranche",
+          "sujets",
+          "candidates",
+          "décider",
+          "ranger"
+        ],
+        "at": -1,
+        "where": "1 instance · toute la ruche",
+        "runs": "7 fiches cette nuit · 1 proposition de modification",
+        "link": "Archiviste.dc.html",
+        "file": "archive_slice_core.mmd",
+        "badge": "propose",
+        "tag": "memoire"
+      },
+      {
+        "kind": "données",
+        "title": "Le catalogue xlsx",
+        "about": "Assemblé par l’agent de la quête : lire, profiler, classer les champs, normaliser les valeurs, ingérer.",
+        "steps": [
+          "lire",
+          "profiler",
+          "classer",
+          "normaliser",
+          "ingérer"
+        ],
+        "at": 2,
+        "where": "1 instance · Quête : les véhicules",
+        "runs": "assemblé ce matin par @ingestion",
+        "link": "Agent.dc.html",
+        "file": "catalog_ingest.mmd",
+        "badge": "en cours",
+        "tag": "donnees"
+      },
+      {
+        "kind": "gabarit · équipe support",
+        "title": "Les tickets depuis les mails",
+        "about": "Chaque mail client est classé, rattaché à un ticket ou en ouvre un, et reçoit une réponse proposée ; une table dit quand elle part seule.",
+        "steps": [
+          "mail",
+          "classer",
+          "ticket",
+          "rédiger",
+          "règles",
+          "envoyer"
+        ],
+        "at": 4,
+        "where": "1 instance · boîte support@ · Quête : les véhicules",
+        "runs": "12 mails aujourd’hui · 3 réponses t’attendent",
+        "link": "Mails.dc.html",
+        "file": "mail_to_ticket.mmd",
+        "badge": "t’attend",
+        "tag": "equipes"
+      },
+      {
+        "kind": "orchestration",
+        "title": "L’orchestrateur assigne",
+        "about": "Sur chaque ticket créé ou débloqué : les dépendances d’abord, puis la file de priorité, puis qui le prend, par affinité et selon la capacité.",
+        "steps": [
+          "ticket",
+          "dépendances",
+          "priorité",
+          "qui ?",
+          "assigner"
+        ],
+        "at": 3,
+        "where": "1 instance · toute la ruche",
+        "runs": "9 tickets assignés aujourd’hui · 1 attend #52",
+        "link": "Dispatch.dc.html",
+        "file": "at_ticket_ready.mmd",
+        "badge": "en cours",
+        "tag": "equipes"
+      },
+      {
+        "kind": "orchestration",
+        "title": "La quête",
+        "about": "Le super-orchestrateur : il découpe le but en lots, forme les équipes, prend des captures et écrit le récapitulatif.",
+        "steps": [
+          "but",
+          "lots",
+          "équipes",
+          "captures",
+          "récap"
+        ],
+        "at": 2,
+        "where": "1 instance · Quête : les véhicules",
+        "runs": "4 lots ouverts · 12 captures",
+        "link": "Matin.dc.html",
+        "file": "quest.mmd",
+        "badge": "bientôt",
+        "tag": "equipes"
+      }
+    ]
+  },
+  "thread": {
+    "rows": [
+      [
+        "Marque",
+        "enum",
+        "12 valeurs"
+      ],
+      [
+        "Prix",
+        "nombre",
+        "en €, TTC noté à part"
+      ],
+      [
+        "Kilométrage",
+        "nombre",
+        "en km ; « 12k km » lu 12 000"
+      ],
+      [
+        "Carburant",
+        "enum",
+        "Diesel, Essence, Hybride, Électrique"
+      ],
+      [
+        "Photos",
+        "image_url",
+        "1 à 6 liens, le premier en grand"
+      ]
+    ],
+    "script": [
+      {
+        "kind": "text",
+        "who": "toi",
+        "at": "09:18",
+        "text": "Ingère le catalogue des véhicules (catalogue-xlsx/vehicules.xlsx) pour la page de vente.",
+        "id": "1"
+      },
+      {
+        "kind": "text",
+        "who": "orchestrateur",
+        "at": "09:19",
+        "text": "Ticket #52 ouvert dans la quête, priorité normale, aucune dépendance. Assigné à @ingestion : une session libre de l’équipe Feature, déjà sur catalogue-xlsx (règle d’affinité). #53 attend ce ticket.",
+        "id": "2"
+      },
+      {
+        "kind": "tool",
+        "who": "@ingestion",
+        "at": "09:20",
+        "tool": "search_code",
+        "sum": "« lecture xlsx » · 2 résultats",
+        "out": "catalogue-xlsx/README.md:12  « les catalogues arrivent en xlsx, deux onglets »\nsite-vehicules/src/search.ts:31  searchVehicles(query, filters)",
+        "id": "3"
+      },
+      {
+        "kind": "text",
+        "who": "@ingestion",
+        "at": "09:21",
+        "text": "Je monte le DAG d’ingestion à partir de la consigne du catalogue, puis je le joue à vide.",
+        "id": "4"
+      },
+      {
+        "kind": "graph",
+        "who": "@ingestion",
+        "at": "09:24",
+        "at2": 1,
+        "id": "5"
+      },
+      {
+        "kind": "tool",
+        "who": "@ingestion",
+        "at": "09:28",
+        "tool": "run_graph",
+        "sum": "catalog_ingest · lire",
+        "out": "onglets lus : Citadines (34 lignes), SUV (21 lignes)\ncellules fusionnées dépliées : 3 ; lignes de section : 2",
+        "id": "6"
+      },
+      {
+        "kind": "schema",
+        "who": "@ingestion",
+        "at": "09:31",
+        "id": "7"
+      },
+      {
+        "kind": "ask",
+        "who": "@ingestion",
+        "at": "09:32",
+        "text": "Le schéma te va ? Je regroupe aussi « Gazole », « GO » et « Diesl » sous « Diesel », et je laisse « Bicarburation » tel quel, marqué non regroupé.",
+        "id": "8"
+      },
+      {
+        "id": "9",
+        "kind": "contact",
+        "who": "toi",
+        "author": "Lucie",
+        "to": "relecteur-2",
+        "at": "09:40",
+        "text": "peux-tu relire le schéma du catalogue avant que je dise oui ?",
+        "state": "répondu",
+        "reply": {
+          "id": "r1",
+          "who": "@relecteur-2",
+          "at": "09:46",
+          "text": "Lu : les cinq champs tiennent ; garder « Bicarburation » à part est le bon choix. Tu peux dire oui.",
+          "initiated": "Lucie",
+          "href": "/ide/fil/relecteur-2#msg-r1"
+        }
+      }
+    ],
+    "steps": [
+      "lire",
+      "profiler",
+      "classer",
+      "relire",
+      "normaliser",
+      "ingérer"
+    ],
+    "ref": "#52 · Quête : les véhicules · catalogue-xlsx + site-vehicules",
+    "title": "Ingérer le catalogue xlsx",
+    "status": "en cours · tour 3",
+    "graph": {
+      "file": "catalog_ingest.mmd",
+      "nodes": 8,
+      "state": "validé"
+    },
+    "schema_lead": "Le schéma proposé, 5 champs sur 14 :",
+    "aside": {
+      "team": "Feature",
+      "agent": "@ingestion, petite main sur luciepc",
+      "opened": "par l'orchestrateur, depuis la quête",
+      "cost": "0,42 €",
+      "repos": [
+        "catalogue-xlsx",
+        "site-vehicules"
+      ],
+      "files": [
+        {
+          "mark": "+",
+          "path": "catalogue-xlsx/ingest/catalog_ingest.mmd"
+        },
+        {
+          "mark": "+",
+          "path": "catalogue-xlsx/schema/vehicules.json"
+        },
+        {
+          "mark": "~",
+          "path": "site-vehicules/src/search.ts"
+        }
+      ],
+      "linked": [
+        {
+          "id": "#53",
+          "text": "Filtres prix et carburant · attend ce lot"
+        },
+        {
+          "id": "#50",
+          "text": "La galerie photo · lit les liens d'images"
+        }
+      ]
+    },
+    "conversations": {
+      "relecteur-2": {
+        "title": "Toi et @relecteur-2",
+        "messages": [
+          {
+            "id": "r0",
+            "kind": "text",
+            "who": "toi",
+            "at": "09:40",
+            "text": "peux-tu relire le schéma du catalogue avant que je dise oui ?",
+            "from": {
+              "label": "écrit dans le fil de #52",
+              "href": "/ide/fil#msg-9"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "text",
+            "who": "@relecteur-2",
+            "at": "09:46",
+            "text": "Lu : les cinq champs tiennent ; garder « Bicarburation » à part est le bon choix. Tu peux dire oui.",
+            "initiated": "Lucie"
+          }
+        ]
+      }
+    }
+  },
+  "memory": {
+    "fiches": [
+      {
+        "title": "Le viewport tombe sur WebGL quand WebGPU n'a pas d'adaptateur",
+        "source": "src/engine/Engine.ts",
+        "project": "tisserande",
+        "at": "cette nuit"
+      },
+      {
+        "title": "Un nœud de géométrie fige ses normales dans l'attribut N du maillage",
+        "project": "tisserande",
+        "at": "cette nuit"
+      },
+      {
+        "title": "Le Scatter lit sa densité dans un attribut de sommet, pas dans une texture",
+        "project": "tisserande",
+        "at": "cette nuit"
+      },
+      {
+        "title": "Le catalogue xlsx a 18 colonnes, dont 4 vides : on ingère les 14 autres",
+        "project": "quete",
+        "at": "hier"
+      },
+      {
+        "title": "Un plafond de dépenses par défaut protège une nuit d'agents sans surveillance",
+        "project": "r3w",
+        "at": "hier"
+      }
+    ],
+    "night": [
+      {
+        "how": "complétée",
+        "text": "Le repli WebGL du viewport"
+      },
+      {
+        "how": "créée",
+        "text": "Les normales figées d'un nœud de géométrie"
+      },
+      {
+        "how": "créée",
+        "text": "La densité du Scatter"
+      },
+      {
+        "how": "non rangé",
+        "text": "Une section sans sujet net, laissée de côté"
+      }
+    ]
+  },
+  "settings": {
+    "teams": [
+      {
+        "name": "Feature",
+        "agents": "codeur-1, codeur-2, interface",
+        "model": "claude-sonnet",
+        "capacity": 3
+      },
+      {
+        "name": "Support",
+        "agents": "correcteur, relecteur",
+        "model": "gemini-flash",
+        "capacity": 2
+      },
+      {
+        "name": "Produit",
+        "agents": "rédacteur",
+        "model": "gemini-pro",
+        "capacity": 1
+      }
+    ],
+    "projects": [
+      {
+        "name": "tisserande",
+        "repos": [
+          "tisserande",
+          "tisserande-docs"
+        ]
+      },
+      {
+        "name": "Quête : les véhicules",
+        "repos": [
+          "site-vehicules",
+          "catalogue-xlsx"
+        ]
+      },
+      {
+        "name": "rag3weaver",
+        "repos": [
+          "rag3db",
+          "codeparsers"
+        ]
+      }
+    ],
+    "rendezvous": {
+      "cadences": [
+        {
+          "what": "La replanification",
+          "when": "chaque lundi",
+          "time": "08:00",
+          "form": "plan de la semaine",
+          "public": "toi",
+          "channel": "l'IDE",
+          "on": true,
+          "shipped": true,
+          "last": {
+            "at": "lundi 1er déc., 8 h 00",
+            "opened": [
+              "#53 Filtres prix et carburant, depuis le backlog : #52 avance, l'échéance du 15 approche",
+              "#51 Exposer la graine du Scatter : petite, aucune dépendance"
+            ],
+            "moved": [
+              {
+                "ref": "#50",
+                "from": "n° 5",
+                "to": "n° 3",
+                "why": "bloque la démo du 8 déc."
+              },
+              {
+                "ref": "#44",
+                "from": "n° 2",
+                "to": "n° 3",
+                "why": "bloqué depuis 3 jours : attend un fichier"
+              }
+            ],
+            "agent_moves": [
+              {
+                "ref": "#49",
+                "to": "Support",
+                "why": "l'équipe Feature est à sa capacité (3 tickets ouverts)"
+              }
+            ],
+            "urgent": "#47 l'écran blanc : épinglé par toi, gardé en tête"
+          }
+        },
+        {
+          "what": "Le point du matin",
+          "when": "chaque jour ouvré à 9 h",
+          "form": "récapitulatif",
+          "public": "toi",
+          "channel": "l'IDE",
+          "time": "09:00",
+          "on": true,
+          "shipped": true
+        },
+        {
+          "what": "Le bilan de la semaine",
+          "when": "chaque vendredi à 17 h",
+          "form": "bilan, avec captures",
+          "public": "l'équipe",
+          "channel": "le salon #tisserande",
+          "time": "17:00",
+          "on": true,
+          "shipped": true
+        },
+        {
+          "what": "Les notes de version",
+          "when": "à chaque jalon atteint",
+          "form": "notes de version",
+          "public": "les clients",
+          "channel": "un mail",
+          "time": "",
+          "on": true,
+          "shipped": true
+        }
+      ],
+      "deadlines": [
+        {
+          "what": "La page des véhicules",
+          "due": "le 15 décembre",
+          "project": "Quête : les véhicules",
+          "steps": [
+            {
+              "label": "les filtres (#53)",
+              "due": "5 déc.",
+              "state": "done"
+            },
+            {
+              "label": "la galerie (#50)",
+              "due": "8 déc.",
+              "state": "current"
+            },
+            {
+              "label": "l'ingestion du catalogue (#52)",
+              "due": "10 déc.",
+              "state": "todo"
+            }
+          ],
+          "risk": "l'ingestion attend ton oui sur le schéma : l'étape du 10 est menacée",
+          "channel": "l'IDE, et un mail si l'échéance est menacée"
+        }
+      ]
+    }
+  },
+  "since": {
+    "when": "ta dernière visite : hier, 19 h 40 · tisserande",
+    "lead": "Ce que tes agents ont fait depuis que tu as regardé, à la bonne taille : une nuit, un week-end ou deux heures.",
+    "cost": "3,80 €",
+    "ask": {
+      "title": "Support · correcteur : mettre Three.js à jour (0.187.0)",
+      "why": "Sa raison : le repli WebGL corrige l'écran blanc sur les machines sans WebGPU. Le juge : à confirmer, la mise à jour touche le package.json."
+    },
+    "teams": [
+      {
+        "name": "Feature",
+        "color": "#b763bd",
+        "text": "Le nœud Scatter est fini : densité par attribut, graine, nombre de points. Ses tests passent.",
+        "items": [
+          "Branche : feature/scatter-sop",
+          "Tickets fermés : #42, #43",
+          "Relu par : relecteur, deux remarques traitées"
+        ],
+        "link": "Voir le diff et les raisons"
+      },
+      {
+        "name": "Support",
+        "color": "#d6b86a",
+        "text": "Cinq tickets traités, un en attente de ton oui (ci-dessus).",
+        "items": [
+          "#38 l'écran blanc : cause trouvée, correctif prêt",
+          "#39 à #41 : fermés, avec un test chacun",
+          "#44 : bloqué, il manque un fichier de modèle 3D"
+        ],
+        "link": "Voir les tickets"
+      },
+      {
+        "name": "Produit",
+        "color": "#8fc9a8",
+        "text": "Le scénario de la démo est écrit, à partir des tickets fermés cette nuit.",
+        "items": [
+          "Fichier : docs/demo/scenario.md",
+          "L'archiviste a rangé la nuit en 7 fiches"
+        ],
+        "link": "Lire le scénario"
+      }
+    ],
+    "journal": [
+      {
+        "at": "hier 19 h 52",
+        "kind": "ticket",
+        "project": "Quête : les véhicules",
+        "text": "#52 Ingérer le catalogue xlsx : À faire → En cours (@ingestion)"
+      },
+      {
+        "at": "hier 21 h 10",
+        "kind": "lot",
+        "project": "rag3weaver",
+        "text": "lot plafond-par-defaut posé, PR 890"
+      },
+      {
+        "at": "hier 23 h 04",
+        "kind": "notice",
+        "project": "tisserande",
+        "text": "@correcteur : cause de l'écran blanc trouvée (#38), correctif prêt"
+      },
+      {
+        "at": "00 h 31",
+        "kind": "ticket",
+        "project": "tisserande",
+        "text": "#42 Le nœud Scatter : À relire → Prêt à merger"
+      },
+      {
+        "at": "01 h 15",
+        "kind": "dépense",
+        "project": "Quête : les véhicules",
+        "text": "0,42 € de modèle pour #52 (profilage du catalogue)"
+      },
+      {
+        "at": "03 h 20",
+        "kind": "ticket",
+        "project": "tisserande",
+        "text": "#44 Le modèle 3D du tutoriel : bloqué, il manque un fichier"
+      },
+      {
+        "at": "05 h 02",
+        "kind": "mémoire",
+        "project": "tisserande",
+        "text": "l'archiviste a rangé la nuit en 7 fiches (3 créées, 4 complétées)"
+      },
+      {
+        "at": "08 h 40",
+        "kind": "ticket",
+        "project": "Quête : les véhicules",
+        "text": "#53 Filtres prix et carburant : ouvert, attend #52"
+      },
+      {
+        "at": "09 h 32",
+        "kind": "oui",
+        "project": "Quête : les véhicules",
+        "text": "@ingestion attend ton oui sur le schéma du catalogue"
+      }
+    ],
+    "report": {
+      "author": "@rapporteur",
+      "model": "gemini-pro",
+      "written": "09 h 41, à ta demande",
+      "title": "Depuis hier 19 h 40 : la nuit de la ruche",
+      "sections": [
+        {
+          "title": "Ce qui avance",
+          "items": [
+            "Le nœud Scatter est fini et relu : prêt à merger (#42).",
+            "L'ingestion du catalogue a profilé 14 colonnes sur 18 ; le schéma attend ton oui (#52).",
+            "La cause de l'écran blanc est trouvée, le correctif est prêt (#38)."
+          ]
+        },
+        {
+          "title": "Ce qui bloque",
+          "items": [
+            "#44 attend le fichier du modèle 3D : à déposer dans tisserande-docs.",
+            "#53 attend #52, donc ton oui sur le schéma."
+          ]
+        },
+        {
+          "title": "Les décisions à prendre",
+          "items": [
+            "Valider le schéma du catalogue (5 champs, regroupements de carburants).",
+            "Accepter la mise à jour de Three.js (0.187.0), qui touche le package.json."
+          ]
+        },
+        {
+          "title": "Les chiffres",
+          "items": [
+            "3 tickets avancés, 1 bloqué, 1 ouvert ; 1 lot posé.",
+            "3,80 € de modèles depuis ta visite, dont 0,42 € pour #52."
+          ]
+        }
+      ],
+      "sources": [
+        "#52, #42, #44, #53, #38",
+        "lot plafond-par-defaut, PR 890",
+        "journal des dépenses, 30 nov."
+      ]
+    }
+  },
+  "mentions": [
+    {
+      "id": "agent:ingestion",
+      "label": "ingestion",
+      "kind": "agent",
+      "about": "équipe Feature, petite main sur luciepc"
+    },
+    {
+      "id": "agent:codeur-2",
+      "label": "codeur-2",
+      "kind": "agent",
+      "about": "équipe Support"
+    },
+    {
+      "id": "agent:relecteur-2",
+      "label": "relecteur-2",
+      "kind": "agent",
+      "about": "relit les lots"
+    },
+    {
+      "id": "agent:orchestrateur",
+      "label": "orchestrateur",
+      "kind": "agent",
+      "about": "découpe les quêtes, assigne les tickets"
+    },
+    {
+      "id": "team:feature",
+      "label": "Feature",
+      "kind": "équipe",
+      "about": "codeur-1, codeur-2, interface"
+    },
+    {
+      "id": "team:support",
+      "label": "Support",
+      "kind": "équipe",
+      "about": "correcteur, relecteur"
+    },
+    {
+      "id": "member:lucie",
+      "label": "Lucie",
+      "kind": "membre",
+      "about": "tout le projet, par l'IDE"
+    },
+    {
+      "id": "member:camille",
+      "label": "Camille",
+      "kind": "membre",
+      "about": "le site des véhicules, par mail"
+    }
+  ]
+}

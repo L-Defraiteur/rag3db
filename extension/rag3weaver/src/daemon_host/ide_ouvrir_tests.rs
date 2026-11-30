@@ -40,6 +40,9 @@ fn a_folder_opens_from_the_ide_and_is_listed() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
+    // « Ouvrir un dossier » by its link (29–30 November 2026: on the hive's home, the field shows by itself when there
+    // is no project yet, and `/ide/?ouvrir` unfolds it in any case).
+    n.aller(&format!("{racine}/ide/?ouvrir"), "location.search.includes('ouvrir')");
     n.attendre("document.querySelector('#ouvrir input[name=chemin]')", "the field « Ouvrir un dossier » on the welcome page");
     let ouvrir = |n: &mut Navigateur, chemin: &std::path::Path| {
         n.evaluer("document.querySelector('#ouvrir input[name=chemin]').value = ''");
@@ -53,7 +56,7 @@ fn a_folder_opens_from_the_ide_and_is_listed() {
         // says what was opened.
         n.attendre("location.pathname.endsWith('/chat') && (document.querySelector('.chat-accueil')?.innerText ?? '') !== ''", "the chat of the folder opened");
         let dit = n.evaluer("document.querySelector('.chat-accueil').innerText").as_str().unwrap_or_default().to_string();
-        n.aller(&format!("{racine}/ide/"), "!!document.querySelector('#ouvrir input[name=chemin]')");
+        n.aller(&format!("{racine}/ide/?ouvrir"), "!!document.querySelector('#ouvrir input[name=chemin]')");
         dit
     };
 
@@ -100,6 +103,9 @@ fn the_opening_says_git_only_for_a_git_repository() {
 
     let mut browser = Navigateur::lancer(&browser_binary);
     browser.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
+    // « Ouvrir un dossier » by its link (29–30 November 2026: on the hive's home, the field shows by itself when there
+    // is no project yet, and `/ide/?ouvrir` unfolds it in any case).
+    browser.aller(&format!("{base}/ide/?ouvrir"), "location.search.includes('ouvrir')");
     browser.attendre("document.querySelector('#ouvrir input[name=chemin]')", "the field « Ouvrir un dossier »");
     let open = |browser: &mut Navigateur, path: &std::path::Path| -> String {
         let before = browser.evaluer("document.querySelector('#ouvrir .ouvrir-resultat')?.innerText ?? ''");
@@ -110,7 +116,7 @@ fn the_opening_says_git_only_for_a_git_repository() {
         browser.evaluer("document.querySelector('#ouvrir').requestSubmit()");
         browser.attendre("location.pathname.endsWith('/chat') && (document.querySelector('.chat-accueil')?.innerText ?? '') !== ''", "the chat of the folder opened");
         let said = browser.evaluer("document.querySelector('.chat-accueil').innerText").as_str().unwrap_or_default().to_string();
-        browser.aller(&format!("{base}/ide/"), "!!document.querySelector('#ouvrir input[name=chemin]')");
+        browser.aller(&format!("{base}/ide/?ouvrir"), "!!document.querySelector('#ouvrir input[name=chemin]')");
         said
     };
 

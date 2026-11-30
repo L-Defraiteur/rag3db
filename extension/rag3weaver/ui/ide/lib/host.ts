@@ -480,6 +480,11 @@ export async function stopRun(backend: string, run: string): Promise<void> {
 export function route(): { view: string; id?: string; rest?: string } {
   const p = location.pathname.replace(/\/+$/, "") || "/ide";
   if (p === "/ide/poste") return { view: "poste" };
+  if (p === "/ide/composants") return { view: "composants" };
+  if (p === "/ide/workflows") return { view: "workflows" };
+  if (p === "/ide/memoire" || p === "/ide/parametres" || p === "/ide/matin" || p === "/ide/depuis" || p === "/ide/fil") return { view: p.slice(5) };
+  // A thread by its name (`/ide/fil/<fil>`, its messages anchored `#msg-<id>`).
+  if (p.startsWith("/ide/fil/")) return { view: "fil", rest: decodeURIComponent(p.slice("/ide/fil/".length)) };
   const m = p.match(/^\/ide\/code\/([^/]+)\/([a-z]+)(?:\/(.*))?$/);
   if (!m) return { view: "home" };
   return { view: m[2], id: m[1], rest: decodeURIComponent(m[3] ?? "") };

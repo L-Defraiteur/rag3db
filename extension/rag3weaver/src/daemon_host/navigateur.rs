@@ -705,7 +705,7 @@ fn les_vues_de_l_ide_se_rendent_dans_un_vrai_navigateur() {
     // L'entrée par le jeton pose le cookie, et mène à l'accueil.
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), &format!("document.querySelector('#vue a[href=\"/ide/code/{id}/arbre/\"]')"));
     let vues: &[(&str, String, &str)] = &[
-        ("l'accueil", format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Dépôts'"),
+        ("l'accueil", format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Projets'"),
         (
             "l'arbre",
             format!("{racine}/ide/code/{id}/arbre/"),
@@ -1078,7 +1078,10 @@ fn la_recherche_se_tape_depuis_l_accueil_et_le_dossier_n_est_qu_un_filtre() {
     };
 
     // L'accueil : la saisie est là, sans dossier, avant tout arbre exploré.
-    n.aller(&format!("{racine}/ide/entrer?jeton=j"), &format!("document.querySelector('#vue a[href=\"/ide/code/{id}/arbre/\"]')"));
+    // The repository's search lives in its panel on the home (29 November 2026: the left zone lists the projects; a
+    // click on a repository opens its panel, its search, links and worktrees).
+    n.aller(&format!("{racine}/ide/entrer?jeton=j"), &format!("document.querySelector('#vue .depot[data-backend=\"{id}\"] [data-repo]')"));
+    n.cliquer(&format!("#vue .depot[data-backend=\"{id}\"] [data-repo]"));
     n.attendre("document.querySelector('#chercher input[name=q]') && !document.querySelector('#chercher-dossier')", "la saisie de l'accueil");
     taper(&mut n, "arrivee");
     n.attendre(&format!("location.pathname.endsWith('/recherche') && document.querySelector('#recherche-etat') && {fichiers} === 'outils/relais.rs,src/arrivee.rs'"), "les résultats de tout l'index depuis l'accueil");
@@ -1130,7 +1133,7 @@ fn l_entree_par_un_lien_venu_d_ailleurs_ouvre_la_page_au_premier_clic() {
     // L'accueil d'un hôte sans backend dit qu'il n'en sert aucun : la page s'est
     // rendue avec le cookie (un 403 bad token n'aurait ni #vue ni ce texte).
     n.attendre(
-        "location.pathname === '/ide/' && (document.querySelector('#vue h1')?.textContent === 'Dépôts' || document.querySelector('#vue')?.textContent.includes('aucun dépôt'))",
+        "location.pathname === '/ide/' && (document.querySelector('#vue h1')?.textContent === 'Projets' || document.querySelector('#vue')?.textContent.includes('aucun dépôt'))",
         "l'accueil au premier clic",
     );
     assert!(n.erreurs.is_empty(), "l'entrée par un lien externe : erreurs à la console : {:#?}", n.erreurs);
@@ -1259,7 +1262,7 @@ fn l_ide_d_un_vrai_hote_se_rend_en_lecture_seule() {
     n.aller(&format!("{racine}/ide/entrer?jeton={jeton}"), &format!("document.querySelector('#vue a[href=\"/ide/code/{id}/arbre/\"]')"));
     let fichier_url: String = fichier.split('/').map(|p| p.replace('%', "%25").replace('#', "%23").replace('?', "%3F").replace(' ', "%20")).collect::<Vec<_>>().join("/");
     let vues: Vec<(&str, String, String)> = vec![
-        ("l'accueil", format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Dépôts'".into()),
+        ("l'accueil", format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Projets'".into()),
         ("l'arbre", format!("{racine}/ide/code/{id}/arbre/"), "document.querySelectorAll('#vue li a').length > 0".into()),
         (
             "un fichier",
@@ -1398,7 +1401,7 @@ fn plus_de_six_vues_de_suite_se_rendent_chacune_en_moins_de_cinq_secondes() {
         let (url, condition) = if i % 2 == 0 {
             (format!("{racine}/ide/code/{id}/arbre/"), "document.querySelectorAll('#vue li a').length > 0".to_string())
         } else {
-            (format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Dépôts'".to_string())
+            (format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Projets'".to_string())
         };
         let debut = Instant::now();
         n.aller(&url, &condition);
