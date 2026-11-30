@@ -54,9 +54,9 @@ export function Home({ state }: { state: HostState }) {
       </div>
     );
   }
-  // The projects: every repository or folder opened, a code repository or a declarative project — neither the host's
-  // workshop (its plumbing, the backend under `backends/atelier/`) nor the memory.
-  const repos = backends.filter((b) => !b.tache && b.kind !== "memory" && !b.manifest.includes("/backends/atelier/"));
+  // The projects: every repository or folder opened, a code repository or a declarative project, as the former home
+  // listed them (the host's own folder too, named by its folder, never « atelier ») — not the memory.
+  const repos = backends.filter((b) => !b.tache && b.kind !== "memory");
   const tasksOf = (b: Backend) => backends.filter((t) => t.tache && t.tache.parent === b.id);
   // A repository in no project of the table is a project of its own (the table comes with the host's projects).
   const projects = repos.map((b) => ({ name: repoName(b), repos: [b] }));
@@ -102,13 +102,15 @@ export function Home({ state }: { state: HostState }) {
                 </button>
                 <ul className="mt-1.5 space-y-1">
                   {p.repos.map((b) => (
-                    <li key={b.id} className="depot" data-backend={b.id}>
+                    <li key={b.id} className="depot flex min-w-0 items-center" data-backend={b.id}>
                       <button type="button" data-repo={repoName(b)} onClick={() => setScope({ kind: "repo", name: repoName(b), path: repoPath(b) })}
                         className={`flex w-full min-w-0 items-center gap-2 rounded-[7px] px-2 py-1 text-left text-[13px] ${scope.kind === "repo" && scope.path === repoPath(b) ? "bg-[var(--hive-panel)]" : ""}`}>
                         <span className={`size-2 shrink-0 rounded-full ${indexOf(b).busy ? "bg-[var(--hive-wait)]" : "bg-[var(--hive-ready)]"}`} aria-hidden />
-                        <span className="nom truncate">{displayName(b)}</span>
+                        <span className="nom truncate" title={b.manifest}>{displayName(b)}</span>
                         <span className="ml-auto shrink-0 text-[11px] text-[var(--hive-text-2)]">{indexOf(b).text}</span>
                       </button>
+                      <a href={`/ide/code/${b.id}/arbre/`} data-repo-tree title="son arbre" aria-label={`l'arbre de ${displayName(b)}`}
+                        className="shrink-0 p-1 text-[var(--hive-text-2)] hover:text-[var(--hive-text)]"><FolderTree className="size-3.5" /></a>
                     </li>
                   ))}
                 </ul>
