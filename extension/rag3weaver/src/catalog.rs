@@ -13701,6 +13701,28 @@ mod tests {
         assert_eq!(ref1.uuid().unwrap(), ref2.uuid().unwrap());
     }
 
+    /// **A row's identity reads every value, not only the texts** (30 November 2026): a declared identity on an
+    /// integer (`vin`) hashed every row as `""`, each one overwriting the last, without a word; and in the identity of
+    /// every field, two rows that differ by a numeric price alone were one. A text keeps its identity, and so do the
+    /// system columns (`_…`), so that no existing base of texts changes identity.
+    #[test]
+    fn a_rows_identity_reads_every_value_not_only_the_texts() {
+        use crate::connection::CypherValue as V;
+        let declared = crate::config::EntityDef { fields: HashMap::new(), hashsafe: Some(vec!["vin".into()]), derived_from: None };
+        let row = |pairs: &[(&str, V)]| -> BTreeMap<String, V> { pairs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect() };
+        let one = Catalog::uuid_for("Vehicle", &declared, &row(&[("vin", V::Int(1))]));
+        let two = Catalog::uuid_for("Vehicle", &declared, &row(&[("vin", V::Int(2))]));
+        assert_ne!(one, two, "two integer identities, two rows");
+        let text = Catalog::uuid_for("Vehicle", &declared, &row(&[("vin", V::String("VF1".into()))]));
+        assert_eq!(text, crate::uuid::hashsafe_uuid("Vehicle", &["VF1"]), "a text keeps its identity");
+        let every = crate::config::EntityDef { fields: HashMap::new(), hashsafe: None, derived_from: None };
+        let clio = Catalog::uuid_for("Vehicle", &every, &row(&[("name", V::String("Clio".into())), ("price", V::Float(12500.5))]));
+        let cheaper = Catalog::uuid_for("Vehicle", &every, &row(&[("name", V::String("Clio".into())), ("price", V::Float(9990.0))]));
+        assert_ne!(clio, cheaper, "two prices, two rows");
+        let texts = Catalog::uuid_for("Vehicle", &every, &row(&[("name", V::String("Clio".into())), ("_depuis", V::Int(0))]));
+        assert_eq!(texts, crate::uuid::hashsafe_uuid("Vehicle", &["_depuis=", "name=Clio"]), "texts and system columns keep their identity");
+    }
+
     // ── link ───────────────────────────────────────────────────────────
 
     #[test]
