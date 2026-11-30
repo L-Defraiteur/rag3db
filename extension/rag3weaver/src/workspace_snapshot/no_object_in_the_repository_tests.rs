@@ -22,8 +22,6 @@ fn a_snapshot_writes_no_object_into_the_repository() {
     assert_eq!(object_count(&root), objects, "no object written into the repository's store");
     assert_eq!(std::fs::read(root.join(".git/index")).unwrap(), index, "the repository's index did not move");
     assert_eq!(git(&root, &["rev-parse", "HEAD"]), head, "nor its HEAD");
-    let listed = git(&root, &["--git-dir", store.join("repo.git").to_str().unwrap(), "ls-tree", "-r", "--name-only", &snap.tree]);
-    let _ = listed;
     let files: Vec<String> = changes(&snap, &[]).unwrap().files.into_iter().map(|c| c.path).collect();
     assert!(files.is_empty(), "nothing changed since the snapshot: {files:?}");
     write(&root, "target/big.bin", "still ignored\n");
