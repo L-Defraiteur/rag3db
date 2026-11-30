@@ -119,6 +119,10 @@ impl Node for TurnTraceNode {
 pub struct TurnTraceNodeFactory;
 
 impl NodeFactory for TurnTraceNodeFactory {
+    // It only gathers a turn's trace: played in a dry run.
+    fn dry_run(&self, _config: &serde_json::Value) -> super::node_registry::DryRun {
+        super::node_registry::DryRun::Play
+    }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         Ok(Box::new(TurnTraceNode { name: name.to_string(), config: config.clone() }))
     }
