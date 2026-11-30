@@ -32,16 +32,19 @@ fn a_request_from_the_ide_asks_for_the_bac_and_the_page_says_the_gate() {
     let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string())));
     let mut browser = Navigateur::lancer(&browser_binary);
     browser.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    browser.aller(&format!("{base}/ide/code/{id}/taches/doc"), "!!document.querySelector('section.equipier')");
-    browser.evaluer("document.querySelector('section.equipier input[placeholder^=\"écrire\"]').focus()");
+    // One conversation per task, written in its thread's editor (D3b, 30 November 2026: the former « Équipier »
+    // section and its second editor are gone).
+    browser.aller(&format!("{base}/ide/code/{id}/taches/doc"), "!!document.querySelector('[data-task-thread] [data-editor]')");
+    browser.evaluer("document.querySelector('[data-task-thread] [data-editor]').focus()");
     browser.commande("Input.insertText", json!({ "text": "Ajoute un fichier NOTES.md" }));
-    browser.evaluer("[...document.querySelectorAll('section.equipier button')].find(b => b.innerText.trim() === 'Écrire').click()");
-    browser.attendre("!!document.querySelector('.gate-level')", "the gate said at the head of the mailbox");
+    browser.attendre("!document.querySelector('[data-task-thread] [data-thread-send]').disabled", "the request typed");
+    browser.evaluer("document.querySelector('[data-task-thread] [data-thread-send]').click()");
+    browser.attendre("!!document.querySelector('[data-task-thread] .gate-level')", "the gate said at the head of the thread");
     let line = browser.evaluer("document.querySelector('.gate-level').innerText").as_str().unwrap_or_default().to_string();
     assert!(line.contains("bac"), "the page says the gate: {line}");
     let level = files.mailbox().iter().rev().find(|l| l["kind"] == "gate_level").and_then(|l| l["level"].as_str().map(str::to_string));
     assert_eq!(level.as_deref(), Some("bac"), "the request from the IDE asked for the bac");
-    let in_list = browser.evaluer("[...document.querySelectorAll('ul.boite li')].some(l => l.dataset.kind === 'gate_level')");
+    let in_list = browser.evaluer("!!document.querySelector('[data-task-thread] [data-line-kind=\"gate_level\"]')");
     assert_eq!(in_list, json!(false), "the gate is said once, at the head, not as a line of the mailbox");
 
     drop(browser);
