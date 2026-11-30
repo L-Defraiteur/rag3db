@@ -4,7 +4,7 @@
 // `app.css` — never a colour written here (a witness reads this folder for one). Each root carries `data-component`,
 // which the reference page `/ide/composants` and its witness read.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Clock, Pin } from "lucide-react";
+import { Clock, MessageSquare, Pin } from "lucide-react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -107,7 +107,9 @@ export function CornerMarks({ marks }: { marks: Pastille[] }) {
 
 /// **A card** inside a panel or a column: the card surface; `open` marks the selected one. `corner`: its marks, in a row
 /// of the top corner **inside** its borders, in the flow — they stack, never spill over the card nor cover its header.
-export function Card({ open, compact, corner, children, className, ...rest }: { open?: boolean; compact?: boolean; corner?: Pastille[]; children?: ReactNode; className?: string; [k: `data-${string}`]: string | undefined }) {
+/// `thread`: the address of the thread tied to the card (a ticket's, or the task's that handles it) — its shortcut in the
+/// corner row, always seen, in both densities (Lucie, 30 November 2026: « Ouvrir le fil » on the card).
+export function Card({ open, compact, corner, thread, children, className, ...rest }: { open?: boolean; compact?: boolean; corner?: Pastille[]; thread?: string; children?: ReactNode; className?: string; [k: `data-${string}`]: string | undefined }) {
   return (
     <div data-component="Card" data-open={open ? "true" : undefined} {...rest}
       // `shrink-0`: in a column that scrolls (a flex column), a card keeps the height of its content and the column
@@ -117,7 +119,12 @@ export function Card({ open, compact, corner, children, className, ...rest }: { 
       data-density={compact ? "compact" : "normal"}
       className={cx("min-w-0 shrink-0 rounded-[var(--hive-radius-card)] border px-3 py-2.5",
         open ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]", className)}>
-      {corner?.length ? <CornerMarks marks={corner} /> : null}
+      {corner?.length || thread ? (
+        <span className="float-right ml-2 flex items-center gap-1.5">
+          {thread ? <a href={thread} data-thread-link title="ouvrir le fil" aria-label="ouvrir le fil" className="text-[var(--hive-lavender)] hover:text-[var(--hive-ready)]"><MessageSquare className="size-3.5" /></a> : null}
+          {corner?.length ? <CornerMarks marks={corner} /> : null}
+        </span>
+      ) : null}
       {children}
     </div>
   );
