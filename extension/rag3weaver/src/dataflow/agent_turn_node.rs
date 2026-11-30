@@ -200,3 +200,28 @@ impl NodeFactory for AgentTurnNodeFactory {
         }
     }
 }
+
+#[cfg(test)]
+mod dry_run_tests {
+    use super::*;
+    use crate::dataflow::node_registry::DryRun;
+
+    /// **A turn says its dry-run nature by the tools it is offered** (30 November 2026): a turn offered reading tools
+    /// only, or none, is a model call, played under the task's budget; a turn offered a tool that edits or runs, or
+    /// a tool it does not know, or its tools by a port only, is an effect, and stands in.
+    #[test]
+    fn a_turn_says_its_dry_run_nature_by_its_tools() {
+        let f = AgentTurnNodeFactory;
+        assert_eq!(f.dry_run(&json!({"tools": ["read_file", "search_code", "atelier_grep_files"]})), DryRun::Model);
+        assert_eq!(f.dry_run(&json!({"tools": []})), DryRun::Model, "no tool: a model call");
+        assert_eq!(f.dry_run(&json!({"tools": ["read_file", "edit"]})), DryRun::Effect("write"));
+        assert_eq!(f.dry_run(&json!({"tools": ["run_command"]})), DryRun::Effect("write"));
+        assert_eq!(f.dry_run(&json!({"tools": ["read_file", "something_new"]})), DryRun::Effect("write"), "a tool it does not know");
+        assert_eq!(f.dry_run(&json!({})), DryRun::Effect("write"), "tools by a port only: not known before the turn");
+        // An agent other than ours writes by its own means, whatever it is offered.
+        assert_eq!(f.dry_run(&json!({"agent": "claude-code", "tools": []})), DryRun::Effect("write"), "an external agent");
+        assert_eq!(f.dry_run(&json!({"agent": "teammate", "tools": ["read_file"]})), DryRun::Model);
+        // The reading tools are a declared table, the user's copy in its place.
+        assert!(agents_table(None)["reading_tools"].as_array().is_some_and(|t| t.iter().any(|n| n == "read_file")), "the table declares them");
+    }
+}
