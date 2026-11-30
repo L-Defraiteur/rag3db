@@ -7,14 +7,17 @@
 /// `light`, `dark`, `system`, ou le nom d'un thème du dossier.
 export type Theme = string;
 const KEY = "ide-theme";
+import defaults from "./defaults.json";
+/// The theme a page takes when nothing is chosen: the declared default (`defaults.json`), « ruche » since 29 Nov 2026.
+const DEFAULT: Theme = (defaults as { theme?: string }).theme || "system";
 
 /// Le choix gardé, tel quel ; un nom de thème se vérifie contre la liste de l'hôte
 /// avant d'être appliqué ([`applyTheme`]).
 export function storedTheme(): Theme {
   try {
-    return localStorage.getItem(KEY) || "system";
+    return localStorage.getItem(KEY) || DEFAULT;
   } catch {
-    return "system";
+    return DEFAULT;
   }
 }
 
@@ -38,6 +41,13 @@ export type FileTheme = {
   police: string;
   animations: Record<string, ThemeAnimation>;
   code?: Record<string, string>;
+  /// The IDE's own tokens, when the theme declares them (`ruche`, 29 November 2026): surfaces, border, radius, the two
+  /// texts, the three accents and the three fonts.
+  ide?: {
+    fond?: string; surface?: string; carte?: string; selection?: string; bordure?: string; bordure_pret?: string; rayon?: string; texte?: string; texte_second?: string; lavande?: string;
+    action?: string; pret?: string; attend?: string;
+    polices?: { titres?: string; texte?: string; etiquettes?: string };
+  };
 };
 
 let livres: Promise<string[]> | null = null;
@@ -73,12 +83,25 @@ function poserLesCouleurs(t: FileTheme) {
   s.setProperty("--theme-halo-sombre", t.couleurs.halo[t.couleurs.halo.length - 1] ?? t.couleurs.texte);
   s.setProperty("--theme-police", t.police);
   for (const [sorte, couleur] of Object.entries(t.code ?? {})) s.setProperty(`--theme-code-${sorte.replaceAll("_", "-")}`, couleur);
+  // The IDE's own tokens, set only for a theme that declares them; `theme-ide` turns their use on in the sheet.
+  const ide = t.ide;
+  document.documentElement.classList.toggle("theme-ide", !!ide);
+  if (ide) {
+    const tokens: Record<string, string | undefined> = {
+      "--theme-ide-fond": ide.fond, "--theme-surface": ide.surface, "--theme-carte": ide.carte, "--theme-selection": ide.selection,
+      "--theme-bordure": ide.bordure, "--theme-bordure-pret": ide.bordure_pret, "--theme-rayon": ide.rayon,
+      "--theme-texte-ide": ide.texte, "--theme-texte-second": ide.texte_second, "--theme-lavande": ide.lavande,
+      "--theme-action": ide.action, "--theme-pret": ide.pret, "--theme-attend": ide.attend,
+      "--theme-police-titres": ide.polices?.titres, "--theme-police-texte": ide.polices?.texte, "--theme-police-etiquettes": ide.polices?.etiquettes,
+    };
+    for (const [k, v] of Object.entries(tokens)) if (v) s.setProperty(k, v);
+  }
 }
 
 function garder(t: Theme) {
   try {
-    if (t === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, t);
+    // « system » is kept as a choice too: the default is a theme now, so forgetting the choice would bring it back.
+    localStorage.setItem(KEY, t);
   } catch {
     /* sans stockage, le choix vaut pour la page ouverte */
   }
@@ -88,6 +111,7 @@ function poserLaMarque(e: string, fichier: boolean) {
   const h = document.documentElement;
   h.classList.toggle("dark", e !== "light");
   h.classList.toggle("theme-fichier", fichier);
+  if (!fichier) h.classList.remove("theme-ide");
   h.dataset.theme = e;
 }
 

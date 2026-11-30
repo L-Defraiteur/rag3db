@@ -7,7 +7,7 @@ import { PriceCard } from "@/components/PriceCard";
 import { RoleChoice } from "@/components/RoleChoice";
 
 /// **The cap of the month, raised on the user's yes** (« À intervenir », 28 November 2026): a field and its button.
-function CapAction() {
+export function CapAction() {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +55,7 @@ type Root = {
 };
 type Session = Poste["sessions"][number];
 
-export function Agents({ state }: { state: HostState }) {
+export function Agents({ state, withAttention = true, onlyActive = false }: { state: HostState; withAttention?: boolean; onlyActive?: boolean }) {
   const [machine, setMachine] = useState<Poste | null>(null);
   const [tasks, setTasks] = useState<SubAgent[]>([]);
   const mainBackends = (state.backends ?? []).filter((b) => !b.tache && b.kind !== "memory");
@@ -132,9 +132,15 @@ export function Agents({ state }: { state: HostState }) {
   if (unrooted.length) roots.push({ key: "ide", name: "lancés depuis l'IDE", kind: "ide", active: true, children: unrooted });
 
   // What waits for an intervention: a task or a conversation that waits for an answer (a question, an accord).
+  // `onlyActive` (the hive's home): the agents at work only, nothing when none is.
+  if (onlyActive) {
+    const active = roots.filter((r) => r.active || r.children.length > 0);
+    if (!active.length) return null;
+    roots.splice(0, roots.length, ...active);
+  }
   return (
     <>
-      <NeedsAttention state={state} />
+      {withAttention ? <NeedsAttention state={state} /> : null}
       <section id="agents-tree" className="mt-6">
         <h2 className="text-base font-semibold mb-2 flex items-center gap-2">
           <Bot className="size-4" /> Agents
@@ -228,7 +234,7 @@ function SubAgentNode({ sub }: { sub: SubAgent }) {
 /// **What waits for an intervention** (« À intervenir »): the spending past an alert, a model without a price, a
 /// conversation or a sub-agent that waits for an answer; every line carries its action (28 November 2026). Shown on the
 /// welcome of the repositories, and on the empty welcome as soon as something waits (`whenEmpty`: hidden with nothing).
-export function NeedsAttention({ state, hideWhenEmpty = false }: { state: HostState; hideWhenEmpty?: boolean }) {
+export function NeedsAttention({ state, hideWhenEmpty = false, hive = false, empty, emptyCount }: { state: HostState; hideWhenEmpty?: boolean; hive?: boolean; empty?: ReactNode; emptyCount?: number }) {
   // Every line carries its action (Lucie, 28 November 2026): the gesture that settles it, never a sentence alone.
   const answer = (href: string) => (
     <a href={href} data-action="answer" className="inline-flex items-center rounded border px-2 py-0.5 text-xs hover:bg-accent">Répondre</a>
@@ -258,6 +264,24 @@ export function NeedsAttention({ state, hideWhenEmpty = false }: { state: HostSt
   ];
 
   if (hideWhenEmpty && !waiting.length) return null;
+  // **The hive's home** (29 November 2026): « Attend ton oui · n », a panel with the waiting accent, as the mock-up;
+  // with nothing real waiting, the page's specimen (`empty`).
+  if (hive)
+    return (
+      <section id="needs-attention" data-component="Panel" data-tone="wait" className="min-w-0 space-y-2.5 rounded-[var(--hive-radius)] border border-[var(--hive-wait)] bg-[var(--hive-panel)] p-3.5">
+        <h2 className="font-[family-name:var(--hive-font-title)] text-base font-semibold text-[var(--hive-wait)]">Attend ton oui · {waiting.length || emptyCount || 0}</h2>
+        {waiting.length ? (
+          <ul className="space-y-2 text-sm">
+            {waiting.map((w) => (
+              <li key={w.key} data-waiting={w.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-[var(--hive-card)] p-2.5">
+                <span className="min-w-0">{w.text}</span>
+                {w.action}
+              </li>
+            ))}
+          </ul>
+        ) : (empty ?? <p className="text-[13px] text-[var(--hive-text-2)]">Rien n'attend ton oui. Les agents continuent.</p>)}
+      </section>
+    );
   return (
     <section id="needs-attention" className="mt-4">
         <h2 className="text-base font-semibold mb-2 flex items-center gap-2">
