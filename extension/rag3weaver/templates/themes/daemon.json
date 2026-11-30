@@ -1,6 +1,7 @@
 {
   "nom": "daemon",
   "mode": "sombre",
+  "principale": "#ff0000",
   "palette": {
     "nuit": {
       "role": "fond",

@@ -327,6 +327,8 @@ pub mod template;
 pub mod work_domain;
 /// **A repository's open tickets, for the board** (29 November 2026), read by the table `check_tickets.py` checks.
 pub mod tickets;
+/// **The themes derived from « ruche »** by the same deviations (30 November 2026).
+pub mod theme_derivation;
 pub mod tools;
 pub mod reranker;
 pub use reranker::{CallbackReranker, MockReranker, Reranker};
