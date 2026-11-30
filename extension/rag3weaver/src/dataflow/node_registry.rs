@@ -20,6 +20,10 @@ pub enum ConfigParamType {
     Float,
     Bool,
     Json,
+    /// A JSON array (30 November 2026): a graph parameter announced and checked as a list.
+    List,
+    /// Any JSON value (30 November 2026): a graph parameter announced without a type.
+    Any,
 }
 
 /// D'où viennent les valeurs admises d'un paramètre de chaîne.
