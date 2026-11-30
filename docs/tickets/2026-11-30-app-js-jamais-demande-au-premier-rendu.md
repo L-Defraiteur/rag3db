@@ -2,7 +2,7 @@
 
 - **État** : ouvert le 30 novembre 2026 par la session everything declarative, au rouge du pousseur sur `ed-hive-d0`.
 - **Famille** : produit
-- **Gravité** : page blanche — une vue de l'IDE reste vide, sans erreur ni requête en vol ; vu trois fois, sous charge.
+- **Gravité** : page blanche — une vue de l'IDE reste vide, sans erreur ni requête en vol ; vu quatre fois, sous charge, sur des lots qui ne touchent pas tous l'IDE.
 - **Atteignable en service** : non établi : vu dans la suite navigateur du pousseur, pas encore en service.
 - **Touche rag3weaver** : oui (le service du bundle par l'hôte, `src/ide.rs`, ou le chargement de la page).
 - **Pour** : everything declarative (l'IDE).
@@ -32,6 +32,12 @@ n'a rien changé à l'IDE entre la base du lot et la repose (aucun fichier sous 
 - **Le 30 novembre 2026, vers 18 h**, dans la passe de `ed-hive-d0-2` à luciepc (`journaux-ed/nav-d0r.log`) : le témoin
   `ide_ouvrir_tests::a_folder_opens_from_the_ide_and_is_listed` ouvre `/ide/?ouvrir` : vue vide, document
   `interactive`, seulement `["/ide/app.css", 6, 3, 200]`.
+
+- **Le 30 novembre 2026, 19 h 28**, sur un lot de tty qui ne touche pas l'IDE : le pousseur joue `run-graph`
+  (`pusher-20261130-191352-890-run-graph/navigateur.log`) ; le témoin
+  `ide_sur_un_depot::l_agent_edite_un_depot_d_a_cote_dans_une_tache_depuis_l_ide` ouvre `/ide/code/<id>/arbre/` : vue
+  vide, document `interactive`, seulement `["/ide/app.css", 4, 3, 200]`. **Le défaut rend donc à tort des lots de toutes
+  les sessions.**
 
 Sur les 512 journaux navigateur du pousseur à luciepc, le relevé « ressources : seulement app.css » ne paraît que dans
 ces deux lots-là (`grep 'ressources\":\[\[\"/ide/app.css\",[0-9]*,[0-9]*,200\]\]'`). Les trois fois, la page est
