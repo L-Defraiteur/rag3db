@@ -50,5 +50,5 @@ fn a_turn_writes_one_report_and_the_agent_is_told_to_begin_with_a_conclusion() {
     let reports: Vec<String> = files.mailbox().iter().filter(|l| l["from"] == "teammate" && l["kind"] == "report").filter_map(|l| l["text"].as_str().map(str::to_string)).collect();
     assert_eq!(reports, vec![ANSWER.to_string()], "one report, the answer; never a second that points to it");
     let system = system.lock().unwrap().clone();
-    assert!(system.contains("begins with a conclusion for a human"), "the agent is told to begin with a conclusion: {system}");
+    assert!(system.contains("End each turn with a short summary of what you did"), "the agent is told how to end its turn: {system}");
 }
