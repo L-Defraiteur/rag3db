@@ -253,6 +253,8 @@ impl ChatSession {
             return Err("message must contain 1..131072 bytes".into());
         }
         let mut user = Turn::user(message);
+        // Its arrival (D3b, 30 Nov 2026): a thread orders by real times.
+        user.at_ms = Some(crate::events::maintenant_ms());
         user.images = std::mem::take(&mut self.pending_images);
         if let Some(m) = &options.user_metadata {
             user.metadata = Some(m.clone());
