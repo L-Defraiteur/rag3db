@@ -4087,11 +4087,11 @@ const RUN_GRAPH: &str = "run_graph";
 
 fn run_graph_definition() -> Value {
     json!({"name":RUN_GRAPH,
-        "description":"Play your own Mermaid graph. With dry_run: true, every node that only reads or computes is played, and each node with an effect outside (a write, a command, a network call, a question) stands in: it says what it would have done — for an ingestion its entity, how many records, the first ones and the refusals it would have met — and nothing is written. Validated first, like validate_graph.",
+        "description":"Play your own Mermaid graph, validated first like validate_graph. With dry_run: false it is played for real, under this backend's allowed node types, its model calls counted. With dry_run: true, every node that only reads or computes is played, and each node with an effect outside (a write, a command, a network call, a question) stands in: it says what it would have done — for an ingestion its entity, how many records, the first ones and the refusals it would have met — and nothing is written. Validated first, like validate_graph.",
         "inputSchema":{"type":"object","additionalProperties":false,"required":["mermaid","dry_run"],"properties":{
             "mermaid":{"type":"string","minLength":1,"maxLength":65536,"description":"GraphTool Mermaid, with its %% tool, %% param and %% result headers."},
             "arguments":{"type":"object","description":"Values for the graph's parameters."},
-            "dry_run":{"type":"boolean","description":"true: play it dry. A real run is not open yet."},
+            "dry_run":{"type":"boolean","description":"true: play it dry, nothing written; false: play it for real, under the node types this backend allows."},
             "models":{"type":"boolean","description":"Dry run only: false stands in for the nodes that call a model too, for a free trial (default true)."}
         }}})
 }
@@ -7574,9 +7574,6 @@ impl Backend {
     /// each node with an effect stood in for ([`crate::dataflow::would_node`]). The answer says the nodes played, what
     /// the others would have done, and the result when it did not depend on an effect.
     fn run_graph_dry(&self, prepared: &PreparedBackend, runs: &GraphRuns, request: RunGraphRequest) -> Result<Value, String> {
-        if !request.dry_run {
-            return Err("run_graph: a real run is not open yet; play it dry with dry_run: true".into());
-        }
         let search = SearchGraphRequest { mermaid: request.mermaid, arguments: request.arguments, metadata: Vec::new() };
         let checked = prepared.validate_graph(runs, &search);
         if checked["valid"] != json!(true) {
@@ -7584,6 +7581,16 @@ impl Backend {
         }
         let tool = GraphTool::from_mermaid(&search.mermaid).and_then(|t| t.bind(&prepared.nodes)).map_err(|e| e.to_string())?;
         let def = tool.instantiate(&search.arguments).map_err(|e| e.to_string())?;
+        // **For real** (brick 10c, 30 November 2026): the graph as validated, under the declared node types and nothing
+        // else; a refusal of a node is the run's error, its model calls counted like a dry run's.
+        if !request.dry_run {
+            use crate::dataflow::node_registry::DryRun;
+            let model_nodes: Vec<String> = def.nodes.iter().filter(|n| prepared.nodes.dry_run(&n.node_type, &n.config) == Some(DryRun::Model)).map(|n| n.name.clone()).collect();
+            let usage_ports: Vec<OutputPort> = model_nodes.iter().map(|n| OutputPort { node: n.clone(), port: "usage".into() }).collect();
+            let response = self.execute_plan(prepared, tool.result(), &def, &usage_ports, &NodeTypePolicy::only(runs.nodes.iter().cloned()), None)?;
+            return Ok(json!({"dry_run": false, "result": response.get("result").cloned().unwrap_or(Value::Null),
+                "models": self.model_calls(true, &model_nodes, &response["metadata"]), "run": response["run"]}));
+        }
         let run = crate::dataflow::would_node::new_run();
         let (plan, mut played, model_nodes) = prepared.dry_plan(&def, request.models, &run);
         let mut allowed = runs.nodes.clone();
