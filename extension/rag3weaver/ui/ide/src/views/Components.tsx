@@ -1,5 +1,21 @@
 import { useState } from "react";
 import { AppShell, Badge, Board, BoardColumn, Card, EmptyState, FilterChips, PageGrid, Panel, SectionHeader, Soon, Specimen, StepStrip, ThreadMessage } from "@/components/hive";
+import { MagnetScroll } from "@/components/hive/MagnetScroll";
+
+/// The magnet scroll, with a button that adds a message: scroll up, add one, the pill appears.
+function MagnetDemo() {
+  const [lines, setLines] = useState(5);
+  return (
+    <div className="space-y-2" data-magnet-demo>
+      <MagnetScroll tick={lines} className="h-48 rounded-[8px] border border-[var(--hive-border)] p-2">
+        <div className="space-y-1">
+          {Array.from({ length: lines }, (_, i) => <ThreadMessage key={i} time={`08:${String(i % 60).padStart(2, "0")}`}>Message n° {i + 1} du fil.</ThreadMessage>)}
+        </div>
+      </MagnetScroll>
+      <button type="button" data-magnet-add onClick={() => setLines((n) => n + 1)} className="rounded-[7px] border border-[var(--hive-border)] px-2.5 py-1 text-xs">Ajouter un message</button>
+    </div>
+  );
+}
 
 // **The reference of the hive's components** (`/ide/composants`, 29 November 2026): every shared component, in every
 // variant, as the pages assemble them. It is the living reference a page is written against, and its witness checks it
@@ -63,6 +79,9 @@ export function Components() {
           <ThreadMessage time="08:41">Une ligne du fil, avec son heure.</ThreadMessage>
           <ThreadMessage time="08:40">Une autre, plus ancienne.</ThreadMessage>
         </div>
+      </Section>
+      <Section name="MagnetScroll">
+        <MagnetDemo />
       </Section>
       <Section name="EmptyState">
         <EmptyState />
