@@ -33,7 +33,7 @@ async function toolCards(b: Backend): Promise<WfCard[]> {
       const card: WfCard = {
         kind: KIND[b.kind ?? ""] ?? b.kind ?? "dépôt",
         title: t.name,
-        about: (t.description ?? "").split("\n")[0],
+        about: t.description ?? "",
         steps: (graph.nodes as WfNode[]).filter((n) => !isPlumbing(n)).map((n) => n.name),
         where: displayName(b),
         file: (graph.source ?? `${t.name}.mmd`).split("/").pop(),
@@ -102,7 +102,14 @@ export function Workflows() {
   );
 }
 
+/// A description longer than this many characters may pass three lines: the card offers « plus » to unfold it.
+const LONG = 140;
+
 function WorkflowCard({ card }: { card: WfCard }) {
+  // **Three lines, then a click** (30 November 2026): a long description is cut at three lines so a row of cards no
+  // longer stretches around one of them; « plus » unfolds it, by a click (touch and keyboard), not hover only.
+  const [open, setOpen] = useState(false);
+  const long = card.about.length > LONG;
   return (
     <article data-workflow-card {...(card.real ? { "data-workflow-real": card.real } : {})} className="flex h-full min-w-0 flex-col gap-2.5 rounded-[var(--hive-radius)] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-4">
       <div className="flex min-w-0 items-center gap-2">
@@ -110,7 +117,12 @@ function WorkflowCard({ card }: { card: WfCard }) {
         {card.badge ? <Badge state={badgeOf(card.badge)}>{card.badge}</Badge> : null}
       </div>
       <h2 className="font-[family-name:var(--hive-font-title)] text-[19px] font-semibold leading-tight">{card.title}</h2>
-      <p className="text-[13px] text-[var(--hive-lavender)]">{card.about}</p>
+      <p data-description className={`whitespace-pre-line text-[13px] text-[var(--hive-lavender)] ${open ? "" : "line-clamp-3"}`}>{card.about}</p>
+      {long ? (
+        <button type="button" data-expand aria-expanded={open} onClick={() => setOpen((o) => !o)} className="self-start text-xs text-[var(--hive-text-2)] underline underline-offset-2">
+          {open ? "moins" : "plus"}
+        </button>
+      ) : null}
       {card.steps.length ? <StepStrip steps={stepsOf(card)} /> : null}
       <div className="space-y-0.5 text-xs text-[var(--hive-text-2)]">
         {card.where ? <div>{card.where}</div> : null}
