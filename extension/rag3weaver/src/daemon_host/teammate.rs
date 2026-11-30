@@ -2976,9 +2976,10 @@ impl DaemonHost {
                     }
                 }
             }
-            files.append_with("host", "ended", None, &outcome.ended, &json!({ "stopped": true, "by": qui.unwrap_or("host"), "landed": atterris }))?
+            files.append_with("host", "ended", None, &outcome.ended, &json!({ "stopped": true, "by": qui.unwrap_or("host"), "landed": atterris, "spent": self.task_spent(parent, task, &files) }))?
         } else {
-            files.append("host", "ended", None, &outcome.ended)?
+            // **The task's end says its spending** (30 Nov 2026): its calls, and their cost when prices are in force.
+            files.append_with("host", "ended", None, &outcome.ended, &json!({ "spent": self.task_spent(parent, task, &files) }))?
         };
         if let Ok(bus) = self.tache(parent, task).ok_or(()).and_then(|t| self.with_backend_id(&t.id, |b| b.bus_de_publication()).map_err(|_| ())) {
             if let Some(f) = &faits {
@@ -3260,6 +3261,14 @@ impl DaemonHost {
             // **Un pas qui n'aboutit pas ne termine pas l'équipier** : l'échec va
             // dans la boîte et le pas suivant repart de la frontière ; seuls
             // `teammate.max_failed_steps` échecs d'affilée l'arrêtent.
+            // **The step's model calls are signed with its task** (30 Nov 2026, ED: the ledger could not say what a task
+            // cost): its agent, its session `teammate:<backend>/<task>`, its step's number.
+            let _signed = crate::usage_ledger::attribute(crate::usage_ledger::Caller {
+                agent: t.agent_key.clone().unwrap_or_default(),
+                session: format!("teammate:{}/{}", t.parent, t.nom),
+                run: number.to_string(),
+                human: false,
+            });
             let r = match self.chat_turn_with(&t.id, &message, Some(&step)) {
                 Ok(r) => {
                     failed = 0;

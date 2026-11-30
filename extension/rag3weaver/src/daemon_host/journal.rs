@@ -44,7 +44,40 @@ fn months(since: u64, until: u64) -> Vec<String> {
     out
 }
 
+/// **What a session spent since `since` (ms)**: its calls, counted on the ledger's lines (a call with no price is a
+/// call all the same), and their cost when prices are in force.
+pub(crate) fn session_spending(ledger: &crate::usage_ledger::Ledger, session: &str, since: u64) -> Value {
+    let until = now_ms();
+    let mut calls = 0usize;
+    for month in months(since, until) {
+        calls += ledger
+            .lines(&month)
+            .0
+            .iter()
+            .filter(|l| l.kind == "settle" && l.caller.session == session)
+            .filter(|l| crate::usage_ledger::iso_secs(&l.t).is_some_and(|s| s as u64 * 1000 + 999 >= since))
+            .count();
+    }
+    let prices = crate::usage_ledger::Prices::in_force(&ledger.prices_path).ok();
+    let amount = prices.as_ref().map(|p| {
+        months(since, until)
+            .iter()
+            .flat_map(|m| ledger.calls(p, m).0)
+            .filter(|c| !c.stale && !c.open && c.line.caller.session == session)
+            .filter(|c| crate::usage_ledger::iso_secs(&c.line.t).is_some_and(|s| s as u64 * 1000 + 999 >= since))
+            .map(|c| c.cost.unwrap_or(0.0))
+            .sum::<f64>()
+    });
+    json!({ "calls": calls, "amount": amount, "currency": prices.map(|p| p.currency).unwrap_or_else(|| "USD".into()) })
+}
+
 impl DaemonHost {
+    /// What a task spent since its mailbox began, for its end.
+    pub(crate) fn task_spent(&self, parent: &str, task: &str, files: &super::teammate::TeammateFiles) -> Value {
+        let since = files.mailbox().first().and_then(|l| l["at"].as_u64()).unwrap_or(0);
+        session_spending(&crate::usage_ledger::user_ledger(), &format!("teammate:{parent}/{task}"), since)
+    }
+
     fn visits_file(&self) -> Option<PathBuf> {
         self.racines_de_code().ok().map(|r| r.data.join("ide").join("visits.json"))
     }
@@ -135,9 +168,12 @@ impl DaemonHost {
         let mut lines: Vec<Value> = Vec::new();
         let mut asks: Vec<Value> = Vec::new();
         let mut agent_project: BTreeMap<String, String> = BTreeMap::new();
+        // The session a task signs its calls with, and its project and link (30 Nov 2026).
+        let mut session_task: BTreeMap<String, (String, Value)> = BTreeMap::new();
         for (t, files) in self.every_teammate() {
             let project = t.depot.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             agent_project.insert(super::taches::agent_key_for(&t.manifest, &t.nom), project.clone());
+            session_task.insert(format!("teammate:{}/{}", t.parent, t.nom), (project.clone(), json!({ "backend": t.parent, "task": t.nom, "line": null })));
             let mailbox = files.mailbox();
             for l in &mailbox {
                 let Some(at) = l["at"].as_u64().filter(|a| *a >= since) else { continue };
@@ -170,7 +206,7 @@ impl DaemonHost {
         // **The spending** of the ledger since the instant: one line per day and agent, never one per call.
         let mut amount = 0.0;
         let mut by_project: BTreeMap<String, f64> = BTreeMap::new();
-        let mut spent: BTreeMap<(String, String), (u64, f64, usize)> = BTreeMap::new();
+        let mut spent: BTreeMap<(String, String), (u64, f64, usize, Value)> = BTreeMap::new();
         let prices = crate::usage_ledger::Prices::in_force(&ledger.prices_path).ok();
         let currency = prices.as_ref().map(|p| p.currency.clone()).unwrap_or_else(|| "USD".into());
         if let Some(prices) = &prices {
@@ -181,18 +217,25 @@ impl DaemonHost {
                     let Some(at) = crate::usage_ledger::iso_secs(&c.line.t).map(|s| s as u64 * 1000).filter(|a| a + 999 >= since) else { continue };
                     let at = at.max(since);
                     let cost = c.cost.unwrap_or(0.0);
-                    let project = agent_project.get(&c.line.caller.agent).cloned().unwrap_or_else(|| "hors des tâches".to_string());
+                    // Signed by a task: its project and its link; else by its agent; else outside the tasks.
+                    let (project, link, key) = match session_task.get(&c.line.caller.session) {
+                        Some((p, l)) => (p.clone(), l.clone(), c.line.caller.session.clone()),
+                        None => {
+                            let p = agent_project.get(&c.line.caller.agent).cloned().unwrap_or_else(|| "hors des tâches".to_string());
+                            (p.clone(), Value::Null, p)
+                        }
+                    };
                     amount += cost;
                     *by_project.entry(project.clone()).or_default() += cost;
-                    let e = spent.entry((c.line.day.clone(), project)).or_default();
+                    let e = spent.entry((c.line.day.clone(), key)).or_insert((0, 0.0, 0, json!({ "project": project, "link": link })));
                     e.0 = e.0.max(at);
                     e.1 += cost;
                     e.2 += 1;
                 }
             }
         }
-        for ((_, project), (at, cost, n)) in spent {
-            lines.push(json!({ "at": at, "kind": "dépense", "project": project, "text": format!("{cost:.2} {currency} de modèle ({n} appel(s))"), "link": null }));
+        for (_, (at, cost, n, of)) in spent {
+            lines.push(json!({ "at": at, "kind": "dépense", "project": of["project"], "text": format!("{cost:.2} {currency} de modèle ({n} appel(s))"), "link": of["link"] }));
         }
         lines.sort_by_key(|l| l["at"].as_u64().unwrap_or(0));
         json!({
