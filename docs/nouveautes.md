@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un backend se crée depuis un gabarit livré.** `code_tree::create_backend(gabarit, nom)` pose le
+  gabarit sous `<config>/backends/<nom>`, son manifeste à son nom et sa base à lui sous `<data>/backends` ; un nom pris
+  est refusé sans rien écraser, un gabarit inconnu est refusé avec la liste de ceux qui existent. C'est la brique de
+  l'outil `create_backend` qu'un agent appellera.
 - 30 novembre 2026 — **Un agent joue son graphe pour de bon.** `run_graph` avec `dry_run: false` joue le graphe que
   l'agent a écrit, validé d'abord, sous les seuls types de nœuds que le manifeste permet dans `graph_runs` : l'ingestion
   écrit ses fiches, un lot qu'elle refuse n'écrit rien et dit pourquoi, et ses appels de modèle sont comptés comme ceux
