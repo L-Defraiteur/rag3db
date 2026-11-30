@@ -95,6 +95,12 @@
   de la tâche, les accords encore ouverts à part, et ce que les modèles ont coûté depuis, par projet. Ta dernière
   visite est gardée (`POST /ide/journal/visite`) et sert d'instant par défaut. Ce qui n'a pas encore de source (les
   tickets, les lots, la mémoire) est dit tel quel.
+- 30 novembre 2026 — **Le fil d'une tâche se lit** : en mode « conversation » (le défaut), la demande, puis une
+  seule conclusion par pas (son résumé en une phrase en tête, le compte rendu rendu en markdown à déplier), et le
+  reste replié en « N détails techniques ». Le mode « tout » montre chaque ligne. Pendant que l'équipier travaille,
+  une ligne composée par l'hôte dit ce qu'il fait (« lit docs/tickets/… 7 fichiers lus », puis « rédige son compte
+  rendu… »), la même dans l'IDE et le terminal (table `templates/teammate/thread.json`). Dans le chat d'une tâche, la
+  consigne interne de l'équipier est repliée sous « consigne de l'hôte », jamais montrée comme un message de toi.
 - 30 novembre 2026 — **Le défilement aimanté** du chat et du fil d'une tâche : près du bas (à moins de 80 px), ce
   qui arrive est suivi en direct. Remontée, la vue ne bouge plus, même quand un message arrive ou qu'une image se
   charge plus haut, et une pastille « nouveaux messages ↓ » ramène en bas d'un clic, ce qui relance le suivi.
