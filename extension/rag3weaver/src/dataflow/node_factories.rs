@@ -1761,6 +1761,8 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     registry.register(Box::new(super::ask_node::AskNodeFactory));
     // One turn of an agent, whatever the agent (30 November 2026, L1 of « un gros modèle qui décide »).
     registry.register(Box::new(super::agent_turn_node::AgentTurnNodeFactory));
+    // The first layer of an agent's report, written by the host (30 November 2026, L2).
+    registry.register(Box::new(super::turn_trace_node::TurnTraceNodeFactory));
     // A declared table by its name, the user's copy in its place (29 November 2026, the vehicle catalogue).
     registry.register(Box::new(super::table_node::ReadTableNodeFactory));
     // A table a graph declares in its backend, at the end of its call (29 November 2026).
@@ -1804,7 +1806,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
 /// Nombre de types de nœuds enregistrés par [`register_builtins`] — les tests
 /// de comptage le lisent ici pour suivre les features.
 pub const BUILTIN_NODE_COUNT: usize =
-    83 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
+    84 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
 /// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
 const DOCUMENT_NODE_COUNT: usize = 2;

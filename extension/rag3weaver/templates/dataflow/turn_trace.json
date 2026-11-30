@@ -1,0 +1,4 @@
+{
+  "about": "How the trace of an agent's turn is written for the large model (TurnTraceNode, 30 Nov 2026; the first layer of the small model's report): one line per call, until a tool is called `group_from` times or more in the same folder; then one line says how many, where, and how many failed. Your own file of this name under your configuration (templates/dataflow/turn_trace.json) takes its place.",
+  "group_from": 4
+}
