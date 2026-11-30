@@ -25,7 +25,7 @@ const T = (specimens as unknown as { thread: ThreadSpec }).thread;
 
 /// **The anchors of a thread** (`/ide/fil/<fil>#msg-<id>`): the message the address names scrolls into view and lights up
 /// — the link of a notification, and later the agent's anchor of context.
-function useAnchor() {
+export function useAnchor() {
   useEffect(() => {
     const go = () => {
       const el = location.hash ? document.getElementById(location.hash.slice(1)) : null;
