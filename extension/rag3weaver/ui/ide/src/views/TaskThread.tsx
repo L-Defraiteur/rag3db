@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Composer, type Attached } from "@/components/hive/Composer";
 import { ThreadMessage } from "@/components/hive";
+import { MagnetScroll } from "@/components/hive/MagnetScroll";
 import { onFlux, type FluxEvent } from "@/lib/host";
 import { ligneDeBoite } from "@/lib/boite";
 import { useAnchor } from "@/views/Thread";
@@ -91,7 +92,11 @@ export function TaskThread({ backend, task }: { backend: string; task: string })
       {error ? <p role="alert" className="text-sm text-[var(--hive-wait)]">{error}</p> : null}
       {lines === null && !error ? <p className="text-sm text-[var(--hive-text-2)]">Chargement du fil…</p> : null}
       {lines?.length === 0 ? <p className="text-sm text-[var(--hive-text-2)]">Rien encore dans ce fil.</p> : null}
-      {lines?.map((l, k) => <Line key={String(l.id ?? k)} l={l} />)}
+      {lines?.length ? (
+        <MagnetScroll tick={lines.length} className="max-h-[60vh] pr-1">
+          <div className="flex flex-col gap-3">{lines.map((l, k) => <Line key={String(l.id ?? k)} l={l} />)}</div>
+        </MagnetScroll>
+      ) : null}
       <div className="pt-1" data-thread-composer>
         <Composer text={text} onText={setText} images={images} onImages={setImages} onSend={() => void send()} rows={2}
           placeholder={running ? "Une consigne pour l'équipier, pendant qu'il travaille" : "Écrire à l'équipier : il repart sur cette tâche"}
