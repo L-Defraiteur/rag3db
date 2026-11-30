@@ -216,7 +216,7 @@ impl Forme<'_> {
             let mut target = self.resolve_storage_target(index, true)?;
             let mut fields: Vec<String> = public.content_fields().into_iter().map(str::to_string).collect();
             if let Some(title) = public.title_field() { fields.push(title.to_string()); }
-            fields.extend(public.return_fields.iter().flatten().cloned());
+            fields.extend(public.returned_fields());
             fields.push("_content_hash".into());
             let mut content_fields: Vec<String> = cfg.content_fields().into_iter().map(str::to_string).collect();
             // Le titre porte aussi des octets indexés : ses highlights et
@@ -287,11 +287,9 @@ impl Forme<'_> {
                     enrich_fields.push(title_owned);
                 }
             }
-            if let Some(extra) = &ec.return_fields {
-                for f in extra {
-                    if !enrich_fields.contains(f) {
-                        enrich_fields.push(f.clone());
-                    }
+            for f in ec.returned_fields() {
+                if !enrich_fields.contains(&f) {
+                    enrich_fields.push(f);
                 }
             }
             enrich_fields.push("_content_hash".to_string());

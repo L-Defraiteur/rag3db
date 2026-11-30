@@ -543,6 +543,14 @@ pub struct EmbeddingConfig {
 
 // ─── Simple Entity Config (registerEntity) ──────────────────────────────────
 
+/// What a field is beyond its type ([`SimpleFieldDef::kind`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FieldKind {
+    /// An address (a photo, a page): always returned, never indexed.
+    Link,
+}
+
 /// Field definition for a simple entity (registerEntity API).
 /// Unlike `FieldDef`, uses `is_title`/`is_content` instead of KB references.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -588,6 +596,17 @@ pub struct SimpleFieldDef {
     /// valeurs à énumérer, et en promettre une liste serait mentir.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub values: Option<Vec<String>>,
+
+    /// **What the field is, beyond its type** (30 November 2026, the catalogue's photos): `link`, an address — always
+    /// returned with the record, never indexed (neither title nor content), and a text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<FieldKind>,
+
+    /// **The original of another field** (30 November 2026): `price_raw` with `rawOf: "price"` keeps the price as
+    /// written next to the normalized one. Always returned with the record, never indexed; the normalization is the
+    /// graph's.
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "raw_of")]
+    pub raw_of: Option<String>,
 
     /// **Poids du champ au classement plein texte** — ne porte aujourd'hui
     /// que sur le champ TITRE : un résultat dont le titre matche voit son
@@ -1412,9 +1431,46 @@ impl EntityConfig {
         })
     }
 
+    /// **The fields a search returns besides the title and the contents**: `return_fields`, then the links and the
+    /// original values, always returned (30 November 2026).
+    pub fn returned_fields(&self) -> Vec<String> {
+        let mut out = self.return_fields.clone().unwrap_or_default();
+        let mut always: Vec<&String> = self.fields.iter().filter(|(_, f)| f.kind == Some(FieldKind::Link) || f.raw_of.is_some()).map(|(k, _)| k).collect();
+        always.sort();
+        for k in always {
+            if !out.contains(k) {
+                out.push(k.clone());
+            }
+        }
+        out
+    }
+
     /// Validate field definitions (mutual exclusivity of is_title/title_for, is_content/content_for).
     pub fn validate(&self) -> Result<(), String> {
         for field in self.fields.values() { validate_payload_type(&field.field_type, 0)?; }
+        // A link and an original value are returned, never indexed (30 November 2026).
+        for (name, f) in &self.fields {
+            let indexed = f.is_title || f.is_content || f.title_for.is_some() || f.content_for.is_some();
+            if f.kind == Some(FieldKind::Link) {
+                if !matches!(f.field_type, FieldType::String | FieldType::Text) {
+                    return Err(format!("{name}: a link (kind: link) is a text, not {:?}", f.field_type));
+                }
+                if indexed {
+                    return Err(format!("{name}: a link (kind: link) is never indexed, neither title nor content"));
+                }
+            }
+            if let Some(of) = &f.raw_of {
+                if of == name {
+                    return Err(format!("{name}: rawOf names another field, not itself"));
+                }
+                if !self.fields.contains_key(of) {
+                    return Err(format!("{name}: rawOf « {of} » is not a field of this entity"));
+                }
+                if indexed {
+                    return Err(format!("{name}: an original value (rawOf: {of}) is never indexed, neither title nor content"));
+                }
+            }
+        }
         if let Some(derivee) = &self.derived {
             derivee.validate(&self.fields)?;
             // L'identité d'une dérivée est sa racine : un uuid par ligne
