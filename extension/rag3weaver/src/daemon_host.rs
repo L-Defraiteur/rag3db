@@ -4425,6 +4425,9 @@ mod ide_par_le_flux;
 /// Mes recherches, avec les clics (8 novembre 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod mes_recherches;
+/// **The journal since an instant, and the last visit per person** (D5 of the demos' IDE, 30 November 2026).
+mod journal;
+
 /// L'équipier sur faux modèle (page 07 du 25 octobre 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod teammate_tests;
