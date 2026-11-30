@@ -4554,6 +4554,9 @@ mod hive_thread_link_tests;
 /// The board is live: a task opened elsewhere shows its card without reloading (30 November 2026, D2b), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_board_live_tests;
+/// A task's page shows its mailbox as a thread, the editor sends an instruction (30 November 2026, D3), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_task_thread_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
