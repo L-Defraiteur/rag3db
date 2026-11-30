@@ -15,6 +15,12 @@
   défaite le temps de ta décision, est gardée avec son diff ; ton « oui » la remet telle quelle si les fichiers n'ont
   pas bougé depuis, et sinon la carte et l'agent le disent, sans rien forcer. Un « non » dit à l'agent de ne pas la
   refaire.
+- 30 novembre 2026 — **Un agent joue son graphe à vide.** Sous `graph_runs`, l'outil `run_graph` avec `dry_run: true`
+  valide le graphe comme `validate_graph`, puis joue chaque nœud qui ne fait que lire ou calculer, et remplace chaque nœud
+  à effet (écriture, commande, réseau, question à un humain) : il dit ce qu'il aurait fait — pour une ingestion,
+  l'entité, le nombre de fiches, les premières et les refus qu'elle aurait rencontrés — et rien n'est écrit.
+  `models: false` remplace aussi les nœuds qui appellent un modèle. Chaque type de nœud déclare sa nature ; ceux qui ne
+  la déclarent pas encore sont épinglés par un témoin, et un type neuf doit la déclarer.
 - 30 novembre 2026 — **Une ingestion prend ses fiches par un port.** `IngestEntitiesNode` gagne une entrée `records`
   (un tableau JSON de fiches) : câblée, elle tient lieu de `records_json`, avec les mêmes contrôles (identité en double,
   valeur hors vocabulaire, rien d'écrit). Un graphe lit, classe, normalise puis ingère d'un seul tenant ; les graphes

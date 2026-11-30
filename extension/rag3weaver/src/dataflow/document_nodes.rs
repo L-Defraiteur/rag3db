@@ -124,6 +124,10 @@ fn sheet_value(s: &Sheet, header_row: Option<u32>) -> Value {
 pub struct ReadDocumentNodeFactory;
 
 impl NodeFactory for ReadDocumentNodeFactory {
+    // It reads a document.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Play
+    }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         let path = match config.get("path") {
             Some(Value::String(s)) if !s.is_empty() => s.clone(),

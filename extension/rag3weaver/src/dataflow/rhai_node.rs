@@ -12,6 +12,10 @@ struct RhaiNode {
     config: Value,
 }
 impl NodeFactory for RhaiNodeFactory {
+    // It computes, bounded, without host I/O.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Play
+    }
     fn node_type(&self) -> &'static str {
         "RhaiNode"
     }

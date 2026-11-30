@@ -36,6 +36,14 @@ fn param(
     }
 }
 impl NodeFactory for EntityRecordFactory {
+    // It reads under `get`, and writes otherwise.
+    fn dry_run(&self, config: &Value) -> crate::dataflow::node_registry::DryRun {
+        if self.snapshot_safe(config) {
+            crate::dataflow::node_registry::DryRun::Play
+        } else {
+            crate::dataflow::node_registry::DryRun::Effect("write")
+        }
+    }
     // L6 : lit sous `action='get'`, écrit sous `action='put'`.
     fn snapshot_safe(&self, config: &serde_json::Value) -> bool {
         config.get("action").and_then(|v| v.as_str()) == Some("get")
@@ -472,6 +480,10 @@ struct EntityBatchNode {
     config: Value,
 }
 impl NodeFactory for EntityBatchFactory {
+    // It writes records.
+    fn dry_run(&self, _config: &serde_json::Value) -> crate::dataflow::node_registry::DryRun {
+        crate::dataflow::node_registry::DryRun::Effect("write")
+    }
     fn node_type(&self) -> &'static str {
         "EntityBatchNode"
     }
