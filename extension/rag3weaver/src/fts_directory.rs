@@ -285,6 +285,8 @@ pub fn generation_on_disk(base_path: &Path) -> Option<u64> {
 
 /// **The generation lucivy last committed** in an index folder (`_generations.json` of the root, `current`), if it is
 /// tagged. Above [`generation_on_disk`] after a death between the synchronisation of a generation and its mark.
+/// **To replace** by lucivy's public `lucivy_core::tagged::tagged_generations_at` once a published lucivy carries it
+/// (it reads the same root file without opening the index; ticket of 30 November 2026).
 pub fn tagged_generation(base_path: &Path) -> Option<u64> {
     std::fs::read(base_path.join("_generations.json"))
         .ok()
