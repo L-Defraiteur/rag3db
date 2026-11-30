@@ -1,97 +1,296 @@
-import { FolderOpen, FolderTree, Server, GitBranch, History, MessageSquare, Scale, Workflow, Zap, FileDiff } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FolderOpen, FolderTree, Server, GitBranch, History, MessageSquare, Scale, Workflow, Zap, FileDiff, Plus } from "lucide-react";
 import { displayName, fetchState, type Backend, type HostState } from "@/lib/host";
 import { SearchBox } from "@/components/SearchBox";
 import { Agents, NeedsAttention } from "@/views/Agents";
+import { Board, type Scope } from "@/views/Board";
 import { Button } from "@/components/ui/button";
+import { Dialog, PageGrid, Panel, SectionHeader, Specimen, ThreadMessage } from "@/components/hive";
+import specimens from "@/lib/specimens.json";
+
+type HomeSpecimens = {
+  for_you: { text: string; initiated?: string; at: string; links: { label: string; href: string }[] }[];
+  cost_today: string;
+  asks: { id: string; project: string; title: string; why: string }[];
+  teams: { name: string; color: string }[];
+  feed: { at: string; text: string; project: string }[];
+  tickets: { id: number; team?: string; col: string }[];
+};
+const SPEC = (specimens as { home: HomeSpecimens }).home;
 import { useState } from "react";
 
-// **L'accueil** : les dépôts de l'hôte, chacun avec ses vues et ses tâches (Lucie, 8
-// novembre 2026 : l'accueil parle en dépôts, comme la barre du chat). Une carte se nomme
-// par son dépôt et sa branche (`displayName`), le chemin du manifeste n'est qu'en
-// infobulle, une tâche se dit par son worktree (sa branche `agent/<nom>`) ; « backend »
-// ne paraît pas à l'écran. Repères des témoins : `#vue h1` « Dépôts », `.depot[data-backend]`
-// et son `.nom`, `.worktree`, un lien `/ide/code/<id>/arbre/` par dépôt.
+// **L'accueil de la ruche** (29 novembre 2026, la maquette « L'accueil de la ruche », S0) : la grille de la maquette,
+// pleine largeur — à gauche la vue globale et les projets, au centre le board, à droite ce qui attend un oui, les
+// équipes et le fil —, assemblée des composants partagés (`components/hive`). Un projet est un groupe de dépôts ; un
+// dépôt hors de toute table forme un projet à lui seul. Seuls les dépôts de code en sont : ni l'atelier de l'hôte (sa
+// plomberie) ni la mémoire. Cliquer la vue globale, un projet ou un dépôt fixe la portée du board ; le volet d'un
+// dépôt porte sa recherche, ses liens et ses worktrees.
 export function Home({ state }: { state: HostState }) {
   const backends = state.backends ?? [];
+  const [scope, setScope] = useState<Scope>({ kind: "all" });
+  // The dialogs of the left zone (Lucie, 29 November 2026): a project is first a board — « Nouveau projet » makes an
+  // empty one, with a name; its repositories are plugged into it from there (« + ajouter un dépôt »).
+  const [newProject, setNewProject] = useState(false);
+  const [addingTo, setAddingTo] = useState<string | null>(() => (new URLSearchParams(location.search).has("ouvrir") ? "" : null));
+  // The side zones fold, and stay as the person left them (this browser only).
+  const kept = (k: string) => { try { return localStorage.getItem(k) !== "0"; } catch { return true; } };
+  const [leftOpen, setLeftOpen] = useState(() => kept("ruche-gauche"));
+  const [rightOpen, setRightOpen] = useState(() => kept("ruche-droite"));
+  const fold = (k: string, v: boolean, set: (v: boolean) => void) => { set(v); try { localStorage.setItem(k, v ? "1" : "0"); } catch { /* the choice holds for this page */ } };
   if (!backends.length) {
     // **How to open a project** (scenario 2 of the night of 20 November 2026): a newcomer who reads only the IDE
     // stopped at this page. It sends to the field « Ouvrir un dossier » (« atelier » means nothing to a user).
     return (
-      <>
-      <OpenFolder />
-      <NeedsAttention state={state} hideWhenEmpty />
-      <div className="accueil-vide text-muted-foreground space-y-2 mt-4">
-        <p className="mb-4 text-sm"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-4" /> Avancé : la plomberie du poste (hôtes, dépôts, vues ouvertes)</a></p>
-        <p>L'hôte ne sert encore aucun dépôt.</p>
-        <p>
-          Pour commencer, ouvrez un dossier avec le champ « Ouvrir un dossier » ci-dessus : un dossier absent ou vide
-          devient un projet (git init, rien de poussé) ; un dépôt git s'ouvre tel quel.
-        </p>
+      <div className="mx-auto max-w-3xl">
+        <OpenFolder />
+        <NeedsAttention state={state} hideWhenEmpty />
+        <div className="accueil-vide text-muted-foreground space-y-2 mt-4">
+          <p className="mb-4 text-sm"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-4" /> Avancé : la plomberie du poste (hôtes, dépôts, vues ouvertes)</a></p>
+          <p>L'hôte ne sert encore aucun dépôt.</p>
+          <p>
+            Pour commencer, ouvrez un dossier avec le champ « Ouvrir un dossier » ci-dessus : un dossier absent ou vide
+            devient un projet (git init, rien de poussé) ; un dépôt git s'ouvre tel quel.
+          </p>
+        </div>
       </div>
-      </>
     );
   }
-  const principals = backends.filter((b) => !b.tache);
+  // The projects: every repository or folder opened, a code repository or a declarative project — neither the host's
+  // workshop (its plumbing, the backend under `backends/atelier/`) nor the memory.
+  const repos = backends.filter((b) => !b.tache && b.kind !== "memory" && !b.manifest.includes("/backends/atelier/"));
   const tasksOf = (b: Backend) => backends.filter((t) => t.tache && t.tache.parent === b.id);
+  // A repository in no project of the table is a project of its own (the table comes with the host's projects).
+  const projects = repos.map((b) => ({ name: repoName(b), repos: [b] }));
+  const repoOpen = scope.kind === "repo" ? repos.find((b) => b.root === scope.path || b.repo === scope.path) : undefined;
   return (
-    <>
-      <OpenFolder />
-      <Agents state={state} />
-      <p className="mb-4 mt-6 text-sm"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-4" /> Avancé : la plomberie du poste (hôtes, dépôts, vues ouvertes)</a></p>
-      <h1 className="text-xl font-semibold mb-4 mt-6">Dépôts</h1>
-      <ul id="dossiers-ouverts" className="liste grid gap-3">
-        {principals.map((b) => (
-          <li key={b.id} className="depot dossier" data-backend={b.id} title={b.repo ?? undefined}>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <a href={`/ide/code/${b.id}/arbre/`} className="nom hover:underline" title={b.manifest}>
-                    {displayName(b)}
-                  </a>
-                  <Badge variant={b.open ? "default" : "secondary"}>{b.open ? "chargé" : "non chargé"}</Badge>
-                  {(b.template_drift ?? []).length ? (
-                    <Badge variant="outline" title={b.template_drift!.join("\n")}>
-                      {b.template_drift!.length} gabarit(s) local(aux) différent(s) du livré
-                    </Badge>
-                  ) : null}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                <div className="basis-full">
-                  <SearchBox id={b.id} domId={principals.length === 1 ? "chercher" : `chercher-${b.id}`} />
+    <PageGrid
+      leftOpen={leftOpen}
+      rightOpen={rightOpen}
+      head={
+        <div className="flex flex-wrap items-center gap-3" data-home-header>
+          <div className="min-w-0 flex-1">
+            <Specimen id="ask" inline>
+              <div className="flex min-w-0 gap-2">
+                <input data-ask placeholder="Dis ce que tu veux : « ajoute un filtre par carburant à la page des véhicules »"
+                  className="min-w-0 flex-1 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-3.5 py-2.5 text-[15px] placeholder:text-[var(--hive-text-2)]" />
+                <button type="button" className="shrink-0 rounded-[10px] bg-[var(--hive-action)] px-4 text-sm font-semibold text-[var(--hive-page)]">Lancer</button>
+              </div>
+            </Specimen>
+          </div>
+          <Specimen id="cost-today" inline>
+            <div className="flex items-baseline gap-2 text-sm text-[var(--hive-text-2)]">
+              aujourd'hui <span className="font-[family-name:var(--hive-font-title)] text-xl font-bold text-[var(--hive-text)]">{SPEC.cost_today}</span>
+            </div>
+          </Specimen>
+        </div>
+      }
+      left={
+        <div className="space-y-3" data-home-repos>
+          <button type="button" data-scope-all onClick={() => setScope({ kind: "all" })}
+            className={`w-full rounded-[10px] border px-3 py-2 text-left ${scope.kind === "all" ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-panel)]"}`}>
+            <div className="font-[family-name:var(--hive-font-title)] text-[15px] font-semibold">Vue globale</div>
+            <div className="text-xs text-[var(--hive-text-2)]">tous les projets, tous les lots</div>
+          </button>
+          <SectionHeader>Projets</SectionHeader>
+          <h1 className="sr-only">Projets</h1>
+          <ul id="dossiers-ouverts" className="space-y-2">
+            {projects.map((p) => (
+              <li key={p.name} data-project={p.name}
+                className={`dossier rounded-[10px] border p-2.5 ${scope.kind === "project" && scope.name === p.name ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
+                <button type="button" className="flex w-full items-baseline gap-2 text-left" onClick={() => setScope({ kind: "project", name: p.name, paths: p.repos.map(repoPath) })}>
+                  <span className="truncate text-sm font-semibold">{p.name}</span>
+                  <span className="ml-auto font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{p.repos.length} dépôt{p.repos.length > 1 ? "s" : ""}</span>
+                </button>
+                <ul className="mt-1.5 space-y-1">
+                  {p.repos.map((b) => (
+                    <li key={b.id} className="depot" data-backend={b.id}>
+                      <button type="button" data-repo={repoName(b)} onClick={() => setScope({ kind: "repo", name: repoName(b), path: repoPath(b) })}
+                        className={`flex w-full min-w-0 items-center gap-2 rounded-[7px] px-2 py-1 text-left text-[13px] ${scope.kind === "repo" && scope.path === repoPath(b) ? "bg-[var(--hive-panel)]" : ""}`}>
+                        <span className={`size-2 shrink-0 rounded-full ${indexOf(b).busy ? "bg-[var(--hive-wait)]" : "bg-[var(--hive-ready)]"}`} aria-hidden />
+                        <span className="nom truncate">{displayName(b)}</span>
+                        <span className="ml-auto shrink-0 text-[11px] text-[var(--hive-text-2)]">{indexOf(b).text}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" data-add-repo={p.name} onClick={() => setAddingTo(p.name)} className="mt-1 px-2 text-xs text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">+ ajouter un dépôt</button>
+              </li>
+            ))}
+          </ul>
+          {repoOpen ? (
+            <div data-repo-panel={repoOpen.id} className="space-y-2 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-2.5">
+              <SectionHeader>{repoName(repoOpen)}</SectionHeader>
+              <SearchBox id={repoOpen.id} domId="chercher" />
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <Link href={`/ide/code/${repoOpen.id}/arbre/`} icon={<FolderTree className="size-3" />} label="arbre" />
+                <Link href={`/ide/code/${repoOpen.id}/chat`} icon={<MessageSquare className="size-3" />} label="chat" />
+                <Link href={`/ide/code/${repoOpen.id}/taches/`} icon={<GitBranch className="size-3" />} label="tâches" />
+                <Link href={`/ide/code/${repoOpen.id}/dag/`} icon={<Workflow className="size-3" />} label="graphes" />
+                <Link href={`/ide/code/${repoOpen.id}/reactions/`} icon={<Zap className="size-3" />} label="réactions" />
+                <Link href={`/ide/code/${repoOpen.id}/propositions/`} icon={<FileDiff className="size-3" />} label="propositions" />
+                <Link href={`/ide/code/${repoOpen.id}/bilans`} icon={<Scale className="size-3" />} label="bilans" />
+                <Link href={`/ide/code/${repoOpen.id}/recherches/`} icon={<History className="size-3" />} label="mes recherches" />
+              </div>
+              {tasksOf(repoOpen).map((t) => (
+                <div key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <span className="pastille worktree rounded-full border border-[var(--hive-border)] px-2 py-0.5" title={t.manifest}>worktree {displayName(t)} · tâche {t.tache!.nom}</span>
+                  <Link href={`/ide/code/${t.id}/arbre/`} icon={<FolderTree className="size-3" />} label="son arbre" />
+                  <Link href={`/ide/code/${t.id}/chat`} icon={<MessageSquare className="size-3" />} label="chat" />
+                  <Link href={`/ide/code/${repoOpen.id}/taches/${encodeURIComponent(t.tache!.nom)}`} icon={<FileDiff className="size-3" />} label="relecture" />
                 </div>
-                <Link href={`/ide/code/${b.id}/dag/`} icon={<Workflow className="size-4" />} label="graphes" />
-                <Link href={`/ide/code/${b.id}/reactions/`} icon={<Zap className="size-4" />} label="réactions" />
-                <Link href={`/ide/code/${b.id}/propositions/`} icon={<FileDiff className="size-4" />} label="propositions" />
-                <Link href={`/ide/code/${b.id}/taches/`} icon={<GitBranch className="size-4" />} label="tâches" />
-                <Link href={`/ide/code/${b.id}/chat`} icon={<MessageSquare className="size-4" />} label="chat" />
-                <Link href={`/ide/code/${b.id}/bilans`} icon={<Scale className="size-4" />} label="bilans" />
-                <Link href={`/ide/code/${b.id}/recherches/`} icon={<History className="size-4" />} label="mes recherches" />
-                {tasksOf(b).map((t) => (
-                  <span key={t.id} className="flex items-center gap-1 basis-full pt-1">
-                    <Badge variant="outline" className="pastille worktree" title={t.manifest}>
-                      worktree {displayName(t)} · tâche {t.tache!.nom}
-                    </Badge>
-                    <Link href={`/ide/code/${t.id}/arbre/`} icon={<FolderTree className="size-4" />} label="son arbre" />
-                    <Link href={`/ide/code/${t.id}/chat`} icon={<MessageSquare className="size-4" />} label="chat" />
-                    <Link href={`/ide/code/${t.id}/bilans`} icon={<Scale className="size-4" />} label="bilans" />
-                    <Link href={`/ide/code/${b.id}/taches/${encodeURIComponent(t.tache!.nom)}`} icon={<FileDiff className="size-4" />} label="relecture" />
-                  </span>
+              ))}
+            </div>
+          ) : null}
+          <button type="button" data-new-project onClick={() => setNewProject(true)}
+            className="w-full rounded-[10px] border border-dashed border-[var(--hive-border)] px-3 py-2.5 text-left text-sm text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">
+            <span className="inline-flex items-center gap-1.5"><Plus className="size-3.5" /> Nouveau projet</span>
+            <span className="block text-xs">un board vide ; ses dépôts s'y branchent ensuite</span>
+          </button>
+          {newProject ? <NewProjectDialog onClose={() => setNewProject(false)} /> : null}
+          {/* No project yet: « Ouvrir un dossier » right there, the first step of a newcomer. */}
+          {!projects.length ? <OpenFolder /> : null}
+          {addingTo !== null && (projects.length || addingTo !== "") ? <AddRepoDialog open={addingTo === ""} project={addingTo || "Ruche"} repos={repos.map((b) => ({ name: repoName(b), path: repoPath(b), projects: projects.filter((p) => p.repos.includes(b)).map((p) => p.name) }))} onClose={() => setAddingTo(null)} /> : null}
+          <p className="text-xs"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-3" /> Avancé : la plomberie du poste</a></p>
+        </div>
+      }
+      centre={<Board state={state} scope={scope} leftOpen={leftOpen} rightOpen={rightOpen} onLeft={() => fold("ruche-gauche", !leftOpen, setLeftOpen)} onRight={() => fold("ruche-droite", !rightOpen, setRightOpen)} />}
+      right={
+        <div className="space-y-3" data-home-side>
+          {/* « Pour toi »: what comes back to the person — the answer to a contact, with its two anchored links. */}
+          <Panel title="Pour toi">
+            <Specimen id="for-you">
+              <ul className="space-y-2">
+                {SPEC.for_you.map((n, i) => (
+                  <li key={i} className="space-y-1.5 rounded-[10px] bg-[var(--hive-card)] p-2.5 text-sm" data-notification>
+                    <div className="flex flex-wrap items-baseline gap-2"><span className="font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{n.at}</span><span className="min-w-0">{n.text}</span></div>
+                    {n.initiated ? <div className="text-xs text-[var(--hive-wait)]">initié par {n.initiated}</div> : null}
+                    <div className="flex flex-wrap gap-3 text-xs">{n.links.map((l) => <a key={l.href} href={l.href} className="text-[var(--hive-lavender)] hover:text-[var(--hive-ready)]">{l.label} →</a>)}</div>
+                  </li>
                 ))}
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </>
+              </ul>
+            </Specimen>
+          </Panel>
+          {/* « Attend ton oui »: what really waits, else the mock-up's asks. */}
+          <NeedsAttention state={state} hive emptyCount={SPEC.asks.length} empty={
+            <div className="space-y-2">
+              {SPEC.asks.map((a) => (
+                <Specimen key={a.id} id={`ask-${a.id}`}>
+                  <div className="space-y-1.5 rounded-[10px] bg-[var(--hive-card)] p-2.5">
+                    <div className="text-sm font-semibold">{a.title}</div>
+                    <div className="text-xs text-[var(--hive-text-2)]">{a.why}</div>
+                    <div className="flex gap-2">
+                      <button type="button" className="rounded-[7px] border border-[var(--hive-border)] px-2.5 py-1 text-xs">Non</button>
+                      <button type="button" className="rounded-[7px] bg-[var(--hive-ready)] px-2.5 py-1 text-xs font-semibold text-[var(--hive-page)]">Oui</button>
+                    </div>
+                  </div>
+                </Specimen>
+              ))}
+            </div>
+          } />
+          {/* « Les équipes »: the mock-up's teams while the host has none; the agents at work, when some are. */}
+          <Panel title="Les équipes">
+            <Specimen id="teams">
+              <ul className="space-y-1.5">
+                {SPEC.teams.map((t) => {
+                  const mine = SPEC.tickets.filter((k) => k.team === t.name && k.col === "doing");
+                  return (
+                    <li key={t.name} className="flex min-w-0 items-center gap-2 text-sm">
+                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: mine.length ? t.color : "var(--hive-border)" }} aria-hidden />
+                      <span className="min-w-16 font-semibold">{t.name}</span>
+                      <span className="truncate text-xs text-[var(--hive-text-2)]">{mine.length ? `${mine.length} agent${mine.length > 1 ? "s" : ""} · ${mine.map((k) => `#${k.id}`).join(", ")}` : "au repos ici"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Specimen>
+            <Agents state={state} withAttention={false} onlyActive />
+          </Panel>
+          {/* « Le fil »: the night's recap, the mock-up's while the host does not write one. */}
+          <Panel title="Le fil" aside={<a href="/ide/depuis" className="hover:text-[var(--hive-text)]">depuis ta dernière visite →</a>}>
+            <Specimen id="night-recap">
+              <div className="space-y-1.5">
+                {SPEC.feed.map((f, i) => <ThreadMessage key={i} time={f.at}>{f.text}</ThreadMessage>)}
+              </div>
+            </Specimen>
+          </Panel>
+        </div>
+      }
+    />
   );
+}
+
+/// **A new project**: a board, empty, with a name; nothing is indexed nor opened. Writing it into the user's
+/// `projects.json` is to come.
+function NewProjectDialog({ onClose }: { onClose: () => void }) {
+  const [name, setName] = useState("");
+  return (
+    <div data-new-project-dialog>
+      <Dialog
+        onClose={onClose}
+        crumbs={<><span>Ruche</span><span aria-hidden>›</span><span className="text-[var(--hive-text)]">Nouveau projet</span></>}
+        footer={
+          <>
+            <button type="button" onClick={onClose} className="ml-auto rounded-[8px] border border-[var(--hive-border)] px-3.5 py-2 text-sm">Annuler</button>
+            <span className="rounded-[8px] bg-[var(--hive-action)] px-3.5 py-2 text-sm font-semibold text-[var(--hive-page)] opacity-70" aria-disabled="true" title="Écrire le projet dans projects.json : bientôt.">Créer le projet · bientôt</span>
+          </>
+        }
+      >
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Le nom du projet (« Quête : les véhicules »)"
+          className="w-full bg-transparent font-[family-name:var(--hive-font-title)] text-[28px] font-bold placeholder:text-[var(--hive-text-2)] focus:outline-none" />
+        <p className="mt-3 text-sm text-[var(--hive-text-2)]">Un projet est d'abord un board : ses tickets, ses tâches, ses équipes, ses workflows. Il naît vide ; tu y branches ensuite ses dépôts, et plus tard d'autres sources (une boîte mail, un catalogue). Un projet sans dépôt est permis.</p>
+      </Dialog>
+    </div>
+  );
+}
+
+/// **Plug a repository into a project**: the repositories the host already knows (with the projects they are already
+/// in — a repository may be in several, its index is one and only referenced), then « Parcourir un dossier ».
+/// `open`: « Parcourir un dossier » already unfolded (`/ide/?ouvrir`, a link straight to « Ouvrir un dossier »).
+function AddRepoDialog({ project, repos, onClose, open = false }: { project: string; repos: { name: string; path: string; projects: string[] }[]; onClose: () => void; open?: boolean }) {
+  const [browsing, setBrowsing] = useState(open);
+  return (
+    <div data-add-repo-dialog>
+      <Dialog
+        onClose={onClose}
+        crumbs={<><span>{project}</span><span aria-hidden>›</span><span className="text-[var(--hive-text)]">Ajouter un dépôt</span></>}
+        footer={<button type="button" onClick={onClose} className="ml-auto rounded-[8px] border border-[var(--hive-border)] px-3.5 py-2 text-sm">Fermer</button>}
+      >
+        <div className="space-y-4">
+          <SectionHeader>Les dépôts que l'hôte connaît</SectionHeader>
+          <ul className="space-y-1.5">
+            {repos.map((r) => (
+              <li key={r.path} className="flex min-w-0 items-center gap-3 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-card)] px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{r.name}</span>
+                  <span className="block truncate text-xs text-[var(--hive-text-2)]">{r.projects.length ? `déjà dans ${r.projects.join(", ")}` : "dans aucun projet"} · <span className="font-[family-name:var(--hive-font-mono)]">{r.path}</span></span>
+                </span>
+                <span className="ml-auto shrink-0 rounded-[7px] border border-[var(--hive-border)] px-2.5 py-1 text-xs text-[var(--hive-text-2)]" aria-disabled="true" title="Brancher ce dépôt au projet (projects.json) : bientôt.">brancher · bientôt</span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" data-browse onClick={() => setBrowsing(!browsing)} className="text-sm text-[var(--hive-lavender)] hover:text-[var(--hive-ready)]">Parcourir un dossier…</button>
+          {browsing ? <OpenFolder /> : null}
+          <p className="text-xs text-[var(--hive-text-2)]">Un dossier qui contient des dépôts sans en être un : tu choisiras ceux que tu branches.</p>
+        </div>
+      </Dialog>
+    </div>
+  );
+}
+
+/// The folder a code backend serves, its name, and the state of its index as the mock-up says it.
+const repoPath = (b: Backend) => b.root ?? b.repo ?? b.id;
+const repoName = (b: Backend) => (repoPath(b).split("/").filter(Boolean).pop() ?? b.id);
+function indexOf(b: Backend): { text: string; busy: boolean } {
+  const index = (b as Backend & { index?: Record<string, { text?: string; text_percent?: number | null }> }).index ?? {};
+  const parts = Object.values(index).filter((v) => v && typeof v === "object" && "text" in v);
+  const going = parts.find((v) => typeof v.text_percent === "number");
+  if (going) return { text: `index en cours ${Math.round(going.text_percent as number)} %`, busy: true };
+  if (parts.length && parts.every((v) => v.text === "ready")) return { text: "index à jour", busy: false };
+  return { text: parts.length ? "index partiel" : "sans index", busy: !parts.length };
 }
 
 function Link({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
   return (
-    <a href={href} className="inline-flex items-center gap-1 text-foreground/80 hover:text-foreground hover:underline">
+    <a href={href} className="inline-flex items-center gap-1 text-[var(--hive-lavender)] hover:text-[var(--hive-ready)] hover:underline">
       {icon} {label}
     </a>
   );
@@ -157,16 +356,16 @@ function OpenFolder() {
       <label className="flex items-center gap-2 font-medium" htmlFor="ouvrir-chemin">
         <FolderOpen className="size-4" /> Ouvrir un dossier
       </label>
-      <div className="flex gap-2">
+      <div className="flex min-w-0 gap-2">
         <input
           id="ouvrir-chemin"
           name="chemin"
           value={path}
           onChange={(e) => setPath(e.target.value)}
           placeholder="~/projets/mon-projet (absent ou vide : créé, avec git init)"
-          className="flex-1 rounded-md border bg-background px-3 py-1.5 text-sm font-mono"
+          className="min-w-0 flex-1 rounded-md border bg-background px-3 py-1.5 text-sm font-mono"
         />
-        <Button type="submit" disabled={busy || !path.trim()}>
+        <Button type="submit" className="shrink-0" disabled={busy || !path.trim()}>
           {busy ? "Ouverture…" : "Ouvrir"}
         </Button>
       </div>

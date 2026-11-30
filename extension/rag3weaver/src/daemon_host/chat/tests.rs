@@ -2387,7 +2387,7 @@ fn l_accueil_parle_en_depots_et_en_worktrees() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    n.aller(&format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Dépôts'");
+    n.aller(&format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Projets'");
     let nom = |n: &mut Navigateur, id: &str| n.evaluer(&format!("document.querySelector('#vue .depot[data-backend=\"{id}\"] .nom')?.textContent ?? null"));
     assert_eq!(nom(&mut n, &id1), json!("atelier · master"), "la carte nommée par son dépôt et sa branche");
     assert_eq!(nom(&mut n, &id2), json!("outils · master"));
@@ -2397,7 +2397,10 @@ fn l_accueil_parle_en_depots_et_en_worktrees() {
     let texte = texte.as_str().unwrap_or_default().to_string();
     assert!(!texte.contains(&*m1.to_string_lossy()), "le chemin du manifeste ne s'affiche plus en clair : {texte}");
     assert!(!texte.to_lowercase().contains("backend"), "« backend » paraît à l'accueil : {texte}");
-    let worktree = n.evaluer(&format!("document.querySelector('#vue .depot[data-backend=\"{id1}\"] .worktree')?.textContent ?? null"));
+    // The worktrees of a repository live in its panel (29 November 2026): a click on the repository opens it.
+    n.cliquer(&format!("#vue .depot[data-backend=\"{id1}\"] [data-repo]"));
+    n.attendre(&format!("!!document.querySelector('#vue [data-repo-panel=\"{id1}\"]')"), "the repository's panel");
+    let worktree = n.evaluer(&format!("document.querySelector('#vue [data-repo-panel=\"{id1}\"] .worktree')?.textContent ?? null"));
     assert!(worktree.as_str().is_some_and(|w| w.contains("agent/relecture")), "la tâche dite par son worktree : {worktree}");
     // Le lien vers l'arbre reste, celui que les autres témoins suivent.
     assert_eq!(n.evaluer(&format!("!!document.querySelector('#vue a[href=\"/ide/code/{id1}/arbre/\"]')")), json!(true));

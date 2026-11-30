@@ -1,0 +1,4 @@
+{
+  "about": "The IDE's declared defaults (29 November 2026). « theme »: the theme a page takes when the person has chosen none — a theme of templates/themes/ that the host serves; if it does not serve it, the page follows the system's light or dark.",
+  "theme": "ruche"
+}
