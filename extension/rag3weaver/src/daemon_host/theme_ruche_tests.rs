@@ -5,8 +5,8 @@
 use serde_json::json;
 
 /// **The IDE opens in the hive's theme**: nothing chosen, the page takes `ruche` — the mock-up's ground, its text font,
-/// its border token —; the light mode is still a click away and is kept; another file theme does not carry the hive's
-/// tokens.
+/// its border token —; the light mode is still a click away and is kept; another file theme carries its own tokens,
+/// derived from its principal colour.
 #[test]
 #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
 fn the_ide_opens_in_the_hives_theme_and_the_others_stay_choosable() {
@@ -32,7 +32,11 @@ fn the_ide_opens_in_the_hives_theme_and_the_others_stay_choosable() {
 
     n.evaluer("(() => { const s = document.querySelector('#theme-fichier'); s.value = 'foret'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
     n.attendre("document.documentElement.dataset.theme === 'foret'", "another file theme, chosen");
-    assert_eq!(n.evaluer("document.documentElement.classList.contains('theme-ide')"), json!(false), "a theme without the hive's block does not carry its tokens");
+    // Since 30 November 2026, every theme derives its IDE tokens from « ruche » by the same deviations: forêt carries
+    // its own, from its principal colour, not « ruche »'s.
+    let derived = crate::theme_derivation::derive_tokens(serde_json::from_slice::<serde_json::Value>(crate::builtin_templates::get("themes/foret.json").unwrap()).unwrap()["principale"].as_str().unwrap()).unwrap();
+    n.attendre("document.documentElement.classList.contains('theme-ide')", "forêt's derived tokens set");
+    assert_eq!(n.evaluer("getComputedStyle(document.documentElement).getPropertyValue('--theme-ide-fond').trim()"), derived["fond"], "forêt's own ground, derived");
     assert!(n.erreurs.is_empty(), "errors in the console: {:#?}", n.erreurs);
     drop(n);
     let (status, _) = super::tests::demander("POST", &format!("{root}/arret"), Some("j"));

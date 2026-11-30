@@ -817,7 +817,12 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         ("GET", p) if p.starts_with("/ide/theme/") => {
             let nom = p.strip_prefix("/ide/theme/").and_then(|r| r.strip_suffix(".json")).unwrap_or_default();
             let _ = request.respond(match theme_livre(nom) {
-                Some(octets) => reponse_octets(200, "application/json; charset=utf-8", octets.to_vec()),
+                // A theme that gives only its principal colour gets its IDE tokens here, derived from « ruche » (30 Nov.
+                // 2026): the IDE and the terminal, which read the themes from the host, read the same result.
+                Some(octets) => match serde_json::from_slice::<Value>(octets) {
+                    Ok(t) => reponse_octets(200, "application/json; charset=utf-8", crate::theme_derivation::derive_theme(t).to_string().into_bytes()),
+                    Err(_) => reponse_octets(200, "application/json; charset=utf-8", octets.to_vec()),
+                },
                 None => reponse(404, "text/plain; charset=utf-8", format!("thème inconnu : {p} (les thèmes : /ide/themes.json)")),
             });
         }
