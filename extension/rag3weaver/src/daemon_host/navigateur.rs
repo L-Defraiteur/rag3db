@@ -1434,4 +1434,40 @@ mod tests {
         n.aller("data:text/html,<div id=vue>une page</div>", "true");
         n.attendre("false", "le témoin du diagnostic");
     }
+
+    /// **A wait that fails says each request of the page and where it stopped** (30 November 2026, ticket
+    /// `docs/tickets/2026-11-30-app-js-jamais-demande-au-premier-rendu.md`): four lots rendered red on a page that loaded
+    /// only `app.css`, « nothing in flight » — but « in flight » counted only `fetch`, never a script. The driver now
+    /// follows the page's requests to the host (`Network`): sent, answered, finished or failed. Here a host that never
+    /// answers the page's script: the diagnosis says the script was sent and never answered.
+    #[test]
+    #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+    #[should_panic(expected = "/ide/app.js envoyée")]
+    fn a_wait_that_fails_says_where_each_request_stopped() {
+        let Some(binaire) = navigateur_ou_saut("a_wait_that_fails_says_where_each_request_stopped") else {
+            panic!("sans navigateur : /ide/app.js envoyée, rien à dire");
+        };
+        use std::io::{Read, Write};
+        let ecoute = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let adresse = ecoute.local_addr().unwrap();
+        // A host that serves the page, then holds the script's request without ever answering it.
+        std::thread::spawn(move || {
+            let mut tenues = Vec::new();
+            for flux in ecoute.incoming().flatten() {
+                let mut flux = flux;
+                let mut tampon = [0u8; 4096];
+                let n = flux.read(&mut tampon).unwrap_or(0);
+                let requete = String::from_utf8_lossy(&tampon[..n]).to_string();
+                if requete.starts_with("GET /ide/app.js") {
+                    tenues.push(flux);
+                    continue;
+                }
+                let corps = "<!doctype html><title>t</title><div id=vue></div><script src=\"/ide/app.js\"></script>";
+                let _ = write!(flux, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corps}", corps.len());
+            }
+        });
+        let mut n = Navigateur::lancer(&binaire);
+        n.aller(&format!("http://{adresse}/ide/"), "document.readyState !== 'loading' || true");
+        n.attendre("false", "le témoin du réseau");
+    }
 }
