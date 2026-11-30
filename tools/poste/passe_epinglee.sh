@@ -82,6 +82,18 @@ R=$J/resume.log
 # La base testée, pour la garde hors pile (15 nov. 2026, note d'ED) : le dernier commit de master sous la tête.
 git -C $W merge-base HEAD origin/master > $J/base 2>/dev/null || rm -f $J/base
 echo "commit $(git -C $W rev-parse --short HEAD) — $(date '+%d/%m %H:%M') — lib ${RAG3DB_LIB:13:9}" > $R
+# Les dossiers temporaires en mémoire vive (30 novembre 2026, c7) : à luciepc, sous la charge du disque, les bases et
+# les profils de navigateur des suites font des milliers de petites écritures synchronisées ; un témoin de la lib
+# tombait en 100 s sur le NVMe et passait en 1,2 s avec TMPDIR sous /dev/shm. La passe y prend son dossier quand la
+# mémoire disponible et la place de /dev/shm dépassent PASSE_TMP_RAM_MIN_GO (24 Gio par défaut), l'efface en sortant,
+# et le dit au résumé ; PASSE_TMP_DISQUE=1 garde le disque.
+PASSE_TMP_RAM_MIN_GO=${PASSE_TMP_RAM_MIN_GO:-24}
+dispo_go=$(awk '/^MemAvailable:/ {print int($2 / 1048576)}' /proc/meminfo 2>/dev/null)
+shm_go=$(df -BG --output=avail /dev/shm 2>/dev/null | tail -1 | tr -dc 0-9)
+if [ -z "${PASSE_TMP_DISQUE:-}" ] && [ -d /dev/shm ] && [ "${dispo_go:-0}" -ge "$PASSE_TMP_RAM_MIN_GO" ] && [ "${shm_go:-0}" -ge "$PASSE_TMP_RAM_MIN_GO" ]; then
+  TMP_PASSE=$(mktemp -d /dev/shm/r3w-passe-XXXXXX) && export TMPDIR=$TMP_PASSE && trap 'rm -rf "$TMP_PASSE"' EXIT
+  echo "TMPDIR en mémoire vive : $TMPDIR (${dispo_go} Gio disponibles, seuil ${PASSE_TMP_RAM_MIN_GO})" >> $R
+fi
 # Les non-jugés des suites, dits en première ligne du résumé (21 novembre 2026, c7) : la garde lit le commit testé sur la
 # première ligne qui ne commence pas par « NON JUG ».
 say_unjudged() { [ "${NJ_SUITES:-0}" -gt 0 ] && sed -i "1i NON JUGÉS : $NON_JUGES — $PREMIER_NJ" $R; return 0; }
