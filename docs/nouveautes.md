@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 30 novembre 2026 — **Un tour d'agent est un nœud de graphe, le même quel que soit l'agent** (`AgentTurnNode`). Le
+  graphe compose la demande, le contexte, les outils offerts et les bornes ; l'agent fait son tour ; il rend sa réponse,
+  la trace de ses appels écrite par l'hôte, son usage et son statut (fini, arrêté, échoué). Le premier agent est notre
+  équipier sur le rôle `small` de `templates/models/roles.json` ; ce qu'un agent ne sait pas faire est dit par
+  `templates/dataflow/agents.json`. C'est la brique du « regarde » à venir, et celle où Claude Code ou Codex se
+  brancheront.
 - 30 novembre 2026 — **Un « oui » sur la carte d'une modification non annoncée la réapplique.** La modification,
   défaite le temps de ta décision, est gardée avec son diff ; ton « oui » la remet telle quelle si les fichiers n'ont
   pas bougé depuis, et sinon la carte et l'agent le disent, sans rien forcer. Un « non » dit à l'agent de ne pas la
