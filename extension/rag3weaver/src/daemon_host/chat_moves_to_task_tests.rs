@@ -170,12 +170,15 @@ fn a_task_in_the_folder_shows_nothing_to_merge() {
     thread.join().unwrap();
 }
 
-/// **The teammate's own stop**: on the fake model, it stops after three steps without a success and writes « … pas de
-/// suite sans élément réussi : je m'arrête » — waited for by the step, not by the clock (at most two minutes).
+/// **The teammate's own stop**: on the fake model, its answer to the person closes its turn (`ended`), or, a step that
+/// worked, it stops after three steps without a success (« … pas de suite sans élément réussi : je m'arrête ») — waited
+/// for by the step, not by the clock (at most two minutes).
 fn wait_for_the_teammates_own_stop(files: &crate::daemon_host::teammate::TeammateFiles) {
     let since = std::time::Instant::now();
     while since.elapsed() < std::time::Duration::from_secs(120) {
-        if files.mailbox().iter().any(|l| l["text"].as_str().is_some_and(|t| t.contains("pas de suite sans élément réussi"))) {
+        // Since 30 Nov 2026 (Lucie's choice (b)), its answer to the person, with no tool and nothing planned, closes the
+        // step and the turn ends (`ended`); before, it was relaunched until « pas de suite sans élément réussi ».
+        if files.mailbox().iter().any(|l| l["kind"] == "ended" || l["text"].as_str().is_some_and(|t| t.contains("pas de suite sans élément réussi"))) {
             return;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
