@@ -843,3 +843,27 @@ fn a_caller_on_two_threads_is_two_actors() {
     assert_eq!(lus, 500);
     w.gone();
 }
+
+/// **A question closed is never neither living nor kept** (the ticket of 30 November 2026: a listening node read a
+/// question closed by its default as lost, « aucune valeur sur le port de résultat »): the closing keeps its end before
+/// the question leaves the living, under one lock. The ends are held here while a closing runs on another thread:
+/// meanwhile, the question is still living, or the living are held by the closing — never gone without its end.
+#[test]
+fn a_question_closed_is_never_neither_living_nor_kept() {
+    let registry = Arc::new(Registry::new());
+    let handle = registry.open_question("q", Some("run".into()), "?");
+    let ends = registry.ends.lock().unwrap();
+    let closing = {
+        let (r, h) = (registry.clone(), handle.clone());
+        std::thread::spawn(move || r.close_unanswered(&h, Some(serde_json::json!("oui"))))
+    };
+    std::thread::sleep(Duration::from_millis(200));
+    let seen = match registry.entries.try_lock() {
+        Ok(living) => Some(living.contains_key(handle.trim_start_matches('#'))),
+        Err(_) => None,
+    };
+    drop(ends);
+    closing.join().unwrap();
+    assert_ne!(seen, Some(false), "the question left the living before its end was kept: a waiting node would say it lost");
+    assert_eq!(registry.end_of(&handle).map(|e| e["résultat"].clone()), Some(serde_json::json!("oui")));
+}
