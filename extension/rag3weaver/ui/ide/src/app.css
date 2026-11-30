@@ -172,6 +172,77 @@ html.theme-fichier {
   --sidebar-ring: var(--theme-halo-vif);
 }
 html.theme-fichier body { font-family: var(--theme-police); }
+
+/* **The hive's tokens** (29 November 2026, the mock-up « L'accueil de la ruche »): a file theme that declares an `ide`
+   block (`ruche`) gives the IDE its surfaces, border, radius, texts, accents and three fonts — Chakra Petch for titles,
+   IBM Plex Sans for text, JetBrains Mono for labels and references, embedded in the sheet (OFL-1.1). */
+html.theme-fichier.theme-ide {
+  --background: var(--theme-ide-fond);
+  --foreground: var(--theme-texte-ide);
+  --card: var(--theme-surface);
+  --card-foreground: var(--theme-texte-ide);
+  --popover: var(--theme-surface);
+  --popover-foreground: var(--theme-texte-ide);
+  --primary: var(--theme-action);
+  --primary-foreground: var(--theme-texte-ide);
+  --secondary: var(--theme-surface);
+  --secondary-foreground: var(--theme-lavande);
+  --muted: var(--theme-surface);
+  --muted-foreground: var(--theme-texte-second);
+  --accent: color-mix(in oklch, var(--theme-action) 22%, var(--theme-surface));
+  --accent-foreground: var(--theme-texte-ide);
+  --border: var(--theme-bordure);
+  --input: var(--theme-bordure);
+  --ring: var(--theme-action);
+  --radius: var(--theme-rayon);
+  --sidebar: var(--theme-ide-fond);
+  --sidebar-foreground: var(--theme-texte-ide);
+  --sidebar-border: var(--theme-bordure);
+}
+html.theme-fichier.theme-ide body { font-family: var(--theme-police-texte); }
+
+/* **The hive's variables** (29 November 2026, S0): what the shared components (`src/components/hive`) take, and
+   nothing else. Every theme gets them from its own tokens; a theme with an `ide` block (`ruche`) gives the mock-up's
+   exact values. The fallbacks of the accents live here, in the sheet, never in a component. */
+:root {
+  --hive-page: var(--background);
+  --hive-panel: var(--card);
+  --hive-card: var(--muted);
+  --hive-card-open: var(--accent);
+  --hive-border: var(--border);
+  --hive-text: var(--foreground);
+  --hive-text-2: var(--muted-foreground);
+  --hive-lavender: var(--foreground);
+  --hive-action: var(--primary);
+  --hive-ready: oklch(0.79 0.07 160);
+  --hive-ready-border: oklch(0.45 0.05 160);
+  --hive-wait: oklch(0.79 0.1 85);
+  --hive-radius: 14px;
+  --hive-radius-card: 10px;
+  --hive-font-title: "Chakra Petch", "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --hive-font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+}
+html.theme-fichier.theme-ide {
+  --hive-page: var(--theme-ide-fond);
+  --hive-panel: var(--theme-surface);
+  --hive-card: var(--theme-carte);
+  --hive-card-open: var(--theme-selection);
+  --hive-border: var(--theme-bordure);
+  --hive-text: var(--theme-texte-ide);
+  --hive-text-2: var(--theme-texte-second);
+  --hive-lavender: var(--theme-lavande);
+  --hive-action: var(--theme-action);
+  --hive-ready: var(--theme-pret);
+  --hive-ready-border: var(--theme-bordure-pret);
+  --hive-wait: var(--theme-attend);
+  --hive-radius: var(--theme-rayon);
+  --hive-font-title: var(--theme-police-titres);
+  --hive-font-mono: var(--theme-police-etiquettes);
+  --muted: var(--theme-carte);
+}
+html.theme-fichier.theme-ide a:not([class]) { color: var(--hive-lavender); }
+html.theme-fichier.theme-ide :is(h1, h2, h3, [data-title-font]) { font-family: var(--theme-police-titres); letter-spacing: 0.01em; }
+html.theme-fichier.theme-ide :is(code, kbd, [data-mono], .font-mono) { font-family: var(--theme-police-etiquettes); }
 html.theme-fichier .markdown code, html.theme-fichier .body code { color: var(--theme-code-en-ligne); }
 html.theme-fichier .hljs-keyword, html.theme-fichier .hljs-selector-tag, html.theme-fichier .hljs-built_in, html.theme-fichier .hl-keyword { color: var(--theme-code-keyword); }
 html.theme-fichier .hljs-type, html.theme-fichier .hljs-title.class_, html.theme-fichier .hl-type { color: var(--theme-code-type); }
@@ -302,3 +373,18 @@ html.theme-fichier .hljs-section, html.theme-fichier .hl-module { color: var(--t
 .wf-field select, .wf-field textarea { font-family: var(--wf-mono-font); font-size: 11.5px; color: var(--wf-text); background: var(--wf-bg); border: 1px solid var(--wf-border); border-radius: 5px; padding: 3px 7px; min-width: 0; }
 .wf-editable { font-family: var(--wf-mono-font); font-size: 10px; color: var(--wf-gold); }
 .wf-graph-form { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--wf-border); padding-top: 8px; }
+
+/* **The editor of a message** (Tiptap, 30 November 2026): its content on the hive's tokens. */
+.hive-editor > * + * { margin-top: 0.5em; }
+.hive-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--hive-text-2); float: left; height: 0; pointer-events: none; }
+.hive-editor ul { list-style: disc; padding-left: 1.25rem; }
+.hive-editor ol { list-style: decimal; padding-left: 1.25rem; }
+.hive-editor h2 { font-family: var(--hive-font-title); font-size: 1.15em; font-weight: 600; }
+.hive-editor code { font-family: var(--hive-font-mono); font-size: 0.9em; background: var(--hive-card); border-radius: 4px; padding: 0 0.25em; }
+.hive-editor pre { font-family: var(--hive-font-mono); font-size: 0.85em; background: var(--hive-card); border: 1px solid var(--hive-border); border-radius: 8px; padding: 0.6em 0.8em; overflow-x: auto; }
+.hive-editor pre code { background: none; padding: 0; }
+.hive-editor ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
+.hive-editor ul[data-type="taskList"] li { display: flex; gap: 0.5em; align-items: flex-start; }
+.hive-editor ul[data-type="taskList"] input { accent-color: var(--hive-action); margin-top: 0.3em; }
+.hive-editor a { color: var(--hive-lavender); text-decoration: underline; }
+.hive-mention { color: var(--hive-lavender); background: color-mix(in oklch, var(--hive-action) 22%, transparent); border-radius: 5px; padding: 0 0.25em; font-weight: 600; }

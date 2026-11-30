@@ -61,6 +61,9 @@ fn the_page_opens_a_folder_typed_with_a_tilde() {
     let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string())));
     let mut n = Navigateur::lancer(&binary);
     n.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
+    // « Ouvrir un dossier » by its link (29–30 November 2026: on the hive's home, the field shows by itself when there
+    // is no project yet, and `/ide/?ouvrir` unfolds it in any case).
+    n.aller(&format!("{base}/ide/?ouvrir"), "location.search.includes('ouvrir')");
     n.attendre("document.querySelector('#ouvrir input[name=chemin]')", "the field « Ouvrir un dossier »");
     n.evaluer("document.querySelector('#ouvrir input[name=chemin]').focus()");
     n.commande("Input.insertText", json!({ "text": "~/x" }));

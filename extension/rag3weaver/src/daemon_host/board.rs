@@ -44,14 +44,31 @@ pub fn column_of(columns: &[Value], card: &Value) -> Option<String> {
         .and_then(|c| c["id"].as_str().map(str::to_string))
 }
 
+/// **A ticket's rank by its gravity**, as the table ranks it: the index of the first `gravity_ranks` entry its Gravité
+/// begins with (case aside); a gravity none begins goes just before `unranked_before`.
+fn gravity_rank(table: &Value, gravity: &str) -> usize {
+    let ranks: Vec<String> = table["gravity_ranks"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_lowercase)).collect();
+    let g = gravity.trim().trim_start_matches('*').trim().to_lowercase();
+    match ranks.iter().position(|r| g.starts_with(r.as_str())) {
+        Some(i) => 2 * i,
+        None => table["unranked_before"].as_str().and_then(|u| ranks.iter().position(|r| r == &u.to_lowercase())).map(|i| (2 * i).saturating_sub(1)).unwrap_or(2 * ranks.len()),
+    }
+}
+
 fn name_of(path: &Path) -> String {
     path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 impl super::DaemonHost {
-    /// The board, the user's copy of its table at its usual place.
+    /// The board, the user's copy of its table at its usual place (or where [`Self::set_board_copy`] put it).
     pub fn board(&self) -> Value {
-        self.board_with(&user_copy())
+        let named = self.board_copy.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        self.board_with(&named.unwrap_or_else(user_copy))
+    }
+
+    /// Where the user's copy of the board's table is read, for a witness.
+    pub fn set_board_copy(&self, path: PathBuf) {
+        *self.board_copy.lock().unwrap_or_else(|p| p.into_inner()) = Some(path);
     }
 
     /// **The board** (`GET /ide/board`): `{columns: [{id, title, color, soon?, cards}], misfiled: [{project, path}],
@@ -114,6 +131,18 @@ impl super::DaemonHost {
                     cards.push(card);
                 }
             }
+        }
+        // The cards of a column, from the gravest ticket down (the table's ranks), then by path; tasks keep their order,
+        // before the tickets. How many a column shows first is the table's.
+        let shown = table["shown_per_column"].as_u64().unwrap_or(12);
+        for c in out.iter_mut() {
+            if let Some(cards) = c["cards"].as_array_mut() {
+                cards.sort_by_key(|k| {
+                    let ticket = k["kind"] == "ticket";
+                    (ticket, if ticket { gravity_rank(&table, k["gravity"].as_str().unwrap_or("")) } else { 0 }, if ticket { k["path"].as_str().unwrap_or("").to_string() } else { String::new() })
+                });
+            }
+            c["shown"] = json!(shown);
         }
         let mut board = json!({ "columns": out, "misfiled": misfiled, "source": source });
         if let Some(w) = warning {

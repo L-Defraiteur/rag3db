@@ -401,6 +401,9 @@ pub struct DaemonHost {
     veilles_d_index: crate::daemon_client::ReadyWatches,
     /// La racine des sessions de chat (`RAG3WEAVER_CHATS_DIR`).
     chats_root: PathBuf,
+    /// **The user's copy of the board's table**, when a witness names it (29 November 2026); else the configuration
+    /// folder's `board.json`.
+    board_copy: Mutex<Option<PathBuf>>,
     /// Ce qui donne le modèle d'un backend.
     chat_model: chat::ChatModel,
     /// The calls to the memory for the session archived as it goes; `None`: the memory of
@@ -710,6 +713,7 @@ impl DaemonHost {
             accords: Mutex::new(Default::default()),
             veilles_d_index: Default::default(),
             chats_root: chat::default_chats_root(),
+            board_copy: Mutex::new(None),
             chat_model: chat::default_chat_model(),
             rangeur: None,
             rangements_en_vol: Arc::new(Mutex::new(Default::default())),
@@ -4486,6 +4490,9 @@ mod apercu_a_chaud;
 /// Every line of « À intervenir » carries its action (28 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
 mod attention_actions_tests;
+/// The hive's home as the board of the mock-up (29 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod board_page_tests;
 /// The board of the hive's home (29 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
 mod board_tests;
@@ -4497,6 +4504,9 @@ mod human_routes;
 /// Witnesses: entering as a human is one gesture (22 Nov 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod human_entry;
+/// The hive's home on the mock-up's grid, its projects, its shared components, its logo (29 November 2026).
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_layout_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
@@ -4515,6 +4525,9 @@ mod journal;
 /// L'équipier sur faux modèle (page 07 du 25 octobre 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod teammate_tests;
+/// The hive's theme, the IDE's default (29 November 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod theme_ruche_tests;
 /// Le chat qui code dans une tâche (page 03 du 25 octobre 2026).
 #[cfg(all(test, unix, feature = "code"))]
 mod chat_qui_code;
