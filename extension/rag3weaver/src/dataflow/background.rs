@@ -257,19 +257,16 @@ impl Registry {
     /// Closes the question of `handle` with `end` (`{statut, résultat | erreur, …}`), kept as its end; `false` when it
     /// is not an open question.
     fn close_question(&self, handle: &str, mut end: Value) -> bool {
-        let parent = {
-            let mut entries = self.lock();
-            match entries.get(bare(handle)) {
-                Some(e) if e.kind == Kind::Question => {
-                    let parent = e.parent.clone();
-                    entries.remove(bare(handle));
-                    parent
-                }
-                _ => return false,
-            }
+        // Its end kept before it leaves the living, the living held meanwhile (30 November 2026): a waiting node never
+        // sees it neither living nor kept, which it would say lost. The living, then the ends: the order everywhere.
+        let mut entries = self.lock();
+        let parent = match entries.get(bare(handle)) {
+            Some(e) if e.kind == Kind::Question => e.parent.clone(),
+            _ => return false,
         };
         end["handle"] = json!(format!("#{}", bare(handle)));
         self.keep_end(handle, parent, end);
+        entries.remove(bare(handle));
         true
     }
 
