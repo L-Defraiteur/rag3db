@@ -164,6 +164,8 @@ mod e2e_generations_common;
 mod e2e_generations_compaction_closes_with_its_generation;
 #[path = "../e2e_generations_folder_behind_is_rebuilt.rs"]
 mod e2e_generations_folder_behind_is_rebuilt;
+#[path = "../e2e_generations_kill_between_sync_and_marks.rs"]
+mod e2e_generations_kill_between_sync_and_marks;
 #[path = "../e2e_generations_kill_comes_back_without_rebuild.rs"]
 mod e2e_generations_kill_comes_back_without_rebuild;
 #[path = "../e2e_generations_rollback_comes_back_without_rebuild.rs"]

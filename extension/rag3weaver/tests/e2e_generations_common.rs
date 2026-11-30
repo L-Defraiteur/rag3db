@@ -16,13 +16,14 @@ const BASE: &str = "GEN_BASE";
 /// Ce que la garde d'ouverture dit quand elle jette le case_dir.
 pub const REBUILT: &str = "dossier jeté, rebâti depuis les lignes";
 /// Les variables des pièges du produit, retirées de tout enfant qui ne les demande pas.
-const TRAPS: [&str; 6] = [
+const TRAPS: [&str; 7] = [
     "RAG3WEAVER_TEST_KILL_IN_BATCH",
     "RAG3WEAVER_TEST_FAIL_IN_BATCH",
     "RAG3WEAVER_TEST_KILL_BEFORE_BLOB_PUSH",
     "RAG3WEAVER_TX_POUSSEE_A_LA_FIN",
     "RAG3WEAVER_TEST_KILL_IN_COMMIT",
     "RAG3WEAVER_TEST_KILL_BEFORE_FTS_SYNC",
+    "RAG3WEAVER_TEST_KILL_AFTER_FTS_SYNC",
 ];
 
 pub fn case_dir(cas: &str) -> PathBuf {
@@ -69,6 +70,18 @@ fn role_enfant() {
         println!("TAILLE avant={avant} apres={}", dir_size(&fts));
         return;
     }
+    if role == "verificateur" {
+        // The full text as a writer opens it, and nothing else: for each index, its rows and its documents.
+        catalog.verify_fts_files();
+        let mut tables: Vec<_> = catalog.fts_handles().iter().map(|(t, h)| (t.clone(), h.num_docs())).collect();
+        tables.sort();
+        for (table, docs) in tables {
+            let r = rag3weaver::connection::DbConnection::execute(catalog.conn(), &format!("MATCH (n:`{table}`) RETURN count(n)")).expect("les lignes");
+            let lignes = r.rows[0][0].as_i64().unwrap_or(-1);
+            println!("PLEIN_TEXTE {table} lignes={lignes} docs={docs}");
+        }
+        return;
+    }
     if role == "echoueur" {
         let options = rag3weaver::code_sync::SourceSyncOptions {
             batch_files: tx::paquet(),
@@ -92,6 +105,20 @@ fn role_enfant() {
     // La reprise : rouvrir, remettre le plein texte d'accord avec la base, finir la synchronisation.
     println!("REPRISE_MS {role} {}", t.elapsed().as_millis());
     println!("COMPTES {role} {}", serde_json::to_string(&tx::comptes(&catalog)).unwrap());
+}
+
+/// What `verificateur` says: for each full-text index, `(rows, documents)`.
+pub fn full_text(sortie: &str) -> std::collections::BTreeMap<String, (i64, i64)> {
+    sortie
+        .lines()
+        .filter_map(|l| l.strip_prefix("PLEIN_TEXTE "))
+        .map(|l| {
+            let mut it = l.split_whitespace();
+            let table = it.next().unwrap().to_string();
+            let n = |s: Option<&str>, k: &str| s.and_then(|v| v.strip_prefix(k)).and_then(|v| v.parse().ok()).unwrap_or(-1);
+            (table, (n(it.next(), "lignes="), n(it.next(), "docs=")))
+        })
+        .collect()
 }
 
 /// Le mode measuring (`GEN_GROS=1`) : le corpus de 100 000 scopes n'a que deux paquets de 200 fichiers ; on y meurt au

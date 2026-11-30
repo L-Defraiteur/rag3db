@@ -113,6 +113,8 @@ fn fsync_dir(path: &Path) -> io::Result<()> {
 const FSYNC_THREADS: usize = 4;
 
 fn fsync_all(paths: &[PathBuf]) -> io::Result<()> {
+    #[cfg(test)]
+    phases::note(paths);
     let one = |path: &PathBuf| match fsync_file(path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -457,6 +459,37 @@ mod watch {
 
     pub fn most_at_once() -> usize {
         MOST.load(Ordering::SeqCst)
+    }
+}
+
+/// **How many synchronisation phases a watched root goes through** (a witness's instrument): one call of
+/// `fsync_all` with files under the root is one phase. Counted per root, so that a neighbouring test does not move
+/// the measure.
+#[cfg(test)]
+pub(crate) mod phases {
+    use std::path::{Path, PathBuf};
+    use std::sync::Mutex;
+
+    static WATCHED: Mutex<Vec<(PathBuf, usize)>> = Mutex::new(Vec::new());
+
+    pub(super) fn note(paths: &[PathBuf]) {
+        for (root, n) in WATCHED.lock().unwrap().iter_mut() {
+            if paths.iter().any(|p| p.starts_with(&*root)) {
+                *n += 1;
+            }
+        }
+    }
+
+    /// Count the phases under this root from now on.
+    pub fn watch(root: &Path) {
+        let mut w = WATCHED.lock().unwrap();
+        w.retain(|(r, _)| r != root);
+        w.push((root.to_path_buf(), 0));
+    }
+
+    /// The phases seen under this root since `watch`.
+    pub fn count(root: &Path) -> usize {
+        WATCHED.lock().unwrap().iter().find(|(r, _)| r == root).map_or(0, |(_, n)| *n)
     }
 }
 
