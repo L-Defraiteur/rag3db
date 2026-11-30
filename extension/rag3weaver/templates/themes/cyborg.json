@@ -1,6 +1,7 @@
 {
   "nom": "cyborg",
   "mode": "sombre",
+  "principale": "#ffb000",
   "palette": {
     "acier": {
       "role": "fond",

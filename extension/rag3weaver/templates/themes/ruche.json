@@ -1,6 +1,7 @@
 {
   "nom": "ruche",
   "mode": "sombre",
+  "principale": "#b763bd",
   "palette": {
     "nuit": {
       "role": "fond",
