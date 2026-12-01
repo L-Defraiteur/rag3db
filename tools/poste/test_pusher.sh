@@ -1282,4 +1282,33 @@ on_master dd-e && ! on_master dd-f && grep "^rouge	dd-f	" "$D/pusher/inbox/autho
   && ok "rouge à chaque rejeu : le dernier lot est rendu, le test nommé" \
   || ko "rouge ×3 : dd-f $(on_master dd-f && echo poussé || echo absent) — $(grep "^rouge	dd-f	" "$D/pusher/inbox/author-c.txt" | cut -f3- | cut -c1-300)"
 : > "$D/outcomes"; : > "$D/rerun_outcomes"
+
+# 66. A lone lot red on a test that is not its witness (1 Dec. 2026, 19:45: describe-highlights-budget, alone in its
+# train, returned on daemon_host::hive_since_tests::since_your_last_visit…, an unstable browser witness green ×3 alone at
+# 18:38): its failing tests are rerun three times on its tree. Red each time: returned, the test named. Green each time
+# or mixed: it stays in the queue for a second pass (a mixed test joins unstable.tsv). A second red of the same head is
+# returned without reruns.
+ul() { # ul <id> <rerun outcomes…>: a lone Rust lot red on a browser test, then its reruns
+  local id=$1 h; shift
+  h=$(lot "$id" "extension/rag3weaver/src/$id.rs" 'fn l() {}')
+  P enqueue "$id" "$id" "$h" rust some_witness e2e_code - - author-c > /dev/null 2>&1 || ko "dépôt de $id refusé (décor du cas 66)"
+  printf 'NAV:daemon_host::hive::a_flaky_%s\n' "$id" > "$D/outcomes"; printf '%s\n' "$@" > "$D/rerun_outcomes"; : > "$D/rerun_calls"
+  PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+}
+ul ul-a VERT VERT VERT
+[ "$(calls "$D/rerun_calls")" = 3 ] && ! grep -q "^rouge	ul-a	" "$D/pusher/inbox/author-c.txt" && ! on_master ul-a && grep -qP '\tul-a\treste en file\t.*vert seul ×3' "$D/pusher/log.tsv" \
+  && ok "un lot seul rouge sur un témoin instable, vert ×3 seul : il reste en file" \
+  || ko "lot seul, vert ×3 : $(calls "$D/rerun_calls") rejeux, $(grep -q "^rouge	ul-a	" "$D/pusher/inbox/author-c.txt" && echo rendu || echo 'non rendu') — $(grep -P '\tul-a\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+echo VERT > "$D/outcomes"; PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master ul-a && ok "sa seconde passe verte : il atterrit" || ko "ul-a après sa seconde passe : $(grep -P '\tul-a\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+ul ul-b ROUGE ROUGE ROUGE
+! on_master ul-b && grep "^rouge	ul-b	" "$D/pusher/inbox/author-c.txt" | grep "rouge à chaque rejeu" | grep -q "a_flaky_ul-b" \
+  && ok "un lot seul rouge ×3 aux rejeux : rendu, le test nommé" || ko "lot seul rouge ×3 : $(grep "^rouge	ul-b	" "$D/pusher/inbox/author-c.txt" | cut -f3- | cut -c1-200)"
+ul ul-c VERT ROUGE VERT
+! grep -q "^rouge	ul-c	" "$D/pusher/inbox/author-c.txt" && grep -q 'a_flaky_ul-c' "$D/pusher/unstable.tsv" 2>/dev/null \
+  && ok "rejeux mêlés : il reste en file, le test entre dans unstable.tsv" || ko "lot seul, rejeux mêlés : $(grep -P '\tul-c\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+printf 'NAV:daemon_host::hive::a_flaky_ul-c\n' > "$D/outcomes"; : > "$D/rerun_calls"; PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+[ "$(calls "$D/rerun_calls")" = 0 ] && grep -q "^rouge	ul-c	" "$D/pusher/inbox/author-c.txt" \
+  && ok "un second rouge de la même tête : rendu sans rejeu" || ko "second rouge de ul-c : $(calls "$D/rerun_calls") rejeux, $(grep -q "^rouge	ul-c	" "$D/pusher/inbox/author-c.txt" && echo rendu || echo 'non rendu')"
+: > "$D/outcomes"; : > "$D/rerun_outcomes"
 exit $red
