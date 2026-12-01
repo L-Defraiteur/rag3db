@@ -480,14 +480,17 @@ fn un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue() {
     let mut manifest: Value = serde_json::from_slice(&std::fs::read(&m).unwrap()).unwrap();
     manifest["embeddings"]["address"] = json!(late_service.address);
     std::fs::write(&m, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
-    let catalogues: Arc<Mutex<Vec<Arc<Mutex<rag3weaver::Catalog>>>>> = Arc::default();
+    let catalogues: Arc<Mutex<Vec<std::sync::Weak<Mutex<rag3weaver::Catalog>>>>> = Arc::default();
     let pour_l_ouvreur = catalogues.clone();
     let host = Arc::new(DaemonHost::with_opener(Box::new(move |prepared: PreparedBackend| {
         let base = prepared.path(&prepared.manifest.database);
         let conn = Rag3dbConnection::new(&base).map_err(|e| e.to_string())?;
-        let backend = prepared.open(Box::new(conn), None)?;
+        // As the host opens: the embedding service if it answers, else none and the reason (a reopening then takes the
+        // service that came back, instead of opening without it again).
+        let (embedder, raison) = prepared.embedder_or_absent();
+        let backend = prepared.open_with_reason(Box::new(conn), embedder, raison)?;
         backend.set_intervalle_de_retente_embarqueur(Duration::from_millis(100));
-        pour_l_ouvreur.lock().unwrap().push(backend.catalog.clone());
+        pour_l_ouvreur.lock().unwrap().push(Arc::downgrade(&backend.catalog));
         Ok(backend)
     })));
     let s = host.open_session("garde-du-mutex", None, vec![], None);
@@ -529,7 +532,7 @@ fn un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue() {
     }
 
     // Le mutex tenu sans borne, pendant que chaque outil est appelé.
-    let catalogue = catalogues.lock().unwrap().last().unwrap().clone();
+    let catalogue = catalogues.lock().unwrap().last().unwrap().upgrade().expect("the catalog of the open instance");
     assert!(catalogues.lock().unwrap().len() >= 2, "the returning service reopened the backend");
     let tenu = catalogue.lock().unwrap();
     let mut sans_reponse = Vec::new();
