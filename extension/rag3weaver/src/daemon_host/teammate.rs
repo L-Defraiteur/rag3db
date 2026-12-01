@@ -3180,6 +3180,7 @@ impl DaemonHost {
         st: &mut LoopState,
         wake: &mut Option<async_broadcast::Receiver<crate::events::Event>>,
         bus: Option<&crate::events::EventBus>,
+        reply_wait_s: u64,
     ) -> Result<Option<String>, String> {
         let depuis = files.mailbox().len();
         let mut tour = 0u32;
@@ -3195,7 +3196,7 @@ impl DaemonHost {
             tour += 1;
             if tour % 10 == 0 {
                 if st.wait_until.is_some_and(|fin| crate::events::maintenant_ms() >= fin) {
-                    let why = format!("sans réponse de l'équipier : la demande est restée sans ligne de lui après sa relance, et le superviseur n'a rien écrit en {} s (teammate.reply_wait_s)", policy.reply_wait_s);
+                    let why = format!("sans réponse de l'équipier : la demande est restée sans ligne de lui après sa relance, et le superviseur n'a rien écrit en {} s (teammate.reply_wait_s)", reply_wait_s);
                     let line = files.append("host", "report", None, &why)?;
                     publish(bus, task, &line);
                     return Ok(Some(why));
@@ -3282,7 +3283,7 @@ impl DaemonHost {
                 // bus quand il y en a un, et toujours par le fichier (toutes les
                 // 2 s) : un backend fermé ne publie plus. Le journal du pas
                 // suivant dit par où l'équipier s'est réveillé.
-                if let Some(ended) = self.wait_for_the_mailbox(parent, task, files, &mut st, &mut wake, bus.as_ref())? {
+                if let Some(ended) = self.wait_for_the_mailbox(parent, task, files, &mut st, &mut wake, bus.as_ref(), policy.reply_wait_s)? {
                     st.outcome.ended = ended;
                     return Ok(st.outcome);
                 }
