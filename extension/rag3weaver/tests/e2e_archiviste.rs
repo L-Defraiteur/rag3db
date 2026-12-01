@@ -41,6 +41,10 @@ mod secrets;
 #[path = "e2e_archiviste/tool_answers.rs"]
 mod tool_answers;
 
+/// A turn written before the vector signal gets its vector (ticket of 23 Nov. 2026): in a file of its own.
+#[path = "e2e_archiviste/turn_backfill.rs"]
+mod turn_backfill;
+
 /// The author is set by the host (writes.author, M7) : les témoins du lot, dans un fichier à lui (règle de c7, 21 nov. 2026).
 #[path = "e2e_archiviste/author.rs"]
 mod author;
