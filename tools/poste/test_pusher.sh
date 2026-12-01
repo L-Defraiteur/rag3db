@@ -80,6 +80,12 @@ echo "${SUITES_EN_PLUS:-}" >> "$PASS_ENV"
 [ -e "$PUSHER_WORKSPACES/$1/extension/rag3weaver/codeparsers/.git" ] && echo "$2 $(git -C "$PUSHER_WORKSPACES/$1/extension/rag3weaver/codeparsers" rev-parse HEAD)" >> "$PASS_SUB"
 J=$PUSHER_JOURNALS_ROOT/$2; mkdir -p "$J"
 echo "commit $(git -C "$PUSHER_WORKSPACES/$1" rev-parse HEAD) ; lib 0000000001" > "$J/resume.log"
+# A rerun of a failing test (mode « relance », the test in $3): one outcome per call from $RERUN_OUTCOMES (VERT or ROUGE).
+if [ "${4:-}" = relance ]; then
+  r=$(head -1 "$RERUN_OUTCOMES"); sed -i 1d "$RERUN_OUTCOMES"; echo "$3 ${SUITE_DU_TEMOIN:-} $r" >> "$RERUN_CALLS"
+  [ "$r" = VERT ] && { echo "RELANCE code=0" >> "$J/resume.log"; exit 0; }
+  echo "RELANCE code=101" >> "$J/resume.log"; exit 101
+fi
 echo "RAG3DB_LIB=rag3db-build-$(printf '%040d' 1)-Release" > "$J/lib.log"
 # An outcome named for a lot (outcomes.d/<id>) wins over the queue of outcomes: two passes at once have no order.
 o=""
@@ -97,6 +103,8 @@ case "$o" in
     printf '{"verdict": "ROUGE", "code": 0, "erreur": "descendants laissés après la commande", "restes": %s}\n' "$r" > "$v/verdict.json"
     echo "validation : ROUGE (descendants laissés après la commande) ; preuves : $v" >> "$J/temoins.log"
     echo "TEMOINS code=1" >> "$J/resume.log"; exit 1 ;;
+  # NAV:<test>: the browser witnesses red on that test, as the real pass writes it.
+  NAV:*) printf '== témoins navigateur\nthread %s (4242) panicked at src/daemon_host/navigateur.rs:441:17:\ntest result: FAILED. 9 passed; 1 failed\nROUGE témoins navigateur (code=1)\n' "'${o#NAV:}'" >> "$J/resume.log"; exit 1 ;;
   *) echo "$o" >> "$J/resume.log"; exit 1 ;;
 esac
 P
@@ -146,8 +154,9 @@ Q
 chmod +x "$D/poste.sh"
 export ORIGIN=$D/origin.git PUSHER_PIN_SCRIPT=pin.sh PUSHER_FETCH_LOCK=$D/fetch.lock PUSHER_CACHE=$D/cache PUSHER_PEERS= PUSHER_DIR=$D/pusher PUSHER_WORKSPACES=$D/ws PUSHER_WT_NAME=wt PUSHER_WT_DOCS_NAME=wt-docs PUSHER_JOURNALS_ROOT=$D/journals \
   PUSHER_PASS=$D/pass.sh PUSHER_GUARD=$D/guard.sh PUSHER_POSTE=$D/poste.sh PUSHER_MASTER_HELD=$D/master-tenu \
-  REAL_GUARD=$HERE/push_garde.sh OUTCOMES=$D/outcomes PASS_CALLS=$D/pass_calls GUARD_CALLS=$D/guard_calls PASS_ENV=$D/pass_env OUTCOMES_DIR=$D/outcomes.d PASS_TIMES=$D/pass_times POSTE_VOIES=$D/poste_voies PASS_SUB=$D/pass_sub PASS_HOOK=$D/pass-hook GUARD_HOOK=$D/guard-hook
+  REAL_GUARD=$HERE/push_garde.sh OUTCOMES=$D/outcomes PASS_CALLS=$D/pass_calls GUARD_CALLS=$D/guard_calls PASS_ENV=$D/pass_env OUTCOMES_DIR=$D/outcomes.d RERUN_OUTCOMES=$D/rerun_outcomes RERUN_CALLS=$D/rerun_calls PASS_TIMES=$D/pass_times POSTE_VOIES=$D/poste_voies PASS_SUB=$D/pass_sub PASS_HOOK=$D/pass-hook GUARD_HOOK=$D/guard-hook
 : > "$D/outcomes"; : > "$D/pass_calls"; : > "$D/guard_calls"
+: > "$D/rerun_outcomes"; : > "$D/rerun_calls"
 # The gh double (one pull request per lot, 19 Nov.): notes each call, and each --body apart; $GH_DOWN existing makes
 # every call fail. A pull request it creates is numbered from 41.
 cat > "$D/gh.sh" <<'H'
@@ -1240,4 +1249,37 @@ PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
 on_master one-step && [ ! -e "$D/pusher/step.pid" ] && ok "le pas vivant parti, le lot est pris et atterrit ; step.pid ôté à la fin du pas" \
   || ko "après le pas vivant : one-step $(on_master one-step && echo poussé || echo absent), step.pid $([ -e "$D/pusher/step.pid" ] && echo reste || echo ôté)"
 rm -f "$D/outcomes.d/one-step"
+
+# 65. The culprit by deduction only on a red reproduced (30 Nov. 2026, ticket
+# 2026-12-01-la-deduction-du-coupable-accuse-un-lot-sur-un-rouge-instable: closed-vocabulary-at-ingest returned « seule
+# cause » of a browser red, then landed green at the same head). A red train of two whose first lot is green alone:
+# its failing test is rerun three times on the train's tree; red each time, the second lot is returned with the test
+# named; green each time, or mixed, it stays in the queue for its own pass, and a mixed one joins the pusher's list of
+# unstable tests, shown by its summary.
+dd() { # dd <a> <b> <rerun outcomes…>: a red train of a and b on a browser test, a green alone, then the reruns
+  local a=$1 b=$2 ha hb; shift 2
+  ha=$(lot "$a" "extension/rag3weaver/src/$a.rs" 'fn a() {}'); hb=$(lot "$b" "extension/rag3weaver/src/$b.rs" 'fn b() {}')
+  P enqueue "$a" "$a" "$ha" rust some_witness e2e_code - - author-c > /dev/null 2>&1 || ko "dépôt de $a refusé (décor du cas 65)"
+  P enqueue "$b" "$b" "$hb" rust some_witness e2e_code - - author-c > /dev/null 2>&1 || ko "dépôt de $b refusé (décor du cas 65)"
+  printf 'NAV:daemon_host::chat::a_bubble_%s\nVERT\nVERT\n' "$b" > "$D/outcomes"; printf '%s\n' "$@" > "$D/rerun_outcomes"; : > "$D/rerun_calls"
+  PUSHER_IDLE=0 PUSHER_TRAIN_MAX=2 P step > /dev/null 2>&1
+}
+dd dd-a dd-b VERT ROUGE VERT
+[ "$(calls "$D/rerun_calls")" = 3 ] && grep -q "a_bubble_dd-b navigateur" "$D/rerun_calls" && ok "le test en échec du train rejoué trois fois, dans sa suite (navigateur)" || ko "rejeux du test en échec : $(cat "$D/rerun_calls" | tr '\n' ' ')"
+on_master dd-a && ! grep -q "^rouge	dd-b	" "$D/pusher/inbox/author-c.txt" && grep -qP '\tdd-b\t.*instable \(1/2\)' "$D/pusher/log.tsv" \
+  && ok "rouge mêlé (1 rouge, 2 verts) : le dernier lot n'est pas rendu, le journal dit « instable (1/2) »" \
+  || ko "rouge mêlé : dd-a $(on_master dd-a && echo poussé || echo absent), dd-b $(grep -q "^rouge	dd-b	" "$D/pusher/inbox/author-c.txt" && echo rendu || echo 'non rendu') — $(grep -P '\tdd-b\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+P summary 2>&1 | grep -q 'a_bubble_dd-b' && ok "le résumé du pousseur liste le test instable" || ko "le résumé ne liste pas le test instable : $(P summary 2>&1 | tail -3 | tr '\n' ' ')"
+PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master dd-b && ok "le lot resté en file atterrit après sa propre passe" || ko "dd-b, resté en file : $(grep -P '\tdd-b\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+dd dd-c dd-d VERT VERT VERT
+on_master dd-c && ! grep -q "^rouge	dd-d	" "$D/pusher/inbox/author-c.txt" && grep -qP '\tdd-d\t.*vert seul ×3' "$D/pusher/log.tsv" \
+  && ok "vert à chaque rejeu : le dernier lot n'est pas rendu, « rouge instable dans le train, vert seul ×3 »" \
+  || ko "vert ×3 : dd-d $(grep -q "^rouge	dd-d	" "$D/pusher/inbox/author-c.txt" && echo rendu || echo 'non rendu') — $(grep -P '\tdd-d\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+P dequeue dd-d > /dev/null 2>&1
+dd dd-e dd-f ROUGE ROUGE ROUGE
+on_master dd-e && ! on_master dd-f && grep -q "^rouge	dd-f	.*rouge à chaque rejeu.*a_bubble_dd-f" "$D/pusher/inbox/author-c.txt" \
+  && ok "rouge à chaque rejeu : le dernier lot est rendu, le test nommé" \
+  || ko "rouge ×3 : dd-f $(on_master dd-f && echo poussé || echo absent) — $(grep "^rouge	dd-f	" "$D/pusher/inbox/author-c.txt" | cut -f3 | cut -c1-200)"
+: > "$D/outcomes"; : > "$D/rerun_outcomes"
 exit $red
