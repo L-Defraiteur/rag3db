@@ -183,3 +183,16 @@ client faible (hébergement, base, index de la trace). Le vrai coût est le temp
    toucher à l'infrastructure d'un client demande une confiance élevée.
 
 Des produits rentables dès les premiers clients, sans investissement matériel, qui financent le produit phare.
+
+## Les logos (Lucie, 1er décembre 2026)
+
+Retenus à l'essai, faits avec un générateur d'images, à revoir si l'usage les trouve laids :
+
+- **nect4r** : `logos/nect4r.png`, une alvéole ouverte en arche, une goutte de nectar cochée (« chaque goutte est
+  comptée »), le « 4 » ambré ;
+- **t0w3r** : `logos/t0w3r.png`, une tour de mage sombre coiffée d'un chapeau, bâtie en blocs comme des conteneurs, des
+  fenêtres en invite de terminal, une spirale (le retour en arrière), un sceau sur la porte (les accords). Lettres
+  claires : à poser sur fond sombre.
+
+À faire avant un usage public : une version vectorielle (SVG) de chacun, une icône simplifiée lisible à 32 px, et un
+détourage propre de t0w3r (des éclats restent autour des lettres).
