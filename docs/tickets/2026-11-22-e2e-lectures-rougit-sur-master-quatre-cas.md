@@ -128,3 +128,15 @@ bloque pas les autres. La piste est peu probable, mais n'est pas exclue sous une
 **Pour le témoin**, quelle que soit la cause : attendre la **dernière ligne** du journal (« terminée », « arrêtée » ou
 « échouée »), avec un message qui dit laquelle ; un « arrêtée » ne doit plus passer pour une attente de 120 s.
 
+## `la_requete_entiere_passe_devant_les_mots` : de nouveau jugé (1er décembre 2026)
+
+Son rouge du 22 novembre (`code_indexe_avec_vecteurs_sur`, « l'index n'a pas fini ») a la même signature que celui de
+`le_creux_ne_s_embarque_qu_au_surlignage` : un index qui s'arrête en route (« plein texte du code : rendu en cours »)
+sur le master de cette nuit-là, à charge basse. Ce n'est pas un défaut de ce témoin.
+
+Joué le 1er décembre à la tablette, tête 99d1bb1ce2 (master plus un lot qui ne touche que `symbol_navigation`) : vert
+10 fois sur 10 seul, et 5 fois sur 5 sous 28 boucles de calcul à `nice 15`. Il a aussi été vert dans les quatre suites
+entières `e2e_lectures` jouées ce jour, dont deux sous la même charge. Sa ligne est retirée de
+`tools/poste/known_red_e2e.txt` : la passe le juge de nouveau, et un rouge se verrait. L'arrêt de l'index du 22 reste
+ouvert ici, avec `le_creux_ne_s_embarque_qu_au_surlignage`.
+
