@@ -2260,6 +2260,7 @@ impl PreparedBackend {
         let registre_des_sous_graphes = crate::dataflow::foreach_node::RegistreDesSousGraphes::default();
         nodes.register(Box::new(crate::dataflow::foreach_node::CitedGraphNodeFactory { registre: registre_des_sous_graphes.clone() }));
         nodes.register(Box::new(crate::dataflow::foreach_node::ForEachNodeFactory { registre: registre_des_sous_graphes.clone() }));
+        nodes.register(Box::new(crate::dataflow::repeat_node::RepeatNodeFactory { registre: registre_des_sous_graphes.clone() }));
         // ── Les nœuds scriptés du dossier `nodes/` ──────────────────────────
         //
         // Découverts, pas listés : un dossier de déclarations se copie tel
