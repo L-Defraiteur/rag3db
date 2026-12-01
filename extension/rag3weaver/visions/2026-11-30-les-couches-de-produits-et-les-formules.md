@@ -183,3 +183,28 @@ client faible (hébergement, base, index de la trace). Le vrai coût est le temp
    toucher à l'infrastructure d'un client demande une confiance élevée.
 
 Des produits rentables dès les premiers clients, sans investissement matériel, qui financent le produit phare.
+
+## Notre « redis » à nous, un hôte rag3weaver spécialisé (Lucie, 1er décembre 2026)
+
+Pour t0w3r, un état partagé qui suit l'infrastructure partout, **implémenté dans rag3weaver** et non emprunté : t0w3r
+ouvre simplement un hôte rag3weaver spécialisé, dont le backend est un magasin de clés et de valeurs.
+
+- **Le magasin** : des clés et des valeurs (texte, JSON, compteurs, listes), une expiration par clé, sur rag3db, donc
+  durable ; un étage en mémoire pour les clés chaudes, déclaré par préfixe.
+- **La publication et l'abonnement** par le bus d'événements de l'hôte : un changement de clé est un événement, et **une
+  réaction déclarée (un graphe) peut s'y brancher** (« quand `deploy/shop-api/state` passe à `failed`, préviens et
+  propose un retour en arrière »). C'est ce qu'aucun redis n'offre.
+- **L'accès** : une API HTTP et un outil MCP pour les agents, sous les mêmes clés et les mêmes services que nect4r
+  (droits par préfixe : lecture seule sur `config/*`, écriture sur `jobs/*` ; réseaux autorisés ; audit). Le protocole
+  Redis (RESP) en compatibilité partielle plus tard, si des applications le demandent.
+- **L'historique cherchable** : chaque écriture d'un agent tracée et réversible, comme le reste de t0w3r.
+- **La réplication déclarée** entre environnements (la configuration de la production copiée en préproduction, jamais
+  l'inverse).
+- **La limite honnête** : ce n'est pas un cache à la microseconde comme redis en mémoire ; c'est un état partagé, durable
+  et observable. La latence se mesure avant de promettre un usage de cache.
+
+| Brique manquante | Pour |
+|---|---|
+| ○ le gabarit de backend « état » (clés, valeurs, expiration, étage en mémoire) | le magasin |
+| ○ les événements de changement de clé, et des réactions qui s'y branchent | la publication et l'abonnement |
+| ○ l'API HTTP et l'outil MCP sous l'IAM de nect4r | l'accès sécurisé |
