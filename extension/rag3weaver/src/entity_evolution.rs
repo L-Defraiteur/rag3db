@@ -8,8 +8,51 @@ use crate::config::EntityConfig;
 /// What changes from `old` to `new`, said one line each, when it passes; the refusal and its reasons otherwise.
 /// `records` is how many records the entity holds.
 pub fn check_evolution(entity: &str, old: &EntityConfig, new: &EntityConfig, records: u64) -> Result<Vec<String>, String> {
-    let _ = (entity, old, new, records);
-    Err("check_evolution: not written yet".into())
+    let mut said = Vec::new();
+    let mut losses = Vec::new();
+    for (name, before) in &old.fields {
+        let Some(after) = new.fields.get(name) else {
+            losses.push(format!("the field « {name} » is removed (a renaming removes it too)"));
+            continue;
+        };
+        if after.field_type != before.field_type {
+            losses.push(format!("the field « {name} » changes type, {:?} → {:?}", before.field_type, after.field_type));
+        }
+        match (&before.values, &after.values) {
+            (Some(was), Some(is)) => {
+                let lost: Vec<&str> = was.iter().filter(|v| !is.contains(v)).map(String::as_str).collect();
+                if !lost.is_empty() {
+                    losses.push(format!("the vocabulary of « {name} » loses {}", lost.join(", ")));
+                }
+                let gained: Vec<&str> = is.iter().filter(|v| !was.contains(v)).map(String::as_str).collect();
+                if !gained.is_empty() {
+                    said.push(format!("the vocabulary of « {name} » widens with {}", gained.join(", ")));
+                }
+            }
+            (Some(_), None) => said.push(format!("the vocabulary of « {name} » opens")),
+            (None, Some(_)) => losses.push(format!("the vocabulary of « {name} » closes, which values written may not be in")),
+            (None, None) => {}
+        }
+    }
+    let mut added: Vec<&String> = new.fields.keys().filter(|n| !old.fields.contains_key(*n)).collect();
+    added.sort();
+    for name in added {
+        said.push(format!("the field « {name} » is added ({:?})", new.fields[name].field_type));
+    }
+    if old.hashsafe != new.hashsafe {
+        losses.push(format!("the identity changes, {:?} → {:?}: every record would get another", old.hashsafe, new.hashsafe));
+    }
+    if losses.is_empty() {
+        return Ok(said);
+    }
+    if records == 0 {
+        said.extend(losses.into_iter().map(|l| format!("{l} — no records, it passes")));
+        return Ok(said);
+    }
+    Err(format!(
+        "the entity « {entity} » has {records} records, and an evolution keeps what is written: {} — add a field or widen a vocabulary instead, or empty the entity first",
+        losses.join("; ")
+    ))
 }
 
 #[cfg(test)]
