@@ -222,3 +222,16 @@ toujours chiffré et sous les mêmes clés :
 | ○ l'API HTTP et l'outil MCP sous l'IAM de nect4r | l'accès sécurisé |
 | ○ le journal d'événements par sujet, la reprise depuis une position, les groupes de consommateurs | l'événementiel distribué |
 | ○ SSE et WebSocket sous les mêmes clés ; TLS mutuel et événements signés entre hôtes | le flux sécurisé |
+
+**Le scénario qui le montre** (Lucie, 1er décembre) : « j'ai cinq services déployés ; je voudrais que `shop-api` envoie
+des jobs que seul `worker` lise, par ce protocole ». L'agent le fait en **un appel d'outil et une carte d'accord** :
+
+1. il lit les services déployés et la table des connexions ;
+2. il propose, joué à vide : le sujet `jobs/orders`, la règle « `shop-api` écrit, `worker` s'abonne par SSE, personne
+   d'autre », les clés à émettre, et les quelques lignes de la bibliothèque cliente à ajouter de chaque côté ;
+3. une carte d'accord le montre en clair ; un « oui » l'applique, et la trace le garde, réversible ;
+4. au besoin, **une clé publique** : une clé publiable, sans secret, limitée à s'abonner à des sujets déclarés publics
+   (le tableau de bord d'un client dans son navigateur), et, pour les services entre eux, une paire de clés par service
+   (signature des événements, la clé privée restant dans le coffre du service).
+
+Messagerie, événements, flux ou état partagé : la même table, les mêmes clés, le même audit, configurés en parlant.
