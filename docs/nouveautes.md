@@ -33,6 +33,9 @@
   qui compte pour une personne : les demandes, les conclusions, les fins de tâche, les accords et les questions en
   attente, les notices qui lui sont adressées, les dépenses. Les lignes techniques de l'hôte viennent avec
   `?verbosity=verbose`. La règle est celle du fil, dans `teammate/thread.json`.
+- 1er décembre 2026 — **« Depuis ta dernière visite » est vraie** : la page lit le journal de l'hôte, ses lignes
+  datées, chacune menant à son message dans le fil de la tâche, et le coût depuis la visite. « Marquer comme vu » note la
+  visite ; « Générer un rapport » fait écrire par l'hôte un compte rendu de réunion en quatre sections, avec ses sources.
 - 1er décembre 2026 — **Des projets, déclarés.** Un projet est un board où se branchent des dépôts et des backends, un
   même dépôt pouvant être branché dans plusieurs. Ils sont déclarés dans `<config>/projects.json` ; sans déclaration,
   chaque dépôt ouvert reste un projet implicite, comme avant. L'hôte les sert résolus (`GET /ide/projects`, l'id de

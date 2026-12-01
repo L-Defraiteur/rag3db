@@ -4,6 +4,7 @@ import { applyTheme, storedTheme, themesLivres } from "@/lib/theme";
 import { Badge, Card, Field, Panel, SectionHeader, Specimen, StepStrip, ThreadMessage } from "@/components/hive";
 import { CapAction } from "@/views/Agents";
 import specimens from "@/lib/specimens.json";
+import threadTable from "../../../../templates/teammate/thread.json";
 
 // **The tabs' pages** (29–30 November 2026, Lucie: the mock-up in place, specimens where the data is missing): Mémoire
 // (what the hive knows), Paramètres (what exists, and the rest as specimens), Depuis ta dernière visite (the mock-up
@@ -138,52 +139,122 @@ export function Settings({ state }: { state: HostState }) {
 
 /// **Depuis ta dernière visite** (the mock-up « Le matin », renamed by Lucie on 30 November 2026): what the agents did
 /// since the person looked — a night, a week-end or two hours —, relative to who reads, not to the hour.
+/// **Since your last visit, for real** (D5 and D6 on the IDE's side, 1 December 2026): the host's journal
+/// (`GET /ide/journal`, archi's D5) — its dated lines, each linked to its message in the task's thread —, the cost since
+/// then, « Marquer comme vu » (`POST /ide/journal/visite`), and « Générer un rapport » (`POST /ide/rapport`, D6): a
+/// meeting's report written by the host's reporter, its four sections and its sources. The person is the thread
+/// table's (`names.person`); `?instant=` reads from an instant instead of the last visit.
+type JournalLine = { at: number; kind: string; project?: string; text: string; link?: { backend: string; task: string; line: string } | null };
+type Journal = { since?: number; until?: number; last_visit?: { person: string; at: number } | null; cost?: { amount?: number; currency?: string }; lines: JournalLine[]; asks?: unknown[] };
+type Report = { author?: string; model?: string; title?: string; sections: { title: string; items: string[] }[]; sources?: { text: string; at?: number; kind?: string; project?: string; link?: JournalLine["link"] }[] };
+
+const person = () => String((threadTable as { names?: { person?: string } }).names?.person ?? "toi").toLowerCase();
+const lineHref = (l: JournalLine["link"]) => (l ? `/ide/code/${l.backend}/taches/${encodeURIComponent(l.task)}#msg-${l.line}` : null);
+const when = (ms?: number) => (ms ? new Date(ms).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+
 export function Since() {
-  const m = SPEC.since;
-  const [report, setReport] = useState(false);
-  const kindState = (k: string) => (k === "oui" ? "attend" : k === "lot" ? "pret" : k === "dépense" ? "propose" : k === "ticket" ? "en-cours" : "a-prendre");
+  const [journal, setJournal] = useState<Journal | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [writing, setWriting] = useState(false);
+  const instant = new URLSearchParams(location.search).get("instant");
+  const load = () => {
+    const q = new URLSearchParams({ person: person() });
+    if (instant) q.set("instant", instant);
+    return fetch(`/ide/journal?${q}`)
+      .then((r) => r.json())
+      .then((r) => (r.ok ? (setJournal(r.result as Journal), setError(null)) : setError(r.error ?? "le journal ne se lit pas")))
+      .catch((e: Error) => setError(e.message));
+  };
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const markSeen = async () => {
+    const r = await (await fetch("/ide/journal/visite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: person() }) })).json();
+    if (!r.ok) return setError(r.error ?? "la visite n'est pas notée");
+    if (instant) history.replaceState(history.state, "", location.pathname);
+    const q = new URLSearchParams({ person: person() });
+    const j = await (await fetch(`/ide/journal?${q}`)).json();
+    if (j.ok) setJournal(j.result as Journal);
+  };
+  const generate = async () => {
+    setWriting(true);
+    setReportError(null);
+    try {
+      const body: Record<string, unknown> = { person: person() };
+      if (instant) body.instant = Number(instant);
+      const r = await (await fetch("/ide/rapport", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+      if (!r.ok) throw new Error(r.error ?? "le rapport n'a pas été écrit");
+      setReport(r.result as Report);
+    } catch (e) {
+      setReportError((e as Error).message);
+    } finally {
+      setWriting(false);
+    }
+  };
+  const kindState = (k: string) => (k === "accord" ? "attend" : k === "tâche" ? "pret" : k === "dépense" ? "propose" : k === "pas" ? "en-cours" : "a-prendre");
+  const lines = journal?.lines ?? [];
+  const cost = journal?.cost;
   return (
-    <Specimen id="since">
-      <div className="mx-auto max-w-[1300px] space-y-6 px-2 pt-2" data-page="depuis">
-        <Title eyebrow={m.when} title="Depuis ta dernière visite" lead="Ce qui a changé depuis que tu as regardé, ligne par ligne." right={
-          <div className="flex items-end gap-5">
-            <div className="text-right"><div className="text-xs text-[var(--hive-text-2)]">Coût depuis ta visite</div><div className="font-[family-name:var(--hive-font-title)] text-[28px] font-bold">{m.cost}</div></div>
-            <button type="button" data-generate-report onClick={() => setReport(true)} className="rounded-[8px] bg-[var(--hive-action)] px-3.5 py-2 text-sm font-semibold text-[var(--hive-page)]">Générer un rapport</button>
+    <div className="mx-auto max-w-[1300px] space-y-6 px-2 pt-2" data-page="depuis">
+      <Title eyebrow={journal ? `depuis ${when(journal.since)}` : undefined} title="Depuis ta dernière visite" lead="Ce qui a changé depuis que tu as regardé, ligne par ligne." right={
+        <div className="flex items-end gap-5">
+          <div className="text-right">
+            <div className="text-xs text-[var(--hive-text-2)]">Coût depuis ta visite</div>
+            <div className="font-[family-name:var(--hive-font-title)] text-xl font-bold" data-cost>{cost?.amount != null ? `${cost.amount.toFixed(2)} ${cost.currency ?? ""}` : "—"}</div>
           </div>
-        } />
-        {/* The raw: what changed, dated lines one goes through — no prose (Lucie, 30 November 2026). */}
-        <Panel title="Le journal" aside={`${m.journal.length} lignes`}>
-          <ul className="divide-y divide-[var(--hive-border)]" data-journal>
-            {m.journal.map((l, i) => (
-              <li key={i} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
-                <span className="w-28 shrink-0 font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{l.at}</span>
+          <button type="button" data-mark-seen onClick={() => void markSeen()} className="rounded-[8px] border border-[var(--hive-border)] px-3.5 py-2 text-sm">Marquer comme vu</button>
+          <button type="button" data-generate-report disabled={writing} onClick={() => void generate()} className="rounded-[8px] bg-[var(--hive-action)] px-3.5 py-2 text-sm font-semibold text-[var(--hive-page)] disabled:opacity-60">{writing ? "Le rapporteur écrit…" : "Générer un rapport"}</button>
+        </div>
+      } />
+      {error ? <p role="alert" className="text-sm text-[var(--hive-wait)]">{error}</p> : null}
+      {/* The raw: what changed, dated lines one goes through — no prose (Lucie, 30 November 2026). */}
+      <Panel title="Le journal" aside={journal ? `${lines.length} ligne${lines.length > 1 ? "s" : ""}` : "…"}>
+        {journal && !lines.length ? <p data-journal-empty className="text-sm text-[var(--hive-text-2)]">Rien depuis ta dernière visite.</p> : null}
+        <ul className="divide-y divide-[var(--hive-border)]" data-journal>
+          {lines.map((l, i) => {
+            const href = lineHref(l.link);
+            return (
+              <li key={i} data-line={l.kind} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
+                <span className="w-32 shrink-0 font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{when(l.at)}</span>
                 <Badge state={kindState(l.kind)}>{l.kind}</Badge>
-                <span className="min-w-0 flex-1">{l.text}</span>
+                {href ? <a href={href} className="min-w-0 flex-1 hover:text-[var(--hive-lavender)]">{l.text}</a> : <span className="min-w-0 flex-1">{l.text}</span>}
                 <span className="text-xs text-[var(--hive-text-2)]">{l.project}</span>
               </li>
+            );
+          })}
+        </ul>
+      </Panel>
+      {reportError ? <p data-report-error role="alert" className="text-sm text-[var(--hive-wait)]">Le rapport n'a pas été écrit : {reportError}</p> : null}
+      {/* « Générer un rapport »: the host's reporter writes a meeting's report of the journal, with its sources. */}
+      {report ? (
+        <article data-report data-real className="space-y-5 rounded-[var(--hive-radius)] border border-[var(--hive-action)] bg-[var(--hive-panel)] p-6">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 className="font-[family-name:var(--hive-font-title)] text-2xl font-bold">{report.title ?? "Le rapport"}</h2>
+            <span className="ml-auto text-xs text-[var(--hive-text-2)]">écrit par <span className="font-[family-name:var(--hive-font-mono)] text-[var(--hive-lavender)]">{report.author ?? "le rapporteur"}</span>{report.model ? ` · ${report.model}` : ""}</span>
+          </div>
+          <div className="grid gap-5 min-[1000px]:grid-cols-2">
+            {report.sections.map((s) => (
+              <section key={s.title} className="space-y-2">
+                <SectionHeader>{s.title}</SectionHeader>
+                {s.items.length ? <ul className="list-disc space-y-1 pl-5 text-[15px] leading-relaxed">{s.items.map((it, k) => <li key={k}>{it}</li>)}</ul> : <p className="text-sm text-[var(--hive-text-2)]">rien à dire ici</p>}
+              </section>
             ))}
-          </ul>
-        </Panel>
-        {/* « Générer un rapport »: a dedicated agent makes a meeting's report of it, with its sources. */}
-        {report ? (
-          <article data-report className="space-y-5 rounded-[var(--hive-radius)] border border-[var(--hive-action)] bg-[var(--hive-panel)] p-6">
-            <div className="flex flex-wrap items-baseline gap-3">
-              <h2 className="font-[family-name:var(--hive-font-title)] text-2xl font-bold">{m.report.title}</h2>
-              <span className="ml-auto text-xs text-[var(--hive-text-2)]">écrit par <span className="font-[family-name:var(--hive-font-mono)] text-[var(--hive-lavender)]">{m.report.author}</span> ({m.report.model}) · {m.report.written}</span>
+          </div>
+          {report.sources?.length ? (
+            <div className="space-y-1 border-t border-[var(--hive-border)] pt-3 text-xs text-[var(--hive-text-2)]">
+              <div>Sources :</div>
+              <ul className="space-y-0.5">{report.sources.map((s, k) => {
+                const href = lineHref(s.link);
+                return <li key={k}>{when(s.at)} · {href ? <a href={href} className="hover:text-[var(--hive-lavender)]">{s.text}</a> : s.text}</li>;
+              })}</ul>
             </div>
-            <div className="grid gap-5 min-[1000px]:grid-cols-2">
-              {m.report.sections.map((s) => (
-                <section key={s.title} className="space-y-2">
-                  <SectionHeader>{s.title}</SectionHeader>
-                  <ul className="list-disc space-y-1 pl-5 text-[15px] leading-relaxed">{s.items.map((it) => <li key={it}>{it}</li>)}</ul>
-                </section>
-              ))}
-            </div>
-            <div className="border-t border-[var(--hive-border)] pt-3 text-xs text-[var(--hive-text-2)]">Sources : {m.report.sources.join(" · ")}</div>
-          </article>
-        ) : null}
-      </div>
-    </Specimen>
+          ) : null}
+        </article>
+      ) : null}
+    </div>
   );
 }
 
