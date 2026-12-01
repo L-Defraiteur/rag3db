@@ -114,7 +114,7 @@ fn a_mixed_column_keeps_its_values_as_written_and_says_so() {
     assert_eq!((at(1), at(2), at(3)), (json!({"type": "text", "value": "12 500 €"}), json!({"type": "text", "value": "sur demande"}), json!({"type": "text", "value": "9900"})));
     let comments = zip_part(&path, "xl/comments1.xml");
     assert!(comments.contains("hétéroclite"), "a note on its header says it: {comments}");
-    assert_eq!(String::from_utf8(to_csv(&sheets[0]).unwrap()).unwrap(), "Prix\n12 500 €\nsur demande\n9900\n12.5\n\n");
+    assert_eq!(String::from_utf8(to_csv(&sheets[0]).unwrap()).unwrap(), "Prix\n12 500 €\nsur demande\n9900\n12.5\n\"\"\n", "an empty cell alone on its line is quoted");
     let schema: Value = serde_json::from_slice(crate::builtin_templates::get("documents/spreadsheet.schema.json").unwrap()).unwrap();
     assert!(jsonschema::validator_for(&schema).unwrap().is_valid(&v), "the schema knows `mixed`");
 }
