@@ -248,6 +248,13 @@ dans le même hôte spécialisé, mais à part de l'état partagé :
 - **les agents ne voient jamais la valeur** : ils manipulent des références (`secret://shop-api/production/DB_URL`),
   proposent d'en créer, d'en tourner ou d'en retirer, toujours par une carte d'accord ; la valeur est saisie par la
   personne, dans un champ à part, jamais dans la conversation ;
+- **tout passe par des poignées, et tout retour est relu** (Lucie, même jour) : un agent peut tout faire avec un secret
+  (le passer à une commande, l'injecter, le tourner), mais seulement par sa poignée. Quand une poignée sert, l'hôte, qui
+  connaît la valeur, **relit le texte rendu à l'agent avant de le lui donner** et masque toute fuite : la valeur entière,
+  ses formes encodées (base64, URL), et tout fragment qui commence par les 5 premiers caractères du secret et se prolonge
+  sur au moins `max(longueur de sa fin + 4, 16)` caractères, ainsi que les motifs connus de clés d'API. Une fuite
+  masquée est dite à l'agent (« un secret a été masqué dans cette sortie ») et notée dans l'audit. Les seuils sont dans une
+  table déclarée ;
 - **la rotation** déclarée par secret (tous les 90 jours, avec chevauchement), et **l'audit** de chaque lecture par un
   service, de chaque changement par une personne ;
 - **les mêmes droits** que le reste (qui lit quel secret, depuis quel service et quel réseau) ;
