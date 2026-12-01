@@ -3077,6 +3077,7 @@ name = "docparsers"
 version = "0.1.0"
 dependencies = [
  "calamine",
+ "csv",
  "serde",
 ]
 
