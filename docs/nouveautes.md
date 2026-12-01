@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Une entité évolue sans perte.** `entity_evolution::check_evolution` compare la déclaration d'une
+  entité avant et après : ajouter un champ ou élargir un vocabulaire passe et se dit ; retirer ou renommer un champ,
+  changer son type, rétrécir ou fermer un vocabulaire, changer l'identité est refusé avec sa raison dès que l'entité a des
+  fiches. Une entité vide peut changer en tout.
 - 1er décembre 2026 — **Une entité se déclare dans son propre fichier.** `entities/<nom>.json`, à côté du manifeste,
   déclare l'entité `<nom>` dans la forme du manifeste, lue au chargement (les fichiers d'une proposition compris). La
   description du backend dit d'où vient chaque entité (`entity_sources` : `manifest` ou `entities/<nom>.json`), pour
