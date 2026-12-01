@@ -2262,8 +2262,42 @@ impl DaemonHost {
     }
 }
 
+/// **The loop's state** (G0 of the loop as a graph): not yet the loop's, the witness first.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub(crate) struct LoopState {
+    pub failed: u32,
+    pub unavailable: u32,
+    pub woke_by: Option<String>,
+    pub outcome: Outcome,
+    pub read: usize,
+    pub stalled: usize,
+    pub plan_seen: bool,
+    pub again: bool,
+    pub followed_request: Option<usize>,
+    pub traced: bool,
+    pub relaunched: Option<usize>,
+    pub relaunch: Option<String>,
+    pub answer_delivered: bool,
+    pub reds: usize,
+    pub previous_step: String,
+    pub block_error: Option<String>,
+    pub wait_until: Option<u64>,
+    pub number: usize,
+    pub counted: usize,
+}
+
+impl LoopState {
+    pub(crate) fn to_json(&self) -> Value {
+        json!({})
+    }
+
+    pub(crate) fn from_json(_v: &Value) -> Option<Self> {
+        Some(Self::default())
+    }
+}
+
 /// Ce que la boucle rend de son travail.
-#[derive(Debug, Default, Clone, Serialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize)]
 pub struct Outcome {
     pub steps: Vec<Value>,
     pub ended: String,
