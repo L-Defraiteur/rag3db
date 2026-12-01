@@ -110,7 +110,9 @@ fn the_demo_path_works_end_to_end_on_a_fake_model() {
     n.cliquer("[data-zone=\"left\"] [data-project=\"Démo\"] [data-add-repo]");
     n.attendre("!!document.querySelector('[data-add-repo-dialog] [data-plug]')", "the repositories the host knows");
     n.cliquer("[data-add-repo-dialog] [data-plug]");
-    n.attendre("!!document.querySelector('[data-zone=\"left\"] [data-project=\"Démo\"] [data-repo=\"B\"]')", "the repository under the project");
+    n.attendre("!!document.querySelector('[data-zone=\"left\"] [data-project=\"Démo\"] [data-repo]')", "the repository under the project");
+    let plugged = n.evaluer("document.querySelector('[data-zone=\"left\"] [data-project=\"Démo\"] [data-repo]').dataset.repo");
+    assert!(plugged.as_str().is_some_and(|r| repository.ends_with(r)), "the small repository under the project: {plugged}");
     n.cliquer("[data-zone=\"left\"] [data-project=\"Démo\"] > button");
     n.attendre("(document.querySelector('[data-board-scope]')?.innerText ?? '').includes('Démo')", "the board scoped on the project");
 
