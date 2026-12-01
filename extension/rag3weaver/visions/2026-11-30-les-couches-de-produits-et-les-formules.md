@@ -100,14 +100,16 @@ résultats bornés.
 | ○ des garde-fous au choix (données personnelles masquées, sorties filtrées), déclarés | les sécurités |
 | ○ l'export des usages (OpenMeter, Prometheus, nos tableaux) | la refacturation |
 
-**Le nom**, candidats à vérifier (marques déposées, domaines) avant de choisir : *rag3gate* (la famille rag3), *Nectar*
-(la ruche : les jetons sont le nectar qu'on compte), *Péage*, *Comptoir*.
+**Le nom : nect4r** (Lucie, 1er décembre), dans la famille de rag3db et rag3weaver, et l'image de la ruche (les jetons sont
+le nectar qu'on récolte et qu'on compte). Les noms de produits sont anglais. À vérifier avant de l'adopter pour de bon :
+les marques déposées (classes 9 et 42) et le nom de domaine, avec ceux de rag3weaver et de LuciformResearch.
 
 **« Une inférence du futur »** (Lucie, 1er décembre) : sans cadre d'agents, la passerelle offre de petites choses utiles,
 **sans les imposer** ; chacune est éteinte par défaut et s'allume par client, par clé ou par requête :
 
-- **la session, notion abstraite** : des appels regroupés en session (un en-tête de l'appelant, ou une continuité
-  reconnue), avec son coût, sa durée et son fil, sans que l'appelant change sa façon d'appeler ;
+- **la session, notion abstraite et jamais obligatoire** : l'appelant qui le veut passe une clé de session (un en-tête) ;
+  si elle n'existe pas encore pour sa clé d'API, la session est créée à la volée, sinon l'appel s'y rattache. Elle porte
+  son coût, sa durée et son fil. Sans clé de session, rien ne change ;
 - **la traçabilité cherchable** : les requêtes et les réponses indexées dans rag3db, en plein texte (lucivy) et par le
   sens (« quand le modèle a-t-il proposé de supprimer cette table ? », « quelles réponses citent tel client ? »), par
   client, par clé et par session, sous une rétention déclarée, et jamais pour un client qui ne l'a pas allumée ;
