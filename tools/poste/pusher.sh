@@ -174,6 +174,68 @@ commit_message_names() { # <id> <head> <parent> <author> → 0, or 1 when refuse
   printf '%s\n' "$hits" | sed 's/^/  /'
 }
 
+# **The witness, read in the lot's head at the deposit** (1 Dec. 2026, ticket
+# 2026-12-01-le-pousseur-accepte-un-temoin-qui-n-est-pas-un-test: two lots refused after an hour of pass for their
+# declaration alone, a module named as a witness and a lib test declared in the suite « navigateur »). The witness is a
+# test function of the lot's tree (its last `::` segment), and its suite is where it is played: « lib » a test of
+# extension/rag3weaver/src not marked as a browser witness, « navigateur » one marked so (« témoin navigateur » or the
+# feature navigateur in its attributes), « tty » a test of the terminal's crate, an e2e suite a test of tests/<suite>.rs
+# or of a file it declares by #[path]. Otherwise the deposit is refused at once, in words.
+witness_check() {
+  local rev=$1 w=${2##*::} suite=$3 hits found="" tests_list mod_hit mod_file
+  [[ "$w" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "refusé : le témoin « $2 » n'est pas un nom de fonction de test" >&2; return 1; }
+  # Each definition `fn <w>(` of the tree, with the attributes just above it (one line per definition: path, then the
+  # attributes and doc lines read upward, joined).
+  # Attributes may stand on the same line (`#[test] fn x() {}`).
+  hits=$(g grep -n -E "^[[:space:]]*(#\[[^]]*\][[:space:]]*)*(pub(\([a-z]+\))?[[:space:]]+)?(async[[:space:]]+)?fn[[:space:]]+$w[[:space:]]*(<[^>]*>)?[[:space:]]*\(" "$rev" -- 'extension/rag3weaver/*.rs' 2>/dev/null \
+    | while IFS=: read -r _ path line rest; do
+        attrs=$(g show "$rev:$path" 2>/dev/null | awk -v l="$line" 'NR < l { a[NR] = $0 } END {
+          s = ""; for (i = l - 1; i >= 1; i--) { x = a[i]; gsub(/^[ \t]+/, "", x); if (x ~ /^#\[/ || x ~ /^\/\// || x ~ /^\)\]/ || x ~ /^"/) s = x " " s; else break }
+          print s }')
+        printf '%s\t%s %s\n' "$path" "$attrs" "${rest%%fn *}"
+      done)
+  if [ -z "$hits" ]; then
+    # A module of that name: refused with its tests (the file it declares, read in the same head).
+    mod_hit=$(g grep -n -E "^[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?mod[[:space:]]+$w[[:space:]]*[;{]" "$rev" -- 'extension/rag3weaver/*.rs' 2>/dev/null | head -1)
+    if [ -n "$mod_hit" ]; then
+      mod_file=$(g ls-tree -r --name-only "$rev" -- extension/rag3weaver | grep -E "/$w(\.rs|/mod\.rs)$" | head -1)
+      tests_list=""
+      [ -n "$mod_file" ] && tests_list=$(g show "$rev:$mod_file" | awk '/#\[(tokio::)?test/ { t = 1 } t && /fn[ \t]+[A-Za-z_]/ { x = $0; sub(/.*fn[ \t]+/, "", x); sub(/[ \t(<].*/, "", x); n = n (n ? ", " : "") x; t = 0 } END { print n }')
+      echo "refusé : « $w » est un module, pas une fonction de test${tests_list:+ ; ses tests : $tests_list}" >&2; return 1
+    fi
+    echo "refusé : aucune fonction « $w » dans la tête du lot (extension/rag3weaver) : le témoin est le nom d'une fonction de test" >&2; return 1
+  fi
+  local tests; tests=$(printf '%s\n' "$hits" | awk -F'\t' '$2 ~ /#\[(tokio::)?test/')
+  [ -n "$tests" ] || { echo "refusé : « $w » est une fonction de la tête du lot, mais pas un test (#[test]) : $(printf '%s\n' "$hits" | cut -f1 | head -1)" >&2; return 1; }
+  local navigateur; navigateur=$(printf '%s\n' "$tests" | awk -F'\t' '$2 ~ /témoin navigateur/ || $2 ~ /feature = "navigateur"/ {print $1}' | head -1)
+  local en_lib en_tty en_e2e
+  en_lib=$(printf '%s\n' "$tests" | awk -F'\t' '$1 ~ /^extension\/rag3weaver\/src\// {print $1}' | head -1)
+  en_tty=$(printf '%s\n' "$tests" | awk -F'\t' '$1 ~ /^extension\/rag3weaver\/tty\// {print $1}' | head -1)
+  en_e2e=$(printf '%s\n' "$tests" | awk -F'\t' '$1 ~ /^extension\/rag3weaver\/tests\// {print $1}' | head -1)
+  case "$suite" in
+    lib)
+      [ -n "$en_lib" ] && [ -z "$navigateur" ] && return 0
+      [ -n "$navigateur" ] && { echo "refusé : « $w » est un témoin navigateur ($navigateur) : sa suite est navigateur, pas lib" >&2; return 1; }
+      found=${en_e2e:-$en_tty} ;;
+    navigateur)
+      [ -n "$navigateur" ] && return 0
+      [ -n "$en_lib" ] && { echo "refusé : « $w » se joue dans la lib ($en_lib), pas dans la suite navigateur : sa suite est lib" >&2; return 1; }
+      found=${en_e2e:-$en_tty} ;;
+    tty)
+      [ -n "$en_tty" ] && return 0
+      found=${en_lib:-$en_e2e} ;;
+    *)
+      # The suite's file, or a file it declares by #[path] (a witness in its own file, tests/e2e/<x>.rs).
+      local fichier=extension/rag3weaver/tests/$suite.rs p
+      while IFS= read -r p; do
+        [ "$p" = "$fichier" ] && return 0
+        g show "$rev:$fichier" 2>/dev/null | grep -qF "\"${p#extension/rag3weaver/tests/}\"" && return 0
+      done < <(printf '%s\n' "$tests" | cut -f1)
+      found=${en_lib:-${en_e2e:-$en_tty}} ;;
+  esac
+  echo "refusé : le témoin « $w » ne se joue pas dans la suite « $suite » : il vit dans $found" >&2; return 1
+}
+
 enqueue() {
   [ $# = 9 ] || { echo "enqueue : neuf champs attendus (id branch head kind witness witness_suite extra_suites parent author)" >&2; return 2; }
   local id=$1 branch=$2 head=$3 kind=$4 parent=$8 remote full computed
@@ -199,6 +261,7 @@ enqueue() {
     echo "refusé : la suite du témoin « $6 » n'est ni lib, ni navigateur, ni tty, ni une suite e2e du lot (extension/rag3weaver/tests/$6.rs)" >&2; return 1
   fi
   [ "$computed" = cpp ] && { echo "refusé : le lot touche le moteur (cpp), il passe par la voie transférable ou une fenêtre" >&2; return 1; }
+  [ "$kind" = rust ] && { witness_check "$remote" "$5" "$6" || return 1; }
   [ "$computed" = "$kind" ] || { echo "refusé : le lot est $computed, pas $kind" >&2; return 1; }
   # The check_features attestation of a Rust lot (20 Nov., c7: three lots red at check_features in one night, seen by
   # the pusher and never by their author): the journal of check_features.sh played on this very head, clean tree, last
