@@ -2307,8 +2307,8 @@ pub(crate) struct LoopState {
     pub counted: usize,
 }
 
-/// Read by its witness only until the graph's loop passes the state (G6).
-#[cfg(test)]
+/// Read by its witness only until the graph's loop passes the state (G6); bounded as the teammate's witnesses are.
+#[cfg(all(test, unix, feature = "code"))]
 impl LoopState {
     /// The state as JSON, whole.
     pub(crate) fn to_json(&self) -> Value {
