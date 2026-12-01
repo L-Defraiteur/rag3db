@@ -215,6 +215,18 @@ toujours chiffré et sous les mêmes clés :
   t0w3r sur une machine du client relaie vers un autre sans qu'un tiers puisse injecter ;
 - les mêmes droits par sujet que par préfixe de clé, et le même audit.
 
+**Chacun n'allume que ce qu'il veut, et déclare qui parle à qui** (Lucie, même jour) :
+
+- **les protocoles s'activent un par un**, par hôte ou par service (SSE seul, ou SSE et WebSocket, gRPC plus tard) ; un
+  protocole éteint n'écoute pas du tout ;
+- **une table déclarée dit qui peut se connecter à qui, et comment**, à la manière des « intentions » d'un service mesh :
+  « `worker` peut s'abonner aux sujets `jobs/*` de `api` par SSE, sans écrire » ; « `billing` peut écrire `invoices/*`
+  par HTTP, jamais par WebSocket » ; « rien n'entre en production depuis `preview` ». Ce qui n'est pas permis est refusé
+  avant d'atteindre le service, dit en clair et noté dans l'audit ;
+- **une bibliothèque cliente, avec des aides pour tout** (se connecter, s'abonner et reprendre depuis sa position,
+  écrire, lire une clé, recevoir un webhook signé, gérer la rotation des clés) : on n'utilise que ce que la table
+  permet, et une aide refuse tôt, avec la règle qui manque, ce que l'hôte refuserait.
+
 | Brique manquante | Pour |
 |---|---|
 | ○ le gabarit de backend « état » (clés, valeurs, expiration, étage en mémoire) | le magasin |
@@ -222,6 +234,8 @@ toujours chiffré et sous les mêmes clés :
 | ○ l'API HTTP et l'outil MCP sous l'IAM de nect4r | l'accès sécurisé |
 | ○ le journal d'événements par sujet, la reprise depuis une position, les groupes de consommateurs | l'événementiel distribué |
 | ○ SSE et WebSocket sous les mêmes clés ; TLS mutuel et événements signés entre hôtes | le flux sécurisé |
+| ○ les protocoles activés un par un, et la table déclarée de qui parle à qui | le contrôle des connexions |
+| ○ la bibliothèque cliente et ses aides (Rust, TypeScript, Python) | l'usage simple |
 
 **Le scénario qui le montre** (Lucie, 1er décembre) : « j'ai cinq services déployés ; je voudrais que `shop-api` envoie
 des jobs que seul `worker` lise, par ce protocole ». L'agent le fait en **un appel d'outil et une carte d'accord** :
