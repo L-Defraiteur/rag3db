@@ -4569,6 +4569,9 @@ mod hive_magnet_scroll_tests;
 /// A finished task reads as its request, one conclusion and folded details (30 November 2026, D3b), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_readable_thread_tests;
+/// « Depuis ta dernière visite » reads the host's journal and its report (1 December 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_since_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
