@@ -192,7 +192,7 @@ fn cell(c: &Column, v: &Value, at: &str) -> Result<Cell, String> {
 /// **Reads and checks a spreadsheet in the intermediate format.** Each error is said by its sheet, its row (1, the first
 /// after the header) and its column.
 pub fn parse(v: &Value) -> Result<Vec<Sheet>, String> {
-    let _ = (v, column, cell, is_date, kind_names, XLSX_MAX_ROWS);
+    let _ = (v, column, cell, is_date, kind_names, XLSX_MAX_ROWS, Map::<String, Value>::new());
     Err("not built yet".into())
 }
 
