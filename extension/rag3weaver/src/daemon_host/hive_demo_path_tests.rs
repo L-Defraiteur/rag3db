@@ -19,8 +19,10 @@ use crate::llm::{CallbackLlm, Llm, MockLlm};
 #[path = "../../tests/common/fake_sse.rs"]
 mod fake_sse;
 
-/// What the agent writes as its conclusion: a heading, a list, a bold word — rendered, never shown as markdown.
-const REPORT: &str = "### Le petit dépôt\n\n- **deux** fonctions, `un` et `deux`\n- aucun test\n\nRien n'a été modifié.";
+/// What the agent writes as its conclusion: a heading, a list, a bold word — rendered, never shown as markdown. It
+/// says no word of change (`teammate/claims.json`): « Rien n'a été modifié » would be read as a claim and relaunch the
+/// step (ticket `2026-12-01-une-negation-relance-le-pas-et-efface-le-premier-du-fil.md`).
+const REPORT: &str = "### Le petit dépôt\n\n- **deux** fonctions, `un` et `deux`\n- aucun test\n\nAucun fichier touché.";
 
 /// The teammate of the demo: a sentence and a call, three more calls in a row (folded together in the thread), then
 /// its report and `step_done`. Each call waits a little, so that the card is seen in « En cours ».
