@@ -8,7 +8,7 @@
 %% result: model.json
 
 graph LR
-    journal["RhaiNode(script='let n = input.lines.len(); let j = input; if n > $max_lines { j.lines = input.lines.extract(n - $max_lines); } j.earlier = n - j.lines.len(); #{name: `journal`, title: `The journal since the last visit, its last lines numbered i, the earlier ones counted; the report is signed $author`, value: j}', value=$journal)"]
+    journal["RhaiNode(script='let all = input.lines; let n = all.len(); let j = input; if n > $max_lines { j.lines = all.extract(n - $max_lines); } j.earlier = n - j.lines.len(); #{name: `journal`, title: `The journal since the last visit, its last lines numbered i, the earlier ones counted; the report is signed $author`, value: j}', value=$journal)"]
     parts["Collect(inputs='journal')"]
     model["LlmNode(instruction=$instruction, response_schema=$schema, max_tokens=16384)"]
     journal -->|result:journal| parts
