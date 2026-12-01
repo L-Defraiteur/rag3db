@@ -384,6 +384,52 @@ fn outline_en_json_rend_les_lignes_du_plan_son_total_et_sa_provenance() {
     assert_eq!((vide["rows"].clone(), vide["total"].clone()), (json!([]), json!(0)), "{vide}");
 }
 
+/// **A relay that starts listening late**: its address is reserved at once (a port bound then released, nothing
+/// listening), and [`LateRelay::start`] makes it relay to the pass's embedding services (`RAG3WEAVER_SERVICE_EMBED`,
+/// or `RAG3WEAVER_EMBED_SERVICE`). A service that comes back, reproducibly.
+#[allow(dead_code)]
+struct LateRelay {
+    address: String,
+}
+
+#[allow(dead_code)]
+fn late_relay() -> LateRelay {
+    let reserved = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = reserved.local_addr().unwrap().to_string();
+    drop(reserved);
+    LateRelay { address }
+}
+
+#[allow(dead_code)]
+impl LateRelay {
+    fn start(&self) {
+        use std::io::{Read, Write};
+        use std::net::{TcpListener, TcpStream};
+        let upstream = ["RAG3WEAVER_SERVICE_EMBED", "RAG3WEAVER_EMBED_SERVICE"]
+            .iter()
+            .find_map(|v| std::env::var(v).ok().filter(|s| !s.trim().is_empty()))
+            .expect("the pass's embedding service (RAG3WEAVER_SERVICE_EMBED)");
+        let upstream = upstream.split(',').next().unwrap().trim().to_string();
+        let listener = TcpListener::bind(&self.address).expect("the reserved address is free again");
+        std::thread::spawn(move || {
+            for client in listener.incoming().flatten() {
+                let Ok(server) = TcpStream::connect(&upstream) else { continue };
+                for (mut from, mut to) in [(client.try_clone().unwrap(), server.try_clone().unwrap()), (server, client)] {
+                    std::thread::spawn(move || {
+                        let mut b = [0u8; 65536];
+                        while let Ok(n) = from.read(&mut b) {
+                            if n == 0 || to.write_all(&b[..n]).is_err() {
+                                break;
+                            }
+                        }
+                        let _ = to.shutdown(std::net::Shutdown::Write);
+                    });
+                }
+            }
+        });
+    }
+}
+
 /// **Aucune prise bloquante du mutex du catalogue sur le chemin d'une lecture**
 /// (19 octobre 2026). La garde des nœuds de lecture (`lecture_sans_mutex_tests`)
 /// n'avait pas vu `Backend::run`, qui prenait le mutex à chaque appel pour le
@@ -406,12 +452,24 @@ fn un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
     let m = manifeste_code(dir, "lectures-sans-mutex");
+    // **The embedding service comes back after the opening** (1 December 2026, ticket
+    // 2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas: « 6 référence(s) à l'instance précédente tenue(s) après
+    // 10s »). Under load the pass's service may not answer at the opening; when it answers again, the host reopens the
+    // backend at the next call. Here, reproducibly: the manifest names an address where nothing listens yet, and a relay
+    // to the pass's service starts listening there once the index has ended. The witness must judge the reads across
+    // that reopening, so it keeps only weak references to the catalogs it sees: a strong one would hold the previous
+    // instance's base, and the reopening would wait 10 s for it, then fail.
+    let late_service = late_relay();
+    let mut manifest: Value = serde_json::from_slice(&std::fs::read(&m).unwrap()).unwrap();
+    manifest["embeddings"]["address"] = json!(late_service.address);
+    std::fs::write(&m, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
     let catalogues: Arc<Mutex<Vec<Arc<Mutex<rag3weaver::Catalog>>>>> = Arc::default();
     let pour_l_ouvreur = catalogues.clone();
     let host = Arc::new(DaemonHost::with_opener(Box::new(move |prepared: PreparedBackend| {
         let base = prepared.path(&prepared.manifest.database);
         let conn = Rag3dbConnection::new(&base).map_err(|e| e.to_string())?;
         let backend = prepared.open(Box::new(conn), None)?;
+        backend.set_intervalle_de_retente_embarqueur(Duration::from_millis(100));
         pour_l_ouvreur.lock().unwrap().push(backend.catalog.clone());
         Ok(backend)
     })));
@@ -435,6 +493,9 @@ fn un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue() {
         assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini : {lu}");
         std::thread::sleep(Duration::from_millis(100));
     }
+    // The service answers from now on: the first call below reopens the backend.
+    late_service.start();
+    std::thread::sleep(Duration::from_millis(200));
     // Un premier passage, mutex libre : chaque outil répond, et rend ce qu'il faut.
     let appels = [
         ("search_code", json!({"query": "alpha", "options": {}, "mode": "indexed"}), "a.rs"),
@@ -452,6 +513,7 @@ fn un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue() {
 
     // Le mutex tenu sans borne, pendant que chaque outil est appelé.
     let catalogue = catalogues.lock().unwrap().last().unwrap().clone();
+    assert!(catalogues.lock().unwrap().len() >= 2, "the returning service reopened the backend");
     let tenu = catalogue.lock().unwrap();
     let mut sans_reponse = Vec::new();
     for (outil, args, attendu) in appels {
