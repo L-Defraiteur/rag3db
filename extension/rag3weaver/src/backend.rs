@@ -13144,6 +13144,24 @@ mod tests {
         assert!(!written("twice"), "nothing written by a refused batch");
     }
 
+    /// **The default folder files/ is created when a node writes in it, never before** (1 December 2026): a PDF written at
+    /// a relative `output` by a backend that declares no boundary lands in its files/, created then.
+    #[cfg(all(feature = "rag3db-native", feature = "documents", feature = "code", feature = "pdf"))]
+    #[test]
+    fn the_default_files_folder_is_created_when_a_node_writes_in_it() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "RenderPdfNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        assert!(!dir.path().join("files").exists(), "nothing before a write");
+        let mmd = "%% tool: probe\n%% description: writes a book\n%% result: p.pdf\ngraph LR\n    v[\"ValueNode(type='Map', value={\"title\": \"A book\", \"entries\": [{\"title\": \"One\"}]})\"]\n    p[\"RenderPdfNode(template='builtin:pdf/book.typ', output='livre.pdf')\"]\n    v -->|value:data| p\n";
+        let r = backend.call("run_graph", json!({"mermaid": mmd, "dry_run": false})).unwrap_or_else(|e| panic!("the book is written: {e}"));
+        let written = std::fs::read(dir.path().join("files/livre.pdf")).unwrap_or_else(|e| panic!("under files/: {e} ({r})"));
+        assert!(written.starts_with(b"%PDF"), "a PDF");
+    }
+
     /// **The file boundary of a backend** (the ticket « aucun backend ne déclare sa frontière de fichiers », 1 December
     /// 2026). Without the key `file_access`, a graph reads under the backend's `files/` (a path relative to it too) and
     /// nothing outside; declared roots replace that default; `[]` closes everything; `"*"` opens everything; a secret is
@@ -13169,6 +13187,13 @@ mod tests {
             backend.call("run_graph", json!({"mermaid": mmd, "dry_run": false}))
         };
         let at = |dir: &tempfile::TempDir, p: &str| dir.path().join(p).display().to_string();
+
+        // Nothing is created by reading: a graph played without writing leaves the backend's folder as it was (1 December
+        // 2026: the boundary created files/ at every graph played, in the shipped templates' folders too).
+        let (dir, backend) = open(None);
+        let _ = read(&backend, "nothing.xlsx");
+        assert!(!dir.path().join("files").exists(), "reading creates no files/ folder");
+        drop(backend);
 
         // The default: files/; a relative path is read under it.
         let (dir, backend) = open(None);
