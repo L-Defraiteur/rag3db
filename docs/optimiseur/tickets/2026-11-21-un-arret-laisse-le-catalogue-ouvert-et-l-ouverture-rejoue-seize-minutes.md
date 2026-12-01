@@ -83,3 +83,38 @@ fermeture à 11 h 49 min 51 s. **Le dépôt n'a répondu qu'à 11 h 50 min 26 s 
 rejouer.** Le journal de l'hôte ne dit rien entre la levée et la fin (défaut 3 ci-dessus). C'est donc le coût
 d'ouverture lui-même (catalogue, index vectoriels, plein texte ?) qu'il faut comprendre, et qu'on paie à chaque pose
 d'un hôte et à chaque réouverture. À mesurer étape par étape, sur une copie.
+
+## Le rejeu reproduit et mesuré hors service (cœur c++, 1er et 2 décembre 2026)
+
+Sur une copie de code-principal (1,5 Go, copie des mesures du 23 novembre), moteur de master `620116b200` bâti en
+RelWithDebInfo à luciepc (`~/git_workspaces/coeur/01-12-2026-rejeu`), sous `poste cpu`. Journaux :
+`~/.cache/rag3db-moteur-notes/rejeu/` à luciepc.
+
+- **Sans journal, l'ouverture du moteur prend 166 ms**, deux requêtes comprises. Les 35 s de réouverture mesurées le
+  21 novembre (« Le coût de l'ouverture elle-même ») ne viennent donc pas du moteur : elles sont à l'hôte (plein
+  texte, état de rag3weaver). Elles sont à confier séparément, côté produit.
+- **Avec un journal de 12,9 Mo**, fabriqué par la création de 3 000 morceaux de 768 dimensions sous l'index vectoriel
+  (point de reprise automatique coupé, processus tué ensuite), **l'ouverture prend 1 505 s (25 min)**. Créer ces mêmes
+  morceaux en direct avait pris 259 s.
+
+**Où part le temps** (740 échantillons de pile, `eu-stack` toutes les 2 s, le moteur lancé par une enveloppe
+`prctl(PR_SET_PTRACER, ANY)` pour être lisible malgré `ptrace_scope=1`) :
+
+| Phase | Part |
+|---|---|
+| Maintenance HNSW rejouée : `WALReplayer` → `Transaction::commit` → `NodeTable::commit` → `OnDiskHNSWIndex::commitInsert` → `insertToLayer`, puis `keepFormerNeighboursReachable` et `keepNodeReachable` | 84 % |
+| `RelTable::updateRelOffsets` → `LocalRelTable::getChunkedGroupAndRow`, au commit des arêtes du graphe | 15 % |
+| Le point de reprise final | 0 % |
+
+Dans les recherches HNSW, le calcul des distances n'apparaît presque pas. Plus de 70 % des échantillons sont dans
+`OnDiskEmbeddings::getEmbedding`, qui reconstruit l'état de lecture du groupe de nœuds
+(`NodeGroup::initializeScanState` : des `SegmentState` alloués puis détruits, la copie des métadonnées de compression)
+dès que le vecteur lu change de groupe ou de source (validé ou non validé). Une recherche saute de voisin en voisin à
+travers tous les groupes : la reconstruction a lieu presque à chaque vecteur lu.
+
+**Le correctif en cours (cœur, accord de c7)** : garder un état de lecture par groupe et par source, invalidé dès qu'il
+pourrait mentir (écriture dans le groupe, fin de transaction, point de reprise). Conditions : un témoin de justesse
+(un vecteur écrit dans la transaction, lu après un autre du même groupe), la parité au bit près du graphe construit et
+des recherches, le compteur de reconstructions en témoin rouge, et le temps du rejeu avant et après. Ensuite,
+`LocalRelTable::getChunkedGroupAndRow` (15 %).
+
