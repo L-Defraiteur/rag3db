@@ -2701,11 +2701,18 @@ impl DaemonHost {
         let with_images: String;
         let text = match extra.get("images").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())).cloned() {
             Some(images) if matches!(kind, "request" | "instruction") => {
-                let paths = super::request_images::save(&files.dir, &images)?;
+                let saved = super::request_images::save(&files.dir, &images)?;
                 if let Some(o) = extra.as_object_mut() {
-                    o.insert("images".into(), json!(paths));
+                    o.insert("images".into(), json!(saved.iter().map(|(p, _)| p).collect::<Vec<_>>()));
                 }
-                let said: Vec<String> = paths.iter().map(|p| format!("[image attached: {}]", p.display())).collect();
+                // A reduced image says both its sizes, for the model (30 Nov 2026).
+                let said: Vec<String> = saved
+                    .iter()
+                    .map(|(p, r)| match r {
+                        Some(r) => format!("[image attached: {} — {r}]", p.display()),
+                        None => format!("[image attached: {}]", p.display()),
+                    })
+                    .collect();
                 with_images = format!("{text}\n{}", said.join("\n"));
                 with_images.as_str()
             }
