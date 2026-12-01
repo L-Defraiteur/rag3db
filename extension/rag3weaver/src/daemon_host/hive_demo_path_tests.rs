@@ -177,7 +177,7 @@ fn the_demo_path_works_end_to_end_on_a_fake_model() {
         const error = document.querySelector('[data-report-error]');
         if (error) return { error: error.innerText };
         const r = document.querySelector('[data-report][data-real]');
-        return { sections: [...r.querySelectorAll('section')].map((s) => s.innerText.split('\n')[0].trim()), text: r.innerText.includes('Le petit dépôt est relu.') };
+        return { sections: [...r.querySelectorAll('section')].map((s) => (s.firstElementChild?.textContent ?? '').trim()), text: r.innerText.includes('Le petit dépôt est relu.') };
     })()"#,
     );
     assert_eq!(
