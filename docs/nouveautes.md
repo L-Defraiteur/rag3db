@@ -3,6 +3,11 @@
 - 1er décembre 2026 — **« Rien n'a été modifié » ne relance plus l'agent.** Un compte rendu qui nie un changement
   (« rien », « aucun », « pas », « no », « nothing »… dans la même proposition, mots déclarés dans
   `teammate/claims.json`) s'accorde avec un tour sans fichier changé ; seule une affirmation démentie relance.
+- 1er décembre 2026 — **Une ingestion crée les liens par la clé de rapprochement.** Pour chaque relation déclarée avec
+  une clé `match` (par exemple `vehicule.modele` → `modele.nom`), `IngestEntitiesNode` relie les fiches qu'il vient
+  d'écrire à celles de l'autre entité, dans les deux sens : un véhicule à son modèle, et un modèle arrivé après aux
+  véhicules qui l'attendaient. Jamais un lien inventé : une clé sans fiche en face ne relie rien, et le compte rendu
+  (sortie `report`) dit les liens créés, les fiches non rapprochées et quelques-unes de leurs clés.
 - 1er décembre 2026 — **Un fichier d'entité ou de relation modifié à la main évolue sans perte, lui aussi.** Au
   rechargement, chaque fichier `entities/` ou `relations/` changé est comparé à ce qui est en service par la règle
   d'évolution, avec le compte des fiches ou des liens : retirer un champ peuplé est refusé en le nommant, et l'ancien état
