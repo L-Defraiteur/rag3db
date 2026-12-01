@@ -3708,10 +3708,9 @@ impl DaemonHost {
                     }
                     // **A report that claims a change no file shows is relaunched once** (c7, 23 Nov 2026: the user
                     // read « ajout d'un test dédié », and no file had changed): the claim, by the words of
-                    // `teammate/claims.json`, in the step's text or its step_done, against the turn's files. A task
-                    // that declares its verification commands is judged by its gate, below, on the tree itself.
+                    // `teammate/claims.json`, in the step's text or its step_done, against the turn's files.
                     #[cfg(feature = "code")]
-                    if policy.verify.is_empty() {
+                    {
                         let dit = declared.as_ref().and_then(|d| d["done"].as_str()).unwrap_or_default();
                         let demande = demande_suivie.unwrap_or(usize::MAX);
                         if relancee != Some(demande) {

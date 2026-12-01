@@ -1,7 +1,7 @@
 {
-  "about": "What a report says when it claims a change (c7, 23 November 2026: the user read « ajout d'un test dédié » and no file had changed). At the end of a turn, when the step's text or its step_done matches one of `change_words` while git (or the task's copy) shows no file changed in the turn, the host relaunches the agent once with that fact. The words of writing (« écrit », « written ») are left out: a text written for the person is no file. A task that declares its verification commands (`teammate.verify`) is judged by its gate instead. Regular expressions, matched case-insensitively; the user's copy of this file takes its place.",
+  "about": "What a report says when it claims a change (c7, 23 November 2026: the user read « ajout d'un test dédié » and no file had changed). At the end of a turn, when the step's text or its step_done matches one of `change_words` while git (or the task's copy) shows no file changed in the turn, the host relaunches the agent once with that fact. Regular expressions, matched case-insensitively; the user's copy of this file takes its place.",
   "change_words": [
-    "\\b(ajout|ajouté|ajoutée|ajoutés|ajoutées|créé|créée|créés|modifié|modifiée|modifiés|corrigé|corrigée|corrigés|remplacé|remplacée|supprimé|supprimée|renommé|renommée|implémenté|implémentée)\\b",
-    "\\b(added|created|modified|fixed|updated|removed|deleted|renamed|implemented)\\b"
+    "\\b(ajout|ajouté|ajoutée|ajoutés|ajoutées|créé|créée|créés|écrit|écrite|écrits|modifié|modifiée|modifiés|corrigé|corrigée|corrigés|remplacé|remplacée|supprimé|supprimée|renommé|renommée|implémenté|implémentée)\\b",
+    "\\b(added|created|wrote|written|modified|fixed|updated|removed|deleted|renamed|implemented)\\b"
   ]
 }
