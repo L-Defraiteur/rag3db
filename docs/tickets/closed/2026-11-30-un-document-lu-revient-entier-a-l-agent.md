@@ -1,6 +1,6 @@
 # Un document lu revient entier à l'agent : aucune vue bornée d'un tableur
 
-- **État** : ouvert (30 novembre 2026, écrit par G)
+- **État** : fermé le 1er décembre 2026 par le lot `document-views`, après la garde `bounded-results` de tty. Voir « Fermeture ».
 - **Pour** : G (optimiseur), avec l'étude des formats bureautiques
 - **Famille** : produit (rag3weaver : les nœuds de documents, `run_graph`)
 - **Gravité** : moyenne, latente. Pas en service : aucun manifeste livré n'ouvre `graph_runs`. Dès qu'un manifeste y met
@@ -33,3 +33,15 @@ Des **vues bornées** d'un document pour l'agent, à la manière de l'API de Goo
 
 Et une garde : le résultat d'un graphe joué par un agent qui contient un document entier est refusé au profit de ces vues.
 Les lots sont dans l'étude des formats bureautiques (`docs/optimiseur/30-11-2026/`).
+
+## Fermeture
+
+- **La garde** (lot `bounded-results` de tty, `crate::bounded_results`) : une valeur de plus de `max_value_bytes` dans un
+  résultat d'agent (`run_graph`, `validate_graph`, les remplaçants à vide) devient une forme bornée, avec un résumé, les
+  premiers éléments et une poignée, lue par `read_result`. Un document y porte sa source `{path, sha256}`.
+- **Les vues** (lot `document-views`, 1er décembre 2026) : `describe_document`, `document_range` et `document_find`, offerts
+  avec `graph_runs`, lisent un tableur par son chemin, sous la frontière `file_access` du backend, ou par la poignée d'un
+  résultat borné. Elles vérifient son empreinte et répondent dans les bornes de `dataflow/agent_results.json`, en disant ce
+  qui reste. `ReadDocumentNode` donne le `sha256` à côté du chemin.
+
+Témoin : `backend::tests::a_document_is_read_by_bounded_views_never_whole` (2 000 lignes ; chaque réponse sous 16 Kio).
