@@ -32,6 +32,7 @@ fn teammate_of_the_demo() -> ChatModel {
             }
             let since = turns.iter().rposition(|t| t.role == "user").unwrap_or(0);
             let results = turns[since..].iter().filter(|t| t.role == "tool").count();
+            eprintln!("SONDE appel : rôles {:?} ; depuis {since} ; résultats {results}", turns.iter().map(|t| t.role.as_str()).collect::<Vec<_>>());
             std::thread::sleep(std::time::Duration::from_secs(2));
             let read = json!({ "path": "src/lib.rs" }).to_string();
             let done = json!({ "item": "", "succeeded": true, "done": "Relu le petit dépôt : deux fonctions, aucun test.", "remaining": "" }).to_string();
