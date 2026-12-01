@@ -63,5 +63,9 @@ fn the_dry_detail_shows_the_columns_and_first_rows_and_writes_nothing() {
     let detail = dry_detail(&RootPolicy::under([d.path().to_path_buf()]), &json!({"output": output.display().to_string()}), Some(&table));
     assert_eq!(detail["sheets"][0]["first_rows"], json!([["Renault", "12500"], ["Kia", "9990"]]), "{detail}");
     assert_eq!(detail["sheets"][0]["columns"], json!(["Marque", "Prix"]), "{detail}");
+    assert_eq!(detail["sheets"][0]["mixed"], json!([]), "no heterogeneous column here: {detail}");
+    let mixed: Value = serde_json::from_str(&TABLE.replace(r#""type": "number""#, r#""type": "mixed""#)).unwrap();
+    let detail = dry_detail(&RootPolicy::under([d.path().to_path_buf()]), &json!({"output": output.display().to_string()}), Some(&mixed));
+    assert_eq!(detail["sheets"][0]["mixed"], json!(["Prix"]), "a dry run says the heterogeneous columns: {detail}");
     assert!(!output.exists(), "a dry run writes nothing");
 }
