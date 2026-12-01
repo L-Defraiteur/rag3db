@@ -1,6 +1,6 @@
 # La passe ne contrôle pas le bundle de l'IDE
 
-- **État** : ouvert (1er décembre 2026)
+- **État** : fermé le 1er décembre 2026 par le lot `pass-ide-bundle-check`. Voir « Fermeture ».
 - **Famille** : moteur
 - **Gravité** : master rouge sans que personne le voie. Un lot change un fichier que l'IDE importe sans rebâtir le
   bundle commité (`extension/rag3weaver/templates/ide/app/app.js`) : l'hôte sert alors un IDE qui n'est pas celui du
@@ -26,3 +26,16 @@ Rejoué le 1er décembre sur master 2d83e148ee : « ROUGE : le bundle servi n'es
 - Un contrôle qui n'a pas pu se jouer (node ou npm absents) est rouge aussi : un contrôle non joué n'est pas vert.
 - Témoin dans `tools/poste/test_passe_epinglee.sh` : une passe dont le contrôle du bundle rend « ROUGE » est rouge et dit
   la commande.
+
+## Fermeture (1er décembre 2026)
+
+`tools/poste/passe_epinglee.sh` joue `scripts/ide_bundle.sh --check` après `check_features`, sur chaque lot :
+
+- « VERT : le bundle commité est celui du code » : la passe continue ;
+- « ROUGE … » : la passe est rouge, « bundle de l'IDE : le bundle commité n'est pas celui du code — rebâtir (cd
+  extension/rag3weaver && scripts/ide_bundle.sh) et commiter templates/ide/app/ avec le lot » ;
+- tout autre fin (node ou npm absents, une erreur) : rouge, « contrôle non joué », avec la dernière ligne du contrôle.
+
+**Témoins** (`tools/poste/test_passe_epinglee.sh`) : un bundle en retard est rouge, le résumé dit la commande, un
+contrôle qui n'a pas pu se jouer est rouge. Rouges (3), puis le banc vert, 91 cas.
+
