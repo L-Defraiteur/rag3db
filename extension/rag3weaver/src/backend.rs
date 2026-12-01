@@ -13162,6 +13162,51 @@ mod tests {
         r.mermaid = " ".repeat(65537);
         assert!(p.prepare_search(&r).unwrap_err().contains("65536"));
     }
+    /// **An agent declares an entity and a relation by a graph** (bricks 7c/7e, 1 December 2026): `DeclareEntityNode`
+    /// writes `entities/<name>.json` (and its schema) and registers the entity at once, `DeclareRelationNode` writes
+    /// `relations/<name>.json` and registers the relation; the backend loads them as declared. An evolution with loss on
+    /// an entity that has records is refused, saying the count: played dry, the stand-in says the refusal it would have
+    /// met; played for real, nothing is written. An entity the manifest declares is not the agent's to redeclare.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn an_agent_declares_an_entity_and_a_relation_by_a_graph() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "DeclareEntityNode", "DeclareRelationNode", "IngestEntitiesNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let declare = |kind: &str, name: &str, declaration: Value, dry: bool| {
+            let mmd = format!("%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"{kind}(name='{name}')\"]\n    v -->|value:declaration| n\n");
+            backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"d": declaration}, "dry_run": dry}))
+        };
+        let car = |fields: Value| json!({
+            "schema": {"type": "object", "properties": {"key": {"type": "string"}, "fuel": {"type": "string"}}},
+            "config": {"fields": fields, "hashsafe": ["key"]}
+        });
+        let full = json!({"key": {"type": "string", "isContent": true}, "fuel": {"type": "string", "values": ["Diesel", "Essence"]}});
+        let r = declare("DeclareEntityNode", "Car", car(full.clone()), false).unwrap_or_else(|e| panic!("an entity declared: {e}"));
+        assert_eq!(r["result"]["declared"], json!("Car"), "{r}");
+        assert!(dir.path().join("entities/Car.json").is_file(), "its file is written");
+        let loaded = PreparedBackend::load(&path).unwrap_or_else(|e| panic!("the backend loads its declared entity: {e}"));
+        assert_eq!(loaded.describe()["entity_sources"]["Car"], json!("entities/Car.json"));
+
+        let ingest = "%% tool: probe\n%% description: ingests\n%% param: rows list! -- Rows\n%% result: i.done\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Car')\"]\n    v -->|value:records| i\n";
+        backend.call("run_graph", json!({"mermaid": ingest, "arguments": {"rows": [{"key": "a", "fuel": "Diesel"}]}, "dry_run": false})).unwrap_or_else(|e| panic!("a record ingested: {e}"));
+        let lossy = car(json!({"key": {"type": "string", "isContent": true}}));
+        let dry = declare("DeclareEntityNode", "Car", lossy.clone(), true).unwrap_or_else(|e| panic!("a dry declaration answers: {e}"));
+        let would = dry["would"][0]["detail"].to_string();
+        assert!(would.contains("fuel") && would.contains("1"), "the refusal it would meet: {dry}");
+        let e = declare("DeclareEntityNode", "Car", lossy, false).expect_err("an evolution with loss");
+        assert!(e.contains("fuel") && e.contains("1"), "{e}");
+
+        let rel = json!({"from": "Car", "to": "Car", "cardinality": "many-to-many", "match": {"from": "fuel", "to": "fuel"}});
+        declare("DeclareRelationNode", "same_fuel", rel, false).unwrap_or_else(|e| panic!("a relation declared: {e}"));
+        assert!(dir.path().join("relations/same_fuel.json").is_file(), "its file is written");
+        let e = declare("DeclareEntityNode", "Note", car(full), false).expect_err("an entity of the manifest");
+        assert!(e.contains("Note") && e.contains("manifest"), "{e}");
+    }
+
     /// **A declared graph is played once by its name** (30 November 2026, Lucie: « l'agent doit pouvoir exécuter une
     /// seule fois un graphe, s'il ne veut pas lui brancher un déclencheur ou activer celui qu'il a »). `run_graph
     /// {graph}` plays a tool's or a reaction's graph once, under the same bounds as a free graph, and says it was once;
