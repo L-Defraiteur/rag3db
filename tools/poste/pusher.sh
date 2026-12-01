@@ -534,12 +534,22 @@ tickets_wait() { # <line>…
   if grep -qx "$(f_ "$1" 1)" "$w"; then sleep "${PUSHER_IDLE:-60}"; return 0; fi
   for line in "$@"; do f_ "$line" 1 >> "$w"; done
   log "$TRAIN_LABEL" "en attente" "master $(g rev-parse --short "$BASE") rouge à check_tickets : le lot passe derrière le suivant"
+  # The held lots take their descendants in the queue with them (29 Nov. 2026, ticket
+  # 2026-11-29-l-attente-sur-un-master-rouge-aux-tickets-met-un-enfant-devant-son-parent: the held lot alone went behind
+  # its grandchild, and the child, now ahead of its parent, was reposed without it): the group keeps its order and goes
+  # behind the first lot that is not in it, whose parent is then never in the group.
   ( flock 9
     awk -F'\t' -v ids="$ids" 'BEGIN {n = split(ids, a, " "); for (i = 1; i <= n; i++) mine[a[i]] = 1}
-      /^#/ {print; next}
-      ($1 in mine) {held = held $0 "\n"; next}
-      {print; if (held != "" && !done && !($8 in mine)) {printf "%s", held; done = 1}}
-      END {if (!done) printf "%s", held}' "$Q" > "$Q.new" && mv "$Q.new" "$Q" ) 9> "$D/queue.lock"
+      {l[NR] = $0; id[NR] = $1; par[NR] = (/^#/ ? "" : $8)}
+      END {
+        do {ch = 0; for (i = 1; i <= NR; i++) if (!(id[i] in mine) && par[i] != "" && (par[i] in mine) && l[i] !~ /^#/) {mine[id[i]] = 1; ch = 1}} while (ch)
+        for (i = 1; i <= NR; i++) if (l[i] !~ /^#/ && (id[i] in mine)) {held = held l[i] "\n"; if (!first) first = i}
+        for (i = 1; i <= NR; i++) {
+          if (l[i] !~ /^#/ && (id[i] in mine)) continue
+          print l[i]; if (held != "" && !done && i > first && l[i] !~ /^#/) {printf "%s", held; done = 1}
+        }
+        if (!done) printf "%s", held
+      }' "$Q" > "$Q.new" && mv "$Q.new" "$Q" ) 9> "$D/queue.lock"
 }
 
 # confiner_race <journals>: 0 when every « validation : ROUGE (descendants laissés après la commande) » of the pass names
