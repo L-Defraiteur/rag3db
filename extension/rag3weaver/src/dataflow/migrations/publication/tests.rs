@@ -247,6 +247,8 @@ pub(super) fn rich_input() -> DeclaredSchemaInput {
             from_states: Some(vec!["open".into()]),
             to_states: None,
             description: Some("synthetic policy".into()),
+            cardinality: None,
+            matching: None,
         },
     );
     i.recipe

@@ -578,6 +578,9 @@ pub struct BackendManifest {
     /// manifest, by name, the file's path relative to the backend; the others come from the manifest. Filled at load.
     #[serde(skip)]
     pub entity_files: BTreeMap<String, String>,
+    /// **The relations declared in their own file** (brick 7d): `relations/<name>.json`, by name.
+    #[serde(skip)]
+    pub relation_files: BTreeMap<String, String>,
     #[serde(default)]
     pub relations: HashMap<String, BackendRelation>,
     /// Only these attachments become tools. Bindings cannot be overridden by callers.
@@ -951,6 +954,14 @@ impl BackendKind {
 pub struct BackendRelation {
     #[serde(flatten)]
     pub def: RelationDef,
+    /// **How many links each end holds** (brick 7d, 1 December 2026): `one-to-one`, `one-to-many`, `many-to-one`,
+    /// `many-to-many`; absent, not said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cardinality: Option<Cardinality>,
+    /// **The key an ingestion links by** (brick 7d): a field of the `from` entity whose value names a record of the
+    /// `to` entity by one of its fields (`vehicle.model` → `model.name`).
+    #[serde(default, rename = "match", skip_serializing_if = "Option::is_none")]
+    pub matching: Option<RelationMatch>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_states: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -959,6 +970,24 @@ pub struct BackendRelation {
     /// des fichiers en dit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+}
+
+/// How many links each end of a relation holds ([`BackendRelation::cardinality`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Cardinality {
+    OneToOne,
+    OneToMany,
+    ManyToOne,
+    ManyToMany,
+}
+
+/// The key an ingestion links by ([`BackendRelation::matching`]): a field of the `from` entity, a field of the `to`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RelationMatch {
+    pub from: String,
+    pub to: String,
 }
 
 /// La clé du service qui porte les politiques d'écriture des relations
@@ -2042,25 +2071,30 @@ impl PreparedBackend {
         }
         // **The entities in their own file** (brick 7a, 1 December 2026): `entities/<name>.json` beside the manifest
         // declares the entity `<name>` in the manifest's form, merged here, a proposal's files included.
+        // The relations the same way, in `relations/<name>.json` (brick 7d).
         let mut entity_files = BTreeMap::new();
-        let dossier_des_entites = path.parent().unwrap_or(Path::new(".")).join("entities");
-        if lecteur.est_dossier(&dossier_des_entites) {
+        let mut relation_files = BTreeMap::new();
+        for (folder, key, what, files) in [("entities", "entities", "entity", &mut entity_files), ("relations", "relations", "relation", &mut relation_files)] {
+            let dossier = path.parent().unwrap_or(Path::new(".")).join(folder);
+            if !lecteur.est_dossier(&dossier) {
+                continue;
+            }
             let mut v: serde_json::Value = serde_json::from_slice(&brut).map_err(|e| e.to_string())?;
-            let mut fichiers = lecteur.lister(&dossier_des_entites).map_err(|e| format!("{}: {e}", dossier_des_entites.display()))?;
+            let mut fichiers = lecteur.lister(&dossier).map_err(|e| format!("{}: {e}", dossier.display()))?;
             fichiers.sort();
             for f in fichiers.into_iter().filter(|f| f.extension().is_some_and(|e| e == "json")) {
                 let name = f.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                let relative = format!("entities/{name}.json");
+                let relative = format!("{folder}/{name}.json");
                 let text = lecteur.lire_texte(&f).map_err(|e| format!("{relative}: {e}"))?;
                 let declared: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("{relative}: {e}"))?;
-                if v["entities"].get(&name).is_some() {
-                    return Err(format!("the entity « {name} » is declared twice, in the manifest and in {relative}: keep one"));
+                if v[key].get(&name).is_some() {
+                    return Err(format!("the {what} « {name} » is declared twice, in the manifest and in {relative}: keep one"));
                 }
-                if !v["entities"].is_object() {
-                    v["entities"] = serde_json::json!({});
+                if !v[key].is_object() {
+                    v[key] = serde_json::json!({});
                 }
-                v["entities"][&name] = declared;
-                entity_files.insert(name, relative);
+                v[key][&name] = declared;
+                files.insert(name, relative);
             }
             brut = serde_json::to_vec(&v).map_err(|e| e.to_string())?;
         }
@@ -2094,6 +2128,19 @@ impl PreparedBackend {
         }
         let mut manifest = manifest;
         manifest.entity_files = entity_files;
+        manifest.relation_files = relation_files;
+        // A matching key names fields its two entities declare (brick 7d).
+        for (name, relation) in &manifest.relations {
+            if let Some(m) = &relation.matching {
+                for (end, entity, field) in [("from", &relation.def.from, &m.from), ("to", &relation.def.to, &m.to)] {
+                    if let Some(e) = manifest.entities.get(entity) {
+                        if !e.config.fields.contains_key(field) {
+                            return Err(format!("relation « {name} »: its match {end} « {field} » is not a field of {entity}"));
+                        }
+                    }
+                }
+            }
+        }
         // A pattern that does not parse is refused at load, by its name, not at the first write.
         manifest.secret_patterns()?;
         let embed = manifest.embed_source()?;
@@ -3321,7 +3368,13 @@ impl PreparedBackend {
             .keys()
             .map(|n| (n, self.manifest.entity_files.get(n).cloned().unwrap_or_else(|| "manifest".into())))
             .collect();
-        json!({"file_access": file_access,"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"entity_sources":entity_sources,"capabilities":["journal","journal_read","index_state","verify_files"]})
+        let relation_sources: BTreeMap<&String, String> = self
+            .manifest
+            .relations
+            .keys()
+            .map(|n| (n, self.manifest.relation_files.get(n).cloned().unwrap_or_else(|| "manifest".into())))
+            .collect();
+        json!({"file_access": file_access,"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"entity_sources":entity_sources,"relation_sources":relation_sources,"capabilities":["journal","journal_read","index_state","verify_files"]})
     }
     /// **The file boundary of this backend's graphs** (1 December 2026): the roots of `file_access`, relative to the
     /// manifest's folder, or every file for `"*"`; absent, `files/` (created on demand) and the working tree of a code
