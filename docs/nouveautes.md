@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Un fichier d'entité ou de relation modifié à la main évolue sans perte, lui aussi.** Au
+  rechargement, chaque fichier `entities/` ou `relations/` changé est comparé à ce qui est en service par la règle
+  d'évolution, avec le compte des fiches ou des liens : retirer un champ peuplé est refusé en le nommant, et l'ancien état
+  reste en service ; ajouter un champ passe, et il est enregistré aussitôt.
 - 1er décembre 2026 — **Un agent déclare une entité et une relation par un graphe.** `DeclareEntityNode` écrit
   `entities/<nom>.json` (son schéma en ligne sous `schemas/<nom>.json`) et enregistre l'entité aussitôt ;
   `DeclareRelationNode` écrit `relations/<nom>.json` et enregistre la relation. Une évolution avec perte sur une entité qui a
