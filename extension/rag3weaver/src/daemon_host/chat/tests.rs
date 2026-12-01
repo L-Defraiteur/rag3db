@@ -259,6 +259,46 @@ fn un_tour_a_la_fois_et_l_arret_par_stop_run() {
     assert_eq!(host.chat_state(&id).unwrap()["run"], Value::Null);
 }
 
+/// **A turn in flight leaves the earlier turns readable** (1 December 2026: a teammate's step relaunched by the host
+/// wiped its first pass from the task's thread). The session is taken out for the turn; `chat_state` still gives the
+/// turns before it, so the thread composed from them keeps every earlier step while the next one runs.
+#[test]
+fn a_turn_in_flight_leaves_the_earlier_turns_readable() {
+    let (_d, host, _manifeste, id) = banc(lent());
+    let host = Arc::new(host);
+    let in_flight = |host: &Arc<DaemonHost>, id: &str| -> String {
+        let fin = Instant::now() + Duration::from_secs(10);
+        loop {
+            if let Some(run) = host.chat_state(id).unwrap()["run"].as_str() {
+                break run.to_string();
+            }
+            assert!(Instant::now() < fin, "the turn did not start");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    let first = {
+        let (host, id) = (host.clone(), id.clone());
+        std::thread::spawn(move || host.chat_turn(&id, "le premier passage"))
+    };
+    let run = in_flight(&host, &id);
+    host.stop_run(&id, &run, "ide").unwrap();
+    first.join().unwrap().unwrap();
+    let texts = |host: &Arc<DaemonHost>| -> Vec<String> {
+        host.chat_state(&id).unwrap()["turns"].as_array().unwrap().iter().filter_map(|t| t["content"].as_str().map(str::to_string)).collect()
+    };
+    assert!(texts(&host).iter().any(|t| t.contains("le premier passage")), "the first turn kept: {:?}", texts(&host));
+
+    let second = {
+        let (host, id) = (host.clone(), id.clone());
+        std::thread::spawn(move || host.chat_turn(&id, "le second passage"))
+    };
+    let run = in_flight(&host, &id);
+    let during = texts(&host);
+    host.stop_run(&id, &run, "ide").unwrap();
+    second.join().unwrap().unwrap();
+    assert!(during.iter().any(|t| t.contains("le premier passage")), "the first turn, readable while the second runs: {during:?}");
+}
+
 /// **Une session survit à l'hôte ; une orpheline est dite.** Un second hôte
 /// sur la même racine reprend le fil du premier. Une session dont le manifeste
 /// a disparu est orpheline : dite par `chat_state`, jamais rouverte, son
