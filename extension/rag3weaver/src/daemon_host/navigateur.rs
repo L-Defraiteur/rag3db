@@ -418,7 +418,7 @@ impl Navigateur {
                     if message.contains("navigated or closed") || message.contains("Execution context was destroyed") || message.contains("Cannot find context") {
                         return Err(e.to_string());
                     }
-                    panic!("{methode} : {e}");
+                    panic!("{methode} : {e} ; erreurs : {:?}", self.erreurs);
                 }
                 return Ok(v["result"].clone());
             }
@@ -481,6 +481,9 @@ impl Navigateur {
                     r.2 = state;
                 }
             }
+            Some("Target.detachedFromTarget") => self.erreurs.push(format!("page détachée : {}", p["targetId"].as_str().unwrap_or("?"))),
+            Some("Inspector.detached") => self.erreurs.push(format!("inspecteur détaché : {}", p["reason"].as_str().unwrap_or("?"))),
+            Some("Inspector.targetCrashed") => self.erreurs.push("page plantée".into()),
             Some("Log.entryAdded") if p["entry"]["level"] == "error" => {
                 let e = &p["entry"];
                 self.erreurs.push(format!("journal : {} {}", e["text"].as_str().unwrap_or("?"), e["url"].as_str().unwrap_or("")));
@@ -646,6 +649,8 @@ impl Partage {
                         let vers = match (v["id"].as_u64(), v["sessionId"].as_str()) {
                             (Some(id), _) => routes.ids.remove(&id),
                             (None, Some(s)) => routes.sessions.get(s).cloned(),
+                            // A browser-level event about a page's session (detached, crashed): to that page's witness.
+                            (None, None) => v["params"]["sessionId"].as_str().and_then(|s| routes.sessions.get(s).cloned()),
                             _ => None,
                         };
                         drop(routes);
