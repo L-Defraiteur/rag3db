@@ -1,0 +1,108 @@
+// An insert under a vector index reads the embeddings of the graph nodes it visits
+// (OnDiskEmbeddings::getEmbedding). Each read that fell in another node group than the previous one
+// rebuilt the whole scan state of that group (NodeTable::initScanState): a search walks from
+// neighbour to neighbour across every group, so it rebuilt one almost per embedding read. The
+// replay of a 12.9 MB WAL (3 000 chunks of 768 dimensions) took 25 min at open, 84 % of it in that
+// maintenance (ticket docs/optimiseur/tickets/2026-11-21-un-arret-laisse-le-catalogue-ouvert-et-
+// l-ouverture-rejoue-seize-minutes.md).
+//
+// The first case counts the scan states built while one commit inserts rows under the index. The
+// second guards correctness: a vector written in the transaction, in a node group that a search
+// has just read, is found, before and after the commit.
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+
+#include "common/test_hooks.h"
+#include "graph_test/private_graph_test.h"
+#include "main/connection.h"
+#include "test_helper/test_helper.h"
+
+namespace rag3db::testing {
+namespace {
+
+constexpr int64_t NUM_ROWS = 8192; // four node groups of 2 048 rows
+
+std::string vectorOf(int64_t id) {
+    return "[" + std::to_string(id % 97) + ".0," + std::to_string(id % 89) + ".0," +
+           std::to_string(id % 83) + ".0," + std::to_string(id % 79) + ".0," +
+           std::to_string(id % 73) + ".0," + std::to_string(id % 71) + ".0," +
+           std::to_string(id % 67) + ".0," + std::to_string(id) + ".0]";
+}
+
+class HnswCommitScanState : public EmptyDBTest {
+protected:
+    void SetUp() override {
+        EmptyDBTest::SetUp();
+        if (inMemMode) {
+            GTEST_SKIP() << "on-disk database needed";
+        }
+        const auto extension =
+            TestHelper::appendRag3dbRootPath("extension/vector/build/libvector.rag3db_extension");
+        ASSERT_TRUE(std::filesystem::exists(extension))
+            << "[check: setup] build rag3db_vector_extension before this test";
+        createDBAndConn();
+        ok("LOAD EXTENSION '" + extension + "';");
+        ok("CALL auto_checkpoint=false;");
+        ok("CREATE NODE TABLE Doc(id INT64 PRIMARY KEY, vec FLOAT[8]);");
+        ok(insertRows(0, NUM_ROWS));
+        ok("CALL CREATE_VECTOR_INDEX('Doc', 'doc_index', 'vec', metric := 'l2');");
+        ok("CHECKPOINT;");
+    }
+
+    void ok(const std::string& query) {
+        const auto result = conn->query(query);
+        ASSERT_TRUE(result->isSuccess()) << query << "\n" << result->getErrorMessage();
+    }
+
+    static std::string insertRows(int64_t first, int64_t count) {
+        // The vector of row i: (i%97, i%89, i%83, i%79, i%73, i%71, i%67, i).
+        return "UNWIND range(" + std::to_string(first) + ", " + std::to_string(first + count - 1) +
+               ") AS i CREATE (:Doc {id: i, vec: CAST([CAST(i % 97 AS FLOAT), CAST(i % 89 AS "
+               "FLOAT), CAST(i % 83 AS FLOAT), CAST(i % 79 AS FLOAT), CAST(i % 73 AS FLOAT), "
+               "CAST(i % 71 AS FLOAT), CAST(i % 67 AS FLOAT), CAST(i AS FLOAT)] AS FLOAT[8])});";
+    }
+
+    int64_t nearest(int64_t id) {
+        const auto result = conn->query("CALL QUERY_VECTOR_INDEX('Doc', 'doc_index', CAST(" +
+                                        vectorOf(id) + " AS FLOAT[8]), 1) RETURN node.id;");
+        EXPECT_TRUE(result->isSuccess()) << result->getErrorMessage();
+        return result->isSuccess() && result->hasNext() ?
+                   result->getNext()->getValue(0)->getValue<int64_t>() :
+                   -1;
+    }
+};
+
+TEST_F(HnswCommitScanState, ACommitUnderAVectorIndexBuildsFewScanStates) {
+    ok("BEGIN TRANSACTION;");
+    ok(insertRows(NUM_ROWS, 500));
+    common::TestHooks::resetNodeGroupScanStateInits();
+    ok("COMMIT;");
+    const auto built = common::TestHooks::numNodeGroupScanStateInits();
+    // A handful per node group read by the commit (four committed groups, one local), not one per
+    // embedding read by the graph searches of 500 inserts.
+    EXPECT_LE(built, 200u) << "[check: few-scan-states-per-commit] " << built
+                           << " node-group scan states built by one commit of 500 rows";
+    for (const auto id : {int64_t{0}, NUM_ROWS - 1, NUM_ROWS, NUM_ROWS + 499}) {
+        EXPECT_EQ(nearest(id), id) << "[check: rows-found-after-the-commit] row " << id;
+    }
+}
+
+TEST_F(HnswCommitScanState, AVectorWrittenAfterASearchOfItsGroupIsFound) {
+    ok("BEGIN TRANSACTION;");
+    ok(insertRows(NUM_ROWS, 1));
+    // A search reads embeddings of the committed groups and of the local group.
+    EXPECT_EQ(nearest(NUM_ROWS - 2), NUM_ROWS - 2) << "[check: committed-row-found-in-the-write]";
+    // Then a second row lands in the same local group, after it was read.
+    ok(insertRows(NUM_ROWS + 1, 1));
+    EXPECT_EQ(nearest(NUM_ROWS + 1), NUM_ROWS + 1)
+        << "[check: a-row-written-after-its-group-was-read-is-found]";
+    EXPECT_EQ(nearest(NUM_ROWS), NUM_ROWS) << "[check: the-first-written-row-is-found]";
+    ok("COMMIT;");
+    EXPECT_EQ(nearest(NUM_ROWS + 1), NUM_ROWS + 1) << "[check: found-after-the-commit]";
+    EXPECT_EQ(nearest(NUM_ROWS), NUM_ROWS) << "[check: first-found-after-the-commit]";
+}
+
+} // namespace
+} // namespace rag3db::testing
