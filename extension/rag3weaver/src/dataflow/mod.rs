@@ -209,6 +209,8 @@ pub mod composable_results;
 /// Le PlanNode : un Plan déclaré, lu par la vue (19 octobre 2026).
 pub mod plan_node;
 pub mod foreach_node;
+/// **A cited graph played again while it says so, within a bound** (G1 of the teammate's loop as a graph).
+pub mod repeat_node;
 /// Transport-independent search verbs compiled into the ordinary dataflow DAG.
 pub mod search_chain;
 

@@ -52,7 +52,7 @@ impl RegistreDesSousGraphes {
         let _ = self.0.set(Arc::downgrade(registre));
     }
 
-    fn get(&self, qui: &str) -> Result<Arc<NodeRegistry>, String> {
+    pub(super) fn get(&self, qui: &str) -> Result<Arc<NodeRegistry>, String> {
         self.0
             .get()
             .and_then(Weak::upgrade)
@@ -136,7 +136,7 @@ pub fn resolve_cited_graphs_from(
         .template()
         .nodes
         .iter()
-        .filter(|n| n.node_type == GRAPH_NODE || n.node_type == FOREACH_NODE)
+        .filter(|n| n.node_type == GRAPH_NODE || n.node_type == FOREACH_NODE || n.node_type == super::repeat_node::REPEAT_NODE)
         .filter_map(|n| n.config.get("graph").and_then(Value::as_str).map(|c| (n.name.clone(), c.to_string(), n.config.clone())))
         .collect();
     for (noeud, cite, config) in cites {
@@ -185,7 +185,7 @@ fn lire_un_sous_graphe(
     let mut sous = Map::new();
     for n in &outil.template().nodes {
         types.push((n.node_type.clone(), n.config.clone()));
-        if n.node_type == GRAPH_NODE || n.node_type == FOREACH_NODE {
+        if n.node_type == GRAPH_NODE || n.node_type == FOREACH_NODE || n.node_type == super::repeat_node::REPEAT_NODE {
             if let Some(c) = n.config.get("graph").and_then(Value::as_str) {
                 let arbre = lire_un_sous_graphe(c, chemin, &n.config, n.node_type == FOREACH_NODE, lire, nodes, types, profondeur + 1).map_err(|e| format!("{chemin}, le nœud « {} » : {e}", n.name))?;
                 sous.insert(n.name.clone(), arbre);
@@ -233,7 +233,7 @@ pub(crate) fn materialiser(config: &Value, registre: &NodeRegistry, qui: &str) -
 const CLES_DU_NOEUD: [&str; 9] = ["graph", "element", "result", "on_error", "parallelism", "carry", "report_results", "when", "flatten"];
 
 /// Les paramètres du graphe cité, lus dans la configuration (hors l'élément).
-fn parametres(outil: &GraphTool, config: &Value, sauf: Option<&str>, qui: &str) -> Result<Map<String, Value>, String> {
+pub(super) fn parametres(outil: &GraphTool, config: &Value, sauf: Option<&str>, qui: &str) -> Result<Map<String, Value>, String> {
     let mut args = Map::new();
     if let Value::Object(o) = config {
         for (k, v) in o.iter().filter(|(k, _)| !CLES_DU_NOEUD.contains(&k.as_str())) {
@@ -245,7 +245,7 @@ fn parametres(outil: &GraphTool, config: &Value, sauf: Option<&str>, qui: &str) 
 }
 
 /// Le port du résultat : `result='nœud.port'`, sinon le `%% result:` du graphe cité.
-fn resultat(outil: &GraphTool, config: &Value) -> (String, String) {
+pub(super) fn resultat(outil: &GraphTool, config: &Value) -> (String, String) {
     match config.get("result").and_then(Value::as_str).and_then(|r| r.split_once('.')) {
         Some((n, p)) => (n.to_string(), p.to_string()),
         None => {
@@ -257,7 +257,7 @@ fn resultat(outil: &GraphTool, config: &Value) -> (String, String) {
 
 /// **Un appel du graphe cité** sous le run du parent : ses services, et
 /// l'annulation du parent qui l'arrête.
-fn appeler(
+pub(super) fn appeler(
     outil: &GraphTool,
     args: &Map<String, Value>,
     registre: &NodeRegistry,
@@ -278,7 +278,7 @@ fn appeler(
 }
 
 /// Les services d'un appel : ceux du parent, marqués de son run.
-fn services_du_parent(ctx: &NodeContext) -> Arc<ServiceRegistry> {
+pub(super) fn services_du_parent(ctx: &NodeContext) -> Arc<ServiceRegistry> {
     if ctx.run_id().is_empty() {
         ctx.services_arc()
     } else {
@@ -289,7 +289,7 @@ fn services_du_parent(ctx: &NodeContext) -> Arc<ServiceRegistry> {
 }
 
 /// Un élément en JSON : une valeur JSON telle quelle, sinon sa forme de point de reprise.
-fn en_json(v: &PortValue) -> Result<Value, String> {
+pub(super) fn en_json(v: &PortValue) -> Result<Value, String> {
     if let Some(j) = v.downcast::<Value>() {
         return Ok(j.clone());
     }
@@ -312,7 +312,7 @@ fn champs_manquants(outil: &GraphTool, element: &str, valeur: &Value) -> Option<
         let mut chaines = Vec::new();
         // **Le graphe qu'un nœud cite n'est pas lu ici** (14 novembre 2026) : ses `$element.x` sont ceux
         // de son propre élément, d'un niveau plus bas. Ses paramètres, eux, restent lus.
-        if n.node_type == GRAPH_NODE || n.node_type == FOREACH_NODE {
+        if n.node_type == GRAPH_NODE || n.node_type == FOREACH_NODE || n.node_type == super::repeat_node::REPEAT_NODE {
             if let Value::Object(o) = &n.config {
                 for (k, v) in o.iter().filter(|(k, _)| k.as_str() != "graph") {
                     let _ = k;
@@ -358,7 +358,7 @@ fn collecter<'a>(v: &'a Value, out: &mut Vec<&'a String>) {
     }
 }
 
-fn param(name: &str, t: ConfigParamType, required: bool, default: Option<Value>, description: &str, choices: Option<Choices>) -> ConfigParam {
+pub(super) fn param(name: &str, t: ConfigParamType, required: bool, default: Option<Value>, description: &str, choices: Option<Choices>) -> ConfigParam {
     ConfigParam { name: name.to_string().into(), param_type: t, required, default, description: description.to_string().into(), choices, json_schema: None }
 }
 
