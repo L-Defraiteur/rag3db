@@ -145,3 +145,25 @@ nect4r une porte d'entrée naturelle vers eux.
 | ○ la passerelle devant des serveurs MCP : clés, droits par outil, limites, journal, OAuth par utilisateur | les outils sous contrôle |
 | ○ les appels MCP dans la trace et le registre des dépenses | une seule vérité pour modèles et outils |
 | ○ des graphes déclarés servis comme outils MCP, en lecture seule dans nect4r | des outils sans écrire de serveur |
+
+**Les prix des modèles, à jour sans les deviner** (Lucie, 1er décembre). Kong déclare les prix à la main par cible de
+modèle (entrée, sortie, lecture en cache, multiplicateurs au-delà d'un seuil de contexte), avec un catalogue et des
+surcharges dans son produit de gestion des coûts ; personne ne lit les pages des fournisseurs à la volée. LiteLLM tient
+un fichier public des prix et des contextes de centaines de modèles (`model_prices_and_context_window.json`, MIT).
+
+- **une copie du seul fichier**, pas un sous-module (le dépôt entier serait tiré par chaque clone et chaque worktree),
+  rangée dans les gabarits avec sa source, le commit de LiteLLM, la date et la notice MIT ;
+- **notre table de prix déclarée reste la vérité** et surcharge ce catalogue, et la copie de l'utilisatrice surcharge
+  les deux ;
+- **la mise à jour en intégration continue**, chaque semaine : une tâche planifiée récupère le fichier à un commit
+  précis, calcule les écarts avec la copie (« deepseek-v4.1-flash : sortie 1,10 → 0,90 USD par million »), et **ouvre
+  une demande de fusion** avec ce résumé ; jamais de fusion automatique, un humain valide. Plus tard, la même chose comme
+  rendez-vous déclaré de la ruche (un graphe planifié), pour que le produit se serve de lui-même ;
+- **le rapprochement avec la facture du fournisseur** (l'export d'une journée de facturation), la seule source exacte :
+  « le registre et la facture diffèrent de 0,3 %, voici pourquoi ».
+
+| Brique manquante | Pour |
+|---|---|
+| ○ la copie du catalogue de LiteLLM et son lecteur, sous notre table | des prix de départ pour tous les modèles |
+| ○ la tâche hebdomadaire qui ouvre une demande de fusion avec les écarts | des prix à jour, validés |
+| ○ le rapprochement du registre avec une facture exportée | l'exactitude prouvée |
