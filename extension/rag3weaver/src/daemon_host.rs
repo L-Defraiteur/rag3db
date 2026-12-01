@@ -539,6 +539,7 @@ pub mod card;
 /// Le pas d'un équipier étanche au moteur : le backend pris à chaque appel
 /// d'outil, le repli sur les fichiers du worktree quand il manque.
 mod teammate_tools;
+mod projects;
 
 /// La livraison des lignes de boîte adressées à `codex:<nom>`, par `codex queue`.
 pub mod livraison_codex;
@@ -4626,6 +4627,8 @@ mod ide_ouvrir_tests;
 /// Open a folder typed with `~` (22 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
 mod create_backend_tests;
+#[cfg(all(test, unix, feature = "code"))]
+mod projects_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod open_folder_tilde_tests;
 
