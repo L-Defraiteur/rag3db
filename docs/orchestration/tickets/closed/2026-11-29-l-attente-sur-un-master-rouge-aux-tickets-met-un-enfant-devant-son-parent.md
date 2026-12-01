@@ -1,12 +1,12 @@
 # L'attente sur un master rouge aux tickets met un enfant devant son parent
 
-- **État** : ouvert (29 novembre 2026, orchestration).
+- **État** : fermé le 1er décembre 2026 par le lot `pusher-wait-keeps-lineage`. Voir « Fermeture ».
 - **Gravité** : défaut — trois lots verts rendus rouges par le pousseur lui-même.
 - **Atteignable en service** : oui.
 - **Touche rag3weaver** : non (le pousseur, `tools/poste/pusher.sh`).
 - **Famille** : moteur
 - **Pour** : à attribuer par l'orchestration (le pousseur).
-- **Signalé par** : c7.
+- **Signalé par** : les trois lots rendus du 29 novembre 2026, 12 h 11.
 
 ## Le constat
 
@@ -39,3 +39,17 @@ prend jamais un lot dont le parent est encore en file sans le parent.
 Dans `tools/poste/test_pusher.sh` : master rouge aux tickets, une chaîne parent → enfant → petit-enfant de lots Rust et
 un lot de docs qui répare master ; après la réparation, les trois lots de la chaîne atterrissent dans l'ordre, aucun
 n'est rendu.
+
+## Fermeture (1er décembre 2026)
+
+Encore vrai sur master le 1er décembre : `tickets_wait` déplaçait les lots retenus derrière le premier lot dont le parent
+n'était pas retenu, sans leur descendance. Sur la file du 29 novembre, cela donnait any-each, async, in-tools, ask.
+
+`tickets_wait` (`tools/poste/pusher.sh`) calcule maintenant la descendance des lots retenus dans la file (jusqu'au point
+fixe, par la colonne du parent). Le groupe garde son ordre et passe derrière le premier lot qui n'en est pas. Ce lot n'a
+jamais son parent dans le groupe. Essai sur la file du 29 novembre, in-tools retenu : autre, in-tools, any-each, async, ask.
+
+**Témoin** (`tools/poste/test_pusher.sh`, cas 62) : master rouge aux tickets, la chaîne ln-1 → ln-2 → ln-3.
+- Rouge d'abord : l'attente rendait « ln-1 ln-3 ln-2 », et ln-3 était rendu sur un conflit.
+- Puis vert : la chaîne reste dans l'ordre et atterrit entière après le lot de docs qui répare master. Le banc est vert, 141 cas.
+
