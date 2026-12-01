@@ -65,6 +65,12 @@ fn a_failed_tagged_commit_does_not_serve_its_document_after_a_normal_close() {
             "the injected failure was reached by the write: {:?}",
             r.warnings
         );
+        // The revert succeeded: the entity is not marked to rebuild, the next opening serves the folder as it is.
+        assert!(
+            !catalog.fts_pending_entities().unwrap().contains(&ENTITY.to_string()),
+            "the index went back to the validated generation, with no rebuild: {:?}",
+            r.warnings
+        );
         // The normal close of the host.
         let _ = catalog.shutdown();
         folder
