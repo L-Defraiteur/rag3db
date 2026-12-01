@@ -1221,4 +1221,23 @@ P enqueue ts-sh ts-sh "$h" scripts - - - - author-a > /dev/null 2>&1
 PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
 ! on_master ts-sh && grep -q "^rouge	ts-sh	" "$D/pusher/inbox/author-a.txt" && ok "un lot qui casse un témoin test_*.sh est toujours rendu" || ko "un lot qui casse test_foo.sh : $(on_master ts-sh && echo poussé || echo 'non rendu')"
 P dequeue ts-sh > /dev/null 2>&1
+
+# 64. One step at a time (29 Nov. 2026, ticket
+# 2026-11-29-un-rejeu-d-environnement-sur-un-arbre-identique-echoue-a-la-preuve-de-compilation: backend-tables taken at
+# 21:25:41 and again at 21:27:02, two passes of the same lot in one target, the second « Fresh » behind the first's
+# build lock and returned « pas de Checking »): a step whose predecessor still lives (its pid in step.pid, a pusher.sh
+# process) takes nothing and says so once in the log; once that step is gone, the lot is taken.
+h=$(lot one-step extension/rag3weaver/src/onestep.rs 'fn onestep() {}')
+P enqueue one-step one-step "$h" rust some_witness e2e_code - - author-c > /dev/null 2>&1; echo VERT > "$D/outcomes.d/one-step"
+bash -c 'sleep 120; :' pusher.sh & vivant=$!
+echo "$vivant" > "$D/pusher/step.pid"; c0=$(calls "$D/pass_calls")
+out=$(PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step 2>&1); PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+[ "$(calls "$D/pass_calls")" = "$c0" ] && ! on_master one-step && ok "un pas vivant : le pas suivant ne prend aucun lot" || ko "un pas vivant : le lot a été pris ($out)"
+[ "$(grep -cP '\tpousseur\tattend un pas vivant\t.*'"$vivant" "$D/pusher/log.tsv")" = 1 ] && ok "le journal dit une fois le pas vivant attendu" \
+  || ko "le journal du pas vivant : $(grep -P '\tpousseur\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ')"
+kill "$vivant" 2> /dev/null; wait "$vivant" 2> /dev/null
+PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master one-step && [ ! -e "$D/pusher/step.pid" ] && ok "le pas vivant parti, le lot est pris et atterrit ; step.pid ôté à la fin du pas" \
+  || ko "après le pas vivant : one-step $(on_master one-step && echo poussé || echo absent), step.pid $([ -e "$D/pusher/step.pid" ] && echo reste || echo ôté)"
+rm -f "$D/outcomes.d/one-step"
 exit $red
