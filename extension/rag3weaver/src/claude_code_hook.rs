@@ -2068,6 +2068,10 @@ pub fn commande(args: &[String], entree: &str, sortie: &mut dyn std::io::Write) 
 }
 
 #[cfg(test)]
+#[path = "claude_code_hook_isolation_tests.rs"]
+mod isolation_tests;
+
+#[cfg(test)]
 mod tests {
     /// Les témoins qui posent ou ôtent une variable d'environnement du processus
     /// (`RAG3WEAVER_AGENT_KEY`, `RAG3WEAVER_CLAUDE_JSON`) passent un à un : les tests
