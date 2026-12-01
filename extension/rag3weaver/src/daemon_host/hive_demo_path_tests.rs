@@ -4,7 +4,8 @@
 //! sentence of the agent, its tool calls folded into one group, then its conclusion rendered as markdown; the card in
 //! « À relire »; « Depuis ta dernière visite » shows the task and its spending; « Générer un rapport » gives its four
 //! sections. The teammate's turn is a real one, on a scripted model; the report is the host's graph on the role
-//! `large`, served by a fake OpenAI-compatible server. The ledger is the witnesses' own (`Ledger::of_user` under test).
+//! `large`, served by a fake OpenAI-compatible server declared once the teammate is done (a step takes the role
+//! `large` too when it names a model). The ledger is the witnesses' own (`Ledger::of_user` under test).
 #![cfg(all(feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 
 use std::sync::Arc;
@@ -77,12 +78,6 @@ fn the_demo_path_works_end_to_end_on_a_fake_model() {
     };
     let dir = tempfile::tempdir().unwrap();
     let workshop = atelier_avec(dir.path(), teammate_of_the_demo());
-    // The role `large` of the report: a model of the catalog, served by a fake server, in the witness's configuration.
-    let reporter = fake_sse::FakeServer::start_sequence(vec![writes_the_report()]);
-    let models = workshop.host.racines_de_code().unwrap().config.join("templates/models");
-    std::fs::create_dir_all(&models).unwrap();
-    std::fs::write(models.join("roles.json"), json!({ "roles": { "large": ["rapporteur"] } }).to_string()).unwrap();
-    std::fs::write(models.join("catalog.json"), json!({ "models": [{ "name": "rapporteur", "access": "compatible", "provider": "openai", "model": "faux-rapporteur", "address": reporter.url }] }).to_string()).unwrap();
     let repository = small_repository(&dir.path().join("B"));
     workshop.appeler("attach_worktree", json!({ "path": repository })).unwrap();
     wait_for_the_index(&workshop, &repository);
@@ -168,7 +163,13 @@ fn the_demo_path_works_end_to_end_on_a_fake_model() {
     );
     assert_eq!(since_seen, json!({ "specimen": false, "task": true, "linked": true, "cost": true }), "« Depuis ta dernière visite »: the task, linked to its thread, and its spending");
 
-    // 7. « Générer un rapport »: its four sections.
+    // 7. « Générer un rapport »: its four sections. The role `large` of the report is declared only now: a step of the
+    // teammate takes the role `large` too when it names a model, and the scripted teammate is the host's chat model.
+    let reporter = fake_sse::FakeServer::start_sequence(vec![writes_the_report()]);
+    let models = workshop.host.racines_de_code().unwrap().config.join("templates/models");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::write(models.join("roles.json"), json!({ "roles": { "large": ["rapporteur"] } }).to_string()).unwrap();
+    std::fs::write(models.join("catalog.json"), json!({ "models": [{ "name": "rapporteur", "access": "compatible", "provider": "openai", "model": "faux-rapporteur", "address": reporter.url }] }).to_string()).unwrap();
     n.cliquer("[data-generate-report]");
     n.attendre("!!document.querySelector('[data-report][data-real], [data-report-error]')", "the host's report");
     let report_seen = n.evaluer(
