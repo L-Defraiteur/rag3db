@@ -114,6 +114,7 @@ mod tool_args_markup_refused;
 mod turn_changes;
 mod turn_failures;
 mod turn_sees_instructions;
+mod two_hosts_own_their_spending;
 mod unannounced_change_card;
 mod unannounced_change_judge_input;
 mod unannounced_change_moved_is_not_forced;
