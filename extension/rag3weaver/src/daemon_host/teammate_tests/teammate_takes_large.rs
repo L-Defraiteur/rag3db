@@ -4,6 +4,8 @@
 //! manifest, the user's configuration, the shipped roles), then the manifest's `default`. By the host's own path: the
 //! manifest declares one unreachable model, the user's roles say `large → x`, and the step calls x. A module of its own.
 
+#![cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
+
 use crate::daemon_host::chat_qui_code::{depot_inscrit, hote};
 use super::mode_auto_v1::ended;
 use super::*;
