@@ -1,6 +1,6 @@
 # Un témoin du crochet de session lit la configuration de l'utilisateur
 
-- **État** : ouvert (1er décembre 2026)
+- **État** : fermé le 1er décembre 2026 par le lot `hook-tests-own-templates`. Voir « Fermeture ».
 - **Famille** : produit
 - **Gravité** : témoin dépendant du poste. `claude_code_hook::tests::sans_fiche_le_bloc_demande_le_handle_ou_la_fiche_et_ne_cree_rien`
   rougit sous la lib entière à la tablette, deux fois sur deux, et vert ailleurs : il ne juge pas le code, il juge ce
@@ -31,3 +31,20 @@ de la crate (`templates/hooks/SessionStart.md`) et le témoin n'ont pas changé 
   garde l'ancien texte (ici, l'agent est invité à mettre `author` dans le record, ce que la règle du 21 novembre a
   retiré). Le crochet pourrait signaler une surcharge plus vieille que le gabarit livré qu'elle remplace.
 - Témoin : un `templates_dir` qui contient une surcharge à l'ancien texte ; le témoin du texte livré reste vert.
+
+## Fermeture (1er décembre 2026)
+
+Sous les témoins (`cfg(test)`), `Reglage::defaut()` prend un `templates_dir` à eux (un dossier du processus sous le
+dossier temporaire, vide : les gabarits livrés), comme le journal le faisait déjà. Le dossier de la personne n'est
+plus jamais lu par un témoin. Les témoins de la suite e2e réglaient déjà le leur.
+
+- **Témoin** `claude_code_hook::isolation_tests::under_the_witnesses_the_default_settings_never_point_at_the_person_s_config` :
+  rouge (`templates_dir` = `/home/lucied/.config/rag3weaver/hooks`), puis vert.
+- **Le cas du poste**, rejoué sous un `HOME` de test qui porte le gabarit livré d'avant le 21 novembre
+  (`6bc03c7abf^`) : `sans_fiche_le_bloc_demande_le_handle_ou_la_fiche_et_ne_cree_rien` rouge avant, et les 47 tests du
+  crochet verts après.
+
+**Reste à faire, hors de ce lot** : dire à la personne quand une surcharge de `~/.config/rag3weaver/hooks` est plus
+vieille que le gabarit livré qu'elle remplace (la sienne, à la tablette, invite encore l'agent à mettre `author` dans
+le record). C'est un comportement du produit, à décider ; le fichier de la personne n'a pas été touché.
+
