@@ -23,7 +23,7 @@ fn input() -> DeclaredSchemaInput {
             from:"Collection".into(),to:"Document".into(),properties:Some(HashMap::from([("reason".into(),
                 serde_json::from_value::<FieldDef>(serde_json::json!({"type":"string"})).unwrap())])),
                 key: Vec::new(),
-        },from_states:Some(vec!["open".into(),"review".into()]),to_states:None,description:Some("ownership".into()) })])),
+        },from_states:Some(vec!["open".into(),"review".into()]),to_states:None,description:Some("ownership".into()),cardinality:None,matching:None })])),
         provider:ProviderFacts::Absent,index_signals:BTreeMap::new(),recipe:recipe() }
 }
 fn derived_input() -> DeclaredSchemaInput {

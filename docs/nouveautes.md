@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Une relation se déclare dans son propre fichier, et évolue sans perte.** `relations/<nom>.json`
+  déclare la relation `<nom>` : ses extrémités, sa cardinalité (`one-to-one`, `one-to-many`, `many-to-one`,
+  `many-to-many`), ses propriétés et sa clé de rapprochement `match` (un champ de l'entité de départ, un champ de celle
+  d'arrivée, vérifiés au chargement), par laquelle une ingestion liera les fiches. La description dit d'où vient chaque
+  relation (`relation_sources`). `check_relation_evolution` laisse passer une propriété ajoutée, et refuse, dès que la
+  relation a des liens, d'en changer les extrémités, la cardinalité ou la clé, ou d'en retirer une propriété.
 - 1er décembre 2026 — **Une entité évolue sans perte.** `entity_evolution::check_evolution` compare la déclaration d'une
   entité avant et après : ajouter un champ ou élargir un vocabulaire passe et se dit ; retirer ou renommer un champ,
   changer son type, rétrécir ou fermer un vocabulaire, changer l'identité est refusé avec sa raison dès que l'entité a des

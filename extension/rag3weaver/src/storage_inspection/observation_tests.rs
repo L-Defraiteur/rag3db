@@ -86,7 +86,7 @@ pub(super) fn schema_input() -> DeclaredSchemaInput {
         entities: Some(BTreeMap::from([("Document".into(),config()),("Collection".into(),config())])),
         relations: Some(BTreeMap::from([("CONTAINS".into(),BackendRelation {
             def: RelationDef { from:"Collection".into(),to:"Document".into(),properties:None, key: Vec::new() },
-            from_states:None,to_states:None,description:Some("supplied policy".into()),
+            from_states:None,to_states:None,description:Some("supplied policy".into()),cardinality:None,matching:None,
         })])),
         provider:ProviderFacts::Absent,index_signals:BTreeMap::new(),
         recipe:RecipeFactsInput { id:"supplied-recipe".into(),resolved_templates:Some(BTreeMap::new()),

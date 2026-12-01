@@ -59,8 +59,36 @@ pub fn check_evolution(entity: &str, old: &EntityConfig, new: &EntityConfig, rec
 /// the ends, the cardinality or the matching key of a relation that has links, or removing one of its properties, is
 /// refused with the count of its links. `links` is how many links the relation holds.
 pub fn check_relation_evolution(relation: &str, old: &crate::backend::BackendRelation, new: &crate::backend::BackendRelation, links: u64) -> Result<Vec<String>, String> {
-    let _ = (relation, old, new, links);
-    Err("check_relation_evolution: not written yet".into())
+    let mut said = Vec::new();
+    let mut losses = Vec::new();
+    if old.def.from != new.def.from || old.def.to != new.def.to {
+        losses.push(format!("its ends change, from {} to {} → from {} to {}", old.def.from, old.def.to, new.def.from, new.def.to));
+    }
+    if old.cardinality != new.cardinality {
+        losses.push(format!("its cardinality changes, {:?} → {:?}", old.cardinality, new.cardinality));
+    }
+    if old.matching != new.matching {
+        losses.push(format!("its match changes, {:?} → {:?}", old.matching, new.matching));
+    }
+    let props = |r: &crate::backend::BackendRelation| -> std::collections::BTreeSet<String> { r.def.properties.as_ref().map(|p| p.keys().cloned().collect()).unwrap_or_default() };
+    let (was, is) = (props(old), props(new));
+    for p in was.difference(&is) {
+        losses.push(format!("its property « {p} » is removed"));
+    }
+    for p in is.difference(&was) {
+        said.push(format!("the property « {p} » is added"));
+    }
+    if losses.is_empty() {
+        return Ok(said);
+    }
+    if links == 0 {
+        said.extend(losses.into_iter().map(|l| format!("{l} — no links, it passes")));
+        return Ok(said);
+    }
+    Err(format!(
+        "the relation « {relation} » has {links} links, and an evolution keeps what is written: {} — add a property or a relation instead, or empty it first",
+        losses.join("; ")
+    ))
 }
 
 #[cfg(test)]
