@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Un agent joue une fois un graphe déclaré, par son nom.** `run_graph {graph: "<nom>"}` joue,
+  pour de bon ou à vide, l'outil ou la réaction que le backend déclare, avec ses liaisons et les arguments donnés, sous les
+  mêmes bornes qu'un graphe libre ; son déclencheur n'est ni branché ni activé, et une réaction lit ses événements sous
+  un curseur à elle, sans vider celui de son déclencheur. La réponse le dit (`once: true`). Un nom inconnu est refusé avec
+  la liste des graphes.
 - 1er décembre 2026 — **Une relation se déclare dans son propre fichier, et évolue sans perte.** `relations/<nom>.json`
   déclare la relation `<nom>` : ses extrémités, sa cardinalité (`one-to-one`, `one-to-many`, `many-to-one`,
   `many-to-many`), ses propriétés et sa clé de rapprochement `match` (un champ de l'entité de départ, un champ de celle
