@@ -60,24 +60,31 @@ pub fn host_stacks() -> String {
     {
         // SAFETY: prctl with integer arguments only; it changes who may trace this process, and is taken back below.
         unsafe { libc::prctl(libc::PR_SET_PTRACER, libc::PR_SET_PTRACER_ANY, 0, 0, 0) };
-        let out = std::process::Command::new("gdb")
-            .args(["-batch", "-nx", "-p", &std::process::id().to_string(), "-ex", "thread apply all bt"])
-            .stdin(std::process::Stdio::null())
-            .output();
+        // Into files, never a pipe: gdb stops every thread of this process, the one that would read the pipe too, and a
+        // full pipe (64 KiB, a suite's dozens of threads) would hold gdb forever (1 December 2026, seen in the suite).
+        let dir = std::env::temp_dir();
+        let (out_path, err_path) = (dir.join(format!("host-stacks-{}.txt", std::process::id())), dir.join(format!("host-stacks-{}.err", std::process::id())));
+        let status = (|| -> std::io::Result<std::process::ExitStatus> {
+            std::process::Command::new("gdb")
+                .args(["-batch", "-nx", "-p", &std::process::id().to_string(), "-ex", "thread apply all bt"])
+                .stdin(std::process::Stdio::null())
+                .stdout(std::fs::File::create(&out_path)?)
+                .stderr(std::fs::File::create(&err_path)?)
+                .status()
+        })();
         // SAFETY: as above, back to no designated tracer.
         unsafe { libc::prctl(libc::PR_SET_PTRACER, 0, 0, 0, 0) };
-        match out {
+        let text = std::fs::read_to_string(&out_path).unwrap_or_default();
+        let err = std::fs::read_to_string(&err_path).unwrap_or_default();
+        let _ = (std::fs::remove_file(&out_path), std::fs::remove_file(&err_path));
+        match status {
             Err(e) => format!("piles non relevées : gdb ne se lance pas ({e})"),
-            Ok(o) => {
-                let text = String::from_utf8_lossy(&o.stdout).into_owned();
-                if text.contains("Thread ") {
-                    text
-                } else {
-                    format!("piles non relevées : gdb n'a rien lu (ptrace_scope {}) — {}",
-                        std::fs::read_to_string("/proc/sys/kernel/yama/ptrace_scope").unwrap_or_default().trim(),
-                        String::from_utf8_lossy(&o.stderr).lines().take(3).collect::<Vec<_>>().join(" | "))
-                }
-            }
+            Ok(_) if text.contains("Thread ") => text,
+            Ok(_) => format!(
+                "piles non relevées : gdb n'a rien lu (ptrace_scope {}) — {}",
+                std::fs::read_to_string("/proc/sys/kernel/yama/ptrace_scope").unwrap_or_default().trim(),
+                err.lines().take(3).collect::<Vec<_>>().join(" | ")
+            ),
         }
     }
     #[cfg(not(target_os = "linux"))]

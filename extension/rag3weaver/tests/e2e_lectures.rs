@@ -220,16 +220,8 @@ fn les_outils_de_lecture_du_code_n_attendent_pas_l_ecrivain() {
     let texte = |r: &Value| r.to_string();
     let lance = backend.call("index", json!({"confirm": true})).expect("index lancé");
     let journal = journal_de_l_index(&lance);
-    let debut = Instant::now();
-    loop {
-        let lu = std::fs::read_to_string(&journal).unwrap_or_default();
-        if lu.contains("indexation terminée") {
-            break;
-        }
-        assert!(!lu.contains("indexation échouée"), "{lu}");
-        assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini : {lu}");
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    let fin = crate::common::wait_for_the_index_end(&journal, Duration::from_secs(120));
+    assert!(fin.starts_with("indexation terminée"), "{fin}");
     let cellule = backend.catalog.lock().unwrap().scope().clone();
     let avant = texte(&backend.call_in(&cellule, "usages", json!({"name": "beta"})).expect("usages avant"));
     assert!(avant.contains("a.rs"), "l'état d'avant connaît beta : {avant}");
@@ -299,7 +291,7 @@ fn les_outils_de_lecture_du_code_n_attendent_pas_l_ecrivain() {
 fn outline_rend_le_plan_d_un_fichier_par_un_plan_declare() {
     use rag3weaver::backend::PreparedBackend;
     use serde_json::json;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     let tmp = tempfile::tempdir().unwrap();
     let chemin = manifeste_code(tmp.path(), "outline");
@@ -308,11 +300,8 @@ fn outline_rend_le_plan_d_un_fichier_par_un_plan_declare() {
     let backend = prepared.open(Box::new(Rag3dbConnection::new(&base).expect("la base")), None).expect("l'ouverture");
     let lance = backend.call("index", json!({"confirm": true})).expect("index lancé");
     let journal = journal_de_l_index(&lance);
-    let debut = Instant::now();
-    while !std::fs::read_to_string(&journal).unwrap_or_default().contains("indexation terminée") {
-        assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini");
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    let fin = crate::common::wait_for_the_index_end(&journal, Duration::from_secs(120));
+    assert!(fin.starts_with("indexation terminée"), "{fin}");
 
     let rendu = backend.call("outline", json!({"path": "src/a.rs"})).expect("outline").to_string();
     eprintln!("{rendu}");
@@ -338,7 +327,7 @@ fn outline_rend_le_plan_d_un_fichier_par_un_plan_declare() {
 fn outline_en_json_rend_les_lignes_du_plan_son_total_et_sa_provenance() {
     use rag3weaver::backend::PreparedBackend;
     use serde_json::{json, Value};
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     let tmp = tempfile::tempdir().unwrap();
     let chemin = manifeste_code(tmp.path(), "outline-json");
@@ -347,11 +336,8 @@ fn outline_en_json_rend_les_lignes_du_plan_son_total_et_sa_provenance() {
     let backend = prepared.open(Box::new(Rag3dbConnection::new(&base).expect("la base")), None).expect("l'ouverture");
     let lance = backend.call("index", json!({"confirm": true})).expect("index lancé");
     let journal = journal_de_l_index(&lance);
-    let debut = Instant::now();
-    while !std::fs::read_to_string(&journal).unwrap_or_default().contains("indexation terminée") {
-        assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini");
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    let fin = crate::common::wait_for_the_index_end(&journal, Duration::from_secs(120));
+    assert!(fin.starts_with("indexation terminée"), "{fin}");
 
     // Le texte rendu par l'outil, où qu'il soit dans la réponse.
     let texte = |v: Value| -> String {
@@ -464,7 +450,7 @@ fn un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue() {
     use rag3weaver::daemon_host::DaemonHost;
     use serde_json::{json, Value};
     use std::sync::{Arc, Mutex};
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
@@ -503,16 +489,8 @@ fn un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue() {
     // L'index, jusqu'à sa ligne de fin dans son journal.
     let lance = ok(host.call(Some(&s), &m, "index", json!({"confirm": true})));
     let journal = journal_de_l_index(&lance);
-    let debut = Instant::now();
-    loop {
-        let lu = std::fs::read_to_string(&journal).unwrap_or_default();
-        if lu.contains("indexation terminée") {
-            break;
-        }
-        assert!(!lu.contains("indexation échouée"), "{lu}");
-        assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini : {lu}");
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    let fin = crate::common::wait_for_the_index_end(&journal, Duration::from_secs(120));
+    assert!(fin.starts_with("indexation terminée"), "{fin}");
     // The service answers from now on: the first call below reopens the backend.
     late_service.start();
     std::thread::sleep(Duration::from_millis(200));
@@ -758,7 +736,7 @@ fn code_indexe_avec_vecteurs_sur(dir: &std::path::Path, nom: &str, depot: Option
 fn indexed_code_from_manifest(chemin: &std::path::Path) -> rag3weaver::backend::Backend {
     use rag3weaver::backend::PreparedBackend;
     use serde_json::json;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     let prepared = PreparedBackend::load(chemin).expect("le manifeste charge");
     let base = prepared.path(&prepared.manifest.database);
@@ -767,16 +745,8 @@ fn indexed_code_from_manifest(chemin: &std::path::Path) -> rag3weaver::backend::
         .expect("l'ouverture");
     let lance = backend.call("index", json!({"confirm": true})).expect("index lancé");
     let journal = journal_de_l_index(&lance);
-    let debut = Instant::now();
-    loop {
-        let lu = std::fs::read_to_string(&journal).unwrap_or_default();
-        if lu.contains("indexation terminée") {
-            break;
-        }
-        assert!(!lu.contains("indexation échouée"), "{lu}");
-        assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini : {lu}");
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    let fin = crate::common::wait_for_the_index_end(&journal, Duration::from_secs(120));
+    assert!(fin.starts_with("indexation terminée"), "{fin}");
     backend
 }
 
@@ -1306,16 +1276,8 @@ fn la_premiere_recherche_apres_l_ouverture_dit_ou_est_le_plein_texte() {
         let mut backend = ouvrir();
         let lance = backend.call("index", json!({"confirm": true})).expect("index lancé");
         let journal = journal_de_l_index(&lance);
-        let debut = Instant::now();
-        loop {
-            let lu = std::fs::read_to_string(&journal).unwrap_or_default();
-            if lu.contains("indexation terminée") {
-                break;
-            }
-            assert!(!lu.contains("indexation échouée"), "{lu}");
-            assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini : {lu}");
-            std::thread::sleep(Duration::from_millis(100));
-        }
+        let fin = crate::common::wait_for_the_index_end(&journal, Duration::from_secs(120));
+        assert!(fin.starts_with("indexation terminée"), "{fin}");
         backend.shutdown().expect("l'arrêt");
     }
 
@@ -1721,32 +1683,16 @@ fn le_creux_ne_s_embarque_qu_au_surlignage() {
     assert!(backend.avertissements().is_empty(), "le service creux est joint : {:?}", backend.avertissements());
     let lance = backend.call("index", json!({"confirm": true})).expect("index lancé");
     let journal = journal_de_l_index(&lance);
-    let debut = Instant::now();
-    loop {
-        let lu = std::fs::read_to_string(&journal).unwrap_or_default();
-        if lu.contains("indexation terminée") {
-            break;
-        }
-        assert!(!lu.contains("indexation échouée"), "{lu}");
-        assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini : {lu}");
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    let fin = crate::common::wait_for_the_index_end(&journal, Duration::from_secs(120));
+    assert!(fin.starts_with("indexation terminée"), "{fin}");
     eprintln!("[creux à la demande] après l'indexation : {} appel(s)", appels.load(Ordering::SeqCst));
     assert_eq!(appels.load(Ordering::SeqCst), 0, "l'indexation n'appelle jamais le creux");
 
     // La réindexation d'un fichier modifié : le même nœud d'embarquement, toujours sans creux.
     let attendre_l_index = |lance: serde_json::Value| {
         let journal = journal_de_l_index(&lance);
-        let debut = Instant::now();
-        loop {
-            let lu = std::fs::read_to_string(&journal).unwrap_or_default();
-            if lu.contains("indexation terminée") {
-                break;
-            }
-            assert!(!lu.contains("indexation échouée"), "{lu}");
-            assert!(debut.elapsed() < Duration::from_secs(120), "l'index n'a pas fini : {lu}");
-            std::thread::sleep(Duration::from_millis(100));
-        }
+        let fin = crate::common::wait_for_the_index_end(&journal, Duration::from_secs(120));
+        assert!(fin.starts_with("indexation terminée"), "{fin}");
     };
     // Le dépôt indexé est la copie sous la racine du workspace (`manifeste_code_sur`).
     let racine = std::path::PathBuf::from(v["workspace"]["root"].as_str().expect("la racine du workspace"));
