@@ -166,6 +166,23 @@ juge_connus() {
   done
   return 0
 }
+# **relance** (1er décembre 2026, ticket 2026-12-01-la-deduction-du-coupable-accuse-un-lot-sur-un-rouge-instable) : le
+# test nommé, son nom complet, joué seul dans sa suite, pour départager un rouge instable d'un rouge vrai avant que le
+# pousseur rende un lot par déduction. Un test navigateur est joué sous la feature navigateur, navigateur exigé (le mode
+# « temoins » ne le joue pas : il le juge à son étape). Le test doit sortir « ok » : cargo à 0 sans l'avoir joué est rouge
+# (code 3). Une suite qui ne se rejoue pas seule (le témoin, tty) rend 2.
+if [ "$SEUL" = relance ]; then
+  echo "== relance $FILTRE (${SUITE_DU_TEMOIN:-?})" >> $R
+  case "${SUITE_DU_TEMOIN:-}" in
+    navigateur) RAG3WEAVER_EXIGER_NAVIGATEUR=1 timeout 1800 scripts/cargo_magasin.sh test --lib --features $FEAT,navigateur -- --exact "$FILTRE" > $J/relance.log 2>&1; c=$? ;;
+    lib) timeout 1800 scripts/cargo_magasin.sh test --lib --features $FEAT -- --exact "$FILTRE" > $J/relance.log 2>&1; c=$? ;;
+    e2e_*) timeout 1800 ./run_e2e.sh --features openai-llm,anthropic-llm --test "$SUITE_DU_TEMOIN" "$FILTRE" > $J/relance.log 2>&1; c=$? ;;
+    *) echo "RELANCE code=2" >> $R; exit 2 ;;
+  esac
+  grep -aE '^test result|panicked at' $J/relance.log | head -5 >> $R
+  [ $c = 0 ] && ! grep -qE "^test (.*::)?${FILTRE##*::}( - should panic)? \.\.\. ok$" $J/relance.log && c=3
+  echo "RELANCE code=$c" >> $R; exit $c
+fi
 echo "== témoin" >> $R
 # SUITE_DU_TEMOIN=lib (15 novembre 2026, ticket d'hotfixs) : le témoin est un test de la lib, joué par `run_e2e.sh --lib`.
 # SUITE_DU_TEMOIN=navigateur (19 novembre 2026, c7) : le témoin est un test sous la feature `navigateur`. Dans la lib, il
