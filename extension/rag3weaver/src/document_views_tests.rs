@@ -39,13 +39,11 @@ fn catalogue(dir: &std::path::Path) -> String {
                 Some(p) if i % 2 == 0 => format!("{} €", fr(p)),
                 Some(p) => p.to_string(),
             };
-            let mut r = json!({
-                "prix": prix,
-                "annee": year(i).map_or("inconnue".to_string(), |y| y.to_string()),
-                "neuf": ["oui", "non", "vrai", "?"][i % 4],
-                "energie": ["essence", "diesel", "électrique", "hydrogène"][i % 4],
-                "livraison": ["2024-03-12", "12/03/2024", "2024-03", "bientôt", "2024-04-02"][i % 5],
-            });
+            let annee = year(i).map_or("inconnue".to_string(), |y| y.to_string());
+            let neuf = ["oui", "non", "vrai", "?"][i % 4];
+            let energie = ["essence", "diesel", "électrique", "hydrogène"][i % 4];
+            let livraison = ["2024-03-12", "12/03/2024", "2024-03", "bientôt", "2024-04-02"][i % 5];
+            let mut r = json!({"prix": prix, "annee": annee, "neuf": neuf, "energie": energie, "livraison": livraison});
             match i % 7 {
                 0 => {}
                 1 => r["note"] = json!("   "),
