@@ -103,6 +103,8 @@ résultats bornés.
 **Le nom : nect4r** (Lucie, 1er décembre), dans la famille de rag3db et rag3weaver, et l'image de la ruche (les jetons sont
 le nectar qu'on récolte et qu'on compte). Les noms de produits sont anglais. À vérifier avant de l'adopter pour de bon :
 les marques déposées (classes 9 et 42) et le nom de domaine, avec ceux de rag3weaver et de LuciformResearch.
+L'accroche : **« A nectar for you to retrieve. »** (Lucie, le jeu sur le RAG), et en sous-titre **« Every token, accounted
+for. »**. Une première maquette de la page d'accueil, privée : https://claude.ai/artifact/1k6R94whSLjEJFVcuXaKhu.
 
 **« Une inférence du futur »** (Lucie, 1er décembre) : sans cadre d'agents, la passerelle offre de petites choses utiles,
 **sans les imposer** ; chacune est éteinte par défaut et s'allume par client, par clé ou par requête :
