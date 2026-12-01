@@ -32,3 +32,17 @@ Dans `tools/poste/test_pusher.sh`, le cas de ce soir : un train d'un lot de docs
 lots de docs poussés par la voie des docs, dont un qui touche le fichier du lot de docs du train. Attendu : la voie des
 docs n'a pas pris ce lot pendant la passe ; et, si master a tout de même bougé sur ce fichier, seul le lot de docs du
 train est rendu, nommé avec son fichier, et le lot Rust atterrit.
+
+## Fait à part : les rejeux d'un lot seul (1er décembre 2026)
+
+Le même soir, à 19 h 45, `describe-highlights-budget`, seul dans son train, est rendu sur un témoin navigateur instable
+(`daemon_host::hive_since_tests::since_your_last_visit_reads_the_hosts_journal_and_its_report`), vert ×3 seul à 18 h 38
+par la déduction d'un autre train. La déduction rejouée ne valait que pour un train d'au moins deux lots.
+
+Lot `pusher-lone-lot-reruns` (`tools/poste/pusher.sh`, `lone_reruns`) : un lot seul rouge en code sur des tests qui ne sont
+pas son témoin les voit rejoués trois fois sur son arbre. Rouges ×3 : il est rendu, le test nommé. Verts ×3 ou mêlés : il
+reste en file pour une seconde passe, et un test mêlé entre dans `unstable.tsv`. Un second rouge de la même tête est rendu
+sans rejeu (`second-pass.tsv`). Témoin : cas 66 de `tools/poste/test_pusher.sh`, rouge d'abord, puis banc vert (157).
+
+Les deux points de ce ticket restent à faire.
+
