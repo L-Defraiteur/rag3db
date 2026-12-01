@@ -998,6 +998,18 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         ("GET", "/ide/agents") => {
             let _ = request.respond(json_(200, &json!({ "ok": true, "result": host.agents() })));
         }
+        // **The pull requests of an agent, for the IDE's Merge view** (relays of the host's `/agents/prs` and
+        // `/agents/prs/diff`, read only).
+        ("GET", "/ide/agents/prs" | "/ide/agents/prs/diff") => {
+            let parametres: std::collections::HashMap<String, String> =
+                ["agent", "session", "state", "pr", "path"].iter().filter_map(|k| param(k).map(|v| (k.to_string(), v))).collect();
+            let r = if path == "/ide/agents/prs" { host.agent_prs(&parametres) } else { host.agent_pr_diff(&parametres) };
+            let v = match r {
+                Ok(v) => json!({ "ok": true, "result": v }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            };
+            let _ = request.respond(json_(200, &v));
+        }
         ("GET", "/ide/taches") => {
             let (statut, v) = match (param("backend"), param("nom")) {
                 (None, _) => (400, json!({ "ok": false, "error": "tâches : il faut backend=<id>" })),
