@@ -74,7 +74,7 @@ public:
 private:
     void visitSwitchUnsafe(ParsedExpression* expr) override;
 
-    std::unique_ptr<ParsedExpression> getReplace(const std::string& name);
+    std::unique_ptr<ParsedExpression> getReplace(const ParsedExpression& expr);
 
 private:
     const std::unordered_map<std::string, ParsedExpression*>& nameToExpr;

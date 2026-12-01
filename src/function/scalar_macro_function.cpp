@@ -59,11 +59,13 @@ std::unique_ptr<ScalarMacroFunction> ScalarMacroFunction::deserialize(Deserializ
 
 std::string ScalarMacroFunction::toCypher(const std::string& name) const {
     std::vector<std::string> paramStrings;
+    // The parameters between backticks, theirs doubled, as the macro's name: an IMPORT reads them back.
     for (auto& param : positionalArgs) {
-        paramStrings.push_back(param);
+        paramStrings.push_back(StringUtils::quoteIdentifier(param));
     }
     for (auto& defaultParam : defaultArgs) {
-        paramStrings.push_back(defaultParam.first + ":=" + defaultParam.second->toString());
+        paramStrings.push_back(StringUtils::quoteIdentifier(defaultParam.first) +
+                               ":=" + defaultParam.second->toString());
     }
     return stringFormat("CREATE MACRO {} ({}) AS {};", StringUtils::quoteIdentifier(name),
         StringUtils::join(paramStrings, ","), expression->toString());
