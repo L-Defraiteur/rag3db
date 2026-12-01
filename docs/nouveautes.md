@@ -1,5 +1,6 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Une macro dont un paramètre porte un nom entre accents graves s'appelle, s'exporte et se réimporte.** Un paramètre comme `` `a b` `` faisait échouer chaque appel de la macro (« Variable a b is not in scope »), puis son import.
 - 1er décembre 2026 — **« Rien n'a été modifié » ne relance plus l'agent.** Un compte rendu qui nie un changement
   (« rien », « aucun », « pas », « no », « nothing »… dans la même proposition, mots déclarés dans
   `teammate/claims.json`) s'accorde avec un tour sans fichier changé ; seule une affirmation démentie relance.
