@@ -153,14 +153,14 @@ export function Home({ state }: { state: HostState }) {
             {projects.map((p) => (
               <li key={p.name} data-project={p.name}
                 className={`dossier rounded-[10px] border p-2.5 ${scope.kind === "project" && scope.name === p.name ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
-                <button type="button" className="flex w-full items-baseline gap-2 text-left" onClick={() => setScope({ kind: "project", name: p.name, paths: [...p.repos.map(repoPath), ...p.unopened] })}>
+                <button type="button" className="flex w-full items-baseline gap-2 text-left" onClick={() => setScope({ kind: "project", name: p.name, paths: [...p.repos.map(repoPath), ...p.unopened], backends: p.repos.map((b) => b.id) })}>
                   <span className="truncate text-sm font-semibold">{p.name}</span>
                   <span className="ml-auto font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{p.repos.length + p.unopened.length} dépôt{p.repos.length + p.unopened.length > 1 ? "s" : ""}</span>
                 </button>
                 <ul className="mt-1.5 space-y-1">
                   {p.repos.map((b) => (
                     <li key={b.id} className="depot flex min-w-0 items-center" data-backend={b.id}>
-                      <button type="button" data-repo={repoName(b)} onClick={() => setScope({ kind: "repo", name: repoName(b), path: repoPath(b) })}
+                      <button type="button" data-repo={repoName(b)} onClick={() => setScope({ kind: "repo", name: repoName(b), path: repoPath(b), backend: b.id })}
                         className={`flex w-full min-w-0 items-center gap-2 rounded-[7px] px-2 py-1 text-left text-[13px] ${scope.kind === "repo" && scope.path === repoPath(b) ? "bg-[var(--hive-panel)]" : ""}`}>
                         <span className={`size-2 shrink-0 rounded-full ${indexOf(b).busy ? "bg-[var(--hive-wait)]" : "bg-[var(--hive-ready)]"}`} aria-hidden />
                         <span className="nom truncate" title={b.manifest}>{displayName(b)}</span>
