@@ -1194,6 +1194,37 @@ fn une_recherche_dense_bornee_a_un_chemin_tient_sous_l_instantane() {
     );
 }
 
+/// **An index wait past its bound says where the host is** (1 December 2026, ticket
+/// 2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas). A journal left on « plein texte du code : rendu en cours », and
+/// a thread of this process, named, deliberately suspended: the wait's panic carries the journal's end and the stacks of
+/// every thread of the host (gdb), where the suspended thread is seen — or says why they could not be read.
+#[test]
+#[ignore]
+fn an_index_wait_past_its_bound_says_the_journal_end_and_the_stacks() {
+    let dir = tempfile::tempdir().unwrap();
+    let journal = dir.path().join("index.out");
+    std::fs::write(&journal, "indexation lancée : 5 fichiers, granite-278m\nplein texte du code : rendu en cours\n").unwrap();
+    let (stop, stopped) = std::sync::mpsc::channel::<()>();
+    let suspended = std::thread::Builder::new()
+        .name("suspended-host".into())
+        .spawn(move || {
+            let _ = stopped.recv_timeout(std::time::Duration::from_secs(300));
+        })
+        .unwrap();
+    let message = std::panic::catch_unwind(|| crate::common::wait_for_the_index_end(&journal, std::time::Duration::from_secs(1)))
+        .err()
+        .and_then(|e| e.downcast_ref::<String>().cloned())
+        .expect("the wait panics past its bound");
+    stop.send(()).unwrap();
+    suspended.join().unwrap();
+    assert!(message.contains("plein texte du code : rendu en cours"), "the journal's end : {message}");
+    assert!(
+        message.contains("suspended-host") || message.contains("piles non relevées"),
+        "the host's stacks, where the suspended thread is seen, or why they are not : {message}"
+    );
+    assert!(!message.contains("piles non relevées"), "gdb and ptrace are available at both postes : {message}");
+}
+
 /// **La requête entière passe devant les mots** (Lucie, 25 octobre 2026 : « je prends un bout
 /// d'une recherche précédente, je recherche, et je retrouve des trucs moins relevants que le truc
 /// que j'avais exactement visu »). Un document contient « Vue d'ensemble » ; des morceaux courts
