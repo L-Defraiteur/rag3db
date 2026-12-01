@@ -69,7 +69,13 @@ pub fn derive_theme(mut theme: Value) -> Value {
     if theme.get("ide").is_some() {
         return theme;
     }
-    if let Some(tokens) = theme["principale"].as_str().and_then(derive_tokens) {
+    if let Some(mut tokens) = theme["principale"].as_str().and_then(derive_tokens) {
+        // What the theme says itself wins: its own ground and text (`couleurs`), the derivation fills the rest.
+        for (token, own) in [("fond", "fond"), ("texte", "texte")] {
+            if let Some(c) = theme["couleurs"][own].as_str() {
+                tokens.insert(token.into(), json!(c));
+            }
+        }
         theme["ide"] = Value::Object(tokens);
     }
     theme

@@ -1663,10 +1663,11 @@ fn le_theme_daemon_se_choisit_et_l_invocation_tourne_pendant_que_le_modele_refle
         .unwrap();
     let v: Value = serde_json::from_str(&r.body_mut().read_to_string().unwrap()).unwrap();
     assert_eq!(v["ok"], true, "{v}");
-    // Le thème que l'hôte sert est le fichier commun, octet pour octet.
+    // Le thème que l'hôte sert est le fichier commun, avec ses jetons d'IDE dérivés de « ruche » (30 novembre 2026) :
+    // le fichier, dérivé.
     let commun = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/themes/daemon.json")).unwrap();
     let servi = crate::daemon::agent_de_temoin().get(format!("{racine}/ide/theme/daemon.json")).header("Cookie", "rag3weaver_ide=j").call().unwrap().body_mut().read_to_string().unwrap();
-    assert_eq!(servi, commun, "l'hôte sert templates/themes/daemon.json");
+    assert_eq!(serde_json::from_str::<Value>(&servi).unwrap(), crate::theme_derivation::derive_theme(serde_json::from_str(&commun).unwrap()), "l'hôte sert templates/themes/daemon.json, dérivé");
     let theme: Value = serde_json::from_str(&commun).unwrap();
 
     let mut n = Navigateur::lancer(&binaire);
