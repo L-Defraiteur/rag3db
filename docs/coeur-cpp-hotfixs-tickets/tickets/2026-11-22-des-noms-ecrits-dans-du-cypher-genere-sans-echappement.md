@@ -23,8 +23,15 @@
      réécrits passent par `quoteIdentifier`. Témoin `VectorIndexSpecialNames` (une table « my ` docs », un index
      « idx-1 `b »), rouge sur 03e649c42c (« mismatched input '-' »), vert avec le correctif. Les appels
      `_CREATE_HNSW_NOTE('{}', …)` de la même réécriture relèvent du point 4 (les apostrophes) ;
-   - les noms des paramètres d'une
-   macro (`scalar_macro_function.cpp:62-66`) ; les champs de struct dans la chaîne de type
+   - ~~les noms des paramètres d'une macro (`scalar_macro_function.cpp:62-66`)~~ : **réglé le 1er décembre 2026**
+     (branche `macro-param-special-names`). Le défaut était double. Une macro dont un paramètre s'écrit entre
+     accents graves ne s'appelait même pas : `MacroParameterReplacer` comparait le paramètre au texte écrit de
+     la variable, accents graves compris (« Variable a b is not in scope »). Il compare maintenant une variable
+     par son nom. Et l'EXPORT écrivait les paramètres sans accents graves, si bien que l'IMPORT ne relisait pas
+     la macro (« mismatched input ',' ») : ils passent par `quoteIdentifier`. Témoin `MacroSpecialNamesTest`
+     (paramètres « a b » et « c`d »), rouge sur 620116b200 à l'appel, rouge à l'IMPORT avec le seul remplaceur,
+     vert avec les deux ;
+   - les champs de struct dans la chaîne de type
    (`property_definition_collection.cpp:100`, `transform_ddl.cpp:346`).
 4. **Des noms écrits entre apostrophes**, qu'une apostrophe dans le nom casserait : `nextval('{}')`
    (`sequence_catalog_entry.cpp`), les options from et to de l'EXPORT de relations (`export_db.cpp:109-110`),
