@@ -59,18 +59,23 @@ pub(crate) fn session_spending(ledger: &crate::usage_ledger::Ledger, session: &s
             .count();
     }
     let prices = crate::usage_ledger::Prices::in_force(&ledger.prices_path).ok();
-    let amount = prices.as_ref().map(|p| spent_since(ledger, p, Some(session), since));
+    let amount = prices.as_ref().map(|p| spent_since(ledger, p, Some(session), since, false));
     json!({ "calls": calls, "amount": amount, "currency": prices.map(|p| p.currency).unwrap_or_else(|| "USD".into()) })
 }
 
-/// **What was spent since `since` (ms)**, at `prices`: by one session, or by the whole instance.
-pub(crate) fn spent_since(ledger: &crate::usage_ledger::Ledger, prices: &crate::usage_ledger::Prices, session: Option<&str>, since: u64) -> f64 {
+/// **What was spent since `since` (ms)**, at `prices`: by one session, or by the whole instance. `priced_when_free`:
+/// a call to a private address, free for the user (`free_private_hosts`), counted all the same at its tariff when the
+/// table gives it one — what the instance spends, not what the user pays.
+pub(crate) fn spent_since(ledger: &crate::usage_ledger::Ledger, prices: &crate::usage_ledger::Prices, session: Option<&str>, since: u64, priced_when_free: bool) -> f64 {
     months(since, now_ms())
         .iter()
         .flat_map(|m| ledger.calls(prices, m).0)
         .filter(|c| !c.stale && !c.open && session.is_none_or(|s| c.line.caller.session == s))
         .filter(|c| crate::usage_ledger::iso_secs(&c.line.t).is_some_and(|s| s as u64 * 1000 + 999 >= since))
-        .map(|c| c.cost.unwrap_or(0.0))
+        .map(|c| match (&c.tokens, prices.tariff(&c.line.slug, &c.line.day)) {
+            (Some(k), Some(t)) if c.line.free && priced_when_free => k.cost(t, c.line.batch),
+            _ => c.cost.unwrap_or(0.0),
+        })
         .sum()
 }
 
