@@ -192,7 +192,7 @@ impl DaemonHost {
 /// for the repository left the repository's implicit project with no repository the home shows (one run in three, by
 /// the order of the backends).
 pub(crate) fn resolve_projects(declared: &[Value], backends: &[Value]) -> Value {
-    let backends: Vec<Value> = backends.to_vec();
+    let backends: Vec<Value> = backends.iter().filter(|b| b["tache"].is_null()).cloned().collect();
         let by_root = |path: &str| backends.iter().find(|b| b["root"].as_str() == Some(path)).map(|b| b["id"].clone()).unwrap_or(Value::Null);
         let by_manifest = |m: &str| backends.iter().find(|b| b["manifest"].as_str() == Some(m)).map(|b| (b["id"].clone(), b["kind"].clone()));
         let mut named = BTreeSet::new();
