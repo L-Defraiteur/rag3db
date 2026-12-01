@@ -280,6 +280,24 @@ echo "== check_features" >> $R
 scripts/check_features.sh > $J/check_features.log 2>&1; c=$?
 tail -7 $J/check_features.log >> $R
 if [ $c -ne 0 ] || grep -q '^ROUGE' $J/check_features.log || ! tail -1 $J/check_features.log | grep -q '^CHECK_FEATURES VERT'; then rouge "check_features"; fi
+
+# **Le bundle de l'IDE** (1er décembre 2026, ticket 2026-12-01-la-passe-ne-controle-pas-le-bundle-de-l-ide) : un lot qui
+# change un fichier importé par l'IDE (ses sources sous ui/ide, ou un gabarit qu'il importe) sans rebâtir le bundle
+# commité laissait master servir un IDE qui n'est pas celui du code, et personne ne le voyait. `--check` rebâtit à part
+# et compare octet pour octet (node 22 et npm, quelques dizaines de secondes). Un contrôle qui n'a pas pu se jouer est
+# rouge : un contrôle non joué n'est pas vert.
+if [ -x scripts/ide_bundle.sh ]; then
+  echo "== bundle de l'IDE" >> $R
+  timeout 900 scripts/ide_bundle.sh --check > $J/ide_bundle.log 2>&1; c=$?
+  tail -2 $J/ide_bundle.log >> $R
+  if grep -q '^VERT : le bundle commité est celui du code' $J/ide_bundle.log && [ $c = 0 ]; then
+    :
+  elif grep -q '^ROUGE' $J/ide_bundle.log; then
+    rouge "bundle de l'IDE : le bundle commité n'est pas celui du code — rebâtir (cd extension/rag3weaver && scripts/ide_bundle.sh) et commiter templates/ide/app/ avec le lot"
+  else
+    rouge "bundle de l'IDE : contrôle non joué (code=$c, node 22 et npm requis) — $(tail -1 $J/ide_bundle.log)"
+  fi
+fi
 touch src/lib.rs
 timeout 1800 scripts/cargo_magasin.sh check --tests --features $FEAT > $J/preuve.log 2>&1
 grep -Eq '(Checking|Compiling) rag3weaver ' $J/preuve.log || rouge "pas de Checking ni de Compiling rag3weaver"
