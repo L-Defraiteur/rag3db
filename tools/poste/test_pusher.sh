@@ -1351,4 +1351,50 @@ grep "^rouge	gw-d	" "$D/pusher/inbox/author-w.txt" 2>/dev/null | grep -q 'docs/v
 PUSHER_TRAIN_MAX=2 P step > /dev/null 2>&1
 on_master gw-r && ok "le lot rust du train, resté en file, atterrit" || ko "gw-r après le conflit : $(grep -P '\tgw-r\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
 rm -f "$D/guard-hook"; P dequeue gw-r > /dev/null 2>&1; : > "$D/outcomes"
+
+# 68. A lot whose branch holds the original commits of a lot that already landed, reposed, does not replay them (1 Dec.
+# 2026, 21:11, ticket 2026-12-01-un-lot-empile-rejoue-les-commits-d-origine-de-son-parent-atterri: describe-highlights-
+# budget, deposited on creux-waits-for-ready, redeposited with another parent; creux landed reposed, other lots changed
+# its file since, and the repose of describe replayed creux's original commits and met a conflict on a file describe's
+# own commits do not touch).
+( cd "$D/author" && git fetch -q origin && git checkout -q -B lp-base origin/master \
+  && printf 'fn l1() {}\nfn l2() {}\nfn l3() {}\nfn l4() {}\nfn l5() {}\nfn l6() {}\nfn l7() {}\n' > extension/rag3weaver/src/lpf.rs && git add -A && git commit -qm "lp base" && git push -q origin HEAD:master )
+# P changes line 4; C, on P, adds its own file; X, landed before P, changes line 2 (in P's context, not adjacent), so P lands
+# reposed with another context (another patch id); then Y changes line 4 again.
+hp=$(lot lp-p extension/rag3weaver/src/lpf.rs 'fn l1() {}
+fn l2() {}
+fn l3() {}
+fn l4() { 4 }
+fn l5() {}
+fn l6() {}
+fn l7() {}')
+hc=$(FROM=lp-p lot lp-c extension/rag3weaver/src/lpc.rs 'fn lpc() {}')
+hx=$(lot lp-x extension/rag3weaver/src/lpf.rs 'fn l1() {}
+fn l2() { 2 }
+fn l3() {}
+fn l4() {}
+fn l5() {}
+fn l6() {}
+fn l7() {}')
+P enqueue lp-x lp-x "$hx" rust some_witness e2e_code - - author-p > /dev/null 2>&1
+P enqueue lp-p lp-p "$hp" rust some_witness e2e_code - - author-p > /dev/null 2>&1
+printf 'VERT\nVERT\nVERT\nVERT\n' > "$D/outcomes"
+PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master lp-x && on_master lp-p || ko "lp-x puis lp-p n'ont pas atterri (décor du cas 68)"
+hy=$(lot lp-y extension/rag3weaver/src/lpf.rs 'fn l1() {}
+fn l2() { 2 }
+fn l3() {}
+fn l4() { 44 }
+fn l5() {}
+fn l6() {}
+fn l7() {}')
+P enqueue lp-y lp-y "$hy" rust some_witness e2e_code - - author-p > /dev/null 2>&1
+PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master lp-y || ko "lp-y n'a pas atterri (décor du cas 68)"
+P enqueue lp-c lp-c "$hc" rust some_witness e2e_code - - author-p > /dev/null 2>&1
+PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master lp-c && ! grep -q "^rouge	lp-c	" "$D/pusher/inbox/author-p.txt" 2>/dev/null \
+  && ok "un lot qui porte les commits d'origine d'un lot atterri reposé ne les rejoue pas, et atterrit" \
+  || ko "lp-c : $(grep -P '\tlp-c\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4 | cut -c1-200)"
+: > "$D/outcomes"
 exit $red
