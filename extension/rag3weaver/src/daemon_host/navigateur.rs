@@ -207,6 +207,8 @@ pub(crate) struct Navigateur {
     /// **The page's requests to the host and where each stopped** (`Network`, 30 November 2026): `(id, path, state)`,
     /// the state « envoyée », « réponse <status> », « finie » or « échec <error> ». A script counts as much as a fetch.
     reseau: Vec<(String, String, String)>,
+    /// What happened to the witness's pages (detached, crashed), which a refused command says.
+    detachements: Vec<String>,
 }
 
 fn tube() -> (std::fs::File, std::fs::File) {
@@ -291,6 +293,7 @@ impl Navigateur {
             contexte: String::new(),
             erreurs: Vec::new(),
             reseau: Vec::new(),
+            detachements: Vec::new(),
         };
         let contexte = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
         n.contexte = contexte["browserContextId"].as_str().expect("un contexte").to_string();
@@ -418,7 +421,7 @@ impl Navigateur {
                     if message.contains("navigated or closed") || message.contains("Execution context was destroyed") || message.contains("Cannot find context") {
                         return Err(e.to_string());
                     }
-                    panic!("{methode} : {e} ; erreurs : {:?}", self.erreurs);
+                    panic!("{methode} : {e} ; erreurs : {:?} ; pages : {:?}", self.erreurs, self.detachements);
                 }
                 return Ok(v["result"].clone());
             }
@@ -481,9 +484,9 @@ impl Navigateur {
                     r.2 = state;
                 }
             }
-            Some("Target.detachedFromTarget") => self.erreurs.push(format!("page détachée : {}", p["targetId"].as_str().unwrap_or("?"))),
-            Some("Inspector.detached") => self.erreurs.push(format!("inspecteur détaché : {}", p["reason"].as_str().unwrap_or("?"))),
-            Some("Inspector.targetCrashed") => self.erreurs.push("page plantée".into()),
+            Some("Target.detachedFromTarget") => self.detachements.push(format!("page détachée : {}", p["targetId"].as_str().unwrap_or("?"))),
+            Some("Inspector.detached") => self.detachements.push(format!("inspecteur détaché : {}", p["reason"].as_str().unwrap_or("?"))),
+            Some("Inspector.targetCrashed") => self.detachements.push("page plantée".into()),
             Some("Log.entryAdded") if p["entry"]["level"] == "error" => {
                 let e = &p["entry"];
                 self.erreurs.push(format!("journal : {} {}", e["text"].as_str().unwrap_or("?"), e["url"].as_str().unwrap_or("")));
@@ -1697,7 +1700,8 @@ fn six_onglets_ouverts_laissent_une_septieme_vue_se_rendre() {
     // **Le dernier onglet parti ferme le flux** : l'hôte n'a plus de fenêtre.
     n.session.clear();
     let cibles = n.commande("Target.getTargets", json!({}));
-    for c in cibles["targetInfos"].as_array().unwrap().iter().filter(|c| c["type"] == "page") {
+    // Its own tabs only: the suite's browser holds the neighbours' pages too (N1).
+    for c in cibles["targetInfos"].as_array().unwrap().iter().filter(|c| c["type"] == "page" && c["browserContextId"] == json!(n.contexte)) {
         n.commande("Target.closeTarget", json!({ "targetId": c["targetId"] }));
     }
     attendre_les_fenetres(0, "tous les onglets fermés");
@@ -1871,7 +1875,7 @@ mod tests {
             for (i, v) in voisins.iter_mut().enumerate() {
                 v.aller(&format!("http://{adresse}/?voisin={i}&tour={tour}"), "!!document.getElementById('vue')");
                 assert_eq!(v.evaluer("1 + 1"), json!(2), "neighbour {i} after the passer {tour}: {:?}", v.erreurs);
-                assert!(!v.erreurs.iter().any(|e| e.contains("détachée")), "neighbour {i} after the passer {tour}: {:?}", v.erreurs);
+                assert!(v.detachements.is_empty(), "neighbour {i} after the passer {tour}: {:?}", v.detachements);
             }
         }
     }
