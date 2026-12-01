@@ -120,6 +120,20 @@ fn the_demo_path_works_end_to_end_on_a_fake_model() {
     set_value(&mut n, "[data-ask]", "Relis le petit dépôt");
     n.cliquer("[data-launch]");
 
+    std::thread::sleep(std::time::Duration::from_secs(6));
+    let probe = n.evaluer(r#"(async () => {
+        const etat = await (await fetch('/ide/etat')).json();
+        const tasks = (etat.backends ?? []).filter((b) => b.tache).map((b) => ({ id: b.id, tache: b.tache }));
+        const scoped = [...document.querySelectorAll('#board [data-card-kind="task"]')].map((c) => [c.closest('[data-column]')?.dataset.column, c.querySelector('[data-card-title]')?.textContent]);
+        const scope = document.querySelector('[data-board-scope]')?.innerText;
+        const projects = (await (await fetch('/ide/projects')).json()).result.projects;
+        return JSON.stringify({ tasks, scoped, scope, projects });
+    })()"#);
+    eprintln!("SONDE avant : {probe}");
+    n.cliquer("[data-scope-all]");
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    let global = n.evaluer("JSON.stringify([...document.querySelectorAll('#board [data-card-kind=\"task\"]')].map((c) => [c.closest('[data-column]')?.dataset.column, c.querySelector('[data-card-title]')?.textContent, c.outerHTML.slice(0, 300)]))");
+    eprintln!("SONDE globale : {global}");
     // 3. The card in « En cours ».
     let card = "[...document.querySelectorAll('#board [data-card-kind=\"task\"]')].find((c) => (c.querySelector('[data-card-title]')?.textContent ?? '').includes('Relis le petit dépôt'))";
     n.attendre(&format!("!!({card})?.closest('[data-column=\"doing\"]')"), "the task's card in « En cours »");
