@@ -59,16 +59,19 @@ pub(crate) fn session_spending(ledger: &crate::usage_ledger::Ledger, session: &s
             .count();
     }
     let prices = crate::usage_ledger::Prices::in_force(&ledger.prices_path).ok();
-    let amount = prices.as_ref().map(|p| {
-        months(since, until)
-            .iter()
-            .flat_map(|m| ledger.calls(p, m).0)
-            .filter(|c| !c.stale && !c.open && c.line.caller.session == session)
-            .filter(|c| crate::usage_ledger::iso_secs(&c.line.t).is_some_and(|s| s as u64 * 1000 + 999 >= since))
-            .map(|c| c.cost.unwrap_or(0.0))
-            .sum::<f64>()
-    });
+    let amount = prices.as_ref().map(|p| spent_since(ledger, p, Some(session), since));
     json!({ "calls": calls, "amount": amount, "currency": prices.map(|p| p.currency).unwrap_or_else(|| "USD".into()) })
+}
+
+/// **What was spent since `since` (ms)**, at `prices`: by one session, or by the whole instance.
+pub(crate) fn spent_since(ledger: &crate::usage_ledger::Ledger, prices: &crate::usage_ledger::Prices, session: Option<&str>, since: u64) -> f64 {
+    months(since, now_ms())
+        .iter()
+        .flat_map(|m| ledger.calls(prices, m).0)
+        .filter(|c| !c.stale && !c.open && session.is_none_or(|s| c.line.caller.session == s))
+        .filter(|c| crate::usage_ledger::iso_secs(&c.line.t).is_some_and(|s| s as u64 * 1000 + 999 >= since))
+        .map(|c| c.cost.unwrap_or(0.0))
+        .sum()
 }
 
 impl DaemonHost {

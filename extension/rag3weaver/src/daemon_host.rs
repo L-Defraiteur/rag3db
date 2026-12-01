@@ -4453,6 +4453,8 @@ mod ide_par_le_flux;
 mod mes_recherches;
 /// **The journal since an instant, and the last visit per person** (D5 of the demos' IDE, 30 November 2026).
 mod journal;
+/// **A trial's cap**, off by default (30 November 2026).
+mod trial;
 
 /// L'équipier sur faux modèle (page 07 du 25 octobre 2026).
 #[cfg(all(test, unix, feature = "code"))]

@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Une instance d'essai a son plafond.** Éteint par défaut : seule une instance dont la
+  configuration porte `templates/billing/trial.json` (`{cap, currency, eur_per_usd, since}`) est en essai. Au-delà du
+  plafond, le pas en cours finit, aucun autre ne part, et la tâche s'arrête sur « essai épuisé », dans les deux monnaies.
 - 1er décembre 2026 — **On sait ce qu'a coûté chaque tâche.** Les appels de modèle d'une tâche sont signés de sa
   session (`teammate:<dépôt>/<tâche>`) et de son agent dans le registre de dépense ; la fin de la tâche dit ses appels
   et leur coût, et le journal range chaque dépense sous sa tâche, avec son lien.
