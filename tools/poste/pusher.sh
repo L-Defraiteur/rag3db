@@ -1357,14 +1357,21 @@ step() {
 DEDUCTION_RERUNS=${PUSHER_DEDUCTION_RERUNS:-3}
 DEDUCTION_RERUN_MAX=${PUSHER_DEDUCTION_RERUN_MAX:-20m}
 
-# failing_tests <journals>: « suite<TAB>test » for each test that panicked in a step that a rerun can play alone
-# (témoins navigateur, lib, an e2e suite), read in the summary of the pass.
+# failing_tests <journals>: « suite<TAB>test » for each test of a step that a rerun can play alone (témoins navigateur,
+# lib, an e2e suite), read as « ... FAILED » in that step's log.
 failing_tests() {
-  awk '/^== / {step = substr($0, 4)}
-    /^thread \047[^\047]+\047( \([0-9]+\))? panicked at/ {
-      t = $0; sub(/^thread \047/, "", t); sub(/\047.*/, "", t)
-      s = (step == "témoins navigateur" ? "navigateur" : (step == "lib" ? "lib" : (step ~ /^e2e_/ ? step : "")))
-      if (s != "" && !seen[s "\t" t]++) print s "\t" t }' "$1/resume.log" 2>/dev/null
+  # Only the tests marked « ... FAILED » in their step's own log (1 Dec. 2026, 23:43: a witness that catches its panic by
+  # design left a « panicked » line in the summary, though « ... ok », and was rerun and named unstable with the true red).
+  local step s log
+  awk '/^== / {print substr($0, 4)}' "$1/resume.log" 2>/dev/null | awk '!seen[$0]++' | while IFS= read -r step; do
+    case "$step" in
+      "témoins navigateur") s=navigateur; log=navigateur.log ;;
+      lib) s=lib; log=lib.log ;;
+      e2e_*) s=$step; log=$step.log ;;
+      *) continue ;;
+    esac
+    grep -aoE '^test [^ ]+( - should panic)? \.\.\. FAILED$' "$1/$log" 2>/dev/null | awk -v s="$s" '{print s "\t" $2}'
+  done | awk '!seen[$0]++'
 }
 
 # deduction_reruns <train head> <journals of its red>: « <reds> <greens> <tests> » after DEDUCTION_RERUNS reruns of its
