@@ -102,3 +102,20 @@ résultats bornés.
 
 **Le nom**, candidats à vérifier (marques déposées, domaines) avant de choisir : *rag3gate* (la famille rag3), *Nectar*
 (la ruche : les jetons sont le nectar qu'on compte), *Péage*, *Comptoir*.
+
+**« Une inférence du futur »** (Lucie, 1er décembre) : sans cadre d'agents, la passerelle offre de petites choses utiles,
+**sans les imposer** ; chacune est éteinte par défaut et s'allume par client, par clé ou par requête :
+
+- **la session, notion abstraite** : des appels regroupés en session (un en-tête de l'appelant, ou une continuité
+  reconnue), avec son coût, sa durée et son fil, sans que l'appelant change sa façon d'appeler ;
+- **la traçabilité cherchable** : les requêtes et les réponses indexées dans rag3db, en plein texte (lucivy) et par le
+  sens (« quand le modèle a-t-il proposé de supprimer cette table ? », « quelles réponses citent tel client ? »), par
+  client, par clé et par session, sous une rétention déclarée, et jamais pour un client qui ne l'a pas allumée ;
+- **la mémoire, en outils** : les outils de la mémoire longue (rappeler, écrire une fiche) offerts au modèle comme des
+  outils de plus, ou un rappel injecté en contexte, au choix de l'appelant.
+
+| Brique manquante | Pour |
+|---|---|
+| ○ les sessions de la passerelle (regroupement, coût, fil) | la session abstraite |
+| ○ l'index des requêtes et réponses par client, avec sa rétention | la traçabilité cherchable |
+| ○ les outils de la mémoire offerts à travers la passerelle | la mémoire sans cadre |
