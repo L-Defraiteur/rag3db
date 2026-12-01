@@ -641,6 +641,7 @@ pub struct Step {
     /// The path refused twice, once there is one: the step's work stops.
     refused_twice: Mutex<Option<String>>,
     /// The checks of the net said red before the change, in this step (said once).
+    #[cfg(feature = "code")]
     red_before_said: Mutex<std::collections::BTreeSet<String>>,
     /// The tool markup that refuses a call when its arguments hold it (`tool_args_markup.json`, 29 Nov 2026).
     markup_markers: Vec<String>,
@@ -849,6 +850,7 @@ impl Step {
             succeeded_tools: Mutex::new(Vec::new()),
             refused_paths: Mutex::new(std::collections::HashMap::new()),
             refused_twice: Mutex::new(None),
+            #[cfg(feature = "code")]
             red_before_said: Mutex::new(std::collections::BTreeSet::new()),
             markup_markers: Vec::new(),
             impasse: None,
