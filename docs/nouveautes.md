@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Un agent crée un backend depuis un gabarit.** L'outil `create_backend {template, name}` est offert
+  à l'équipier à chaque pas, et servi par MCP comme outil de l'hôte : le backend est posé et servi aussitôt, un nom pris
+  est refusé sans rien écraser. Une tâche en crée au plus trois (`templates/teammate/created_backends.json`, ta copie à sa
+  place), le refus le dit ; chaque backend créé est une ligne de la boîte de la tâche, avec son chemin. Supprimer un
+  backend n'est jamais un outil d'agent.
 - 30 novembre 2026 — **Une écriture se synchronise en une seule phase, quel que soit le nombre d'entités qu'elle
   touche.** Le plein texte en fichiers commet d'abord la génération de chaque index écrit, synchronise ensuite tous
   leurs fichiers ensemble, puis pose les marques ; une écriture sur cinq entités faisait cinq synchronisations à la

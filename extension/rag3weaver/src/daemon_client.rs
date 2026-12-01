@@ -548,6 +548,12 @@ pub fn outils_des_vues() -> Vec<Value> {
             "description": "Rend la vue `name` active pour cette session, et pour tout client de la même session Claude Code ; l'hôte la garde. Un outil de lecture appelé sans `view` la lit. `name` : backend, le nom d'une couche (refs/heads/…, worktree:<chemin>), ou le chemin absolu d'un worktree suivi. Un nom inconnu refuse en listant les vues connues.",
             "inputSchema": { "type": "object", "properties": { "name": { "type": "string", "minLength": 1 } }, "required": ["name"], "additionalProperties": false }
         }),
+        // **A backend created from a shipped template** (lot 10d2b, 30 November 2026), served at once by the host.
+        json!({
+            "name": "create_backend",
+            "description": "Crée un backend depuis un gabarit livré (notebook, memory, code…) sous un nom neuf, servi aussitôt par l'hôte. Un nom pris est refusé, jamais écrasé. Rend son manifeste et l'id sous lequel l'hôte le sert.",
+            "inputSchema": { "type": "object", "properties": { "template": { "type": "string", "minLength": 1 }, "name": { "type": "string", "minLength": 1 } }, "required": ["template", "name"], "additionalProperties": false }
+        }),
     ]
 }
 
@@ -1136,6 +1142,10 @@ impl Hote for McpClient {
         }
         match &*side {
             // The host's tools of the views: on this backend, for this session.
+            Side::Attached(c) if nom == "create_backend" => c
+                .op("/backends/create", json!({ "template": arguments["template"], "name": arguments["name"] }))
+                .map(|r| json!({ "result": r }))
+                .map_err(|e| e.error),
             Side::Attached(c) if nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" || nom == "list_instances" => {
                 let (route, corps) = match nom {
                     "views" => ("/views", json!({ "manifest": c.manifest })),
@@ -1169,7 +1179,7 @@ impl Hote for McpClient {
     /// Sans hôte, tout nom passe : [`McpClient::appeler`] retente l'hôte, et
     /// rend sinon une erreur d'outil qui dit pourquoi (page C, §4).
     fn accepte(&self, nom: &str) -> bool {
-        if nom == DAEMON_STATUS || nom == USAGE_REPORT || nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" || nom == "list_instances" {
+        if nom == DAEMON_STATUS || nom == USAGE_REPORT || nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" || nom == "list_instances" || nom == "create_backend" {
             return true;
         }
         match &*self.side.lock().unwrap_or_else(|p| p.into_inner()) {
@@ -1430,7 +1440,8 @@ mod tests {
         let noms: Vec<Value> = outils_des_vues().iter().map(|t| t["name"].clone()).collect();
         // O1 and O3 (page 03 of 20 November 2026) add open_view and close_view; the index of the instances (29 November
         // 2026) adds list_instances.
-        assert_eq!(noms, vec![json!("views"), json!("list_instances"), json!("open_view"), json!("close_view"), json!("use_view")]);
+        // 10d2b (30 November 2026) adds create_backend.
+        assert_eq!(noms, vec![json!("views"), json!("list_instances"), json!("open_view"), json!("close_view"), json!("use_view"), json!("create_backend")]);
     }
 
     /// Un hôte en TCP brut qui répond à `/session` et `/open`, puis **coupe la
