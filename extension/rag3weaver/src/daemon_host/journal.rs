@@ -80,6 +80,17 @@ pub(crate) fn spent_since(ledger: &crate::usage_ledger::Ledger, prices: &crate::
 }
 
 impl DaemonHost {
+    /// **The host's own usage ledger** (1 Dec 2026, a witness's host).
+    pub fn with_ledger(mut self, ledger: crate::usage_ledger::Ledger) -> Self {
+        self.ledger = Some(std::sync::Arc::new(ledger));
+        self
+    }
+
+    /// The host's ledger: not yet its own, the witness first.
+    pub fn ledger(&self) -> std::sync::Arc<crate::usage_ledger::Ledger> {
+        crate::usage_ledger::user_ledger()
+    }
+
     /// What a task spent since its mailbox began, for its end.
     pub(crate) fn task_spent(&self, parent: &str, task: &str, files: &super::teammate::TeammateFiles) -> Value {
         let since = files.mailbox().first().and_then(|l| l["at"].as_u64()).unwrap_or(0);
