@@ -9,6 +9,11 @@
   des fiches, ou sur une relation qui a des liens, est refusée avec le compte ; à vide, le nœud dit ce qu'il aurait déclaré
   ou le refus qu'il aurait rencontré. Une entité ou une relation du manifeste n'est pas celle de l'agent. Après une
   déclaration, le backend relit ses déclarations : le graphe suivant connaît la nouvelle entité.
+- 1er décembre 2026 — **Un commit étiqueté du plein texte qui échoue ramène l'index à la génération validée.** Quand
+  l'écriture d'une génération du plein texte en fichiers échoue après le commit de ses fragments, l'index revient à la
+  génération que la base a validée avant que l'erreur soit rendue, et l'erreur le dit ; une fermeture normale ne fait
+  plus servir le document du commit raté. Si le retour est impossible, l'entité est rebâtie depuis ses lignes à
+  l'ouverture suivante.
 - 1er décembre 2026 — **Le surlignage creux attend le temps que le manifeste lui donne.** `highlights.sparse_timeout_ms`
   dit combien de temps le service creux a pour rendre ses positions avant que les morceaux se replient sur les mots de la
   requête (1000 ms par défaut, comme avant). Un service creux joint depuis une autre machine, par un tunnel, déclare un
