@@ -299,6 +299,54 @@ fn a_turn_in_flight_leaves_the_earlier_turns_readable() {
     assert!(during.iter().any(|t| t.contains("le premier passage")), "the first turn, readable while the second runs: {during:?}");
 }
 
+/// **An instruction sent during a turn in flight stays in the thread after the turn** (1 December 2026): it waits in
+/// the entry's notes, the turn takes it or leaves it to the turn of the notes, and the session the turn puts back keeps
+/// it. A guard of that property: the turn's end replaces the entry's session, so a third writer of `e.session` during
+/// a turn would be lost — this witness says it.
+#[test]
+fn an_instruction_sent_during_a_turn_stays_in_the_thread_after_it() {
+    let (_d, host, _manifeste, id) = banc(lent());
+    let host = Arc::new(host);
+    let run_of = |host: &Arc<DaemonHost>| host.chat_state(&id).unwrap()["run"].as_str().map(str::to_string);
+    let first = {
+        let (host, id) = (host.clone(), id.clone());
+        std::thread::spawn(move || host.chat_turn(&id, "relis le dépôt"))
+    };
+    let fin = Instant::now() + Duration::from_secs(10);
+    let r1 = loop {
+        if let Some(r) = run_of(&host) {
+            break r;
+        }
+        assert!(Instant::now() < fin, "the turn did not start");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let note = host.chat_turn(&id, "une consigne en cours de tour").unwrap();
+    assert_eq!(note["received_during_turn"], true, "{note}");
+    host.stop_run(&id, &r1, "ide").unwrap();
+    // The turn of the notes it left, if any: stopped too, its message is the instruction.
+    let fin = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < fin {
+        match run_of(&host) {
+            Some(r) if r != r1 => {
+                let _ = host.stop_run(&id, &r, "ide");
+                break;
+            }
+            None if !first.is_finished() => {}
+            None => break,
+            _ => {}
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    first.join().unwrap().unwrap();
+    let fin = Instant::now() + Duration::from_secs(10);
+    while run_of(&host).is_some() {
+        assert!(Instant::now() < fin, "a turn still runs");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let texts: Vec<String> = host.chat_state(&id).unwrap()["turns"].as_array().unwrap().iter().filter_map(|t| t["content"].as_str().map(str::to_string)).collect();
+    assert!(texts.iter().any(|t| t.contains("une consigne en cours de tour")), "the instruction, in the thread after the turn: {texts:?}");
+}
+
 /// **Une session survit à l'hôte ; une orpheline est dite.** Un second hôte
 /// sur la même racine reprend le fil du premier. Une session dont le manifeste
 /// a disparu est orpheline : dite par `chat_state`, jamais rouverte, son
