@@ -651,7 +651,6 @@ impl Partage {
                             (None, Some(s)) => routes.sessions.get(s).cloned(),
                             // A browser-level event about a page's session (detached, crashed): to that page's witness.
                             (None, None) => v["params"]["sessionId"].as_str().and_then(|s| routes.sessions.get(s).cloned()),
-                            _ => None,
                         };
                         drop(routes);
                         if let Some(vers) = vers {
