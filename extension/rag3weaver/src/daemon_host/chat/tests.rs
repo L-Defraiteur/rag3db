@@ -2392,6 +2392,8 @@ fn l_accueil_parle_en_depots_et_en_worktrees() {
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(&format!("{racine}/ide/"), "document.querySelector('#vue h1')?.textContent === 'Projets'");
+    // The title shows before the repositories' cards are loaded: wait for both cards before reading their names.
+    n.attendre(&format!("!!document.querySelector('#vue .depot[data-backend=\"{id1}\"] .nom') && !!document.querySelector('#vue .depot[data-backend=\"{id2}\"] .nom')"), "the repositories' cards");
     let nom = |n: &mut Navigateur, id: &str| n.evaluer(&format!("document.querySelector('#vue .depot[data-backend=\"{id}\"] .nom')?.textContent ?? null"));
     assert_eq!(nom(&mut n, &id1), json!("atelier · master"), "la carte nommée par son dépôt et sa branche");
     assert_eq!(nom(&mut n, &id2), json!("outils · master"));
