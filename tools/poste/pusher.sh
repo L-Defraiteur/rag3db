@@ -806,7 +806,14 @@ repose() { # <line>…
     [ "$par" = - ] || pex=$(origin_head "$par")
     # By patch: a commit whose change is already on the reposed head (a parent that landed reposed, under new hashes)
     # is left out (19 Nov.: picking it again conflicted with the parent's later commits).
-    commits=$(g rev-list --reverse --no-merges --cherry-pick --right-only "HEAD...$head" ${pex:+"^$pex"})
+    # **Nor the original commits of any lot that already landed** (1 Dec. 2026, 21:11, ticket
+    # 2026-12-01-un-lot-empile-rejoue-les-commits-d-origine-de-son-parent-atterri: a lot redeposited with another parent
+    # still held its first parent's original commits; that parent had landed reposed with another context, so the
+    # patch filter did not know them, and they were replayed onto a master that had moved on their file). The original
+    # heads of the last landed lots (landed.tsv) are left out; a head that is no ancestor of the lot leaves out nothing
+    # of it, and one missing here is ignored.
+    commits=$(g rev-list --reverse --no-merges --cherry-pick --right-only --ignore-missing "HEAD...$head" ${pex:+"^$pex"} \
+      $(awk -F'\t' '$2 ~ /^[0-9a-f]{40}$/ {print "^" $2}' "$D/landed.tsv" 2>/dev/null | tail -n "${PUSHER_LANDED_EXCLUDED:-400}"))
     [ -n "$commits" ] || continue
     # docs/nouveautes.md takes every lot's line at its head: the two sides are kept (union), as a session resolves
     # it by hand. Any other collision stays a conflict for the author.
