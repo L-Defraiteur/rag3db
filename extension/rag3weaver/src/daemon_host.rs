@@ -4572,6 +4572,9 @@ mod hive_readable_thread_tests;
 /// « Depuis ta dernière visite » reads the host's journal and its report (1 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_since_tests;
+/// The declared projects on the home: created, a repository plugged in, the board scoped (1 December 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_projects_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
