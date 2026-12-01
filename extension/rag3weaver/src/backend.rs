@@ -13209,7 +13209,7 @@ mod tests {
         let f = call("document_find", json!({"path": "lignes.xlsx", "column": "Énergie", "equals": "électrique", "offset": 480, "limit": 50}));
         assert_eq!((f["rows"].as_array().map(Vec::len), f["remaining"].clone()), (Some(20), json!(0)), "the last page");
         let f = call("document_find", json!({"path": "lignes.xlsx", "contains": "r19"}));
-        assert_eq!(f["matches"], json!(110), "R0190–R0199 and R1900–R1999, case-insensitive, in any column: {}", f["matches"]);
+        assert_eq!(f["matches"], json!(100), "R1900–R1999, case-insensitive, in any column: {}", f["matches"]);
         let f = call("document_find", json!({"path": "lignes.xlsx", "column": "Prix", "min": 1000, "max": 1090}));
         assert_eq!(f["matches"], json!(10), "{}", f["matches"]);
 
