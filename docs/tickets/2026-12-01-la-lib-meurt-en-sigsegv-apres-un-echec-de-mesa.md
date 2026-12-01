@@ -2,11 +2,13 @@
 
 - **État** : ouvert (1er décembre 2026, écrit par G à la demande de c7)
 - **Pour** : à attribuer
-- **Famille** : produit (l'outillage des passes du pousseur, ou les embarqueurs et l'OCR sur le GPU sous
-  `burn-embedder` et `burn-ocr`)
+- **Famille** : moteur
 - **Gravité** : un lot vert rendu rouge sans assertion. Vu une fois, le 1er décembre 2026 à 09 h 10.
 - **Atteignable en service** : inconnu
 - **Touche rag3weaver** : à départager
+
+Ce qui est en cause n'est pas encore départagé : l'outillage des passes du pousseur (l'environnement de son unité),
+ou les embarqueurs et l'OCR sur le GPU (`burn-embedder`, `burn-ocr`) qui ouvrent un contexte Mesa.
 
 ## Ce qui s'est passé
 
