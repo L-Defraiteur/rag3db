@@ -64,3 +64,41 @@ fournisseur (ruche gérée, crédits) se vérifie dans ses conditions commercial
 | ○ le plafond de dépense par tâche, puis par client et par mois (le registre des dépenses existe) | essai, ruche gérée, crédits |
 | ○ la fin d'essai : arrêt propre, bilan de ce qui a été fait | essai |
 | ○ un compte de crédits par client, le paiement en ligne, l'arrêt propre au solde épuisé | crédits, plus tard |
+
+## Une passerelle d'inférence, produit à part et couche de la ruche (Lucie, 1er décembre 2026)
+
+« Un serveur d'inférence multi-modèles, des sécurités au choix, des clés d'API, des jetons de rafraîchissement, et le
+contrôle exact des coûts » (après une offre de Kong reçue par LinkedIn). C'est **un autre produit de Luciform Research**,
+et en même temps **une fonction de la ruche** quand on se sert du cadre pour de l'agentique. Le nom reste à trouver.
+
+**Ce que fait Kong AI Gateway** (relevé du 1er décembre, d'après ses pages et des analyses tierces) :
+
+- une passerelle devant les appels de modèles et les serveurs MCP, **sans cadre d'agents** ;
+- l'attribution par **consommateur** et groupe de consommateurs (une équipe, une application, un client), avec des
+  limites de jetons (entrée, sortie, total) calculées sur les comptes renvoyés par le fournisseur, et des plafonds en
+  dollars d'après un prix par jeton déclaré ;
+- la traçabilité jusqu'à la requête, l'export vers Grafana, Splunk ou Prometheus, la facturation par OpenMeter ;
+- côté MCP : droits par outil et par groupe, limites de débit, authentification par utilisateur ;
+- un noyau open source (relais, filtrage), les fonctions avancées payantes (limites de jetons, cache sémantique,
+  nettoyage), l'entreprise sur devis. Concurrents : LiteLLM et Portkey (open source, MIT), Helicone, OpenRouter, la
+  passerelle de Cloudflare.
+
+**Notre différence** : Kong sait quel consommateur a dépensé ; nous savons **quel travail** a coûté quoi. Chaque appel
+est signé de sa tâche, de son agent et de son pas, réservé au pire cas avant l'appel, et une tâche s'arrête proprement à
+son plafond à la fin d'un pas.
+
+**Ce qui existe** : plusieurs fournisseurs derrière une même interface (Vertex, Anthropic, compatibles OpenAI), les rôles
+de modèles, les tables de prix, le registre des dépenses signé par tâche, le plafond d'essai, le juge des accords, les
+résultats bornés.
+
+| Brique manquante | Pour |
+|---|---|
+| ○ une route compatible OpenAI (et Anthropic), servie par l'hôte | brancher n'importe quel outil |
+| ○ des clés par client, rattachées à des groupes, avec rotation et jeton de rafraîchissement | l'attribution par appelant, comme Kong |
+| ○ des limites de jetons et des plafonds en monnaie par clé, groupe et tâche, sur les comptes du fournisseur | le contrôle exact |
+| ○ le repli d'un fournisseur sur l'autre, et le cache de réponses | la disponibilité, le coût |
+| ○ des garde-fous au choix (données personnelles masquées, sorties filtrées), déclarés | les sécurités |
+| ○ l'export des usages (OpenMeter, Prometheus, nos tableaux) | la refacturation |
+
+**Le nom**, candidats à vérifier (marques déposées, domaines) avant de choisir : *rag3gate* (la famille rag3), *Nectar*
+(la ruche : les jetons sont le nectar qu'on compte), *Péage*, *Comptoir*.
