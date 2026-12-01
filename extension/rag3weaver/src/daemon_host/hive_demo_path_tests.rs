@@ -139,6 +139,10 @@ fn the_demo_path_works_end_to_end_on_a_fake_model() {
         };
     })()"#,
     );
+    let items = n.evaluer("JSON.stringify([...document.querySelectorAll('[data-task-thread] [data-item]')].map((e) => [e.dataset.item, e.dataset.count ?? '', e.innerText.slice(0, 80)]))");
+    eprintln!("SONDE fil : {items}");
+    let all = n.evaluer("(async () => JSON.stringify((await (await fetch(location.pathname.replace(/^.*\\/code\\/([^/]+)\\/taches\\/([^/?#]+).*$/, '/ide/teammate/thread?backend=$1&task=$2'))).json())))()");
+    eprintln!("SONDE route : {}", all.as_str().unwrap_or_default().chars().take(3000).collect::<String>());
     assert_eq!(
         thread_seen,
         json!({ "sentence": true, "folded": true, "head": "Relu le petit dépôt : deux fonctions, aucun test.", "rendered": true }),
