@@ -192,7 +192,7 @@ static CLE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 /// la console : la page d'un témoin, dans son contexte à lui du navigateur de la suite.
 pub(crate) struct Navigateur {
     partage: std::sync::Arc<Partage>,
-    /// A browser of its own (`lancer_a_part`, or `RAG3WEAVER_NAVIGATEUR_PAR_TEMOIN=1`): killed with the witness.
+    /// A browser of its own (`lancer_a_part`): killed with the witness.
     a_part: bool,
     cle: u64,
     envoi: std::sync::mpsc::Sender<Value>,
@@ -252,12 +252,9 @@ fn le_navigateur_des_temoins_ne_demande_pas_le_trousseau_du_bureau() {
 
 impl Navigateur {
     /// **The page of a witness**: a browser context of its own in the suite's browser (launched at the first witness,
-    /// replaced if it fell), and a blank page in it. `RAG3WEAVER_NAVIGATEUR_PAR_TEMOIN=1` gives each witness a browser
-    /// of its own instead, as before N1 (kept for the comparison of the two).
+    /// replaced if it fell), and a blank page in it. The suite of 1 December 2026, before and after: 112 browsers and
+    /// 4.6 GiB at most, then 2 and 1.9 GiB, 100 witnesses green (docs/banc/01-12-2026/01-un-navigateur-par-suite.md).
     pub(crate) fn lancer(binaire: &std::path::Path) -> Navigateur {
-        if std::env::var("RAG3WEAVER_NAVIGATEUR_PAR_TEMOIN").as_deref() == Ok("1") {
-            return Navigateur::lancer_a_part(binaire);
-        }
         let partage = {
             let mut suite = SUITE.lock().unwrap_or_else(|p| p.into_inner());
             match suite.as_ref() {
