@@ -450,6 +450,21 @@ mod tests {
         assert_eq!(outside.iter().map(|o| (o.field.as_str(), o.value.as_str())).collect::<Vec<_>>(), [("fuel", "Gazole")]);
     }
 
+    /// **A mixed field is filtered as a text, never by order** (1 December 2026): a field declared `kind: "mixed"` — a
+    /// heterogeneous column kept as written — is a text; asking it « less than 15 000 » is refused before the base,
+    /// naming it, for its values are not numbers.
+    #[test]
+    fn a_mixed_field_is_never_filtered_by_order() {
+        let fields: HashMap<String, SimpleFieldDef> = serde_json::from_value(json!({
+            "price": {"type": "string", "kind": "mixed"}, "doors": {"type": "int64"}
+        })).unwrap_or_else(|e| panic!("a field says it is mixed: {e}"));
+        let f = |v| serde_json::from_value::<crate::filter::FilterCondition>(v).unwrap();
+        let e = check_field_names(&f(json!({"field": {"key": "price", "value": [{"op": "lt", "value": 15000}]}})), &fields).expect_err("an order on a mixed field");
+        assert!(e.contains("price") && e.contains("mixed"), "{e}");
+        check_field_names(&f(json!({"field": {"key": "price", "value": [{"op": "contains", "value": "demande"}]}})), &fields).unwrap_or_else(|e| panic!("a text operator passes: {e}"));
+        check_field_names(&f(json!({"field": {"key": "doors", "value": [{"op": "lt", "value": 4}]}})), &fields).unwrap_or_else(|e| panic!("an order on a number passes: {e}"));
+    }
+
     /// **A range is advertised and filtered by overlap** (the catalogue's brick 8a, 30 November 2026). A price
     /// written `10-15` is stored as an object of two bounds, `min` and `max`; the question « between 12 and 22 »
     /// keeps every range that meets it, an absent bound leaves that side open, the bounds are inclusive. The

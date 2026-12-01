@@ -62,3 +62,25 @@ fn repeated_values_are_counted_most_frequent_first_and_a_numbers_symbols_are_tol
     assert_eq!(price["numbers"]["affixes"], json!([{ "affix": "€", "count": 1 }, { "affix": "€ TTC", "count": 1 }, { "affix": "env.", "count": 1 }]));
     assert_eq!(price["numbers"]["shapes"], json!([{ "shape": "99 999", "count": 1 }, { "shape": "9.999", "count": 1 }, { "shape": "99999", "count": 1 }]));
 }
+
+/// **A heterogeneous column is said mixed, never forced** (Lucie, 1 December 2026: a column impossible to normalize
+/// stays text, whole). Each column says the shares of its kinds over all its rows — numbers, texts, empty — and its
+/// type: the kind that covers at least the declared share of its filled values (90 % by `dataflow/profile_rules.json`),
+/// else `mixed`. A price column of numbers, « sur demande » and blanks is mixed; a column of numbers is a number.
+#[test]
+fn a_heterogeneous_column_is_said_mixed_never_forced() {
+    let mut rows = Vec::new();
+    for i in 0..6 {
+        rows.push(json!({"Prix": 9900 + i, "Portes": 5}));
+    }
+    for t in ["sur demande", "nous consulter", "à débattre"] {
+        rows.push(json!({"Prix": t, "Portes": 3}));
+    }
+    rows.push(json!({"Prix": "", "Portes": 5}));
+    let profile = super::profile::profile_table(&json!({"header": ["Prix", "Portes"], "rows": rows, "links": []}), "Annonces", 3, 5);
+    let price = column(&profile, "Prix");
+    assert_eq!(price["type"], json!("mixed"), "{price}");
+    assert_eq!(price["shares"], json!({"number": 0.6, "text": 0.3, "empty": 0.1}), "{price}");
+    let doors = column(&profile, "Portes");
+    assert_eq!((doors["type"].clone(), doors["shares"]["number"].clone()), (json!("number"), json!(1.0)), "{doors}");
+}
