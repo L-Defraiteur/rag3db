@@ -11,7 +11,7 @@ fn theme(name: &str) -> Value {
 /// **« ruche » gives itself back**: its block removed, derived from its principal colour, it is the same to the pixel.
 #[test]
 fn ruche_gives_itself_back_to_the_pixel() {
-    let mut ruche = theme("ruche");
+    let ruche = theme("ruche");
     let mut expected = ruche["ide"].clone();
     expected.as_object_mut().unwrap().remove("_");
     // Its tokens derived from its principal colour by the table, before what a theme declares itself wins (ruche's
