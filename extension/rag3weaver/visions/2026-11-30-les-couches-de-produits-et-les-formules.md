@@ -333,3 +333,19 @@ compare à ce que coûtent ces outils et à ce que Stripe prend déjà ; un gros
 | ○ les tarifs des clients, leurs utilisateurs et Stripe Connect avec la commission | la facturation en service |
 | ○ le catalogue : produits, plans, abonnements, crédits prépayés et leur rechargement | vendre |
 | ○ les factures mensuelles, le paiement par virement et son rapprochement par référence, relances et avoirs | facturer |
+
+## Les logos (Lucie, 1er décembre 2026)
+
+Retenus à l'essai, faits avec un générateur d'images, à revoir si l'usage les trouve laids :
+
+- **nect4r** : `logos/nect4r.png`, une alvéole ouverte en arche, une goutte de nectar cochée (« chaque goutte est
+  comptée »), le « 4 » ambré ;
+- **t0w3r** : `logos/t0w3r.png`, une tour de mage sombre coiffée d'un chapeau, bâtie en blocs comme des conteneurs, des
+  fenêtres en invite de terminal, une spirale (le retour en arrière), un sceau sur la porte (les accords). Lettres
+  claires : à poser sur fond sombre.
+
+Les maquettes, privées : nect4r https://claude.ai/artifact/1k6R94whSLjEJFVcuXaKhu, t0w3r
+https://claude.ai/artifact/1G7H6jAvD7R4mDK2c2fJ44.
+
+À faire avant un usage public : une version vectorielle (SVG) de chacun, une icône simplifiée lisible à 32 px, et un
+détourage propre de t0w3r (des éclats restent autour des lettres).
