@@ -20,7 +20,7 @@ use crate::llm::{CallbackLlm, Llm, MockLlm};
 mod fake_sse;
 
 /// What the agent writes as its conclusion: a heading, a list, a bold word — rendered, never shown as markdown.
-const REPORT: &str = "### Le petit dépôt\n\n- **deux** fonctions, `un` et `deux`\n- aucun test\n\nRien n'a été modifié.";
+const REPORT: &str = "### Le petit dépôt\n\n- **deux** fonctions, `un` et `deux`\n- aucun test\n\nAucun fichier touché.";
 
 /// The teammate of the demo: a sentence and a call, three more calls in a row (folded together in the thread), then
 /// its report and `step_done`. Each call waits a little, so that the card is seen in « En cours ».
