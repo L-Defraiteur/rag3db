@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Un compte rendu démenti par les faits est relancé.** Quand l'agent écrit « test ajouté »
+  ou « fichier modifié » alors que git ne voit aucun fichier changé dans le tour, l'hôte le relance une fois avec ce
+  fait. Les formules d'un changement sont déclarées dans `teammate/claims.json`.
 - 1er décembre 2026 — **Une grande photo est réduite, plus refusée.** Une image jointe au-delà des bornes de
   `teammate/images.json` (côté, pixels, octets) est réduite avec le filtre déclaré et réencodée ; le modèle lit ses
   deux tailles. Une photo HEIC est refusée avec son remède : l'exporter en JPEG.

@@ -3650,6 +3650,24 @@ impl DaemonHost {
                         }
                         ContentVerdict::NotAsked | ContentVerdict::Delivered | ContentVerdict::Action => {}
                     }
+                    // **A report that claims a change no file shows is relaunched once** (c7, 23 Nov 2026: the user
+                    // read « ajout d'un test dédié », and no file had changed): the claim, by the words of
+                    // `teammate/claims.json`, in the step's text or its step_done, against the turn's files.
+                    #[cfg(feature = "code")]
+                    {
+                        let dit = declared.as_ref().and_then(|d| d["done"].as_str()).unwrap_or_default();
+                        let demande = demande_suivie.unwrap_or(usize::MAX);
+                        if relancee != Some(demande) {
+                            if let Some(claim) = self.claim_without_change(&files, &format!("{texte_du_pas}\n{dit}")) {
+                                relancee = Some(demande);
+                                let line = files.append("host", "report", None, &format!("relance : le compte rendu dit « {claim} », et aucun fichier n'a changé dans ce tour"))?;
+                                publish(bus.as_ref(), task, &line);
+                                relance = Some(textes.get("relaunch.claim_without_change", &[("claim", claim.as_str())]));
+                                encore = true;
+                                continue;
+                            }
+                        }
+                    }
                     // **The verification gate** (the night replays of 21 Nov 2026): never « done »
                     // on a tree the declared commands find red.
                     if !policy.verify.is_empty() {
