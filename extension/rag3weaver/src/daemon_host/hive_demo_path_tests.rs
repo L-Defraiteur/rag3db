@@ -26,6 +26,7 @@ const REPORT: &str = "### Le petit dépôt\n\n- **deux** fonctions, `un` et `deu
 fn teammate_of_the_demo() -> ChatModel {
     Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
         Ok(Arc::new(CallbackLlm::new("faux-modele", 16384, move |turns, opts, sink| {
+            eprintln!("SONDE appel : outils {:?} ; tours {} ; résultats {}", opts.tools.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), turns.len(), turns.iter().filter(|t| t.role == "tool").count());
             if !opts.tools.iter().any(|t| t.name == "step_done") {
                 return MockLlm::new("").generate(turns, opts, sink);
             }
