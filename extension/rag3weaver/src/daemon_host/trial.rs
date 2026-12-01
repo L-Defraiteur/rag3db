@@ -3,7 +3,8 @@
 //! and nothing is shipped under that name. The table says `{cap, currency, eur_per_usd, since}`: what the whole
 //! instance may spend, in the trial's currency, since `since` (seconds), at the ledger's prices converted by
 //! `eur_per_usd`; a call to a model of this machine or the next, free for the user, counts at its tariff when the
-//! table gives it one: the trial counts what the instance spends. Past the cap, the step in progress finishes and no other starts: the task stops with « essai
+//! table gives it one: on a trial instance, hosted by us, a private address is our own GPU (validated 1 Dec 2026). The
+//! table is documented in `templates/billing/README.md`. Past the cap, the step in progress finishes and no other starts: the task stops with « essai
 //! épuisé », in both currencies.
 
 use serde::Deserialize;
