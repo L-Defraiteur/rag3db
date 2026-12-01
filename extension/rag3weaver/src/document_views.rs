@@ -207,6 +207,10 @@ pub fn find(access: &RootPolicy, args: &Value) -> Result<Value, String> {
     Ok(json!({"path": o.path, "sha256": o.sha256, "sheet": s["name"], "matches": found.len(), "offset": offset, "rows": page, "remaining": remaining}))
 }
 
+#[cfg(test)]
+#[path = "document_views_tests.rs"]
+mod tests;
+
 /// The three views, as tool definitions.
 pub fn definitions() -> Vec<Value> {
     let source = json!({
