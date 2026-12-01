@@ -42,8 +42,7 @@ fn a_theme_with_only_its_principal_colour_gets_every_token() {
         .unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let script: Value = serde_json::from_slice(&out.stdout).unwrap();
-    let mut host = foret["ide"].clone();
-    host.as_object_mut().map(|o| o.remove("_"));
+    let host = serde_json::Value::Object(derive_tokens(theme("foret")["principale"].as_str().unwrap()).unwrap());
     assert_eq!(host, script, "the host's derivation is the script's");
 }
 

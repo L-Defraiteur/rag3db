@@ -32,11 +32,11 @@ fn the_ide_opens_in_the_hives_theme_and_the_others_stay_choosable() {
 
     n.evaluer("(() => { const s = document.querySelector('#theme-fichier'); s.value = 'foret'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
     n.attendre("document.documentElement.dataset.theme === 'foret'", "another file theme, chosen");
-    // Since 30 November 2026, every theme derives its IDE tokens from « ruche » by the same deviations: forêt carries
-    // its own, from its principal colour, not « ruche »'s.
-    let derived = crate::theme_derivation::derive_tokens(serde_json::from_slice::<serde_json::Value>(crate::builtin_templates::get("themes/foret.json").unwrap()).unwrap()["principale"].as_str().unwrap()).unwrap();
+    // Since 30 November 2026, every theme derives its IDE tokens from « ruche » by the same deviations, what it declares
+    // itself winning: forêt carries its own ground (its `couleurs.fond`), not « ruche »'s.
+    let foret = crate::theme_derivation::derive_theme(serde_json::from_slice::<serde_json::Value>(crate::builtin_templates::get("themes/foret.json").unwrap()).unwrap());
     n.attendre("document.documentElement.classList.contains('theme-ide')", "forêt's derived tokens set");
-    assert_eq!(n.evaluer("getComputedStyle(document.documentElement).getPropertyValue('--theme-ide-fond').trim()"), derived["fond"], "forêt's own ground, derived");
+    assert_eq!(n.evaluer("getComputedStyle(document.documentElement).getPropertyValue('--theme-ide-fond').trim()"), foret["ide"]["fond"], "forêt's own ground");
     assert!(n.erreurs.is_empty(), "errors in the console: {:#?}", n.erreurs);
     drop(n);
     let (status, _) = super::tests::demander("POST", &format!("{root}/arret"), Some("j"));
