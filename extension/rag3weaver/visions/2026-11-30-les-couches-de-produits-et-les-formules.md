@@ -203,8 +203,22 @@ ouvre simplement un hôte rag3weaver spécialisé, dont le backend est un magasi
 - **La limite honnête** : ce n'est pas un cache à la microseconde comme redis en mémoire ; c'est un état partagé, durable
   et observable. La latence se mesure avant de promettre un usage de cache.
 
+**Le flux et l'événementiel distribué** (Lucie, même jour) : au-delà des requêtes, s'abonner et recevoir en continu,
+toujours chiffré et sous les mêmes clés :
+
+- **SSE** (flux d'événements sur HTTP) pour s'abonner simplement, à travers les proxys ; **WebSocket** quand il faut
+  écrire et recevoir sur la même connexion ; **gRPC** en flux pour les services, plus tard ;
+- **un journal d'événements durable** sur rag3db, par sujet : chaque abonné relit depuis sa dernière position après une
+  coupure (au moins une fois, avec accusé de réception), et des groupes de consommateurs se partagent un sujet, à la
+  manière de NATS JetStream ou de Kafka, sans emprunter leur serveur ;
+- **entre hôtes**, des connexions mutuellement authentifiées (TLS mutuel) et des événements signés, pour qu'un hôte de
+  t0w3r sur une machine du client relaie vers un autre sans qu'un tiers puisse injecter ;
+- les mêmes droits par sujet que par préfixe de clé, et le même audit.
+
 | Brique manquante | Pour |
 |---|---|
 | ○ le gabarit de backend « état » (clés, valeurs, expiration, étage en mémoire) | le magasin |
 | ○ les événements de changement de clé, et des réactions qui s'y branchent | la publication et l'abonnement |
 | ○ l'API HTTP et l'outil MCP sous l'IAM de nect4r | l'accès sécurisé |
+| ○ le journal d'événements par sujet, la reprise depuis une position, les groupes de consommateurs | l'événementiel distribué |
+| ○ SSE et WebSocket sous les mêmes clés ; TLS mutuel et événements signés entre hôtes | le flux sécurisé |
