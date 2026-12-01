@@ -349,17 +349,23 @@ fn a_file_created_between_the_list_and_the_dates_is_not_lost() {
     assert!(vu, "un fichier créé entre la liste et les dates est perdu jusqu'au filet");
 }
 
-/// **La mesure, sur un vrai arbre** : le `src/` du moteur. Un tour au repos
-/// coûte moins qu'un parcours de la liste — c'était le coût de la première
-/// forme, qui relisait la liste à chaque tour (0,7 cœur sur 7 310 fichiers,
-/// mesuré sur l'hôte de Lucie le 11 octobre).
+/// **La mesure, sur un vrai arbre**. Un tour au repos coûte moins qu'un parcours de la liste : c'était le coût de la
+/// première forme, qui relisait la liste à chaque tour (0,7 cœur sur 7 310 fichiers, mesuré sur l'hôte de Lucie le
+/// 11 octobre).
+///
+/// **Sur un arbre à lui** (1er décembre 2026, ticket `2026-11-30-le-scan-au-repos-relit-sous-la-lib-entiere`) : le
+/// témoin surveillait `../../src` puis `../..`, la racine du dépôt où la passe elle-même tourne. Le traceur de charge
+/// de `run_e2e.sh` y réécrit `target/charge-last.tsv` toutes les 5 s, et les témoins voisins y écrivent sous la lib
+/// entière : la montre relisait la liste, comme elle le doit, et le témoin rougissait (une fois sur trois seul, cinq
+/// relectures sur cinq tours sous une écriture concurrente). La copie des sources de la crate, dans un dossier que le
+/// témoin est seul à toucher, garde la garantie (un vrai arbre, un tour au repos ne relit pas la liste) sans dépendre
+/// de ce qui tourne à côté ; et elle existe toujours, même quand la crate vit hors de son dépôt d'origine.
 #[test]
 fn a_quiet_scan_of_the_engine_tree_costs_less_than_a_listing() {
-    for sous in ["../../src", "../.."] {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(sous);
-    if !root.is_dir() {
-        continue;
-    }
+    let origine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("src");
+    copy_tree(&origine, &root);
     let source: Arc<dyn FileSource> = Arc::new(WorkingTree::new(&root));
     let t = Instant::now();
     let mut s = Scanner::new(root.clone(), source.clone(), &WatchConfig::default()).unwrap();
@@ -367,20 +373,40 @@ fn a_quiet_scan_of_the_engine_tree_costs_less_than_a_listing() {
     let t = Instant::now();
     let n = source.list().unwrap().len();
     let liste = t.elapsed();
+    assert!(n > 100, "a real tree, not an empty copy: {n} files");
     let t = Instant::now();
     for _ in 0..5 {
         assert!(s.scan(Instant::now()).unwrap().is_empty());
     }
     let tour = t.elapsed() / 5;
-    eprintln!("montre sur {sous} : {n} fichiers ; départ {depart:?} ; une liste {liste:?} ; un tour au repos {tour:?}");
+    eprintln!("montre sur une copie de src/ : {n} fichiers ; départ {depart:?} ; une liste {liste:?} ; un tour au repos {tour:?}");
     assert_eq!(s.lists(), 0);
     // Les temps sont imprimés, pas comparés : sous la charge des témoins
     // voisins, une comparaison chronométrée ne prouverait rien. Ce qui est
     // assuré, c'est qu'un tour au repos ne relit pas la liste.
     let _ = (tour, liste);
-    }
 }
 
+/// Copie récursive d'un arbre de fichiers, **dates d'origine comprises** (les liens symboliques sautés). Une copie
+/// fraîche porte des dates de l'instant : la montre tient pour douteuse une date de dossier qui n'a pas `DATE_DOUTEUSE`
+/// de plus que sa liste (le « racy git »), et relirait la liste, à raison. Chaque fichier, puis chaque dossier une fois
+/// ses enfants posés, reprend la date de modification de l'original, comme `cp -a`.
+fn copy_tree(de: &std::path::Path, vers: &std::path::Path) {
+    std::fs::create_dir_all(vers).unwrap();
+    for e in std::fs::read_dir(de).unwrap().flatten() {
+        let genre = e.file_type().unwrap();
+        let cible = vers.join(e.file_name());
+        if genre.is_dir() {
+            copy_tree(&e.path(), &cible);
+        } else if genre.is_file() {
+            std::fs::copy(e.path(), &cible).unwrap();
+            let date = e.metadata().unwrap().modified().unwrap();
+            std::fs::File::options().write(true).open(&cible).unwrap().set_modified(date).unwrap();
+        }
+    }
+    let date = std::fs::metadata(de).unwrap().modified().unwrap();
+    std::fs::File::open(vers).unwrap().set_modified(date).unwrap();
+}
 
 /// **La racine disparue met la montre en pause** : rien n'est retiré, ni par
 /// la liste ni par les dates ; la racine revenue, la montre reprend.
