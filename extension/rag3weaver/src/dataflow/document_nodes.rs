@@ -183,7 +183,7 @@ impl NodeFactory for ReadDocumentNodeFactory {
                     required: false,
                     default: Some(json!("cells")),
                     description: "cells: the sheets as read (table, typed cells, merges); table: the intermediate format of a spreadsheet ({sheets: [{name, columns: [{key, label, type}], rows}]}), that WriteSpreadsheetNode takes back".into(),
-                    choices: Some(vec!["cells".into(), "table".into()]),
+                    choices: Some(crate::dataflow::node_registry::Choices::fixed(["cells", "table"])),
                     json_schema: None,
                 },
             ],
