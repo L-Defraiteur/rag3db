@@ -12,12 +12,18 @@ pub fn table() -> Value {
     table_in(config.as_deref())
 }
 
-/// The table under the configuration `config`: not yet key by key, the witness first.
+/// **The table under the configuration `config`, key by key** (1 Dec 2026): each top key from the person's copy when it
+/// has it, else from the shipped table; a copy older than a key never loses it. The one reading of the thread, the
+/// progress line and the journal.
 pub(crate) fn table_in(config: Option<&std::path::Path>) -> Value {
-    crate::dataflow::table_node::read_table("teammate/thread.json", config)
-        .map(|(v, _)| v)
-        .or_else(|_| crate::dataflow::table_node::read_table("teammate/thread.json", None).map(|(v, _)| v))
-        .unwrap_or(Value::Null)
+    let mut table = crate::dataflow::table_node::read_table("teammate/thread.json", None).map(|(v, _)| v).unwrap_or(Value::Null);
+    let copy = config.and_then(|c| crate::dataflow::table_node::read_table("teammate/thread.json", Some(c)).ok()).filter(|(_, from)| *from == "user");
+    if let (Some(t), Some((Value::Object(own), _))) = (table.as_object_mut(), copy) {
+        for (k, v) in own {
+            t.insert(k, v);
+        }
+    }
+    table
 }
 
 /// The folder of a path, as said: `docs/tickets/`, or `./` at the root.

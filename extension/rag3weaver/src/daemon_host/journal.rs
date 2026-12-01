@@ -179,12 +179,8 @@ impl DaemonHost {
     /// `journal` the sorts of lines kept in `conversation`; `verbose` keeps every line. One table, one parameter, the
     /// thread's and the journal's.
     pub fn journal_as(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger, verbosity: Option<&str>) -> Value {
-        // The host's own configuration (a witness's is its own), each key from the person's copy when it has it, else
-        // the shipped table's: a copy without `journal` never empties the journal.
-        let shipped = crate::dataflow::table_node::read_table("teammate/thread.json", None).map(|(v, _)| v).unwrap_or(Value::Null);
-        let user = self.racines_de_code().ok().and_then(|r| crate::dataflow::table_node::read_table("teammate/thread.json", Some(r.config.as_path())).ok()).map(|(v, _)| v).unwrap_or(Value::Null);
-        let key = |k: &str| if user[k].is_null() { shipped[k].clone() } else { user[k].clone() };
-        let table = json!({ "verbosity": key("verbosity"), "journal": key("journal") });
+        // The host's own configuration (a witness's is its own), read key by key as the thread reads it.
+        let table = super::thread_progress::table_in(self.racines_de_code().ok().map(|r| r.config).as_deref());
         let values: Vec<&str> = table["verbosity"]["values"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect()).unwrap_or_default();
         let default = table["verbosity"]["default"].as_str().unwrap_or("conversation");
         let verbosity = verbosity.filter(|v| values.contains(v)).unwrap_or(default).to_string();
