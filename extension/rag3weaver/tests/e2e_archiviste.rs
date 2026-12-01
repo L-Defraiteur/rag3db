@@ -30,6 +30,10 @@ use crate::common::fake_sse::{FakeServer, Reply};
 /// A memory that follows the binary keeps working across an install (22 Nov. 2026): the witness, in a file of its own.
 #[path = "e2e_archiviste/follows_the_binary.rs"]
 mod follows_the_binary;
+
+/// A row updated after a restart is reindexed in full text (23 Nov. 2026): the witness, in a file of its own.
+#[path = "e2e_archiviste/fts_after_restart.rs"]
+mod fts_after_restart;
 /// The turns are found by their meaning too and keep their mailbox line (23 Nov. 2026): the witnesses, in a file of their own.
 #[path = "e2e_archiviste/turn_dense.rs"]
 mod turn_dense;
