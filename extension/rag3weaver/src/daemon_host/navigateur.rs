@@ -1812,7 +1812,10 @@ mod tests {
         let cibles = c.commande("Target.getTargets", json!({}));
         let restes: Vec<&Value> = cibles["targetInfos"].as_array().into_iter().flatten().filter(|t| !contexte.is_empty() && t["browserContextId"] == json!(contexte)).collect();
         assert!(restes.is_empty(), "no page left in the dropped witness's context: {restes:?}");
+        // A browser-level command: never sent to a page's session.
+        let page = std::mem::take(&mut c.session);
         let contextes = c.commande("Target.getBrowserContexts", json!({}));
+        c.session = page;
         assert!(!contextes["browserContextIds"].as_array().into_iter().flatten().any(|x| !contexte.is_empty() && x == &json!(contexte)), "the dropped context is disposed: {contextes}");
     }
 
