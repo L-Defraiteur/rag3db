@@ -3,8 +3,9 @@
 //! goes back to the model with the error). The checks are a declared table (`dataflow/change_checks.json`, the user's
 //! copy in its place): by the files they are for, a command run in the nearest folder holding a marker (`cargo check`
 //! where the `Cargo.toml` is), or the check the shipped tool graphs pass, for a `.mmd`. The verdict is synchronous: a
-//! failing check, or one that lasts past its bound, undoes the change by the snapshot ([`crate::workspace_snapshot::restore`],
-//! bounded to the diff's paths) and says why; nothing is kept by default.
+//! failing check undoes the change by the snapshot ([`crate::workspace_snapshot::restore`], bounded to the diff's paths)
+//! and says why. A check already red before the change judges only the errors the change adds; a check that lasts past
+//! its bound does not conclude, and never undoes (1 Dec 2026, banc).
 
 use std::path::{Path, PathBuf};
 
@@ -129,15 +130,93 @@ pub fn judge(snapshot: &Snapshot, changes: &Changes, table: &Table, graph: Graph
         dirs.sort();
         dirs.dedup();
         for dir in dirs {
-            outcomes.push(run_command(check, &dir, &files, table.max_seconds));
+            let mut o = run_command(check, &dir, &files, table.max_seconds);
+            // **A check already red before the change judges only what the change adds** (banc, 1 Dec 2026).
+            if !o.ok && !o.too_long {
+                if let Some(before) = before_the_change(snapshot, changes, check, &dir, table.max_seconds).filter(|b| !b.ok && !b.too_long) {
+                    o.red_before = true;
+                    let added = added_errors(&before.said, &o.said);
+                    if added.is_empty() {
+                        let cause: Vec<&str> = before.said.lines().filter(|l| is_error(l)).take(3).collect();
+                        o.ok = true;
+                        o.said = format!(
+                            "le contrôle {} échoue déjà avant ton écriture ({}) : tes écritures sont gardées, jugées sur les erreurs qu'elles ajoutent",
+                            check.name,
+                            cause.join(" ; ")
+                        );
+                    } else {
+                        o.said = added.join("\n");
+                    }
+                }
+            }
+            outcomes.push(o);
         }
     }
-    if outcomes.iter().all(|o| o.ok) {
+    // **A check that did not conclude never undoes** (banc, 1 Dec 2026: a cold `cargo check` of a large repository
+    // passes `max_seconds`): it is said « non conclu », and the change stays.
+    if outcomes.iter().all(|o| o.ok || o.too_long) {
         return Ok(Verdict::Kept(outcomes));
     }
     let paths: Vec<String> = changes.files.iter().map(|c| c.path.clone()).collect();
     let restored = crate::workspace_snapshot::restore(snapshot, &paths)?;
     Ok(Verdict::Returned { outcomes, restored })
+}
+
+/// The outcome of a check on the state before the change, once per state, folder and check: the changed paths are put
+/// back as the snapshot holds them, the check runs, and the change is written again as it was.
+fn before_the_change(snapshot: &Snapshot, changes: &Changes, check: &Check, dir: &Path, max_seconds: f64) -> Option<Outcome> {
+    static BEFORE: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, Outcome>>> = std::sync::OnceLock::new();
+    let key = format!("{}|{}|{}", snapshot.tree, dir.display(), check.name);
+    let cache = BEFORE.get_or_init(Default::default);
+    if let Some(o) = cache.lock().unwrap_or_else(|p| p.into_inner()).get(&key) {
+        return Some(o.clone());
+    }
+    let root = snapshot.root.as_path();
+    let paths: Vec<String> = changes.files.iter().map(|c| c.path.clone()).collect();
+    let now: Vec<(String, Option<Vec<u8>>)> = paths.iter().map(|p| (p.clone(), std::fs::read(root.join(p)).ok())).collect();
+    crate::workspace_snapshot::restore(snapshot, &paths).ok()?;
+    let files: Vec<String> = paths.iter().filter(|p| check.files.iter().any(|f| matches(f, p))).cloned().collect();
+    let before = run_command(check, dir, &files, max_seconds);
+    for (p, bytes) in now {
+        let path = root.join(&p);
+        match bytes {
+            Some(b) => {
+                if let Some(parent) = path.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let _ = std::fs::write(&path, b);
+            }
+            None => {
+                let _ = std::fs::remove_file(&path);
+            }
+        }
+    }
+    cache.lock().unwrap_or_else(|p| p.into_inner()).insert(key, before.clone());
+    Some(before)
+}
+
+/// A line of a check's output that is an error, not its summary (« could not compile … due to N previous errors »).
+fn is_error(line: &str) -> bool {
+    let l = line.trim();
+    (l.starts_with("error") || l.contains(": error")) && !l.starts_with("error: could not compile")
+}
+
+/// The errors of `after` that `before` did not have, compared without their line and column numbers.
+fn added_errors(before: &str, after: &str) -> Vec<String> {
+    let place = regex::Regex::new(r"^(\S+?):\d+:\d+:").expect("a fixed pattern");
+    let norm = |l: &str| place.replace(l.trim(), "$1:").into_owned();
+    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for l in before.lines().filter(|l| is_error(l)) {
+        *seen.entry(norm(l)).or_default() += 1;
+    }
+    let mut added = Vec::new();
+    for l in after.lines().filter(|l| is_error(l)) {
+        match seen.get_mut(&norm(l)) {
+            Some(n) if *n > 0 => *n -= 1,
+            _ => added.push(l.trim().to_string()),
+        }
+    }
+    added
 }
 
 /// `*.rs` by extension; a bare name by file name; anything else by the whole relative path.
@@ -236,7 +315,7 @@ fn run_command(check: &Check, dir: &Path, files: &[String], max_seconds: f64) ->
     let _ = std::fs::remove_file(&out);
     let tail: String = { let c: Vec<char> = text.chars().collect(); c[c.len().saturating_sub(4000)..].iter().collect() };
     match status {
-        None => outcome(false, true, format!("vérification trop longue : « {} » dépasse {max_seconds} s, la modification n'est pas gardée", check.name)),
+        None => outcome(false, true, format!("contrôle « {} » non conclu en {max_seconds} s : ton écriture est gardée, sans avoir été vérifiée", check.name)),
         Some(s) => outcome(s.success(), false, tail.trim().to_string()),
     }
 }
