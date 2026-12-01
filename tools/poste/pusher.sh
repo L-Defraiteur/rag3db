@@ -481,7 +481,10 @@ replay_scripts() { # <id> [quiet] → 0 green, 1 red (the failing witness on std
     case "$f" in *.md) continue ;; esac
     dir=$(dirname "$f"); n=$(basename "$f"); n=${n%.*}
     for t in "$dir/test_$n.sh" "$dir/test_$n.py" "$f"; do
-      case "$(basename "$t")" in test_*) ;; *) continue ;; esac
+      # Only a witness script, test_*.sh or test_*.py (30 Nov. 2026, ticket
+      # 2026-11-30-le-pousseur-joue-avec-bash-un-fichier-rust-dont-le-nom-commence-par-test: a Rust module test_support.rs
+      # was played with bash and its lot returned). Any other source is judged by the Rust pass.
+      case "$(basename "$t")" in test_*.sh|test_*.py) ;; *) continue ;; esac
       [ -f "$WT/$t" ] || continue
       case " $played " in *" $t "*) continue ;; esac
       played="$played $t"
