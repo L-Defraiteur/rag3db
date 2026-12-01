@@ -33,3 +33,25 @@ d'écriture de `generations.json`), il faut d'abord jeter ces écritures. lucivy
 `discard_uncommitted()` public sur `ShardedHandle`, et une porte de faute `tagged::before_commit`. Le témoin injecte
 l'échec aux deux endroits : avant le commit des fragments (`discard_uncommitted()`, puis `revert_to(g_base)`) et après
 (`tagged::before_root`, `revert_to(g_base)` seul). Le correctif attend la version de lucivy qui porte les deux.
+
+## Premier temps : un échec après le commit des fragments (1er décembre 2026, lucivy 4.5.1)
+
+Fait par la branche `commit-tagged-error-reverts`. Sur une erreur de `commit_tagged(g)`, `flush_blob_store` appelle
+`revert_after_failed_tagged_commit` avant de rendre l'erreur : elle lit la génération que la base a validée là où la lit
+la garde d'ouverture (`fts_generation:<dossier>`), et ramène l'index à elle (`revert_to`). L'erreur rendue dit
+« index revenu à la génération … », ou pourquoi le retour n'a pas eu lieu. Si le retour échoue, ou si la base n'a
+validé aucune génération que l'index garde, l'entité est marquée à rebâtir : l'ouverture suivante jette le dossier et le
+rebâtit depuis les lignes, au lieu de servir ce que le commit raté a laissé. La règle des générations ne change pas.
+
+Témoin : `catalog::failed_tagged_commit_tests::a_failed_tagged_commit_does_not_serve_its_document_after_a_normal_close`
+(test de lib, catalogue en fichiers sur une base sur disque). Un crochet de test sous `#[cfg(test)]`
+(`FAIL_AFTER_TAGGED_COMMIT`, armé par dossier) fait échouer l'étape juste après que l'appel lucivy a réussi ; puis
+`shutdown()` et réouverture. Rouge sur master (le document du commit raté servi : 1 au lieu de 0), vert avec le
+correctif ; le dossier est à la génération que la base a validée.
+
+## Second temps : un échec avant le commit des fragments (attend lucivy 4.6)
+
+Pas fait. Tant que des documents ne sont pas commités, `revert_to` refuse (`ensure_writable_for_tagged`) : en 4.5.1, ce
+cas tombe aujourd'hui dans la branche « retour impossible », l'entité est marquée à rebâtir et l'ouverture suivante
+rebâtit depuis les lignes. Le geste juste attend lucivy 4.6 : `discard_uncommitted()` puis `revert_to(g_base)`, avec un
+témoin par la porte de faute `tagged::before_commit`. Le ticket reste ouvert pour ce temps-là.
