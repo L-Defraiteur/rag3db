@@ -71,5 +71,8 @@ mémoire par page, pris avec le Chromium complet, ne sont pas à reprendre tels 
 
 ## Suite
 
-N2 (un service de navigateur pour la machine) et N3 restent à décider sur mesure ; avec 1,9 Gio au plus pour la suite
-entière, rien ne presse.
+**N2 est en attente, comme suite possible si la charge revient.** N2 serait un service de navigateur pour la machine,
+partagé par toutes les suites et toutes les passes, derrière un jeton, avec une file bornée, un journal des chutes et le
+rejeu des seuls témoins en vol. Avec 1,9 Gio au plus pour la suite entière, rien ne presse. Il se rouvre si des
+calages sous charge reviennent du côté des navigateurs (plusieurs suites à la fois, ou une suite qui repasse au-dessus
+de quelques Gio), mesurés avec l'échantillonneur de cette page. N3 suit N2.
