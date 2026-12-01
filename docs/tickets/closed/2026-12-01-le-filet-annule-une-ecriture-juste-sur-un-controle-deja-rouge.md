@@ -83,5 +83,6 @@ vérifiée ». Cela inverse la règle du 30 novembre (« ne la garde jamais par 
 seul processus et le contrôle ; deux contrôles à la fois dans un processus (deux tâches, deux témoins) lisaient la
 sortie l'un de l'autre. Chaque exécution a maintenant son fichier.
 
-**Reste à mesurer** : le coût du filet sur un dépôt dont le contrôle est vert avant le pas, avec ce correctif (le budget
-accordé à banc en garde le reste).
+**Le coût du filet sur un dépôt vert est mesuré** par banc (`docs/banc/01-12-2026/02-le-cout-du-filet.md`, la paire
+g-5 et g-6) : aucun appel de modèle de plus, environ 3 s de contrôle. **Reste à mesurer** le coût quand un contrôle
+rend vraiment une erreur au modèle.
