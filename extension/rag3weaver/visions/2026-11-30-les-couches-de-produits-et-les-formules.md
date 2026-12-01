@@ -167,3 +167,19 @@ un fichier public des prix et des contextes de centaines de modèles (`model_pri
 | ○ la copie du catalogue de LiteLLM et son lecteur, sous notre table | des prix de départ pour tous les modèles |
 | ○ la tâche hebdomadaire qui ouvre une demande de fusion avec les écarts | des prix à jour, validés |
 | ○ le rapprochement du registre avec une facture exportée | l'exactitude prouvée |
+
+## L'ordre pour faire entrer de l'argent (Lucie, 1er décembre 2026)
+
+nect4r (avec les clés du client) et t0w3r (graine du 1er décembre, rag3weaver qui gère l'infrastructure déclarée) se
+monétisent **sans GPU à nous** : le client paie ses modèles à ses fournisseurs, nous vendons le logiciel, à un coût par
+client faible (hébergement, base, index de la trace). Le vrai coût est le temps de vente et de support : des formules en
+**libre-service**, achetées sans rendez-vous.
+
+1. **nect4r en libre-service, avec les clés du client** : une formule gratuite limitée, une formule équipe à petit prix
+   mensuel, l'entreprise sur devis. La plupart des briques existent dans l'hôte ; il se vend sur ce que les autres n'ont
+   pas (le coût par tâche d'agent, la trace cherchable, les sessions, la mémoire). La première rentrée régulière.
+2. **La ruche**, à ~250 € par mois sans inférence, puis la ruche gérée.
+3. **t0w3r**, sur la base de la ruche et de nect4r, quand le retour en arrière et les garde-fous sont éprouvés :
+   toucher à l'infrastructure d'un client demande une confiance élevée.
+
+Des produits rentables dès les premiers clients, sans investissement matériel, qui financent le produit phare.
