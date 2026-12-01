@@ -151,7 +151,7 @@ export function Home({ state }: { state: HostState }) {
           <h1 className="sr-only">Projets</h1>
           <ul id="dossiers-ouverts" className="space-y-2">
             {projects.map((p) => (
-              <li key={p.name} data-project={p.name}
+              <li key={p.implicit ? `repos:${p.repos.map((b) => b.id).join(",")}` : `project:${p.id}`} data-project={p.name}
                 className={`dossier rounded-[10px] border p-2.5 ${scope.kind === "project" && scope.name === p.name ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
                 <button type="button" className="flex w-full items-baseline gap-2 text-left" onClick={() => setScope({ kind: "project", name: p.name, paths: [...p.repos.map(repoPath), ...p.unopened], backends: p.repos.map((b) => b.id) })}>
                   <span className="truncate text-sm font-semibold">{p.name}</span>
@@ -363,6 +363,8 @@ function taskName(text: string): string {
 
 /// A project as the host resolves it (`GET /ide/projects`), and as the left zone shows it.
 type DeclaredProject = { id: string; name: string; implicit: boolean; repos: { path: string; backend: string | null }[]; backends: { manifest: string; backend: string | null; kind?: string }[] };
+/// A project shown at the home. Two implicit projects can share a name (two repositories whose folders have the same
+/// name, `…/a/code` and `…/b/code`): its key is its repositories' backends, a declared project's its id.
 type ShownProject = { id: string; name: string; implicit: boolean; repos: Backend[]; unopened: string[] };
 
 /// The folder a code backend serves, its name, and the state of its index as the mock-up says it.
