@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 1er décembre 2026 — **« Rien n'a été modifié » ne relance plus l'agent.** Un compte rendu qui nie un changement
+  (« rien », « aucun », « pas », « no », « nothing »… dans la même proposition, mots déclarés dans
+  `teammate/claims.json`) s'accorde avec un tour sans fichier changé ; seule une affirmation démentie relance.
 - 1er décembre 2026 — **Le surlignage creux attend le temps que le manifeste lui donne.** `highlights.sparse_timeout_ms`
   dit combien de temps le service creux a pour rendre ses positions avant que les morceaux se replient sur les mots de la
   requête (1000 ms par défaut, comme avant). Un service creux joint depuis une autre machine, par un tunnel, déclare un
