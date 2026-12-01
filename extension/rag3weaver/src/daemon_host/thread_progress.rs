@@ -9,7 +9,12 @@ use serde_json::{json, Value};
 /// The table: the person's copy in its place, else the shipped one.
 pub fn table() -> Value {
     let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
-    crate::dataflow::table_node::read_table("teammate/thread.json", config.as_deref())
+    table_in(config.as_deref())
+}
+
+/// The table under the configuration `config`: not yet key by key, the witness first.
+pub(crate) fn table_in(config: Option<&std::path::Path>) -> Value {
+    crate::dataflow::table_node::read_table("teammate/thread.json", config)
         .map(|(v, _)| v)
         .or_else(|_| crate::dataflow::table_node::read_table("teammate/thread.json", None).map(|(v, _)| v))
         .unwrap_or(Value::Null)
@@ -54,3 +59,6 @@ pub fn compose(table: &Value, calls: &[(String, Value)], writing: bool) -> Value
 #[cfg(test)]
 #[path = "thread_progress_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "thread_table_per_key_tests.rs"]
+mod per_key_tests;
