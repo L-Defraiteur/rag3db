@@ -1282,4 +1282,45 @@ on_master dd-e && ! on_master dd-f && grep "^rouge	dd-f	" "$D/pusher/inbox/autho
   && ok "rouge à chaque rejeu : le dernier lot est rendu, le test nommé" \
   || ko "rouge ×3 : dd-f $(on_master dd-f && echo poussé || echo absent) — $(grep "^rouge	dd-f	" "$D/pusher/inbox/author-c.txt" | cut -f3- | cut -c1-300)"
 : > "$D/outcomes"; : > "$D/rerun_outcomes"
+
+# 67. A conflict at the guard returns only the lots in conflict, and the docs lane waits for a train that changes the
+# same file (1 Dec. 2026, 18:38, ticket 2026-12-01-un-conflit-a-la-garde-rend-tout-le-train: the train
+# c7-vision-intentions+1, a docs lot and a Rust lot, was returned whole when the guard's rebase met the visions the
+# docs lane had pushed during its pass; the Rust lot reposed cleanly on its own).
+docs_lot() { # docs_lot <id> <file> <content>: a docs lot from master
+  git -C "$D/author" fetch -q origin && git -C "$D/author" checkout -q -B "$1" origin/master
+  mkdir -p "$D/author/$(dirname "$2")"; printf '%s\n' "$3" > "$D/author/$2"
+  git -C "$D/author" add -A && git -C "$D/author" commit -qm "$1" && git -C "$D/author" push -q origin "HEAD:$1"
+  git -C "$D/author" rev-parse HEAD
+}
+( cd "$D/author" && git fetch -q origin && git checkout -q -B gv-base origin/master && mkdir -p docs/visions \
+  && printf 'une vision\n' > docs/visions/gv.md && printf 'une autre\n' > docs/visions/gw.md && git add -A && git commit -qm "gv base" && git push -q origin HEAD:master )
+# The docs lane: a docs lot on the train's file waits for the end of the train.
+hd=$(docs_lot gv-d docs/visions/gv.md 'la vision du train'); hr=$(lot gv-r extension/rag3weaver/src/gvr.rs 'fn gvr() {}')
+ho=$(docs_lot gv-o docs/visions/gv.md 'une vision poussée à part')
+P enqueue gv-d gv-d "$hd" docs - - - - author-v > /dev/null 2>&1; P enqueue gv-r gv-r "$hr" rust some_witness e2e_code - - author-v > /dev/null 2>&1
+printf 'VERT\nVERT\n' > "$D/outcomes"
+cat > "$D/pass-hook" <<HOOK
+bash $(printf %q "$PUSHER") enqueue gv-o gv-o $ho docs - - - - author-v > /dev/null 2>&1
+for i in \$(seq 1 12); do grep -qP '\tgv-o\tpoussé' "$D/pusher/log.tsv" && { echo vu > "$D/gv-vu"; break; }; sleep 1; done
+HOOK
+PUSHER_TRAIN_MAX=2 P step > /dev/null 2>&1
+[ ! -s "$D/gv-vu" ] && grep -qP '\tgv-o\tattend la fin du train\t.*docs/visions/gv.md' "$D/pusher/log.tsv" \
+  && ok "la voie des docs ne prend pas un lot de docs qui touche un fichier du train en cours, et le dit" \
+  || ko "voie des docs, fichier du train : gv-o $([ -s "$D/gv-vu" ] && echo 'poussé pendant la passe' || echo 'non poussé') — $(grep -P '\tgv-o\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+rm -f "$D/pass-hook" "$D/gv-vu"; P dequeue gv-o > /dev/null 2>&1; P dequeue gv-d > /dev/null 2>&1; P dequeue gv-r > /dev/null 2>&1
+# The guard: master moved on the docs lot's file during the pass; only that lot is returned, the Rust lot lands.
+hd=$(docs_lot gw-d docs/visions/gw.md 'la vision du train'); hr=$(lot gw-r extension/rag3weaver/src/gwr.rs 'fn gwr() {}')
+P enqueue gw-d gw-d "$hd" docs - - - - author-w > /dev/null 2>&1; P enqueue gw-r gw-r "$hr" rust some_witness e2e_code - - author-w > /dev/null 2>&1
+cat > "$D/guard-hook" <<HOOK
+cd "$D/author" && git fetch -q origin && git checkout -q -B gw-m origin/master && printf 'une vision poussée pendant la passe\n' > docs/visions/gw.md && git commit -qam "gw master" && git push -q origin HEAD:master
+HOOK
+printf 'VERT\nVERT\nVERT\n' > "$D/outcomes"
+GUARD_HOOK="$D/guard-hook" PUSHER_TRAIN_MAX=2 P step > /dev/null 2>&1
+grep "^rouge	gw-d	" "$D/pusher/inbox/author-w.txt" 2>/dev/null | grep -q 'docs/visions/gw.md' && ! grep -q "^rouge	gw-r	" "$D/pusher/inbox/author-w.txt" 2>/dev/null \
+  && ok "un conflit à la garde rend seulement le lot en conflit, nommé avec son fichier" \
+  || ko "conflit à la garde : gw-d $(grep -c "^rouge	gw-d	" "$D/pusher/inbox/author-w.txt" 2>/dev/null) rendu(s), gw-r $(grep -c "^rouge	gw-r	" "$D/pusher/inbox/author-w.txt" 2>/dev/null) rendu(s) — $(grep "^rouge	gw-d	" "$D/pusher/inbox/author-w.txt" 2>/dev/null | cut -f3- | cut -c1-160)"
+PUSHER_TRAIN_MAX=2 P step > /dev/null 2>&1
+on_master gw-r && ok "le lot rust du train, resté en file, atterrit" || ko "gw-r après le conflit : $(grep -P '\tgw-r\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+rm -f "$D/guard-hook"; P dequeue gw-r > /dev/null 2>&1; : > "$D/outcomes"
 exit $red
