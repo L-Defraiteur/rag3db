@@ -86,16 +86,20 @@ impl DaemonHost {
         self
     }
 
-    /// The host's ledger: not yet its own, the witness first.
+    /// **The host's ledger**: its own when it has one, else the user's.
     pub fn ledger(&self) -> std::sync::Arc<crate::usage_ledger::Ledger> {
-        let _ = &self.ledger;
-        crate::usage_ledger::user_ledger()
+        self.ledger.clone().unwrap_or_else(crate::usage_ledger::user_ledger)
+    }
+
+    /// The guard that makes the host's own ledger the one of this thread's calls, while it works.
+    pub(crate) fn ledger_in_use(&self) -> Option<crate::usage_ledger::LedgerInUse> {
+        self.ledger.clone().map(crate::usage_ledger::use_ledger)
     }
 
     /// What a task spent since its mailbox began, for its end.
     pub(crate) fn task_spent(&self, parent: &str, task: &str, files: &super::teammate::TeammateFiles) -> Value {
         let since = files.mailbox().first().and_then(|l| l["at"].as_u64()).unwrap_or(0);
-        session_spending(&crate::usage_ledger::user_ledger(), &format!("teammate:{parent}/{task}"), since)
+        session_spending(&self.ledger(), &format!("teammate:{parent}/{task}"), since)
     }
 
     fn visits_file(&self) -> Option<PathBuf> {

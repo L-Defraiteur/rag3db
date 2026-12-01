@@ -1100,7 +1100,7 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             let person = param("person").unwrap_or_default();
             // `verbosity`: the thread's (`teammate/thread.json`), its default when absent.
             let verbosity = param("verbosity");
-            let _ = request.respond(json_(200, &json!({ "ok": true, "result": host.journal_as(instant, &person, &crate::usage_ledger::user_ledger(), verbosity.as_deref()) })));
+            let _ = request.respond(json_(200, &json!({ "ok": true, "result": host.journal_as(instant, &person, &host.ledger(), verbosity.as_deref()) })));
         }
         // **The last visit, kept per person** (D5): `{person, at?}`, now by default.
         ("POST", "/ide/journal/visite") => {
@@ -1122,7 +1122,7 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
                 Err(e) => json!({ "ok": false, "error": format!("unreadable body: {e}") }),
                 Ok(c) => {
                     let instant = c["instant"].as_u64().or_else(|| c["instant"].as_str().and_then(|v| crate::usage_ledger::iso_secs(v).map(|s| s as u64 * 1000)));
-                    match host.report(instant, c["person"].as_str().unwrap_or_default(), &crate::usage_ledger::user_ledger()) {
+                    match host.report(instant, c["person"].as_str().unwrap_or_default(), &host.ledger()) {
                         Ok(v) => json!({ "ok": true, "result": v }),
                         Err(e) => json!({ "ok": false, "error": e }),
                     }

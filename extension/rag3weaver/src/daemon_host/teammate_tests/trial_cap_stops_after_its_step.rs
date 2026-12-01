@@ -49,7 +49,8 @@ pub(super) fn two_tasks(trial: bool) -> (Vec<Value>, usize, usize) {
     std::fs::write(config.join("models/catalog.json"), json!({ "models": [{ "name": "x", "access": "compatible", "provider": "openai", "model": slug, "address": x.url }] }).to_string()).unwrap();
     // 3 USD a call: 1 000 tokens in at 3 000 USD the million.
     let tariff = serde_json::from_value(json!({ "from": "2026-01-01", "input": 3000.0, "output": 0.0 })).unwrap();
-    crate::usage_ledger::user_ledger().add_tariff(slug, &tariff).unwrap();
+    // The witness's host has its own ledger, under `d`.
+    crate::usage_ledger::Ledger::new(d.path().join("usage"), d.path().join("prices.json")).add_tariff(slug, &tariff).unwrap();
     if trial {
         std::fs::create_dir_all(config.join("billing")).unwrap();
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
@@ -72,7 +73,7 @@ pub(super) fn two_tasks(trial: bool) -> (Vec<Value>, usize, usize) {
         }
         boxes.push(files.mailbox());
     }
-    let ledger = crate::usage_ledger::user_ledger();
+    let ledger = host.ledger();
     let month = crate::usage_ledger::utc_day(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64)[..7].to_string();
     let calls = |task: &str| ledger.lines(&month).0.iter().filter(|l| l.kind == "settle" && l.caller.session == format!("teammate:{}/{task}", h.id)).count();
     (boxes.pop().unwrap(), calls("t1"), calls("t2"))
