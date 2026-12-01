@@ -34,7 +34,8 @@ pub const HIGHLIGHT_QUERY_WORDS: &str = "query_words";
 /// Au plus autant de morceaux par appel (mesuré : 318 ms pour 30 extraits de
 /// 800 caractères au bge-m3 de luciepc, 25 octobre 2026).
 pub const PLAFOND_DES_MORCEAUX: usize = 30;
-/// Au-delà, le repli sur les mots de la requête.
+/// Au-delà, le repli sur les mots de la requête : le défaut de `highlights.sparse_timeout_ms` au manifeste, que le
+/// catalogue sert au nœud (`highlight_sparse_timeout`).
 pub const DELAI_DU_CREUX: Duration = Duration::from_secs(1);
 /// Un token est surligné si sa part du produit requête × morceau atteint
 /// cette fraction de la plus forte du morceau.
@@ -147,6 +148,7 @@ fn surligner_par_le_creux(
     embarqueur: Option<Arc<dyn SparseEmbedder>>,
     requete: &str,
     textes: &[String],
+    delai: Duration,
 ) -> Result<Vec<Vec<Highlight>>, String> {
     let embarqueur = embarqueur.ok_or("aucun embarqueur creux configuré")?;
     let mut envoi: Vec<String> = Vec::with_capacity(textes.len() + 1);
@@ -157,11 +159,11 @@ fn surligner_par_le_creux(
     std::thread::spawn(move || {
         let _ = tx.send(embarqueur.embed_sparse_spans(&envoi));
     });
-    let rendus = match rx.recv_timeout(DELAI_DU_CREUX) {
+    let rendus = match rx.recv_timeout(delai) {
         Ok(Ok(v)) if v.len() == attendu => v,
         Ok(Ok(v)) => return Err(format!("le service a rendu {} réponses creuses pour {attendu} textes", v.len())),
         Ok(Err(e)) => return Err(format!("le service creux ne rend pas les positions ({e})")),
-        Err(_) => return Err(format!("le service creux n'a pas répondu en {} ms", DELAI_DU_CREUX.as_millis())),
+        Err(_) => return Err(format!("le service creux n'a pas répondu en {} ms", delai.as_millis())),
     };
     let requete_poids = query_token_weights(requete, &rendus[0].1);
     Ok(textes
@@ -223,7 +225,8 @@ impl Node for HighlightNode {
                         .map(|&i| results[i].chunk.as_ref().map(|c| c.text.clone()).unwrap_or_default())
                         .collect();
                     let embarqueur = ctx.service::<Arc<dyn SparseEmbedder>>("sparse_embedder").cloned();
-                    let passages = surligner_par_le_creux(embarqueur, &qp.query, &textes)
+                    let delai = ctx.service::<Duration>("highlight_sparse_timeout").copied().unwrap_or(DELAI_DU_CREUX);
+                    let passages = surligner_par_le_creux(embarqueur, &qp.query, &textes, delai)
                         .unwrap_or_else(|raison| {
                             avertissements.push(format!(
                                 "surlignage creux indisponible ({raison}) : les mots de la requête sont surlignés à sa place"
@@ -329,7 +332,7 @@ mod tests {
     fn le_creux_passe_par_les_spans_du_factice() {
         let embarqueur: Arc<dyn SparseEmbedder> = Arc::new(crate::embedder::MockSparseEmbedder::new());
         let textes = vec!["la fusion des rangs".to_string(), "rien à voir ici".to_string()];
-        let rendus = surligner_par_le_creux(Some(embarqueur), "fusion rangs", &textes).expect("le factice rend ses spans");
+        let rendus = surligner_par_le_creux(Some(embarqueur), "fusion rangs", &textes, DELAI_DU_CREUX).expect("le factice rend ses spans");
         let vus: Vec<String> = rendus[0].iter().map(|x| en_utf16(&textes[0], x)).collect();
         assert_eq!(vus, vec!["fusion", "rangs"], "{vus:?}");
         assert!(rendus[0].iter().all(|x| x.source == HIGHLIGHT_SPARSE));
@@ -346,7 +349,7 @@ mod tests {
                 Ok(textes.iter().map(|_| crate::sparse_index::SparseVector { indices: vec![1], values: vec![1.0] }).collect())
             }
         }
-        let e = surligner_par_le_creux(Some(Arc::new(SansSpans)), "fusion", &["la fusion".to_string()]).unwrap_err();
+        let e = surligner_par_le_creux(Some(Arc::new(SansSpans)), "fusion", &["la fusion".to_string()], DELAI_DU_CREUX).unwrap_err();
         assert!(e.contains("ne rend pas les positions"), "{e}");
     }
 
@@ -374,7 +377,7 @@ mod tests {
             "pub fn ouvrir_la_base(chemin: &Path) -> Result<Base, Erreur> {".to_string(),
         ];
         let t = std::time::Instant::now();
-        let rendus = surligner_par_le_creux(Some(embarqueur), requete, &textes).expect("le creux répond");
+        let rendus = surligner_par_le_creux(Some(embarqueur), requete, &textes, DELAI_DU_CREUX).expect("le creux répond");
         eprintln!("[sonde creux] {} ms pour {} textes", t.elapsed().as_millis(), textes.len());
         for (texte, h) in textes.iter().zip(&rendus) {
             let vus: Vec<String> = h.iter().map(|x| format!("{}:{}", x.source, en_utf16(texte, x))).collect();
