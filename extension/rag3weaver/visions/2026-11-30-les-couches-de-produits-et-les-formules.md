@@ -128,3 +128,20 @@ for. »**. Une première maquette de la page d'accueil, privée : https://claude
 | ○ les sessions de la passerelle (regroupement, coût, fil) | la session abstraite |
 | ○ l'index des requêtes et réponses par client, avec sa rétention | la traçabilité cherchable |
 | ○ les outils de la mémoire offerts à travers la passerelle | la mémoire sans cadre |
+
+**Les outils MCP dans nect4r** (Lucie, 1er décembre). Kong se place devant des serveurs MCP existants : authentification,
+limites de débit, journal, droits outil par outil et par groupe, connexion OAuth par utilisateur aux serveurs MCP.
+nect4r fait de même, avec ses atouts : les mêmes clés et services pour les modèles et pour les outils, et les appels
+d'outils MCP dans la même trace cherchable, horodatés à l'événement, avec leur coût. Il peut aussi servir comme outils
+MCP des graphes **déjà déclarés**.
+
+**La frontière entre les deux produits** : dans nect4r seul, **on n'édite pas les graphes**. On branche des serveurs MCP,
+on choisit et on règle des outils livrés ou déclarés, rien de plus. Composer, personnaliser et éditer ses propres graphes
+(l'éditeur, les gabarits, l'agent qui écrit ses graphes) reste la valeur de rag3weaver et de la ruche, ce qui fait de
+nect4r une porte d'entrée naturelle vers eux.
+
+| Brique manquante | Pour |
+|---|---|
+| ○ la passerelle devant des serveurs MCP : clés, droits par outil, limites, journal, OAuth par utilisateur | les outils sous contrôle |
+| ○ les appels MCP dans la trace et le registre des dépenses | une seule vérité pour modèles et outils |
+| ○ des graphes déclarés servis comme outils MCP, en lecture seule dans nect4r | des outils sans écrire de serveur |
