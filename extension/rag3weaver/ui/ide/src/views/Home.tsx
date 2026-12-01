@@ -1,5 +1,5 @@
 import { FolderOpen, FolderTree, Server, GitBranch, History, MessageSquare, Scale, Workflow, Zap, FileDiff, Plus } from "lucide-react";
-import { displayName, fetchState, type Backend, type HostState } from "@/lib/host";
+import { displayName, fetchState, onEtat, type Backend, type HostState } from "@/lib/host";
 import { SearchBox } from "@/components/SearchBox";
 import { Agents, NeedsAttention } from "@/views/Agents";
 import { Board, type Scope } from "@/views/Board";
@@ -17,7 +17,7 @@ type HomeSpecimens = {
   tickets: { id: number; team?: string; col: string }[];
 };
 const SPEC = (specimens as { home: HomeSpecimens }).home;
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // **L'accueil de la ruche** (29 novembre 2026, la maquette « L'accueil de la ruche », S0) : la grille de la maquette,
 // pleine largeur — à gauche la vue globale et les projets, au centre le board, à droite ce qui attend un oui, les
@@ -68,8 +68,31 @@ export function Home({ state }: { state: HostState }) {
   const others = opened.filter((b) => !b.manifest.includes("/backends/atelier/"));
   const repos = others.length ? others : opened;
   const tasksOf = (b: Backend) => backends.filter((t) => t.tache && t.tache.parent === b.id);
-  // A repository in no project of the table is a project of its own (the table comes with the host's projects).
-  const projects = repos.map((b) => ({ name: repoName(b), repos: [b] }));
+  // **The projects, declared** (tty's `GET /ide/projects`, 1 December 2026): the person's `projects.json`, resolved by
+  // the host, a repository in none of them a project of its own (`implicit`). An implicit project with no repository
+  // listed here (the host's workshop beside other repositories) is left out; before the host answers, the implicit
+  // ones as the repositories give them.
+  const [declared, setDeclared] = useState<DeclaredProject[] | null>(null);
+  const loadProjects = () =>
+    fetch("/ide/projects")
+      .then((r) => (r.ok && (r.headers.get("Content-Type") ?? "").includes("json") ? r.json() : null))
+      .then((r) => r?.ok && setDeclared(r.result.projects as DeclaredProject[]))
+      .catch(() => undefined);
+  useEffect(() => {
+    void loadProjects();
+    return onEtat("projects", null, () => void loadProjects());
+  }, []);
+  const projects: ShownProject[] = declared
+    ? declared
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          implicit: p.implicit,
+          repos: p.repos.map((r) => backends.find((b) => b.id === r.backend)).filter((b): b is Backend => !!b && repos.includes(b)),
+          unopened: p.repos.filter((r) => !r.backend).map((r) => r.path),
+        }))
+        .filter((p) => !p.implicit || p.repos.length > 0)
+    : repos.map((b) => ({ id: repoName(b), name: repoName(b), implicit: true, repos: [b], unopened: [] }));
   const repoOpen = scope.kind === "repo" ? repos.find((b) => b.root === scope.path || b.repo === scope.path) : undefined;
   const target = repoOpen ?? repos[0];
   const launch = async () => {
@@ -130,9 +153,9 @@ export function Home({ state }: { state: HostState }) {
             {projects.map((p) => (
               <li key={p.name} data-project={p.name}
                 className={`dossier rounded-[10px] border p-2.5 ${scope.kind === "project" && scope.name === p.name ? "border-[var(--hive-action)] bg-[var(--hive-card-open)]" : "border-[var(--hive-border)] bg-[var(--hive-card)]"}`}>
-                <button type="button" className="flex w-full items-baseline gap-2 text-left" onClick={() => setScope({ kind: "project", name: p.name, paths: p.repos.map(repoPath) })}>
+                <button type="button" className="flex w-full items-baseline gap-2 text-left" onClick={() => setScope({ kind: "project", name: p.name, paths: [...p.repos.map(repoPath), ...p.unopened] })}>
                   <span className="truncate text-sm font-semibold">{p.name}</span>
-                  <span className="ml-auto font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{p.repos.length} dépôt{p.repos.length > 1 ? "s" : ""}</span>
+                  <span className="ml-auto font-[family-name:var(--hive-font-mono)] text-xs text-[var(--hive-text-2)]">{p.repos.length + p.unopened.length} dépôt{p.repos.length + p.unopened.length > 1 ? "s" : ""}</span>
                 </button>
                 <ul className="mt-1.5 space-y-1">
                   {p.repos.map((b) => (
@@ -146,6 +169,9 @@ export function Home({ state }: { state: HostState }) {
                       <a href={`/ide/code/${b.id}/arbre/`} data-repo-tree title="son arbre" aria-label={`l'arbre de ${displayName(b)}`}
                         className="shrink-0 p-1 text-[var(--hive-text-2)] hover:text-[var(--hive-text)]"><FolderTree className="size-3.5" /></a>
                     </li>
+                  ))}
+                  {p.unopened.map((path) => (
+                    <li key={path} data-unopened={path} className="truncate px-2 py-1 text-[13px] text-[var(--hive-text-2)]" title={`${path} : pas ouvert par l'hôte`}>{path.split("/").filter(Boolean).pop()} · pas ouvert</li>
                   ))}
                 </ul>
                 <button type="button" data-add-repo={p.name} onClick={() => setAddingTo(p.name)} className="mt-1 px-2 text-xs text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">+ ajouter un dépôt</button>
@@ -181,10 +207,10 @@ export function Home({ state }: { state: HostState }) {
             <span className="inline-flex items-center gap-1.5"><Plus className="size-3.5" /> Nouveau projet</span>
             <span className="block text-xs">un board vide ; ses dépôts s'y branchent ensuite</span>
           </button>
-          {newProject ? <NewProjectDialog onClose={() => setNewProject(false)} /> : null}
+          {newProject ? <NewProjectDialog onClose={() => setNewProject(false)} onCreated={() => void loadProjects()} /> : null}
           {/* No project yet: « Ouvrir un dossier » right there, the first step of a newcomer. */}
           {!projects.length ? <OpenFolder /> : null}
-          {addingTo !== null && (projects.length || addingTo !== "") ? <AddRepoDialog open={addingTo === ""} project={addingTo || "Ruche"} repos={repos.map((b) => ({ name: repoName(b), path: repoPath(b), projects: projects.filter((p) => p.repos.includes(b)).map((p) => p.name) }))} onClose={() => setAddingTo(null)} /> : null}
+          {addingTo !== null && (projects.length || addingTo !== "") ? <AddRepoDialog open={addingTo === ""} project={addingTo || "Ruche"} projectId={projects.find((p) => p.name === addingTo)?.id ?? null} onPlugged={() => void loadProjects()} repos={repos.map((b) => ({ name: repoName(b), path: repoPath(b), projects: projects.filter((p) => p.repos.includes(b)).map((p) => p.name) }))} onClose={() => setAddingTo(null)} /> : null}
           <p className="text-xs"><a href="/ide/poste" className="lien-poste inline-flex items-center gap-1 hover:underline"><Server className="size-3" /> Avancé : la plomberie du poste</a></p>
         </div>
       }
@@ -256,8 +282,15 @@ export function Home({ state }: { state: HostState }) {
 
 /// **A new project**: a board, empty, with a name; nothing is indexed nor opened. Writing it into the user's
 /// `projects.json` is to come.
-function NewProjectDialog({ onClose }: { onClose: () => void }) {
+function NewProjectDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const create = async () => {
+    const r = await (await fetch("/ide/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.trim() }) })).json().catch(() => ({ ok: false, error: "l'hôte ne sert pas encore les projets" }));
+    if (!r.ok) return setError(r.error ?? "le projet n'est pas créé");
+    onCreated();
+    onClose();
+  };
   return (
     <div data-new-project-dialog>
       <Dialog
@@ -266,12 +299,13 @@ function NewProjectDialog({ onClose }: { onClose: () => void }) {
         footer={
           <>
             <button type="button" onClick={onClose} className="ml-auto rounded-[8px] border border-[var(--hive-border)] px-3.5 py-2 text-sm">Annuler</button>
-            <span className="rounded-[8px] bg-[var(--hive-action)] px-3.5 py-2 text-sm font-semibold text-[var(--hive-page)] opacity-70" aria-disabled="true" title="Écrire le projet dans projects.json : bientôt.">Créer le projet · bientôt</span>
+            <button type="button" data-create-project disabled={!name.trim()} onClick={() => void create()} className="rounded-[8px] bg-[var(--hive-action)] px-3.5 py-2 text-sm font-semibold text-[var(--hive-page)] disabled:opacity-60">Créer le projet</button>
           </>
         }
       >
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Le nom du projet (« Quête : les véhicules »)"
           className="w-full bg-transparent font-[family-name:var(--hive-font-title)] text-[28px] font-bold placeholder:text-[var(--hive-text-2)] focus:outline-none" />
+        {error ? <p role="alert" className="mt-2 text-sm text-[var(--hive-wait)]">{error}</p> : null}
         <p className="mt-3 text-sm text-[var(--hive-text-2)]">Un projet est d'abord un board : ses tickets, ses tâches, ses équipes, ses workflows. Il naît vide ; tu y branches ensuite ses dépôts, et plus tard d'autres sources (une boîte mail, un catalogue). Un projet sans dépôt est permis.</p>
       </Dialog>
     </div>
@@ -281,8 +315,15 @@ function NewProjectDialog({ onClose }: { onClose: () => void }) {
 /// **Plug a repository into a project**: the repositories the host already knows (with the projects they are already
 /// in — a repository may be in several, its index is one and only referenced), then « Parcourir un dossier ».
 /// `open`: « Parcourir un dossier » already unfolded (`/ide/?ouvrir`, a link straight to « Ouvrir un dossier »).
-function AddRepoDialog({ project, repos, onClose, open = false }: { project: string; repos: { name: string; path: string; projects: string[] }[]; onClose: () => void; open?: boolean }) {
+function AddRepoDialog({ project, projectId, repos, onClose, onPlugged, open = false }: { project: string; projectId: string | null; repos: { name: string; path: string; projects: string[] }[]; onClose: () => void; onPlugged: () => void; open?: boolean }) {
   const [browsing, setBrowsing] = useState(open);
+  const [error, setError] = useState<string | null>(null);
+  const plug = async (path: string) => {
+    const r = await (await fetch("/ide/projects/repo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: projectId ?? project, path }) })).json().catch(() => ({ ok: false, error: "l'hôte ne sert pas encore les projets" }));
+    if (!r.ok) return setError(r.error ?? "le dépôt n'est pas branché");
+    onPlugged();
+    onClose();
+  };
   return (
     <div data-add-repo-dialog>
       <Dialog
@@ -299,10 +340,11 @@ function AddRepoDialog({ project, repos, onClose, open = false }: { project: str
                   <span className="block truncate text-sm font-semibold">{r.name}</span>
                   <span className="block truncate text-xs text-[var(--hive-text-2)]">{r.projects.length ? `déjà dans ${r.projects.join(", ")}` : "dans aucun projet"} · <span className="font-[family-name:var(--hive-font-mono)]">{r.path}</span></span>
                 </span>
-                <span className="ml-auto shrink-0 rounded-[7px] border border-[var(--hive-border)] px-2.5 py-1 text-xs text-[var(--hive-text-2)]" aria-disabled="true" title="Brancher ce dépôt au projet (projects.json) : bientôt.">brancher · bientôt</span>
+                {r.projects.includes(project) ? <span className="ml-auto shrink-0 text-xs text-[var(--hive-text-2)]">déjà branché</span> : <button type="button" data-plug={r.path} onClick={() => void plug(r.path)} className="ml-auto shrink-0 rounded-[7px] border border-[var(--hive-action)] px-2.5 py-1 text-xs text-[var(--hive-text)]">Brancher</button>}
               </li>
             ))}
           </ul>
+          {error ? <p role="alert" className="text-sm text-[var(--hive-wait)]">{error}</p> : null}
           <button type="button" data-browse onClick={() => setBrowsing(!browsing)} className="text-sm text-[var(--hive-lavender)] hover:text-[var(--hive-ready)]">Parcourir un dossier…</button>
           {browsing ? <OpenFolder /> : null}
           <p className="text-xs text-[var(--hive-text-2)]">Un dossier qui contient des dépôts sans en être un : tu choisiras ceux que tu branches.</p>
@@ -318,6 +360,10 @@ function taskName(text: string): string {
   const words = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").slice(0, 6).join("-");
   return `${(words || "tache").slice(0, 40)}-${Date.now().toString(36).slice(-4)}`;
 }
+
+/// A project as the host resolves it (`GET /ide/projects`), and as the left zone shows it.
+type DeclaredProject = { id: string; name: string; implicit: boolean; repos: { path: string; backend: string | null }[]; backends: { manifest: string; backend: string | null; kind?: string }[] };
+type ShownProject = { id: string; name: string; implicit: boolean; repos: Backend[]; unopened: string[] };
 
 /// The folder a code backend serves, its name, and the state of its index as the mock-up says it.
 const repoPath = (b: Backend) => b.root ?? b.repo ?? b.id;
