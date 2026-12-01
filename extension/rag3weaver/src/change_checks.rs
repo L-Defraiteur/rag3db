@@ -277,7 +277,10 @@ fn run_command(check: &Check, dir: &Path, files: &[String], max_seconds: f64) ->
     let Some((program, args)) = check.command.split_first() else {
         return outcome(false, false, format!("the check « {} » has no command", check.name));
     };
-    let out = std::env::temp_dir().join(format!("change-check-{}-{}.out", std::process::id(), check.name));
+    // A file of its own per run: two checks of one process at once (two tasks, two witnesses) never share it.
+    static RUN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let run = RUN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let out = std::env::temp_dir().join(format!("change-check-{}-{run}-{}.out", std::process::id(), check.name));
     let file = match std::fs::File::create(&out) {
         Ok(f) => f,
         Err(e) => return outcome(false, false, format!("{}: {e}", out.display())),
