@@ -8739,6 +8739,55 @@ fn read_threads() -> u64 {
         Ok(count > 0)
     }
 
+    /// **Links records by a relation's matching key** (brick 7f, 1 December 2026): each record of `records` is linked
+    /// to the records of the other entity whose `other_field` holds its key — `ingested_is_from` says which end the
+    /// records are. Never a link invented: a key with nothing in front links nothing; in the relation's own direction,
+    /// those are counted, with a few of their keys.
+    #[allow(clippy::too_many_arguments)]
+    pub fn link_by_match(
+        &mut self,
+        relation: &str,
+        from_entity: &str,
+        to_entity: &str,
+        from_field: &str,
+        to_field: &str,
+        records: &[BTreeMap<String, CypherValue>],
+        ingested_is_from: bool,
+    ) -> Result<serde_json::Value, CatalogError> {
+        let (this_entity, key_field, other_entity, other_field) =
+            if ingested_is_from { (from_entity, from_field, to_entity, to_field) } else { (to_entity, to_field, from_entity, from_field) };
+        let (mut created, mut unmatched, mut examples) = (0usize, 0usize, Vec::new());
+        for record in records {
+            let Some(key) = record.get(key_field).filter(|v| !v.is_null()).cloned() else { continue };
+            let this_uuid = self.entity_uuid(this_entity, record)?;
+            let others = self.find_by_field(other_entity, other_field, key.clone(), &["_uuid"])?;
+            // The column comes back as the query names it (`n._uuid`), not bare.
+            let others: Vec<String> = others
+                .iter()
+                .filter_map(|o| o.iter().find(|(k, _)| k.as_str() == "_uuid" || k.ends_with("._uuid") || k.ends_with("`_uuid`")).map(|(_, v)| v))
+                .filter_map(|v| match v {
+                    CypherValue::String(u) => Some(u.clone()),
+                    _ => None,
+                })
+                .collect();
+            if others.is_empty() {
+                if ingested_is_from {
+                    unmatched += 1;
+                    if examples.len() < 5 {
+                        examples.push(identity_text(&key));
+                    }
+                }
+                continue;
+            }
+            for other in others {
+                let (from, to) = if ingested_is_from { (this_uuid.clone(), other) } else { (other, this_uuid.clone()) };
+                self.link(relation, RefOrUuid::Uuid(from), RefOrUuid::Uuid(to), BTreeMap::new())?;
+                created += 1;
+            }
+        }
+        Ok(serde_json::json!({ "created": created, "unmatched": unmatched, "examples": examples }))
+    }
+
     /// **How many links a relation holds** (brick 7e, 1 December 2026), for the evolution of a declared relation.
     pub fn count_links(&self, relation: &str) -> Result<usize, CatalogError> {
         self.check_initialized()?;

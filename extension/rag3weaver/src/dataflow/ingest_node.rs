@@ -85,6 +85,7 @@ impl Node for IngestEntitiesNode {
                 return Err(format!("IngestEntitiesNode: {}", crate::catalog::vocabulary_refusal(&self.entity, &outside)));
             }
         }
+        let ingested = records.clone();
         let result = catalog.ingest_entities(&self.entity, records).map_err(|e| e.to_string())?;
         if result.failed != 0 {
             return Err(format!(
@@ -93,6 +94,26 @@ impl Node for IngestEntitiesNode {
             ));
         }
         ctx.metric("processed", result.processed as f64);
+        // **The links by a relation's matching key** (brick 7f, 1 December 2026): each declared relation with a
+        // `match` that has this entity at one end links the records just written; the report says it.
+        let mut links = serde_json::Map::new();
+        if let Some(relations) = ctx.service::<std::collections::HashMap<String, crate::backend::BackendRelation>>(crate::backend::RELATION_POLICIES_SERVICE) {
+            let mut named: Vec<(&String, &crate::backend::BackendRelation)> = relations.iter().filter(|(_, r)| r.matching.is_some()).collect();
+            named.sort_by_key(|(n, _)| n.as_str());
+            for (name, r) in named {
+                let m = r.matching.as_ref().unwrap();
+                for (end, is_from) in [(&r.def.from, true), (&r.def.to, false)] {
+                    if end != &self.entity {
+                        continue;
+                    }
+                    let said = catalog
+                        .link_by_match(name, &r.def.from, &r.def.to, &m.from, &m.to, &ingested, is_from)
+                        .map_err(|e| format!("IngestEntitiesNode: the links of {name}: {e}"))?;
+                    links.insert(name.clone(), said);
+                }
+            }
+        }
+        ctx.set_output("report", super::port::PortValue::new(serde_json::json!({ "entity": self.entity, "processed": result.processed, "links": links })));
         ctx.trigger("done");
         Ok(())
     }
@@ -154,7 +175,11 @@ impl NodeFactory for IngestEntitiesNodeFactory {
                 // The records by a port: a JSON array of record objects, standing for records_json when wired.
                 PortDef::value("records", PortType::Any, false),
             ],
-            outputs: vec![PortDef::value("done", PortType::Empty, false)],
+            outputs: vec![
+                PortDef::value("done", PortType::Empty, false),
+                // What was written, and the links a relation's matching key made (brick 7f).
+                PortDef::value("report", PortType::Map, false),
+            ],
             config_params: [
                 ("entity", "Declared source entity", true),
                 ("records_json", "Complete array of record objects, persisted with the graph; absent when the records input is wired", false),

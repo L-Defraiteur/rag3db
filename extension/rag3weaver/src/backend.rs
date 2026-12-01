@@ -13372,6 +13372,12 @@ mod tests {
             backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"rows": rows}, "dry_run": false})).unwrap_or_else(|e| panic!("{entity} ingested: {e}"))
         };
         ingest("Model", json!([{"key": "m1", "name": "Clio"}, {"key": "m2", "name": "208"}]));
+        {
+            let cat = backend.catalog.lock().unwrap();
+            let found = cat.find_by_field("Model", "name", crate::connection::CypherValue::String("Clio".into()), &["_uuid", "key"]);
+            assert_eq!(cat.count("Model").unwrap(), 2, "the models are written; found by name: {found:?}");
+            assert_eq!(found.as_ref().map(Vec::len).unwrap_or(0), 1, "Clio found by its name: {found:?}");
+        }
         let r = ingest("Vehicle", json!([{"key": "v1", "model": "Clio"}, {"key": "v2", "model": "208"}, {"key": "v3", "model": "Zoe"}]));
         let of_model = &r["result"]["links"]["of_model"];
         assert_eq!((of_model["created"].clone(), of_model["unmatched"].clone()), (json!(2), json!(1)), "{r}");
