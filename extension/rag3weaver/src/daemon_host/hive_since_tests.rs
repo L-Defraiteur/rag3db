@@ -37,7 +37,8 @@ fn since_your_last_visit_reads_the_hosts_journal_and_its_report() {
     n.attendre("!!window.__task", "the task opened");
     let id = n.evaluer("window.__task").as_str().expect("the task opened").to_string();
     let files = workshop.host.teammate_files(&id, "depuis").expect("the task's files");
-    let request = files.append("supervisor", "request", None, "Résume les trois tickets.").unwrap();
+    // The request as the host signs it for a page entered in the person's name: the journal keeps a person's requests.
+    let request = files.append_with("supervisor", "request", None, "Résume les trois tickets.", &json!({ "by": { "kind": "human", "client": "ide" } })).unwrap();
     files.append("teammate", "report", None, "Les trois tickets sont résumés.").unwrap();
     files.append("host", "ended", None, "fait sans plan").unwrap();
     let line = request["id"].as_str().unwrap_or_default().to_string();
