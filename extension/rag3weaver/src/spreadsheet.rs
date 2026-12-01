@@ -17,7 +17,7 @@
 //! A date is written by its ISO text at its precision (`2024`, `2024-03`, `2024-03-12`), never by its filter bounds; a
 //! range in **one** column, as it was written (`raw`), else `min-max`, or `min` alone; a link as a hyperlink.
 
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 /// The kinds of a column.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -232,6 +232,96 @@ pub fn parse(v: &Value) -> Result<Vec<Sheet>, String> {
         out.push(Sheet { name, columns, rows: cells });
     }
     Ok(out)
+}
+
+/// A spreadsheet's day count (from 30 December 1899) as an ISO date, and its time of day when it has one.
+fn serial_iso(serial: f64) -> (String, bool) {
+    let days = serial.floor() as i64 - 25569; // days from 1970-01-01
+    let (z, secs) = (days + 719468, ((serial - serial.floor()) * 86400.0).round() as i64);
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    let date = format!("{y:04}-{m:02}-{d:02}");
+    if secs == 0 { (date, false) } else { (format!("{date}T{:02}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60), true) }
+}
+
+/// **A sheet as read (`{name, header, rows}`) in the intermediate format** (1 December 2026, `shape: table`): one column
+/// per header, keyed by it; its type deduced from its values, never guessed beyond: `integer` when every value is a
+/// whole number, `number`, `boolean`, `date` when every value is a date at one precision (a spreadsheet's date, or an
+/// ISO text of a day or a month), `datetime`, `text`; `mixed` when they are of several kinds, kept as written.
+pub fn from_read_sheet(sheet: &Value) -> Value {
+    let header: Vec<String> = sheet["header"].as_array().into_iter().flatten().filter_map(|h| h.as_str().map(String::from)).collect();
+    let rows: Vec<Map<String, Value>> = sheet["rows"].as_array().into_iter().flatten().filter_map(|r| r.as_object().cloned()).collect();
+    let serial = |v: &Value| v.get("datetime").and_then(Value::as_f64).map(serial_iso);
+    let kinds: Vec<(Kind, Option<&'static str>)> = header
+        .iter()
+        .map(|h| {
+            let values: Vec<&Value> = rows.iter().filter_map(|r| r.get(h)).filter(|v| !v.is_null()).collect();
+            let all = |f: &dyn Fn(&Value) -> bool| !values.is_empty() && values.iter().all(|v| f(v));
+            let iso = |p: &'static str| move |v: &Value| v.as_str().is_some_and(|s| is_date(s, p)) || (p == "day" && serial(v).is_some_and(|(_, t)| !t));
+            if all(&|v| v.as_f64().is_some_and(|n| n.fract() == 0.0 && n.abs() < 9e15)) {
+                (Kind::Integer, None)
+            } else if all(&Value::is_number) {
+                (Kind::Number, None)
+            } else if all(&Value::is_boolean) {
+                (Kind::Boolean, None)
+            } else if all(&iso("day")) {
+                (Kind::Date, Some("day"))
+            } else if all(&iso("month")) {
+                (Kind::Date, Some("month"))
+            } else if all(&|v| serial(v).is_some()) {
+                (Kind::DateTime, None)
+            } else if values.is_empty() || all(&Value::is_string) {
+                (Kind::Text, None)
+            } else {
+                (Kind::Mixed, None)
+            }
+        })
+        .collect();
+    let name_of = |k: Kind| KINDS.iter().find(|(_, x)| *x == k).map_or("text", |(n, _)| *n);
+    let columns: Vec<Value> = header
+        .iter()
+        .zip(&kinds)
+        .map(|(h, (k, f))| {
+            let mut c = json!({"key": h, "label": h, "type": name_of(*k)});
+            if let Some(f) = f {
+                c["format"] = json!(f);
+            }
+            c
+        })
+        .collect();
+    let out_rows: Vec<Value> = rows
+        .iter()
+        .map(|r| {
+            Value::Object(
+                header
+                    .iter()
+                    .zip(&kinds)
+                    .filter_map(|(h, (k, _))| r.get(h).filter(|v| !v.is_null()).map(|v| (h, k, v)))
+                    .map(|(h, k, v)| {
+                        let out = match (k, serial(v)) {
+                            (_, Some((iso, _))) => json!(iso),
+                            (Kind::Integer, _) => json!(v.as_f64().unwrap_or_default() as i64),
+                            (Kind::Mixed, _) => json!(match v {
+                                Value::String(s) => s.clone(),
+                                Value::Number(n) => number_text(n.as_f64().unwrap_or_default()),
+                                other => other.to_string(),
+                            }),
+                            (_, None) if v.is_object() => json!(v.to_string()),
+                            _ => v.clone(),
+                        };
+                        (h.clone(), out)
+                    })
+                    .collect(),
+            )
+        })
+        .collect();
+    json!({"name": sheet["name"], "columns": columns, "rows": out_rows})
 }
 
 /// **Writes the sheets as an `.xlsx`**: a bold header of the labels, then the rows; numbers as numbers (with the

@@ -57,7 +57,7 @@ fn open(access: &RootPolicy, args: &Value) -> Result<Opened, String> {
     if let Some(x) = expected.filter(|x| *x != sha256) {
         return Err(format!("{path} has changed since it was read (sha256 {x}, now {sha256}): describe it again"));
     }
-    let book = crate::documents::read_xlsx(&resolved)?;
+    let book = crate::documents::read_workbook(&resolved)?;
     let sheets = book.sheets.iter().map(|s| crate::dataflow::document_nodes::sheet_value(s, None)).collect();
     Ok(Opened { path, sha256, sheets })
 }

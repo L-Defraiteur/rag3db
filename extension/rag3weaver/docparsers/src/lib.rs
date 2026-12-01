@@ -112,6 +112,55 @@ pub fn read_xlsx(path: &Path) -> Result<Workbook, String> {
     Ok(Workbook { sheets })
 }
 
+/// **Reads a spreadsheet by its extension** (1 December 2026): `.xlsx` and `.xlsm` in full ([`read_xlsx`]); `.xls`,
+/// `.xlsb` and `.ods` by their values and types ([`read_values`]); `.csv` as text ([`read_csv`]).
+pub fn read_workbook(path: &Path) -> Result<Workbook, String> {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
+    match ext.as_str() {
+        "xlsx" | "xlsm" => read_xlsx(path),
+        "xls" | "xlsb" | "ods" => read_values(path),
+        "csv" => read_csv(path),
+        _ => Err(format!("{}: a spreadsheet is a .xlsx, .xlsm, .xls, .xlsb, .ods or .csv file", path.display())),
+    }
+}
+
+/// **Reads a `.xls`, `.xlsb` or `.ods` workbook by its values**: each sheet's non-empty cells with their type of origin;
+/// no formula, style, link nor merged region (what these formats give through calamine is the values).
+pub fn read_values(path: &Path) -> Result<Workbook, String> {
+    let at = |e: calamine::Error| format!("{}: {e}", path.display());
+    let mut book = calamine::open_workbook_auto(path).map_err(at)?;
+    let mut sheets = Vec::new();
+    for name in book.sheet_names() {
+        let values = book.worksheet_range(&name).map_err(at)?;
+        let (r0, c0) = values.start().unwrap_or((0, 0));
+        let cells = values
+            .used_cells()
+            .filter_map(|(r, c, v)| {
+                value_of(v).map(|value| Cell { row: r0 + r as u32, col: c0 + c as u32, value, formula: None, bold: false, number_format: None, link: None })
+            })
+            .collect();
+        sheets.push(Sheet { name, cells, merged: Vec::new() });
+    }
+    Ok(Workbook { sheets })
+}
+
+/// **Reads a `.csv` as text** (comma-separated, UTF-8), interpreting nothing: one sheet named after the file, each
+/// non-empty field a text cell.
+pub fn read_csv(path: &Path) -> Result<Workbook, String> {
+    let at = |e: csv::Error| format!("{}: {e}", path.display());
+    let mut reader = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_path(path).map_err(at)?;
+    let mut cells = Vec::new();
+    for (row, record) in reader.records().enumerate() {
+        for (col, field) in record.map_err(at)?.iter().enumerate() {
+            if !field.is_empty() {
+                cells.push(Cell { row: row as u32, col: col as u32, value: Value::Text(field.to_string()), formula: None, bold: false, number_format: None, link: None });
+            }
+        }
+    }
+    let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("csv").to_string();
+    Ok(Workbook { sheets: vec![Sheet { name, cells, merged: Vec::new() }] })
+}
+
 /// A cell's value with its type of origin; `None` for an empty one.
 fn value_of(v: &Data) -> Option<Value> {
     Some(match v {
