@@ -1,6 +1,9 @@
 # Nouveautés
 
 - 2 décembre 2026 — **Les jeux de la démo « catalogue → site de recherche » se régénèrent à l'identique.** `extension/rag3weaver/demo-data/` porte les scripts, sans les données : un extrait d'Open Food Facts et d'Open Prices (2 196 produits, 8 requêtes de démo avec leur réponse attendue et leurs pièges), d'Inside Airbnb (2 096 annonces), des annonces de voitures inventées sur la base ADEME (2 000), 2 000 recettes de Wikibooks et Wikilivres reliées par Wikidata aux catégories d'Open Food Facts, et trois classeurs « sales » (magasin, conciergerie, concessionnaire). L'onglet `salissures` de chaque classeur compte désormais ce que montrent les cellules écrites : il annonçait « rayon abrégé : 0 » à côté de 2 196 rayons renommés ; `check_dirty_xlsx.py` le recompte. Les sources sont épinglées par URL et SHA-256 ; licences et attributions dans `demo-data/SOURCES.md`.
+- 1er décembre 2026 — **Le rapport marche sur une installation neuve, et sur une longue journée.** Sans rôle `large`
+  déclaré, il prend le modèle d'un dépôt ouvert et le dit ; sa réponse est bornée à 16 384 jetons, et il ne lit que les
+  200 dernières lignes du journal (`max_lines` dans `ide/report.mmd`), les plus anciennes comptées.
 - 1er décembre 2026 — **Chaque hôte a son registre de dépense.** L'hôte porte son registre (`with_ledger`), que ses
   tours rendent courant pour leurs appels de modèle ; le journal, le rapport, le plafond d'essai et la dépense d'une
   tâche le lisent. En service, c'est celui de l'utilisatrice ; deux hôtes de témoin ne voient plus leurs dépenses.
