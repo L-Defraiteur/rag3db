@@ -1,5 +1,5 @@
 {
-  "about": "How a task's thread reads, for the IDE and the terminal alike (30 November 2026, Lucie: « trop de bruit […] pour moi, illisible »). One table, read as it is on both sides; the person's copy (~/.config/rag3weaver/teammate/thread.json) replaces the keys it names. `verbosity`: `conversation` (the default) shows the conversation and folds the rest into one line « N détails techniques »; `verbose` shows everything (the terminal's --verbose, the thread's switch). `conversation`: the mailbox kinds that are words of someone, shown as messages; every other kind, and every line of the host, is a technical detail. `conclusion`: the rule of a step's single conclusion. `names`: who speaks — the person's name (her copy says « Lucie »), the teammate's when its lines carry none. `tools`: the tool calls are shown at their place in time, each on one line; up to `one_by_one` consecutive calls one after another, more as one line « {n} appels d'outils » that unfolds; the `control` tools are said by the mailbox and never shown as calls. `progress`: the phrases of the line the host composes while the agent works (published on the stream, subject `etat`, `de: teammate_progress`), never recomposed by a client.",
+  "about": "How a task's thread reads, for the IDE and the terminal alike (30 November 2026, Lucie: « trop de bruit […] pour moi, illisible »). One table, read as it is on both sides; the person's copy (~/.config/rag3weaver/teammate/thread.json) replaces the keys it names. `verbosity`: `conversation` (the default) shows the conversation and folds the rest into one line « N détails techniques »; `verbose` shows everything (the terminal's --verbose, the thread's switch). `conversation`: the mailbox kinds that are words of someone, shown as messages; every other kind, and every line of the host, is a technical detail. `conclusion`: the rule of a step's single conclusion. `names`: who speaks — the person's name (her copy says « Lucie »), the teammate's when its lines carry none. `tools`: the tool calls are shown at their place in time, each on one line; up to `one_by_one` consecutive calls one after another, more as one line « {n} appels d'outils » that unfolds; the `control` tools are said by the mailbox and never shown as calls. `progress`: the phrases of the line the host composes while the agent works (published on the stream, subject `etat`, `de: teammate_progress`), never recomposed by a client. `journal`: the journal since a visit (`GET /ide/journal`, the same parameter `verbosity`) follows the same rule; the sorts of its lines kept in `conversation` (a request, a step's conclusion, a teammate's report, a task's end, an accord or a question, the host's notices addressed to the person, a spending); `verbose` gives them all.",
   "verbosity": {
     "default": "conversation",
     "values": [
@@ -16,6 +16,19 @@
     "message",
     "approval",
     "question"
+  ],
+  "journal": [
+    "demande",
+    "conclusion",
+    "compte_rendu",
+    "fin",
+    "accord",
+    "question",
+    "notice",
+    "merged",
+    "command_granted",
+    "edit_granted",
+    "dépense"
   ],
   "host_instruction": "consigne de l'hôte",
   "conclusion": "For each step, one conclusion: at its head, the summary of its step_done — its text before « — reste », without « fait : » or « raté : »; below, to unfold, the longest report of that step, rendered as markdown. A turn runs from a person's line (a conversation kind not from the teammate nor the host) to the next; a report of the teammate belongs to the step_done before it in its turn (the teammate writes its report after closing the step), else to the next one in its turn. The step's other reports are technical details.",

@@ -169,12 +169,26 @@ impl DaemonHost {
     }
 
     /// The journal since `since` (ms), or since `person`'s last visit, or the last 24 hours.
-    /// The journal at a verbosity of the thread's table (`teammate/thread.json`); not yet written: the witness first.
-    pub fn journal_as(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger, _verbosity: Option<&str>) -> Value {
-        self.journal(since, person, ledger)
+    /// The journal at the thread's default verbosity.
+    pub fn journal(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger) -> Value {
+        self.journal_as(since, person, ledger, None)
     }
 
-    pub fn journal(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger) -> Value {
+    /// **The journal at a verbosity of the thread's table** (1 Dec 2026, Lucie: the host's lines were « le bruit »):
+    /// `teammate/thread.json` (the person's copy in its place) gives the verbosity's default and values, and under
+    /// `journal` the sorts of lines kept in `conversation`; `verbose` keeps every line. One table, one parameter, the
+    /// thread's and the journal's.
+    pub fn journal_as(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger, verbosity: Option<&str>) -> Value {
+        // The host's own configuration (a witness's is its own), each key from the person's copy when it has it, else
+        // the shipped table's: a copy without `journal` never empties the journal.
+        let shipped = crate::dataflow::table_node::read_table("teammate/thread.json", None).map(|(v, _)| v).unwrap_or(Value::Null);
+        let user = self.racines_de_code().ok().and_then(|r| crate::dataflow::table_node::read_table("teammate/thread.json", Some(r.config.as_path())).ok()).map(|(v, _)| v).unwrap_or(Value::Null);
+        let key = |k: &str| if user[k].is_null() { shipped[k].clone() } else { user[k].clone() };
+        let table = json!({ "verbosity": key("verbosity"), "journal": key("journal") });
+        let values: Vec<&str> = table["verbosity"]["values"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect()).unwrap_or_default();
+        let default = table["verbosity"]["default"].as_str().unwrap_or("conversation");
+        let verbosity = verbosity.filter(|v| values.contains(v)).unwrap_or(default).to_string();
+        let kept: Vec<String> = table["journal"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
         let until = now_ms();
         let last = self.visits().get(person).copied();
         let since = since.or(last).unwrap_or(until.saturating_sub(DAY_MS));
@@ -193,23 +207,25 @@ impl DaemonHost {
                 let text = short(l["text"].as_str().unwrap_or_default());
                 let from = l["from"].as_str().unwrap_or_default();
                 let kind = l["kind"].as_str().unwrap_or_default();
-                let (genre, said) = match kind {
-                    "request" | "instruction" if l["by"]["kind"] == "human" => ("tâche", format!("demande : {text}")),
-                    "ended" => ("tâche", format!("fin : {text}")),
-                    "report" if from == "teammate" => ("tâche", text),
-                    "step_done" if from == "teammate" => ("pas", text),
-                    "approval" if from == "teammate" => ("accord", text),
-                    "answer" if l["reply_to"].as_str().is_some_and(|r| mailbox.iter().any(|a| a["id"] == r && a["kind"] == "approval")) => {
-                        ("accord", short(l["granted"].as_str().unwrap_or(&text)))
+                // Its sort, by which the thread's table keeps it in `conversation`: a host's notice by its kind.
+                let (genre, sort, said) = match kind {
+                    "request" | "instruction" if l["by"]["kind"] == "human" => ("tâche", "demande", format!("demande : {text}")),
+                    "ended" => ("tâche", "fin", format!("fin : {text}")),
+                    "report" if from == "teammate" => ("tâche", "compte_rendu", text),
+                    "step_done" if from == "teammate" => ("pas", "conclusion", text),
+                    "approval" if from == "teammate" => ("accord", "accord", text),
+                    "question" if from == "teammate" => ("accord", "question", format!("question : {text}")),
+                    "answer" if l["reply_to"].as_str().is_some_and(|r| mailbox.iter().any(|a| a["id"] == r && matches!(a["kind"].as_str(), Some("approval" | "question")))) => {
+                        ("accord", "accord", short(l["granted"].as_str().unwrap_or(&text)))
                     }
-                    k if from == "host" && NOTICE_KINDS.contains(&k) => ("notice", text),
+                    k if from == "host" && NOTICE_KINDS.contains(&k) => ("notice", k, text),
                     _ => continue,
                 };
                 let line = json!({
-                    "at": at, "kind": genre, "project": project, "text": said,
+                    "at": at, "kind": genre, "sort": sort, "project": project, "text": said,
                     "link": { "backend": t.parent, "task": t.nom, "line": l["id"] },
                 });
-                let open = kind == "approval" && !mailbox.iter().any(|a| a["kind"] == "answer" && a["reply_to"] == l["id"]);
+                let open = matches!(kind, "approval" | "question") && from == "teammate" && !mailbox.iter().any(|a| a["kind"] == "answer" && a["reply_to"] == l["id"]);
                 if open {
                     asks.push(line.clone());
                 }
@@ -248,10 +264,14 @@ impl DaemonHost {
             }
         }
         for (_, (at, cost, n, of)) in spent {
-            lines.push(json!({ "at": at, "kind": "dépense", "project": of["project"], "text": format!("{cost:.2} {currency} de modèle ({n} appel(s))"), "link": of["link"] }));
+            lines.push(json!({ "at": at, "kind": "dépense", "sort": "dépense", "project": of["project"], "text": format!("{cost:.2} {currency} de modèle ({n} appel(s))"), "link": of["link"] }));
         }
         lines.sort_by_key(|l| l["at"].as_u64().unwrap_or(0));
+        if verbosity != "verbose" {
+            lines.retain(|l| l["sort"].as_str().is_some_and(|s| kept.iter().any(|k| k == s)));
+        }
         json!({
+            "verbosity": verbosity,
             "since": since,
             "until": until,
             "last_visit": { "person": person, "at": last },
