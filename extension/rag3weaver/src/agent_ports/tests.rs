@@ -290,7 +290,13 @@ fn rewriting_model_out_can_drop_the_calls() {
     let run = agent.run(&mut turns, &mut StringSink::default()).unwrap();
     assert_eq!(run.stop, StopReason::Finished(FinishReason::Eos));
     assert_eq!(run.text, "pas besoin de chercher");
-    assert_eq!(turns.last().unwrap(), &Turn::assistant("pas besoin de chercher"));
+    {
+                // The assistant's turn carries the time its answer came (30 November 2026): compared without it.
+                let mut last = turns.last().unwrap().clone();
+                assert!(last.at_ms.is_some(), "the answer is dated");
+                last.at_ms = None;
+                assert_eq!(&last, &Turn::assistant("pas besoin de chercher"));
+            }
     assert!(seen.lock().unwrap().is_empty());
     assert_eq!(calls.load(Ordering::SeqCst), 1);
 }
@@ -383,7 +389,13 @@ fn answer_out_rewrites_or_holds_the_answer() {
         } else {
             assert_eq!(run.stop, StopReason::Finished(FinishReason::Eos));
             assert_eq!(run.text, "Voilà, en bref.");
-            assert_eq!(turns.last().unwrap(), &Turn::assistant("Voilà, en bref."));
+            {
+                // The assistant's turn carries the time its answer came (30 November 2026): compared without it.
+                let mut last = turns.last().unwrap().clone();
+                assert!(last.at_ms.is_some(), "the answer is dated");
+                last.at_ms = None;
+                assert_eq!(&last, &Turn::assistant("Voilà, en bref."));
+            }
         }
     }
 }
