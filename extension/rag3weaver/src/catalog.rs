@@ -8728,6 +8728,19 @@ fn read_threads() -> u64 {
         Ok(count > 0)
     }
 
+    /// **How many links a relation holds** (brick 7e, 1 December 2026), for the evolution of a declared relation.
+    pub fn count_links(&self, relation: &str) -> Result<usize, CatalogError> {
+        self.check_initialized()?;
+        let cypher = format!("MATCH ()-[r:{}]->() RETURN count(r)", self.dialect.quote(relation));
+        let result = self.conn.execute(&cypher).map_err(|e| CatalogError::DbError(e.to_string()))?;
+        Ok(result.rows.first().and_then(|r| r.first()).and_then(|v| v.as_i64()).unwrap_or(0) as usize)
+    }
+
+    /// Whether the catalog declares this relation.
+    pub fn has_relation(&self, relation: &str) -> bool {
+        self.config.relations.contains_key(relation)
+    }
+
     pub fn count(&self, entity_name: &str) -> Result<usize, CatalogError> {
         self.check_initialized()?;
         self.check_entity(entity_name)?;
