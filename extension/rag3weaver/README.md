@@ -451,7 +451,9 @@ other. Each chunk carries its highlighted passages (`highlights`, in UTF-16
 units of the chunk text): the spans lucivy found, and, with
 `options.highlights = "sparse"`, passages of a chunk found by the dense signal
 alone, from the positions the bge-m3 service weighs (no tokenizer or model in
-the host; the query words instead when the service does not answer). Engine
+the host; the query words instead when the service does not answer within
+`highlights.sparse_timeout_ms` of the manifest, 1000 by default; a sparse
+service reached from another machine declares a longer one). Engine
 warnings come back in `SearchMeta.warnings` on every search; the `search_code`
 tool also returns its metadata as JSON.
 

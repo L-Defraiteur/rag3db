@@ -519,6 +519,33 @@ pub struct IndexOffer {
     pub markers: Vec<String>,
 }
 
+/// **The highlighting at display time** ([`BackendManifest::highlights`], 1 December 2026, ticket
+/// 2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Highlights {
+    /// The time the sparse service has to return its positions (`options.highlights = "sparse"`), in milliseconds;
+    /// beyond it the chunk falls back on the query words and the response says so. 1000 by default: the page never
+    /// waits on its highlighting. A sparse service reached from afar (another machine, a tunnel) declares a longer one.
+    #[serde(default = "Highlights::default_sparse_timeout_ms")]
+    pub sparse_timeout_ms: u64,
+}
+
+impl Highlights {
+    fn default_sparse_timeout_ms() -> u64 {
+        crate::dataflow::highlight_nodes::DELAI_DU_CREUX.as_millis() as u64
+    }
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl Default for Highlights {
+    fn default() -> Self {
+        Self { sparse_timeout_ms: Self::default_sparse_timeout_ms() }
+    }
+}
+
 /// What a free graph may use ([`BackendManifest::graph_runs`]).
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -583,6 +610,9 @@ pub struct BackendManifest {
     pub relation_files: BTreeMap<String, String>,
     #[serde(default)]
     pub relations: HashMap<String, BackendRelation>,
+    /// **The highlighting at display time**: the sparse service's budget ([`Highlights`]).
+    #[serde(default, skip_serializing_if = "Highlights::is_default")]
+    pub highlights: Highlights,
     /// Only these attachments become tools. Bindings cannot be overridden by callers.
     pub tools: BTreeMap<String, ToolAttachment>,
     /// **L'agent du backend** : son nom, que la boucle de l'équipier dit (« Algareth »). Absent : « équipier ».
@@ -3757,6 +3787,7 @@ impl PreparedBackend {
             (Some(source), _) => match crate::model_source::connect_sparse(source) {
                 Ok((clients, _)) => {
                     cat.set_sparse_embedder(clients.sparse);
+                    cat.set_highlight_sparse_timeout(std::time::Duration::from_millis(self.manifest.highlights.sparse_timeout_ms));
                     // Le dual, quand le creux et le dense sont un même modèle : une
                     // requête dense passe alors par une seule passe avant dont la
                     // tête creuse ne coûte presque rien ; l'ingestion ne s'en sert
