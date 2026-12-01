@@ -77,46 +77,7 @@ impl DaemonHost {
         let declared = self.declared_projects()?;
         let state = self.state();
         let backends = state["backends"].as_array().cloned().unwrap_or_default();
-        let by_root = |path: &str| backends.iter().find(|b| b["root"].as_str() == Some(path)).map(|b| b["id"].clone()).unwrap_or(Value::Null);
-        let by_manifest = |m: &str| backends.iter().find(|b| b["manifest"].as_str() == Some(m)).map(|b| (b["id"].clone(), b["kind"].clone()));
-        let mut named = BTreeSet::new();
-        let mut out: Vec<Value> = Vec::new();
-        for p in &declared {
-            let repos: Vec<Value> = p["repos"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(|r| {
-                    named.insert(r.to_string());
-                    json!({ "path": r, "backend": by_root(r) })
-                })
-                .collect();
-            let plugged: Vec<Value> = p["backends"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(|m| {
-                    let (id, kind) = by_manifest(m).unwrap_or((Value::Null, Value::Null));
-                    json!({ "manifest": m, "backend": id, "kind": kind })
-                })
-                .collect();
-            out.push(json!({ "id": p["id"], "name": p["name"], "implicit": false, "repos": repos, "backends": plugged }));
-        }
-        let mut implicit: Vec<Value> = Vec::new();
-        let mut seen = BTreeSet::new();
-        for b in &backends {
-            let Some(root) = b["root"].as_str() else { continue };
-            if named.contains(root) || !seen.insert(root.to_string()) {
-                continue;
-            }
-            let name = Path::new(root).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| root.to_string());
-            implicit.push(json!({ "id": project_id(&name), "name": name, "implicit": true, "repos": [{ "path": root, "backend": b["id"] }], "backends": [] }));
-        }
-        implicit.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
-        out.extend(implicit);
-        Ok(json!({ "projects": out }))
+        Ok(resolve_projects(&declared, &backends))
     }
 
     /// A new empty project, its id derived from its name when not given; an id or a name taken is refused.
@@ -225,3 +186,55 @@ impl DaemonHost {
         Ok(projects[at].clone())
     }
 }
+
+/// **The projects, resolved from the declared ones and the open backends** (1 December 2026): a task's backend is
+/// never a repository of a project — it shares its repository's root when it has no tree of its own, and taking it
+/// for the repository left the repository's implicit project with no repository the home shows (one run in three, by
+/// the order of the backends).
+pub(crate) fn resolve_projects(declared: &[Value], backends: &[Value]) -> Value {
+    let backends: Vec<Value> = backends.to_vec();
+        let by_root = |path: &str| backends.iter().find(|b| b["root"].as_str() == Some(path)).map(|b| b["id"].clone()).unwrap_or(Value::Null);
+        let by_manifest = |m: &str| backends.iter().find(|b| b["manifest"].as_str() == Some(m)).map(|b| (b["id"].clone(), b["kind"].clone()));
+        let mut named = BTreeSet::new();
+        let mut out: Vec<Value> = Vec::new();
+        for p in declared {
+            let repos: Vec<Value> = p["repos"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(|r| {
+                    named.insert(r.to_string());
+                    json!({ "path": r, "backend": by_root(r) })
+                })
+                .collect();
+            let plugged: Vec<Value> = p["backends"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(|m| {
+                    let (id, kind) = by_manifest(m).unwrap_or((Value::Null, Value::Null));
+                    json!({ "manifest": m, "backend": id, "kind": kind })
+                })
+                .collect();
+            out.push(json!({ "id": p["id"], "name": p["name"], "implicit": false, "repos": repos, "backends": plugged }));
+        }
+        let mut implicit: Vec<Value> = Vec::new();
+        let mut seen = BTreeSet::new();
+        for b in &backends {
+            let Some(root) = b["root"].as_str() else { continue };
+            if named.contains(root) || !seen.insert(root.to_string()) {
+                continue;
+            }
+            let name = Path::new(root).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| root.to_string());
+            implicit.push(json!({ "id": project_id(&name), "name": name, "implicit": true, "repos": [{ "path": root, "backend": b["id"] }], "backends": [] }));
+        }
+        implicit.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+        out.extend(implicit);
+    json!({ "projects": out })
+}
+
+#[cfg(test)]
+#[path = "projects_tests.rs"]
+mod tests;
