@@ -1068,7 +1068,9 @@ replay_and_push_a() {
        # A refused recopy has paused the queue already; 3 means pusher.sh itself was recopied.
        recopy "$TRAIN_LABEL"; [ $? = 3 ] && return 3 ;;
     1) log "$TRAIN_LABEL" "master a bougé : reposé au pas suivant" ;;
-    *) for line in "${part[@]}"; do red_family "$(f_ "$line" 1)" "$(f_ "$line" 9)" garde "$(cat "$SD/last-red.txt" 2>/dev/null)"; done ;;
+    # A rebase that meets a conflict: only the lots in conflict alone are returned (guard_conflicts above).
+    *) if grep -q 'rebase.*bute' "$SD/last-red.txt" 2>/dev/null && guard_conflicts "${part[@]}"; then :
+       else for line in "${part[@]}"; do red_family "$(f_ "$line" 1)" "$(f_ "$line" 9)" garde "$(cat "$SD/last-red.txt" 2>/dev/null)"; done; fi ;;
   esac
   return 0
 }
@@ -1142,13 +1144,49 @@ spec_settle() { # after A: push B, or leave its lots in the queue
   )
 }
 
+# **A conflict at the guard returns only the lots in conflict** (1 Dec. 2026, 18:38, ticket
+# 2026-12-01-un-conflit-a-la-garde-rend-tout-le-train: a docs lot and a Rust lot returned together when the guard's rebase
+# met visions pushed by the docs lane; the Rust lot reposed cleanly on its own). Each lot of the train is merged alone on
+# the new master, with the repose's merge rules: a lot in conflict is returned, naming its files; the others stay in the
+# queue, replayed at the next step. 1 when no lot conflicts alone (the conflict is the train's together): the caller
+# returns them all, as before.
+guard_conflicts() { # <line>…
+  local line b out files n=0 kept=""
+  gfetch -q origin master || return 1
+  for line in "$@"; do
+    b=$(f_ "$line" 2)
+    out=$(g -c core.attributesFile="$D/attributes" -c merge.test-decls.driver="$(decls_driver)" \
+      merge-tree --write-tree --name-only origin/master "origin/$b" 2>/dev/null) && continue
+    files=$(printf '%s\n' "$out" | sed -n '2,/^$/p' | grep -v '^$' | paste -sd' ' -)
+    [ -n "$files" ] || continue
+    red_family "$(f_ "$line" 1)" "$(f_ "$line" 9)" garde "le rebase sur master $(g rev-parse --short origin/master) bute sur ce lot : $files"
+    n=$((n + 1))
+  done
+  [ "$n" -gt 0 ] || return 1
+  for line in "$@"; do
+    in_queue "$(f_ "$line" 1)" && { log "$(f_ "$line" 1)" "reste en file" "le conflit à la garde est d'un autre lot du train : rejoué au pas suivant"; }
+  done
+  return 0
+}
+
+# **The docs lane waits for a train that changes the same file** (same ticket): the files a docs lot changes, against
+# those of the lots of the train in progress (taken.tsv). Prints the files in common, nothing when none.
+docs_overlap() { # <line>
+  local b f tf
+  b=$(f_ "$1" 2)
+  gfetch -q origin "+refs/heads/$b:refs/remotes/origin/$b" 2> /dev/null || return 0
+  f=$(g diff --name-only "origin/master...origin/$b" | sort -u)
+  tf=$(cut -f2 "$D/taken.tsv" 2>/dev/null | while read -r tb; do [ -n "$tb" ] && g diff --name-only "origin/master...origin/$tb" 2>/dev/null; done | sort -u)
+  comm -12 <(printf '%s\n' "$f") <(printf '%s\n' "$tf") | grep -v '^$' | paste -sd' ' -
+}
+
 # ── The docs lane (23 Nov. 2026, c7: docs lots of a few seconds waited an hour behind Rust trains) ────────────────────
 # While a Rust train replays, a docs lot (its kind says so: nothing outside the docs) does not change what the train
 # tests: it is reposed on master in its own worktree and pushed, one at a time, the oldest first, never a lot of the
 # step nor a child of a queued lot. The Rust train then lands on the master that moved by docs only, as the guard does.
 docs_env() { WTN=$WTN3; WT=$WS/$WTN; SD=$D/docs; mkdir -p "$SD"; }
 docs_lane() { # <flag> — in the background, while the flag exists
-  local flag=$1 line seen=" "
+  local flag=$1 line seen=" " common
   docs_env
   [ -d "$WT" ] || { log docs "voie des docs fermée" "pas de worktree $WT"; return 0; }
   [ "$(g config user.email)" = "$EMAIL" ] || { log docs "voie des docs fermée" "identité git du worktree : $(g config user.email)"; return 0; }
@@ -1156,7 +1194,13 @@ docs_lane() { # <flag> — in the background, while the flag exists
     line=$(queue_lines | awk -F'\t' -v taken="$(cut -f1 "$D/taken.tsv" 2>/dev/null | paste -sd' ') $seen" '
       BEGIN {n = split(taken, a, " "); for (i = 1; i <= n; i++) t[a[i]] = 1}
       {q[$1] = 1} $4 == "docs" && !($1 in t) && ($8 == "-" || $8 == "" || !($8 in q)) {print; exit}')
-    if [ -n "$line" ]; then seen="$seen$(f_ "$line" 1) "; docs_one "$line"; else sleep "${PUSHER_DOCS_POLL:-5}"; fi
+    if [ -n "$line" ]; then
+      seen="$seen$(f_ "$line" 1) "
+      # A docs lot on a file the train changes waits for the end of the train (docs_overlap above).
+      common=$(docs_overlap "$line")
+      if [ -n "$common" ]; then log "$(f_ "$line" 1)" "attend la fin du train" "il touche $common, que le train en cours modifie aussi"
+      else docs_one "$line"; fi
+    else sleep "${PUSHER_DOCS_POLL:-5}"; fi
   done
 }
 docs_one() { # <line>
