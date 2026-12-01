@@ -10,7 +10,7 @@
 
 use serde_json::{json, Value};
 
-use super::foreach_node::{en_json, materialiser, param, parametres, resultat, RegistreDesSousGraphes};
+use super::foreach_node::{appeler, en_json, materialiser, param, parametres, resultat, services_du_parent, RegistreDesSousGraphes};
 use super::graph_tool::GraphTool;
 use super::node::{Node, NodeContext};
 use super::node_registry::{ConfigParamType, DryRun, NodeFactory, NodeRegistry, NodeSchema};
@@ -96,14 +96,35 @@ impl Node for RepeatNode {
         vec![PortDef::value("state", PortType::Any, false), PortDef::value("report", PortType::Any, false)]
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
-        // Not yet the loop: the witness first.
-        let _ = (&self.cite, &self.outil, &self.args, &self.resultat, &self.registre, self.max, &self.state);
-        let state = match ctx.input("state") {
+        let qui = format!("{REPEAT_NODE} « {} » ({})", self.name, self.cite);
+        let mut state = match ctx.input("state") {
             Some(v) => en_json(v)?,
             None => json!({}),
         };
+        let annulation = ctx.cancellation();
+        let mut iterations = 0u64;
+        let stopped = loop {
+            if iterations >= self.max {
+                break "bound";
+            }
+            let mut args = self.args.clone();
+            args.insert(self.state.clone(), state.clone());
+            let rendu = appeler(&self.outil, &args, &self.registre, services_du_parent(ctx), &annulation, (&self.resultat.0, &self.resultat.1))
+                .map_err(|e| format!("{qui}, itération {} : {e}", iterations + 1))?;
+            iterations += 1;
+            let rendu = en_json(&rendu)?;
+            let again = rendu.get("continue").and_then(Value::as_bool).ok_or_else(|| format!("{qui}, itération {iterations} : le graphe cité rend {rendu}, sans `continue` booléen"))?;
+            state = rendu.get("state").cloned().unwrap_or(Value::Null);
+            if !again {
+                break "done";
+            }
+        };
+        let mut report = json!({ "iterations": iterations, "stopped": stopped });
+        if stopped == "bound" {
+            report["said"] = json!(format!("{qui} : borne de {} itérations atteinte", self.max));
+        }
         ctx.set_output("state", PortValue::new(state));
-        ctx.set_output("report", PortValue::new(json!({ "iterations": 0, "stopped": "done" })));
+        ctx.set_output("report", PortValue::new(report));
         Ok(())
     }
 }
