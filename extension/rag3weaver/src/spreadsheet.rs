@@ -192,8 +192,34 @@ fn cell(c: &Column, v: &Value, at: &str) -> Result<Cell, String> {
 /// **Reads and checks a spreadsheet in the intermediate format.** Each error is said by its sheet, its row (1, the first
 /// after the header) and its column.
 pub fn parse(v: &Value) -> Result<Vec<Sheet>, String> {
-    let _ = (v, column, cell, is_date, kind_names, XLSX_MAX_ROWS, Map::<String, Value>::new());
-    Err("not built yet".into())
+    let sheets = v.get("sheets").and_then(Value::as_array).filter(|s| !s.is_empty()).ok_or("un tableur est {\"sheets\": [{name, columns, rows}]}, avec au moins une feuille")?;
+    let mut out: Vec<Sheet> = Vec::new();
+    for (i, s) in sheets.iter().enumerate() {
+        let name = s.get("name").and_then(Value::as_str).filter(|n| !n.is_empty()).ok_or_else(|| format!("feuille {} : `name` manque", i + 1))?.to_string();
+        if name.chars().count() > 31 || name.contains(['[', ']', ':', '*', '?', '/', '\\']) {
+            return Err(format!("feuille « {name} » : un nom de feuille a 31 caractères au plus, sans [ ] : * ? / \\"));
+        }
+        if out.iter().any(|o| o.name == name) {
+            return Err(format!("feuille « {name} » : deux feuilles ont ce nom"));
+        }
+        let columns: Vec<Column> = s.get("columns").and_then(Value::as_array).filter(|c| !c.is_empty()).ok_or_else(|| format!("feuille « {name} » : `columns` manque (au moins une colonne)"))?
+            .iter().enumerate().map(|(j, c)| column(&name, j, c)).collect::<Result<_, _>>()?;
+        let declared = columns.iter().map(|c| c.key.as_str()).collect::<Vec<_>>().join(", ");
+        let rows = s.get("rows").and_then(Value::as_array).ok_or_else(|| format!("feuille « {name} » : `rows` manque (une liste d'objets)"))?;
+        if rows.len() + 1 > XLSX_MAX_ROWS {
+            return Err(format!("feuille « {name} » : {} lignes, un tableur en tient {} au plus", rows.len(), XLSX_MAX_ROWS - 1));
+        }
+        let mut cells = Vec::with_capacity(rows.len());
+        for (r, row) in rows.iter().enumerate() {
+            let o: &Map<String, Value> = row.as_object().ok_or_else(|| format!("feuille « {name} », ligne {} : un objet {{clé: valeur}} attendu", r + 1))?;
+            if let Some(k) = o.keys().find(|k| !columns.iter().any(|c| &c.key == *k)) {
+                return Err(format!("feuille « {name} », ligne {} : la colonne « {k} » n'est pas déclarée (colonnes : {declared})", r + 1));
+            }
+            cells.push(columns.iter().map(|c| cell(c, o.get(&c.key).unwrap_or(&Value::Null), &format!("feuille « {name} », ligne {}, colonne « {} »", r + 1, c.key))).collect::<Result<Vec<_>, _>>()?);
+        }
+        out.push(Sheet { name, columns, rows: cells });
+    }
+    Ok(out)
 }
 
 /// **Writes the sheets as an `.xlsx`**: a bold header of the labels, then the rows; numbers as numbers (with the
