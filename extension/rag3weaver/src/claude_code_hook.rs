@@ -167,7 +167,15 @@ impl Reglage {
             // Sous les témoins, jamais le vrai dossier d'état : un témoin qui part
             // des défauts y avait écrit l'état d'une session `s1` (7 novembre).
             journal: if cfg!(test) { std::env::temp_dir().join(format!("rag3weaver-hook-temoins-{}", std::process::id())).join("hooks.log") } else { maison.join(".local/state/rag3weaver/hooks.log") },
-            templates_dir: maison.join(".config/rag3weaver/hooks"),
+            // Sous les témoins, jamais les gabarits de la personne non plus : une surcharge écrite avant que le
+            // texte livré change (`~/.config/rag3weaver/hooks/SessionStart.md` du 7 novembre, à la tablette) faisait
+            // juger aux témoins ce fichier-là, pas le code (1er décembre 2026). Un dossier à eux, vide : les gabarits
+            // livrés.
+            templates_dir: if cfg!(test) {
+                std::env::temp_dir().join(format!("rag3weaver-hook-temoins-{}", std::process::id())).join("gabarits")
+            } else {
+                maison.join(".config/rag3weaver/hooks")
+            },
         }
     }
 
