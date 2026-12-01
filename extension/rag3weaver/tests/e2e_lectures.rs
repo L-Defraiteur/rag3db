@@ -234,14 +234,18 @@ fn les_outils_de_lecture_du_code_n_attendent_pas_l_ecrivain() {
     let avant = texte(&backend.call_in(&cellule, "usages", json!({"name": "beta"})).expect("usages avant"));
     assert!(avant.contains("a.rs"), "l'état d'avant connaît beta : {avant}");
 
-    // L'écrivain : le mutex, 2 s.
+    // L'écrivain : le mutex, tenu jusqu'à ce que le témoin le rende (1er décembre 2026, ticket
+    // 2026-12-01-le-temoin-des-lecteurs-sans-ecrivain-mesure-la-machine) : la preuve est un événement — chaque outil
+    // répond pendant que l'écrivain tient encore le mutex —, pas une horloge. Sous une charge de 28 cœurs, « < 100 ms »
+    // rougissait sur 103 ms d'un search_code qui n'attendait personne.
     let (pret, attendre) = std::sync::mpsc::channel();
+    let (rendre, rendu_attendu) = std::sync::mpsc::channel::<()>();
     let ecrivain = {
         let catalog = backend.catalog.clone();
         std::thread::spawn(move || {
             let _tenu = catalog.lock().unwrap();
             pret.send(()).unwrap();
-            std::thread::sleep(Duration::from_secs(2));
+            let _ = rendu_attendu.recv();
         })
     };
     attendre.recv().unwrap();
@@ -255,18 +259,31 @@ fn les_outils_de_lecture_du_code_n_attendent_pas_l_ecrivain() {
         ("usages", json!({"name": "beta"}), "a.rs"),
         ("outline", json!({"path": "src/a.rs"}), "alpha"),
     ];
+    // Chaque appel dans un fil : un appel qui attendrait l'écrivain ne revient pas tant qu'il tient le mutex. Les
+    // 30 s ne bornent que la panne (un appel bloqué), jamais la vitesse de la machine.
+    let backend = std::sync::Arc::new(backend);
     let mut mesures = Vec::new();
+    let mut bloques = Vec::new();
     for (outil, args, attendu) in appels {
+        let (envoi, reponse) = std::sync::mpsc::channel();
+        let (b, c) = (backend.clone(), cellule.clone());
         let t = Instant::now();
-        let r = backend.call_in(&cellule, outil, args).unwrap_or_else(|e| panic!("{outil} : {e}"));
-        let ms = t.elapsed().as_millis();
-        let rendu = texte(&r);
-        eprintln!("[lecture L4] {outil} : {ms} ms");
-        mesures.push((outil, ms, rendu.contains(attendu), rendu));
+        std::thread::spawn(move || {
+            let _ = envoi.send(b.call_in(&c, outil, args));
+        });
+        match reponse.recv_timeout(Duration::from_secs(30)) {
+            Ok(r) => {
+                let rendu = texte(&r.unwrap_or_else(|e| panic!("{outil} : {e}")));
+                eprintln!("[lecture L4] {outil} : {} ms, l'écrivain tenant le mutex", t.elapsed().as_millis());
+                mesures.push((outil, rendu.contains(attendu), rendu));
+            }
+            Err(_) => bloques.push(outil),
+        }
     }
+    rendre.send(()).unwrap();
     ecrivain.join().unwrap();
-    for (outil, ms, vu, rendu) in &mesures {
-        assert!(*ms < 100, "{outil} n'attend pas l'écrivain : {ms} ms");
+    assert!(bloques.is_empty(), "ces outils attendent l'écrivain (aucune réponse tant qu'il tient le mutex) : {bloques:?}");
+    for (outil, vu, rendu) in &mesures {
         assert!(*vu, "{outil} rend l'état d'avant : {rendu}");
     }
 }
