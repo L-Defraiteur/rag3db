@@ -104,7 +104,13 @@ case "$o" in
     echo "validation : ROUGE (descendants laissés après la commande) ; preuves : $v" >> "$J/temoins.log"
     echo "TEMOINS code=1" >> "$J/resume.log"; exit 1 ;;
   # NAV:<test>: the browser witnesses red on that test, as the real pass writes it.
-  NAV:*) printf '== témoins navigateur\nthread %s (4242) panicked at src/daemon_host/navigateur.rs:441:17:\ntest result: FAILED. 9 passed; 1 failed\nROUGE témoins navigateur (code=1)\n' "'${o#NAV:}'" >> "$J/resume.log"; exit 1 ;;
+  NAV:*) printf 'test %s ... FAILED\n' "${o#NAV:}" > "$J/navigateur.log"; printf '== témoins navigateur\nthread %s (4242) panicked at src/daemon_host/navigateur.rs:441:17:\ntest result: FAILED. 9 passed; 1 failed\nROUGE témoins navigateur (code=1)\n' "'${o#NAV:}'" >> "$J/resume.log"; exit 1 ;;
+  # NAVC:<test>: the same red, after an e2e step where a test that catches its own panic passed (its « panicked » line
+  # is in the summary, its « ... ok » in the step's log).
+  NAVC:*) printf '== e2e_lectures\nthread %s (4243) panicked at tests/e2e/../common/mod.rs:48:13:\ntest result: ok. 30 passed; 0 failed\n' "'e2e_lectures::a_witness_that_catches_its_panic'" >> "$J/resume.log"
+    printf 'test e2e_lectures::a_witness_that_catches_its_panic ... ok\n' > "$J/e2e_lectures.log"
+    printf 'test %s ... FAILED\n' "${o#NAVC:}" > "$J/navigateur.log"
+    printf '== témoins navigateur\nthread %s (4242) panicked at src/daemon_host/navigateur.rs:441:17:\ntest result: FAILED. 9 passed; 1 failed\nROUGE témoins navigateur (code=1)\n' "'${o#NAVC:}'" >> "$J/resume.log"; exit 1 ;;
   *) echo "$o" >> "$J/resume.log"; exit 1 ;;
 esac
 P
@@ -1397,4 +1403,16 @@ on_master lp-c && ! grep -q "^rouge	lp-c	" "$D/pusher/inbox/author-p.txt" 2>/dev
   && ok "un lot qui porte les commits d'origine d'un lot atterri reposé ne les rejoue pas, et atterrit" \
   || ko "lp-c : $(grep -P '\tlp-c\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4 | cut -c1-200)"
 : > "$D/outcomes"
+
+# 69. Only the tests marked « ... FAILED » in their step's log are rerun (1 Dec. 2026, 23:43: the train
+# index-wait-dumps-stacks+1 red on one browser witness; its e2e witness that catches its own panic by design was « ok »,
+# but its « panicked » line in the summary had it rerun and named unstable with the true red).
+hca=$(lot fx-a extension/rag3weaver/src/fxa.rs 'fn fxa() {}'); hcb=$(lot fx-b extension/rag3weaver/src/fxb.rs 'fn fxb() {}')
+P enqueue fx-a fx-a "$hca" rust some_witness e2e_code - - author-c > /dev/null 2>&1; P enqueue fx-b fx-b "$hcb" rust some_witness e2e_code - - author-c > /dev/null 2>&1
+printf 'NAVC:daemon_host::chat::a_true_red\nVERT\nVERT\n' > "$D/outcomes"; printf 'VERT\nVERT\nVERT\nVERT\nVERT\nVERT\n' > "$D/rerun_outcomes"; : > "$D/rerun_calls"
+PUSHER_IDLE=0 PUSHER_TRAIN_MAX=2 P step > /dev/null 2>&1
+[ "$(calls "$D/rerun_calls")" = 3 ] && ! grep -q 'a_witness_that_catches_its_panic' "$D/rerun_calls" \
+  && ok "seuls les tests « ... FAILED » de leur étape sont rejoués, pas un test qui rattrape sa panique" \
+  || ko "tests rejoués : $(cut -d' ' -f1 "$D/rerun_calls" | sort | uniq -c | tr '\n' ' ')"
+P dequeue fx-b > /dev/null 2>&1; : > "$D/outcomes"; : > "$D/rerun_outcomes"
 exit $red
