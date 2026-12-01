@@ -1701,7 +1701,8 @@ fn six_onglets_ouverts_laissent_une_septieme_vue_se_rendre() {
     n.session.clear();
     let cibles = n.commande("Target.getTargets", json!({}));
     // Its own tabs only: the suite's browser holds the neighbours' pages too (N1).
-    for c in cibles["targetInfos"].as_array().unwrap().iter().filter(|c| c["type"] == "page" && c["browserContextId"] == json!(n.contexte)) {
+    let contexte = json!(n.contexte);
+    for c in cibles["targetInfos"].as_array().unwrap().iter().filter(|c| c["type"] == "page" && c["browserContextId"] == contexte) {
         n.commande("Target.closeTarget", json!({ "targetId": c["targetId"] }));
     }
     attendre_les_fenetres(0, "tous les onglets fermés");
