@@ -69,3 +69,20 @@ passe d'une autre session en même temps.
 Les mêmes cas étaient verts plus tôt le même jour, sous une charge plus basse, sur trois autres lots. Le cas du mutex
 est donc le plus sensible à la charge : la fermeture de l'instance précédente ne finit pas en 10 s quand la machine est
 pleine. Les journaux sont à luciepc : `~/.cache/rag3weaver-build/ledger-totals-across-postes-2-e2e_lectures/`.
+
+## `le_creux_se_surligne_par_le_chemin_de_l_hote`, réglé le 1er décembre 2026
+
+« Le service creux n'a pas répondu en 1000 ms » : ce délai est celui du produit (`DELAI_DU_CREUX`), au-delà duquel le
+surlignage se replie sur les mots de la requête. Le témoin passait par le vrai bge-m3, joint depuis la tablette par un
+tunnel ssh vers luciepc ; sous la charge de luciepc, l'appel dépassait la seconde, le produit se repliait à raison, et
+le témoin, qui prouve un branchement et non une latence, rougissait.
+
+- Le budget est un réglage du manifeste, `highlights.sparse_timeout_ms` (1000 ms par défaut), servi au `HighlightNode`
+  par le catalogue (`highlight_sparse_timeout`), documenté au README et dans la description de `options.highlights`.
+- Le témoin passe par un relais local qui retarde chaque réponse du service de 1,5 s (la charge, rendue reproductible)
+  et déclare 30 s : il se surligne par le creux, sans repli. Rouge d'abord : le manifeste refusait le champ.
+- Un second témoin, `sans_budget_declare_un_creux_lent_se_replie_et_le_dit`, garde le repli : derrière le même relais,
+  le défaut se replie et dit « n'a pas répondu en 1000 ms ».
+
+Sa ligne est retirée de `tools/poste/known_red_e2e.txt`. Les trois autres cas restent ouverts.
+
