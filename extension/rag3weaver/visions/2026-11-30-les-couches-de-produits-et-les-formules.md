@@ -251,8 +251,13 @@ dans le même hôte spécialisé, mais à part de l'état partagé :
 - **tout passe par des poignées, et tout retour est relu** (Lucie, même jour) : un agent peut tout faire avec un secret
   (le passer à une commande, l'injecter, le tourner), mais seulement par sa poignée. Quand une poignée sert, l'hôte, qui
   connaît la valeur, **relit le texte rendu à l'agent avant de le lui donner** et masque toute fuite : la valeur entière,
-  ses formes encodées (base64, URL), et tout fragment qui commence par les 5 premiers caractères du secret et se prolonge
-  sur au moins `max(longueur de sa fin + 4, 16)` caractères, ainsi que les motifs connus de clés d'API. Une fuite
+  ses formes encodées (base64, URL), **tout passage qui reproduit au moins `k` caractères consécutifs du secret, où
+  qu'ils soient dans le secret** (début, milieu ou fin ; `k = min(12, moitié de la longueur du secret)`, un secret très
+  court n'étant masqué qu'en entier ; l'hôte découpe chaque secret en fenêtres de `k` caractères et les cherche toutes
+  d'un coup dans la sortie), ainsi que les motifs connus de clés d'API. Les 4 derniers caractères seuls passent, la forme
+  habituelle d'une clé masquée (« ••••7f3a »). L'idée de départ de Lucie (les 5 premiers caractères prolongés sur au
+  moins `max(longueur de la fin + 4, 16)`) est un cas de cette règle, qui attrape aussi un fragment du milieu, de la fin,
+  ou une valeur tronquée. Une fuite
   masquée est dite à l'agent (« un secret a été masqué dans cette sortie ») et notée dans l'audit. Les seuils sont dans une
   table déclarée ;
 - **la rotation** déclarée par secret (tous les 90 jours, avec chevauchement), et **l'audit** de chaque lecture par un
