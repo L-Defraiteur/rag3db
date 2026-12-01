@@ -3277,15 +3277,19 @@ impl PreparedBackend {
             tools.push(run_graph_definition());
             tools.push(read_result_definition());
         }
+        #[cfg(feature = "code")]
         let file_access = match self.file_access_policy().allowed_roots() {
             None => json!({"everything": true, "note": "ce backend lit tous les fichiers (file_access: \"*\")"}),
             Some(roots) => json!({"roots": roots}),
         };
+        #[cfg(not(feature = "code"))]
+        let file_access = Value::Null;
         json!({"file_access": file_access,"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"capabilities":["journal","journal_read","index_state","verify_files"]})
     }
     /// **The file boundary of this backend's graphs** (1 December 2026): the roots of `file_access`, relative to the
     /// manifest's folder, or every file for `"*"`; absent, `files/` (created on demand) and the working tree of a code
     /// backend. A relative path is read under the first root; a refusal names the roots and the key to declare.
+    #[cfg(feature = "code")]
     pub(crate) fn file_access_policy(&self) -> crate::code_tools::RootPolicy {
         use crate::code_tools::RootPolicy;
         let at = |p: &Path| if p.is_absolute() { p.to_path_buf() } else { self.directory.join(p) };
@@ -6996,6 +7000,7 @@ impl Backend {
         // The secrets' patterns (`writes.mask_secrets`): checked at load, so the fallback never serves.
         services.register(SECRETS_SERVICE, std::sync::Arc::new(prepared.manifest.secret_patterns().unwrap_or_default()));
         // The file boundary its manifest declares, or its default (1 December 2026).
+        #[cfg(feature = "code")]
         services.register(crate::code_tools::FILE_ACCESS_SERVICE, std::sync::Arc::new(prepared.file_access_policy()));
         // The agent the call is made for, if the host said it (`as_agent`): `writes.author`.
         if let Some(agent) = AGENT_OF_CALL.with(|c| c.borrow().clone()) {
