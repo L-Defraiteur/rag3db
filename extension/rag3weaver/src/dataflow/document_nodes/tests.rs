@@ -129,3 +129,40 @@ fn the_shape_table_says_a_mixed_column_and_a_date() {
     assert_eq!(out["sheets"][0]["rows"], json!([{"Prix": "12 500 €", "Livraison": "2024-03-12"}, {"Prix": "sur demande", "Livraison": "2024-04-01"}, {"Prix": "9900", "Livraison": "2024-05-20"}]), "{out}");
     crate::spreadsheet::parse(&out).expect("taken back");
 }
+
+fn fixtures() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/documents")
+}
+
+/// **An .xls is read by its values** (a fixture made by LibreOffice): its integer, its number and its heterogeneous
+/// column come back with their kinds. Its booleans and dates do not (calamine reads them as integers): the ticket
+/// « un xls de LibreOffice perd ses booléens et ses dates ».
+#[test]
+fn an_xls_is_read_by_its_values() {
+    let path = fixtures().join("types.xls");
+    let cells = run(&format!("    doc[\"ReadDocumentNode(path='{}')\"]\n", path.display()), "doc.document", Some(&fixtures())).expect("the graph runs");
+    let s = &cells["sheets"][0];
+    assert_eq!((s["name"].clone(), s["header"].clone()), (json!("Types"), json!(["Places", "Prix", "Neuf", "Livraison", "Mixte"])), "{cells}");
+    assert_eq!((s["rows"][0]["Prix"].clone(), s["rows"][0]["Mixte"].clone(), s["rows"][1]["Mixte"].clone()), (json!(12500.5), json!("12 500 €"), json!(9900)), "{cells}");
+    let table = run(&format!("    doc[\"ReadDocumentNode(path='{}', shape='table')\"]\n", path.display()), "doc.document", Some(&fixtures())).expect("the graph runs");
+    let c = &table["sheets"][0]["columns"];
+    assert_eq!((c[0]["type"].clone(), c[1]["type"].clone(), c[4]["type"].clone()), (json!("integer"), json!("number"), json!("mixed")), "{table}");
+}
+
+/// **An .xlsb is read with its kinds** (calamine's fixtures, MIT): a number, a text, a boolean and a date; its dates
+/// are dates, given by their ISO text in a table.
+#[test]
+fn an_xlsb_is_read_with_its_kinds() {
+    let kinds_of = |file: &str, sheet: &str| -> Vec<Value> {
+        let path = fixtures().join(file);
+        let out = run(&format!("    doc[\"ReadDocumentNode(path='{}')\"]\n", path.display()), "doc.document", Some(&fixtures())).expect("the graph runs");
+        let s = out["sheets"].as_array().unwrap().iter().find(|s| s["name"] == sheet).expect("the sheet").clone();
+        s["cells"].as_array().unwrap().iter().filter(|c| c["col"] == 0).map(|c| c["value"]["type"].clone()).collect()
+    };
+    assert_eq!(kinds_of("issues.xlsb", "datatypes"), [json!("float"), json!("float"), json!("text"), json!("bool"), json!("text"), json!("date_time")]);
+    assert_eq!(kinds_of("date.xlsb", "Sheet1"), [json!("date_time"), json!("date_time"), json!("date_time")]);
+    // The day counts of date.xlsb (44197, 44198) as ISO dates, in a table.
+    let read = json!({"name": "Sheet1", "header": ["Date"], "rows": [{"Date": {"datetime": 44197.0}}, {"Date": {"datetime": 44198.0}}]});
+    let table = crate::spreadsheet::from_read_sheet(&read);
+    assert_eq!((table["columns"][0]["type"].clone(), table["rows"].clone()), (json!("date"), json!([{"Date": "2021-01-01"}, {"Date": "2021-01-02"}])), "{table}");
+}

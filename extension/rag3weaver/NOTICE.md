@@ -35,3 +35,8 @@ them:
 
 Every other dependency is under the Apache License 2.0, the MIT License or a BSD licence; `cargo tree` and each
 crate's own licence file give them one by one.
+
+## Test fixtures
+
+`tests/fixtures/documents/issues.xlsb` and `date.xlsb` come from the tests of calamine (https://github.com/tafia/calamine),
+under the MIT License (`tests/fixtures/documents/LICENSE-calamine-MIT.md`). They are read by the witnesses only.
