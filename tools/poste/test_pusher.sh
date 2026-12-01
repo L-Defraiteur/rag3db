@@ -1202,4 +1202,23 @@ on_master tk-mend3 && on_master ln-1 && on_master ln-2 && on_master ln-3 && ! gr
   && ok "après la réparation, la chaîne atterrit dans l'ordre, aucun lot rendu" \
   || ko "après la réparation : $(for x in tk-mend3 ln-1 ln-2 ln-3; do printf '%s %s, ' $x "$(on_master $x && echo poussé || echo absent)"; done)rendus : $(grep "^rouge	ln-" "$D/pusher/inbox/author-c.txt" | cut -f2,3 | tr '\n' ' ')"
 rm -f "$D/outcomes.d/ln-1" "$D/outcomes.d/ln-2" "$D/outcomes.d/ln-3"
+
+# 63. A Rust source whose name begins with test_ is not a witness script (30 Nov. 2026, ticket
+# 2026-11-30-le-pousseur-joue-avec-bash-un-fichier-rust-dont-le-nom-commence-par-test: detect-changes-node returned
+# « code : …/workspace_snapshot/test_support.rs », played with bash, « use: commande introuvable »): the lot lands, no
+# witness script played; a lot that breaks a witness script test_*.sh is still returned.
+h=$(lot ts-rs extension/rag3weaver/src/x/test_support.rs 'use std::fmt;
+pub(crate) fn support() {}')
+P enqueue ts-rs ts-rs "$h" rust some_witness e2e_code - - author-c > /dev/null 2>&1; echo VERT > "$D/outcomes.d/ts-rs"
+PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master ts-rs && ! grep -P '\tts-rs(\+[0-9])?\ttémoin\t.*test_support' "$D/pusher/log.tsv" > /dev/null \
+  && ok "un source Rust test_support.rs n'est pas joué comme témoin, le lot atterrit" \
+  || ko "test_support.rs : $(grep -P '\tts-rs(\+[0-9])?\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ')"
+rm -f "$D/outcomes.d/ts-rs"
+h=$(lot ts-sh tools/poste/test_foo.sh '#!/bin/bash
+exit 1')
+P enqueue ts-sh ts-sh "$h" scripts - - - - author-a > /dev/null 2>&1
+PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+! on_master ts-sh && grep -q "^rouge	ts-sh	" "$D/pusher/inbox/author-a.txt" && ok "un lot qui casse un témoin test_*.sh est toujours rendu" || ko "un lot qui casse test_foo.sh : $(on_master ts-sh && echo poussé || echo 'non rendu')"
+P dequeue ts-sh > /dev/null 2>&1
 exit $red
