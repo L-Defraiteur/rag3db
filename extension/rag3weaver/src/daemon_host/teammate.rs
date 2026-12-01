@@ -2273,6 +2273,24 @@ impl LoopState {
     }
 }
 
+/// **The frontier of a step** (G2 of the loop as a graph): what the loop reads in the mailbox before a step.
+#[derive(Debug, Default)]
+pub(crate) struct Frontier {
+    pub lines: Vec<Value>,
+    pub news: Vec<Value>,
+    pub before: usize,
+    pub plans: Plans,
+    pub last: bool,
+    pub work: bool,
+    pub suspended: bool,
+    pub stopped: bool,
+}
+
+/// The frontier of a step: not yet the loop's, the witness first.
+pub(crate) fn mailbox_frontier(_files: &TeammateFiles, _st: &mut LoopState) -> Frontier {
+    Frontier::default()
+}
+
 /// Ce que la boucle rend de son travail.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Outcome {
