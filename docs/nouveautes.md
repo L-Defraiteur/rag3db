@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Le surlignage creux attend le temps que le manifeste lui donne.** `highlights.sparse_timeout_ms`
+  dit combien de temps le service creux a pour rendre ses positions avant que les morceaux se replient sur les mots de la
+  requête (1000 ms par défaut, comme avant). Un service creux joint depuis une autre machine, par un tunnel, déclare un
+  budget plus long ; le repli se dit toujours, avec le budget dépassé.
 - 1er décembre 2026 — **Un agent joue une fois un graphe déclaré, par son nom.** `run_graph {graph: "<nom>"}` joue,
   pour de bon ou à vide, l'outil ou la réaction que le backend déclare, avec ses liaisons et les arguments donnés, sous les
   mêmes bornes qu'un graphe libre ; son déclencheur n'est ni branché ni activé, et une réaction lit ses événements sous
