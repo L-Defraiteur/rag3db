@@ -34,6 +34,15 @@ fn default_vector_extension() -> PathBuf {
     PathBuf::from(DEFAULT_VECTOR_EXTENSION)
 }
 
+/// **The key `file_access` of a manifest**: a list of roots, or `"*"` for every file.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(untagged)]
+pub enum FileAccess {
+    Roots(Vec<PathBuf>),
+    /// `"*"`; any other text is refused at the load.
+    Everything(String),
+}
+
 /// **La clé `teammate` d'un manifeste** : la politique de l'équipier d'une tâche
 /// (page 07-novembre-2026-everything-declarative/01, § 1). Absente : les défauts.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
@@ -622,6 +631,13 @@ pub struct BackendManifest {
     /// Gives the tool `validate_graph`, served by MCP and seen by a teammate like the backend's own tools.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub graph_runs: Option<GraphRuns>,
+    /// **The file boundary** (1 December 2026, the ticket « aucun backend ne déclare sa frontière de fichiers »): the
+    /// roots under which this backend's graphs read and write files (`ReadDocumentNode`, `RenderPdfNode`, `ReadFileNode`
+    /// outside the source), absolute or relative to the manifest's folder, or `"*"` for every file. Absent: the
+    /// backend's `files/` folder, created on demand, and the working tree of a code backend, so that nothing has to be
+    /// declared to start. `[]` closes everything. A secret is refused whatever the boundary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_access: Option<FileAccess>,
     /// **Ce que le chat de ce backend doit savoir de plus** : ajouté au message système
     /// du chat (l'atelier : l'ordre de ses outils, jamais « faites-le dans votre
     /// terminal »).
@@ -2549,6 +2565,14 @@ impl PreparedBackend {
             }
             s
         };
+        // The file boundary: a list of roots, or "*", said at the load (1 December 2026).
+        match &manifest.file_access {
+            Some(FileAccess::Everything(s)) if s != "*" => {
+                return Err(format!("file_access: a list of roots, or \"*\" for every file, not \"{s}\""));
+            }
+            Some(FileAccess::Everything(_)) => eprintln!("[backend] {} : file_access \"*\" — ce backend lit tous les fichiers", manifest.name),
+            _ => {}
+        }
         let mut after_hooks = BTreeMap::new();
         let mut tools = BTreeMap::new();
         let mut types_des_sous_graphes: BTreeMap<String, Vec<(String, Value)>> = BTreeMap::new();
@@ -3253,8 +3277,45 @@ impl PreparedBackend {
             tools.push(run_graph_definition());
             tools.push(read_result_definition());
         }
-        json!({"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"capabilities":["journal","journal_read","index_state","verify_files"]})
+        let file_access = match self.file_access_policy().allowed_roots() {
+            None => json!({"everything": true, "note": "ce backend lit tous les fichiers (file_access: \"*\")"}),
+            Some(roots) => json!({"roots": roots}),
+        };
+        json!({"file_access": file_access,"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"capabilities":["journal","journal_read","index_state","verify_files"]})
     }
+    /// **The file boundary of this backend's graphs** (1 December 2026): the roots of `file_access`, relative to the
+    /// manifest's folder, or every file for `"*"`; absent, `files/` (created on demand) and the working tree of a code
+    /// backend. A relative path is read under the first root; a refusal names the roots and the key to declare.
+    pub(crate) fn file_access_policy(&self) -> crate::code_tools::RootPolicy {
+        use crate::code_tools::RootPolicy;
+        let at = |p: &Path| if p.is_absolute() { p.to_path_buf() } else { self.directory.join(p) };
+        let manifest = self.manifest_path.display();
+        let roots: Vec<PathBuf> = match &self.manifest.file_access {
+            Some(FileAccess::Everything(_)) => return RootPolicy::anywhere(),
+            Some(FileAccess::Roots(r)) => r.iter().map(|p| at(p)).collect(),
+            None => {
+                let files = self.directory.join("files");
+                let _ = std::fs::create_dir_all(&files);
+                let mut roots = vec![files];
+                if let Some(w) = &self.manifest.workspace {
+                    roots.push(at(&w.root));
+                }
+                roots
+            }
+        };
+        let hint = match (&self.manifest.file_access, roots.is_empty()) {
+            (_, true) => format!(" — file_access de {manifest} est vide : aucun fichier n'est lisible ; déclarez des racines dans la clé `file_access`"),
+            (None, false) => format!(" — sans la clé `file_access`, ce backend lit sous son dossier files/ (et l'arbre de travail d'un backend de code) ; déclarez d'autres racines dans la clé `file_access` de {manifest}"),
+            (Some(_), false) => format!(" — déclarez d'autres racines dans la clé `file_access` de {manifest}"),
+        };
+        let base = roots.first().cloned();
+        let mut policy = RootPolicy::under(roots).with_hint(hint);
+        if let Some(b) = base {
+            policy = policy.with_base(b);
+        }
+        policy
+    }
+
     /// La déclaration de l'embarquement dense de ce backend.
     pub fn embed_source(&self) -> &crate::model_source::ModelSource {
         &self.embed
@@ -6934,6 +6995,8 @@ impl Backend {
         services.register("catalog", self.catalog.clone());
         // The secrets' patterns (`writes.mask_secrets`): checked at load, so the fallback never serves.
         services.register(SECRETS_SERVICE, std::sync::Arc::new(prepared.manifest.secret_patterns().unwrap_or_default()));
+        // The file boundary its manifest declares, or its default (1 December 2026).
+        services.register(crate::code_tools::FILE_ACCESS_SERVICE, std::sync::Arc::new(prepared.file_access_policy()));
         // The agent the call is made for, if the host said it (`as_agent`): `writes.author`.
         if let Some(agent) = AGENT_OF_CALL.with(|c| c.borrow().clone()) {
             services.register(AGENT_SERVICE, agent);
