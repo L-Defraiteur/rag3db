@@ -69,6 +69,7 @@ mod keep_thinking;
 mod land_each_turn;
 mod land_many_files;
 mod lands_what_commands_made;
+mod loop_state_round_trip;
 mod mentioned_path;
 mod mid_turn_delivery;
 mod missing_command;
