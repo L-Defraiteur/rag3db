@@ -228,6 +228,9 @@ pub mod relation_directions;
 pub mod dataflow;
 #[cfg(feature = "documents")]
 pub mod documents;
+/// The bounded views of a document, for an agent (1 December 2026).
+#[cfg(all(feature = "documents", feature = "code"))]
+pub mod document_views;
 #[cfg(feature = "pdf")]
 pub mod pdf;
 pub mod refs;

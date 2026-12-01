@@ -2586,6 +2586,10 @@ impl PreparedBackend {
             if manifest.graph_tool && name == GRAPH_TOOL {
                 return Err(format!("reserved tool {name} (graph_tool)"));
             }
+            #[cfg(all(feature = "documents", feature = "code"))]
+            if manifest.graph_runs.is_some() && [crate::document_views::DESCRIBE, crate::document_views::RANGE, crate::document_views::FIND].contains(&name.as_str()) {
+                return Err(format!("reserved tool {name} (graph_runs: the views of a document)"));
+            }
             if manifest.graph_runs.is_some() && (name == VALIDATE_GRAPH || name == RUN_GRAPH || name == READ_RESULT) {
                 return Err(format!("reserved tool {name} (graph_runs)"));
             }
@@ -3276,6 +3280,9 @@ impl PreparedBackend {
             tools.push(validate_graph_definition());
             tools.push(run_graph_definition());
             tools.push(read_result_definition());
+            // The bounded views of a document (1 December 2026): a document is navigable, never read whole.
+            #[cfg(all(feature = "documents", feature = "code"))]
+            tools.extend(crate::document_views::definitions());
         }
         #[cfg(feature = "code")]
         let file_access = match self.file_access_policy().allowed_roots() {
@@ -6187,6 +6194,20 @@ impl Backend {
                 *plan = crate::bounded_results::bound(plan.take(), &crate::dataflow::would_node::new_run());
             }
             return Ok(answer);
+        }
+        #[cfg(all(feature = "documents", feature = "code"))]
+        if prepared.manifest.graph_runs.is_some() {
+            let view: Option<fn(&crate::code_tools::RootPolicy, &Value) -> Result<Value, String>> = match &*name {
+                crate::document_views::DESCRIBE => Some(crate::document_views::describe),
+                crate::document_views::RANGE => Some(crate::document_views::range),
+                crate::document_views::FIND => Some(crate::document_views::find),
+                _ => None,
+            };
+            if let Some(view) = view {
+                let def = crate::document_views::definitions().into_iter().find(|d| d["name"] == name).unwrap_or_default();
+                jsonschema::validator_for(&def["inputSchema"]).map_err(|e| e.to_string())?.validate(&args).map_err(|e| schema_refusal(&e))?;
+                return view(&prepared.file_access_policy(), &args).map_err(|e| format!("{name}: {e}"));
+            }
         }
         if prepared.manifest.graph_runs.is_some() && name == READ_RESULT {
             jsonschema::validator_for(&read_result_definition()["inputSchema"])
