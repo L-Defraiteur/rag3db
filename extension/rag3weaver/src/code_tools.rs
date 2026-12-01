@@ -623,6 +623,20 @@ impl RootPolicy {
         self
     }
 
+    /// **A root is created when a node writes in it, never before** (1 December 2026): `dir` (relative: under the
+    /// base; empty or `.`: the base itself) is created if it is one of the allowed roots and does not exist yet. Any
+    /// other folder is left alone: its absence stays a refusal of `resolve`.
+    pub fn create_root_if_missing(&self, dir: &Path) {
+        let wanted = match (&self.base, dir.as_os_str().is_empty() || dir == Path::new(".")) {
+            (Some(base), true) => base.clone(),
+            (Some(base), false) if dir.is_relative() => base.join(dir),
+            _ => dir.to_path_buf(),
+        };
+        if !wanted.exists() && self.roots.iter().any(|r| *r == wanted) {
+            let _ = std::fs::create_dir_all(&wanted);
+        }
+    }
+
     /// The allowed roots, `None` for every file.
     pub fn allowed_roots(&self) -> Option<&[PathBuf]> {
         (!self.anywhere).then_some(self.roots.as_slice())

@@ -3288,7 +3288,8 @@ impl PreparedBackend {
     }
     /// **The file boundary of this backend's graphs** (1 December 2026): the roots of `file_access`, relative to the
     /// manifest's folder, or every file for `"*"`; absent, `files/` (created on demand) and the working tree of a code
-    /// backend. A relative path is read under the first root; a refusal names the roots and the key to declare.
+    /// backend. A relative path is read under the first root; a refusal names the roots and the key to declare. Nothing
+    /// is created here: `files/` is created by the node that writes in it.
     #[cfg(feature = "code")]
     pub(crate) fn file_access_policy(&self) -> crate::code_tools::RootPolicy {
         use crate::code_tools::RootPolicy;
@@ -3298,9 +3299,9 @@ impl PreparedBackend {
             Some(FileAccess::Everything(_)) => return RootPolicy::anywhere(),
             Some(FileAccess::Roots(r)) => r.iter().map(|p| at(p)).collect(),
             None => {
-                let files = self.directory.join("files");
-                let _ = std::fs::create_dir_all(&files);
-                let mut roots = vec![files];
+                // Not created here: a graph that only reads must leave the folder as it was; a node that writes
+                // creates it (`RootPolicy::create_root_if_missing`).
+                let mut roots = vec![self.directory.join("files")];
                 if let Some(w) = &self.manifest.workspace {
                     roots.push(at(&w.root));
                 }
