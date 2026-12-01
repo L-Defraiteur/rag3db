@@ -1,6 +1,6 @@
 # Le témoin du scan au repos relit la liste sous la lib entière
 
-- **État** : ouvert le 30 novembre 2026 par la session everything declarative, au fil de ses passes.
+- **État** : fermé le 1er décembre 2026 par le lot `quiet-scan-own-tree`. Voir « Fermeture ».
 - **Famille** : produit
 - **Gravité** : témoin instable — il rend des lots rouges à tort sous la lib entière, et parfois même joué seul.
 - **Atteignable en service** : non : c'est la mesure du témoin, pas la montre en service, qui est en cause.
@@ -46,3 +46,25 @@ lib entière. Sa garantie reste la même ; seule la mesure cesse de dépendre de
 
 Le témoin lui-même, vert sous la lib entière à plusieurs reprises, avec un témoin voisin qui écrit dans l'arbre du dépôt
 pendant sa mesure.
+
+## Fermeture (1er décembre 2026)
+
+**Deux causes, toutes deux dans la mesure, aucune dans la montre.**
+
+1. **L'arbre surveillé bougeait.** Le témoin ouvrait sa montre sur `../..`, la racine du dépôt où la passe tourne.
+   `run_e2e.sh` y réécrit `extension/rag3weaver/target/charge-last.tsv` toutes les 5 s (son traceur de charge), et les
+   témoins voisins y écrivent sous la lib entière. La montre relit sa liste quand un dossier bouge : c'est son contrat.
+   Rouge vu d'abord : sous une boucle qui crée et efface un fichier à la racine du worktree toutes les 50 ms, 5 passes
+   sur 5 rouges, `lists() = 5` (une relecture à chaque tour).
+2. **Une copie fraîche porte des dates de l'instant.** Mesurer sur une copie ne suffisait pas : la montre tient pour
+   douteuse une date de dossier qui n'a pas `DATE_DOUTEUSE` (2 s) de plus que sa liste (le « racy git »), et relisait
+   la liste, à raison. 10 passes sur 10 rouges, seul, avant de garder les dates.
+
+**Le correctif, côté témoin** : il copie les sources de la crate (`CARGO_MANIFEST_DIR/src`, 626 fichiers) dans un
+dossier temporaire qu'il est seul à toucher, **dates d'origine comprises** (chaque fichier, puis chaque dossier une
+fois ses enfants posés, comme `cp -a`), et mesure là. La garantie est la même : sur un vrai arbre, un tour au repos ne
+relit pas la liste. L'arbre existe toujours, même quand la crate vivra hors de son dépôt d'origine (le témoin
+sautait `../../src` sans rien mesurer hors de rag3db).
+
+**Vert** : 10 sur 10 seul, 10 sur 10 sous l'écriture concurrente, et sous la lib entière (voir le message du lot).
+
