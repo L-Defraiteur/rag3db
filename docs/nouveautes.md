@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Une grande photo est réduite, plus refusée.** Une image jointe au-delà des bornes de
+  `teammate/images.json` (côté, pixels, octets) est réduite avec le filtre déclaré et réencodée ; le modèle lit ses
+  deux tailles. Une photo HEIC est refusée avec son remède : l'exporter en JPEG.
 - 30 novembre 2026 — **Une écriture se synchronise en une seule phase, quel que soit le nombre d'entités qu'elle
   touche.** Le plein texte en fichiers commet d'abord la génération de chaque index écrit, synchronise ensuite tous
   leurs fichiers ensemble, puis pose les marques ; une écriture sur cinq entités faisait cinq synchronisations à la
