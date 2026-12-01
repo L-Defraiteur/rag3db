@@ -64,9 +64,14 @@ case "${FAUX_BUNDLE:-vert}" in
   *) echo "VERT : le bundle commité est celui du code" ;;
 esac
 F
+# A rerun of one test (--exact <name>): FAUX_RELANCE=rouge fails it, FAUX_RELANCE=muette plays nothing and returns 0.
 cat > $W/scripts/cargo_magasin.sh <<'F'
 #!/bin/bash
-case "$*" in *--lib*) echo "test result: ok. 3 passed; 0 failed" ;; *) [ "${FAUX_PREUVE:-}" = muette ] || echo "    Checking rag3weaver v0.1.0" ;; esac
+case "$*" in
+  *--exact*) n=${@: -1}; case "${FAUX_RELANCE:-}" in rouge) echo "test $n ... FAILED"; exit 101 ;; muette) echo "test result: ok. 0 passed" ;; *) echo "test $n ... ok"; echo "test result: ok. 1 passed" ;; esac ;;
+  *--lib*) echo "test result: ok. 3 passed; 0 failed" ;;
+  *) [ "${FAUX_PREUVE:-}" = muette ] || echo "    Checking rag3weaver v0.1.0" ;;
+esac
 F
 printf '#!/bin/sh\necho "${FAUX_HOTE:-lucie-tablette}"\n' > $D/bin/hostname
 # L'étape des témoins navigateur : FAUX_NAV_OK=<nom>,… dit « ok » pour ces tests (sinon un seul test, « autre »).
@@ -110,6 +115,18 @@ passe "ROUGE e2e_code" "une suite rouge arrête la passe" FAUX_ROUGE=e2e_code
 passe "ROUGE e2e_code : des suites non jouées" "une suite non jouée faute de feature est rouge" FAUX_NON_JOUEES=e2e_code
 passe "ROUGE check_features" "check_features rouge" FAUX_CHECK=rouge
 passe "ROUGE pas de Checking" "une preuve qui ne recompile rien est rouge" FAUX_PREUVE=muette
+# La relance d'un test (1er décembre 2026, ticket 2026-12-01-la-deduction-du-coupable-accuse-un-lot-sur-un-rouge-instable) :
+# « relance » joue vraiment le test nommé, un test navigateur sous sa feature, et le juge sur sa ligne « ok ».
+relance() { # relance <attendu> <description> [variables…]
+  local attendu=$1 desc=$2; shift 2
+  rm -rf $H/.cache/rag3weaver-build/j
+  env "$@" SUITE_DU_TEMOIN=navigateur HOME=$H PATH=$D/bin:$PATH FAUX_TRACE=$D/trace bash "$X" wt j daemon_host::chat::a_bubble relance > /dev/null 2>&1
+  local fin; fin=$(tail -1 $H/.cache/rag3weaver-build/j/resume.log 2>/dev/null)
+  [ "$fin" = "$attendu" ] && echo "vert   $desc ($fin)" || { echo "ROUGE  $desc : attendu « $attendu », lu « $fin »"; rouge=1; }
+}
+relance "RELANCE code=0" "relance d'un test navigateur vert"
+relance "RELANCE code=101" "relance d'un test navigateur rouge" FAUX_RELANCE=rouge
+relance "RELANCE code=3" "relance qui ne joue pas le test (0 passed) : rouge" FAUX_RELANCE=muette
 # Le bundle de l'IDE (1er décembre 2026, ticket 2026-12-01-la-passe-ne-controle-pas-le-bundle-de-l-ide) : un lot qui
 # change un fichier importé par l'IDE sans rebâtir le bundle est rouge, et le résumé dit la commande à jouer ; un
 # contrôle qui n'a pas pu se jouer est rouge aussi.
