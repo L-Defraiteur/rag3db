@@ -151,3 +151,59 @@ pub fn rows(path: &Path, n: usize) {
     }
     zip.finish().unwrap();
 }
+
+/// Writes an ODS of `content` (the body of `office:spreadsheet`): a stored `mimetype` first, the manifest, the content.
+fn ods_of(path: &Path, content: &str) {
+    let manifest = r#"<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
+<manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/>
+<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+</manifest:manifest>"#;
+    let body = format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.2"><office:body><office:spreadsheet>{content}</office:spreadsheet></office:body></office:document-content>"#
+    );
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, text) in [("mimetype", "application/vnd.oasis.opendocument.spreadsheet"), ("META-INF/manifest.xml", manifest), ("content.xml", body.as_str())] {
+        zip.start_file(name, stored).unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+}
+
+fn ods_text(s: &str) -> String {
+    format!(r#"<table:table-cell office:value-type="string"><text:p>{s}</text:p></table:table-cell>"#)
+}
+
+fn ods_number(n: f64) -> String {
+    format!(r#"<table:table-cell office:value-type="float" office:value="{n}"><text:p>{n}</text:p></table:table-cell>"#)
+}
+
+fn ods_date(iso: &str) -> String {
+    format!(r#"<table:table-cell office:value-type="date" office:date-value="{iso}"><text:p>{iso}</text:p></table:table-cell>"#)
+}
+
+/// **A small ODS** (`Véhicules`): `Modèle` and `Prix`, two rows, a text and a number each.
+pub fn ods(path: &Path) {
+    let row = |cells: Vec<String>| format!("<table:table-row>{}</table:table-row>", cells.concat());
+    let content = format!(
+        r#"<table:table table:name="Véhicules">{}{}{}</table:table>"#,
+        row(vec![ods_text("Modèle"), ods_text("Prix")]),
+        row(vec![ods_text("Clio"), ods_number(12500.0)]),
+        row(vec![ods_text("Zoé"), ods_number(9990.5)])
+    );
+    ods_of(path, &content);
+}
+
+/// **An ODS of a heterogeneous column** (`Prix`: « 12 500 € », « sur demande », 9900) **and a date column**.
+pub fn ods_mixed(path: &Path) {
+    let row = |cells: Vec<String>| format!("<table:table-row>{}</table:table-row>", cells.concat());
+    let content = format!(
+        r#"<table:table table:name="Prix">{}{}{}{}</table:table>"#,
+        row(vec![ods_text("Prix"), ods_text("Livraison")]),
+        row(vec![ods_text("12 500 €"), ods_date("2024-03-12")]),
+        row(vec![ods_text("sur demande"), ods_date("2024-04-01")]),
+        row(vec![ods_number(9900.0), ods_date("2024-05-20")])
+    );
+    ods_of(path, &content);
+}
