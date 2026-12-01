@@ -957,6 +957,8 @@ impl DaemonHost {
     }
 
     fn chat_turn_of(&self, backend_id: &str, message: &str, step: Option<&super::teammate::Step>, sender: Sender) -> Result<Value, String> {
+        // The host's own ledger, for the calls of the turn (1 Dec 2026).
+        let _ledger = self.ledger_in_use();
         let notes_its_turn = step.is_none() && sender != Sender::Host;
         if notes_its_turn {
             if let Some(v) = self.note_during_the_turn(backend_id, message) {

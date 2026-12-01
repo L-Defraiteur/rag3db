@@ -49,7 +49,7 @@ fn a_tasks_model_calls_are_signed_with_it_and_its_end_says_its_spending() {
     }
 
     // The ledger's lines of this task carry its session.
-    let ledger = crate::usage_ledger::user_ledger();
+    let ledger = host.ledger();
     let session = format!("teammate:{}/t", h.id);
     let month = crate::usage_ledger::utc_day((before / 1000) as i64)[..7].to_string();
     let signed = ledger.lines(&month).0.into_iter().filter(|l| l.kind == "settle" && l.caller.session == session).count();
