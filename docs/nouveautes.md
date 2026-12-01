@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Une entité se déclare dans son propre fichier.** `entities/<nom>.json`, à côté du manifeste,
+  déclare l'entité `<nom>` dans la forme du manifeste, lue au chargement (les fichiers d'une proposition compris). La
+  description du backend dit d'où vient chaque entité (`entity_sources` : `manifest` ou `entities/<nom>.json`), pour
+  qu'un agent sache laquelle il peut faire évoluer. Un même nom aux deux endroits est refusé en les nommant ; un fichier
+  illisible est refusé avec son chemin.
 - 1er décembre 2026 — **Une tâche appartient à son projet.** Lancée depuis un projet (`project` dans `POST
   /ide/teammate/mailbox`, par son id ou son nom ; un projet inconnu est refusé avant rien d'écrit), elle le garde, et
   `/ide/etat` le dit avec elle (`tache.project`, `tache.project_name`) pour que le board range sa carte ; sinon, elle suit
