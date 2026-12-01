@@ -306,10 +306,20 @@ impl DaemonHost {
             .as_deref()
             .or_else(|| crate::builtin_templates::get("teammate/claims.json"))
             .and_then(|b| serde_json::from_slice(b).ok())?;
-        let claim = table["change_words"].as_array()?.iter().filter_map(|w| w.as_str()).find_map(|w| {
-            let re = regex::RegexBuilder::new(w).case_insensitive(true).build().ok()?;
-            re.find(text).map(|m| m.as_str().to_string())
-        })?;
+        // **A negation of a change is no claim** (banc, 1 Dec 2026: « Rien n'a été modifié »): a word of change counts
+        // only in a clause that holds none of the declared negations.
+        let negations: Vec<regex::Regex> = table["negations"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|w| w.as_str())
+            .filter_map(|w| regex::RegexBuilder::new(&format!(r"\b{}\b", regex::escape(w))).case_insensitive(true).build().ok())
+            .collect();
+        let changes: Vec<regex::Regex> = table["change_words"].as_array()?.iter().filter_map(|w| w.as_str()).filter_map(|w| regex::RegexBuilder::new(w).case_insensitive(true).build().ok()).collect();
+        let claim = text
+            .split(|c: char| matches!(c, '.' | ';' | '!' | '?' | '\n' | ':'))
+            .filter(|clause| !negations.iter().any(|n| n.is_match(clause)))
+            .find_map(|clause| changes.iter().find_map(|re| re.find(clause).map(|m| m.as_str().to_string())))?;
         self.turn_changed_files(files).filter(|c| c.is_empty()).map(|_| claim)
     }
 
