@@ -1152,4 +1152,27 @@ out=$(P enqueue wt-fn wt-mod "$hm" rust main lib - - author-c 2>&1) && { ko "une
   || { echo "$out" | grep -q 'test' && ok "une fonction qui n'est pas un test refusée comme témoin" || ko "une fonction refusée sans le dire : $out"; }
 P enqueue wt-ok wt-mod "$hm" rust the_layout_holds lib - - author-c > /dev/null 2>&1 && ok "un test de lib déclaré en lib accepté" || ko "un témoin juste refusé"
 P dequeue wt-ok > /dev/null 2>&1
+
+# 61. A lot redone on a newer master by copying back an old version of what others posed is refused at the deposit,
+# naming the files, the lines and the lots they came from (1 Dec. 2026, ticket
+# 2026-11-30-un-lot-peut-effacer-en-silence-ce-que-d-autres-lots-ont-pose: a lot redone by git checkout <old head> --
+# erased 82 lines landed by others; only a conflict of repose stopped it). A return declared by RETIRE=<lot> passes.
+m0=$(master)
+git -C "$D/author" fetch -q origin && git -C "$D/author" checkout -q -B er-b "$m0" && mkdir -p "$D/author/docs" \
+  && echo "le travail de B" > "$D/author/docs/er-b.md" && git -C "$D/author" add -A \
+  && GIT_AUTHOR_DATE="@$(( $(date +%s) - 3600 )) +0100" git -C "$D/author" commit -qm "er-b : son travail, commencé avant A" \
+  && eb=$(git -C "$D/author" rev-parse HEAD)
+ha=$(FROM=$m0 lot er-a docs/er-partage.md "une ligne posée par A
+une deuxième ligne posée par A")
+P enqueue er-a er-a "$ha" docs - - - - author-a > /dev/null 2>&1; P step > /dev/null 2>&1
+on_master er-a || ko "er-a n'a pas atterri (le décor du cas 61)"
+# B redone on master after A: its own commit picked again (its author date kept), then the old version copied back.
+git -C "$D/author" fetch -q origin && git -C "$D/author" checkout -q -B er-b origin/master && git -C "$D/author" cherry-pick "$eb" > /dev/null \
+  && git -C "$D/author" rm -q docs/er-partage.md && git -C "$D/author" commit -qm "er-b : l'ancienne version recopiée" \
+  && git -C "$D/author" push -q -f origin HEAD:er-b && hb=$(git -C "$D/author" rev-parse HEAD)
+out=$(P enqueue er-b er-b "$hb" docs - - - - author-b 2>&1) && { ko "un lot qui efface les lignes d'un autre lot accepté"; P dequeue er-b > /dev/null 2>&1; } \
+  || { echo "$out" | grep -q 'er-partage.md' && echo "$out" | grep -q 'er-a' && ok "un lot qui efface les lignes d'un autre lot refusé, le fichier et le lot nommés" \
+       || ko "un lot qui efface refusé sans nommer le fichier et le lot : $out"; }
+RETIRE=er-a P enqueue er-b er-b "$hb" docs - - - - author-b > /dev/null 2>&1 && ok "un retour en arrière déclaré (RETIRE=er-a) accepté" || ko "un retour en arrière déclaré refusé"
+P dequeue er-b > /dev/null 2>&1
 exit $red
