@@ -978,7 +978,7 @@ PEER
 replay_and_push_a() {
   # The replay, with the bisection: part is the prefix under test.
   part=("${train[@]}")
-  local train_red="" train_label="" whole=${#train[@]} stayed line
+  local train_red="" train_label="" train_head="" train_jd="" whole=${#train[@]} stayed line res nr nv tests s t
   while :; do
     if [ "$reposed" = 1 ]; then
       TRAIN_LABEL=$(f_ "${part[0]}" 1); [ ${#part[@]} -gt 1 ] && TRAIN_LABEL="$TRAIN_LABEL+$(( ${#part[@]} - 1 ))"
@@ -1023,7 +1023,8 @@ replay_and_push_a() {
     fi
     half=$(( n / 2 ))
     # The red of the whole train, kept for the deduction below (a code red: an environment red returned above).
-    [ -z "$train_label" ] && { train_label=$TRAIN_LABEL; train_red=$(head -1 "$SD/last-red.txt" 2>/dev/null); }
+    [ -z "$train_label" ] && { train_label=$TRAIN_LABEL; train_red=$(head -1 "$SD/last-red.txt" 2>/dev/null)
+      train_head=$(g rev-parse HEAD); train_jd=$(sed -n 's/.* — journaux : //p' "$SD/last-red.txt" | head -1); }
     log "$TRAIN_LABEL" bissection "rouge sur $n lots, rejoue les $half premiers"
     part=("${part[@]:0:$half}")
   done
@@ -1045,9 +1046,24 @@ replay_and_push_a() {
        # **The culprit by deduction** (24 Nov. 2026, c7: ed-lot-judge, the second of a red train of two whose first
        # landed green alone, was taken again at the same head and cost a pass): the train was red in code, its green
        # prefix is pushed, one lot is left: that lot is returned red now, never replayed alone.
+       # Only on a red reproduced (1 Dec. 2026, the deduction's reruns above): the train's failing tests rerun on its tree.
        if [ -n "$train_label" ] && [ $(( ${#train[@]} - ${#part[@]} )) = 1 ]; then
          line=${train[$(( ${#train[@]} - 1 ))]}
-         red_family "$(f_ "$line" 1)" "$(f_ "$line" 9)" code "le train $train_label a rougi (${train_red:-rouge}) et $(f_ "${part[0]}" 1), rejoué seul, est vert : ce lot en est la seule cause"
+         if [ -n "$train_jd" ] && res=$(deduction_reruns "$train_head" "$train_jd"); then
+           read -r nr nv tests <<< "$res"
+           if [ "$nv" = 0 ]; then
+             red_family "$(f_ "$line" 1)" "$(f_ "$line" 9)" code "le train $train_label a rougi (${train_red:-rouge}) et $(f_ "${part[0]}" 1), rejoué seul, est vert ; $tests rouge à chaque rejeu ($nr sur $DEDUCTION_RERUNS) : ce lot en est la seule cause"
+           elif [ "$nr" = 0 ]; then
+             log "$(f_ "$line" 1)" "reste en file" "rouge instable dans le train $train_label, vert seul ×$nv : $tests"
+           else
+             log "$(f_ "$line" 1)" "reste en file" "instable ($nr/$nv) dans le train $train_label : $tests"
+             failing_tests "$train_jd" | while IFS=$'\t' read -r s t; do
+               printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$s" "$t" "$(f_ "$line" 1)" "$nr/$nv" >> "$D/unstable.tsv"
+             done
+           fi
+         else
+           red_family "$(f_ "$line" 1)" "$(f_ "$line" 9)" code "le train $train_label a rougi (${train_red:-rouge}) et $(f_ "${part[0]}" 1), rejoué seul, est vert : ce lot en est la seule cause"
+         fi
        fi
        # A refused recopy has paused the queue already; 3 means pusher.sh itself was recopied.
        recopy "$TRAIN_LABEL"; [ $? = 3 ] && return 3 ;;
@@ -1278,6 +1294,58 @@ step() {
   return $rc
 }
 
+# **The deduction's reruns** (1 Dec. 2026, ticket 2026-12-01-la-deduction-du-coupable-accuse-un-lot-sur-un-rouge-instable:
+# closed-vocabulary-at-ingest returned « seule cause » of a browser red on 30 Nov., then landed green at the same head).
+# Before the last lot of a red train is returned by deduction, the failing tests of the train are rerun, each alone, on
+# the train's reposed tree (passe_epinglee.sh … relance), DEDUCTION_RERUNS times: red each time, the lot is returned;
+# green each time, it stays in the queue for its own pass; mixed, it stays too, and the tests join unstable.tsv, which
+# `pusher.sh summary` shows. One rerun decides nothing about an unstable test: green once proves no innocence, red once
+# no fault.
+DEDUCTION_RERUNS=${PUSHER_DEDUCTION_RERUNS:-3}
+DEDUCTION_RERUN_MAX=${PUSHER_DEDUCTION_RERUN_MAX:-20m}
+
+# failing_tests <journals>: « suite<TAB>test » for each test that panicked in a step that a rerun can play alone
+# (témoins navigateur, lib, an e2e suite), read in the summary of the pass.
+failing_tests() {
+  awk '/^== / {step = substr($0, 4)}
+    /^thread \047[^\047]+\047( \([0-9]+\))? panicked at/ {
+      t = $0; sub(/^thread \047/, "", t); sub(/\047.*/, "", t)
+      s = (step == "témoins navigateur" ? "navigateur" : (step == "lib" ? "lib" : (step ~ /^e2e_/ ? step : "")))
+      if (s != "" && !seen[s "\t" t]++) print s "\t" t }' "$1/resume.log" 2>/dev/null
+}
+
+# deduction_reruns <train head> <journals of its red>: « <reds> <greens> <tests> » after DEDUCTION_RERUNS reruns of its
+# failing tests on that head; 1 when it has no test to rerun (a red outside a test: the deduction stands as before).
+deduction_reruns() {
+  local head=$1 jd=$2 tests i r=0 v=0 red s t jn
+  tests=$(failing_tests "$jd"); [ -n "$tests" ] || return 1
+  g checkout -q --detach "$head" 2> /dev/null || return 1
+  for i in $(seq 1 "$DEDUCTION_RERUNS"); do
+    red=0
+    while IFS=$'\t' read -r s t; do
+      jn=$(basename "$jd")-relance-$i
+      poste_lourd timeout "$DEDUCTION_RERUN_MAX" env CIBLE="$TARGET" SUITE_DU_TEMOIN="$s" POSTE_MEM_MAX=32G \
+        bash "$PASS" "$WTN" "$jn" "$t" relance > "$JR/$jn.out" 2>&1 < /dev/null
+      [ "$(tail -1 "$JR/$jn/resume.log" 2>/dev/null)" = "RELANCE code=0" ] || red=1
+    done <<< "$tests"
+    if [ $red = 1 ]; then r=$((r + 1)); else v=$((v + 1)); fi
+  done
+  echo "$r $v $(cut -f2 <<< "$tests" | paste -sd' ' -)"
+}
+
+# The pusher's summary: the queue, the step in progress, the unstable tests seen by the deduction's reruns.
+summary() {
+  echo "file : $(queue_lines | grep -c .) lot(s)$(queue_lines | cut -f1 | head -5 | paste -sd' ' - | sed 's/^/ — /')"
+  local p; p=$(cat "$D/step.pid" 2>/dev/null)
+  [ -n "$p" ] && kill -0 "$p" 2> /dev/null && echo "pas en cours : pid $p" || echo "pas en cours : aucun"
+  if [ -s "$D/unstable.tsv" ]; then
+    echo "tests instables (rouges dans un train, mêlés aux rejeux ; à ouvrir en ticket) :"
+    awk -F'\t' '{n[$2 "\t" $3]++; last[$2 "\t" $3] = $1 " " $4 " " $5} END {for (k in n) {split(k, a, "\t"); printf "  %s (%s) : %d fois, dernier %s\n", a[2], a[1], n[k], last[k]}}' "$D/unstable.tsv" | sort
+  else
+    echo "tests instables : aucun"
+  fi
+}
+
 # **One step at a time** (29 Nov. 2026, ticket
 # 2026-11-29-un-rejeu-d-environnement-sur-un-arbre-identique-echoue-a-la-preuve-de-compilation: backend-tables taken at
 # 21:25:41 and again at 21:27:02, two passes of the same lot in one target). The unit runs with KillMode=process, so a
@@ -1308,6 +1376,7 @@ case "${1:-}" in
   enqueue) shift; enqueue "$@" ;;
   dequeue) dequeue "$2" ;;
   step) step_once "$BASHPID" ;;
+  summary) summary ;;
   open-prs) open_prs "$2" "$3" "$4" ;;
   pr-catchup) shift; pr_catchup "$@" ;;
   run) while :; do
