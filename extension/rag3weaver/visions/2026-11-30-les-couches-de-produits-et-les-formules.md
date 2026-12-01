@@ -145,3 +145,19 @@ nect4r une porte d'entrée naturelle vers eux.
 | ○ la passerelle devant des serveurs MCP : clés, droits par outil, limites, journal, OAuth par utilisateur | les outils sous contrôle |
 | ○ les appels MCP dans la trace et le registre des dépenses | une seule vérité pour modèles et outils |
 | ○ des graphes déclarés servis comme outils MCP, en lecture seule dans nect4r | des outils sans écrire de serveur |
+
+**L'asynchrone et les webhooks** (Lucie, 1er décembre). Un outil long (un graphe qui ingère, un serveur MCP lent) ne
+tient pas l'appel ouvert :
+
+- l'appel rend aussitôt une **poignée de tâche** (`{status: "running", job, started_at}`), comme les questions d'un graphe
+  qui rendent la main ; l'appelant la relit (`get_job`) ou l'annule ;
+- **un webhook à la fin**, déclaré par clé ou passé dans l'appel : un `POST` signé (HMAC de la clé, horodaté, contre le
+  rejeu), avec le résultat borné et sa poignée, des reprises espacées si le destinataire ne répond pas, et un journal des
+  livraisons dans la console ;
+- la même chose pour une requête de modèle longue ou par lots ;
+- la tâche, ses étapes et sa livraison entrent dans la trace et le registre, comme tout appel.
+
+| Brique manquante | Pour |
+|---|---|
+| ○ les poignées de tâche pour les outils et les requêtes longues (relire, annuler, borne de durée) | l'asynchrone |
+| ○ les webhooks signés, leurs reprises et leur journal de livraison | prévenir à la fin |
