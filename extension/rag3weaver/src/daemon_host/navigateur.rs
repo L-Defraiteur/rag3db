@@ -276,6 +276,21 @@ impl Navigateur {
         n
     }
 
+    /// A browser of its own, never the suite's (a witness that kills its browser must not take its neighbours down).
+    pub(crate) fn lancer_a_part(binaire: &std::path::Path) -> Navigateur {
+        Navigateur::lancer(binaire)
+    }
+
+    /// The pid of the browser this witness runs in.
+    pub(crate) fn pid(&self) -> u32 {
+        self.enfant.id()
+    }
+
+    /// The witness's browser context (`Target.createBrowserContext`); empty when it has none of its own.
+    pub(crate) fn contexte(&self) -> &str {
+        ""
+    }
+
     /// Attache l'onglet `cible`, en fait l'onglet courant et le prépare : ses domaines, et
     /// le relevé des appels en vol.
     fn attacher(&mut self, cible: Value) {
@@ -1569,5 +1584,92 @@ mod tests {
         let mut n = Navigateur::lancer(&binaire);
         n.aller(&format!("http://{adresse}/ide/"), "document.readyState !== 'loading' || true");
         n.attendre("false", "le témoin du réseau");
+    }
+
+    /// A page served over HTTP, so that cookies and storage have an origin.
+    fn une_page() -> std::net::SocketAddr {
+        use std::io::{Read, Write};
+        let ecoute = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let adresse = ecoute.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for flux in ecoute.incoming().flatten() {
+                let mut flux = flux;
+                let mut tampon = [0u8; 4096];
+                let _ = flux.read(&mut tampon);
+                let corps = "<!doctype html><title>t</title><div id=vue>une page</div>";
+                let _ = write!(flux, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corps}", corps.len());
+            }
+        });
+        adresse
+    }
+
+    /// **Two witnesses of a suite share neither cookies, nor storage, nor errors** (1 December 2026, N1: one browser
+    /// per suite, an isolated context per witness): what one page sets or throws stays in its witness.
+    #[test]
+    #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+    fn two_witnesses_of_a_suite_share_neither_cookies_nor_errors() {
+        let Some(binaire) = navigateur_ou_saut("two_witnesses_of_a_suite_share_neither_cookies_nor_errors") else { return };
+        let adresse = une_page();
+        let mut a = Navigateur::lancer(&binaire);
+        let mut b = Navigateur::lancer(&binaire);
+        a.aller(&format!("http://{adresse}/"), "!!document.getElementById('vue')");
+        a.evaluer("document.cookie = 'temoin=a; path=/'; localStorage.setItem('k', 'a'); setTimeout(() => { throw new Error('dans A') }, 0); true");
+        a.attendre("document.cookie.includes('temoin=a')", "le cookie de A");
+        b.aller(&format!("http://{adresse}/"), "!!document.getElementById('vue')");
+        assert_eq!(b.evaluer("document.cookie"), json!(""), "B does not see A's cookie");
+        assert_eq!(b.evaluer("localStorage.getItem('k')"), Value::Null, "B does not see A's storage");
+        let fin = Instant::now() + Duration::from_secs(10);
+        while !a.erreurs.iter().any(|e| e.contains("dans A")) && Instant::now() < fin {
+            a.evaluer("1");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        assert!(a.erreurs.iter().any(|e| e.contains("dans A")), "A's exception is A's: {:?}", a.erreurs);
+        b.evaluer("1");
+        assert!(!b.erreurs.iter().any(|e| e.contains("dans A")), "B never gets A's exception: {:?}", b.erreurs);
+    }
+
+    /// **A witness that ends leaves neither page nor context** in the suite's browser (N1).
+    #[test]
+    #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+    fn a_dropped_witness_leaves_neither_page_nor_context() {
+        let Some(binaire) = navigateur_ou_saut("a_dropped_witness_leaves_neither_page_nor_context") else { return };
+        let a = Navigateur::lancer(&binaire);
+        let contexte = a.contexte().to_string();
+        drop(a);
+        let mut c = Navigateur::lancer(&binaire);
+        let cibles = c.commande("Target.getTargets", json!({}));
+        let restes: Vec<&Value> = cibles["targetInfos"].as_array().into_iter().flatten().filter(|t| !contexte.is_empty() && t["browserContextId"] == json!(contexte)).collect();
+        assert!(restes.is_empty(), "no page left in the dropped witness's context: {restes:?}");
+        let contextes = c.commande("Target.getBrowserContexts", json!({}));
+        assert!(!contextes["browserContextIds"].as_array().into_iter().flatten().any(|x| !contexte.is_empty() && x == &json!(contexte)), "the dropped context is disposed: {contextes}");
+    }
+
+    /// **The witnesses of a suite share one browser process** (N1, the study of 30 November 2026: 106 browsers launched
+    /// for 94 witnesses, up to seven at once).
+    #[test]
+    #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+    fn the_witnesses_of_a_suite_share_one_browser_process() {
+        let Some(binaire) = navigateur_ou_saut("the_witnesses_of_a_suite_share_one_browser_process") else { return };
+        let a = Navigateur::lancer(&binaire);
+        let b = Navigateur::lancer(&binaire);
+        assert_eq!(a.pid(), b.pid(), "one browser for the suite");
+        assert!(!a.contexte().is_empty() && a.contexte() != b.contexte(), "each witness its own context: {} / {}", a.contexte(), b.contexte());
+    }
+
+    /// **A browser that falls says so, with its binary, and the next witness starts again** (N1): the error names the
+    /// fall and the browser (headless or full), so that a red says which; a browser of its own here, never the
+    /// suite's, whose fall would take the neighbours down.
+    #[test]
+    #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+    fn a_browser_that_falls_says_so_with_its_binary_and_the_next_witness_starts_again() {
+        let Some(binaire) = navigateur_ou_saut("a_browser_that_falls_says_so_with_its_binary_and_the_next_witness_starts_again") else { return };
+        let mut a = Navigateur::lancer_a_part(&binaire);
+        assert_eq!(a.evaluer("1 + 1"), json!(2));
+        unsafe { libc::kill(a.pid() as i32, libc::SIGKILL) };
+        let chute = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| a.evaluer("1"))).expect_err("a fallen browser answers nothing");
+        let message = chute.downcast_ref::<String>().cloned().or_else(|| chute.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
+        assert!(message.contains("tombé") && message.contains(&binaire.display().to_string()), "the fall is named with its binary: {message}");
+        let mut d = Navigateur::lancer_a_part(&binaire);
+        assert_eq!(d.evaluer("2 + 2"), json!(4), "the next witness starts again");
     }
 }
