@@ -113,6 +113,11 @@ les marques déposées (classes 9 et 42) et le nom de domaine, avec ceux de rag3
 - **la traçabilité cherchable** : les requêtes et les réponses indexées dans rag3db, en plein texte (lucivy) et par le
   sens (« quand le modèle a-t-il proposé de supprimer cette table ? », « quelles réponses citent tel client ? »), par
   client, par clé et par session, sous une rétention déclarée, et jamais pour un client qui ne l'a pas allumée ;
+- **chaque appel d'outil horodaté au moment même** : la passerelle voit passer l'appel émis par le modèle (dans sa
+  réponse) et son résultat rendu par l'appelant (dans la requête suivante). Elle note pour chacun son **numéro dans le
+  tour** (l'index de l'appel d'outil), son **numéro dans la session**, l'**instant exact où le modèle l'a émis** (le
+  morceau du flux qui le porte) et l'**instant où le résultat est revenu**, donc la durée d'exécution côté appelant. Ces
+  heures sont prises à l'instant de l'événement, **jamais à l'écriture en base**, qui vient après et peut être différée ;
 - **la mémoire, en outils** : les outils de la mémoire longue (rappeler, écrire une fiche) offerts au modèle comme des
   outils de plus, ou un rappel injecté en contexte, au choix de l'appelant.
 
