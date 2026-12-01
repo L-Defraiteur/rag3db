@@ -1,6 +1,6 @@
 # Un pas neuf oublie ce que le pas précédent a trouvé, et le modèle invente
 
-- **État** : ouvert, le 24 novembre 2026
+- **État** : fermé le 1er décembre 2026 : les trois leviers attendus sont sur master depuis le 24 novembre, chacun avec son témoin par le chemin de l'hôte. Voir « Fermeture ».
 - **Famille** : produit
 - **Gravité** : haute : un rapport écrit dans un pas neuf cite des symboles inventés, avec de faux numéros de ligne,
   en affirmant qu'ils sont attestés par l'index, alors que le pas d'avant avait trouvé les vrais
@@ -59,3 +59,27 @@ Les faits trouvés par les outils survivent au pas qui les a trouvés. Trois lev
 
 Le témoin : un pas qui trouve un symbole par `usages` puis atteint son plafond ; le pas suivant écrit un fichier qui le
 cite ; le nom et la ligne écrits sont ceux que l'outil avait rendus.
+
+## Fermeture
+
+Relu sur master le 1er décembre 2026 (tête 0a5f004c1d pour les témoins cités). Les trois leviers attendus sont en place,
+chacun prouvé par un rouge vu puis un témoin vert :
+
+1. **Le bloc « Previous step » garde les faits de l'index.** Le nœud livré `previous_step.node.json`, branché par le
+   manifeste du backend de code, garde les lignes « nom — chemin:ligne » des retours d'outils d'index.
+   - `teammate::tests::the_index_facts_survive_into_the_next_step` le nourrit d'un vrai retour de `usages`, l'outil
+     de ce ticket : « teammate_loop — src/daemon_host/teammate.rs:2415 » passe au pas suivant.
+   - `teammate_tests::carry_over_by_the_host` (rouge 422284bfa5) prouve que l'hôte, ouvert sur les gabarits livrés,
+     l'appelle bien.
+   - `teammate_tests::facts_across_steps` prouve que les faits de chaque fichier cartographié survivent aussi au-delà
+     du pas d'après.
+2. **Le plafond de contexte d'un pas suit le modèle.** `teammate.step_context_share` est une part déclarée de la
+   fenêtre du modèle (rouge d5be8d5c7c). Le refus le dit : « the bound is N: teammate.step_context_tokens = …,
+   teammate.step_context_share = … of a W-token window ».
+3. **Un pas plein écrit d'abord ce qu'il a trouvé.** `teammate_tests::write_findings_first` (rouge a12a0b0db5) : le
+   `step_done` d'un pas plein qui a lu du code, sans texte après son dernier outil, est refusé une fois avec « write
+   first the names, paths and lines you will use », et la note passe au pas suivant.
+
+**Ce qui n'est pas couvert ici** : la garde contre un `edit_file` qui réécrit beaucoup plus de lignes que la demande
+n'en vise, évoquée par le ticket comme « une garde de plus, à mesurer ». Elle n'était pas dans « Ce qu'on attend » et
+n'a pas été mesurée ; si elle redevient utile, elle prendra son propre ticket.
