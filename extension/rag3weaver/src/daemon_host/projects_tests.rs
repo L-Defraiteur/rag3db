@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use crate::daemon_host::atelier_fichiers::tests::atelier;
+use crate::daemon_host::atelier_fichiers::tests::{atelier, attendre_l_index as wait_for_the_index, petit_depot as small_repository};
 
 /// **Projects are declared, and resolved with the open repositories** (Lucie's model: a project is a board where
 /// repositories and backends plug in, one repository in several projects if need be). Without a declaration, each
@@ -37,4 +37,48 @@ fn projects_are_declared_and_resolved_with_the_open_repositories() {
     }
     let declared: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.path().join("config/projects.json")).unwrap()).unwrap();
     assert_eq!(declared["projects"][0], json!({"id": "catalogue-vo", "name": "Catalogue VO", "repos": [repo.display().to_string()], "backends": []}), "the declaration: {declared}");
+}
+
+/// **A task belongs to its project, and a backend it creates plugs into it** (lot 10d3b, 1 December 2026). A task
+/// launched in a project notes it, and `/ide/etat` says it with the task (`project`, `project_name`), for the board to
+/// file its card; a backend the task creates plugs into that project. A task launched in none belongs to the implicit
+/// project of its repository, which a backend it creates declares, with its repository. An unknown project is refused.
+#[test]
+fn a_task_belongs_to_its_project_and_a_backend_it_creates_plugs_in() {
+    let dir = tempfile::tempdir().unwrap();
+    let workshop = atelier(dir.path());
+    let repository = small_repository(&dir.path().join("Vo"));
+    workshop.appeler("attach_worktree", json!({ "path": repository })).unwrap();
+    wait_for_the_index(&workshop, &repository);
+    let tree = crate::code_tree::name_of_tree(&repository.canonicalize().unwrap()).unwrap();
+    let manifest = workshop.host.racines_de_code().unwrap().manifest(&tree);
+    let id = workshop.host.hosted(&manifest).unwrap().id.clone();
+    workshop.host.create_project(None, "Catalogue VO").unwrap();
+    let project_of = |task: &str| {
+        let state = workshop.host.state();
+        let t = state["backends"].as_array().unwrap().iter().find(|b| b["tache"]["nom"] == json!(task)).map(|b| b["tache"].clone());
+        t.unwrap_or_else(|| panic!("the task {task} in the state: {state}"))
+    };
+
+    workshop.host.ouvrir_une_tache(&id, "doc").expect("the task opens");
+    let e = workshop.host.set_task_project(&id, "doc", "nothing-such").expect_err("an unknown project");
+    assert!(e.contains("nothing-such") && e.contains("catalogue-vo"), "{e}");
+    workshop.host.set_task_project(&id, "doc", "Catalogue VO").unwrap_or_else(|e| panic!("the task's project: {e}"));
+    let t = project_of("doc");
+    assert_eq!((t["project"].clone(), t["project_name"].clone()), (json!("catalogue-vo"), json!("Catalogue VO")), "{t}");
+    let files = workshop.host.teammate_files(&id, "doc").unwrap();
+    let made = workshop.host.create_backend_for_task(&files, "notebook", "vo-fiches").unwrap();
+    let projects = workshop.host.projects().unwrap();
+    let vo = projects["projects"].as_array().unwrap().iter().find(|p| p["id"] == json!("catalogue-vo")).unwrap().clone();
+    assert_eq!(vo["backends"][0]["manifest"], made["manifest"], "the backend created plugs into the task's project: {vo}");
+
+    workshop.host.ouvrir_une_tache(&id, "doc2").expect("a second task opens");
+    let t = project_of("doc2");
+    assert_eq!((t["project"].clone(), t["project_name"].clone()), (json!("vo"), json!("Vo")), "the implicit project of its repository: {t}");
+    let files = workshop.host.teammate_files(&id, "doc2").unwrap();
+    let made = workshop.host.create_backend_for_task(&files, "notebook", "vo-brouillon").unwrap();
+    let declared: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.path().join("config/projects.json")).unwrap()).unwrap();
+    let implicit = declared["projects"].as_array().unwrap().iter().find(|p| p["id"] == json!("vo")).cloned().unwrap_or_else(|| panic!("the implicit project declared: {declared}"));
+    assert_eq!(implicit["backends"], json!([made["manifest"]]), "{implicit}");
+    assert!(implicit["repos"].as_array().is_some_and(|r| r.len() == 1), "with its repository: {implicit}");
 }

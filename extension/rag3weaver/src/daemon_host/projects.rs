@@ -135,6 +135,12 @@ impl DaemonHost {
         Ok(project)
     }
 
+    /// **The project a task was launched in** (lot 10d3b), by its id or its name; an unknown project is refused.
+    pub fn set_task_project(&self, parent: &str, task: &str, project: &str) -> Result<Value, String> {
+        let _ = (parent, task, project);
+        Err("set_task_project: not written yet".into())
+    }
+
     /// A repository plugged into a project, named by its id or its name; plugged once, kept where it is elsewhere.
     pub fn attach_repo(&self, project: &str, path: &Path) -> Result<Value, String> {
         if !path.is_absolute() || !path.is_dir() {
