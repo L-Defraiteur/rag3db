@@ -284,3 +284,36 @@ dans le même hôte spécialisé, mais à part de l'état partagé :
 | ○ le coffre : chiffrement par enveloppe, versions, environnements et héritage | les secrets gardés |
 | ○ l'injection au déploiement, et les références pour les agents | les secrets utilisés sans être vus |
 | ○ la rotation déclarée et l'audit des lectures | les secrets tenus dans le temps |
+
+## nect4r facture, et fait facturer (Lucie, 1er décembre 2026)
+
+**Stripe pour l'encaissement, notre registre pour la vérité.** nect4r tient déjà ce qu'il faut pour facturer : chaque
+appel, sa réservation avant, son coût réel après, par tâche, session, clé et client, les plafonds, l'historique.
+
+- **le registre reste la source de vérité** ; Stripe n'est que la couche d'encaissement et de factures, nourrie par une
+  synchronisation **agrégée et idempotente** (un total par client et par période, jamais un événement par jeton) ;
+- **le rapprochement dans les deux sens** : ce que nous avons compté, ce que Stripe a facturé, ce que le fournisseur nous
+  a facturé. D'où **la marge réelle d'une tâche d'agent**, et pas seulement le chiffre d'un abonnement ;
+- nect4r devient la comptabilité de l'inférence de tout l'écosystème : la ruche, t0w3r et leurs clients.
+
+**La facturation en service, par Stripe Connect** : nos clients bâtissent leurs propres produits d'IA, fixent leurs
+prix, et nect4r gère pour eux les quotas, la consommation, les factures de leurs utilisateurs et l'encaissement. Une
+**commission sur leur chiffre d'affaires** (de l'ordre de 4 %, le « 4 » du nom) est prélevée par Stripe Connect, qui
+porte la partie réglementaire de l'encaissement. Même un client qui apporte ses propres clés rapporte alors davantage
+que son abonnement.
+
+| Chiffre d'affaires mensuel d'un client | Commission à 4 % (hors frais Stripe) |
+|---|---|
+| 25 000 € | 1 000 € |
+| 100 000 € | 4 000 € |
+| 1 000 000 € | 40 000 € |
+
+**Le marché** : OpenMeter (Apache), Orb, Metronome font la facturation à l'usage ; Lago est sous AGPL, donc écarté.
+Notre différence : la tâche d'agent comme unité, la trace, et le tout dans la même passerelle. **La prudence** : 4 % se
+compare à ce que coûtent ces outils et à ce que Stripe prend déjà ; un gros client négociera.
+
+| Brique manquante | Pour |
+|---|---|
+| ○ la synchronisation agrégée et idempotente du registre vers Stripe | l'encaissement |
+| ○ le rapprochement registre, Stripe, fournisseur | la marge réelle par tâche |
+| ○ les tarifs des clients, leurs utilisateurs et Stripe Connect avec la commission | la facturation en service |
