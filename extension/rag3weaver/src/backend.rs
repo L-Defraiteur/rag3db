@@ -13144,6 +13144,73 @@ mod tests {
         assert!(!written("twice"), "nothing written by a refused batch");
     }
 
+    /// **The bounded views of a document** (the study of the office formats, 1 December 2026; Lucie: « jamais un agent
+    /// ne lit un xlsx en recevant tout dans sa sortie »). On a sheet of 2,000 rows under the backend's `files/`:
+    /// `describe_document` says its sheets, size, header, column kinds and five rows; `document_range` gives at most the
+    /// table's `read_max_items` rows and says how many remain; `document_find` pages the rows that equal, contain or fall
+    /// within; a handle of a free graph's bounded result is read by its source; a file changed since its fingerprint is
+    /// said changed; a path outside the boundary is refused; every answer stays small.
+    #[cfg(all(feature = "rag3db-native", feature = "documents", feature = "code"))]
+    #[test]
+    fn a_document_is_read_by_bounded_views_never_whole() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ReadDocumentNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        std::fs::create_dir_all(dir.path().join("files")).unwrap();
+        crate::documents::fixture::rows(&dir.path().join("files/lignes.xlsx"), 2000);
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let call = |tool: &str, args: Value| {
+            let r = backend.call(tool, args).unwrap_or_else(|e| panic!("{tool} answers: {e}"));
+            assert!(r.to_string().len() < 16_384, "{tool}: the answer stays small ({} bytes)", r.to_string().len());
+            r
+        };
+
+        let d = call("describe_document", json!({"path": "lignes.xlsx"}));
+        let s = &d["sheets"][0];
+        assert_eq!((s["name"].clone(), s["rows"].clone(), s["header"].clone()), (json!("Lignes"), json!(2000), json!(["Réf", "Marque", "Énergie", "Prix"])), "{d}");
+        assert_eq!(s["sample"].as_array().map(Vec::len), Some(5), "five rows: {d}");
+        assert_eq!(s["columns"][3]["name"], json!("Prix"), "the columns' profile: {d}");
+        let sha = d["sha256"].as_str().expect("its fingerprint").to_string();
+        assert_eq!(sha.len(), 64, "{d}");
+
+        let r = call("document_range", json!({"path": "lignes.xlsx", "start": 100, "limit": 500}));
+        assert_eq!(r["rows"].as_array().map(Vec::len), Some(50), "capped by the table: {}", r["rows"].as_array().map_or(0, Vec::len));
+        assert_eq!((r["rows"][0]["row"].clone(), r["rows"][0]["values"]["Réf"].clone()), (json!(101), json!("R0100")), "{}", r["rows"][0]);
+        assert_eq!(r["remaining"], json!(1850), "{}", r["remaining"]);
+        let r = call("document_range", json!({"path": "lignes.xlsx", "start": 0, "limit": 3, "columns": ["Prix"]}));
+        assert_eq!(r["rows"][2]["values"], json!({"Prix": 1020.0}), "the columns asked: {}", r["rows"][2]);
+
+        let f = call("document_find", json!({"path": "lignes.xlsx", "column": "Énergie", "equals": "électrique", "limit": 20}));
+        assert_eq!((f["matches"].clone(), f["rows"].as_array().map(Vec::len), f["remaining"].clone()), (json!(500), Some(20), json!(480)), "{f}");
+        assert_eq!(f["rows"][0]["values"]["Réf"], json!("R0002"), "{f}");
+        let f = call("document_find", json!({"path": "lignes.xlsx", "column": "Énergie", "equals": "électrique", "offset": 480, "limit": 50}));
+        assert_eq!((f["rows"].as_array().map(Vec::len), f["remaining"].clone()), (Some(20), json!(0)), "the last page");
+        let f = call("document_find", json!({"path": "lignes.xlsx", "contains": "r19"}));
+        assert_eq!(f["matches"], json!(110), "R0190–R0199 and R1900–R1999, case-insensitive, in any column: {}", f["matches"]);
+        let f = call("document_find", json!({"path": "lignes.xlsx", "column": "Prix", "min": 1000, "max": 1090}));
+        assert_eq!(f["matches"], json!(10), "{}", f["matches"]);
+
+        // A handle of a free graph's bounded result is read by its source.
+        let mmd = "%% tool: probe\n%% description: reads\n%% result: doc.document\ngraph LR\n    doc[\"ReadDocumentNode(path='lignes.xlsx')\"]\n";
+        let played = backend.call("run_graph", json!({"mermaid": mmd, "dry_run": false})).unwrap_or_else(|e| panic!("run_graph: {e}"));
+        let b = &played["result"];
+        assert_eq!((b["bounded"].clone(), b["kind"].clone()), (json!(true), json!("document")), "{}", played.to_string().chars().take(400).collect::<String>());
+        assert_eq!(b["source"]["sha256"], json!(sha), "the bounded document carries its source: {b}");
+        let h = call("describe_document", json!({"handle": b["handle"]}));
+        assert_eq!(h["sheets"][0]["rows"], json!(2000), "{h}");
+
+        // A file changed since its fingerprint is said changed, never read in its place.
+        crate::documents::fixture::rows(&dir.path().join("files/lignes.xlsx"), 10);
+        let e = backend.call("document_range", json!({"path": "lignes.xlsx", "sha256": sha})).expect_err("changed");
+        assert!(e.contains("changed"), "{e}");
+        // Outside the boundary: refused, with the key to declare.
+        crate::documents::fixture::rows(&dir.path().join("elsewhere.xlsx"), 10);
+        let e = backend.call("describe_document", json!({"path": dir.path().join("elsewhere.xlsx")})).expect_err("outside");
+        assert!(e.contains("file_access"), "{e}");
+    }
+
     /// **The file boundary of a backend** (the ticket « aucun backend ne déclare sa frontière de fichiers », 1 December
     /// 2026). Without the key `file_access`, a graph reads under the backend's `files/` (a path relative to it too) and
     /// nothing outside; declared roots replace that default; `[]` closes everything; `"*"` opens everything; a secret is
