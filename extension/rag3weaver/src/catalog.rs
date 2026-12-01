@@ -10228,6 +10228,43 @@ fn read_threads() -> u64 {
         }
     }
 
+    /// **Back to the generation the base validated, after a failed `commit_tagged`** (ticket of 30 November 2026).
+    /// The generation is read where the opening guard reads it (`fts_generation:<folder>`). Says what happened, for
+    /// the error the caller returns. When the revert fails, or when the base validated no generation the index keeps,
+    /// the entity is marked to rebuild: the next opening throws the folder away and rebuilds it from the rows, instead
+    /// of serving what the failed commit left.
+    fn revert_after_failed_tagged_commit(
+        &self,
+        storage: &crate::fts_directory::FtsShardStorage,
+        handle: &lucivy_core::sharded_handle::ShardedHandle,
+    ) -> String {
+        let key = storage.key();
+        let validated = self.read_meta_key(&format!("fts_generation:{key}"));
+        let reverted = match &validated {
+            Ok(Some(v)) => match v.parse::<u64>() {
+                Ok(g) => match handle.revert_to(g) {
+                    Ok(()) => return format!("index revenu à la génération {g}, celle que la base a validée"),
+                    Err(e) => format!("retour à la génération {g} validée par la base impossible ({e})"),
+                },
+                Err(e) => format!("génération validée par la base illisible ({v:?} : {e}), pas de retour"),
+            },
+            Ok(None) => "la base n'a validé aucune génération de cet index, pas de retour".to_string(),
+            Err(e) => format!("génération validée par la base illisible ({e}), pas de retour"),
+        };
+        let entity = self
+            .fts_handles
+            .keys()
+            .find(|table| self.scope.index_name(&crate::fts_handle::fts_index_name(table)) == key)
+            .and_then(|table| self.entity_of_fts_table(table));
+        match entity {
+            Some(e) => match self.mark_fts_pending(&[e.as_str()]) {
+                Ok(()) => format!("{reverted} — {e} marqué à rebâtir"),
+                Err(err) => format!("{reverted} — et la marque « à rebâtir » de {e} a échoué ({err})"),
+            },
+            None => format!("{reverted} — entité de l'index {key} introuvable, rien de marqué"),
+        }
+    }
+
     /// **Après le COMMIT durable d'un paquet** (lucivy 4.4, (A)) : dans chaque index en fichiers, les générations sous
     /// celle que la base vient de valider partent. Ne pas l'appeler avant que le COMMIT soit durable : une mort
     /// laisserait la base nommer une génération effacée.
@@ -10271,9 +10308,13 @@ fn read_threads() -> u64 {
                 if storage.pending_writes() > 0 {
                     if let Some(h) = self.handle_of_folder(&storage.key()) {
                         let g = storage.next_generation();
-                        h.commit_tagged(g)
-                            .and_then(|()| fail_after_tagged_commit(storage.path()))
-                            .map_err(|e| CatalogError::IndexPersistence(format!("plein texte ({context}) : génération {g} : {e}")))?;
+                        // A failed tagged commit may have committed the fragments: the index goes back to the
+                        // generation the base validated before the error is returned. Otherwise lucivy's `close()`
+                        // commits them under the current generation, and the next opening serves their documents.
+                        if let Err(e) = h.commit_tagged(g).and_then(|()| fail_after_tagged_commit(storage.path())) {
+                            let back = self.revert_after_failed_tagged_commit(storage, &h);
+                            return Err(CatalogError::IndexPersistence(format!("plein texte ({context}) : génération {g} : {e} ; {back}")));
+                        }
                     }
                 }
             }
