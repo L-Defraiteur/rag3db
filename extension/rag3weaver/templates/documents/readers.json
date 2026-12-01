@@ -1,0 +1,23 @@
+{
+  "about": "How the value of a document's cell reads as each type, for the typed filters of document_find and not_readable_as (1 December 2026, the study of the office formats; Lucie: « ça ne marche que sur ce qui se lit, et la réponse le dit »). A value that does not read is skipped and counted by column, never guessed, never rewritten. No model is called. Your own file of this name under your configuration (templates/documents/readers.json) takes its place; a new type is a new entry here and its reading in src/readers.rs.",
+  "number": {
+    "strip": [" ", " ", " ", "€", "$", "£", "¥", "%", "eur", "euros", "euro", "usd", "chf", "ht", "ttc"],
+    "decimal_comma": true
+  },
+  "integer": {"like": "number"},
+  "boolean": {
+    "true": ["true", "vrai", "oui", "yes", "y", "o", "1", "x"],
+    "false": ["false", "faux", "non", "no", "n", "0"]
+  },
+  "date": {
+    "formats": {
+      "day": ["YYYY-MM-DD", "DD/MM/YYYY", "DD.MM.YYYY", "DD-MM-YYYY"],
+      "month": ["YYYY-MM", "MM/YYYY"],
+      "year": ["YYYY"]
+    }
+  },
+  "datetime": {"formats": ["YYYY-MM-DDThh:mm:ss", "YYYY-MM-DD hh:mm:ss", "YYYY-MM-DDThh:mm", "YYYY-MM-DD hh:mm"]},
+  "link": {"prefixes": ["http://", "https://", "mailto:"]},
+  "enum": {"case_sensitive": false},
+  "range": {"separators": [" - ", " – ", "-", "–", " à "], "from": ["à partir de", "dès", "from", ">="], "to": ["jusqu'à", "up to", "<="]}
+}

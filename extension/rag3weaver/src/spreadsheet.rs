@@ -235,7 +235,7 @@ pub fn parse(v: &Value) -> Result<Vec<Sheet>, String> {
 }
 
 /// A spreadsheet's day count (from 30 December 1899) as an ISO date, and its time of day when it has one.
-fn serial_iso(serial: f64) -> (String, bool) {
+pub(crate) fn serial_iso(serial: f64) -> (String, bool) {
     let days = serial.floor() as i64 - 25569; // days from 1970-01-01
     let (z, secs) = (days + 719468, ((serial - serial.floor()) * 86400.0).round() as i64);
     let era = z.div_euclid(146097);
