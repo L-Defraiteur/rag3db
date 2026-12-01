@@ -81,7 +81,7 @@ le témoin, qui prouve un branchement et non une latence, rougissait.
   par le catalogue (`highlight_sparse_timeout`), documenté au README et dans la description de `options.highlights`.
 - Le témoin passe par un relais local qui retarde chaque réponse du service de 1,5 s (la charge, rendue reproductible)
   et déclare 30 s : il se surligne par le creux, sans repli. Rouge d'abord : le manifeste refusait le champ.
-- Un second témoin, `sans_budget_declare_un_creux_lent_se_replie_et_le_dit`, garde le repli : derrière le même relais,
+- Un second témoin, `without_a_declared_budget_a_slow_sparse_service_falls_back_and_says_so`, garde le repli : derrière le même relais,
   le défaut se replie et dit « n'a pas répondu en 1000 ms ».
 
 Sa ligne est retirée de `tools/poste/known_red_e2e.txt`. Les trois autres cas restent ouverts.
