@@ -86,3 +86,23 @@ le témoin, qui prouve un branchement et non une latence, rougissait.
 
 Sa ligne est retirée de `tools/poste/known_red_e2e.txt`. Les trois autres cas restent ouverts.
 
+## `un_outil_de_lecture_ne_prend_jamais_le_mutex_du_catalogue`, réglé le 1er décembre 2026
+
+« 6 référence(s) à l'instance précédente tenue(s) après 10s » ne venait ni de la charge ni du code, mais du témoin. Deux
+défauts s'additionnaient :
+
+- son ouvreur passait `None` pour l'embarqueur : le backend s'ouvrait toujours sans service, et notait qu'il faudrait le
+  retenter ;
+- il gardait une copie forte de chaque catalogue ouvert.
+
+Sous charge, le service de la passe peut ne pas répondre à l'ouverture. Quand il répond de nouveau, l'hôte ferme et
+rouvre le backend au premier appel ; la copie forte du témoin tenait la base de l'instance précédente, et la réouverture
+attendait 10 s pour échouer.
+
+**Reproduit sans charge** : le manifeste nomme une adresse où rien n'écoute encore, et un relais vers le service de la
+passe s'y met à écouter après l'index. Rouge d'abord, avec le message du 22 novembre mot pour mot.
+
+**Le témoin ouvre maintenant comme l'hôte** (`embedder_or_absent`, puis `open_with_reason`) et ne garde que des
+références faibles. Il juge les lectures à travers cette réouverture, qu'il exige (au moins deux instances vues). Vert.
+Sa ligne est retirée de `tools/poste/known_red_e2e.txt`.
+
