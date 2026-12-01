@@ -13238,6 +13238,39 @@ mod tests {
         assert!(e.contains("Note") && e.contains("manifest"), "{e}");
     }
 
+    /// **A hand-edited entity file evolves without loss too** (1 December 2026, ca's condition on reloading the agent's
+    /// declarations): at a reload, each entity file changed is compared with the entity in service by the evolution
+    /// rule, with its records' count. Removing a field that has records is refused, naming it, and the old state stays in
+    /// service; adding one passes and is registered at once.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_hand_edited_entity_file_evolves_without_loss_too() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "DeclareEntityNode", "IngestEntitiesNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let car = json!({"schema": {"type": "object", "properties": {"key": {"type": "string"}, "fuel": {"type": "string"}}},
+            "config": {"fields": {"key": {"type": "string", "isContent": true}, "fuel": {"type": "string"}}, "hashsafe": ["key"]}});
+        let declare = "%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"DeclareEntityNode(name='Car')\"]\n    v -->|value:declaration| n\n";
+        backend.call("run_graph", json!({"mermaid": declare, "arguments": {"d": car}, "dry_run": false})).unwrap_or_else(|e| panic!("declared: {e}"));
+        let ingest = "%% tool: probe\n%% description: ingests\n%% param: rows list! -- Rows\n%% result: i.done\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Car')\"]\n    v -->|value:records| i\n";
+        backend.call("run_graph", json!({"mermaid": ingest, "arguments": {"rows": [{"key": "a", "fuel": "Diesel"}]}, "dry_run": false})).unwrap_or_else(|e| panic!("ingested: {e}"));
+        let file = dir.path().join("entities/Car.json");
+        let mut written: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        written["config"]["fields"].as_object_mut().unwrap().remove("fuel");
+        std::fs::write(&file, serde_json::to_vec_pretty(&written).unwrap()).unwrap();
+        let e = backend.reload().err().expect("a populated field removed by hand");
+        assert!(e.contains("fuel") && e.contains("1"), "{e}");
+        assert!(backend.prepared().entities["Car"].fields.contains_key("fuel"), "the old state stays in service");
+        written["config"]["fields"]["fuel"] = json!({"type": "string"});
+        written["config"]["fields"]["doors"] = json!({"type": "int64"});
+        std::fs::write(&file, serde_json::to_vec_pretty(&written).unwrap()).unwrap();
+        backend.reload().unwrap_or_else(|e| panic!("a field added by hand passes: {e}"));
+        assert!(backend.catalog.lock().unwrap().entity_config("Car").is_some_and(|c| c.fields.contains_key("doors")), "registered at once");
+    }
+
     /// **A declared graph is played once by its name** (30 November 2026, Lucie: « l'agent doit pouvoir exécuter une
     /// seule fois un graphe, s'il ne veut pas lui brancher un déclencheur ou activer celui qu'il a »). `run_graph
     /// {graph}` plays a tool's or a reaction's graph once, under the same bounds as a free graph, and says it was once;
