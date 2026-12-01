@@ -243,6 +243,26 @@ thread_local! {
     static CALLER: RefCell<Option<Caller>> = const { RefCell::new(None) };
 }
 
+thread_local! {
+    static IN_USE: RefCell<Option<Arc<Ledger>>> = const { RefCell::new(None) };
+}
+
+/// The ledger of this thread until the guard drops (a host's own, 1 Dec 2026).
+pub struct LedgerInUse(Option<Arc<Ledger>>);
+
+/// **Says which ledger the calls of this thread write and read** until the returned guard drops: a host's own (a
+/// witness's host has one), never the user's in its place.
+pub fn use_ledger(ledger: Arc<Ledger>) -> LedgerInUse {
+    LedgerInUse(IN_USE.with(|l| l.borrow_mut().replace(ledger)))
+}
+
+impl Drop for LedgerInUse {
+    fn drop(&mut self) {
+        let previous = self.0.take();
+        IN_USE.with(|l| *l.borrow_mut() = previous);
+    }
+}
+
 /// The caller of the calls made on this thread until the guard drops.
 pub struct Attribution(Option<Caller>);
 
@@ -1002,6 +1022,10 @@ pub fn unpriced(message: &str) -> Option<String> {
 
 /// **The user's ledger**, one per process ([`Ledger::of_user`]).
 pub fn user_ledger() -> Arc<Ledger> {
+    // **A host's own ledger, for the calls of its thread** (1 Dec 2026): set by `use_ledger` while the host works.
+    if let Some(own) = IN_USE.with(|l| l.borrow().clone()) {
+        return own;
+    }
     static LEDGER: std::sync::OnceLock<Arc<Ledger>> = std::sync::OnceLock::new();
     LEDGER.get_or_init(|| Arc::new(Ledger::of_user())).clone()
 }

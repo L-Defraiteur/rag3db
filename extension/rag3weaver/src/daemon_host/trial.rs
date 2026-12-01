@@ -32,7 +32,7 @@ impl DaemonHost {
             Ok(t) => t,
             Err(e) => return Some(format!("essai épuisé : la table d'essai {} ne se lit pas ({e}), et une instance d'essai ne dépense pas sans son plafond", path.display())),
         };
-        let ledger = crate::usage_ledger::user_ledger();
+        let ledger = self.ledger();
         let prices = match crate::usage_ledger::Prices::in_force(&ledger.prices_path) {
             Ok(p) => p,
             Err(e) => return Some(format!("essai épuisé : les prix ne se lisent pas ({e}), et une instance d'essai ne dépense pas sans les compter")),

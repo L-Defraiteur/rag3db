@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Chaque hôte a son registre de dépense.** L'hôte porte son registre (`with_ledger`), que ses
+  tours rendent courant pour leurs appels de modèle ; le journal, le rapport, le plafond d'essai et la dépense d'une
+  tâche le lisent. En service, c'est celui de l'utilisatrice ; deux hôtes de témoin ne voient plus leurs dépenses.
 - 1er décembre 2026 — **Le surlignage creux attend le temps que le manifeste lui donne.** `highlights.sparse_timeout_ms`
   dit combien de temps le service creux a pour rendre ses positions avant que les morceaux se replient sur les mots de la
   requête (1000 ms par défaut, comme avant). Un service creux joint depuis une autre machine, par un tunnel, déclare un
