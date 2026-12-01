@@ -37,10 +37,10 @@ fn a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instructio
     n.attendre("!!window.__task", "the task opened");
     let task = n.evaluer("window.__task");
     let (backend, line) = (task["backend"].as_str().expect("the task opened").to_string(), task["line"].as_str().unwrap().to_string());
-    n.aller(&format!("{base}/ide/code/{backend}/taches/le-fil#msg-{line}"), &format!("!!document.querySelector('[data-task-thread] #msg-{line}')"));
-    let first = n.evaluer(&format!("document.querySelector('[data-task-thread] #msg-{line}').innerText"));
+    n.aller(&format!("{base}/ide/code/{backend}/taches/le-fil#msg-{line}"), &format!("!!document.getElementById('msg-{line}')?.closest('[data-task-thread]')"));
+    let first = n.evaluer(&format!("document.getElementById('msg-{line}').innerText"));
     assert!(first.as_str().unwrap_or_default().contains("Ajoute un filtre par carburant"), "the request is the thread's message, anchored: {first}");
-    n.attendre(&format!("document.querySelector('#msg-{line}').dataset.lit === 'true'"), "the anchored message lit");
+    n.attendre(&format!("document.getElementById('msg-{line}').dataset.lit === 'true'"), "the anchored message lit");
     n.evaluer("window.__notReloaded = true");
     n.evaluer("(() => { const e = document.querySelector('[data-task-thread] [data-editor]'); e.focus(); document.execCommand('insertText', false, 'Garde le filtre dans l URL'); return true; })()");
     n.attendre("!document.querySelector('[data-task-thread] [data-thread-send]').disabled", "the instruction typed");

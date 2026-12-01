@@ -247,7 +247,7 @@ function lastLines(text: string): string {
 
 /** **What the agent does, as it comes** (the trial of 23 November 2026: minutes of « en train de travailler » and
  * nothing else): each call of a tool, its argument, then ✓ or ✗, its time and the last lines it gave. The twelve last. */
-function Activity({ manifest }: { manifest: string }) {
+export function Activity({ manifest }: { manifest: string }) {
   const [calls, setCalls] = useState<Call[]>([]);
   useEffect(() => {
     return onFlux((d: FluxEvent) => {
@@ -325,7 +325,7 @@ function TeammateSection({ backend, task }: { backend: string; task: string }) {
           <div className="grid gap-2 mt-2">{t.closed.map((p) => <PlanCard key={p.number} p={p} label={p.state === "accomplished" ? "accompli" : "obsolète"} />)}</div>
         </details>
       ) : null}
-      {manifeste ? <Activity manifest={manifeste} /> : null}
+
     </section>
   );
 }
