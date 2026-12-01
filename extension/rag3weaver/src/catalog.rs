@@ -273,6 +273,8 @@ pub struct Catalog {
     embedder: Option<Arc<dyn Embedder>>,
     publication_failure: Arc<crate::connection::ConnectionLifecycle>,
     sparse_embedder: Option<Arc<dyn SparseEmbedder>>,
+    /// The sparse service's budget for the highlighting (`highlights.sparse_timeout_ms` of the manifest).
+    highlight_sparse_timeout: Option<std::time::Duration>,
     /// Cross-encoder optionnel (doc 29, chantier 3) — `SearchOptions.rerank`.
     reranker: Option<Arc<dyn crate::reranker::Reranker>>,
     /// OCR (chantier 4) : exposé aux graphes comme service `"ocr"`.
@@ -834,6 +836,7 @@ fn read_threads() -> u64 {
             embedder,
             publication_failure,
             sparse_embedder: None,
+            highlight_sparse_timeout: None,
             reranker: None,
             ocr: None,
             llm: None,
@@ -1031,6 +1034,11 @@ fn read_threads() -> u64 {
     /// Accepts `Arc<dyn SparseEmbedder>` to allow sharing with the dense embedder.
     pub fn set_sparse_embedder(&mut self, embedder: Arc<dyn SparseEmbedder>) {
         self.sparse_embedder = Some(embedder);
+    }
+
+    /// The time the sparse service has to return its positions before the highlighting falls back.
+    pub fn set_highlight_sparse_timeout(&mut self, budget: std::time::Duration) {
+        self.highlight_sparse_timeout = Some(budget);
     }
 
     /// Set the dual embedder (optional). When set, both dense and sparse embeddings
@@ -4435,6 +4443,9 @@ fn read_threads() -> u64 {
         }
         if let Some(ref sparse_emb) = self.sparse_embedder {
             services.register("sparse_embedder", sparse_emb.clone());
+        }
+        if let Some(budget) = self.highlight_sparse_timeout {
+            services.register("highlight_sparse_timeout", budget);
         }
         if let Some(ref dual_emb) = self.dual_embedder {
             services.register("dual_embedder", dual_emb.clone());
@@ -10874,6 +10885,10 @@ fn read_threads() -> u64 {
                 "sparse_embedder",
                 sparse.clone(),
             );
+        }
+        // Le budget du surlignage creux (`highlights.sparse_timeout_ms`) : la recherche passe par ces services-ci.
+        if let Some(budget) = self.highlight_sparse_timeout {
+            services.register::<std::time::Duration>("highlight_sparse_timeout", budget);
         }
         if let Some(ref dual) = self.dual_embedder {
             services.register::<Arc<dyn crate::embedder::DualEmbedder>>(
