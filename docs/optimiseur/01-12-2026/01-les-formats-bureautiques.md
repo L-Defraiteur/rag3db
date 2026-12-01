@@ -118,8 +118,10 @@ que l'aller-retour se teste. **Un schéma JSON est publié pour chacun** (`templ
 
 - **Types** : `text`, `number`, `integer`, `boolean`, `date` (`format` : `year`, `month` ou `day`, la précision des
   dates de la base), `datetime`, `link` (une URL, écrite en lien), `enum` (des valeurs fermées : une liste de
-  validation dans le xlsx), `range` (un intervalle `{min, max}` de la base, écrit en deux colonnes « Puissance min » et
-  « Puissance max »).
+  validation dans le xlsx), `range` (un intervalle `{min, max}` de la base, écrit **en une seule colonne**, comme il
+  était écrit : `raw` s'il existe, sinon `min-max`, ou `min` seul pour un intervalle « à partir de »). Une `date` s'écrit
+  par son `iso`, qui garde la précision écrite (`2024`, `2024-03`, `2024-03-12`), jamais par ses bornes `min` et `max`,
+  qui ne servent qu'au filtre.
 - **Les erreurs se lisent** : « feuille `Véhicules`, ligne 12 : la colonne `prix` n'est pas déclarée (colonnes :
   brand, price, …) », « ligne 3, colonne `price` : un nombre attendu, reçu "douze mille" ». Ce sont les erreurs du
   validateur de schéma, traduites par chemin, comme celles des gabarits Typst le sont par ligne.
@@ -174,6 +176,10 @@ deux onglets) vérifie que chaque colonne d'origine y a sa ligne.
   le format (`format` de `ingest_columns`) ;
 - **`raw` de préférence** : quand `rawOf` existe, l'export écrit la valeur telle qu'elle était écrite, et l'aller-retour
   redonne le fichier ;
+- **un intervalle redevient une colonne** (précision de tty, 1er décembre) : `ingest_columns` en a une ligne par
+  sous-champ (`price.min`, `price.max`), avec le même `sheet`, le même `header` et `format: range`. L'export les
+  regroupe en une colonne : `raw`, sinon `min-max`, ou `min` seul. Deux colonnes ne redonneraient pas le fichier ;
+- **une date** s'exporte par son `iso` ou par `raw`, jamais par `min` et `max` ;
 - **les relations, aplaties par chemin**, quand elles existent dans la base :
   - un chemin en une colonne (`vehicule.modele.marque.nom`) ;
   - une relation multiple jointe (« a, b, c ») ;
