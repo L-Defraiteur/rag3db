@@ -29,4 +29,8 @@ d'événement côté témoin n'y changerait rien.
    la tâche, le pool de l'hôte) : le traçage des requêtes de l'hôte (`RAG3WEAVER_TRACE_REQUETES`) sur une passe chargée.
 2. Que la route réponde, ou dise qu'elle attend, dans un temps borné ; et que la page dise ce qu'elle attend au lieu
    de « Chargement… ».
-3. Le témoin, alors, rouge d'abord sous une charge reproduite (une requête lente injectée sur cette route), puis vert.
+3. **Relever les piles de l'hôte quand une requête d'un témoin navigateur reste en vol plus de 30 s**, avec l'aide que
+   codeparsers a posée sur master le 1er décembre (PR 1050, le relevé des piles de l'hôte au dépassement). La prochaine
+   occurrence dira alors qui tient quoi. Ce ticket rejoint la même famille que celui de `app.js` jamais demandé et les
+   index figés : un hôte qui cesse de répondre sous la charge d'un train.
+4. Le témoin, alors, rouge d'abord sous une charge reproduite (une requête lente injectée sur cette route), puis vert.
