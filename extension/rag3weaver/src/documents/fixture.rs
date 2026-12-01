@@ -98,3 +98,56 @@ pub fn catalogue(path: &Path) {
     }
     zip.finish().unwrap();
 }
+
+/// **A sheet of `n` rows** (`Lignes`), for the witnesses of the bounded views: `Réf` (`R0000`…), `Marque` (one of
+/// four), `Énergie` (`électrique` one row in four, from the third), `Prix` (a number, `1000 + 10 × i`). Inline strings.
+pub fn rows(path: &Path, n: usize) {
+    let brands = ["Renault", "Peugeot", "Kia", "Tesla"];
+    let fuels = ["essence", "diesel", "électrique", "hybride"];
+    let text = |r: usize, col: &str, s: &str| format!(r#"<c r="{col}{r}" t="inlineStr"><is><t>{s}</t></is></c>"#);
+    let mut data = String::from("<row r=\"1\">");
+    for (col, h) in ["A", "B", "C", "D"].iter().zip(["Réf", "Marque", "Énergie", "Prix"]) {
+        data.push_str(&text(1, col, h));
+    }
+    data.push_str("</row>");
+    for i in 0..n {
+        let r = i + 2;
+        data.push_str(&format!(
+            "<row r=\"{r}\">{}{}{}<c r=\"D{r}\"><v>{}</v></c></row>",
+            text(r, "A", &format!("R{i:04}")),
+            text(r, "B", brands[i % 4]),
+            text(r, "C", fuels[i % 4]),
+            1000 + 10 * i
+        ));
+    }
+    let sheet = format!(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>{data}</sheetData></worksheet>"#);
+    let types = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+</Types>"#;
+    let workbook = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets><sheet name="Lignes" sheetId="1" r:id="rId1"/></sheets>
+</workbook>"#;
+    let workbook_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+</Relationships>"#;
+    let parts: [(&str, &str); 5] = [
+        ("[Content_Types].xml", types),
+        ("_rels/.rels", RELS),
+        ("xl/workbook.xml", workbook),
+        ("xl/_rels/workbook.xml.rels", workbook_rels),
+        ("xl/worksheets/sheet1.xml", &sheet),
+    ];
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, text) in parts {
+        zip.start_file(name, stored).unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+}
