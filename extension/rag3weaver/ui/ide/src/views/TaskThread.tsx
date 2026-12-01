@@ -3,7 +3,7 @@ import { Composer, type Attached } from "@/components/hive/Composer";
 import { ThreadMessage } from "@/components/hive";
 import { MagnetScroll } from "@/components/hive/MagnetScroll";
 import { NoticeCard } from "@/components/NoticeCard";
-import { ApprovalCards, byLabel } from "@/views/TaskReview";
+import { Activity, ApprovalCards, byLabel } from "@/views/TaskReview";
 import { onEtat, onFlux, type FluxEvent } from "@/lib/host";
 import { useAnchor } from "@/views/Thread";
 import { marked } from "marked";
@@ -180,6 +180,10 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
         <MagnetScroll tick={`${items.length}·${running ? progress?.line ?? "" : ""}`} className="max-h-[calc(100vh-17rem)] pr-1">
           <div className="flex flex-col gap-3">
             {items.map((it, k) => <Item key={String(it.id ?? `${it.kind}-${it.at}-${k}`)} it={it} />)}
+            {/* **The calls as they come**, while the teammate works (23 November 2026: minutes of « en train de
+                travailler » and nothing else): its live activity, by the stream; once the turn is over, the thread above
+                shows the same calls at their place. */}
+            {running && manifest ? <Activity manifest={manifest} /> : null}
             {running && progress ? (
               <div data-progress={progress.phase} className="flex items-center gap-2 text-xs text-[var(--hive-lavender)]" role="status">
                 <span className="size-1.5 animate-pulse rounded-full bg-[var(--hive-action)]" aria-hidden />
@@ -291,7 +295,7 @@ function ToolLine({ it }: { it: ThreadItem }) {
       <summary className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5">
         <span className={`font-[family-name:var(--hive-font-mono)] ${mark}`}>{String(it.tool ?? "")}</span>
         <span className="min-w-0 truncate text-[var(--hive-text-2)]">{String(it.target ?? "")}</span>
-        <span className="ml-auto shrink-0 text-[var(--hive-text-2)]">{outcome === "ok" ? "" : outcome}{typeof it.ms === "number" ? ` ${it.ms} ms` : ""}</span>
+        <span className="ml-auto shrink-0 text-[var(--hive-text-2)]">{outcome === "ok" ? "✓" : outcome === "error" ? "✗" : "…"}{typeof it.ms === "number" ? ` ${it.ms} ms` : ""}</span>
       </summary>
       <pre className="max-h-64 overflow-auto border-t border-[var(--hive-border)] px-2.5 py-2 font-[family-name:var(--hive-font-mono)] text-[11px] whitespace-pre-wrap">{JSON.stringify(it.args, null, 2)}</pre>
       {it.output ? <pre className="max-h-64 overflow-auto border-t border-[var(--hive-border)] px-2.5 py-2 font-[family-name:var(--hive-font-mono)] text-[11px] whitespace-pre-wrap">{String(it.output)}</pre> : null}

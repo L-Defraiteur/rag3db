@@ -562,7 +562,10 @@ fn un_tour_a_deux_outils_garde_l_ordre_et_l_heure_de_ses_appels() {
     let a2 = heure(&tours[3]["tool_calls"][0], "l'appel de read_file");
     let f2 = heure(&tours[4], "le résultat de read_file");
     assert!(avant <= a1 && a1 <= f1 && f1 <= a2 && a2 <= f2 && f2 <= apres, "heures hors d'ordre : {avant} {a1} {f1} {a2} {f2} {apres}");
-    assert!(tours[0].get("at_ms").is_none() && tours[5].get("at_ms").is_none(), "seuls les appels et les résultats sont datés : {etat}");
+    // Depuis le 30 novembre 2026 (le fil d'une tâche ordonne par les vraies heures), chaque tour est daté : la demande à
+    // son arrivée, la réponse finale à sa venue, dans l'ordre.
+    let (t0, t5) = (heure(&tours[0], "la demande"), heure(&tours[5], "la réponse finale"));
+    assert!(avant <= t0 && t0 <= a1 && f2 <= t5 && t5 <= apres, "la demande et la réponse datées, dans l'ordre : {avant} {t0} {a1} {f2} {t5} {apres}");
 
     // L'extrait du résultat dans ToolCallFinished, pour le flux.
     let a = vider(&mut agent);
