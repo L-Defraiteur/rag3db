@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Des projets, déclarés.** Un projet est un board où se branchent des dépôts et des backends, un
+  même dépôt pouvant être branché dans plusieurs. Ils sont déclarés dans `<config>/projects.json` ; sans déclaration,
+  chaque dépôt ouvert reste un projet implicite, comme avant. L'hôte les sert résolus (`GET /ide/projects`, l'id de
+  chaque dépôt ouvert compris), et deux gestes les écrivent : `POST /ide/projects {id?, name}` crée un projet vide, un nom
+  pris refusé en clair ; `POST /ide/projects/repo {project, path}` y branche un dépôt. Chaque changement se dit sur le flux.
 - 1er décembre 2026 — **Un agent crée un backend depuis un gabarit.** L'outil `create_backend {template, name}` est offert
   à l'équipier à chaque pas, et servi par MCP comme outil de l'hôte : le backend est posé et servi aussitôt, un nom pris
   est refusé sans rien écraser. Une tâche en crée au plus trois (`templates/teammate/created_backends.json`, ta copie à sa

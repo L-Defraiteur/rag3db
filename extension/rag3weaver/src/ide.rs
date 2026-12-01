@@ -1312,6 +1312,27 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             };
             let _ = request.respond(json_(200, &v));
         }
+        // **The projects** (lot 10d3a, 1 December 2026): declared in `<config>/projects.json`, served resolved.
+        ("GET", "/ide/projects") => {
+            let v = match host.projects() {
+                Ok(r) => json!({ "ok": true, "result": r }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            };
+            let _ = request.respond(json_(200, &v));
+        }
+        ("POST", "/ide/projects" | "/ide/projects/repo") => {
+            let mut corps = Vec::new();
+            let v = match request.as_reader().read_to_end(&mut corps).map_err(|e| e.to_string()).and_then(|_| serde_json::from_slice::<Value>(&corps).map_err(|e| e.to_string())) {
+                Err(e) => Err(format!("corps illisible : {e}")),
+                Ok(b) if path == "/ide/projects" => host.create_project(b["id"].as_str(), b["name"].as_str().unwrap_or_default()),
+                Ok(b) => host.attach_repo(b["project"].as_str().unwrap_or_default(), std::path::Path::new(b["path"].as_str().unwrap_or_default())),
+            };
+            let (statut, v) = match v {
+                Ok(r) => (200, json!({ "ok": true, "result": r })),
+                Err(e) => (400, json!({ "ok": false, "error": e })),
+            };
+            let _ = request.respond(json_(statut, &v));
+        }
         // **An entry code for the IDE** (21 Nov 2026), asked with the user's token.
         ("POST", "/ide/entry-code") => {
             let v = match host.issue_entry_code(entete(&request, "X-Rag3weaver-User")) {
