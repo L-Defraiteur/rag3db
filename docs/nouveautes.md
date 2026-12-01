@@ -33,6 +33,9 @@
   qui compte pour une personne : les demandes, les conclusions, les fins de tâche, les accords et les questions en
   attente, les notices qui lui sont adressées, les dépenses. Les lignes techniques de l'hôte viennent avec
   `?verbosity=verbose`. La règle est celle du fil, dans `teammate/thread.json`.
+- 1er décembre 2026 — **Les projets se déclarent depuis l'accueil** : « Nouveau projet » crée un projet (un board, vide
+  d'abord), « + ajouter un dépôt » y branche un dépôt que l'hôte connaît, et choisir le projet range le board sur ses
+  dépôts. Un dépôt branché dans aucun projet reste un projet à lui seul. La déclaration vit dans ton `projects.json`.
 - 1er décembre 2026 — **« Depuis ta dernière visite » est vraie** : la page lit le journal de l'hôte, ses lignes
   datées, chacune menant à son message dans le fil de la tâche, et le coût depuis la visite. « Marquer comme vu » note la
   visite ; « Générer un rapport » fait écrire par l'hôte un compte rendu de réunion en quatre sections, avec ses sources.
