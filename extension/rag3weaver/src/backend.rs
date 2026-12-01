@@ -2260,6 +2260,7 @@ impl PreparedBackend {
         let registre_des_sous_graphes = crate::dataflow::foreach_node::RegistreDesSousGraphes::default();
         nodes.register(Box::new(crate::dataflow::foreach_node::CitedGraphNodeFactory { registre: registre_des_sous_graphes.clone() }));
         nodes.register(Box::new(crate::dataflow::foreach_node::ForEachNodeFactory { registre: registre_des_sous_graphes.clone() }));
+        nodes.register(Box::new(crate::dataflow::repeat_node::RepeatNodeFactory { registre: registre_des_sous_graphes.clone() }));
         // ── Les nœuds scriptés du dossier `nodes/` ──────────────────────────
         //
         // Découverts, pas listés : un dossier de déclarations se copie tel
@@ -8817,7 +8818,9 @@ mod tests {
             // reads and writes nothing; its answer is checked against its choices and grants nothing.
             // ReadTableNode (29 November 2026, the catalogue): reads a declared data table by its name, a flat one or under
             // a prefix of dataflow/readable_tables.json (never templates/secrets/), and writes nothing.
-            52 + usize::from(cfg!(feature = "code"))
+            // RepeatNode (1 December 2026, G1 of the teammate's loop as a graph): a cited graph played again within a
+            // bound; its graph's node types stay under the tool's policy, as GraphNode's and ForEachNode's do.
+            53 + usize::from(cfg!(feature = "code"))
                 // SlowReadNode, in the test builds only (`backend::lecture_lente`): the slow read on the call's
                 // snapshot that the host-path witness of the interruption stops. Never in the product.
                 + usize::from(cfg!(test)),

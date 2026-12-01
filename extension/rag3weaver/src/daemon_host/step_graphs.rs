@@ -53,6 +53,7 @@ pub(crate) fn node_registry() -> &'static NodeRegistry {
         crate::dataflow::node_factories::register_builtins(&mut r);
         let cited = crate::dataflow::foreach_node::RegistreDesSousGraphes::default();
         r.register(Box::new(crate::dataflow::foreach_node::ForEachNodeFactory { registre: cited.clone() }));
+        r.register(Box::new(crate::dataflow::repeat_node::RepeatNodeFactory { registre: cited.clone() }));
         let r = Arc::new(r);
         cited.poser(&r);
         r
