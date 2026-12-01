@@ -5886,6 +5886,7 @@ impl Backend {
         pending: PendingReload,
     ) -> Result<ReactionsReloaded, String> {
         let before = self.prepared();
+        self.register_declared(&pending.next)?;
         let removed: Vec<String> = pending.removed_reactions().to_vec();
         let errors_before = self.stop_reactions();
         let reloaded = self.apply_reload(pending);
@@ -5928,7 +5929,9 @@ impl Backend {
     pub fn reload(&self) -> Result<Reloaded, String> {
         // The `nodes/` folder as this reload reads it: an edit made after it, before the next call, is seen by that call.
         let seen = nodes_signature(&self.prepared().directory.join("nodes"));
-        let reloaded = self.apply_reload(self.check_reload()?);
+        let pending = self.check_reload()?;
+        self.register_declared(&pending.next)?;
+        let reloaded = self.apply_reload(pending);
         *self.nodes_seen.lock().unwrap_or_else(|p| p.into_inner()) = Some(seen);
         Ok(reloaded)
     }
@@ -5950,6 +5953,8 @@ impl Backend {
         };
         let current = self.prepared();
         let next = current.recharger(&crate::lecteur::Disque).map_err(refused)?;
+        // The agent's files evolve without loss, whoever changed them (1 December 2026): the declaring node or a hand.
+        self.check_declared_files(&current, &next).map_err(refused)?;
         let changed = opening_changes(&current, &next);
         if !changed.is_empty() {
             return Err(refused(format!(
@@ -5997,6 +6002,51 @@ impl Backend {
     /// **Le second temps : mettre en service**, d'un seul geste ; ne peut plus
     /// échouer. L'hôte qui monte des réactions les arrête avant (arrêt
     /// attendu) et les remonte après, depuis [`Backend::prepared`].
+    /// **Each entity or relation file changed is checked by the evolution rule** (1 December 2026): compared with what is
+    /// in service, with its records' or links' count — counted, never assumed; one removed whose data remains is refused.
+    fn check_declared_files(&self, old: &PreparedBackend, new: &PreparedBackend) -> Result<(), String> {
+        let cat = self.catalog.lock().unwrap_or_else(|e| e.into_inner());
+        let count = |name: &str| cat.count(name).map(|n| n as u64).map_err(|e| format!("the records of « {name} » cannot be counted: {e}"));
+        let links = |name: &str| cat.count_links(name).map(|n| n as u64).map_err(|e| format!("the links of « {name} » cannot be counted: {e}"));
+        for name in old.manifest.entity_files.keys().chain(new.manifest.entity_files.keys()) {
+            match (old.manifest.entities.get(name), new.manifest.entities.get(name)) {
+                (Some(o), Some(n)) if serde_json::to_value(&o.config).ok() != serde_json::to_value(&n.config).ok() => {
+                    crate::entity_evolution::check_evolution(name, &o.config, &n.config, count(name)?)?;
+                }
+                (Some(_), None) if count(name)? > 0 => return Err(format!("the entity « {name} » is removed while it has records")),
+                _ => {}
+            }
+        }
+        for name in old.manifest.relation_files.keys().chain(new.manifest.relation_files.keys()) {
+            match (old.manifest.relations.get(name), new.manifest.relations.get(name)) {
+                (Some(o), Some(n)) if serde_json::to_value(o).ok() != serde_json::to_value(n).ok() => {
+                    crate::entity_evolution::check_relation_evolution(name, o, n, links(name)?)?;
+                }
+                (Some(_), None) if links(name)? > 0 => return Err(format!("the relation « {name} » is removed while it has links")),
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// The entities and relations of the agent's files registered in the catalog, additively, before the new version
+    /// goes into service: a field added by hand is known at once.
+    fn register_declared(&self, next: &PreparedBackend) -> Result<(), String> {
+        let mut cat = self.catalog.lock().unwrap_or_else(|e| e.into_inner());
+        for name in next.manifest.entity_files.keys() {
+            if let Some(e) = next.manifest.entities.get(name) {
+                cat.register_entity(name, e.config.clone()).map_err(|e| format!("rechargement refusé : l'entité « {name} » ne s'enregistre pas : {e}"))?;
+            }
+        }
+        for name in next.manifest.relation_files.keys() {
+            if let Some(r) = next.manifest.relations.get(name) {
+                cat.register_relation_with(name, &r.def.from, &r.def.to, r.def.properties.clone().unwrap_or_default())
+                    .map_err(|e| format!("rechargement refusé : la relation « {name} » ne s'enregistre pas : {e}"))?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn apply_reload(&self, pending: PendingReload) -> Reloaded {
         let mut slot = self.prepared.write().unwrap_or_else(|e| e.into_inner());
         *slot = Arc::new(pending.next);
@@ -13322,6 +13372,11 @@ mod tests {
         written["config"]["fields"]["fuel"] = json!({"type": "string"});
         written["config"]["fields"]["doors"] = json!({"type": "int64"});
         std::fs::write(&file, serde_json::to_vec_pretty(&written).unwrap()).unwrap();
+        // A field added by hand is added to its schema too, as a real edit is.
+        let schema_file = dir.path().join("schemas/Car.json");
+        let mut schema: Value = serde_json::from_str(&std::fs::read_to_string(&schema_file).unwrap()).unwrap();
+        schema["properties"]["doors"] = json!({"type": "integer"});
+        std::fs::write(&schema_file, serde_json::to_vec_pretty(&schema).unwrap()).unwrap();
         backend.reload().unwrap_or_else(|e| panic!("a field added by hand passes: {e}"));
         assert!(backend.catalog.lock().unwrap().entity_config("Car").is_some_and(|c| c.fields.contains_key("doors")), "registered at once");
     }
