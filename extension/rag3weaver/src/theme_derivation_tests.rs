@@ -14,10 +14,9 @@ fn ruche_gives_itself_back_to_the_pixel() {
     let mut ruche = theme("ruche");
     let mut expected = ruche["ide"].clone();
     expected.as_object_mut().unwrap().remove("_");
-    ruche.as_object_mut().unwrap().remove("ide");
-    let derived = derive_theme(ruche);
-    let mut got = derived["ide"].clone();
-    got.as_object_mut().map(|o| o.remove("_"));
+    // Its tokens derived from its principal colour by the table, before what a theme declares itself wins (ruche's
+    // `couleurs` are its terminal's, not its IDE's).
+    let got = serde_json::Value::Object(derive_tokens(ruche["principale"].as_str().unwrap()).unwrap());
     assert_eq!(got, expected);
 }
 
