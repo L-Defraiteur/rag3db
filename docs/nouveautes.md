@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Un agent déclare une entité et une relation par un graphe.** `DeclareEntityNode` écrit
+  `entities/<nom>.json` (son schéma en ligne sous `schemas/<nom>.json`) et enregistre l'entité aussitôt ;
+  `DeclareRelationNode` écrit `relations/<nom>.json` et enregistre la relation. Une évolution avec perte sur une entité qui a
+  des fiches, ou sur une relation qui a des liens, est refusée avec le compte ; à vide, le nœud dit ce qu'il aurait déclaré
+  ou le refus qu'il aurait rencontré. Une entité ou une relation du manifeste n'est pas celle de l'agent. Après une
+  déclaration, le backend relit ses déclarations : le graphe suivant connaît la nouvelle entité.
 - 1er décembre 2026 — **Un agent joue une fois un graphe déclaré, par son nom.** `run_graph {graph: "<nom>"}` joue,
   pour de bon ou à vide, l'outil ou la réaction que le backend déclare, avec ses liaisons et les arguments donnés, sous les
   mêmes bornes qu'un graphe libre ; son déclencheur n'est ni branché ni activé, et une réaction lit ses événements sous

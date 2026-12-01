@@ -83,6 +83,7 @@ impl Node for WouldNode {
         }
         let detail = match of.as_str() {
             "IngestEntitiesNode" => ingest_detail(ctx, &self.config["config"], received.get("records")),
+            "DeclareEntityNode" | "DeclareRelationNode" => declare_detail(ctx, &of, &self.config["config"], received.get("declaration")),
             // A PDF: rendered in memory, nothing written; the pages and the size it would have written (30 November 2026).
             #[cfg(all(feature = "documents", feature = "code", feature = "pdf"))]
             "RenderPdfNode" => {
@@ -140,6 +141,24 @@ fn ingest_detail(ctx: &NodeContext, config: &Value, records: Option<&Value>) -> 
         (Ok(_), None) => refusals.push("no catalog to check the records against".into()),
     }
     json!({"entity": entity, "records": count, "first": first, "refusals": refusals})
+}
+
+/// What a declaration would declare, or the refusal it would meet ([`super::declare_nodes::plan`]).
+fn declare_detail(ctx: &NodeContext, of: &str, config: &Value, declaration: Option<&Value>) -> Value {
+    let name = config["name"].as_str().unwrap_or_default();
+    let declaration = declaration.cloned().unwrap_or_else(|| config["declaration"].clone());
+    let (Some(kind), Some(dir), Some(catalog)) = (
+        super::declare_nodes::Kind::of(of),
+        ctx.service::<std::path::PathBuf>(super::table_node::BACKEND_DIR_SERVICE),
+        ctx.service::<Arc<Mutex<Catalog>>>("catalog"),
+    ) else {
+        return json!({"name": name, "refusal": "no backend folder or catalog to check the declaration against"});
+    };
+    let Ok(catalog) = catalog.lock() else { return json!({"name": name, "refusal": "the catalog is poisoned"}) };
+    match super::declare_nodes::plan(kind, dir, &catalog, name, &declaration) {
+        Ok(changes) => json!({"name": name, "changes": changes}),
+        Err(e) => json!({"name": name, "refusal": e}),
+    }
 }
 
 pub struct WouldNodeFactory;
