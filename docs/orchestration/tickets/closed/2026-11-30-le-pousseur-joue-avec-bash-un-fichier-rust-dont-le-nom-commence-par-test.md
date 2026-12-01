@@ -1,12 +1,12 @@
 # Le pousseur joue avec bash un fichier Rust dont le nom commence par test_
 
-- **État** : ouvert (30 novembre 2026, orchestration).
+- **État** : fermé le 1er décembre 2026 par le lot `pusher-scripts-only-as-witness`. Voir « Fermeture ».
 - **Gravité** : défaut — un lot vert rendu par le pousseur lui-même.
 - **Atteignable en service** : oui.
 - **Touche rag3weaver** : non (le pousseur, `tools/poste/pusher.sh`).
 - **Famille** : moteur
 - **Pour** : à attribuer par l'orchestration (le pousseur).
-- **Signalé par** : c7.
+- **Signalé par** : le rendu de `detect-changes-node` du 30 novembre 2026, 05 h 25.
 
 ## Le constat
 
@@ -24,3 +24,14 @@ tests passent par la passe Rust.
 
 Dans `tools/poste/test_pusher.sh` : un lot Rust qui ajoute `src/x/test_support.rs` atterrit sans qu'aucun témoin de script
 ne soit joué ; un lot de scripts qui casse `tools/poste/test_foo.sh` est toujours rendu.
+
+## Fermeture (1er décembre 2026)
+
+Encore vrai sur master le 1er décembre : `replay_scripts` jouait tout fichier changé dont le nom commence par `test_`,
+avec bash sauf un `.py`. Il ne joue maintenant que `test_*.sh` et `test_*.py` (`tools/poste/pusher.sh`) ; tout autre
+source est jugé par la passe Rust.
+
+**Témoin** (`tools/poste/test_pusher.sh`, cas 63) : un lot Rust qui ajoute `src/x/test_support.rs` atterrit sans qu'aucun
+témoin de script ne soit joué (rouge d'abord : « témoin …/test_support.rs rouge », le lot rendu) ; un lot qui casse
+`tools/poste/test_foo.sh` est toujours rendu. Banc vert, 143 cas.
+
