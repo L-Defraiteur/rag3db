@@ -182,7 +182,7 @@ impl LlmProvider {
 }
 
 /// A serializable conversation; provider credentials do not belong here.
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct ChatSession {
     pub turns: Vec<Turn>,
     /// **The tokens counted over this conversation** (23 Nov 2026): kept with it, so a `--continue` or a restart of
