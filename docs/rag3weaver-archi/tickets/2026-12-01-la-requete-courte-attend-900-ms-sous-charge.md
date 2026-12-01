@@ -1,7 +1,7 @@
 # La requête courte attend 900 ms sous la charge d'une passe
 
 - **État** : ouvert, le 1er décembre 2026
-- **Famille** : test
+- **Famille** : produit
 - **Gravité** : basse. Le témoin rend un lot innocent ; rien ne montre un défaut du service d'embarquement.
 - **Atteignable en service** : non démontré
 - **Touche rag3weaver** : oui (`src/daemon/embeddings.rs`, témoin `a_short_request_passes_before_the_next_long_batch`)
