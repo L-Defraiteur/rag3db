@@ -762,6 +762,13 @@ impl DaemonHost {
         Ok(json!({ "manifest": manifest.display().to_string(), "backend": hosted.id, "name": name, "template": template }))
     }
 
+    /// **A backend created for a task** (lot 10d2b, 30 November 2026): bounded per task by the table
+    /// `teammate/created_backends.json`, and said in the task's mailbox with its path.
+    pub fn create_backend_for_task(&self, files: &teammate::TeammateFiles, template: &str, name: &str) -> Result<Value, String> {
+        let _ = (files, template, name);
+        Err("create_backend_for_task: not written yet".into())
+    }
+
     pub fn racines_de_code(&self) -> Result<crate::code_tree::Roots, String> {
         match &self.racines_de_code {
             Some(r) => Ok(r.clone()),

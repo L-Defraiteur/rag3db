@@ -26,6 +26,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+/// **The tool a teammate creates a backend with** (lot 10d2b, 30 November 2026), offered to every step.
+pub(crate) fn create_backend_tool_def() -> ToolDef {
+    ToolDef { name: String::new(), description: String::new(), parameters: json!({}) }
+}
+
 /// Les outils qui ont un repli sur les fichiers ; les autres disent « indisponible ».
 pub(super) const FILE_TOOLS: [&str; 5] = ["read_file", "list_files", "grep_files", "edit_file", "search_code"];
 
