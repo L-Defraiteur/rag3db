@@ -406,6 +406,8 @@ pub struct DaemonHost {
     board_copy: Mutex<Option<PathBuf>>,
     /// Ce qui donne le modèle d'un backend.
     chat_model: chat::ChatModel,
+    /// **The host's usage ledger** (1 Dec 2026): the user's when unset; a witness's host has its own.
+    ledger: Option<Arc<crate::usage_ledger::Ledger>>,
     /// The calls to the memory for the session archived as it goes; `None`: the memory of
     /// `bilans.memoire`, through the host.
     rangeur: Option<Arc<dyn rangement::Rangeur>>,
@@ -720,6 +722,7 @@ impl DaemonHost {
             chats_root: chat::default_chats_root(),
             board_copy: Mutex::new(None),
             chat_model: chat::default_chat_model(),
+            ledger: None,
             rangeur: None,
             rangements_en_vol: Arc::new(Mutex::new(Default::default())),
             rangement_verrou: Arc::new(Mutex::new(())),
