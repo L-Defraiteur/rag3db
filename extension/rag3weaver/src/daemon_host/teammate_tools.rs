@@ -28,8 +28,21 @@ use std::time::{Duration, Instant};
 
 /// **The tool a teammate creates a backend with** (lot 10d2b, 30 November 2026), offered to every step.
 pub(crate) fn create_backend_tool_def() -> ToolDef {
-    ToolDef { name: String::new(), description: String::new(), parameters: json!({}) }
+    ToolDef {
+        name: CREATE_BACKEND.into(),
+        description: "Create a backend from a shipped template (notebook, memory, code…) under a new name, served at once. A \
+                      name already taken is refused, never overwritten; a task creates a bounded number, said when reached. \
+                      Gives its manifest and the id it is served under."
+            .into(),
+        parameters: json!({ "type": "object", "properties": {
+            "template": { "type": "string", "description": "The shipped template (a folder of templates/backends)." },
+            "name": { "type": "string", "description": "The new backend's name: lower case letters, digits, - and _." } },
+            "required": ["template", "name"], "additionalProperties": false }),
+    }
 }
+
+/// Its name.
+pub(crate) const CREATE_BACKEND: &str = "create_backend";
 
 /// Les outils qui ont un repli sur les fichiers ; les autres disent « indisponible ».
 pub(super) const FILE_TOOLS: [&str; 5] = ["read_file", "list_files", "grep_files", "edit_file", "search_code"];
@@ -58,7 +71,7 @@ impl DaemonHost {
         });
         let racine = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(&hosted.manifest).and_then(|t| t.workspace.as_ref().map(|w| w.racine.clone()));
         let files = racine.map(|root| FileTools { root });
-        let (prepared, mode, bus, defs, ecrivent, hors_ligne) = match ouvert {
+        let (prepared, mode, bus, mut defs, ecrivent, hors_ligne) = match ouvert {
             Ok((p, m, bus, defs, ecrivent)) => (p, m, Some(bus), defs, ecrivent, None),
             Err(cause) => {
                 let p = crate::backend::PreparedBackend::load(&hosted.manifest)
@@ -67,6 +80,10 @@ impl DaemonHost {
                 (Arc::new(p), Default::default(), None, defs, HashSet::from(["edit_file".to_string()]), Some(cause))
             }
         };
+        // Every step may create a backend, bounded per task (lot 10d2b).
+        if !defs.iter().any(|d| d.name == CREATE_BACKEND) {
+            defs.push(create_backend_tool_def());
+        }
         let notice = prepared.manifest.teammate.clone().unwrap_or_default().tool_wait_notice_s;
         let etanche = Etanche {
             host: self,
@@ -201,14 +218,41 @@ impl Etanche<'_> {
     }
 }
 
+impl Etanche<'_> {
+    /// `create_backend`, served by the host for this task: bounded, and said in its mailbox.
+    fn creer_un_backend(&self, call: &ToolCall) -> Option<Turn> {
+        if call.name != CREATE_BACKEND {
+            return None;
+        }
+        let args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+        let rendu = match (args["template"].as_str(), args["name"].as_str()) {
+            (Some(t), Some(n)) => match self.host.create_backend_for_task(&self.boite, t, n) {
+                Ok(v) => json!({ "ok": true, "result": v }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            },
+            _ => json!({ "ok": false, "error": "create_backend: « template » and « name » are expected" }),
+        };
+        Some(Turn::tool_result(&call.id, &call.name, rendu.to_string()))
+    }
+}
+
 impl ToolBox for Etanche<'_> {
     fn call(&self, call: &ToolCall) -> Turn {
+        if let Some(t) = self.creer_un_backend(call) {
+            return t;
+        }
         self.par_le_backend(call, |o| o.call(call))
     }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
+        if let Some(t) = self.creer_un_backend(call) {
+            return t;
+        }
         self.par_le_backend(call, |o| o.call_in(call, run))
     }
     fn call_with(&self, call: &ToolCall, run: &str, inv: &ToolInvocation) -> Turn {
+        if let Some(t) = self.creer_un_backend(call) {
+            return t;
+        }
         self.par_le_backend(call, |o| o.call_with(call, run, inv))
     }
     fn tool_defs(&self) -> Vec<ToolDef> {

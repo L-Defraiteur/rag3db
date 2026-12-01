@@ -765,8 +765,35 @@ impl DaemonHost {
     /// **A backend created for a task** (lot 10d2b, 30 November 2026): bounded per task by the table
     /// `teammate/created_backends.json`, and said in the task's mailbox with its path.
     pub fn create_backend_for_task(&self, files: &teammate::TeammateFiles, template: &str, name: &str) -> Result<Value, String> {
-        let _ = (files, template, name);
-        Err("create_backend_for_task: not written yet".into())
+        const SHIPPED: &str = include_str!("../templates/teammate/created_backends.json");
+        let table = crate::dataflow::table_node::read_table("teammate/created_backends.json", None)
+            .map(|(v, _)| v)
+            .ok()
+            .filter(|v| v["max_per_task"].is_u64())
+            .unwrap_or_else(|| serde_json::from_str(SHIPPED).unwrap_or(Value::Null));
+        let max = table["max_per_task"].as_u64().unwrap_or(3) as usize;
+        let made: Vec<String> = files
+            .mailbox()
+            .into_iter()
+            .filter(|l| l["from"] == "host")
+            .filter_map(|l| l["created_backend"].as_str().map(str::to_string))
+            .collect();
+        if made.len() >= max {
+            return Err(format!(
+                "create_backend: a task creates at most {max} backends per task (table teammate/created_backends.json), and this one made {}",
+                made.join(", ")
+            ));
+        }
+        let created = self.create_backend(template, name)?;
+        let manifest = created["manifest"].as_str().unwrap_or_default().to_string();
+        files.append_with(
+            "host",
+            "report",
+            None,
+            &format!("backend créé : {name} ({manifest}), depuis le gabarit {template}"),
+            &json!({ "created_backend": name, "manifest": manifest, "template": template }),
+        )?;
+        Ok(created)
     }
 
     pub fn racines_de_code(&self) -> Result<crate::code_tree::Roots, String> {
