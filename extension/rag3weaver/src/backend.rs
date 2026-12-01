@@ -13173,6 +13173,15 @@ mod tests {
         assert!(texte.contains("révision attendue"), "{texte}");
         assert!(!texte.contains("Cible «"), "pas d'entité à dire : {texte}");
     }
+    /// **describe_backend says the highlighting's budget in force** (1 December 2026): an agent whose sparse
+    /// highlighting fell back reads why — the default, or what the manifest declares.
+    #[test]
+    fn describe_backend_says_the_sparse_highlighting_budget() {
+        let (mut p, _) = search_fixture();
+        assert_eq!(p.search_description()["highlights"], json!({"sparse_timeout_ms": 1000}), "the default");
+        p.manifest.highlights.sparse_timeout_ms = 30_000;
+        assert_eq!(p.search_description()["highlights"], json!({"sparse_timeout_ms": 30000}), "the manifest's");
+    }
     #[test]
     fn ad_hoc_search_validates_without_storage() {
         let (p, r) = search_fixture();
