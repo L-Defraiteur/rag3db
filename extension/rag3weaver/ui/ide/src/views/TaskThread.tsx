@@ -3,7 +3,7 @@ import { Composer, type Attached } from "@/components/hive/Composer";
 import { ThreadMessage } from "@/components/hive";
 import { MagnetScroll } from "@/components/hive/MagnetScroll";
 import { NoticeCard } from "@/components/NoticeCard";
-import { Activity, ApprovalCards, byLabel } from "@/views/TaskReview";
+import { Activity, ApprovalCards, byLabel, projectGate } from "@/views/TaskReview";
 import { onEtat, onFlux, type FluxEvent } from "@/lib/host";
 import { useAnchor } from "@/views/Thread";
 import { marked } from "marked";
@@ -144,7 +144,8 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
       const r = await (await fetch("/ide/teammate/mailbox", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ backend, task, kind: running ? "instruction" : "request", text: text.trim(), images: await Promise.all(images.map(forHost)) }),
+        // A request says the gate the person's project asks for (bac by default), as the former sending did.
+        body: JSON.stringify({ backend, task, kind: running ? "instruction" : "request", text: text.trim(), from: "ide", gate: running ? undefined : projectGate(backend), images: await Promise.all(images.map(forHost)) }),
       })).json();
       if (!r.ok) throw new Error(r.error ?? "le message est refusé");
       setText("");
