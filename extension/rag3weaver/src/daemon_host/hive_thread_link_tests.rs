@@ -35,8 +35,14 @@ fn a_card_tied_to_a_thread_shows_its_shortcut_and_it_leads_there() {
     for density in ["compact", "normal"] {
         n.cliquer(&format!("#board [data-density-choice=\"{density}\"]"));
         n.attendre(&format!("document.querySelector('#board').dataset.density === '{density}'"), "the density");
-        let shown = n.evaluer("[!!document.querySelector('#board [data-card-kind=\"task\"] [data-thread-link]'), !!document.querySelector('#board [data-card-kind=\"ticket\"] [data-thread-link]'), !!document.querySelector('#board [data-card-specimen=\"52\"] [data-thread-link]'), !!document.querySelector('#board [data-card-specimen=\"42\"] [data-thread-link]')]");
-        assert_eq!(shown, json!([true, false, true, false]), "{density}: a card with a thread shows its shortcut, one without shows none");
+        // The real cards; then the specimens a column shows when it has no real card — each with its shortcut if and
+        // only if it has a thread (#42 has none), at least one shortcut among them.
+        let shown = n.evaluer("[!!document.querySelector('#board [data-card-kind=\"task\"] [data-thread-link]'), !!document.querySelector('#board [data-card-kind=\"ticket\"] [data-thread-link]')]");
+        assert_eq!(shown, json!([true, false]), "{density}: the task's card shows its shortcut, the ticket without a thread none");
+        let specimens = n.evaluer("[...document.querySelectorAll('#board [data-card-specimen]')].map((c) => [c.dataset.cardSpecimen, !!c.querySelector('[data-thread-link]')])");
+        let specimens = specimens.as_array().cloned().unwrap_or_default();
+        assert!(specimens.iter().all(|s| (s[0] != json!("42")) == (s[1] == json!(true))), "{density}: a specimen with a thread shows its shortcut, #42 none: {specimens:?}");
+        assert!(specimens.iter().any(|s| s[1] == json!(true)), "{density}: at least one specimen's shortcut: {specimens:?}");
     }
     let href = n.evaluer("document.querySelector('#board [data-card-kind=\"task\"] [data-thread-link]').getAttribute('href')");
     assert!(href.as_str().unwrap_or_default().contains("/taches/"), "the task's shortcut leads to its thread: {href}");
