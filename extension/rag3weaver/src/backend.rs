@@ -12991,6 +12991,35 @@ mod tests {
         r.mermaid = " ".repeat(65537);
         assert!(p.prepare_search(&r).unwrap_err().contains("65536"));
     }
+    /// **A relation is declared in its own file** (brick 7d, 1 December 2026): `relations/<name>.json` beside the
+    /// manifest declares the relation `<name>` — its ends, its cardinality, its properties and its matching key, which an
+    /// ingestion links by — read at load; the description says where each relation comes from. The same name in both
+    /// places is refused naming both; a matching key on a field its entity does not declare is refused naming it.
+    #[test]
+    fn a_relation_is_declared_in_its_own_file() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        std::fs::create_dir_all(dir.path().join("relations")).unwrap();
+        let cites = json!({"from": "Note", "to": "Note", "cardinality": "many-to-many", "match": {"from": "key", "to": "key"}, "description": "a note cites another"});
+        std::fs::write(dir.path().join("relations/cites.json"), serde_json::to_vec_pretty(&cites).unwrap()).unwrap();
+        let p = PreparedBackend::load(&path).unwrap_or_else(|e| panic!("a backend with a relation file loads: {e}"));
+        let declared = serde_json::to_value(&p.manifest.relations["cites"]).unwrap();
+        assert_eq!((declared["cardinality"].clone(), declared["match"].clone()), (json!("many-to-many"), json!({"from": "key", "to": "key"})), "{declared}");
+        assert_eq!(p.describe()["relation_sources"]["cites"], json!("relations/cites.json"));
+        let mut wrong = cites.clone();
+        wrong["match"] = json!({"from": "nothing_such", "to": "key"});
+        std::fs::write(dir.path().join("relations/cites.json"), serde_json::to_vec_pretty(&wrong).unwrap()).unwrap();
+        let e = PreparedBackend::load(&path).err().expect("a matching key on an unknown field");
+        assert!(e.contains("nothing_such") && e.contains("cites"), "{e}");
+        std::fs::remove_file(dir.path().join("relations/cites.json")).unwrap();
+        let m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        if let Some((name, def)) = m["relations"].as_object().and_then(|r| r.iter().next()) {
+            std::fs::write(dir.path().join(format!("relations/{name}.json")), serde_json::to_vec_pretty(def).unwrap()).unwrap();
+            let e = PreparedBackend::load(&path).err().expect("the same relation in both");
+            assert!(e.contains(name.as_str()) && e.contains("manifest"), "{e}");
+        }
+    }
+
     /// **An entity is declared in its own file** (the catalogue's brick 7a, 1 December 2026): `entities/<name>.json`
     /// beside the manifest declares the entity `<name>`, in the manifest's own form, read when the backend loads, a
     /// proposal's files included. The description says where each entity comes from, the manifest or its file, for an
