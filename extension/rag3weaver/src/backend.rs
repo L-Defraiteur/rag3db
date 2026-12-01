@@ -13353,6 +13353,45 @@ mod tests {
         assert!(e.contains("Note") && e.contains("manifest"), "{e}");
     }
 
+    /// **An ingestion links its records by the relation's matching key** (the catalogue's brick 7f, 1 December 2026).
+    /// Vehicles ingested after their models are linked to them by `model` → `name`; a vehicle whose model is not there
+    /// is not linked — never a link invented — and the report says how many were not matched, with their keys. A model
+    /// ingested later links the vehicles waiting for it, the other way.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn an_ingestion_links_its_records_by_the_matching_key() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "IngestEntitiesNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        for d in ["entities", "relations", "schemas"] {
+            std::fs::create_dir_all(dir.path().join(d)).unwrap();
+        }
+        let text = json!({"type": "string"});
+        let declare = |name: &str, props: Value, fields: Value| {
+            std::fs::write(dir.path().join(format!("schemas/{name}.json")), serde_json::to_vec(&json!({"type": "object", "properties": props})).unwrap()).unwrap();
+            std::fs::write(dir.path().join(format!("entities/{name}.json")), serde_json::to_vec(&json!({"schema": format!("schemas/{name}.json"), "config": {"fields": fields, "hashsafe": ["key"]}})).unwrap()).unwrap();
+        };
+        declare("Model", json!({"key": text, "name": text}), json!({"key": {"type": "string", "isContent": true}, "name": {"type": "string"}}));
+        declare("Vehicle", json!({"key": text, "model": text}), json!({"key": {"type": "string", "isContent": true}, "model": {"type": "string"}}));
+        std::fs::write(dir.path().join("relations/of_model.json"), serde_json::to_vec(&json!({"from": "Vehicle", "to": "Model", "cardinality": "many-to-one", "match": {"from": "model", "to": "name"}})).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let ingest = |entity: &str, rows: Value| {
+            let mmd = format!("%% tool: probe\n%% description: ingests\n%% param: rows list! -- Rows\n%% result: i.report\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='{entity}')\"]\n    v -->|value:records| i\n");
+            backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"rows": rows}, "dry_run": false})).unwrap_or_else(|e| panic!("{entity} ingested: {e}"))
+        };
+        ingest("Model", json!([{"key": "m1", "name": "Clio"}, {"key": "m2", "name": "208"}]));
+        let r = ingest("Vehicle", json!([{"key": "v1", "model": "Clio"}, {"key": "v2", "model": "208"}, {"key": "v3", "model": "Zoe"}]));
+        let of_model = &r["result"]["links"]["of_model"];
+        assert_eq!((of_model["created"].clone(), of_model["unmatched"].clone()), (json!(2), json!(1)), "{r}");
+        assert!(of_model["examples"].to_string().contains("Zoe"), "the key not matched: {r}");
+        assert_eq!(backend.catalog.lock().unwrap().count_links("of_model").unwrap(), 2, "two links, none invented");
+        let r = ingest("Model", json!([{"key": "m3", "name": "Zoe"}]));
+        assert_eq!(r["result"]["links"]["of_model"]["created"], json!(1), "the vehicle waiting is linked: {r}");
+        assert_eq!(backend.catalog.lock().unwrap().count_links("of_model").unwrap(), 3);
+    }
+
     /// **A hand-edited entity file evolves without loss too** (1 December 2026, ca's condition on reloading the agent's
     /// declarations): at a reload, each entity file changed is compared with the entity in service by the evolution
     /// rule, with its records' count. Removing a field that has records is refused, naming it, and the old state stays in
