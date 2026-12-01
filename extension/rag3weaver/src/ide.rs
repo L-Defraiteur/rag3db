@@ -1352,6 +1352,10 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             let mut corps = Vec::new();
             let v = match request.as_reader().read_to_end(&mut corps).map_err(|e| e.to_string()).and_then(|_| serde_json::from_slice::<Value>(&corps).map_err(|e| e.to_string())) {
                 Err(e) => json!({ "ok": false, "error": format!("corps illisible : {e}") }),
+                // **The project the task is launched in** (lot 10d3b): an unknown one is refused before anything is written.
+                Ok(c) if c["project"].as_str().is_some_and(|p| !p.is_empty() && host.resolve_project(p).is_err()) => {
+                    json!({ "ok": false, "error": host.resolve_project(c["project"].as_str().unwrap_or_default()).err() })
+                }
                 Ok(c) => match host.post_to_teammate(
                     c["backend"].as_str().unwrap_or_default(),
                     c["task"].as_str().unwrap_or_default(),
@@ -1364,7 +1368,13 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
                     // `gate` (a request's level of the gate: bac, judge, cards) goes to the host, which says it in the mailbox.
                     &json!({ "to": c["to"], "reply_to": c["reply_to"], "approved": c["approved"], "expects": c["expects"], "gate": c["gate"], "images": c["images"], "by": by }),
                 ) {
-                    Ok(v) => json!({ "ok": true, "result": v }),
+                    Ok(v) => match c["project"].as_str().filter(|p| !p.is_empty()) {
+                        Some(p) => match host.set_task_project(c["backend"].as_str().unwrap_or_default(), c["task"].as_str().unwrap_or_default(), p) {
+                            Ok(_) => json!({ "ok": true, "result": v }),
+                            Err(e) => json!({ "ok": false, "error": e }),
+                        },
+                        None => json!({ "ok": true, "result": v }),
+                    },
                     Err(e) => json!({ "ok": false, "error": e }),
                 },
             };

@@ -33,6 +33,12 @@ pub(crate) fn project_id(name: &str) -> String {
     }
 }
 
+/// **The repository a task works on**: the main root of its workspace — the folder the person opened, the same path an
+/// open repository's implicit project is named after — else the repository that holds its backend.
+fn task_repository(t: &super::taches::Tache) -> PathBuf {
+    t.workspace.as_ref().map(|w| w.racine_principale.clone()).unwrap_or_else(|| t.depot.clone())
+}
+
 impl DaemonHost {
     fn projects_file(&self) -> Result<PathBuf, String> {
         Ok(self.racines_de_code()?.config.join("projects.json"))
@@ -137,8 +143,64 @@ impl DaemonHost {
 
     /// **The project a task was launched in** (lot 10d3b), by its id or its name; an unknown project is refused.
     pub fn set_task_project(&self, parent: &str, task: &str, project: &str) -> Result<Value, String> {
-        let _ = (parent, task, project);
-        Err("set_task_project: not written yet".into())
+        let (id, name) = self.resolve_project(project)?;
+        let t = self.tache(parent, task).ok_or_else(|| format!("no task « {task} » open on {parent}"))?;
+        if let Some(kept) = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&t.manifest) {
+            kept.project = Some(id.clone());
+        }
+        self.ecrire_le_registre()?;
+        Ok(json!({ "project": id, "project_name": name }))
+    }
+
+    /// A declared project by its id or its name: `(id, name)`; an unknown one is refused, the projects said.
+    pub(crate) fn resolve_project(&self, project: &str) -> Result<(String, String), String> {
+        let projects = self.declared_projects()?;
+        match projects.iter().find(|p| p["id"] == json!(project) || p["name"] == json!(project)) {
+            Some(p) => {
+                let id = p["id"].as_str().unwrap_or(project).to_string();
+                Ok((id.clone(), p["name"].as_str().unwrap_or(&id).to_string()))
+            }
+            None => {
+                let known: Vec<String> = projects.iter().filter_map(|p| p["id"].as_str().map(str::to_string)).collect();
+                Err(format!("no project « {project} »; the projects are {}", if known.is_empty() { "none yet".into() } else { known.join(", ") }))
+            }
+        }
+    }
+
+    /// **The project of a task**: the one it was launched in, else the implicit project of its repository. Gives its
+    /// id, its name, and whether it is implicit.
+    pub(crate) fn project_of_task(&self, t: &super::taches::Tache) -> (String, String, bool) {
+        if let Some(id) = &t.project {
+            if let Some(p) = self.declared_projects().unwrap_or_default().into_iter().find(|p| p["id"] == json!(id)) {
+                return (id.clone(), p["name"].as_str().unwrap_or(id).to_string(), false);
+            }
+        }
+        let repository = task_repository(t);
+        let name = repository.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| repository.display().to_string());
+        (project_id(&name), name, true)
+    }
+
+    /// **A backend a task created plugs into the task's project** (lot 10d3b): a declared project takes it among its
+    /// backends; the implicit project of the task's repository is declared, with its repository, to take it.
+    pub(crate) fn plug_into_task_project(&self, files: &super::teammate::TeammateFiles, manifest: &str) -> Result<(), String> {
+        let Some((parent, task)) = files.key.split_once('/') else { return Ok(()) };
+        let Some(t) = self.tache(parent, task) else { return Ok(()) };
+        let (id, name, _) = self.project_of_task(&t);
+        let _seul = WRITE.lock().unwrap_or_else(|p| p.into_inner());
+        let mut projects = self.declared_projects()?;
+        let at = match projects.iter().position(|p| p["id"] == json!(id)) {
+            Some(at) => at,
+            None => {
+                projects.push(json!({ "id": id, "name": name, "repos": [task_repository(&t).display().to_string()], "backends": [] }));
+                projects.len() - 1
+            }
+        };
+        let mut backends = projects[at]["backends"].as_array().cloned().unwrap_or_default();
+        if !backends.iter().any(|b| b == &json!(manifest)) {
+            backends.push(json!(manifest));
+        }
+        projects[at]["backends"] = json!(backends);
+        self.write_projects(&projects)
     }
 
     /// A repository plugged into a project, named by its id or its name; plugged once, kept where it is elsewhere.

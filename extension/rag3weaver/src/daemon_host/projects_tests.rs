@@ -74,11 +74,12 @@ fn a_task_belongs_to_its_project_and_a_backend_it_creates_plugs_in() {
 
     workshop.host.ouvrir_une_tache(&id, "doc2").expect("a second task opens");
     let t = project_of("doc2");
-    assert_eq!((t["project"].clone(), t["project_name"].clone()), (json!("vo"), json!("Vo")), "the implicit project of its repository: {t}");
+    let name = repository.file_name().unwrap().to_string_lossy().into_owned();
+    assert_eq!((t["project"].clone(), t["project_name"].clone()), (json!(crate::daemon_host::projects::project_id(&name)), json!(name)), "the implicit project of its repository: {t}");
     let files = workshop.host.teammate_files(&id, "doc2").unwrap();
     let made = workshop.host.create_backend_for_task(&files, "notebook", "vo-brouillon").unwrap();
     let declared: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.path().join("config/projects.json")).unwrap()).unwrap();
-    let implicit = declared["projects"].as_array().unwrap().iter().find(|p| p["id"] == json!("vo")).cloned().unwrap_or_else(|| panic!("the implicit project declared: {declared}"));
+    let implicit = declared["projects"].as_array().unwrap().iter().find(|p| p["id"] == t["project"]).cloned().unwrap_or_else(|| panic!("the implicit project declared: {declared}"));
     assert_eq!(implicit["backends"], json!([made["manifest"]]), "{implicit}");
     assert!(implicit["repos"].as_array().is_some_and(|r| r.len() == 1), "with its repository: {implicit}");
 }
