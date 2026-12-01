@@ -52,6 +52,8 @@ fn output_path(access: &RootPolicy, output: &str) -> Result<PathBuf, String> {
         Some(p) if !p.as_os_str().is_empty() => p,
         _ => Path::new("."),
     };
+    // The backend's default files/ is created by its first write (1 December 2026).
+    access.create_root_if_missing(folder);
     let folder = access.resolve(&folder.display().to_string()).map_err(|e| format!("RenderPdfNode: {e}"))?;
     Ok(folder.join(name))
 }
