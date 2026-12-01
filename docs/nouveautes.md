@@ -43,6 +43,9 @@
   check`) échoue déjà avant l'écriture, le filet ne juge que les erreurs que l'écriture ajoute : une modification
   juste est gardée, une qui ajoute une erreur est annulée avec cette erreur seule, et l'agent l'apprend une fois. Un
   contrôle qui dépasse sa borne de temps n'annule plus rien : l'écriture reste, et le modèle lit « non conclu ».
+- 1er décembre 2026 — **L'état de la boucle de l'équipier tient en une valeur.** Premier lot (G0) de la boucle en
+  graphe déclaré : les dix-neuf variables que les pas se passent deviennent un `LoopState`, qui traverse le JSON entier.
+  Aucun comportement ne change ; c'est ce que le graphe passera d'une itération à la suivante.
 - 1er décembre 2026 — **Un compte rendu démenti par les faits est relancé.** Quand l'agent écrit « test ajouté »
   ou « fichier modifié » alors que git ne voit aucun fichier changé dans le tour, l'hôte le relance une fois avec ce
   fait. Les formules d'un changement sont déclarées dans `teammate/claims.json`.

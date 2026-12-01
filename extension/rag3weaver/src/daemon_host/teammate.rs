@@ -2262,42 +2262,65 @@ impl DaemonHost {
     }
 }
 
-/// **The loop's state** (G0 of the loop as a graph): not yet the loop's, the witness first.
-#[derive(Debug, Default, Clone, PartialEq)]
+/// **The loop's state** (G0 of the teammate's loop as a declared graph, 1 Dec 2026): every variable its steps carry
+/// from one to the next, in one value that goes through JSON whole — what the graph's bounded loop will pass from one
+/// iteration to the next. The names say what each is; the loop's comments say why.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct LoopState {
+    /// Steps that did not succeed in a row.
     pub failed: u32,
+    /// The provider's refusals in a row (429, outage): neither a failed step nor a counted one.
     pub unavailable: u32,
+    /// What woke the teammate before this step (`bus` or `fichier`).
     pub woke_by: Option<String>,
+    /// What the loop gives back.
     pub outcome: Outcome,
+    /// The mailbox's cursor.
     pub read: usize,
+    /// Steps in a row with no item succeeded.
     pub stalled: usize,
+    /// Whether a plan existed during this run.
     pub plan_seen: bool,
+    /// A step said what is left: the next starts without waiting for the mailbox.
     pub again: bool,
+    /// The request followed by the guard of a request without a line.
     pub followed_request: Option<usize>,
+    /// Whether the teammate left something outside the mailbox since that request.
     pub traced: bool,
+    /// The request already relaunched (once).
     pub relaunched: Option<usize>,
+    /// The relaunch's text for the next frontier.
     pub relaunch: Option<String>,
+    /// The answer of a step that ended without step_done was delivered.
     pub answer_delivered: bool,
+    /// The red verifications of this task.
     pub reds: usize,
+    /// What the last step did, carried to the next frontier.
     pub previous_step: String,
+    /// The last error of the scripted `Previous step`, said once until it changes.
     pub block_error: Option<String>,
+    /// The end of the wait for the supervisor, in ms since the epoch.
     pub wait_until: Option<u64>,
+    /// The steps played.
     pub number: usize,
+    /// The steps counted against MAX_STEPS (not those that end waiting for the supervisor).
     pub counted: usize,
 }
 
 impl LoopState {
+    /// The state as JSON, whole.
     pub(crate) fn to_json(&self) -> Value {
-        json!({})
+        serde_json::to_value(self).unwrap_or(Value::Null)
     }
 
-    pub(crate) fn from_json(_v: &Value) -> Option<Self> {
-        Some(Self::default())
+    /// The state read back from JSON; `None` for a value that is not one.
+    pub(crate) fn from_json(v: &Value) -> Option<Self> {
+        serde_json::from_value(v.clone()).ok()
     }
 }
 
 /// Ce que la boucle rend de son travail.
-#[derive(Debug, Default, Clone, PartialEq, Serialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Outcome {
     pub steps: Vec<Value>,
     pub ended: String,
@@ -3121,71 +3144,55 @@ impl DaemonHost {
             }
         }
         let policy = crate::backend::PreparedBackend::load(&t.manifest).ok().and_then(|p| p.manifest.teammate.clone()).unwrap_or_default();
-        let mut failed = 0u32;
+        // **The loop's state** (G0 of the loop as a graph, 1 Dec 2026): every variable the steps carry, in one
+        // value the graph will pass from one iteration to the next.
+        let mut st = LoopState { read: files.read_cursor(), ..LoopState::default() };
         // Les refus du fournisseur d'affilée (429, panne) : ni pas raté ni pas compté.
-        let mut unavailable = 0u32;
-        let mut woke_by: Option<String> = None;
-        let mut outcome = Outcome::default();
-        let mut read = files.read_cursor();
-        let mut stalled = 0usize;
         // Un plan a-t-il existé pendant ce lancement ? (la fin le dit autrement)
-        let mut plan_seen = false;
         // **Un pas a dit ce qui reste** (sans plan vivant) : le suivant part sans attendre la boîte.
-        let mut encore = false;
         // **La garde d'une demande sans ligne** (forme B de c7, 15 novembre 2026) : la demande
         // suivie, ce que l'équipier a laissé hors de la boîte depuis elle (un fichier écrit, une
         // commande, un plan clos), la demande déjà relancée (une fois), le texte de la relance
         // pour la frontière suivante, et l'échéance de l'attente du superviseur.
         let pour_les_traces = crate::backend::PreparedBackend::load(&t.manifest).ok();
-        let mut demande_suivie: Option<usize> = None;
-        let mut trace = false;
-        let mut relancee: Option<usize> = None;
-        let mut relance: Option<String> = None;
         // **The answer of a step that ended without step_done is delivered** (copied as the report): the step
         // relaunched to declare it adds no second report (Lucie, 30 Nov 2026: « la synthèse est déjà écrite ci-dessus »).
-        let mut answer_delivered = false;
         // The red verifications of this task (`teammate.verify`).
-        let mut rouges = 0usize;
         // What the last step did, carried to the next frontier (S2).
-        let mut previous_step = String::new();
         // The last error of the scripted `Previous step`, said once until it changes.
-        let mut erreur_du_bloc: Option<String> = None;
-        let mut attente_bornee: Option<std::time::Instant> = None;
         let request = files.mailbox().iter().find(|l| l["kind"] == "request").and_then(|l| l["text"].as_str()).unwrap_or_default().to_string();
         // `number` numérote les pas joués ; `counted` ne compte pas ceux qui
         // finissent en attente du superviseur : MAX_STEPS borne le travail, pas
         // l'attente.
-        let mut number = 0usize;
-        let mut counted = 0usize;
-        while counted < MAX_STEPS {
+        while st.counted < MAX_STEPS {
             let lines = files.mailbox();
             let news: Vec<Value> = lines
                 .iter()
-                .skip(read)
+                .skip(st.read)
                 .filter(|l| l["from"] != "teammate" && l["from"] != "host" && addressed_to_teammate(l, &files.key))
                 .cloned()
                 .collect();
             // Le curseur d'avant ce pas : un pas qui n'aboutit pas rend ses nouvelles
             // au suivant (sans elles, l'équipier attendrait une boîte déjà lue).
-            let avant = read;
-            read = lines.len();
-            files.write_cursor(read);
+            let avant = st.read;
+            st.read = lines.len();
+            files.write_cursor(st.read);
             // **A stop is worth for the turn in progress only** (23 Nov 2026: it ate the next message): it ends the
             // turn when nothing addressed came after it.
             let dernier_stop = news.iter().rposition(|l| l["kind"] == "stop");
             let derniere_demande = news.iter().rposition(|l| l["kind"] != "stop");
             if dernier_stop.is_some_and(|s| derniere_demande.is_none_or(|d| s > d)) {
-                outcome.ended = "arrêté par la boîte".into();
-                return Ok(outcome);
+                st.outcome.ended = "arrêté par la boîte".into();
+                return Ok(st.outcome);
             }
             let plans = files.read_plans();
-            plan_seen |= !plans.plans.is_empty();
+            st.plan_seen |= !plans.plans.is_empty();
             let active = plans.active();
             let alone = active.is_some_and(|p| p.next_alone().is_some());
             let waiting = active.is_some_and(|p| !p.waiting().is_empty());
             // Un pas de travail : une nouvelle dans la boîte, un élément faisable,
             // ou un plan actif qui ne fait plus qu'attendre rien (à clore).
-            let work = std::mem::take(&mut encore) || !news.is_empty() || alone || (active.is_some() && !waiting) || (active.is_none() && !plans.paused().is_empty() && number == 0);
+            let work = std::mem::take(&mut st.again) || !news.is_empty() || alone || (active.is_some() && !waiting) || (active.is_none() && !plans.paused().is_empty() && st.number == 0);
             let last = active.is_some() && !alone && !waiting && news.is_empty();
             // **En attente du superviseur** : une question ou une commande
             // demandée, sans réponse ni ligne nouvelle, suspend l'équipier.
@@ -3198,7 +3205,7 @@ impl DaemonHost {
                 let depuis = files.mailbox().len();
                 let mut tour = 0u32;
                 self.pair_statut(&format!("{parent}/{task}"), false);
-                woke_by = loop {
+                st.woke_by = loop {
                     if let Some(rx) = wake.as_mut() {
                         match rx.try_recv() {
                             Ok(_) | Err(async_broadcast::TryRecvError::Overflowed(_)) => break Some("bus".to_string()),
@@ -3208,16 +3215,16 @@ impl DaemonHost {
                     }
                     tour += 1;
                     if tour % 10 == 0 {
-                        if attente_bornee.is_some_and(|fin| std::time::Instant::now() >= fin) {
+                        if st.wait_until.is_some_and(|fin| crate::events::maintenant_ms() >= fin) {
                             let why = format!("sans réponse de l'équipier : la demande est restée sans ligne de lui après sa relance, et le superviseur n'a rien écrit en {} s (teammate.reply_wait_s)", policy.reply_wait_s);
                             let line = files.append("host", "report", None, &why)?;
                             publish(bus.as_ref(), task, &line);
-                            outcome.ended = why;
-                            return Ok(outcome);
+                            st.outcome.ended = why;
+                            return Ok(st.outcome);
                         }
                         if self.tache(parent, task).is_none() {
-                            outcome.ended = "la tâche s'est fermée pendant l'attente".into();
-                            return Ok(outcome);
+                            st.outcome.ended = "la tâche s'est fermée pendant l'attente".into();
+                            return Ok(st.outcome);
                         }
                         if files.mailbox().len() > depuis {
                             break Some("fichier".to_string());
@@ -3231,11 +3238,11 @@ impl DaemonHost {
             if let Some(why) = self.trial_exhausted() {
                 let line = files.append("host", "report", None, &why)?;
                 publish(bus.as_ref(), task, &line);
-                outcome.ended = why;
-                return Ok(outcome);
+                st.outcome.ended = why;
+                return Ok(st.outcome);
             }
-            number += 1;
-            let debut_du_pas = read;
+            st.number += 1;
+            let debut_du_pas = st.read;
             // La demande en cours : la dernière reçue ; les pas faits : ceux
             // déclarés depuis elle (une relance sur une demande nouvelle ne
             // relit pas l'ancienne).
@@ -3263,19 +3270,19 @@ impl DaemonHost {
                 _ => consigne,
             };
             let premiere_ouverte = ouvertes.first().copied().or(derniere);
-            if derniere != demande_suivie {
-                demande_suivie = derniere;
-                trace = derniere.is_some() && files.read_trace() == derniere;
+            if derniere != st.followed_request {
+                st.followed_request = derniere;
+                st.traced = derniere.is_some() && files.read_trace() == derniere;
             }
-            attente_bornee = None;
+            st.wait_until = None;
             let faits: Vec<Value> = lines.iter().skip(premiere_ouverte.map_or(0, |n| n + 1)).filter(|l| l["from"] == "teammate" && l["kind"] == "step_done").cloned().collect();
             // The loop's texts, read at each step: an edit of the user's texts.json is in the next step (23 Nov 2026).
             let textes = self.prompt_texts();
-            let mut message = frontier_message(number, &news, &plans, last, &consigne, &faits, &textes);
+            let mut message = frontier_message(st.number, &news, &plans, last, &consigne, &faits, &textes);
             // **The indexes, said at the folder's entry and at each request** (Lucie, 24 Nov 2026: « juste un index à la
             // demande, ou qu'il les liste s'il y en a déjà, qu'il soit notifié à l'entrée dans le dossier »).
             let demande_neuve = news.iter().any(|l| (l["kind"] == "request" || l["kind"] == "instruction") && l["from"] != "teammate" && l["from"] != "host");
-            if number == 1 || demande_neuve {
+            if st.number == 1 || demande_neuve {
                 // The user's folder: the task's main root, else the root its folder's manifest declares.
                 let folder = t.workspace.as_ref().map(|w| w.racine_principale.clone()).or_else(|| {
                     let v: Value = serde_json::from_slice(&std::fs::read(&t.parent_manifest).ok()?).ok()?;
@@ -3307,14 +3314,14 @@ impl DaemonHost {
                 Some(e) if e == "approval" => message.push_str("\nLa demande exige l'accord du superviseur avant la fin : propose (report, question), puis attends sa réponse.\n"),
                 _ => {}
             }
-            if let Some(r) = relance.take() {
+            if let Some(r) = st.relaunch.take() {
                 message.push_str(&format!("\n{r}\n"));
             }
-            message.push_str(&previous_step);
+            message.push_str(&st.previous_step);
             self.pair_statut(&format!("{parent}/{task}"), true);
             let cle = format!("{parent}/{task}");
             let tenue = self.pair.get().cloned().flatten().filter(|p| p.tient(&cle)).map(|p| (p, cle));
-            let mut step = Step::new(files.clone(), task, &request, bus.clone(), number)
+            let mut step = Step::new(files.clone(), task, &request, bus.clone(), st.number)
                 .with_folders(t.workspace.as_ref().map(|w| (w.racine.display().to_string(), w.racine_principale.display().to_string()))).with_policy(&policy).with_background(self.task_background(parent, task)).with_pair(tenue).with_browser(policy.browser.clone().map(|p| {
                 let tools = self.browser_listening().map(|ecoute| super::browser_tools::BrowserTools { policy: p.clone(), ecoute, session: format!("teammate:{parent}/{task}") });
                 (p, tools)
@@ -3359,9 +3366,9 @@ impl DaemonHost {
                     }
                 }
             }
-            step.woke_by = woke_by.take();
+            step.woke_by = st.woke_by.take();
             // The refusal of a silent step_done, from the user's own template file, read at each step.
-            step = step.with_delivery(read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_markup_markers(self.tool_args_markup()).with_impasse(impasse.clone()).with_thinking(thinking.clone()).with_previous_block(&previous_step);
+            step = step.with_delivery(st.read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_markup_markers(self.tool_args_markup()).with_impasse(impasse.clone()).with_thinking(thinking.clone()).with_previous_block(&st.previous_step);
             // **Un pas qui n'aboutit pas ne termine pas l'équipier** : l'échec va
             // dans la boîte et le pas suivant repart de la frontière ; seuls
             // `teammate.max_failed_steps` échecs d'affilée l'arrêtent.
@@ -3370,13 +3377,13 @@ impl DaemonHost {
             let _signed = crate::usage_ledger::attribute(crate::usage_ledger::Caller {
                 agent: t.agent_key.clone().unwrap_or_default(),
                 session: format!("teammate:{}/{}", t.parent, t.nom),
-                run: number.to_string(),
+                run: st.number.to_string(),
                 human: false,
             });
             let r = match self.chat_turn_with(&t.id, &message, Some(&step)) {
                 Ok(r) => {
-                    failed = 0;
-                    unavailable = 0;
+                    st.failed = 0;
+                    st.unavailable = 0;
                     // **The turn's commits land in the user's folder** (the terminal's night, 22 Nov 2026).
                     #[cfg(feature = "code")]
                     self.land_the_turn(&t, &files, &step.wrote(), !r["stopped_by"].is_null());
@@ -3393,16 +3400,16 @@ impl DaemonHost {
                     // The step's own text, all of it since its frontier: `r["text"]` keeps only the last call's, empty
                     // after a step_done (24 Nov 2026: a full step's note of its findings never reached the next step).
                     let (bloc, erreur) = step.carry_over_with(&self.step_text(&t.id), policy.carry_over_chars, noeud);
-                    previous_step = bloc;
-                    if let Some(e) = erreur.filter(|e| erreur_du_bloc.as_ref() != Some(e)) {
+                    st.previous_step = bloc;
+                    if let Some(e) = erreur.filter(|e| st.block_error.as_ref() != Some(e)) {
                         let line = files.append(
                             "host",
                             "report",
                             None,
-                            &format!("le bloc « Previous step » du pas {number} vient du repli Rust : le nœud teammate.carry_over_node a échoué : {e}"),
+                            &format!("le bloc « Previous step » du pas {number} vient du repli Rust : le nœud teammate.carry_over_node a échoué : {e}", number = st.number),
                         )?;
                         publish(bus.as_ref(), task, &line);
-                        erreur_du_bloc = Some(e);
+                        st.block_error = Some(e);
                     }
                     r
                 }
@@ -3410,26 +3417,26 @@ impl DaemonHost {
                     // **Le fournisseur n'a pas répondu** : le même pas rejoue
                     // après une fenêtre, ses nouvelles rendues ; un quota épuisé
                     // ne revient pas en attendant, il arrête en le disant.
-                    read = avant;
-                    files.write_cursor(read);
-                    number -= 1;
-                    unavailable += 1;
+                    st.read = avant;
+                    files.write_cursor(st.read);
+                    st.number -= 1;
+                    st.unavailable += 1;
                     let epuise = refus_du_fournisseur(&e) == Some(true);
-                    if epuise || unavailable > policy.max_unavailable_steps {
+                    if epuise || st.unavailable > policy.max_unavailable_steps {
                         let why = if epuise {
                             format!("erreur : {e} (un quota épuisé ne revient pas en attendant : l'équipier s'arrête)")
                         } else {
-                            format!("erreur : {e} ({} refus du fournisseur d'affilée, teammate.max_unavailable_steps = {})", unavailable, policy.max_unavailable_steps)
+                            format!("erreur : {e} ({} refus du fournisseur d'affilée, teammate.max_unavailable_steps = {})", st.unavailable, policy.max_unavailable_steps)
                         };
-                        outcome.ended = why;
-                        return Ok(outcome);
+                        st.outcome.ended = why;
+                        return Ok(st.outcome);
                     }
-                    let attente = attente_du_fournisseur(policy.quota_wait_s, unavailable);
+                    let attente = attente_du_fournisseur(policy.quota_wait_s, st.unavailable);
                     let line = files.append(
                         "host",
                         "report",
                         None,
-                        &format!("le pas {} attend le fournisseur ({unavailable} refus sur {} permis) : {e} ; reprise dans {attente} s", number + 1, policy.max_unavailable_steps),
+                        &format!("le pas {} attend le fournisseur ({} refus sur {} permis) : {e} ; reprise dans {attente} s", st.number + 1, st.unavailable, policy.max_unavailable_steps),
                     )?;
                     publish(bus.as_ref(), task, &line);
                     // **On the bus too** (19 November 2026): the wait for the model, on the run of the
@@ -3442,13 +3449,13 @@ impl DaemonHost {
                     // L'attente se coupe sur un `stop` de la boîte, ou si la tâche se ferme.
                     let fin = std::time::Instant::now() + std::time::Duration::from_secs(attente);
                     while std::time::Instant::now() < fin {
-                        if files.mailbox().iter().skip(read).any(|l| l["kind"] == "stop" && l["from"] != "teammate" && l["from"] != "host") {
-                            outcome.ended = "arrêté par la boîte".into();
-                            return Ok(outcome);
+                        if files.mailbox().iter().skip(st.read).any(|l| l["kind"] == "stop" && l["from"] != "teammate" && l["from"] != "host") {
+                            st.outcome.ended = "arrêté par la boîte".into();
+                            return Ok(st.outcome);
                         }
                         if self.tache(parent, task).is_none() {
-                            outcome.ended = "la tâche s'est fermée pendant l'attente".into();
-                            return Ok(outcome);
+                            st.outcome.ended = "la tâche s'est fermée pendant l'attente".into();
+                            return Ok(st.outcome);
                         }
                         std::thread::sleep(std::time::Duration::from_millis(500).min(fin.saturating_duration_since(std::time::Instant::now())));
                     }
@@ -3458,16 +3465,16 @@ impl DaemonHost {
                     continue;
                 }
                 Err(e) => {
-                    failed += 1;
-                    let line = files.append("host", "report", None, &format!("le pas {number} n'a pas abouti : {e}"))?;
+                    st.failed += 1;
+                    let line = files.append("host", "report", None, &format!("le pas {number} n'a pas abouti : {e}", number = st.number))?;
                     publish(bus.as_ref(), task, &line);
-                    if failed >= policy.max_failed_steps {
-                        outcome.ended = format!("erreur : {e} ({failed} pas d'affilée n'ont pas abouti, teammate.max_failed_steps = {})", policy.max_failed_steps);
-                        return Ok(outcome);
+                    if st.failed >= policy.max_failed_steps {
+                        st.outcome.ended = format!("erreur : {e} ({} pas d'affilée n'ont pas abouti, teammate.max_failed_steps = {})", st.failed, policy.max_failed_steps);
+                        return Ok(st.outcome);
                     }
-                    read = avant;
-                    files.write_cursor(read);
-                    std::thread::sleep(std::time::Duration::from_secs(2 * u64::from(failed)));
+                    st.read = avant;
+                    files.write_cursor(st.read);
+                    std::thread::sleep(std::time::Duration::from_secs(2 * u64::from(st.failed)));
                     continue;
                 }
             };
@@ -3484,7 +3491,7 @@ impl DaemonHost {
                 let texte = texte.trim();
                 texte_du_pas = texte.to_string();
                 // The step only declares an answer already delivered: its sentence is not a second report.
-                let texte = if std::mem::take(&mut answer_delivered) { "" } else { texte };
+                let texte = if std::mem::take(&mut st.answer_delivered) { "" } else { texte };
                 let deja = files
                     .mailbox()
                     .iter()
@@ -3515,7 +3522,7 @@ impl DaemonHost {
                             "host",
                             "report",
                             None,
-                            &format!("réponse vide du modèle au pas {number} : {pourquoi} ; le pas suivant reprend"),
+                            &format!("réponse vide du modèle au pas {number} : {pourquoi} ; le pas suivant reprend", number = st.number),
                             &json!({ "cut": true, "why": pourquoi }),
                         )?,
                         None => match r["repeated_error"].as_object() {
@@ -3525,12 +3532,13 @@ impl DaemonHost {
                                 "report",
                                 None,
                                 &format!(
-                                    "le pas {number} s'est arrêté : deux fois la même erreur de {} ; le pas suivant reprend",
+                                    "le pas {} s'est arrêté : deux fois la même erreur de {} ; le pas suivant reprend",
+                                    st.number,
                                     e.get("tool").and_then(Value::as_str).unwrap_or("?")
                                 ),
                                 &json!({ "repeated_error": e }),
                             )?,
-                            None => files.append("host", "report", None, &format!("le pas {number} a fini sans step_done ni réponse ; le pas suivant reprend"))?,
+                            None => files.append("host", "report", None, &format!("le pas {number} a fini sans step_done ni réponse ; le pas suivant reprend", number = st.number))?,
                         },
                     };
                     publish(bus.as_ref(), task, &line);
@@ -3540,7 +3548,7 @@ impl DaemonHost {
                         let line = files.append_with("teammate", "report", None, &in_her_folder(step.folders.as_ref(), texte), &json!({ "origin": "host_copy" }))?;
                         publish(bus.as_ref(), task, &line);
                     }
-                    answer_delivered = true;
+                    st.answer_delivered = true;
                 }
                 // **An answer to a person closes the step** (Lucie, 30 Nov 2026, the choice (b)): to a human request,
                 // a text that called no tool, with no plan item open, is the answer; the step closes on it, said, and is
@@ -3555,8 +3563,8 @@ impl DaemonHost {
                 let plan_open = files.read_plans().active().is_some_and(|p| p.items.iter().any(|i| matches!(i.status, Status::Todo | Status::Doing)));
                 let answered = !texte.is_empty() && step.tool_calls() == 0 && asked_by_a_person && !plan_open && r["repeated_error"].is_null();
                 if answered {
-                    answer_delivered = false;
-                    let line = files.append("host", "report", None, &format!("le pas {number} s'est clos sur sa réponse à ta demande, sans step_done ni relance"))?;
+                    st.answer_delivered = false;
+                    let line = files.append("host", "report", None, &format!("le pas {number} s'est clos sur sa réponse à ta demande, sans step_done ni relance", number = st.number))?;
                     publish(bus.as_ref(), task, &line);
                     // The step ends as a step_done would: declared done, its answer the step's text, so the task's turn
                     // ends as before (its end, its report back in the chat).
@@ -3564,14 +3572,14 @@ impl DaemonHost {
                     declared = Some(json!({ "item": "", "succeeded": true, "done": first, "remaining": "" }));
                     texte_du_pas = texte.to_string();
                 } else {
-                    relance = Some(match r["repeated_error"].as_object() {
+                    st.relaunch = Some(match r["repeated_error"].as_object() {
                         Some(e) => {
                             let detail: String = e.get("detail").and_then(Value::as_str).unwrap_or("").chars().take(600).collect();
                             textes.get("relaunch.repeated_error", &[("tool", e.get("tool").and_then(Value::as_str).unwrap_or("?")), ("error", detail.as_str())])
                         }
                         None => textes.get("relaunch.no_step_done", &[]),
                     });
-                    encore = true;
+                    st.again = true;
                 }
             }
             {
@@ -3595,16 +3603,16 @@ impl DaemonHost {
                     let _ = files.append("host", "memory_failed", None, &format!("le plan {} clos ne se range pas en mémoire : {e}", closed.number));
                 }
             }
-            outcome.steps.push(json!({ "step": number, "run": run, "step_done": declared, "tool_calls": step.tool_calls(), "decision": step.decision() }));
-            if !trace && (!step.closed_plans().is_empty() || step.succeeded_tools().iter().any(|n| tool_leaves_a_trace(pour_les_traces.as_ref(), n))) {
-                trace = true;
-                if let Some(n) = demande_suivie {
+            st.outcome.steps.push(json!({ "step": st.number, "run": run, "step_done": declared, "tool_calls": step.tool_calls(), "decision": step.decision() }));
+            if !st.traced && (!step.closed_plans().is_empty() || step.succeeded_tools().iter().any(|n| tool_leaves_a_trace(pour_les_traces.as_ref(), n))) {
+                st.traced = true;
+                if let Some(n) = st.followed_request {
                     files.write_trace(n);
                 }
             }
             if !r["stopped_by"].is_null() {
-                outcome.ended = format!("arrêté par {}", r["stopped_by"]);
-                return Ok(outcome);
+                st.outcome.ended = format!("arrêté par {}", r["stopped_by"]);
+                return Ok(st.outcome);
             }
             // **La fin se juge après le pas**, sur les plans : plus aucun plan
             // vivant (ni actif ni en pause) et un pas déclaré fini. Un plan actif
@@ -3628,7 +3636,7 @@ impl DaemonHost {
                 }
                 continue;
             }
-            counted += 1;
+            st.counted += 1;
             // **A turn that cannot verify ends here** (`command_impasse.json`): its step_done said what is done and
             // what remains to verify; no next step.
             if let Some((kind, n)) = impasse.as_ref().and_then(|i| i.stopped()) {
@@ -3639,11 +3647,11 @@ impl DaemonHost {
                 if let Some(l) = self.say_turn_facts(files) {
                     publish(bus.as_ref(), task, &l);
                 }
-                outcome.ended = format!("impasse : {kind}");
-                return Ok(outcome);
+                st.outcome.ended = format!("impasse : {kind}");
+                return Ok(st.outcome);
             }
             let after = files.read_plans();
-            plan_seen |= !step.closed_plans().is_empty();
+            st.plan_seen |= !step.closed_plans().is_empty();
             if after.active().is_none() && after.paused().is_empty() && declared.is_some() && !unread_news(&files) {
                 // **Un `step_done` qui dit ce qui reste n'est pas une fin** (ticket du 9
                 // novembre 2026) : le pas suivant part ; MAX_STEPS et MAX_STALLED bornent.
@@ -3657,9 +3665,9 @@ impl DaemonHost {
                     if let Some(l) = self.say_turn_facts(&files) {
                         publish(bus.as_ref(), task, &l);
                     }
-                    outcome.ended = "l'agent n'a pas répondu".into();
-                    return Ok(outcome);
-                } else if let Some(demande) = silent_turn(&files.mailbox()).filter(|d| relancee == Some(*d)) {
+                    st.outcome.ended = "l'agent n'a pas répondu".into();
+                    return Ok(st.outcome);
+                } else if let Some(demande) = silent_turn(&files.mailbox()).filter(|d| st.relaunched == Some(*d)) {
                     let _ = demande;
                     if let Some(dit) = declared.as_ref().and_then(|d| d["done"].as_str()).map(str::trim).filter(|d| !d.is_empty()) {
                         let texte = in_her_folder(step.folders.as_ref(), dit);
@@ -3671,7 +3679,7 @@ impl DaemonHost {
                 if let Some(r) = reste {
                     let line = files.append("host", "report", None, &format!("pas fini : reste « {r} » ; le pas suivant part"))?;
                     publish(bus.as_ref(), task, &line);
-                    encore = true;
+                    st.again = true;
                 } else if let Some(manque) = missing_deliverable(&files.mailbox()) {
                     // **Le livrable exigé manque** : l'équipier attend la boîte, sans
                     // appeler le modèle ; une ligne du superviseur le relance.
@@ -3682,27 +3690,27 @@ impl DaemonHost {
                     let line = files.append("host", "report", None, &format!("fait sans le livrable demandé ({manque}) : j'attends le superviseur"))?;
                     publish(bus.as_ref(), task, &line);
                     continue;
-                } else if let Some(demande) = silent_turn(&files.mailbox()).filter(|d| relancee != Some(*d)) {
+                } else if let Some(demande) = silent_turn(&files.mailbox()).filter(|d| st.relaunched != Some(*d)) {
                     // **A turn never ends without a word to its user** (Lucie's trial, 23 Nov 2026: files written,
                     // step_done, and not a sentence to her): relaunched once, whatever the step left behind.
-                    relancee = Some(demande);
+                    st.relaunched = Some(demande);
                     let line = files.append("host", "report", None, "relance : l'agent n'a rien écrit à l'utilisatrice pendant ce tour ; le pas suivant lui écrit ce qu'il a fait")?;
                     publish(bus.as_ref(), task, &line);
-                    relance = Some(textes.get("relaunch.silent", &[]));
-                    encore = true;
+                    st.relaunch = Some(textes.get("relaunch.silent", &[]));
+                    st.again = true;
                     continue;
-                } else if let Some(demande) = (!trace).then(|| request_without_a_line(&files.mailbox())).flatten() {
-                    if relancee != Some(demande) {
+                } else if let Some(demande) = (!st.traced).then(|| request_without_a_line(&files.mailbox())).flatten() {
+                    if st.relaunched != Some(demande) {
                         // **Relancé une fois** : le `step_done` qui finirait la demande sans rien
                         // laissé est cité, et le pas suivant part avec la relance. Ce n'est ni un
                         // pas raté ni un pas sans suite.
-                        relancee = Some(demande);
+                        st.relaunched = Some(demande);
                         let dit = declared.as_ref().and_then(|d| d["done"].as_str()).map(str::trim).filter(|d| !d.is_empty()).unwrap_or("fait");
                         let texte = textes.get("relaunch.request_unanswered", &[("done", dit)]);
                         let line = files.append("host", "report", None, &texte)?;
                         publish(bus.as_ref(), task, &line);
-                        relance = Some(texte);
-                        encore = true;
+                        st.relaunch = Some(texte);
+                        st.again = true;
                         continue;
                     }
                     #[cfg(feature = "code")]
@@ -3711,7 +3719,7 @@ impl DaemonHost {
                     }
                     let line = files.append("host", "report", None, "fait sans le livrable demandé (une ligne de l'équipier dans la boîte) : j'attends le superviseur")?;
                     publish(bus.as_ref(), task, &line);
-                    attente_bornee = Some(std::time::Instant::now() + std::time::Duration::from_secs(policy.reply_wait_s));
+                    st.wait_until = Some(crate::events::maintenant_ms() + policy.reply_wait_s * 1000);
                     continue;
                 } else {
                     // **Un compte rendu n'est pas le contenu demandé** (archi, 19 novembre 2026, sur la
@@ -3719,19 +3727,19 @@ impl DaemonHost {
                     // les reports sont courts, se fait juger par le modèle de la tâche, hors du tour.
                     match self.judge_the_content(&t, &run, &files.mailbox(), avant, &texte_du_pas) {
                         ContentVerdict::Missing => {
-                            let demande = demande_suivie.unwrap_or(usize::MAX);
-                            if relancee != Some(demande) {
+                            let demande = st.followed_request.unwrap_or(usize::MAX);
+                            if st.relaunched != Some(demande) {
                                 // La relance unique de la request, partagée avec la garde B ; un pas, compté.
-                                relancee = Some(demande);
+                                st.relaunched = Some(demande);
                                 let line = files.append("host", "report", None, "ended without the requested content: your reports describe the work, they are not the requested text; the next step starts to write it")?;
                                 publish(bus.as_ref(), task, &line);
-                                relance = Some(textes.get("relaunch.text_missing", &[]));
-                                encore = true;
+                                st.relaunch = Some(textes.get("relaunch.text_missing", &[]));
+                                st.again = true;
                                 continue;
                             }
                             let line = files.append("host", "report", None, "ended without the requested content, after the relaunch: waiting for the supervisor")?;
                             publish(bus.as_ref(), task, &line);
-                            attente_bornee = Some(std::time::Instant::now() + std::time::Duration::from_secs(policy.reply_wait_s));
+                            st.wait_until = Some(crate::events::maintenant_ms() + policy.reply_wait_s * 1000);
                             continue;
                         }
                         ContentVerdict::Failed(why) => {
@@ -3747,14 +3755,14 @@ impl DaemonHost {
                     #[cfg(feature = "code")]
                     if policy.verify.is_empty() {
                         let dit = declared.as_ref().and_then(|d| d["done"].as_str()).unwrap_or_default();
-                        let demande = demande_suivie.unwrap_or(usize::MAX);
-                        if relancee != Some(demande) {
+                        let demande = st.followed_request.unwrap_or(usize::MAX);
+                        if st.relaunched != Some(demande) {
                             if let Some(claim) = self.claim_without_change(&files, &format!("{texte_du_pas}\n{dit}")) {
-                                relancee = Some(demande);
+                                st.relaunched = Some(demande);
                                 let line = files.append("host", "report", None, &format!("relance : le compte rendu dit « {claim} », et aucun fichier n'a changé dans ce tour"))?;
                                 publish(bus.as_ref(), task, &line);
-                                relance = Some(textes.get("relaunch.claim_without_change", &[("claim", claim.as_str())]));
-                                encore = true;
+                                st.relaunch = Some(textes.get("relaunch.claim_without_change", &[("claim", claim.as_str())]));
+                                st.again = true;
                                 continue;
                             }
                         }
@@ -3768,43 +3776,43 @@ impl DaemonHost {
                                 publish(bus.as_ref(), task, &line);
                             }
                             Err((commande, sortie)) => {
-                                rouges += 1;
+                                st.reds += 1;
                                 let tail: String = { let c: Vec<char> = sortie.chars().collect(); c[c.len().saturating_sub(3000)..].iter().collect() };
-                                if rouges <= policy.verify_relaunches {
-                                    let line = files.append("host", "report", None, &format!("verification red ({rouges}/{}): `{commande}` failed; the next step starts from its output", policy.verify_relaunches))?;
+                                if st.reds <= policy.verify_relaunches {
+                                    let line = files.append("host", "report", None, &format!("verification red ({}/{}): `{commande}` failed; the next step starts from its output", st.reds, policy.verify_relaunches))?;
                                     publish(bus.as_ref(), task, &line);
-                                    relance = Some(textes.get("relaunch.verify_red", &[("command", commande.as_str()), ("tail", tail.as_str())]));
-                                    encore = true;
+                                    st.relaunch = Some(textes.get("relaunch.verify_red", &[("command", commande.as_str()), ("tail", tail.as_str())]));
+                                    st.again = true;
                                     continue;
                                 }
                                 let why = format!("failure: the verification stays red after {} relaunch(es): `{commande}`", policy.verify_relaunches);
                                 let line = files.append("host", "report", None, &format!("{why}\n{tail}"))?;
                                 publish(bus.as_ref(), task, &line);
-                                outcome.ended = why;
-                                return Ok(outcome);
+                                st.outcome.ended = why;
+                                return Ok(st.outcome);
                             }
                         }
                     }
-                    outcome.ended = if plan_seen { "plus rien à faire : compte rendu".into() } else { "fait sans plan".into() };
-                    return Ok(outcome);
+                    st.outcome.ended = if st.plan_seen { "plus rien à faire : compte rendu".into() } else { "fait sans plan".into() };
+                    return Ok(st.outcome);
                 }
             }
 
             let _ = last;
             match &declared {
-                Some(d) if d["succeeded"] == true => stalled = 0,
-                _ => stalled += 1,
+                Some(d) if d["succeeded"] == true => st.stalled = 0,
+                _ => st.stalled += 1,
             }
-            if stalled >= MAX_STALLED {
+            if st.stalled >= MAX_STALLED {
                 let why = format!("{MAX_STALLED} pas de suite sans élément réussi : je m'arrête, le plan dit où j'en suis");
                 let line = files.append("host", "report", None, &why)?;
                 publish(bus.as_ref(), task, &line);
-                outcome.ended = why;
-                return Ok(outcome);
+                st.outcome.ended = why;
+                return Ok(st.outcome);
             }
         }
-        outcome.ended = format!("{MAX_STEPS} pas atteints");
-        Ok(outcome)
+        st.outcome.ended = format!("{MAX_STEPS} pas atteints");
+        Ok(st.outcome)
     }
 }
 
