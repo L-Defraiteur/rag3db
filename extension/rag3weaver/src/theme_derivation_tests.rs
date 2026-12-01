@@ -54,3 +54,13 @@ fn a_theme_that_declares_its_block_keeps_it() {
     t["ide"] = json!({ "fond": "#000000" });
     assert_eq!(derive_theme(t)["ide"], json!({ "fond": "#000000" }));
 }
+
+/// **A theme's own ground and text win over the derived ones** (1 December 2026, the browser witnesses of forêt): the
+/// derivation fills what a theme does not say; forêt declares its ground and its text (`couleurs`), and keeps them.
+#[test]
+fn a_themes_own_ground_and_text_win_over_the_derived_ones() {
+    let foret = theme("foret");
+    let derived = derive_theme(foret.clone());
+    assert_eq!(derived["ide"]["fond"], foret["couleurs"]["fond"], "forêt's own ground");
+    assert_eq!(derived["ide"]["texte"], foret["couleurs"]["texte"], "forêt's own text");
+}
