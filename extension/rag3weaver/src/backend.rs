@@ -574,6 +574,10 @@ pub struct BackendManifest {
     #[serde(default = "default_vector_extension")]
     pub vector_extension: PathBuf,
     pub entities: BTreeMap<String, BackendEntity>,
+    /// **The entities declared in their own file** (brick 7a, 1 December 2026): `entities/<name>.json` beside the
+    /// manifest, by name, the file's path relative to the backend; the others come from the manifest. Filled at load.
+    #[serde(skip)]
+    pub entity_files: BTreeMap<String, String>,
     #[serde(default)]
     pub relations: HashMap<String, BackendRelation>,
     /// Only these attachments become tools. Bindings cannot be overridden by callers.
@@ -2036,6 +2040,30 @@ impl PreparedBackend {
             greffer_le_socle(&mut v, ecrit)?;
             brut = serde_json::to_vec(&v).map_err(|e| e.to_string())?;
         }
+        // **The entities in their own file** (brick 7a, 1 December 2026): `entities/<name>.json` beside the manifest
+        // declares the entity `<name>` in the manifest's form, merged here, a proposal's files included.
+        let mut entity_files = BTreeMap::new();
+        let dossier_des_entites = path.parent().unwrap_or(Path::new(".")).join("entities");
+        if lecteur.est_dossier(&dossier_des_entites) {
+            let mut v: serde_json::Value = serde_json::from_slice(&brut).map_err(|e| e.to_string())?;
+            let mut fichiers = lecteur.lister(&dossier_des_entites).map_err(|e| format!("{}: {e}", dossier_des_entites.display()))?;
+            fichiers.sort();
+            for f in fichiers.into_iter().filter(|f| f.extension().is_some_and(|e| e == "json")) {
+                let name = f.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let relative = format!("entities/{name}.json");
+                let text = lecteur.lire_texte(&f).map_err(|e| format!("{relative}: {e}"))?;
+                let declared: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("{relative}: {e}"))?;
+                if v["entities"].get(&name).is_some() {
+                    return Err(format!("the entity « {name} » is declared twice, in the manifest and in {relative}: keep one"));
+                }
+                if !v["entities"].is_object() {
+                    v["entities"] = serde_json::json!({});
+                }
+                v["entities"][&name] = declared;
+                entity_files.insert(name, relative);
+            }
+            brut = serde_json::to_vec(&v).map_err(|e| e.to_string())?;
+        }
         // **Les gabarits livrés désignés par leur nom** (`builtin:tools/list.mmd`,
         // `crate::builtin_templates`) : résolus vers le gabarit extrait du binaire
         // avant toute lecture. Sans `builtin:`, la lecture directe garde la ligne
@@ -2064,6 +2092,8 @@ impl PreparedBackend {
         if manifest.version != 1 {
             return Err("unsupported backend manifest version".into());
         }
+        let mut manifest = manifest;
+        manifest.entity_files = entity_files;
         // A pattern that does not parse is refused at load, by its name, not at the first write.
         manifest.secret_patterns()?;
         let embed = manifest.embed_source()?;
@@ -3291,7 +3321,14 @@ impl PreparedBackend {
         };
         #[cfg(not(feature = "code"))]
         let file_access = Value::Null;
-        json!({"file_access": file_access,"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"capabilities":["journal","journal_read","index_state","verify_files"]})
+        // Where each entity comes from (brick 7a): the manifest, or its own file, which an agent may evolve.
+        let entity_sources: BTreeMap<&String, String> = self
+            .manifest
+            .entities
+            .keys()
+            .map(|n| (n, self.manifest.entity_files.get(n).cloned().unwrap_or_else(|| "manifest".into())))
+            .collect();
+        json!({"file_access": file_access,"name":self.manifest.name,"version":self.manifest.version,"database":self.path(&self.manifest.database),"fts":"lucivy","embeddings":self.embed,"payloads":self.mappings,"tools":tools,"entity_sources":entity_sources,"capabilities":["journal","journal_read","index_state","verify_files"]})
     }
     /// **The file boundary of this backend's graphs** (1 December 2026): the roots of `file_access`, relative to the
     /// manifest's folder, or every file for `"*"`; absent, `files/` (created on demand) and the working tree of a code
