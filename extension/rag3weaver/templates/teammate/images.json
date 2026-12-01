@@ -1,6 +1,11 @@
 {
-  "about": "The bounds of an image joined to a request or an instruction (Lucie, 24 November 2026: an image pasted in the terminal). Past them the host refuses the image and says why; it does not resize it. `max_bytes`: the image's bytes, decoded; `max_pixels`: width × height, read from a PNG or JPEG header; `types`: the media types taken.",
+  "about": "The bounds of an image joined to a request or an instruction (Lucie, 24 November 2026: an image pasted in the terminal; 30 November: a phone's photo is reduced, not refused). An image within `max_side`, `max_pixels` and `max_bytes` is written as it came. Past them the host reduces it: scaled with `filter` so that its longer side is at most `max_side` and its area at most `max_pixels`, re-encoded (a PNG or a GIF as PNG, else JPEG, at the first of `jpeg_qualities` under `max_bytes`), and the request's text says both sizes for the model. Past `max_input_bytes` or `max_input_pixels` it is not even read: refused, said. `types`: the media types taken; a HEIC photo is refused with its remedy, to export it in JPEG. `filter`: nearest, triangle, catmull_rom, gaussian or lanczos3.",
   "max_bytes": 5242880,
   "max_pixels": 16777216,
+  "max_side": 2048,
+  "filter": "lanczos3",
+  "jpeg_qualities": [85, 75, 60, 45],
+  "max_input_bytes": 41943040,
+  "max_input_pixels": 100000000,
   "types": ["image/png", "image/jpeg", "image/webp", "image/gif"]
 }
