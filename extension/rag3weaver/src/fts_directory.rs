@@ -301,6 +301,11 @@ impl FtsShardStorage {
         Ok(Arc::new(Self { base_path: base_path.to_path_buf(), directories: Mutex::new(Vec::new()), generation }))
     }
 
+    /// The folder of the index.
+    pub fn path(&self) -> &Path {
+        &self.base_path
+    }
+
     /// Le nom du dossier : la clé de sa marque en base.
     pub fn key(&self) -> String {
         self.base_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
