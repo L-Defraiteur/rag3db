@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 
 /// The witnesses of a lot, each in a file of its own (21 Nov. 2026), **sorted, one per line** (23 Nov. 2026): two
 /// lots that add a witness then write at different places, never on the same last line.
+mod a_large_image_is_reduced_and_said;
 mod a_step_with_tools_keeps_its_relaunch;
 mod agent_key;
 mod agent_message;
@@ -47,6 +48,7 @@ mod facts_when_waiting;
 mod fork;
 mod gate_level;
 mod graph_question;
+mod heic_photo_refused_with_its_remedy;
 mod human_yes_only;
 mod image_weight;
 mod in_place;
