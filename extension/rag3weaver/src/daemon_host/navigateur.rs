@@ -1851,4 +1851,28 @@ mod tests {
         let mut d = Navigateur::lancer_a_part(&binaire);
         assert_eq!(d.evaluer("2 + 2"), json!(4), "the next witness starts again");
     }
+
+    /// **A witness that ends leaves its neighbours' pages attached** (N1, 1 December 2026: in the whole suite, four
+    /// witnesses lost their page mid-way, « page détachée », while each was green alone): neighbours on the same site
+    /// keep working, and navigating, while others start and end around them.
+    #[test]
+    #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+    fn a_witness_that_ends_leaves_its_neighbours_pages_attached() {
+        let Some(binaire) = navigateur_ou_saut("a_witness_that_ends_leaves_its_neighbours_pages_attached") else { return };
+        let adresse = une_page();
+        let mut voisins: Vec<Navigateur> = (0..3).map(|_| Navigateur::lancer(&binaire)).collect();
+        for v in voisins.iter_mut() {
+            v.aller(&format!("http://{adresse}/"), "!!document.getElementById('vue')");
+        }
+        for tour in 0..8 {
+            let mut passant = Navigateur::lancer(&binaire);
+            passant.aller(&format!("http://{adresse}/?passant={tour}"), "!!document.getElementById('vue')");
+            drop(passant);
+            for (i, v) in voisins.iter_mut().enumerate() {
+                v.aller(&format!("http://{adresse}/?voisin={i}&tour={tour}"), "!!document.getElementById('vue')");
+                assert_eq!(v.evaluer("1 + 1"), json!(2), "neighbour {i} after the passer {tour}: {:?}", v.erreurs);
+                assert!(!v.erreurs.iter().any(|e| e.contains("détachée")), "neighbour {i} after the passer {tour}: {:?}", v.erreurs);
+            }
+        }
+    }
 }
