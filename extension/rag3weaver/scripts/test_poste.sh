@@ -636,4 +636,12 @@ e=$(( $(instant T2 début) - $(instant T1 fin) ))
 [ -n "$(instant T2 début)" ] && [ "$(instant T2 début)" -ge "$(instant T1 fin)" ] && [ "$e" -lt 3000 ]
 cas $? "30 Gio libres : le second attend le premier, puis entre dès qu'il a fini, sans attendre les 20 s du recul ($e ms après)"
 rm -f "$POSTE_LOCK_DIR/lourds-max" "$POSTE_LOCK_DIR/last-entry"
+# 64. **poste se lit par l'interpréteur de son shebang** (1er décembre 2026 : un `bash -n` ordinaire refuse la ligne 587,
+# que `sh` lit ; une vraie erreur de syntaxe se verrait ici avant d'être recopiée dans le cache). Le même contrôle refuse
+# un script mal formé : il voit une vraie erreur.
+interprete=$(head -1 "$POSTE" | sed 's/^#! *//; s/ .*//')
+mal_forme=$(mktemp); printf 'case "$x" in\n  a) echo "(non fermé ;;\n' > "$mal_forme"
+"$interprete" -n "$POSTE" 2>/dev/null && ! "$interprete" -n "$mal_forme" 2>/dev/null
+cas $? "poste se lit par $interprete -n, l'interpréteur de son shebang, qui refuse un script mal formé"
+rm -f "$mal_forme"
 exit $echec
