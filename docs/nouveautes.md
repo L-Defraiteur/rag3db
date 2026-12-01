@@ -53,6 +53,9 @@
   check`) échoue déjà avant l'écriture, le filet ne juge que les erreurs que l'écriture ajoute : une modification
   juste est gardée, une qui ajoute une erreur est annulée avec cette erreur seule, et l'agent l'apprend une fois. Un
   contrôle qui dépasse sa borne de temps n'annule plus rien : l'écriture reste, et le modèle lit « non conclu ».
+- 1er décembre 2026 — **La boucle de l'équipier lit sa frontière, attend et se garde par trois fonctions.** Deuxième
+  lot (G2) de la boucle en graphe : ce qu'elle lit dans la boîte avant un pas, son attente de la boîte et ses gardes
+  d'avant le pas sont sortis de la boucle, sans changer de comportement ; ce sont les pièces que ses nœuds appelleront.
 - 1er décembre 2026 — **Un graphe déclaré sait boucler, dans une borne.** `RepeatNode(graph=…, max=N)` rejoue un
   graphe cité tant qu'il rend `continue`, en lui passant son état d'une itération à la suivante ; à la borne, il
   s'arrête et le dit. C'est la boucle dont la boucle de l'équipier en graphe aura besoin (G1).

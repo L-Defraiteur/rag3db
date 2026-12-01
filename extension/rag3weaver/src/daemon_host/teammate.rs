@@ -2334,9 +2334,39 @@ pub(crate) struct Frontier {
     pub stopped: bool,
 }
 
-/// The frontier of a step: not yet the loop's, the witness first.
-pub(crate) fn mailbox_frontier(_files: &TeammateFiles, _st: &mut LoopState) -> Frontier {
-    Frontier::default()
+/// **The frontier of a step** (G2 of the loop as a graph): the news addressed to the teammate since its cursor, the
+/// cursor moved past them and kept; a stop that ends the turn when nothing addressed came after it (23 Nov 2026: a
+/// stop is worth for the turn in progress only); and whether there is work: a news, a doable item, an active plan that
+/// waits for nothing (to close), or a relaunch the last step asked for.
+pub(crate) fn mailbox_frontier(files: &TeammateFiles, st: &mut LoopState) -> Frontier {
+    let lines = files.mailbox();
+    let news: Vec<Value> = lines
+        .iter()
+        .skip(st.read)
+        .filter(|l| l["from"] != "teammate" && l["from"] != "host" && addressed_to_teammate(l, &files.key))
+        .cloned()
+        .collect();
+    // Le curseur d'avant ce pas : un pas qui n'aboutit pas rend ses nouvelles
+    // au suivant (sans elles, l'équipier attendrait une boîte déjà lue).
+    let before = st.read;
+    st.read = lines.len();
+    files.write_cursor(st.read);
+    let dernier_stop = news.iter().rposition(|l| l["kind"] == "stop");
+    let derniere_demande = news.iter().rposition(|l| l["kind"] != "stop");
+    if dernier_stop.is_some_and(|s| derniere_demande.is_none_or(|d| s > d)) {
+        return Frontier { lines, news, before, stopped: true, ..Frontier::default() };
+    }
+    let plans = files.read_plans();
+    st.plan_seen |= !plans.plans.is_empty();
+    let active = plans.active();
+    let alone = active.is_some_and(|p| p.next_alone().is_some());
+    let waiting = active.is_some_and(|p| !p.waiting().is_empty());
+    let work = std::mem::take(&mut st.again) || !news.is_empty() || alone || (active.is_some() && !waiting) || (active.is_none() && !plans.paused().is_empty() && st.number == 0);
+    let last = active.is_some() && !alone && !waiting && news.is_empty();
+    // **En attente du superviseur** : une question ou une commande
+    // demandée, sans réponse ni ligne nouvelle, suspend l'équipier.
+    let suspended = news.is_empty() && open_question(files).is_some();
+    Frontier { lines, news, before, plans, last, work, suspended, stopped: false }
 }
 
 /// Ce que la boucle rend de son travail.
@@ -3139,6 +3169,61 @@ impl DaemonHost {
         Ok(outcome)
     }
 
+    /// **The wait for the mailbox** (G2 of the loop as a graph): by the bus when there is one, and always by the file
+    /// (every 2 s); what woke the teammate in `st.woke_by`; `Some(ending)` when the wait ends the turn (the bounded wait
+    /// for the supervisor, or the task closed meanwhile).
+    pub(crate) fn wait_for_the_mailbox(
+        &self,
+        parent: &str,
+        task: &str,
+        files: &TeammateFiles,
+        st: &mut LoopState,
+        wake: &mut Option<async_broadcast::Receiver<crate::events::Event>>,
+        bus: Option<&crate::events::EventBus>,
+    ) -> Result<Option<String>, String> {
+        let depuis = files.mailbox().len();
+        let mut tour = 0u32;
+        self.pair_statut(&format!("{parent}/{task}"), false);
+        st.woke_by = loop {
+            if let Some(rx) = wake.as_mut() {
+                match rx.try_recv() {
+                    Ok(_) | Err(async_broadcast::TryRecvError::Overflowed(_)) => break Some("bus".to_string()),
+                    Err(async_broadcast::TryRecvError::Closed) => *wake = None,
+                    Err(async_broadcast::TryRecvError::Empty) => {}
+                }
+            }
+            tour += 1;
+            if tour % 10 == 0 {
+                if st.wait_until.is_some_and(|fin| crate::events::maintenant_ms() >= fin) {
+                    let why = format!("sans réponse de l'équipier : la demande est restée sans ligne de lui après sa relance, et le superviseur n'a rien écrit en {} s (teammate.reply_wait_s)", policy.reply_wait_s);
+                    let line = files.append("host", "report", None, &why)?;
+                    publish(bus, task, &line);
+                    return Ok(Some(why));
+                }
+                if self.tache(parent, task).is_none() {
+                    return Ok(Some("la tâche s'est fermée pendant l'attente".into()));
+                }
+                if files.mailbox().len() > depuis {
+                    break Some("fichier".to_string());
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        };
+        Ok(None)
+    }
+
+    /// **The guards before a step** (G2 of the loop as a graph): `Some(ending)` when the turn must end before the
+    /// step — a trial's cap, said in the mailbox.
+    pub(crate) fn turn_guards(&self, task: &str, files: &TeammateFiles, bus: Option<&crate::events::EventBus>) -> Result<Option<String>, String> {
+        // **A trial's cap** (30 Nov 2026): past it, the step that went past it has finished, and no other starts.
+        if let Some(why) = self.trial_exhausted() {
+            let line = files.append("host", "report", None, &why)?;
+            publish(bus, task, &line);
+            return Ok(Some(why));
+        }
+        Ok(None)
+    }
+
     fn teammate_loop(&self, parent: &str, task: &str, files: &TeammateFiles) -> Result<Outcome, String> {
         let t = self.tache(parent, task).ok_or_else(|| format!("pas de tâche « {task} » sur {parent}"))?;
         // The turn's rule of impasse, read once: its counts span the turn's steps (`command_impasse.json`).
@@ -3185,79 +3270,26 @@ impl DaemonHost {
         // finissent en attente du superviseur : MAX_STEPS borne le travail, pas
         // l'attente.
         while st.counted < MAX_STEPS {
-            let lines = files.mailbox();
-            let news: Vec<Value> = lines
-                .iter()
-                .skip(st.read)
-                .filter(|l| l["from"] != "teammate" && l["from"] != "host" && addressed_to_teammate(l, &files.key))
-                .cloned()
-                .collect();
-            // Le curseur d'avant ce pas : un pas qui n'aboutit pas rend ses nouvelles
-            // au suivant (sans elles, l'équipier attendrait une boîte déjà lue).
-            let avant = st.read;
-            st.read = lines.len();
-            files.write_cursor(st.read);
-            // **A stop is worth for the turn in progress only** (23 Nov 2026: it ate the next message): it ends the
-            // turn when nothing addressed came after it.
-            let dernier_stop = news.iter().rposition(|l| l["kind"] == "stop");
-            let derniere_demande = news.iter().rposition(|l| l["kind"] != "stop");
-            if dernier_stop.is_some_and(|s| derniere_demande.is_none_or(|d| s > d)) {
+            // **The frontier of a step** (G2 of the loop as a graph): the news, the cursor moved, a stop for the turn.
+            let fr = mailbox_frontier(files, &mut st);
+            if fr.stopped {
                 st.outcome.ended = "arrêté par la boîte".into();
                 return Ok(st.outcome);
             }
-            let plans = files.read_plans();
-            st.plan_seen |= !plans.plans.is_empty();
-            let active = plans.active();
-            let alone = active.is_some_and(|p| p.next_alone().is_some());
-            let waiting = active.is_some_and(|p| !p.waiting().is_empty());
-            // Un pas de travail : une nouvelle dans la boîte, un élément faisable,
-            // ou un plan actif qui ne fait plus qu'attendre rien (à clore).
-            let work = std::mem::take(&mut st.again) || !news.is_empty() || alone || (active.is_some() && !waiting) || (active.is_none() && !plans.paused().is_empty() && st.number == 0);
-            let last = active.is_some() && !alone && !waiting && news.is_empty();
-            // **En attente du superviseur** : une question ou une commande
-            // demandée, sans réponse ni ligne nouvelle, suspend l'équipier.
-            let suspendu = news.is_empty() && open_question(files).is_some();
+            let Frontier { lines, news, before: avant, plans, last, work, suspended: suspendu, .. } = fr;
             if !work || suspendu {
                 // Rien à faire sans le superviseur : on attend la boîte, par le
                 // bus quand il y en a un, et toujours par le fichier (toutes les
                 // 2 s) : un backend fermé ne publie plus. Le journal du pas
                 // suivant dit par où l'équipier s'est réveillé.
-                let depuis = files.mailbox().len();
-                let mut tour = 0u32;
-                self.pair_statut(&format!("{parent}/{task}"), false);
-                st.woke_by = loop {
-                    if let Some(rx) = wake.as_mut() {
-                        match rx.try_recv() {
-                            Ok(_) | Err(async_broadcast::TryRecvError::Overflowed(_)) => break Some("bus".to_string()),
-                            Err(async_broadcast::TryRecvError::Closed) => wake = None,
-                            Err(async_broadcast::TryRecvError::Empty) => {}
-                        }
-                    }
-                    tour += 1;
-                    if tour % 10 == 0 {
-                        if st.wait_until.is_some_and(|fin| crate::events::maintenant_ms() >= fin) {
-                            let why = format!("sans réponse de l'équipier : la demande est restée sans ligne de lui après sa relance, et le superviseur n'a rien écrit en {} s (teammate.reply_wait_s)", policy.reply_wait_s);
-                            let line = files.append("host", "report", None, &why)?;
-                            publish(bus.as_ref(), task, &line);
-                            st.outcome.ended = why;
-                            return Ok(st.outcome);
-                        }
-                        if self.tache(parent, task).is_none() {
-                            st.outcome.ended = "la tâche s'est fermée pendant l'attente".into();
-                            return Ok(st.outcome);
-                        }
-                        if files.mailbox().len() > depuis {
-                            break Some("fichier".to_string());
-                        }
-                    }
-                    std::thread::sleep(std::time::Duration::from_millis(200));
-                };
+                if let Some(ended) = self.wait_for_the_mailbox(parent, task, files, &mut st, &mut wake, bus.as_ref())? {
+                    st.outcome.ended = ended;
+                    return Ok(st.outcome);
+                }
                 continue;
             }
-            // **A trial's cap** (30 Nov 2026): past it, the step that went past it has finished, and no other starts.
-            if let Some(why) = self.trial_exhausted() {
-                let line = files.append("host", "report", None, &why)?;
-                publish(bus.as_ref(), task, &line);
+            // **The guards before a step** (G2): a trial's cap.
+            if let Some(why) = self.turn_guards(task, files, bus.as_ref())? {
                 st.outcome.ended = why;
                 return Ok(st.outcome);
             }
