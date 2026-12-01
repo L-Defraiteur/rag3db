@@ -35,7 +35,9 @@ type Card = {
 };
 type Column = { id: string; title: string; color?: string; icon?: string; soon?: string; shown?: number; cards: Card[] };
 export type BoardData = { columns: Column[]; misfiled: { project: string; path: string }[]; source: string; warning?: string };
-export type Scope = { kind: "all" } | { kind: "project"; name: string; paths: string[] } | { kind: "repo"; name: string; path: string };
+/// The board's scope: everything, a project (its repositories' paths and backends), or one repository. A ticket's card
+/// carries its repository's path; a task's card its repository's backend (`parent`).
+export type Scope = { kind: "all" } | { kind: "project"; name: string; paths: string[]; backends: string[] } | { kind: "repo"; name: string; path: string; backend: string };
 
 const STATE_TEXT: Record<string, string> = { running: "au travail", waiting: "attend", ended: "fini", error: "arrêté" };
 /// A ticket's short reference: its file name, without the date and the extension.
@@ -91,8 +93,8 @@ export function Board({ state, scope = { kind: "all" }, tick = 0, leftOpen = tru
 
   const inScope = (k: Card) =>
     scope.kind === "all" ||
-    (scope.kind === "repo" && (k.repo === scope.path || k.project === scope.name)) ||
-    (scope.kind === "project" && (scope.paths.includes(k.repo ?? "") || scope.paths.some((p) => p.split("/").pop() === k.project)));
+    (scope.kind === "repo" && (k.repo === scope.path || k.project === scope.name || (!!k.parent && k.parent === scope.backend))) ||
+    (scope.kind === "project" && (scope.paths.includes(k.repo ?? "") || scope.paths.some((p) => p.split("/").pop() === k.project) || (!!k.parent && scope.backends.includes(k.parent))));
   const needle = search.trim().toLowerCase();
   const keep = (k: Card) =>
     inScope(k) &&
