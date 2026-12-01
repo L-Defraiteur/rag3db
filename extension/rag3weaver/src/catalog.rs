@@ -29,6 +29,8 @@ mod synchronisation;
 #[cfg(all(test, feature = "rag3db-native"))]
 mod one_sync_per_write_tests;
 #[cfg(all(test, feature = "rag3db-native"))]
+mod failed_tagged_commit_tests;
+#[cfg(all(test, feature = "rag3db-native"))]
 mod reuse_by_text_hash_tests;
 #[cfg(all(test, feature = "rag3db-native"))]
 mod shared_text_tests;
@@ -10257,6 +10259,7 @@ fn read_threads() -> u64 {
                     if let Some(h) = self.handle_of_folder(&storage.key()) {
                         let g = storage.next_generation();
                         h.commit_tagged(g)
+                            .and_then(|()| fail_after_tagged_commit(storage.path()))
                             .map_err(|e| CatalogError::IndexPersistence(format!("plein texte ({context}) : génération {g} : {e}")))?;
                     }
                 }
@@ -15898,6 +15901,30 @@ fn tuer_apres_la_synchronisation_avant_les_marques() {
             std::thread::sleep(std::time::Duration::from_secs(1));
         }
     }
+}
+
+/// **Test hook**: the folders whose next tagged commit fails after lucivy's `commit_tagged` succeeded, as a failure
+/// to write the root after the fragments' commit would (disk full, rights, I/O). One failure per arming.
+#[cfg(test)]
+pub(crate) static FAIL_AFTER_TAGGED_COMMIT: std::sync::Mutex<Vec<std::path::PathBuf>> = std::sync::Mutex::new(Vec::new());
+
+/// The failure armed for this folder by [`FAIL_AFTER_TAGGED_COMMIT`], taken.
+#[cfg(test)]
+fn fail_after_tagged_commit(dir: &std::path::Path) -> Result<(), String> {
+    let mut armed = FAIL_AFTER_TAGGED_COMMIT.lock().unwrap_or_else(|p| p.into_inner());
+    match armed.iter().position(|d| d == dir) {
+        Some(i) => {
+            armed.remove(i);
+            Err("crochet de test : échec injecté après le commit étiqueté".into())
+        }
+        None => Ok(()),
+    }
+}
+
+#[cfg(not(test))]
+#[inline(always)]
+fn fail_after_tagged_commit(_dir: &std::path::Path) -> Result<(), String> {
+    Ok(())
 }
 
 /// Lignes par lot du rebâti du plein texte en fichiers : le catalogue n'est
