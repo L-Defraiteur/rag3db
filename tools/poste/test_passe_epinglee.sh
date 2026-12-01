@@ -54,6 +54,16 @@ cat > $W/scripts/check_features.sh <<'F'
 #!/bin/bash
 echo "VERT  sans-feature"; [ "${FAUX_CHECK:-}" = rouge ] && { echo "ROUGE daemon"; exit 1; }; echo "CHECK_FEATURES VERT 8/8"
 F
+# FAUX_BUNDLE=rouge : le bundle de l'IDE commité n'est pas celui du code (la sortie de build.mjs --check) ;
+# FAUX_BUNDLE=absent : le contrôle n'a pas pu se jouer (npm absent).
+cat > $W/scripts/ide_bundle.sh <<'F'
+#!/bin/bash
+case "${FAUX_BUNDLE:-vert}" in
+  rouge) echo "ROUGE : le bundle servi n'est pas celui du code (app.js) : relancer scripts/ide_bundle.sh"; exit 1 ;;
+  absent) echo "scripts/ide_bundle.sh: ligne 14: npm: commande introuvable"; exit 127 ;;
+  *) echo "VERT : le bundle commité est celui du code" ;;
+esac
+F
 cat > $W/scripts/cargo_magasin.sh <<'F'
 #!/bin/bash
 case "$*" in *--lib*) echo "test result: ok. 3 passed; 0 failed" ;; *) [ "${FAUX_PREUVE:-}" = muette ] || echo "    Checking rag3weaver v0.1.0" ;; esac
@@ -100,6 +110,13 @@ passe "ROUGE e2e_code" "une suite rouge arrête la passe" FAUX_ROUGE=e2e_code
 passe "ROUGE e2e_code : des suites non jouées" "une suite non jouée faute de feature est rouge" FAUX_NON_JOUEES=e2e_code
 passe "ROUGE check_features" "check_features rouge" FAUX_CHECK=rouge
 passe "ROUGE pas de Checking" "une preuve qui ne recompile rien est rouge" FAUX_PREUVE=muette
+# Le bundle de l'IDE (1er décembre 2026, ticket 2026-12-01-la-passe-ne-controle-pas-le-bundle-de-l-ide) : un lot qui
+# change un fichier importé par l'IDE sans rebâtir le bundle est rouge, et le résumé dit la commande à jouer ; un
+# contrôle qui n'a pas pu se jouer est rouge aussi.
+passe "ROUGE bundle de l'IDE" "un bundle de l'IDE en retard est rouge" FAUX_BUNDLE=rouge
+grep -q 'scripts/ide_bundle.sh' "$R" && grep -q 'templates/ide/app' "$R" && echo "vert   le résumé dit la commande qui rebâtit le bundle" \
+  || { echo "ROUGE  le résumé ne dit pas la commande : $(tail -1 "$R")"; rouge=1; }
+passe "ROUGE bundle de l'IDE : contrôle non joué" "un contrôle du bundle qui n'a pas pu se jouer est rouge" FAUX_BUNDLE=absent
 passe VERT "SUITES=- ne joue que le témoin, puis le reste" SUITES=-
 [ "$(wc -l < $D/trace)" = 1 ] && echo "vert   SUITES=- : aucune suite après le témoin" || { echo "ROUGE  SUITES=- : $(wc -l < $D/trace) suites"; rouge=1; }
 # Les services d'embarquement : jamais 7880 ni 7981, arrêtés depuis le 12 novembre.
