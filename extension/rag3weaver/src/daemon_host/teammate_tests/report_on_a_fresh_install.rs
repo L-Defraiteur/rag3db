@@ -59,6 +59,7 @@ fn the_report_answers_long_and_reads_a_bounded_journal() {
     let asked = sent["max_tokens"].as_u64().or_else(|| sent["max_completion_tokens"].as_u64()).unwrap_or(0);
     assert!(asked >= 16384, "the report's answer is bounded at 16 384 tokens at least, not 4 096: {asked}");
     let body = sent.to_string();
-    let given = body.matches("demande ").count();
+    // A line reads « demande : demande N »: each counted once, by its number.
+    let given = regex::Regex::new(r"demande \d+").unwrap().find_iter(&body).count();
     assert!(given <= 200 && body.contains("earlier"), "the journal's last 200 lines at most, the earlier ones counted: {given} lines given");
 }
