@@ -61,8 +61,15 @@ fn since_your_last_visit_reads_the_hosts_journal_and_its_report() {
 
     // « Marquer comme vu »: the visit recorded, the journal read again from it.
     n.aller(&format!("{base}/ide/depuis"), "!!document.querySelector('[data-mark-seen]')");
+    // The request, made before the visit, no longer shows. Not « nothing since »: the lib's witnesses share one ledger
+    // per process (`Ledger::of_user` under test), so a neighbour's model call, or the report's own in the visit's
+    // second (the ledger's second, counted up to its last millisecond), can show as a spending since the visit.
+    n.attendre("[...document.querySelectorAll('[data-journal] [data-line]')].some((l) => l.innerText.includes('Résume les trois tickets'))", "the request before the visit");
     n.cliquer("[data-mark-seen]");
-    n.attendre("!!document.querySelector('[data-journal-empty]')", "nothing since the visit just recorded");
+    n.attendre(
+        "![...document.querySelectorAll('[data-journal] [data-line]')].some((l) => l.innerText.includes('Résume les trois tickets')) && !!document.querySelector('[data-journal-empty], [data-journal] [data-line]')",
+        "the request before the visit no longer shows",
+    );
     drop(n);
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
