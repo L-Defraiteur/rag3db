@@ -220,7 +220,7 @@ impl Etanche<'_> {
 
 impl Etanche<'_> {
     /// `create_backend`, served by the host for this task: bounded, and said in its mailbox.
-    fn creer_un_backend(&self, call: &ToolCall) -> Option<Turn> {
+    fn create_a_backend(&self, call: &ToolCall) -> Option<Turn> {
         if call.name != CREATE_BACKEND {
             return None;
         }
@@ -238,19 +238,19 @@ impl Etanche<'_> {
 
 impl ToolBox for Etanche<'_> {
     fn call(&self, call: &ToolCall) -> Turn {
-        if let Some(t) = self.creer_un_backend(call) {
+        if let Some(t) = self.create_a_backend(call) {
             return t;
         }
         self.par_le_backend(call, |o| o.call(call))
     }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
-        if let Some(t) = self.creer_un_backend(call) {
+        if let Some(t) = self.create_a_backend(call) {
             return t;
         }
         self.par_le_backend(call, |o| o.call_in(call, run))
     }
     fn call_with(&self, call: &ToolCall, run: &str, inv: &ToolInvocation) -> Turn {
-        if let Some(t) = self.creer_un_backend(call) {
+        if let Some(t) = self.create_a_backend(call) {
             return t;
         }
         self.par_le_backend(call, |o| o.call_with(call, run, inv))
