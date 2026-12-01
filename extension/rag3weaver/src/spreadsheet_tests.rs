@@ -94,3 +94,38 @@ fn the_shipped_schema_takes_the_example_and_refuses_an_unknown_type() {
     assert!(!v.is_valid(&bad), "an unknown type");
     assert!(parse(&bad).unwrap_err().contains("type « money » inconnu"), "the parser agrees");
 }
+
+/// **A heterogeneous column stays as written** (Lucie, 1 December 2026: « une colonne hétéroclite, qu'on ne peut pas
+/// normaliser, doit le rester explicitement, en texte intégral »): `mixed` keeps every value as text exactly as written,
+/// never converted; the .xlsx says it by a note on its header, and the .csv writes it as it is.
+#[test]
+fn a_mixed_column_keeps_its_values_as_written_and_says_so() {
+    let v = json!({"sheets": [{"name": "Prix", "columns": [{"key": "price", "label": "Prix", "type": "mixed"}],
+        "rows": [{"price": "12 500 €"}, {"price": "sur demande"}, {"price": 9900}, {"price": 12.50}, {}]}]});
+    let sheets = parse(&v).expect("a mixed column takes any value");
+    assert_eq!(sheets[0].rows.iter().map(|r| r[0].clone()).collect::<Vec<_>>(),
+        [Cell::Text("12 500 €".into()), Cell::Text("sur demande".into()), Cell::Text("9900".into()), Cell::Text("12.5".into()), Cell::Empty],
+        "every value as text, never a number");
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("p.xlsx");
+    std::fs::write(&path, to_xlsx(&sheets).unwrap()).unwrap();
+    let book = crate::documents::read_xlsx(&path).unwrap();
+    let at = |r: u32| serde_json::to_value(&book.sheets[0].cell(r, 0).unwrap().value).unwrap();
+    assert_eq!((at(1), at(2), at(3)), (json!({"type": "text", "value": "12 500 €"}), json!({"type": "text", "value": "sur demande"}), json!({"type": "text", "value": "9900"})));
+    let comments = zip_part(&path, "xl/comments1.xml");
+    assert!(comments.contains("hétéroclite"), "a note on its header says it: {comments}");
+    assert_eq!(String::from_utf8(to_csv(&sheets[0]).unwrap()).unwrap(), "Prix\n12 500 €\nsur demande\n9900\n12.5\n\n");
+    let schema: Value = serde_json::from_slice(crate::builtin_templates::get("documents/spreadsheet.schema.json").unwrap()).unwrap();
+    assert!(jsonschema::validator_for(&schema).unwrap().is_valid(&v), "the schema knows `mixed`");
+}
+
+/// A part of a zip file, as text (empty when absent).
+fn zip_part(path: &std::path::Path, name: &str) -> String {
+    use std::io::Read;
+    let mut z = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+    let mut s = String::new();
+    if let Ok(mut f) = z.by_name(name) {
+        f.read_to_string(&mut s).unwrap();
+    }
+    s
+}
