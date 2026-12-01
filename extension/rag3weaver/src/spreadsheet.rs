@@ -31,9 +31,12 @@ pub enum Kind {
     Link,
     Enum,
     Range,
+    /// **A heterogeneous column** (Lucie, 1 December 2026: « une colonne hétéroclite, qu'on ne peut pas normaliser,
+    /// doit le rester explicitement, en texte intégral »): every value kept as text, exactly as written, never converted.
+    Mixed,
 }
 
-const KINDS: [(&str, Kind); 9] = [
+const KINDS: [(&str, Kind); 10] = [
     ("text", Kind::Text),
     ("number", Kind::Number),
     ("integer", Kind::Integer),
@@ -43,7 +46,11 @@ const KINDS: [(&str, Kind); 9] = [
     ("link", Kind::Link),
     ("enum", Kind::Enum),
     ("range", Kind::Range),
+    ("mixed", Kind::Mixed),
 ];
+
+/// The note a heterogeneous column carries on its header, in an .xlsx.
+pub const MIXED_NOTE: &str = "Colonne hétéroclite : valeurs gardées telles qu'écrites, sans type.";
 
 /// The precisions of a date column.
 const DATE_PRECISIONS: [&str; 3] = ["year", "month", "day"];
@@ -143,6 +150,11 @@ fn cell(c: &Column, v: &Value, at: &str) -> Result<Cell, String> {
             Value::Bool(b) => Cell::Text(b.to_string()),
             _ => return Err(wanted("un texte")),
         },
+        // As written: a text as it is, a number by its JSON text (9900, 12.5), never a number cell.
+        Kind::Mixed => match v {
+            Value::String(s) => Cell::Text(s.clone()),
+            other => Cell::Text(other.to_string()),
+        },
         Kind::Number => Cell::Number(v.as_f64().ok_or_else(|| wanted("un nombre"))?),
         Kind::Integer => Cell::Number(v.as_i64().ok_or_else(|| wanted("un entier"))? as f64),
         Kind::Boolean => Cell::Boolean(v.as_bool().ok_or_else(|| wanted("un booléen (true ou false)"))?),
@@ -225,7 +237,7 @@ pub fn parse(v: &Value) -> Result<Vec<Sheet>, String> {
 /// **Writes the sheets as an `.xlsx`**: a bold header of the labels, then the rows; numbers as numbers (with the
 /// column's number format), booleans as booleans, links as hyperlinks, the rest as text.
 pub fn to_xlsx(sheets: &[Sheet]) -> Result<Vec<u8>, String> {
-    use rust_xlsxwriter::{Format, Url, Workbook};
+    use rust_xlsxwriter::{Format, Note, Url, Workbook};
     let mut book = Workbook::new();
     let bold = Format::new().set_bold();
     for s in sheets {
@@ -233,6 +245,9 @@ pub fn to_xlsx(sheets: &[Sheet]) -> Result<Vec<u8>, String> {
         ws.set_name(&s.name).map_err(|e| format!("feuille « {} » : {e}", s.name))?;
         for (c, col) in s.columns.iter().enumerate() {
             ws.write_string_with_format(0, c as u16, &col.label, &bold).map_err(|e| e.to_string())?;
+            if col.kind == Kind::Mixed {
+                ws.insert_note(0, c as u16, &Note::new(MIXED_NOTE).add_author_prefix(false)).map_err(|e| e.to_string())?;
+            }
         }
         let formats: Vec<Option<Format>> = s.columns.iter().map(|c| match (c.kind, &c.format) {
             (Kind::Number | Kind::Integer, Some(f)) => Some(Format::new().set_num_format(f)),

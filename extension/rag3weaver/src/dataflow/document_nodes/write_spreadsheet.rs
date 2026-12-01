@@ -71,7 +71,8 @@ pub fn render_with(access: &RootPolicy, settings: &Settings, table: &Value) -> R
 
 fn sheets_said(sheets: &[Sheet], preview: bool) -> Vec<Value> {
     sheets.iter().map(|s| {
-        let mut v = json!({"name": s.name, "columns": s.columns.iter().map(|c| c.label.clone()).collect::<Vec<_>>(), "rows": s.rows.len()});
+        let mixed: Vec<&str> = s.columns.iter().filter(|c| c.kind == spreadsheet::Kind::Mixed).map(|c| c.label.as_str()).collect();
+        let mut v = json!({"name": s.name, "columns": s.columns.iter().map(|c| c.label.clone()).collect::<Vec<_>>(), "rows": s.rows.len(), "mixed": mixed});
         if preview {
             v["first_rows"] = json!(s.rows.iter().take(PREVIEW_ROWS).map(|r| r.iter().map(spreadsheet::Cell::text).collect::<Vec<_>>()).collect::<Vec<_>>());
         }
