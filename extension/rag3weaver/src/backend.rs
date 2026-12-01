@@ -13023,6 +13023,31 @@ mod tests {
         r.mermaid = " ".repeat(65537);
         assert!(p.prepare_search(&r).unwrap_err().contains("65536"));
     }
+    /// **An entity is declared in its own file** (the catalogue's brick 7a, 1 December 2026): `entities/<name>.json`
+    /// beside the manifest declares the entity `<name>`, in the manifest's own form, read when the backend loads, a
+    /// proposal's files included. The description says where each entity comes from, the manifest or its file, for an
+    /// agent to know which it may evolve. The same name in both is refused naming both; a file that does not read is
+    /// refused with its path.
+    #[test]
+    fn an_entity_is_declared_in_its_own_file() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        std::fs::create_dir_all(dir.path().join("entities")).unwrap();
+        std::fs::write(dir.path().join("entities/Fiche.json"), serde_json::to_vec_pretty(&m["entities"]["Note"]).unwrap()).unwrap();
+        let p = PreparedBackend::load(&path).unwrap_or_else(|e| panic!("a backend with an entity file loads: {e}"));
+        assert!(p.entities.contains_key("Fiche") && p.entities.contains_key("Note"), "{:?}", p.entities.keys().collect::<Vec<_>>());
+        let sources = &p.describe()["entity_sources"];
+        assert_eq!((sources["Fiche"].clone(), sources["Note"].clone()), (json!("entities/Fiche.json"), json!("manifest")), "{sources}");
+        std::fs::write(dir.path().join("entities/Note.json"), serde_json::to_vec_pretty(&m["entities"]["Note"]).unwrap()).unwrap();
+        let e = PreparedBackend::load(&path).err().expect("the same name in both");
+        assert!(e.contains("Note") && e.contains("entities/Note.json") && e.contains("manifest"), "{e}");
+        std::fs::remove_file(dir.path().join("entities/Note.json")).unwrap();
+        std::fs::write(dir.path().join("entities/Broken.json"), "{ not json").unwrap();
+        let e = PreparedBackend::load(&path).err().expect("a file that does not read");
+        assert!(e.contains("entities/Broken.json"), "{e}");
+    }
+
     /// **A free graph is validated without being played** (the catalogue's brick 10a, 30 November 2026). A manifest
     /// that declares `graph_runs` gives the tool `validate_graph`: the agent's `.mmd` is read, bound, given its
     /// arguments and built under the declared node types, then said valid with its result port, or refused by a
