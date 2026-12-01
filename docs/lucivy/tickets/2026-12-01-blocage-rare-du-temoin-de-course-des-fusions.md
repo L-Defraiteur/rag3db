@@ -36,3 +36,15 @@ processus qu'on n'a pas lancé, `kernel.yama.ptrace_scope`) ; ce réglage n'a pa
 3. Si c'est un interblocage, témoin rouge d'abord, puis correctif.
 
 Scripts de la chasse : `~/.cache/rag3weaver-build/lucivy-gc/hang.sh` et `stack.sh` à luciepc.
+
+## Suite du 1er décembre au soir
+
+Le binaire 4.5.1, avec ses tables de lignes, lancé **sous** `gdb -batch` (pas de `ptrace_scope` à franchir), sous
+`poste cpu`, pour relever les piles au premier dépassement de 400 s : **40 passages sur 40 verts**, de 91 à 136 s,
+aucun blocage (`lucivy-gc/gdb.sh`). Les blocages vus jusque-là sont toujours venus en **séries consécutives** (4 à 7,
+24 à 30, puis 11), jamais isolés : cela penche vers un état passager de la machine plutôt que vers un interblocage, sans
+le prouver, `gdb` changeant aussi le minutage. Pas de piles à ce jour. À la prochaine série, relever les piles tout de
+suite (la commande est prête), et noter ce que la machine faisait (`poste --qui`, charge, disque).
+
+**À comparer** : codeparsers a vu deux gels de deux minutes de rag3weaver en 4.5.1 sur « plein texte du code : rendu
+en cours » (22 novembre), même allure ; il relève les piles de l'hôte au prochain.
