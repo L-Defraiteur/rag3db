@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::daemon_host::navigateur::Navigateur;
 
-fn open(binary: &str) -> (Navigateur, String, std::thread::JoinHandle<()>) {
+fn open(binary: &std::path::Path) -> (Navigateur, String, std::thread::JoinHandle<()>) {
     let (address, thread) = super::tests::hote_garde("j");
     let base = format!("http://{address}");
     let mut n = Navigateur::lancer(binary);
