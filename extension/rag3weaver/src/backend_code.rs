@@ -466,6 +466,8 @@ const BASE_NODES: &[&str] = &[
     // nœuds passent sous la politique de l'outil (backend.rs), il n'élargit rien.
     "GraphNode",
     "ForEachNode",
+    // Un sous-graphe cité, rejoué dans une borne (G1 de la boucle en graphe, 1er décembre 2026).
+    "RepeatNode",
     "EntityRecordNode",
     "EntityBatchNode",
     "SnapshotFinishNode",
