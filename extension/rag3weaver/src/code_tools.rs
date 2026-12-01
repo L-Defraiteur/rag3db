@@ -589,6 +589,10 @@ pub const FILE_ACCESS_SERVICE: &str = "file_access";
 pub struct RootPolicy {
     roots: Vec<PathBuf>,
     anywhere: bool,
+    /// Where a relative path is read (a backend's first root, 1 December 2026); absent, the process's folder.
+    base: Option<PathBuf>,
+    /// Said after every refusal: where the boundary is declared (a backend's `file_access`).
+    hint: Option<String>,
 }
 
 impl RootPolicy {
@@ -599,12 +603,29 @@ impl RootPolicy {
 
     /// Tout le système de fichiers — `*`.
     pub fn anywhere() -> Self {
-        Self { roots: Vec::new(), anywhere: true }
+        Self { roots: Vec::new(), anywhere: true, ..Self::default() }
     }
 
     /// Les racines autorisées, chacune avec ses descendants.
     pub fn under<P: Into<PathBuf>, I: IntoIterator<Item = P>>(roots: I) -> Self {
-        Self { roots: roots.into_iter().map(Into::into).collect(), anywhere: false }
+        Self { roots: roots.into_iter().map(Into::into).collect(), anywhere: false, ..Self::default() }
+    }
+
+    /// A relative path is read under `base` instead of the process's folder.
+    pub fn with_base(mut self, base: PathBuf) -> Self {
+        self.base = Some(base);
+        self
+    }
+
+    /// `hint` is said after every refusal (where the boundary is declared).
+    pub fn with_hint(mut self, hint: String) -> Self {
+        self.hint = Some(hint);
+        self
+    }
+
+    /// The allowed roots, `None` for every file.
+    pub fn allowed_roots(&self) -> Option<&[PathBuf]> {
+        (!self.anywhere).then_some(self.roots.as_slice())
     }
 
     /// `*` ou une liste séparée par `:` — la forme d'une variable
@@ -624,13 +645,17 @@ impl RootPolicy {
     /// Le chemin **canonique** s'il est permis, sinon le refus, qui dit ce
     /// qui est permis. Canonique d'abord : sans ça, `~/ok/../secret` passe.
     pub fn resolve(&self, path: &str) -> Result<PathBuf, String> {
+        let hint = self.hint.as_deref().unwrap_or("");
         if self.is_closed() {
             return Err(format!(
                 "'{path}' n'est pas dans la source, et la lecture hors source n'est pas autorisée \
-                 (aucune racine permise ; voir RootPolicy)"
+                 (aucune racine permise ; voir RootPolicy){hint}"
             ));
         }
-        let candidate = PathBuf::from(path);
+        let candidate = match &self.base {
+            Some(base) if Path::new(path).is_relative() => base.join(path),
+            _ => PathBuf::from(path),
+        };
         let canonical = candidate
             .canonicalize()
             .map_err(|e| format!("'{path}' : {e}"))?;
@@ -644,7 +669,7 @@ impl RootPolicy {
             }
         }
         Err(format!(
-            "'{path}' est hors des racines autorisées : {}",
+            "'{path}' est hors des racines autorisées : {}{hint}",
             self.roots.iter().map(|r| r.display().to_string()).collect::<Vec<_>>().join(", ")
         ))
     }
