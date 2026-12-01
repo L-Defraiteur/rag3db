@@ -291,24 +291,66 @@ impl DaemonHost {
     /// **The facts of a turn** (c7, 23 Nov 2026, 01:50): what git sees changed in the task's tree since the turn's
     /// start (committed or not, untracked included), or that nothing changed; written before the turn's end.
     pub(crate) fn say_turn_changes(&self, files: &TeammateFiles, arbre: &Path, avant: &str) -> Option<serde_json::Value> {
-        let mut changes: Vec<String> = git(arbre, &["diff", "--name-only", avant]).ok()?.lines().map(str::to_string).collect();
-        // What the user had changed before the turn, and the turn left as it was, is not the turn's.
-        let siens = dirty_at_start(files);
-        let maintenant = changed_blobs(arbre);
-        let du_tour = |c: &String| siens.get(c).is_none_or(|h| maintenant.get(c) != Some(h));
-        changes.retain(|c| du_tour(c));
-        // The untracked files the landing leaves are the masses it said (23 Nov 2026): not this turn's changes.
-        let nouveaux: Vec<String> = git(arbre, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default().lines().map(str::to_string).collect();
-        let masses = mass_dirs(&nouveaux, TOO_MANY_FILES);
-        for f in nouveaux.iter().filter(|f| !masses.iter().any(|m| f.starts_with(&format!("{m}/"))) && du_tour(f)) {
-            if !changes.iter().any(|c| c == f) {
-                changes.push(f.to_string());
-            }
-        }
+        let changes = tree_changes(files, arbre, avant)?;
         let echecs = take_turn_failures(files);
         let texte = faits_du_tour(&changes, &echecs);
         files.append_with("host", "turn_changes", None, &texte, &json!({ "files": changes, "failures": echecs })).ok()
     }
+
+    /// **What a report claims that no file shows** (c7, 23 Nov 2026: « ajout d'un test dédié », and no file changed):
+    /// the first word of `teammate/claims.json` (the user's copy in its place) that `text` matches, when the turn has a
+    /// kept start and changed no file; `None` otherwise.
+    pub(crate) fn claim_without_change(&self, files: &TeammateFiles, text: &str) -> Option<String> {
+        let user = self.racines_de_code().ok().map(|r| r.config.join("templates/teammate/claims.json")).and_then(|p| std::fs::read(p).ok());
+        let table: serde_json::Value = user
+            .as_deref()
+            .or_else(|| crate::builtin_templates::get("teammate/claims.json"))
+            .and_then(|b| serde_json::from_slice(b).ok())?;
+        let claim = table["change_words"].as_array()?.iter().filter_map(|w| w.as_str()).find_map(|w| {
+            let re = regex::RegexBuilder::new(w).case_insensitive(true).build().ok()?;
+            re.find(text).map(|m| m.as_str().to_string())
+        })?;
+        self.turn_changed_files(files).filter(|c| c.is_empty()).map(|_| claim)
+    }
+
+    /// **The files a turn changed so far**, from its kept start, nothing said nor taken: `None` without a start (a task
+    /// with no tree nor copy).
+    pub(crate) fn turn_changed_files(&self, files: &TeammateFiles) -> Option<Vec<String>> {
+        let depart: serde_json::Value = serde_json::from_slice(&std::fs::read(depart_du_tour(files)).ok()?).ok()?;
+        if let (Some(arbre), Some(head)) = (depart["tree"].as_str(), depart["head"].as_str()) {
+            return tree_changes(files, Path::new(arbre), head);
+        }
+        let racine = depart["copy"].as_str()?;
+        let exclus: Vec<String> = serde_json::from_value(depart["exclude"].clone()).unwrap_or_default();
+        let avant: std::collections::BTreeMap<String, String> = serde_json::from_value(depart["prints"].clone()).unwrap_or_default();
+        let (apres, _) = super::taches::empreintes_de(Path::new(racine), &exclus).ok()?;
+        let mut tous: std::collections::BTreeSet<&String> = avant.keys().collect();
+        tous.extend(apres.keys());
+        Some(tous.into_iter().filter(|p| avant.get(*p) != apres.get(*p)).cloned().collect())
+    }
+}
+
+/// What git sees changed in the task's tree since `avant` (committed or not, untracked included), less what the user
+/// had changed before the turn and the turn left as it was, and less the masses the landing leaves.
+fn tree_changes(files: &TeammateFiles, arbre: &Path, avant: &str) -> Option<Vec<String>> {
+    let mut changes: Vec<String> = git(arbre, &["diff", "--name-only", avant]).ok()?.lines().map(str::to_string).collect();
+    // What the user had changed before the turn, and the turn left as it was, is not the turn's.
+    let siens = dirty_at_start(files);
+    let maintenant = changed_blobs(arbre);
+    let du_tour = |c: &String| siens.get(c).is_none_or(|h| maintenant.get(c) != Some(h));
+    changes.retain(|c| du_tour(c));
+    // The untracked files the landing leaves are the masses it said (23 Nov 2026): not this turn's changes.
+    let nouveaux: Vec<String> = git(arbre, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default().lines().map(str::to_string).collect();
+    let masses = mass_dirs(&nouveaux, TOO_MANY_FILES);
+    for f in nouveaux.iter().filter(|f| !masses.iter().any(|m| f.starts_with(&format!("{m}/"))) && du_tour(f)) {
+        if !changes.iter().any(|c| c == f) {
+            changes.push(f.to_string());
+        }
+    }
+    Some(changes)
+}
+
+impl DaemonHost {
 
     /// **A new project gets its index without anyone asking** (Lucie, 23 Nov 2026): a folder the host created is
     /// indexed at its first landing of code, in the background; the mark goes, said once. Both landings call it.
