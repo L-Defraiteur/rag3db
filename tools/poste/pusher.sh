@@ -1278,17 +1278,43 @@ step() {
   return $rc
 }
 
+# **One step at a time** (29 Nov. 2026, ticket
+# 2026-11-29-un-rejeu-d-environnement-sur-un-arbre-identique-echoue-a-la-preuve-de-compilation: backend-tables taken at
+# 21:25:41 and again at 21:27:02, two passes of the same lot in one target). The unit runs with KillMode=process, so a
+# restart kills the loop's bash but leaves the step in progress, its pass included, to finish; the new loop then reset
+# taken.tsv and took the lot again. The step writes its pid in step.pid (under a short lock, never inherited: a held
+# lock would outlive the step in sccache or the pass) and removes it at its end; a step that finds a live pusher.sh
+# process there takes nothing, says so once in the log, and the loop waits.
+step_once() {
+  local f=$D/step.pid p
+  p=$( ( flock 9
+      p=$(cat "$f" 2>/dev/null)
+      if [ -n "$p" ] && [ "$p" != "$1" ] && kill -0 "$p" 2>/dev/null && grep -qa 'pusher.sh' "/proc/$p/cmdline" 2>/dev/null; then
+        echo "$p"
+      else
+        echo "$1" > "$f"
+      fi ) 9> "$D/step.lock" )
+  if [ -n "$p" ]; then
+    [ "$(cat "$D/step-wait" 2>/dev/null)" = "$p" ] || { log pousseur "attend un pas vivant" "pid $p, un pas d'avant un redémarrage, sa passe comprise : aucun lot pris avant sa fin"; echo "$p" > "$D/step-wait"; }
+    echo "pas en cours : pid $p"; return 0
+  fi
+  rm -f -- "$D/step-wait"
+  step; local rc=$?
+  [ "$(cat "$f" 2>/dev/null)" = "$1" ] && rm -f -- "$f"
+  return $rc
+}
+
 case "${1:-}" in
   enqueue) shift; enqueue "$@" ;;
   dequeue) dequeue "$2" ;;
-  step) step ;;
+  step) step_once "$BASHPID" ;;
   open-prs) open_prs "$2" "$3" "$4" ;;
   pr-catchup) shift; pr_catchup "$@" ;;
   run) while :; do
-         out=$(step); rc=$?; echo "$out"
+         out=$(step_once "$BASHPID"); rc=$?; echo "$out"
          # pusher.sh recopied by the train it just pushed: the new copy takes over.
          [ $rc = 3 ] && exec bash "$CACHE_DIR/pusher.sh" run
-         case "$out" in "file vide"|"file en pause"*|"master tenu"*|"lots rust suspendus"*) sleep "${PUSHER_IDLE:-60}" ;; "pause : "*) exit 1 ;; esac
+         case "$out" in "file vide"|"pas en cours"*|"file en pause"*|"master tenu"*|"lots rust suspendus"*) sleep "${PUSHER_IDLE:-60}" ;; "pause : "*) exit 1 ;; esac
        done ;;
   *) sed -n '2,20p' "$0"; exit 2 ;;
 esac
