@@ -668,11 +668,17 @@ fn code_indexe_avec_vecteurs(dir: &std::path::Path, nom: &str) -> rag3weaver::ba
 /// Le même, sur une copie de `depot` au lieu du petit dépôt.
 #[cfg(feature = "code")]
 fn code_indexe_avec_vecteurs_sur(dir: &std::path::Path, nom: &str, depot: Option<&std::path::Path>) -> rag3weaver::backend::Backend {
+    code_indexe_avec_vecteurs_du_manifeste(&manifeste_code_sur(dir, nom, depot))
+}
+
+/// Le backend de ce manifeste, ouvert avec le granit de hachage et indexé jusqu'à la ligne de fin de son journal.
+#[allow(dead_code)]
+fn code_indexe_avec_vecteurs_du_manifeste(chemin: &std::path::Path) -> rag3weaver::backend::Backend {
     use rag3weaver::backend::PreparedBackend;
     use serde_json::json;
     use std::time::{Duration, Instant};
 
-    let prepared = PreparedBackend::load(&manifeste_code_sur(dir, nom, depot)).expect("le manifeste charge");
+    let prepared = PreparedBackend::load(chemin).expect("le manifeste charge");
     let base = prepared.path(&prepared.manifest.database);
     let backend = prepared
         .open(Box::new(Rag3dbConnection::new(&base).expect("la base")), Some(Box::new(GraniteDeHachage(HashEmbedder::new(768)))))
@@ -1366,11 +1372,10 @@ fn les_morceaux_du_seul_dense_se_surlignent_a_l_affichage() {
 fn le_creux_se_surligne_par_le_chemin_de_l_hote() {
     use serde_json::json;
 
-    let depot = tempfile::tempdir().unwrap();
-    std::fs::write(depot.path().join("fusion.rs"), "/// La fusion des rangs réciproques.\npub fn fusion_des_rangs() -> u32 {\n    61\n}\n").unwrap();
-    std::fs::write(depot.path().join("autre.rs"), "pub fn autre() -> u32 {\n    2\n}\n").unwrap();
-    let tmp = tempfile::tempdir().unwrap();
-    let backend = code_indexe_avec_vecteurs_sur(tmp.path(), "creux-par-l-hote", Some(depot.path()));
+    // Le service de la passe derrière un relais qui retarde chacune de ses réponses de 1,5 s : la charge de la
+    // machine, rendue reproductible ; le budget déclaré au manifeste (30 s) la couvre (1er décembre 2026).
+    let creux = creux_derriere_un_relais("creux-par-l-hote", Some(30_000));
+    let backend = &creux.backend;
     let cellule = backend.catalog.lock().unwrap().scope().clone();
     let r = backend
         .call_in(&cellule, "search_code", json!({"query": "fusion des rangs", "options": {"signals": ["vector"], "limit": 5, "highlights": "sparse"}, "mode": "indexed"}))
@@ -1391,6 +1396,120 @@ fn le_creux_se_surligne_par_le_chemin_de_l_hote() {
         !surlignes.is_empty() && surlignes.iter().all(|h| h["source"] == "sparse"),
         "les passages viennent du creux de bge-m3 : {morceau}"
     );
+}
+
+/// **Sans budget déclaré, un service creux lent se replie et le dit** (1er décembre 2026, ticket
+/// 2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas). Le budget du surlignage est un réglage du manifeste
+/// (`highlights.sparse_timeout_ms`, 1000 ms par défaut) : derrière le relais qui retarde chaque réponse de 1,5 s, le
+/// défaut ne l'attend pas, et la réponse dit le repli avec le budget dépassé. C'est le produit sous la charge : le
+/// surlignage ne fait jamais attendre la page.
+#[cfg(feature = "code")]
+#[test]
+#[ignore]
+fn sans_budget_declare_un_creux_lent_se_replie_et_le_dit() {
+    use serde_json::json;
+
+    let creux = creux_derriere_un_relais("creux-lent", None);
+    let backend = &creux.backend;
+    let cellule = backend.catalog.lock().unwrap().scope().clone();
+    let r = backend
+        .call_in(&cellule, "search_code", json!({"query": "fusion des rangs", "options": {"signals": ["vector"], "limit": 5, "highlights": "sparse"}, "mode": "indexed"}))
+        .expect("search_code");
+    let avertissements = r["metadata"]["render.meta"]["warnings"].to_string();
+    assert!(
+        avertissements.contains("surlignage creux indisponible") && avertissements.contains("n'a pas répondu en 1000 ms"),
+        "le budget par défaut ne couvre pas 1,5 s, et le repli se dit : {avertissements} — avertissements du backend : {:?}",
+        backend.avertissements()
+    );
+}
+
+/// Le petit dépôt de la fusion, indexé, ses services d'embarquement (les variables du creux) joints chacun par un
+/// relais qui retarde chaque réponse de 1,5 s ; `budget` : `highlights.sparse_timeout_ms` au manifeste, ou rien (le défaut).
+#[cfg(feature = "code")]
+fn creux_derriere_un_relais(nom: &str, budget: Option<u64>) -> CreuxRelaye {
+    use serde_json::{json, Value};
+
+    // Les variables du creux, dans l'ordre où le backend les lit (`Capability::Sparse.variables()`).
+    let service = ["RAG3WEAVER_SERVICE_SPARSE", "RAG3WEAVER_SERVICE_EMBED", "RAG3WEAVER_EMBED_SERVICE"]
+        .iter()
+        .find_map(|v| std::env::var(v).ok().filter(|s| !s.trim().is_empty()))
+        .expect("le service bge-m3 de la passe (RAG3WEAVER_SERVICE_EMBED)");
+    // Chaque adresse de la liste derrière son relais : le backend y cherche celle qui sert bge-m3.
+    let relais: Vec<String> = service
+        .split(',')
+        .map(str::trim)
+        .filter(|a| !a.is_empty())
+        .map(|a| relais_retarde(a, std::time::Duration::from_millis(1500)))
+        .collect();
+    let depot = tempfile::tempdir().unwrap();
+    std::fs::write(depot.path().join("fusion.rs"), "/// La fusion des rangs réciproques.\npub fn fusion_des_rangs() -> u32 {\n    61\n}\n").unwrap();
+    std::fs::write(depot.path().join("autre.rs"), "pub fn autre() -> u32 {\n    2\n}\n").unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let chemin = manifeste_code_sur(tmp.path(), nom, Some(depot.path()));
+    let mut m: Value = serde_json::from_slice(&std::fs::read(&chemin).unwrap()).unwrap();
+    m["models"]["sparse"]["address"] = json!(relais);
+    if let Some(ms) = budget {
+        m["highlights"] = json!({"sparse_timeout_ms": ms});
+    }
+    std::fs::write(&chemin, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    CreuxRelaye { backend: code_indexe_avec_vecteurs_du_manifeste(&chemin), _depot: depot, _tmp: tmp }
+}
+
+/// Le backend d'abord, puis ses dossiers : les champs tombent dans cet ordre.
+#[cfg(feature = "code")]
+struct CreuxRelaye {
+    backend: rag3weaver::backend::Backend,
+    _depot: tempfile::TempDir,
+    _tmp: tempfile::TempDir,
+}
+
+/// **Un relais TCP qui retarde les réponses** : chaque connexion est relayée vers `amont` ; la première réponse
+/// qui suit un envoi du client attend `retard` avant de lui revenir. La charge d'une machine, rendue reproductible.
+#[allow(dead_code)]
+fn relais_retarde(amont: &str, retard: std::time::Duration) -> String {
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+
+    let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();
+    let adresse = ecoute.local_addr().unwrap().to_string();
+    let amont = amont.to_string();
+    std::thread::spawn(move || {
+        for client in ecoute.incoming().flatten() {
+            let Ok(serveur) = TcpStream::connect(&amont) else { continue };
+            let attend = Arc::new(AtomicBool::new(false));
+            let (mut c_lit, mut s_ecrit) = (client.try_clone().unwrap(), serveur.try_clone().unwrap());
+            let envoye = attend.clone();
+            std::thread::spawn(move || {
+                let mut b = [0u8; 65536];
+                while let Ok(n) = c_lit.read(&mut b) {
+                    if n == 0 || s_ecrit.write_all(&b[..n]).is_err() {
+                        break;
+                    }
+                    envoye.store(true, Ordering::SeqCst);
+                }
+                let _ = s_ecrit.shutdown(std::net::Shutdown::Write);
+            });
+            let (mut s_lit, mut c_ecrit) = (serveur, client);
+            std::thread::spawn(move || {
+                let mut b = [0u8; 65536];
+                while let Ok(n) = s_lit.read(&mut b) {
+                    if n == 0 {
+                        break;
+                    }
+                    if attend.swap(false, Ordering::SeqCst) {
+                        std::thread::sleep(retard);
+                    }
+                    if c_ecrit.write_all(&b[..n]).is_err() {
+                        break;
+                    }
+                }
+                let _ = c_ecrit.shutdown(std::net::Shutdown::Write);
+            });
+        }
+    });
+    adresse
 }
 
 /// **Le creux ne s'embarque qu'au surlignage** (Lucie, 7 novembre 2026 : « faut pas que ça embed
