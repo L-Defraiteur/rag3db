@@ -2,7 +2,8 @@
 //! nos démos »). Off by default: only an instance whose configuration holds `templates/billing/trial.json` is on trial,
 //! and nothing is shipped under that name. The table says `{cap, currency, eur_per_usd, since}`: what the whole
 //! instance may spend, in the trial's currency, since `since` (seconds), at the ledger's prices converted by
-//! `eur_per_usd`. Past the cap, the step in progress finishes and no other starts: the task stops with « essai
+//! `eur_per_usd`; a call to a model of this machine or the next, free for the user, counts at its tariff when the
+//! table gives it one: the trial counts what the instance spends. Past the cap, the step in progress finishes and no other starts: the task stops with « essai
 //! épuisé », in both currencies.
 
 use serde::Deserialize;
@@ -35,7 +36,7 @@ impl DaemonHost {
             Ok(p) => p,
             Err(e) => return Some(format!("essai épuisé : les prix ne se lisent pas ({e}), et une instance d'essai ne dépense pas sans les compter")),
         };
-        let spent = super::journal::spent_since(&ledger, &prices, None, t.since.saturating_mul(1000));
+        let spent = super::journal::spent_since(&ledger, &prices, None, t.since.saturating_mul(1000), true);
         let local = spent * t.eur_per_usd;
         (local >= t.cap).then(|| {
             format!(
