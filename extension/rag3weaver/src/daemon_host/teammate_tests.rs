@@ -99,6 +99,8 @@ mod stop_stops;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod task_spending_signed;
 mod teammate_takes_large;
+#[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
+mod trial_cap_stops_after_its_step;
 mod text_first;
 mod the_teammate_is_told_to_write_for_a_person;
 mod tool_args_markup_refused;
@@ -111,6 +113,8 @@ mod unannounced_change_moved_is_not_forced;
 mod unannounced_change_replayed_on_yes;
 mod view_in_a_folder_without_views;
 mod web;
+#[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
+mod without_a_trial_nothing_stops;
 mod witness_host_data;
 mod write_findings_first;
 
