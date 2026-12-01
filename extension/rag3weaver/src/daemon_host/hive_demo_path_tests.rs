@@ -20,9 +20,9 @@ use crate::llm::{CallbackLlm, Llm, MockLlm};
 mod fake_sse;
 
 /// What the agent writes as its conclusion: a heading, a list, a bold word — rendered, never shown as markdown. It
-/// says no word of change (`teammate/claims.json`): « Rien n'a été modifié » would be read as a claim and relaunch the
-/// step (ticket `2026-12-01-une-negation-relance-le-pas-et-efface-le-premier-du-fil.md`).
-const REPORT: &str = "### Le petit dépôt\n\n- **deux** fonctions, `un` et `deux`\n- aucun test\n\nAucun fichier touché.";
+/// ends by a negation of a change, as a review does: a negation is no claim (`teammate/claims.json`, `negations`), so
+/// the step is not relaunched and the thread keeps the agent's sentence and calls.
+const REPORT: &str = "### Le petit dépôt\n\n- **deux** fonctions, `un` et `deux`\n- aucun test\n\nRien n'a été modifié.";
 
 /// The teammate of the demo: a sentence and a call, three more calls in a row (folded together in the thread), then
 /// its report and `step_done`. Each call waits a little, so that the card is seen in « En cours ».
