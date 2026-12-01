@@ -2,13 +2,14 @@
 %% description: The report since the last visit (D6 of the demos' IDE, 30 Nov 2026): four sections and their sources, written from the journal of GET /ide/journal. Your own file of this name under your configuration (templates/ide/report.mmd) takes its place.
 %% param: journal json! -- the journal: since, cost, its lines numbered i (at, kind, project, text), the open agreements
 %% param: author string = "@rapporteur" -- the agent who signs the report
+%% param: max_lines int = 200 -- the journal's last lines the model reads; the earlier ones are counted, not given (1 Dec 2026: a long day cut the answer)
 %% param: instruction string = "Write the report of what the user's agents did since her last visit, from the journal given: the journal's lines are numbered (i). Four sections, in this order: « Ce qui avance », « Ce qui bloque », « Les décisions à prendre », « Les chiffres ». Short items, in French, each resting on lines of the journal; say nothing the journal does not say. The sources are the lines you rest on, by their number i." -- what the model is asked
 %% param: schema json = {"type": "object", "additionalProperties": false, "required": ["title", "sections", "sources"], "properties": {"title": {"type": "string", "description": "One line: since when, and what the period was"}, "sections": {"type": "array", "minItems": 4, "maxItems": 4, "description": "The four sections, in this order", "items": {"type": "object", "additionalProperties": false, "required": ["title", "items"], "properties": {"title": {"type": "string", "enum": ["Ce qui avance", "Ce qui bloque", "Les décisions à prendre", "Les chiffres"]}, "items": {"type": "array", "items": {"type": "string"}}}}}, "sources": {"type": "array", "description": "The journal's lines the report rests on", "items": {"type": "object", "additionalProperties": false, "required": ["text", "line"], "properties": {"text": {"type": "string"}, "line": {"type": "integer", "description": "the number i of a line of the journal"}}}}}} -- the form of the report: four sections in their order, the sources by the number of a journal line
 %% result: model.json
 
 graph LR
-    journal["RhaiNode(script='#{name: `journal`, title: `The journal since the last visit, its lines numbered i; the report is signed $author`, value: input}', value=$journal)"]
+    journal["RhaiNode(script='let n = input.lines.len(); let j = input; if n > $max_lines { j.lines = input.lines.extract(n - $max_lines); } j.earlier = n - j.lines.len(); #{name: `journal`, title: `The journal since the last visit, its last lines numbered i, the earlier ones counted; the report is signed $author`, value: j}', value=$journal)"]
     parts["Collect(inputs='journal')"]
-    model["LlmNode(instruction=$instruction, response_schema=$schema, max_tokens=4096)"]
+    model["LlmNode(instruction=$instruction, response_schema=$schema, max_tokens=16384)"]
     journal -->|result:journal| parts
     parts -->|list:context| model

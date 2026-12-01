@@ -498,7 +498,7 @@ impl DaemonHost {
     }
 
     /// The model the role `large` names, when it names one that resolves; `None` for the manifest's default.
-    fn large_model(&self, prepared: &crate::backend::PreparedBackend) -> Option<crate::model_source::ModelSource> {
+    pub(super) fn large_model(&self, prepared: &crate::backend::PreparedBackend) -> Option<crate::model_source::ModelSource> {
         self.resolve_model(&prepared.manifest.models, &prepared.manifest.roles, &["large".to_string()]).source
     }
 

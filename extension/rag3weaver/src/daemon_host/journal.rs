@@ -126,9 +126,32 @@ impl DaemonHost {
         let author = graph.params().iter().find(|p| p.name == "author").and_then(|p| p.default.as_ref()).and_then(Value::as_str).unwrap_or("@rapporteur").to_string();
         // The model: the role `large`, as the user's configuration resolves it.
         let resolved = self.resolve_model(&crate::model_source::Modeles::default(), &BTreeMap::new(), &["large".to_string()]);
-        let source = resolved.source.ok_or_else(|| format!("le rapport n'a pas de modèle : le rôle large ne se résout pas{}", resolved.said.map(|s| format!(" ({s})")).unwrap_or_default()))?;
-        let model = crate::model_source::Modeles::nom(&source).to_string();
-        let llm = (self.modele_nomme)(&source)?;
+        // **A fresh install has a report** (ED, 1 Dec 2026: the shipped role `large` is empty): without it, the model of
+        // an open repository — its role `large`, else its chat's own model — said.
+        let (llm, model, model_said) = match resolved.source {
+            Some(source) => ((self.modele_nomme)(&source)?, crate::model_source::Modeles::nom(&source).to_string(), resolved.said),
+            None => {
+                let mut ids: Vec<String> = self.backends.lock().unwrap_or_else(|p| p.into_inner()).values().map(|h| h.id.clone()).collect();
+                ids.sort();
+                let found = ids.iter().find_map(|id| {
+                    self.with_backend_id(id, |b| {
+                        let p = b.prepared();
+                        let llm = match self.large_model(&p) {
+                            Some(s) => (self.modele_nomme)(&s),
+                            None => (self.chat_model)(&p),
+                        };
+                        llm.ok().map(|l| (l, id.clone()))
+                    })
+                    .ok()
+                    .flatten()
+                });
+                let (llm, id) = found.ok_or_else(|| {
+                    format!("le rapport n'a pas de modèle : le rôle large ne se résout pas{}, et aucun dépôt ouvert n'en donne un", resolved.said.map(|s| format!(" ({s})")).unwrap_or_default())
+                })?;
+                let name = llm.name().to_string();
+                (llm, name, Some(format!("le rôle large n'est pas déclaré (templates/models/roles.json) : le rapport prend le modèle du dépôt ouvert {id}")))
+            }
+        };
         // The journal as the model reads it: its lines numbered, without their links.
         let lines: Vec<Value> = journal["lines"].as_array().cloned().unwrap_or_default();
         let numbered: Vec<Value> = lines.iter().enumerate().map(|(i, l)| json!({ "i": i, "at": l["at"], "kind": l["kind"], "project": l["project"], "text": l["text"] })).collect();
@@ -158,6 +181,7 @@ impl DaemonHost {
         Ok(json!({
             "author": author,
             "model": model,
+            "model_said": model_said,
             "written": now_ms(),
             "since": journal["since"],
             "title": written["title"],

@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Le rapport marche sur une installation neuve, et sur une longue journée.** Sans rôle `large`
+  déclaré, il prend le modèle d'un dépôt ouvert et le dit ; sa réponse est bornée à 16 384 jetons, et il ne lit que les
+  200 dernières lignes du journal (`max_lines` dans `ide/report.mmd`), les plus anciennes comptées.
 - 1er décembre 2026 — **Chaque hôte a son registre de dépense.** L'hôte porte son registre (`with_ledger`), que ses
   tours rendent courant pour leurs appels de modèle ; le journal, le rapport, le plafond d'essai et la dépense d'une
   tâche le lisent. En service, c'est celui de l'utilisatrice ; deux hôtes de témoin ne voient plus leurs dépenses.
