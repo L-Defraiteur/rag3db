@@ -333,6 +333,8 @@ pub struct DaemonHost {
     #[cfg(test)]
     #[cfg_attr(not(feature = "code"), allow(dead_code))]
     watch_window_gate: Mutex<Option<PorteDEcriture>>,
+    /// The `gh` program the host reads pull requests with (`None`: `gh` from the `PATH`); the witnesses give a fake one.
+    gh_program: Mutex<Option<std::path::PathBuf>>,
     /// **Soi, en lien faible** : posé par [`DaemonHost::se_connaitre`] (le service, les
     /// témoins), il permet à l'hôte de donner aux backends qu'il ouvre l'hôte des
     /// worktrees de l'atelier.
@@ -506,6 +508,8 @@ pub mod observed;
 pub mod web_search;
 /// The agents of the machine, as a tree (`GET /ide/agents`).
 mod agents;
+/// The pull requests of an agent and their diffs (`GET /agents/prs`, `/agents/prs/diff`), read from `gh`.
+mod agent_prs;
 /// The board of the hive's home: its declared columns, the held repositories' tickets, the agents' tasks (29 Nov 2026).
 pub mod board;
 /// The title of a human: the user token, the IDE's entry codes, `by` (21 Nov 2026).
@@ -703,6 +707,7 @@ impl DaemonHost {
             porte_d_ecriture: Mutex::new(None),
             #[cfg(test)]
             watch_window_gate: Mutex::new(None),
+            gh_program: Mutex::new(None),
             opener,
             closed_dead: std::sync::atomic::AtomicUsize::new(0),
             background: crate::dataflow::background::registry(),
@@ -3565,6 +3570,15 @@ impl DaemonHost {
             // `/vues/diff`: its former name, an alias while the IDE moves over (21 November 2026).
             ("GET", p) if ["/views/diff", "/vues/diff"].iter().any(|r| p == *r || p.starts_with(&format!("{r}?"))) => {
                 let r = op_response(self.view_diff(session, &query_params(p)));
+                (statut(&r), r)
+            }
+            // **The pull requests of an agent** (read only): its views' and tasks' branches crossed with `gh pr list`.
+            ("GET", p) if p == "/agents/prs" || p.starts_with("/agents/prs?") => {
+                let r = op_response(self.agent_prs(&query_params(p)));
+                (statut(&r), r)
+            }
+            ("GET", p) if p == "/agents/prs/diff" || p.starts_with("/agents/prs/diff?") => {
+                let r = op_response(self.agent_pr_diff(&query_params(p)));
                 (statut(&r), r)
             }
             ("GET", "/poste") => {
