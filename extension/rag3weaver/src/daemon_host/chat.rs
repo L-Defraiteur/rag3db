@@ -1014,7 +1014,10 @@ impl DaemonHost {
             };
             e.busy = Some(run_id.clone());
             e.busy_step = step.is_some();
-            break (std::mem::take(&mut e.session), en_vol, e.empreintes.clone(), e.notes.clone());
+            // A copy for the turn: the entry keeps the turns before it, readable by `chat_state` while the turn runs (a
+            // task's thread keeps every earlier step while the next one, or its relaunch, runs — 1 December 2026). The
+            // turn puts its session back when it ends.
+            break (e.session.clone(), en_vol, e.empreintes.clone(), e.notes.clone());
         };
         // Les tours que la page a déjà (ceux que `chat_state` rend, sans le système) : la fin
         // du tour pousse ceux d'après.
