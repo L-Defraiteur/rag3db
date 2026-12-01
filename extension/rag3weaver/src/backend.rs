@@ -2368,6 +2368,9 @@ impl PreparedBackend {
         let (mut nodes, _) = builtin_graph_tools().map_err(|e| e.to_string())?;
         // The stand-in of a dry run (brick 10b): the backend's own, never a builtin a model sees as a tool.
         nodes.register(Box::new(crate::dataflow::would_node::WouldNodeFactory));
+        // An agent's declarations (bricks 7c/7e): the backend's own nodes, they write its folder.
+        nodes.register(Box::new(crate::dataflow::declare_nodes::DeclareNodeFactory(crate::dataflow::declare_nodes::Kind::Entity)));
+        nodes.register(Box::new(crate::dataflow::declare_nodes::DeclareNodeFactory(crate::dataflow::declare_nodes::Kind::Relation)));
         nodes.register(Box::new(crate::backend_nodes::EntityRecordFactory));
         nodes.register(Box::new(crate::backend_nodes::EntityBatchFactory));
         nodes.register(Box::new(crate::backend_nodes::SnapshotFinishFactory));
@@ -4130,6 +4133,23 @@ pub(crate) fn opening_changes(old: &PreparedBackend, new: &PreparedBackend) -> V
     fn value<T: Serialize>(v: &T) -> Value {
         serde_json::to_value(v).unwrap_or(Value::Null)
     }
+    // **The entities and relations declared in their own file are the agent's** (bricks 7c/7e, 1 December 2026): their
+    // migration is the declaring node's — the evolution without loss, then the catalog's additive registration — so a
+    // reload takes them; those of the manifest stay fixed at the opening.
+    let declared: std::collections::BTreeSet<&String> = old
+        .manifest
+        .entity_files
+        .keys()
+        .chain(new.manifest.entity_files.keys())
+        .chain(old.manifest.relation_files.keys())
+        .chain(new.manifest.relation_files.keys())
+        .collect();
+    let without_declared = |mut v: Value| {
+        if let Some(map) = v.as_object_mut() {
+            map.retain(|k, _| !declared.contains(k));
+        }
+        v
+    };
     fn entities(p: &PreparedBackend) -> Value {
         let mut all = value(&p.entities);
         if let Some(map) = all.as_object_mut() {
@@ -4153,8 +4173,8 @@ pub(crate) fn opening_changes(old: &PreparedBackend, new: &PreparedBackend) -> V
         ("fts_positions", value(&a.fts_positions), value(&b.fts_positions)),
         ("fts", value(&a.fts), value(&b.fts)),
         ("buffer_pool", value(&a.buffer_pool), value(&b.buffer_pool)),
-        ("relations", value(&old.relation_defs), value(&new.relation_defs)),
-        ("entities", entities(old), entities(new)),
+        ("relations", without_declared(value(&old.relation_defs)), without_declared(value(&new.relation_defs))),
+        ("entities", without_declared(entities(old)), without_declared(entities(new))),
     ] {
         if before != after {
             changed.push(format!("« {key} »"));
@@ -7873,9 +7893,19 @@ impl Backend {
             let model_nodes: Vec<String> = def.nodes.iter().filter(|n| prepared.nodes.dry_run(&n.node_type, &n.config) == Some(DryRun::Model)).map(|n| n.name.clone()).collect();
             let usage_ports: Vec<OutputPort> = model_nodes.iter().map(|n| OutputPort { node: n.clone(), port: "usage".into() }).collect();
             let response = self.execute_plan(prepared, tool.result(), &def, &usage_ports, &NodeTypePolicy::only(runs.nodes.iter().cloned()), None)?;
+            // A declaration made: the backend reads its declarations again, for the next graph to know them (7e).
+            let reloaded = if def.nodes.iter().any(|n| crate::dataflow::declare_nodes::Kind::of(&n.node_type).is_some()) {
+                Some(self.reload().map(|_| json!(true)).unwrap_or_else(|e| json!({ "error": e })))
+            } else {
+                None
+            };
             let run = response["run"].as_str().unwrap_or("graph").to_string();
-            return Ok(said_once(json!({"dry_run": false, "result": crate::bounded_results::bound(response.get("result").cloned().unwrap_or(Value::Null), &run),
-                "models": self.model_calls(true, &model_nodes, &response["metadata"]), "run": response["run"]})));
+            let mut answer = json!({"dry_run": false, "result": crate::bounded_results::bound(response.get("result").cloned().unwrap_or(Value::Null), &run),
+                "models": self.model_calls(true, &model_nodes, &response["metadata"]), "run": response["run"]});
+            if let Some(r) = reloaded {
+                answer["reloaded"] = r;
+            }
+            return Ok(said_once(answer));
         }
         let run = crate::dataflow::would_node::new_run();
         let (plan, mut played, model_nodes) = prepared.dry_plan(&def, request.models, &run);
@@ -13257,7 +13287,8 @@ mod tests {
         assert_eq!(loaded.describe()["entity_sources"]["Car"], json!("entities/Car.json"));
 
         let ingest = "%% tool: probe\n%% description: ingests\n%% param: rows list! -- Rows\n%% result: i.done\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Car')\"]\n    v -->|value:records| i\n";
-        backend.call("run_graph", json!({"mermaid": ingest, "arguments": {"rows": [{"key": "a", "fuel": "Diesel"}]}, "dry_run": false})).unwrap_or_else(|e| panic!("a record ingested: {e}"));
+        let ingested = backend.call("run_graph", json!({"mermaid": ingest, "arguments": {"rows": [{"key": "a", "fuel": "Diesel"}]}, "dry_run": false})).unwrap_or_else(|e| panic!("a record ingested: {e}"));
+        assert_eq!(backend.catalog.lock().unwrap().count("Car").unwrap(), 1, "the record is in the catalog: {ingested}");
         let lossy = car(json!({"key": {"type": "string", "isContent": true}}));
         let dry = declare("DeclareEntityNode", "Car", lossy.clone(), true).unwrap_or_else(|e| panic!("a dry declaration answers: {e}"));
         let would = dry["would"][0]["detail"].to_string();

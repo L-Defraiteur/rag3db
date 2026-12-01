@@ -3,6 +3,12 @@
 - 1er décembre 2026 — **« Rien n'a été modifié » ne relance plus l'agent.** Un compte rendu qui nie un changement
   (« rien », « aucun », « pas », « no », « nothing »… dans la même proposition, mots déclarés dans
   `teammate/claims.json`) s'accorde avec un tour sans fichier changé ; seule une affirmation démentie relance.
+- 1er décembre 2026 — **Un agent déclare une entité et une relation par un graphe.** `DeclareEntityNode` écrit
+  `entities/<nom>.json` (son schéma en ligne sous `schemas/<nom>.json`) et enregistre l'entité aussitôt ;
+  `DeclareRelationNode` écrit `relations/<nom>.json` et enregistre la relation. Une évolution avec perte sur une entité qui a
+  des fiches, ou sur une relation qui a des liens, est refusée avec le compte ; à vide, le nœud dit ce qu'il aurait déclaré
+  ou le refus qu'il aurait rencontré. Une entité ou une relation du manifeste n'est pas celle de l'agent. Après une
+  déclaration, le backend relit ses déclarations : le graphe suivant connaît la nouvelle entité.
 - 1er décembre 2026 — **Le surlignage creux attend le temps que le manifeste lui donne.** `highlights.sparse_timeout_ms`
   dit combien de temps le service creux a pour rendre ses positions avant que les morceaux se replient sur les mots de la
   requête (1000 ms par défaut, comme avant). Un service creux joint depuis une autre machine, par un tunnel, déclare un
