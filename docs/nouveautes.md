@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Chaque hôte a son registre de dépense.** L'hôte porte son registre (`with_ledger`), que ses
+  tours rendent courant pour leurs appels de modèle ; le journal, le rapport, le plafond d'essai et la dépense d'une
+  tâche le lisent. En service, c'est celui de l'utilisatrice ; deux hôtes de témoin ne voient plus leurs dépenses.
 - 1er décembre 2026 — **« Rien n'a été modifié » ne relance plus l'agent.** Un compte rendu qui nie un changement
   (« rien », « aucun », « pas », « no », « nothing »… dans la même proposition, mots déclarés dans
   `teammate/claims.json`) s'accorde avec un tour sans fichier changé ; seule une affirmation démentie relance.

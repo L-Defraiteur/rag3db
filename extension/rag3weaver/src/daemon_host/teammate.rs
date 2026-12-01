@@ -3122,6 +3122,8 @@ impl DaemonHost {
     }
 
     fn teammate_loop(&self, parent: &str, task: &str, files: &TeammateFiles) -> Result<Outcome, String> {
+        // The host's own ledger, for every call of the turn (1 Dec 2026).
+        let _ledger = self.ledger_in_use();
         let t = self.tache(parent, task).ok_or_else(|| format!("pas de tâche « {task} » sur {parent}"))?;
         // The turn's rule of impasse, read once: its counts span the turn's steps (`command_impasse.json`).
         let impasse = self.command_impasse();
