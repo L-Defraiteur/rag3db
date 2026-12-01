@@ -48,7 +48,12 @@ cp "$HERE/push_garde.sh" tools/poste/push_garde.sh
 cp "$HERE/merge_test_decls.py" tools/poste/merge_test_decls.py
 cp "$HERE/lot_judge.py" tools/poste/lot_judge.py
 echo 'fn main() {}' > extension/rag3weaver/src/lib.rs
-mkdir -p extension/rag3weaver/tests && echo '#[test] fn t() {}' > extension/rag3weaver/tests/e2e_code.rs && cp extension/rag3weaver/tests/e2e_code.rs extension/rag3weaver/tests/e2e_code_sync.rs
+mkdir -p extension/rag3weaver/tests && printf '#[test] fn t() {}\n#[test] fn some_witness() {}\n#[test] fn lw_witness() {}\n' > extension/rag3weaver/tests/e2e_code.rs && cp extension/rag3weaver/tests/e2e_code.rs extension/rag3weaver/tests/e2e_code_sync.rs
+echo '#[test] fn usages_does_not_show_the_declaration() {}' >> extension/rag3weaver/tests/e2e_code_sync.rs
+# The witnesses the lots below declare, as test functions of the tree (1 Dec. 2026: a witness that is not a test of the
+# lot's head is refused at the deposit): a lib test, a browser test, a test of the terminal's crate.
+printf '#[test] fn some_lib_test() {}\n\n#[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe")]\n#[test]\nfn la_page_du_chat_nomme() {}\n' > extension/rag3weaver/src/temoins_du_banc.rs
+mkdir -p extension/rag3weaver/tty/src && echo '#[test] fn the_view_says_it() {}' > extension/rag3weaver/tty/src/lib.rs
 echo 'int main() {}' > src/engine.cpp
 git add -A && git commit -qm base && git push -q origin HEAD:master
 BASE0=$(git rev-parse HEAD)
@@ -1130,4 +1135,21 @@ grep -P '\tattend la passe du créneau 2\t' "$D/pusher/log.tsv" | tail -1 | grep
   && ok "un pas qui attend la passe du créneau 2 le dit, avec ses lots" \
   || ko "un pas qui attend le créneau 2 ne le dit pas (« $(grep -P '\tattend la passe' "$D/pusher/log.tsv" | tail -1 | cut -f3-) »)"
 rm -f "$D/pass-hook" "$D/hook-src"; for x in wc wd we wf; do P dequeue w2$x > /dev/null 2>&1; done; : > "$D/outcomes"; rm -f "$D"/outcomes.d/w2*
+
+# 60. The deposit refuses a witness that is not a test function of the lot's head, or declared in the wrong suite
+# (1 Dec. 2026, ticket 2026-12-01-le-pousseur-accepte-un-temoin-qui-n-est-pas-un-test: two lots refused after an hour of
+# pass for their declaration alone). A module named as a witness is refused with its tests; a lib test declared in
+# the suite « navigateur » is refused; a function that is not a test is refused; a right declaration passes.
+FROM= hm=$(lot wt-mod extension/rag3weaver/src/hive_layout_tests.rs '#[test] fn the_layout_holds() {}
+#[test] fn the_layout_breaks_nothing() {}')
+git -C "$D/author" checkout -q wt-mod && printf '\n#[path = "hive_layout_tests.rs"]\nmod hive_layout_tests;\n' >> "$D/author/extension/rag3weaver/src/lib.rs" \
+  && git -C "$D/author" commit -qam "wt-mod declares its module" && git -C "$D/author" push -q origin HEAD:wt-mod && hm=$(git -C "$D/author" rev-parse HEAD)
+out=$(P enqueue wt-mod wt-mod "$hm" rust hive_layout_tests lib - - author-c 2>&1) && { ko "un module accepté comme témoin"; P dequeue wt-mod > /dev/null 2>&1; } \
+  || { echo "$out" | grep -q 'module' && echo "$out" | grep -q 'the_layout_holds' && ok "un module refusé comme témoin, ses tests nommés" || ko "un module refusé sans le dire : $out"; }
+out=$(P enqueue wt-nav wt-mod "$hm" rust some_lib_test navigateur - - author-c 2>&1) && { ko "un test de lib accepté en suite navigateur"; P dequeue wt-nav > /dev/null 2>&1; } \
+  || { echo "$out" | grep -q 'lib' && ok "un test de lib déclaré en suite navigateur refusé" || ko "un test de lib en suite navigateur refusé sans le dire : $out"; }
+out=$(P enqueue wt-fn wt-mod "$hm" rust main lib - - author-c 2>&1) && { ko "une fonction qui n'est pas un test acceptée comme témoin"; P dequeue wt-fn > /dev/null 2>&1; } \
+  || { echo "$out" | grep -q 'test' && ok "une fonction qui n'est pas un test refusée comme témoin" || ko "une fonction refusée sans le dire : $out"; }
+P enqueue wt-ok wt-mod "$hm" rust the_layout_holds lib - - author-c > /dev/null 2>&1 && ok "un test de lib déclaré en lib accepté" || ko "un témoin juste refusé"
+P dequeue wt-ok > /dev/null 2>&1
 exit $red
