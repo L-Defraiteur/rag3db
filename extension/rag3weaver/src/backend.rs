@@ -13134,6 +13134,36 @@ mod tests {
         r.mermaid = " ".repeat(65537);
         assert!(p.prepare_search(&r).unwrap_err().contains("65536"));
     }
+    /// **A declared graph is played once by its name** (30 November 2026, Lucie: « l'agent doit pouvoir exécuter une
+    /// seule fois un graphe, s'il ne veut pas lui brancher un déclencheur ou activer celui qu'il a »). `run_graph
+    /// {graph}` plays a tool's or a reaction's graph once, under the same bounds as a free graph, and says it was once;
+    /// a reaction's trigger is left as it was — no reaction runs, none is mounted, and its event cursor is not drained.
+    /// An unknown name is refused with the graphs there are; a name and a Mermaid text together are refused.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_declared_graph_is_played_once_by_its_name() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["SelectRecordsNode", "EventSourceNode", "EntityRecordNode"]});
+        m["reactions"] = json!({"watch_notes": {"graph": "watch_notes.mmd"}});
+        std::fs::write(dir.path().join("watch_notes.mmd"), "%% tool: watch_notes\n%% description: a reaction that reads its events\n%% on: dataflow\n%% result: src.events\ngraph LR\n    src[\"EventSourceNode(topics='dataflow', cursor='watch_notes')\"]\n").unwrap();
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let tool = m["tools"].as_object().unwrap().iter().find(|(_, t)| t["graph"].as_str().is_some_and(|g| g.contains("get"))).map(|(n, _)| n.clone()).unwrap_or_else(|| "get_note".into());
+        let r = backend.call("run_graph", json!({"graph": tool, "arguments": {"key": "absent"}, "dry_run": false})).unwrap_or_else(|e| panic!("a tool played once by its name: {e}"));
+        assert_eq!((r["once"].clone(), r["graph"].clone(), r["dry_run"].clone()), (json!(true), json!(tool), json!(false)), "{r}");
+        let runs = backend.reaction_runs();
+        let r = backend.call("run_graph", json!({"graph": "watch_notes", "dry_run": false})).unwrap_or_else(|e| panic!("a reaction played once by its name: {e}"));
+        assert_eq!(r["once"], json!(true), "{r}");
+        assert!(r["result"].is_array(), "the reaction's result: {r}");
+        assert_eq!(backend.reaction_runs(), runs, "no reaction ran: its trigger is as it was");
+        let e = backend.call("run_graph", json!({"graph": "nothing_such", "dry_run": true})).expect_err("an unknown graph");
+        assert!(e.contains("nothing_such") && e.contains("watch_notes"), "the graphs there are: {e}");
+        let e = backend.call("run_graph", json!({"graph": "watch_notes", "mermaid": "graph LR", "dry_run": true})).expect_err("both");
+        assert!(e.contains("graph") && e.contains("mermaid"), "{e}");
+    }
+
     /// **A relation is declared in its own file** (brick 7d, 1 December 2026): `relations/<name>.json` beside the
     /// manifest declares the relation `<name>` — its ends, its cardinality, its properties and its matching key, which an
     /// ingestion links by — read at load; the description says where each relation comes from. The same name in both
