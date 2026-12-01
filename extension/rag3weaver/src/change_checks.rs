@@ -61,6 +61,9 @@ pub struct Outcome {
     pub skipped: bool,
     /// What the check said (its output, cut), or why it could not run.
     pub said: String,
+    /// The check was already red on the state before the change: only what the change adds is judged.
+    #[serde(default)]
+    pub red_before: bool,
 }
 
 /// The verdict on a change: kept, or given back with what the checks said and the paths restored.
@@ -103,7 +106,7 @@ pub fn judge(snapshot: &Snapshot, changes: &Changes, table: &Table, graph: Graph
                     said.push(e);
                 }
             }
-            outcomes.push(Outcome { check: check.name.clone(), ok: said.is_empty(), too_long: false, skipped: false, said: said.join("\n"), files });
+            outcomes.push(Outcome { check: check.name.clone(), ok: said.is_empty(), too_long: false, skipped: false, said: said.join("\n"), files, red_before: false });
             continue;
         }
         // Once per folder the command runs in.
@@ -119,6 +122,7 @@ pub fn judge(snapshot: &Snapshot, changes: &Changes, table: &Table, graph: Graph
                     too_long: false,
                     skipped: true,
                     said: format!("non vérifié : aucun {} au-dessus de {f}", check.at.as_deref().unwrap_or_default()),
+                    red_before: false,
                 }),
             }
         }
@@ -190,7 +194,7 @@ pub fn announced_paths(table: &Table, tool: &str, arguments: &serde_json::Value)
 /// second check is incremental in the space's own `target`.
 fn run_command(check: &Check, dir: &Path, files: &[String], max_seconds: f64) -> Outcome {
     use std::os::unix::process::CommandExt;
-    let outcome = |ok: bool, too_long: bool, said: String| Outcome { check: check.name.clone(), files: files.to_vec(), ok, too_long, skipped: false, said };
+    let outcome = |ok: bool, too_long: bool, said: String| Outcome { check: check.name.clone(), files: files.to_vec(), ok, too_long, skipped: false, said, red_before: false };
     let Some((program, args)) = check.command.split_first() else {
         return outcome(false, false, format!("the check « {} » has no command", check.name));
     };
@@ -241,11 +245,14 @@ fn run_command(check: &Check, dir: &Path, files: &[String], max_seconds: f64) ->
 #[path = "change_checks/a_broken_build_is_given_back_tests.rs"]
 mod a_broken_build_is_given_back_tests;
 #[cfg(test)]
+#[path = "change_checks/a_check_red_before_judges_what_the_change_adds_tests.rs"]
+mod a_check_red_before_judges_what_the_change_adds_tests;
+#[cfg(test)]
 #[path = "change_checks/a_check_without_its_marker_is_skipped_tests.rs"]
 mod a_check_without_its_marker_is_skipped_tests;
 #[cfg(all(test, feature = "code"))]
 #[path = "change_checks/a_broken_graph_is_given_back_tests.rs"]
 mod a_broken_graph_is_given_back_tests;
 #[cfg(test)]
-#[path = "change_checks/a_too_long_check_keeps_nothing_tests.rs"]
-mod a_too_long_check_keeps_nothing_tests;
+#[path = "change_checks/a_too_long_check_leaves_the_change_tests.rs"]
+mod a_too_long_check_leaves_the_change_tests;
