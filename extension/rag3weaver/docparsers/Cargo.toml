@@ -7,4 +7,5 @@ description = "Reads documents (spreadsheets first) into a typed representation 
 
 [dependencies]
 calamine = "0.38"
+csv = "1"
 serde = { version = "1", features = ["derive"] }

@@ -22,6 +22,8 @@ pub struct ReadDocumentNode {
     config: Value,
     path: String,
     header_row: Option<u32>,
+    /// `cells` (the sheets as read: table, typed cells, merges) or `table` (the intermediate format of a spreadsheet).
+    table_shape: bool,
 }
 
 fn ports() -> Vec<PortDef> {
@@ -48,8 +50,11 @@ impl Node for ReadDocumentNode {
         let access = ctx.service::<Arc<RootPolicy>>(FILE_ACCESS_SERVICE).cloned().unwrap_or_else(|| Arc::new(RootPolicy::closed()));
         let resolved = access.resolve(&self.path).map_err(|e| format!("ReadDocumentNode: {e}"))?;
         let bytes = std::fs::read(&resolved).map_err(|e| format!("ReadDocumentNode: {}: {e}", self.path))?;
-        let book = crate::documents::read_xlsx(&resolved).map_err(|e| format!("ReadDocumentNode: {e}"))?;
-        let sheets: Vec<Value> = book.sheets.iter().map(|s| sheet_value(s, self.header_row)).collect();
+        let book = crate::documents::read_workbook(&resolved).map_err(|e| format!("ReadDocumentNode: {e}"))?;
+        let mut sheets: Vec<Value> = book.sheets.iter().map(|s| sheet_value(s, self.header_row)).collect();
+        if self.table_shape {
+            sheets = sheets.iter().map(crate::spreadsheet::from_read_sheet).collect();
+        }
         ctx.info(&format!("ReadDocumentNode: {} sheet(s) in {}", sheets.len(), self.path));
         // Its fingerprint beside its path: a bounded result carries them as its source, and the views read the file again
         // by them, saying when it changed (1 December 2026).
@@ -141,7 +146,12 @@ impl NodeFactory for ReadDocumentNodeFactory {
             None | Some(Value::Null) => None,
             Some(v) => Some(v.as_u64().ok_or_else(|| format!("ReadDocumentNode: `header_row` is a row number from 0, not {v}"))? as u32),
         };
-        Ok(Box::new(ReadDocumentNode { name: name.to_string(), config: config.clone(), path, header_row }))
+        let table_shape = match config.get("shape").and_then(Value::as_str) {
+            None | Some("cells") => false,
+            Some("table") => true,
+            Some(other) => return Err(format!("ReadDocumentNode: `shape` is cells or table, not {other}")),
+        };
+        Ok(Box::new(ReadDocumentNode { name: name.to_string(), config: config.clone(), path, header_row, table_shape }))
     }
     fn node_type(&self) -> &str {
         "ReadDocumentNode"
@@ -165,6 +175,15 @@ impl NodeFactory for ReadDocumentNodeFactory {
                     default: None,
                     description: "the row of the header, from 0; by default the first non-empty row".into(),
                     choices: None,
+                    json_schema: None,
+                },
+                ConfigParam {
+                    name: "shape".into(),
+                    param_type: ConfigParamType::String,
+                    required: false,
+                    default: Some(json!("cells")),
+                    description: "cells: the sheets as read (table, typed cells, merges); table: the intermediate format of a spreadsheet ({sheets: [{name, columns: [{key, label, type}], rows}]}), that WriteSpreadsheetNode takes back".into(),
+                    choices: Some(vec!["cells".into(), "table".into()]),
                     json_schema: None,
                 },
             ],
