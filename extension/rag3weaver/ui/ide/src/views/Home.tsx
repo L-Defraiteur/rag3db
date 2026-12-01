@@ -3,6 +3,7 @@ import { displayName, fetchState, type Backend, type HostState } from "@/lib/hos
 import { SearchBox } from "@/components/SearchBox";
 import { Agents, NeedsAttention } from "@/views/Agents";
 import { Board, type Scope } from "@/views/Board";
+import { projectGate } from "@/views/TaskReview";
 import { Button } from "@/components/ui/button";
 import { Dialog, PageGrid, Panel, SectionHeader, Specimen, ThreadMessage } from "@/components/hive";
 import specimens from "@/lib/specimens.json";
@@ -79,7 +80,7 @@ export function Home({ state }: { state: HostState }) {
       const r = await (await fetch("/ide/teammate/mailbox", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ backend: target.id, task: taskName(ask), kind: "request", text: ask.trim() }),
+        body: JSON.stringify({ backend: target.id, task: taskName(ask), kind: "request", text: ask.trim(), from: "ide", gate: projectGate(target.id) }),
       })).json();
       if (!r.ok) throw new Error(r.error ?? "la demande est refusée");
       setLaunchNote({ ok: true, text: `lancé sur ${repoName(target)} : la tâche s'ouvre` });
