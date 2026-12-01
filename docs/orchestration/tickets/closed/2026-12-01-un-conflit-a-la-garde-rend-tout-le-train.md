@@ -1,6 +1,6 @@
 # Un conflit à la garde rend tout le train
 
-- **État** : ouvert (1er décembre 2026)
+- **État** : fermé le 1er décembre 2026 par le lot `pusher-guard-returns-only-the-conflict`. Voir « Fermeture ».
 - **Famille** : moteur
 - **Gravité** : des lots verts rendus pour le conflit d'un autre, une passe entière perdue, et leur auteur cherche un
   défaut qui n'est pas le sien.
@@ -44,5 +44,23 @@ pas son témoin les voit rejoués trois fois sur son arbre. Rouges ×3 : il est 
 reste en file pour une seconde passe, et un test mêlé entre dans `unstable.tsv`. Un second rouge de la même tête est rendu
 sans rejeu (`second-pass.tsv`). Témoin : cas 66 de `tools/poste/test_pusher.sh`, rouge d'abord, puis banc vert (157).
 
-Les deux points de ce ticket restent à faire.
+Les deux points de ce ticket sont faits plus bas.
+
+## Fermeture (1er décembre 2026)
+
+`tools/poste/pusher.sh` :
+
+1. **`guard_conflicts`** : quand la garde rend « le rebase … bute », chaque lot du train est fusionné seul sur le master
+   neuf, avec les règles de la repose (l'union de `docs/nouveautes.md`, le pilote des déclarations de tests). Un lot en
+   conflit est rendu, ses fichiers nommés (« le rebase sur master … bute sur ce lot : <fichiers> ») ; les autres restent
+   en file, « le conflit à la garde est d'un autre lot du train : rejoué au pas suivant ». Si aucun lot ne bute seul
+   (le conflit n'est que du train entier), tous sont rendus, comme avant.
+2. **`docs_overlap`** : la voie des docs ne prend pas un lot de docs qui touche un fichier que les lots du train en
+   cours (`taken.tsv`) modifient ; elle le dit au journal (« attend la fin du train », avec les fichiers), et le lot
+   attend le pas suivant.
+
+**Témoin** (`tools/poste/test_pusher.sh`, cas 67, le soir du 1er décembre) : un train d'un lot de docs et d'un lot Rust ;
+un lot de docs sur le même fichier déposé pendant la passe n'est pas poussé par la voie des docs ; puis, master changé
+sur le fichier du lot de docs pendant la passe, seul ce lot est rendu, nommé avec son fichier, et le lot Rust atterrit
+au pas suivant. Rouge d'abord (le lot de docs poussé pendant la passe, les deux lots rendus), puis banc vert.
 
