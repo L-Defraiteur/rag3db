@@ -4264,8 +4264,9 @@ fn read_result_definition() -> Value {
 fn run_graph_definition() -> Value {
     json!({"name":RUN_GRAPH,
         "description":"Play your own Mermaid graph, validated first like validate_graph. With dry_run: false it is played for real, under this backend's allowed node types, its model calls counted. With dry_run: true, every node that only reads or computes is played, and each node with an effect outside (a write, a command, a network call, a question) stands in: it says what it would have done — for an ingestion its entity, how many records, the first ones and the refusals it would have met — and nothing is written. Validated first, like validate_graph.",
-        "inputSchema":{"type":"object","additionalProperties":false,"required":["mermaid","dry_run"],"properties":{
-            "mermaid":{"type":"string","minLength":1,"maxLength":65536,"description":"GraphTool Mermaid, with its %% tool, %% param and %% result headers."},
+        "inputSchema":{"type":"object","additionalProperties":false,"required":["dry_run"],"properties":{
+            "mermaid":{"type":"string","minLength":1,"maxLength":65536,"description":"GraphTool Mermaid, with its %% tool, %% param and %% result headers. Or give `graph`."},
+            "graph":{"type":"string","minLength":1,"description":"A graph this backend declares (a tool, a reaction), played once by its name: its trigger is neither wired nor activated."},
             "arguments":{"type":"object","description":"Values for the graph's parameters."},
             "dry_run":{"type":"boolean","description":"true: play it dry, nothing written; false: play it for real, under the node types this backend allows."},
             "models":{"type":"boolean","description":"Dry run only: false stands in for the nodes that call a model too, for a free trial (default true)."}
@@ -4275,7 +4276,12 @@ fn run_graph_definition() -> Value {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RunGraphRequest {
-    mermaid: String,
+    /// The agent's own graph, as text; or `graph`, a declared graph's name.
+    #[serde(default)]
+    mermaid: Option<String>,
+    /// **A declared graph played once by its name** (30 November 2026): a tool's or a reaction's, its trigger untouched.
+    #[serde(default)]
+    graph: Option<String>,
     #[serde(default = "empty_object")]
     arguments: Value,
     dry_run: bool,
@@ -7780,13 +7786,53 @@ impl Backend {
     /// each node with an effect stood in for ([`crate::dataflow::would_node`]). The answer says the nodes played, what
     /// the others would have done, and the result when it did not depend on an effect.
     fn run_graph_dry(&self, prepared: &PreparedBackend, runs: &GraphRuns, request: RunGraphRequest) -> Result<Value, String> {
-        let search = SearchGraphRequest { mermaid: request.mermaid, arguments: request.arguments, metadata: Vec::new() };
+        // **A declared graph by its name, played once** (30 November 2026): its text and its bindings, under the same
+        // bounds as a free graph; its trigger is neither wired nor activated.
+        let (mermaid, arguments, named) = match (request.mermaid, request.graph) {
+            (Some(_), Some(_)) => return Err("run_graph: give a graph by its « graph » name or by its « mermaid » text, not both".into()),
+            (None, None) => return Err("run_graph: « graph » (a declared graph's name) or « mermaid » (your own graph) is expected".into()),
+            (Some(m), None) => (m, request.arguments, None),
+            (None, Some(name)) => {
+                let (tool, bindings) = match (prepared.tools.get(&name), prepared.reactions.get(&name)) {
+                    (Some(t), _) => (t, prepared.manifest.tools.get(&name).map(|a| a.bindings.clone()).unwrap_or_default()),
+                    (None, Some(t)) => (t, prepared.manifest.reactions.get(&name).map(|a| a.bindings.clone()).unwrap_or_default()),
+                    (None, None) => {
+                        let mut known: Vec<&String> = prepared.tools.keys().chain(prepared.reactions.keys()).collect();
+                        known.sort();
+                        return Err(format!("run_graph: no graph « {name} » in this backend; its graphs are {}", known.iter().map(|k| k.as_str()).collect::<Vec<_>>().join(", ")));
+                    }
+                };
+                let mut args = Value::Object(bindings);
+                if let Some(given) = request.arguments.as_object() {
+                    for (k, v) in given {
+                        args[k] = v.clone();
+                    }
+                }
+                (tool.to_mermaid(), args, Some(name))
+            }
+        };
+        let search = SearchGraphRequest { mermaid, arguments, metadata: Vec::new() };
         let checked = prepared.validate_graph(runs, &search);
         if checked["valid"] != json!(true) {
             return Ok(checked);
         }
         let tool = GraphTool::from_mermaid(&search.mermaid).and_then(|t| t.bind(&prepared.nodes)).map_err(|e| e.to_string())?;
-        let def = tool.instantiate(&search.arguments).map_err(|e| e.to_string())?;
+        let mut def = tool.instantiate(&search.arguments).map_err(|e| e.to_string())?;
+        // Played once, a declared graph reads its events under a cursor of its own: its trigger's is not drained.
+        if named.is_some() {
+            let once = crate::dataflow::would_node::new_run();
+            for node in def.nodes.iter_mut().filter(|n| n.node_type == "EventSourceNode") {
+                let cursor = node.config["cursor"].as_str().unwrap_or("events").to_string();
+                node.config["cursor"] = json!(format!("{cursor}@once-{once}"));
+            }
+        }
+        let said_once = |mut answer: Value| {
+            if let Some(name) = &named {
+                answer["once"] = json!(true);
+                answer["graph"] = json!(name);
+            }
+            answer
+        };
         // **For real** (brick 10c, 30 November 2026): the graph as validated, under the declared node types and nothing
         // else; a refusal of a node is the run's error, its model calls counted like a dry run's.
         if !request.dry_run {
@@ -7795,8 +7841,8 @@ impl Backend {
             let usage_ports: Vec<OutputPort> = model_nodes.iter().map(|n| OutputPort { node: n.clone(), port: "usage".into() }).collect();
             let response = self.execute_plan(prepared, tool.result(), &def, &usage_ports, &NodeTypePolicy::only(runs.nodes.iter().cloned()), None)?;
             let run = response["run"].as_str().unwrap_or("graph").to_string();
-            return Ok(json!({"dry_run": false, "result": crate::bounded_results::bound(response.get("result").cloned().unwrap_or(Value::Null), &run),
-                "models": self.model_calls(true, &model_nodes, &response["metadata"]), "run": response["run"]}));
+            return Ok(said_once(json!({"dry_run": false, "result": crate::bounded_results::bound(response.get("result").cloned().unwrap_or(Value::Null), &run),
+                "models": self.model_calls(true, &model_nodes, &response["metadata"]), "run": response["run"]})));
         }
         let run = crate::dataflow::would_node::new_run();
         let (plan, mut played, model_nodes) = prepared.dry_plan(&def, request.models, &run);
@@ -7817,7 +7863,7 @@ impl Backend {
             // A result that waited for an effect is not given: said, not an error of the dry run.
             Err(e) => answer["not_played"] = json!(e),
         }
-        Ok(answer)
+        Ok(said_once(answer))
     }
 
     /// **The model calls of a dry run, counted apart** (10b2, 30 November 2026): the calls, their tokens, and their
@@ -7990,6 +8036,9 @@ impl Backend {
                 }
             }
         };
+        // The same bus in reading too, under the key `EventSourceNode` asks: a declared reaction played once by its name
+        // reads its events (under a cursor of its own); a tool's policy never admits that node.
+        services.register(crate::dataflow::trace_nodes::EVENTS_SERVICE, Arc::new(bus.clone()));
         services.register("event_bus", Arc::new(bus));
         let run = crate::events::new_run_id("graph");
         if let Some(target) = target {
@@ -13147,11 +13196,11 @@ mod tests {
         let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         m["graph_runs"] = json!({"nodes": ["SelectRecordsNode", "EventSourceNode", "EntityRecordNode"]});
         m["reactions"] = json!({"watch_notes": {"graph": "watch_notes.mmd"}});
-        std::fs::write(dir.path().join("watch_notes.mmd"), "%% tool: watch_notes\n%% description: a reaction that reads its events\n%% on: dataflow\n%% result: src.events\ngraph LR\n    src[\"EventSourceNode(topics='dataflow', cursor='watch_notes')\"]\n").unwrap();
+        std::fs::write(dir.path().join("watch_notes.mmd"), "%% tool: watch_notes\n%% description: a reaction that reads its events\n%% on: components\n%% result: src.events\ngraph LR\n    src[\"EventSourceNode(topics='components', cursor='watch_notes')\"]\n").unwrap();
         std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
         let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
-        let tool = m["tools"].as_object().unwrap().iter().find(|(_, t)| t["graph"].as_str().is_some_and(|g| g.contains("get"))).map(|(n, _)| n.clone()).unwrap_or_else(|| "get_note".into());
-        let r = backend.call("run_graph", json!({"graph": tool, "arguments": {"key": "absent"}, "dry_run": false})).unwrap_or_else(|e| panic!("a tool played once by its name: {e}"));
+        let tool = "get_note";
+        let r = backend.call("run_graph", json!({"graph": tool, "arguments": {"record": {"key": "absent"}}, "dry_run": false})).unwrap_or_else(|e| panic!("a tool played once by its name: {e}"));
         assert_eq!((r["once"].clone(), r["graph"].clone(), r["dry_run"].clone()), (json!(true), json!(tool), json!(false)), "{r}");
         let runs = backend.reaction_runs();
         let r = backend.call("run_graph", json!({"graph": "watch_notes", "dry_run": false})).unwrap_or_else(|e| panic!("a reaction played once by its name: {e}"));
