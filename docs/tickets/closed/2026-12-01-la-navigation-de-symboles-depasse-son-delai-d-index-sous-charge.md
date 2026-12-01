@@ -1,7 +1,7 @@
 # La navigation de symboles dépasse son délai d'index sous charge
 
-- **État** : ouvert (1er décembre 2026, écrit par G à la demande de c7)
-- **Pour** : à attribuer
+- **État** : fermé le 1er décembre 2026 par le lot `symbol-navigation-without-embedder`. Voir « Fermeture ».
+- **Pour** : codeparsers
 - **Famille** : moteur
 - **Gravité** : un rouge de charge, qui rendra un jour le lot de quelqu'un. Aucun défaut de code constaté.
 - **Atteignable en service** : non (un délai de témoin)
@@ -33,3 +33,17 @@ journaux montrent un contexte Vulkan ouvert (« radv is not a conformant Vulkan 
 2. Un délai qui dit sa cause : au dépassement, le témoin affiche la fin du journal d'index au lieu de « trop long ».
 3. Si l'index d'un fichier peut attendre une ressource partagée (le GPU), que le témoin la prenne par `poste gpu`, ou
    qu'il indexe sans elle.
+
+## Fermeture (1er décembre 2026)
+
+**Où passait le temps** : dans l'embarqueur. Les deux témoins attendaient « indexation terminée », donc les vecteurs de
+leur fichier, calculés par l'embarqueur de la passe : à luciepc, le GPU partagé avec d'autres passes (les journaux
+disaient Vulkan). Reproduit sans charge : un relais devant le service de la passe, qui retarde de 60 s chaque réponse à
+une requête d'embarquement (la sonde d'identité de l'ouverture passe à l'heure) ; les deux témoins rougissent, « index
+fixture trop long ».
+
+**Le témoin prouve la navigation, pas l'embarquement** : le backend de code de la fixture indexe sans embarqueur
+(`embeddings.address` à 127.0.0.1:1, refusé à l'instant) ; son index est le plein texte et les symboles, ses vecteurs en
+dette, quelle que soit la machine. Verts en 3 s à la tablette (3,8 s avant, avec le service). Au dépassement, le message
+dit la fin du journal d'index au lieu de « trop long » seul. Le délai de 45 s n'est pas touché.
+
