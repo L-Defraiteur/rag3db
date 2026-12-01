@@ -856,8 +856,63 @@ mod integration {
             .unwrap()
             .display()
             .to_string());
+        if kind == "code" {
+            m["embeddings"]["address"] = json!(embeddings_address());
+        }
         std::fs::write(&p, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
         p
+    }
+
+    /// The embedding service the fixture's code backend indexes with: the pass's own, behind a relay that delays each
+    /// answer by 60 s — an embedder held by other passes (the shared GPU under load, ticket
+    /// 2026-12-01-la-navigation-de-symboles-depasse-son-delai-d-index-sous-charge), made reproducible.
+    fn embeddings_address() -> String {
+        use std::io::{Read, Write};
+        use std::net::{TcpListener, TcpStream};
+        let upstream = ["RAG3WEAVER_SERVICE_EMBED", "RAG3WEAVER_EMBED_SERVICE"]
+            .iter()
+            .find_map(|v| std::env::var(v).ok().filter(|s| !s.trim().is_empty()))
+            .expect("the pass's embedding service");
+        let upstream = upstream.split(',').next().unwrap().trim().to_string();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        std::thread::spawn(move || {
+            for client in listener.incoming().flatten() {
+                let Ok(server) = TcpStream::connect(&upstream) else { continue };
+                // Only the answers to an embedding request are delayed: the service's identity, asked at the opening,
+                // answers at once, so the backend does open with its embedder.
+                let embedding = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let asked = embedding.clone();
+                let (mut c_in, mut s_out) = (client.try_clone().unwrap(), server.try_clone().unwrap());
+                std::thread::spawn(move || {
+                    let mut b = [0u8; 65536];
+                    while let Ok(n) = c_in.read(&mut b) {
+                        if b[..n].windows(6).any(|w| w == b"/embed") {
+                            asked.store(true, std::sync::atomic::Ordering::SeqCst);
+                        }
+                        if n == 0 || s_out.write_all(&b[..n]).is_err() {
+                            break;
+                        }
+                    }
+                });
+                let (mut s_in, mut c_out) = (server, client);
+                std::thread::spawn(move || {
+                    let mut b = [0u8; 65536];
+                    while let Ok(n) = s_in.read(&mut b) {
+                        if n == 0 {
+                            break;
+                        }
+                        if embedding.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                            std::thread::sleep(Duration::from_secs(60));
+                        }
+                        if c_out.write_all(&b[..n]).is_err() {
+                            break;
+                        }
+                    }
+                });
+            }
+        });
+        address
     }
     #[test]
     fn actual_chat_and_contextual_relay_navigate_the_index_without_bodies() {
