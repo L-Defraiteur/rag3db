@@ -672,7 +672,7 @@ fn code_indexe_avec_vecteurs_sur(dir: &std::path::Path, nom: &str, depot: Option
 }
 
 /// Le backend de ce manifeste, ouvert avec le granit de hachage et indexé jusqu'à la ligne de fin de son journal.
-#[allow(dead_code)]
+#[cfg(feature = "code")]
 fn code_indexe_avec_vecteurs_du_manifeste(chemin: &std::path::Path) -> rag3weaver::backend::Backend {
     use rag3weaver::backend::PreparedBackend;
     use serde_json::json;
