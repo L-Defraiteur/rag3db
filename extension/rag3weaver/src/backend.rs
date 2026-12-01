@@ -13076,6 +13076,70 @@ mod tests {
         assert!(!written("twice"), "nothing written by a refused batch");
     }
 
+    /// **The file boundary of a backend** (the ticket « aucun backend ne déclare sa frontière de fichiers », 1 December
+    /// 2026). Without the key `file_access`, a graph reads under the backend's `files/` (a path relative to it too) and
+    /// nothing outside; declared roots replace that default; `[]` closes everything; `"*"` opens everything; a secret is
+    /// refused even under a root; a refusal names the allowed roots and the key to declare.
+    #[cfg(all(feature = "rag3db-native", feature = "documents", feature = "code"))]
+    #[test]
+    fn a_backend_reads_files_under_its_declared_boundary_and_under_files_by_default() {
+        use crate::documents::fixture;
+        let open = |access: Option<Value>| {
+            let (dir, _) = fixture_avec_descriptions();
+            let path = dir.path().join("backend.json");
+            let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            m["graph_runs"] = json!({"nodes": ["ReadDocumentNode"]});
+            if let Some(a) = access {
+                m["file_access"] = a;
+            }
+            std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+            let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+            (dir, backend)
+        };
+        let read = |backend: &Backend, p: &str| {
+            let mmd = format!("%% tool: probe\n%% description: reads a document\n%% result: doc.document\ngraph LR\n    doc[\"ReadDocumentNode(path='{p}')\"]\n");
+            backend.call("run_graph", json!({"mermaid": mmd, "dry_run": false}))
+        };
+        let at = |dir: &tempfile::TempDir, p: &str| dir.path().join(p).display().to_string();
+
+        // The default: files/; a relative path is read under it.
+        let (dir, backend) = open(None);
+        std::fs::create_dir_all(dir.path().join("files/.vault")).unwrap();
+        fixture::catalogue(&dir.path().join("files/catalogue.xlsx"));
+        fixture::catalogue(&dir.path().join("elsewhere.xlsx"));
+        fixture::catalogue(&dir.path().join("files/.vault/catalogue.xlsx"));
+        for p in [at(&dir, "files/catalogue.xlsx"), "catalogue.xlsx".to_string()] {
+            let r = read(&backend, &p).unwrap_or_else(|e| panic!("{p} is read under files/: {e}"));
+            assert!(r.to_string().contains("Véhicules"), "{p}: {}", r.to_string().chars().take(300).collect::<String>());
+        }
+        let e = read(&backend, &at(&dir, "elsewhere.xlsx")).expect_err("outside files/");
+        assert!(e.contains("files") && e.contains("file_access"), "the refusal names the root and the key: {e}");
+        let e = read(&backend, &at(&dir, "files/.vault/catalogue.xlsx")).expect_err("a secret, even under the root");
+        assert!(e.contains("secret"), "{e}");
+
+        // Declared roots replace the default.
+        let (dir, backend) = open(Some(json!(["data"])));
+        std::fs::create_dir_all(dir.path().join("data")).unwrap();
+        std::fs::create_dir_all(dir.path().join("files")).unwrap();
+        fixture::catalogue(&dir.path().join("data/catalogue.xlsx"));
+        fixture::catalogue(&dir.path().join("files/catalogue.xlsx"));
+        read(&backend, &at(&dir, "data/catalogue.xlsx")).unwrap_or_else(|e| panic!("under the declared root: {e}"));
+        let e = read(&backend, &at(&dir, "files/catalogue.xlsx")).expect_err("the default is replaced");
+        assert!(e.contains("data") && e.contains("file_access"), "{e}");
+
+        // [] closes everything.
+        let (dir, backend) = open(Some(json!([])));
+        std::fs::create_dir_all(dir.path().join("files")).unwrap();
+        fixture::catalogue(&dir.path().join("files/catalogue.xlsx"));
+        let e = read(&backend, &at(&dir, "files/catalogue.xlsx")).expect_err("closed");
+        assert!(e.contains("file_access"), "{e}");
+
+        // "*" opens everything.
+        let (dir, backend) = open(Some(json!("*")));
+        fixture::catalogue(&dir.path().join("elsewhere.xlsx"));
+        read(&backend, &at(&dir, "elsewhere.xlsx")).unwrap_or_else(|e| panic!("anywhere: {e}"));
+    }
+
     /// **A large result never comes back whole to the agent** (the ticket « un document lu revient entier à
     /// l'agent », 30 November 2026). Beyond the size the table `dataflow/agent_results.json` declares, a value of a
     /// free graph's result is replaced by its bounded form: what it is, a summary, its first elements and a handle,
