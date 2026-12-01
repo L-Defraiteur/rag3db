@@ -52,6 +52,10 @@ pub struct Tache {
     /// manifeste, sinon « équipier »).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nom_de_l_agent: Option<String>,
+    /// **The project the task was launched in** (its id, lot 10d3b, 1 December 2026); none: the implicit project of
+    /// its repository.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
     /// **The agent's stable key** (`agent:<key>`, 21 November 2026): the agent this task is a context of. Declared by
     /// `teammate.agent`, else struck when the task opens; the registry is its source, and it signs what the host
     /// writes for the agent (its identity in `compose_restart`).
@@ -550,8 +554,13 @@ impl DaemonHost {
 
     /// La tâche d'un manifeste hébergé, en JSON (pour `/etat`).
     pub(super) fn tache_de(&self, manifest: &Path) -> Value {
-        match self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(manifest) {
-            Some(t) => json!({ "nom": t.nom, "parent": t.parent, "branche": t.branche }),
+        let tache = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(manifest).cloned();
+        match tache {
+            Some(t) => {
+                // Its project, for the board to file its card (lot 10d3b).
+                let (project, project_name, _) = self.project_of_task(&t);
+                json!({ "nom": t.nom, "parent": t.parent, "branche": t.branche, "project": project, "project_name": project_name })
+            }
             None => Value::Null,
         }
     }
@@ -856,6 +865,7 @@ impl DaemonHost {
             parent_session: None,
             vues: None,
             vue_active: None,
+            project: None,
         };
         // **La tâche devient une couche** (liaison branche → couche, décision de Lucie du
         // 13 novembre : « tout ce que touche l'agent, ça reste indexé » ; généralisée par les suivies,

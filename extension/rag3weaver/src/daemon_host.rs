@@ -794,6 +794,8 @@ impl DaemonHost {
             &format!("backend créé : {name} ({manifest}), depuis le gabarit {template}"),
             &json!({ "created_backend": name, "manifest": manifest, "template": template }),
         )?;
+        // It plugs into the task's project (lot 10d3b).
+        self.plug_into_task_project(files, &manifest)?;
         Ok(created)
     }
 

@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 1er décembre 2026 — **Une tâche appartient à son projet.** Lancée depuis un projet (`project` dans `POST
+  /ide/teammate/mailbox`, par son id ou son nom ; un projet inconnu est refusé avant rien d'écrit), elle le garde, et
+  `/ide/etat` le dit avec elle (`tache.project`, `tache.project_name`) pour que le board range sa carte ; sinon, elle suit
+  le projet implicite du dépôt qu'elle travaille. Un backend qu'elle crée se branche sur ce projet ; un projet implicite
+  est alors déclaré, avec son dépôt.
 - 1er décembre 2026 — **Des projets, déclarés.** Un projet est un board où se branchent des dépôts et des backends, un
   même dépôt pouvant être branché dans plusieurs. Ils sont déclarés dans `<config>/projects.json` ; sans déclaration,
   chaque dépôt ouvert reste un projet implicite, comme avant. L'hôte les sert résolus (`GET /ide/projects`, l'id de
