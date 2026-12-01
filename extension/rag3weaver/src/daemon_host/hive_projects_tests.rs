@@ -41,6 +41,11 @@ fn a_new_project_is_created_and_a_repository_plugged_into_it() {
     assert!(declared["repos"][0]["path"].as_str().unwrap_or_default().ends_with("/B/rag3db-essai"), "its repository declared: {declared}");
     n.cliquer("[data-zone=\"left\"] [data-project=\"Démo\"] > button");
     n.attendre("(document.querySelector('[data-board-scope]')?.innerText ?? '').includes('Démo')", "the board scoped on the project");
+    // A request launched while the project is chosen: its task's card shows under the project's scope (the task's card
+    // carries its repository's backend as `parent`, not the repository's path).
+    n.evaluer("(() => { const i = document.querySelector('[data-ask]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Relis le petit dépôt'); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()");
+    n.cliquer("[data-launch]");
+    n.attendre("[...document.querySelectorAll('#board [data-card-kind=\"task\"] [data-card-title]')].some((t) => t.textContent.includes('Relis le petit dépôt'))", "the task's card under the project's scope");
     drop(n);
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
