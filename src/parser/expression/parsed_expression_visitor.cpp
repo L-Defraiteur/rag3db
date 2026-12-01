@@ -7,6 +7,7 @@
 #include "parser/expression/parsed_function_expression.h"
 #include "parser/expression/parsed_lambda_expression.h"
 #include "parser/expression/parsed_subquery_expression.h"
+#include "parser/expression/parsed_variable_expression.h"
 #include "transaction/transaction.h"
 
 using namespace rag3db::common;
@@ -212,10 +213,21 @@ void ReadWriteExprAnalyzer::visitFunctionExpr(const ParsedExpression* expr) {
     }
 }
 
+// The parameter an expression of the macro's body names: a variable by its name, anything else by
+// its text as written. The text of a variable keeps its backticks (`a b`): compared to the parameter
+// a b, it never matched, and the call failed with « Variable a b is not in scope » (ticket
+// 2026-11-22-des-noms-ecrits-dans-du-cypher-genere-sans-echappement).
+static std::string parameterNameOf(const ParsedExpression& expr) {
+    if (expr.getExpressionType() == ExpressionType::VARIABLE) {
+        return expr.constCast<ParsedVariableExpression>().getVariableName();
+    }
+    return expr.getRawName();
+}
+
 std::unique_ptr<ParsedExpression> MacroParameterReplacer::replace(
     std::unique_ptr<ParsedExpression> input) {
-    if (nameToExpr.contains(input->getRawName())) {
-        return nameToExpr.at(input->getRawName())->copy();
+    if (auto replace = getReplace(*input)) {
+        return replace;
     }
     visitUnsafe(input.get());
     return input;
@@ -226,15 +238,15 @@ void MacroParameterReplacer::visitSwitchUnsafe(ParsedExpression* expr) {
     case ExpressionType::CASE_ELSE: {
         auto& caseExpr = expr->cast<ParsedCaseExpression>();
         if (caseExpr.hasCaseExpression()) {
-            auto replace = getReplace(caseExpr.getCaseExpression()->getRawName());
+            auto replace = getReplace(*caseExpr.getCaseExpression());
             if (replace) {
                 caseExpr.setCaseExpression(std::move(replace));
             }
         }
         for (auto i = 0u; i < caseExpr.getNumCaseAlternative(); i++) {
             auto caseAlternative = caseExpr.getCaseAlternativeUnsafe(i);
-            auto whenReplace = getReplace(caseAlternative->whenExpression->getRawName());
-            auto thenReplace = getReplace(caseAlternative->thenExpression->getRawName());
+            auto whenReplace = getReplace(*caseAlternative->whenExpression);
+            auto thenReplace = getReplace(*caseAlternative->thenExpression);
             if (whenReplace) {
                 caseAlternative->whenExpression = std::move(whenReplace);
             }
@@ -243,7 +255,7 @@ void MacroParameterReplacer::visitSwitchUnsafe(ParsedExpression* expr) {
             }
         }
         if (caseExpr.hasElseExpression()) {
-            auto replace = getReplace(caseExpr.getElseExpression()->getRawName());
+            auto replace = getReplace(*caseExpr.getElseExpression());
             if (replace) {
                 caseExpr.setElseExpression(std::move(replace));
             }
@@ -252,7 +264,7 @@ void MacroParameterReplacer::visitSwitchUnsafe(ParsedExpression* expr) {
     default: {
         for (auto i = 0u; i < expr->getNumChildren(); ++i) {
             auto child = expr->getChild(i);
-            auto replace = getReplace(child->getRawName());
+            auto replace = getReplace(*child);
             if (replace) {
                 expr->setChild(i, std::move(replace));
             }
@@ -261,7 +273,8 @@ void MacroParameterReplacer::visitSwitchUnsafe(ParsedExpression* expr) {
     }
 }
 
-std::unique_ptr<ParsedExpression> MacroParameterReplacer::getReplace(const std::string& name) {
+std::unique_ptr<ParsedExpression> MacroParameterReplacer::getReplace(const ParsedExpression& expr) {
+    const auto name = parameterNameOf(expr);
     if (nameToExpr.contains(name)) {
         return nameToExpr.at(name)->copy();
     }
