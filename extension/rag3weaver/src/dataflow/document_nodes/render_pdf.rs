@@ -46,16 +46,7 @@ impl Settings {
 
 /// The output's path under the boundary: its folder must exist and be allowed; the file itself may not exist yet.
 fn output_path(access: &RootPolicy, output: &str) -> Result<PathBuf, String> {
-    let path = Path::new(output);
-    let name = path.file_name().ok_or_else(|| format!("RenderPdfNode: `output` '{output}' names no file"))?;
-    let folder = match path.parent() {
-        Some(p) if !p.as_os_str().is_empty() => p,
-        _ => Path::new("."),
-    };
-    // The backend's default files/ is created by its first write (1 December 2026).
-    access.create_root_if_missing(folder);
-    let folder = access.resolve(&folder.display().to_string()).map_err(|e| format!("RenderPdfNode: {e}"))?;
-    Ok(folder.join(name))
+    super::output_path(access, output, NODE_TYPE)
 }
 
 /// Renders without writing: the PDF, its pages, and the output path it belongs at (resolved under the boundary).

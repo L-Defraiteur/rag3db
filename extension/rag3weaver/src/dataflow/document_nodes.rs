@@ -176,6 +176,22 @@ pub mod profile;
 pub use profile::{ProfileColumnsNode, ProfileColumnsNodeFactory};
 #[cfg(feature = "pdf")]
 pub mod render_pdf;
+pub mod write_spreadsheet;
+pub use write_spreadsheet::{WriteSpreadsheetNode, WriteSpreadsheetNodeFactory};
+
+/// **The path a document node writes at** (1 December 2026): its folder resolved under the boundary (the backend's
+/// default files/ created by this first write), the file named in it; `node` names the refusals.
+pub(crate) fn output_path(access: &RootPolicy, output: &str, node: &str) -> Result<std::path::PathBuf, String> {
+    let path = std::path::Path::new(output);
+    let name = path.file_name().ok_or_else(|| format!("{node}: `output` '{output}' names no file"))?;
+    let folder = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => std::path::Path::new("."),
+    };
+    access.create_root_if_missing(folder);
+    let folder = access.resolve(&folder.display().to_string()).map_err(|e| format!("{node}: {e}"))?;
+    Ok(folder.join(name))
+}
 #[cfg(feature = "pdf")]
 pub use render_pdf::{RenderPdfNode, RenderPdfNodeFactory};
 

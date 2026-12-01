@@ -231,6 +231,9 @@ pub mod documents;
 /// The bounded views of a document, for an agent (1 December 2026).
 #[cfg(all(feature = "documents", feature = "code"))]
 pub mod document_views;
+/// A spreadsheet to write, in the intermediate format (1 December 2026).
+#[cfg(feature = "documents")]
+pub mod spreadsheet;
 #[cfg(feature = "pdf")]
 pub mod pdf;
 pub mod refs;
