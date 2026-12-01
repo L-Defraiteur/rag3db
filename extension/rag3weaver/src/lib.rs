@@ -407,6 +407,7 @@ pub mod json_schema;
 pub mod harness;
 pub mod backend;
 pub mod bounded_results;
+pub mod entity_evolution;
 pub mod storage_inspection;
 /// La surface de code du backend déclaratif : la clé `workspace` (source de
 /// fichiers, racine, porte de commandes) — et sa politique par outil.
