@@ -1018,6 +1018,8 @@ replay_and_push_a() {
     fi
     n=${#part[@]}
     if [ "$n" = 1 ]; then
+      # A lone lot red on tests that are not its witness: rerun them before returning it (lone_reruns above).
+      lone_reruns "${part[0]}" && return 0
       red_family "$(f_ "${part[0]}" 1)" "$(f_ "${part[0]}" 9)" code "$(cat "$SD/last-red.txt" 2>/dev/null)"
       return 0
     fi
@@ -1331,6 +1333,42 @@ deduction_reruns() {
     if [ $red = 1 ]; then r=$((r + 1)); else v=$((v + 1)); fi
   done
   echo "$r $v $(cut -f2 <<< "$tests" | paste -sd' ' -)"
+}
+
+# **The lone lot's reruns** (1 Dec. 2026, 19:45: describe-highlights-budget, alone in its train, returned on an unstable
+# browser witness that was green ×3 alone at 18:38). A lone lot red in code on tests that are not its witness: those tests
+# are rerun DEDUCTION_RERUNS times on its tree. Red each time: returned, the test named. Green each time or mixed: it
+# stays in the queue for a second pass (a mixed test joins unstable.tsv). A second red of the same head is returned
+# without reruns (second-pass.tsv), so a lot truly red never turns round. 0: the lot stays; 1: return it (last-red.txt
+# says why).
+lone_reruns() { # <line>
+  local line=$1 id head w jd res nr nv tests s t
+  id=$(f_ "$line" 1); head=$(f_ "$line" 3); w=$(f_ "$line" 5)
+  jd=$(sed -n 's/.* — journaux : //p' "$SD/last-red.txt" | head -1)
+  [ -n "$jd" ] || return 1
+  if awk -F'\t' -v i="$id" -v h="$head" '$1 == i && $2 == h {f = 1} END {exit !f}' "$D/second-pass.tsv" 2>/dev/null; then
+    awk -F'\t' -v i="$id" '$1 != i' "$D/second-pass.tsv" > "$D/second-pass.tsv.new" && mv "$D/second-pass.tsv.new" "$D/second-pass.tsv"
+    printf '%s ; second rouge de la même tête, sans rejeu\n' "$(head -1 "$SD/last-red.txt")" > "$SD/last-red.txt"
+    return 1
+  fi
+  # The lot's own witness red: its own fault, no reruns.
+  [ "$w" != - ] && failing_tests "$jd" | cut -f2 | grep -qE "(^|::)$w\$" && return 1
+  res=$(deduction_reruns "$(g rev-parse HEAD)" "$jd") || return 1
+  read -r nr nv tests <<< "$res"
+  if [ "$nv" = 0 ]; then
+    printf '%s ; %s rouge à chaque rejeu (%s sur %s)\n' "$(head -1 "$SD/last-red.txt")" "$tests" "$nr" "$DEDUCTION_RERUNS" > "$SD/last-red.txt"
+    return 1
+  fi
+  if [ "$nr" = 0 ]; then
+    log "$id" "reste en file" "rouge instable, seul dans son train, vert seul ×$nv : $tests — une seconde passe"
+  else
+    log "$id" "reste en file" "instable ($nr/$nv), seul dans son train : $tests — une seconde passe"
+    failing_tests "$jd" | while IFS=$'\t' read -r s t; do
+      printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$s" "$t" "$id" "$nr/$nv" >> "$D/unstable.tsv"
+    done
+  fi
+  printf '%s\t%s\n' "$id" "$head" >> "$D/second-pass.tsv"
+  return 0
 }
 
 # The pusher's summary: the queue, the step in progress, the unstable tests seen by the deduction's reruns.
