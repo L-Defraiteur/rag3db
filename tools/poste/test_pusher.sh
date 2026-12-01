@@ -1175,4 +1175,31 @@ out=$(P enqueue er-b er-b "$hb" docs - - - - author-b 2>&1) && { ko "un lot qui 
        || ko "un lot qui efface refusé sans nommer le fichier et le lot : $out"; }
 RETIRE=er-a P enqueue er-b er-b "$hb" docs - - - - author-b > /dev/null 2>&1 && ok "un retour en arrière déclaré (RETIRE=er-a) accepté" || ko "un retour en arrière déclaré refusé"
 P dequeue er-b > /dev/null 2>&1
+
+# 62. Master red at check_tickets, and a chain of Rust lots parent → child → grandchild (29 Nov. 2026, ticket
+# 2026-11-29-l-attente-sur-un-master-rouge-aux-tickets-met-un-enfant-devant-son-parent: the wait reordered the queue at
+# each lot it held, the child listen-node-any-each went ahead of its parent, was reposed on master without it, met a
+# conflict, and two descendants were returned « parent rouge »): after the docs lot that mends master, the three land in
+# order, none returned.
+( cd "$D/author" && git fetch -q origin && git checkout -q -B tk-red3 origin/master && tk cinq corrigé > docs/s/tickets/cinq.md && git add -A && git commit -qm "red tickets 3" && git push -q origin HEAD:master )
+l1=$(lot ln-1 extension/rag3weaver/src/lignee.rs 'fn un() {}')
+l2=$(FROM=ln-1 lot ln-2 extension/rag3weaver/src/lignee.rs 'fn un() {}
+fn deux() {}')
+l3=$(FROM=ln-2 lot ln-3 extension/rag3weaver/src/lignee.rs 'fn un() {}
+fn deux() {}
+fn trois() {}')
+P enqueue ln-1 ln-1 "$l1" rust some_witness e2e_code - - author-c > /dev/null 2>&1
+P enqueue ln-2 ln-2 "$l2" rust some_witness e2e_code - ln-1 author-c > /dev/null 2>&1
+P enqueue ln-3 ln-3 "$l3" rust some_witness e2e_code - ln-2 author-c > /dev/null 2>&1
+for i in 1 2 3; do echo VERT > "$D/outcomes.d/ln-$i"; done
+for i in 1 2 3; do PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; done
+# The wait's order: no lot of the chain ahead of its parent still in the queue.
+order=$(grep -v '^#' "$D/pusher/queue.tsv" | cut -f1 | grep '^ln-' | tr '\n' ' ')
+[ "$order" = "ln-1 ln-2 ln-3 " ] && ok "master rouge aux tickets : l'attente garde la chaîne dans l'ordre (parent, enfant, petit-enfant)" || ko "l'attente a réordonné la chaîne : $order"
+hm=$(lot tk-mend3 docs/s/tickets/cinq.md "$(tk cinq ouvert)"); P enqueue tk-mend3 tk-mend3 "$hm" docs - - - - author-a > /dev/null
+for i in 1 2 3 4 5 6; do PUSHER_IDLE=0 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; done
+on_master tk-mend3 && on_master ln-1 && on_master ln-2 && on_master ln-3 && ! grep -q "^rouge	ln-" "$D/pusher/inbox/author-c.txt" \
+  && ok "après la réparation, la chaîne atterrit dans l'ordre, aucun lot rendu" \
+  || ko "après la réparation : $(for x in tk-mend3 ln-1 ln-2 ln-3; do printf '%s %s, ' $x "$(on_master $x && echo poussé || echo absent)"; done)rendus : $(grep "^rouge	ln-" "$D/pusher/inbox/author-c.txt" | cut -f2,3 | tr '\n' ' ')"
+rm -f "$D/outcomes.d/ln-1" "$D/outcomes.d/ln-2" "$D/outcomes.d/ln-3"
 exit $red
