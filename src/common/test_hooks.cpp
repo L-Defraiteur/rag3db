@@ -38,7 +38,20 @@ TestDiePoint TestHooks::readFromEnvironment() {
 namespace {
 std::atomic<uint8_t> armedFailPoint{static_cast<uint8_t>(TestFailPoint::NONE)};
 std::atomic<uint32_t> armedFailDelayMs{0};
+std::atomic<uint64_t> nodeGroupScanStateInits{0};
 } // namespace
+
+uint64_t TestHooks::numNodeGroupScanStateInits() {
+    return nodeGroupScanStateInits.load(std::memory_order_relaxed);
+}
+
+void TestHooks::resetNodeGroupScanStateInits() {
+    nodeGroupScanStateInits.store(0, std::memory_order_relaxed);
+}
+
+void TestHooks::countNodeGroupScanStateInit() {
+    nodeGroupScanStateInits.fetch_add(1, std::memory_order_relaxed);
+}
 
 void TestHooks::armFailPointFromEnvironment() {
     const auto* armed = std::getenv("RAG3DB_TEST_HOOKS"); // NOLINT(*-mt-unsafe)

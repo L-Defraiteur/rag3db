@@ -14,6 +14,7 @@
 #include "common/exception/runtime.h"
 #include "common/exception/transaction_manager.h"
 #include "common/string_format.h"
+#include "common/test_hooks.h"
 #include "common/types/types.h"
 #include "main/client_context.h"
 #include "storage/local_storage/local_node_table.h"
@@ -351,6 +352,7 @@ void NodeTable::initScanState(Transaction* transaction, TableScanState& scanStat
         KU_UNREACHABLE;
     }
     }
+    TestHooks::countNodeGroupScanStateInit();
     nodeScanState.initState(transaction, nodeGroup);
 }
 

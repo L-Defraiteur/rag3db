@@ -62,6 +62,13 @@ struct TestHooks {
     // précise, après sa mise en place. `delayMs` : le point attend ce délai avant de lever, pour
     // qu'une autre connexion ait le temps de se mettre en file sur le verrou que l'écriture tient.
     RAG3DB_API static void armFailPoint(TestFailPoint point, uint32_t delayMs = 0);
+    // The scan states a node table builds for one node group (NodeTable::initScanState), counted
+    // for the witness of the replay at open: an insert under a vector index rebuilt one for every
+    // embedding it read (ticket « un arrêt laisse le catalogue ouvert et l'ouverture rejoue seize
+    // minutes »).
+    RAG3DB_API static uint64_t numNodeGroupScanStateInits();
+    RAG3DB_API static void resetNodeGroupScanStateInits();
+    static void countNodeGroupScanStateInit();
     // Lève une RuntimeException si `point` est armé, et le désarme.
     static void failOnceIfArmed(TestFailPoint point);
 };
