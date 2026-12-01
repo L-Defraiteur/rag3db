@@ -3130,6 +3130,13 @@ impl DaemonHost {
                 };
                 continue;
             }
+            // **A trial's cap** (30 Nov 2026): past it, the step that went past it has finished, and no other starts.
+            if let Some(why) = self.trial_exhausted() {
+                let line = files.append("host", "report", None, &why)?;
+                publish(bus.as_ref(), task, &line);
+                outcome.ended = why;
+                return Ok(outcome);
+            }
             number += 1;
             let debut_du_pas = read;
             // La demande en cours : la dernière reçue ; les pas faits : ceux
