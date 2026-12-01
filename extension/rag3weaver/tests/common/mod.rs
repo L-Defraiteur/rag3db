@@ -27,6 +27,26 @@ pub fn journal_de_l_index(recu: &serde_json::Value) -> std::path::PathBuf {
 }
 
 
+/// **The end of an index, waited for by its journal's last line** (1 December 2026, ticket
+/// 2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas: two indexes of 22 November stopped on « plein texte du code :
+/// rendu en cours », and nothing told where they were). Waits for the contract line — « indexation terminée »,
+/// « indexation arrêtée » or « indexation échouée » — and returns it; past `bound`, panics with the journal's end.
+pub fn wait_for_the_index_end(journal: &std::path::Path, bound: std::time::Duration) -> String {
+    let start = std::time::Instant::now();
+    loop {
+        let read = std::fs::read_to_string(journal).unwrap_or_default();
+        if let Some(last) = read.lines().rev().find(|l| !l.trim().is_empty()) {
+            if ["indexation terminée", "indexation arrêtée", "indexation échouée"].iter().any(|f| last.starts_with(f)) {
+                return last.to_string();
+            }
+        }
+        if start.elapsed() > bound {
+            panic!("l'index n'a pas fini : {read}");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
 /// Serveur SSE local (std pur) pour les suites `openai_llm_*` : aucun réseau,
 /// aucun secret. Sous la feature qui l'utilise, pour ne rien compiler ailleurs.
 #[cfg(feature = "openai-llm")]
