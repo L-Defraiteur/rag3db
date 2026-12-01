@@ -25,7 +25,7 @@
               "properties": {
                 "key": {"type": "string", "minLength": 1, "description": "The key of the column in each row."},
                 "label": {"type": "string", "description": "The header written (default: the key)."},
-                "type": {"enum": ["text", "number", "integer", "boolean", "date", "datetime", "link", "enum", "range"], "default": "text"},
+                "type": {"enum": ["text", "number", "integer", "boolean", "date", "datetime", "link", "enum", "range", "mixed"], "default": "text", "description": "mixed: a heterogeneous column, every value kept as text exactly as written, never converted."},
                 "format": {"type": "string", "description": "A number format (0.00) for a number; the precision (year, month, day) for a date."},
                 "values": {"type": "array", "items": {"type": "string"}, "description": "The closed values of an enum column."}
               }
