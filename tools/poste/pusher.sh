@@ -236,6 +236,52 @@ witness_check() {
   echo "refusé : le témoin « $w » ne se joue pas dans la suite « $suite » : il vit dans $found" >&2; return 1
 }
 
+# **What a lot erases of what others posed** (1 Dec. 2026, ticket
+# 2026-11-30-un-lot-peut-effacer-en-silence-ce-que-d-autres-lots-ont-pose: a lot redone by `git checkout <old head> --`
+# on a newer master erased 82 lines landed by others in the meantime; only a conflict of repose stopped it, and without
+# one it would have landed green, the witnesses of what disappears disappearing with it). The lines the lot removes
+# from its base are attributed (git blame at the base); a line landed on master less than ERASED_WINDOW seconds (24 h)
+# before the lot's work began (the oldest author date of its own commits, which a cherry-pick keeps), or since, is an
+# erasure. The window: a lot redone by a copy has fresh commits, and the 30 November one began 21 minutes after the lines
+# it erased had landed. Measured on 1 December: the 30 November lot is refused (136 lines), the 80 last landed lots pass.
+# Only the hunks that remove without adding count (a line rewritten, `}` become `},`, is an edit, not an erasure): the
+# 30 November lot removed whole additions, and a file deleted is one such hunk.
+# Its lot is the first landed train containing it (landed.tsv). The declared parent is exempt (a pile), and a return
+# wanted is declared at the deposit: RETIRE=<lot>[,<lot>…]. Otherwise the deposit is refused, naming files, lines, lots.
+erased_check() {
+  local rev=$1 parent=$2 master=${3:-origin/master} base start
+  base=$(g merge-base "$master" "$rev") || return 0
+  start=$(g log --format=%at "$base..$rev" | sort -n | head -1)
+  [ -n "$start" ] || return 0
+  local rapport; rapport=$(
+    g diff -U0 -M "$base" "$rev" | awk '
+      /^--- a\// { f = substr($0, 7); next }
+      /^--- \/dev\/null/ { f = ""; next }
+      /^@@ / { if (f == "") next; split($2, a, ","); s = substr(a[1], 2); n = (a[2] == "" ? 1 : a[2])
+               split($3, b, ","); m = (b[2] == "" ? 1 : b[2]); if (n > 0 && m == 0) print f "\t" s "\t" n }' \
+    | while IFS=$'\t' read -r f s n; do
+        g blame --porcelain -L "$s,+$n" "$base" -- "$f" 2>/dev/null | awk -v f="$f" '/^[0-9a-f]{40} / { print f "\t" $1 }'
+      done | sort | uniq -c | while read -r k f c; do
+        [ "$(g log -1 --format=%ct "$c" 2>/dev/null || echo 0)" -gt "$(( start - ${ERASED_WINDOW:-86400} ))" ] || continue
+        # The landed train that brought it: its lots (one or several).
+        local lots; lots=$(awk -F'\t' '{print $1 "\t" $3}' "$D/landed.tsv" 2>/dev/null | while IFS=$'\t' read -r id t; do
+            g merge-base --is-ancestor "$c" "$t" 2>/dev/null && { echo "$t"; break; }
+          done)
+        [ -n "$lots" ] && lots=$(awk -F'\t' -v t="$lots" '$3 == t {print $1}' "$D/landed.tsv" | sort -u | paste -sd, -)
+        printf '%s\t%s\t%s\n' "$f" "$k" "${lots:-$(g log -1 --format=%h "$c")}"
+      done)
+  [ -n "$rapport" ] || return 0
+  # Exempt: the declared parent, and the lots of RETIRE.
+  local gardes; gardes=$(printf '%s\n' "$rapport" | awk -F'\t' -v p="$parent" -v r=",${RETIRE:-}," '{
+      n = split($3, l, ","); ok = 0
+      for (i = 1; i <= n; i++) if (l[i] == p || index(r, "," l[i] ",")) ok = 1
+      if (!ok) print }')
+  [ -n "$gardes" ] || return 0
+  local total; total=$(printf '%s\n' "$gardes" | awk -F'\t' '{s += $2} END {print s}')
+  echo "refusé : le lot retire $total ligne(s) posées par d'autres lots depuis la veille du début de son travail ($(date -d "@$start" '+%d/%m %H:%M')) : $(printf '%s\n' "$gardes" | awk -F'\t' '{printf "%s%s −%s (%s)", (NR > 1 ? ", " : ""), $1, $2, $3}') ; un retour en arrière voulu se déclare au dépôt : RETIRE=<lot>" >&2
+  return 1
+}
+
 enqueue() {
   [ $# = 9 ] || { echo "enqueue : neuf champs attendus (id branch head kind witness witness_suite extra_suites parent author)" >&2; return 2; }
   local id=$1 branch=$2 head=$3 kind=$4 parent=$8 remote full computed
@@ -262,6 +308,7 @@ enqueue() {
   fi
   [ "$computed" = cpp ] && { echo "refusé : le lot touche le moteur (cpp), il passe par la voie transférable ou une fenêtre" >&2; return 1; }
   [ "$kind" = rust ] && { witness_check "$remote" "$5" "$6" || return 1; }
+  erased_check "$remote" "$parent" || return 1
   [ "$computed" = "$kind" ] || { echo "refusé : le lot est $computed, pas $kind" >&2; return 1; }
   # The check_features attestation of a Rust lot (20 Nov., c7: three lots red at check_features in one night, seen by
   # the pusher and never by their author): the journal of check_features.sh played on this very head, clean tree, last
