@@ -45,7 +45,7 @@ pub(crate) fn trouver_navigateur() -> Option<PathBuf> {
     // Said once per test binary: which browser the witnesses run under, and why. Written to the stderr handle, not by
     // `eprintln!`, which the test harness captures and shows only for a failed test.
     let mut dit = false;
-    let ligne = CHOIX.get_or_init(|| {
+    let ligne = CHOSEN.get_or_init(|| {
         dit = true;
         format!("{} ({})", choix.0.display(), choix.1)
     });
@@ -57,7 +57,7 @@ pub(crate) fn trouver_navigateur() -> Option<PathBuf> {
 }
 
 /// The browser chosen for this test binary and why (the line said once), which a fall repeats.
-static CHOIX: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+static CHOSEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 /// The headless binaries, taken before the full Chromium.
 const HEADLESS: &[&str] = &["chrome-headless-shell", "headless_shell"];
@@ -160,16 +160,16 @@ pub(crate) fn navigateur_ou_saut(temoin: &str) -> Option<PathBuf> {
 /// them, each in a browser context of its own. A single reader routes each answer to the witness that asked (by
 /// command id) and each event to the witness whose page sent it (by session id), so that a witness never gets a
 /// neighbour's errors or requests.
-pub(crate) struct Partage {
-    enfant: std::sync::Mutex<Child>,
-    ecrire: std::sync::Mutex<std::fs::File>,
-    suivant: std::sync::atomic::AtomicU64,
+pub(crate) struct SharedBrowser {
+    child: std::sync::Mutex<Child>,
+    writer: std::sync::Mutex<std::fs::File>,
+    next_id: std::sync::atomic::AtomicU64,
     routes: std::sync::Arc<std::sync::Mutex<Routes>>,
     /// Set by the reader when the browser falls: what the witnesses still in it panic with.
-    chute: std::sync::Arc<std::sync::Mutex<Option<String>>>,
-    binaire: PathBuf,
+    fall: std::sync::Arc<std::sync::Mutex<Option<String>>>,
+    binary: PathBuf,
     pid: u32,
-    _profil: tempfile::TempDir,
+    _profile: tempfile::TempDir,
 }
 
 #[derive(Default)]
@@ -179,36 +179,36 @@ struct Routes {
     /// The sessions of the open tabs, and the witness each belongs to.
     sessions: std::collections::HashMap<String, std::sync::mpsc::Sender<Value>>,
     /// The witnesses alive in this browser (their test's name, from their thread), by key.
-    temoins: std::collections::HashMap<u64, (String, std::sync::mpsc::Sender<Value>)>,
+    witnesses: std::collections::HashMap<u64, (String, std::sync::mpsc::Sender<Value>)>,
 }
 
 /// The suite's browser, launched at the first witness that asks; a fallen one is replaced at the next.
-static SUITE: std::sync::Mutex<Option<std::sync::Arc<Partage>>> = std::sync::Mutex::new(None);
+static SUITE_BROWSER: std::sync::Mutex<Option<std::sync::Arc<SharedBrowser>>> = std::sync::Mutex::new(None);
 
 /// A witness's key in its browser.
-static CLE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+static WITNESS_KEY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 /// Un Chromium sans écran, attaché à un onglet, qui garde ce que la page dit à
 /// la console : la page d'un témoin, dans son contexte à lui du navigateur de la suite.
 pub(crate) struct Navigateur {
-    partage: std::sync::Arc<Partage>,
-    /// A browser of its own (`lancer_a_part`): killed with the witness.
-    a_part: bool,
-    cle: u64,
+    shared: std::sync::Arc<SharedBrowser>,
+    /// A browser of its own (`launch_own`): killed with the witness.
+    own_browser: bool,
+    key: u64,
     envoi: std::sync::mpsc::Sender<Value>,
     recus: Receiver<Value>,
     session: String,
     /// The sessions of the open tabs, in their order of opening (`onglet` goes back to one).
     onglets: Vec<String>,
     /// The witness's browser context: its cookies, its storage, its cache, like a fresh profile.
-    contexte: String,
+    context: String,
     /// Les erreurs vues : exceptions, `console.error`/`warn`, journal en erreur.
     pub(crate) erreurs: Vec<String>,
     /// **The page's requests to the host and where each stopped** (`Network`, 30 November 2026): `(id, path, state)`,
     /// the state « envoyée », « réponse <status> », « finie » or « échec <error> ». A script counts as much as a fetch.
     reseau: Vec<(String, String, String)>,
     /// What happened to the witness's pages (detached, crashed), which a refused command says.
-    detachements: Vec<String>,
+    detached: Vec<String>,
 }
 
 fn tube() -> (std::fs::File, std::fs::File) {
@@ -255,58 +255,58 @@ impl Navigateur {
     /// replaced if it fell), and a blank page in it. The suite of 1 December 2026, before and after: 112 browsers and
     /// 4.6 GiB at most, then 2 and 1.9 GiB, 100 witnesses green (docs/banc/01-12-2026/01-un-navigateur-par-suite.md).
     pub(crate) fn lancer(binaire: &std::path::Path) -> Navigateur {
-        let partage = {
-            let mut suite = SUITE.lock().unwrap_or_else(|p| p.into_inner());
+        let shared = {
+            let mut suite = SUITE_BROWSER.lock().unwrap_or_else(|p| p.into_inner());
             match suite.as_ref() {
-                Some(p) if p.binaire == binaire && p.chute().is_none() => p.clone(),
+                Some(p) if p.binary == binaire && p.fall().is_none() => p.clone(),
                 _ => {
-                    let p = std::sync::Arc::new(Partage::lancer(binaire));
+                    let p = std::sync::Arc::new(SharedBrowser::lancer(binaire));
                     *suite = Some(p.clone());
                     p
                 }
             }
         };
-        Navigateur::dans(partage, false)
+        Navigateur::within(shared, false)
     }
 
     /// A browser of its own, never the suite's (a witness that kills its browser must not take its neighbours down).
-    pub(crate) fn lancer_a_part(binaire: &std::path::Path) -> Navigateur {
-        Navigateur::dans(std::sync::Arc::new(Partage::lancer(binaire)), true)
+    pub(crate) fn launch_own(binaire: &std::path::Path) -> Navigateur {
+        Navigateur::within(std::sync::Arc::new(SharedBrowser::lancer(binaire)), true)
     }
 
-    fn dans(partage: std::sync::Arc<Partage>, a_part: bool) -> Navigateur {
+    fn within(shared: std::sync::Arc<SharedBrowser>, own_browser: bool) -> Navigateur {
         let (envoi, recus) = channel();
-        let cle = CLE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let key = WITNESS_KEY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let nom = std::thread::current().name().unwrap_or("?").to_string();
-        partage.routes.lock().unwrap_or_else(|p| p.into_inner()).temoins.insert(cle, (nom, envoi.clone()));
+        shared.routes.lock().unwrap_or_else(|p| p.into_inner()).witnesses.insert(key, (nom, envoi.clone()));
         let mut n = Navigateur {
-            partage,
-            a_part,
-            cle,
+            shared,
+            own_browser,
+            key,
             envoi,
             recus,
             session: String::new(),
             onglets: Vec::new(),
-            contexte: String::new(),
+            context: String::new(),
             erreurs: Vec::new(),
             reseau: Vec::new(),
-            detachements: Vec::new(),
+            detached: Vec::new(),
         };
-        let contexte = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
-        n.contexte = contexte["browserContextId"].as_str().expect("un contexte").to_string();
-        let cree = n.commande("Target.createTarget", json!({ "url": "about:blank", "browserContextId": n.contexte }));
+        let context = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
+        n.context = context["browserContextId"].as_str().expect("un contexte").to_string();
+        let cree = n.commande("Target.createTarget", json!({ "url": "about:blank", "browserContextId": n.context }));
         n.attacher(cree["targetId"].clone());
         n
     }
 
     /// The pid of the browser this witness runs in.
     pub(crate) fn pid(&self) -> u32 {
-        self.partage.pid
+        self.shared.pid
     }
 
     /// The witness's browser context (`Target.createBrowserContext`).
-    pub(crate) fn contexte(&self) -> &str {
-        &self.contexte
+    pub(crate) fn context(&self) -> &str {
+        &self.context
     }
 
     /// Attache l'onglet `cible`, en fait l'onglet courant et le prépare : ses domaines, et
@@ -316,7 +316,7 @@ impl Navigateur {
         self.session = attache["sessionId"].as_str().unwrap().to_string();
         self.onglets.push(self.session.clone());
         // Its events come to this witness only.
-        self.partage.routes.lock().unwrap_or_else(|p| p.into_inner()).sessions.insert(self.session.clone(), self.envoi.clone());
+        self.shared.routes.lock().unwrap_or_else(|p| p.into_inner()).sessions.insert(self.session.clone(), self.envoi.clone());
         for domaine in ["Runtime.enable", "Log.enable", "Page.enable", "Network.enable"] {
             self.commande(domaine, json!({}));
         }
@@ -336,7 +336,7 @@ impl Navigateur {
     #[cfg(feature = "code")]
     pub(crate) fn nouvel_onglet(&mut self) {
         self.session.clear();
-        let cree = self.commande("Target.createTarget", json!({ "url": "about:blank", "browserContextId": self.contexte }));
+        let cree = self.commande("Target.createTarget", json!({ "url": "about:blank", "browserContextId": self.context }));
         self.attacher(cree["targetId"].clone());
     }
 
@@ -362,7 +362,7 @@ impl Navigateur {
         let fin = Instant::now() + Duration::from_secs(20);
         let cible = loop {
             let cibles = self.commande("Target.getTargets", json!({}));
-            if let Some(c) = cibles["targetInfos"].as_array().and_then(|t| t.iter().find(|c| c["type"] == "page" && c["browserContextId"] == json!(self.contexte) && c["url"].as_str().is_some_and(|u| u.contains(contient)))) {
+            if let Some(c) = cibles["targetInfos"].as_array().and_then(|t| t.iter().find(|c| c["type"] == "page" && c["browserContextId"] == json!(self.context) && c["url"].as_str().is_some_and(|u| u.contains(contient)))) {
                 break c["targetId"].clone();
             }
             assert!(Instant::now() < fin, "no tab whose address contains « {contient} » in 20 s : {cibles}");
@@ -392,21 +392,21 @@ impl Navigateur {
     /// wait across a navigation reads it as « not yet » (ticket of ED, 19 Nov 2026: the click on a
     /// file link navigates the whole page, and under load the poll fell in between).
     fn commande_ou_navigation(&mut self, methode: &str, params: Value) -> Result<Value, String> {
-        let id = self.partage.suivant.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let id = self.shared.next_id.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let mut m = json!({ "id": id, "method": methode, "params": params });
         if !self.session.is_empty() {
             m["sessionId"] = json!(self.session);
         }
         let mut octets = serde_json::to_vec(&m).unwrap();
         octets.push(0);
-        self.partage.routes.lock().unwrap_or_else(|p| p.into_inner()).ids.insert(id, self.envoi.clone());
-        if let Err(e) = self.partage.ecrire.lock().unwrap_or_else(|p| p.into_inner()).write_all(&octets) {
+        self.shared.routes.lock().unwrap_or_else(|p| p.into_inner()).ids.insert(id, self.envoi.clone());
+        if let Err(e) = self.shared.writer.lock().unwrap_or_else(|p| p.into_inner()).write_all(&octets) {
             // A closed pipe is a fall: its reader names it in a moment.
             let fin = Instant::now() + Duration::from_secs(5);
-            while self.partage.chute().is_none() && Instant::now() < fin {
+            while self.shared.fall().is_none() && Instant::now() < fin {
                 std::thread::sleep(Duration::from_millis(20));
             }
-            panic!("{}", self.partage.chute().unwrap_or_else(|| format!("écrire au navigateur ({}) : {e}", self.partage.binaire.display())));
+            panic!("{}", self.shared.fall().unwrap_or_else(|| format!("écrire au navigateur ({}) : {e}", self.shared.binary.display())));
         }
         let fin = Instant::now() + Duration::from_secs(30);
         loop {
@@ -418,7 +418,7 @@ impl Navigateur {
                     if message.contains("navigated or closed") || message.contains("Execution context was destroyed") || message.contains("Cannot find context") {
                         return Err(e.to_string());
                     }
-                    panic!("{methode} : {e} ; erreurs : {:?} ; pages : {:?}", self.erreurs, self.detachements);
+                    panic!("{methode} : {e} ; erreurs : {:?} ; pages : {:?}", self.erreurs, self.detached);
                 }
                 return Ok(v["result"].clone());
             }
@@ -428,7 +428,7 @@ impl Navigateur {
     fn recevoir(&mut self, delai: Duration) -> Option<Value> {
         match self.recus.recv_timeout(delai) {
             // The reader tells a fall to every witness still in the browser.
-            Ok(v) if v.get("__chute").is_some() => panic!("{}", v["__chute"].as_str().unwrap_or("le navigateur est tombé")),
+            Ok(v) if v.get("__fall").is_some() => panic!("{}", v["__fall"].as_str().unwrap_or("le navigateur est tombé")),
             Ok(v) => {
                 self.relever(&v);
                 Some(v)
@@ -481,9 +481,9 @@ impl Navigateur {
                     r.2 = state;
                 }
             }
-            Some("Target.detachedFromTarget") => self.detachements.push(format!("page détachée : {}", p["targetId"].as_str().unwrap_or("?"))),
-            Some("Inspector.detached") => self.detachements.push(format!("inspecteur détaché : {}", p["reason"].as_str().unwrap_or("?"))),
-            Some("Inspector.targetCrashed") => self.detachements.push("page plantée".into()),
+            Some("Target.detachedFromTarget") => self.detached.push(format!("page détachée : {}", p["targetId"].as_str().unwrap_or("?"))),
+            Some("Inspector.detached") => self.detached.push(format!("inspecteur détaché : {}", p["reason"].as_str().unwrap_or("?"))),
+            Some("Inspector.targetCrashed") => self.detached.push("page plantée".into()),
             Some("Log.entryAdded") if p["entry"]["level"] == "error" => {
                 let e = &p["entry"];
                 self.erreurs.push(format!("journal : {} {}", e["text"].as_str().unwrap_or("?"), e["url"].as_str().unwrap_or("")));
@@ -595,45 +595,45 @@ impl Drop for Navigateur {
     fn drop(&mut self) {
         // The witness's context goes (its pages with it); the suite's browser stays for the next witness. Not while a
         // test is already panicking, nor on a fallen browser: a command could only panic again.
-        if self.partage.chute().is_none() && !std::thread::panicking() {
+        if self.shared.fall().is_none() && !std::thread::panicking() {
             self.session.clear();
-            let contexte = self.contexte.clone();
+            let context = self.context.clone();
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                self.commande_ou_navigation("Target.disposeBrowserContext", json!({ "browserContextId": contexte }))
+                self.commande_ou_navigation("Target.disposeBrowserContext", json!({ "browserContextId": context }))
             }));
         }
-        let mut routes = self.partage.routes.lock().unwrap_or_else(|p| p.into_inner());
+        let mut routes = self.shared.routes.lock().unwrap_or_else(|p| p.into_inner());
         for s in &self.onglets {
             routes.sessions.remove(s);
         }
-        routes.temoins.remove(&self.cle);
+        routes.witnesses.remove(&self.key);
         drop(routes);
-        if self.a_part {
-            let mut enfant = self.partage.enfant.lock().unwrap_or_else(|p| p.into_inner());
-            let _ = enfant.kill();
-            let _ = enfant.wait();
+        if self.own_browser {
+            let mut child = self.shared.child.lock().unwrap_or_else(|p| p.into_inner());
+            let _ = child.kill();
+            let _ = child.wait();
         }
     }
 }
 
-impl Partage {
+impl SharedBrowser {
     /// The fall, when the browser fell: its time, its binary, the witnesses that were in it.
-    fn chute(&self) -> Option<String> {
-        self.chute.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    fn fall(&self) -> Option<String> {
+        self.fall.lock().unwrap_or_else(|p| p.into_inner()).clone()
     }
 
     /// Launches a browser and its reader.
-    fn lancer(binaire: &std::path::Path) -> Partage {
+    fn lancer(binaire: &std::path::Path) -> SharedBrowser {
         let profil = tempfile::tempdir().unwrap();
-        let (enfant, ecrire, sortie) = lanceur(binaire, profil.path());
-        let pid = enfant.id();
+        let (child, writer, sortie) = launcher(binaire, profil.path());
+        let pid = child.id();
         let routes: std::sync::Arc<std::sync::Mutex<Routes>> = Default::default();
-        let chute: std::sync::Arc<std::sync::Mutex<Option<String>>> = Default::default();
-        let b = match CHOIX.get() {
+        let fall: std::sync::Arc<std::sync::Mutex<Option<String>>> = Default::default();
+        let b = match CHOSEN.get() {
             Some(ligne) if ligne.starts_with(&binaire.display().to_string()) => ligne.clone(),
             _ => binaire.display().to_string(),
         };
-        let (r, c, journal) = (routes.clone(), chute.clone(), profil.path().join("stderr.log"));
+        let (r, c, journal) = (routes.clone(), fall.clone(), profil.path().join("stderr.log"));
         // The reader: each answer to the witness that asked, each event to the witness whose page sent it. At the end
         // of the pipe, the fall is set, then told to every witness still in the browser.
         std::thread::spawn(move || {
@@ -660,30 +660,30 @@ impl Partage {
                 }
             }
             let routes = r.lock().unwrap_or_else(|p| p.into_inner());
-            let en_vol: Vec<&str> = routes.temoins.values().map(|(nom, _)| nom.as_str()).collect();
+            let en_vol: Vec<&str> = routes.witnesses.values().map(|(nom, _)| nom.as_str()).collect();
             let stderr = std::fs::read_to_string(&journal).unwrap_or_default();
             let fin: String = stderr.chars().rev().take(600).collect::<Vec<_>>().into_iter().rev().collect();
-            let message = format!("le navigateur est tombé à {} : {b}, pid {pid} ; témoins en vol : {en_vol:?} ; stderr : {fin}", heure());
+            let message = format!("le navigateur est tombé à {} : {b}, pid {pid} ; témoins en vol : {en_vol:?} ; stderr : {fin}", time_of_day());
             *c.lock().unwrap_or_else(|p| p.into_inner()) = Some(message.clone());
-            for (_, envoi) in routes.temoins.values() {
-                let _ = envoi.send(json!({ "__chute": message }));
+            for (_, envoi) in routes.witnesses.values() {
+                let _ = envoi.send(json!({ "__fall": message }));
             }
         });
-        Partage {
-            enfant: std::sync::Mutex::new(enfant),
-            ecrire: std::sync::Mutex::new(ecrire),
-            suivant: std::sync::atomic::AtomicU64::new(1),
+        SharedBrowser {
+            child: std::sync::Mutex::new(child),
+            writer: std::sync::Mutex::new(writer),
+            next_id: std::sync::atomic::AtomicU64::new(1),
             routes,
-            chute,
-            binaire: binaire.to_path_buf(),
+            fall,
+            binary: binaire.to_path_buf(),
             pid,
-            _profil: profil,
+            _profile: profil,
         }
     }
 }
 
 /// The time of day, for a fall's line (UTC, `HH:MM:SS`).
-fn heure() -> String {
+fn time_of_day() -> String {
     let s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     format!("{:02}:{:02}:{:02} UTC", (s / 3600) % 24, (s / 60) % 60, s % 60)
 }
@@ -691,16 +691,16 @@ fn heure() -> String {
 /// **The launcher of the browsers**: a thread of its own, alive as long as the test binary, spawns each browser, so that
 /// `PR_SET_PDEATHSIG` (the parent *thread*'s death) kills the suite's browser with the test binary, never with the
 /// witness whose thread asked first. Returns the child, the pipe to it (its fd 3) and the pipe from it (its fd 4).
-fn lanceur(binaire: &std::path::Path, profil: &std::path::Path) -> (Child, std::fs::File, std::fs::File) {
+fn launcher(binaire: &std::path::Path, profil: &std::path::Path) -> (Child, std::fs::File, std::fs::File) {
     type Demande = (PathBuf, PathBuf, std::sync::mpsc::Sender<std::io::Result<(Child, std::fs::File, std::fs::File)>>);
     static FIL: std::sync::OnceLock<std::sync::Mutex<std::sync::mpsc::Sender<Demande>>> = std::sync::OnceLock::new();
     let fil = FIL.get_or_init(|| {
         let (envoi, demandes) = channel::<Demande>();
         std::thread::Builder::new()
-            .name("lanceur-des-navigateurs".into())
+            .name("browser-launcher".into())
             .spawn(move || {
                 for (binaire, profil, reponse) in demandes {
-                    let _ = reponse.send(lancer_un_navigateur(&binaire, &profil));
+                    let _ = reponse.send(spawn_browser(&binaire, &profil));
                 }
             })
             .expect("le fil du lanceur");
@@ -711,7 +711,7 @@ fn lanceur(binaire: &std::path::Path, profil: &std::path::Path) -> (Child, std::
     recue.recv().expect("le lanceur répond").unwrap_or_else(|e| panic!("lancer {} : {e}", binaire.display()))
 }
 
-fn lancer_un_navigateur(binaire: &std::path::Path, profil: &std::path::Path) -> std::io::Result<(Child, std::fs::File, std::fs::File)> {
+fn spawn_browser(binaire: &std::path::Path, profil: &std::path::Path) -> std::io::Result<(Child, std::fs::File, std::fs::File)> {
     use std::os::fd::AsRawFd;
     // Vers le navigateur (son fd 3), et depuis lui (son fd 4).
     let (entree_lue, entree) = tube();
@@ -741,9 +741,9 @@ fn lancer_un_navigateur(binaire: &std::path::Path, profil: &std::path::Path) -> 
             Ok(())
         });
     }
-    let enfant = commande.spawn()?;
+    let child = commande.spawn()?;
     drop((entree_lue, sortie_ecrite));
-    Ok((enfant, entree, sortie))
+    Ok((child, entree, sortie))
 }
 
 /// Diagnostic explicite du démarrage CDP, sans hôte ni modèle.
@@ -1698,8 +1698,8 @@ fn six_onglets_ouverts_laissent_une_septieme_vue_se_rendre() {
     n.session.clear();
     let cibles = n.commande("Target.getTargets", json!({}));
     // Its own tabs only: the suite's browser holds the neighbours' pages too (N1).
-    let contexte = json!(n.contexte);
-    for c in cibles["targetInfos"].as_array().unwrap().iter().filter(|c| c["type"] == "page" && c["browserContextId"] == contexte) {
+    let context = json!(n.context);
+    for c in cibles["targetInfos"].as_array().unwrap().iter().filter(|c| c["type"] == "page" && c["browserContextId"] == context) {
         n.commande("Target.closeTarget", json!({ "targetId": c["targetId"] }));
     }
     attendre_les_fenetres(0, "tous les onglets fermés");
@@ -1765,7 +1765,7 @@ mod tests {
     }
 
     /// A page served over HTTP, so that cookies and storage have an origin.
-    fn une_page() -> std::net::SocketAddr {
+    fn a_page() -> std::net::SocketAddr {
         use std::io::{Read, Write};
         let ecoute = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let adresse = ecoute.local_addr().unwrap();
@@ -1787,7 +1787,7 @@ mod tests {
     #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
     fn two_witnesses_of_a_suite_share_neither_cookies_nor_errors() {
         let Some(binaire) = navigateur_ou_saut("two_witnesses_of_a_suite_share_neither_cookies_nor_errors") else { return };
-        let adresse = une_page();
+        let adresse = a_page();
         let mut a = Navigateur::lancer(&binaire);
         let mut b = Navigateur::lancer(&binaire);
         a.aller(&format!("http://{adresse}/"), "!!document.getElementById('vue')");
@@ -1812,17 +1812,17 @@ mod tests {
     fn a_dropped_witness_leaves_neither_page_nor_context() {
         let Some(binaire) = navigateur_ou_saut("a_dropped_witness_leaves_neither_page_nor_context") else { return };
         let a = Navigateur::lancer(&binaire);
-        let contexte = a.contexte().to_string();
+        let context = a.context().to_string();
         drop(a);
         let mut c = Navigateur::lancer(&binaire);
         let cibles = c.commande("Target.getTargets", json!({}));
-        let restes: Vec<&Value> = cibles["targetInfos"].as_array().into_iter().flatten().filter(|t| !contexte.is_empty() && t["browserContextId"] == json!(contexte)).collect();
+        let restes: Vec<&Value> = cibles["targetInfos"].as_array().into_iter().flatten().filter(|t| !context.is_empty() && t["browserContextId"] == json!(context)).collect();
         assert!(restes.is_empty(), "no page left in the dropped witness's context: {restes:?}");
         // A browser-level command: never sent to a page's session.
         let page = std::mem::take(&mut c.session);
-        let contextes = c.commande("Target.getBrowserContexts", json!({}));
+        let contexts = c.commande("Target.getBrowserContexts", json!({}));
         c.session = page;
-        assert!(!contextes["browserContextIds"].as_array().into_iter().flatten().any(|x| !contexte.is_empty() && x == &json!(contexte)), "the dropped context is disposed: {contextes}");
+        assert!(!contexts["browserContextIds"].as_array().into_iter().flatten().any(|x| !context.is_empty() && x == &json!(context)), "the dropped context is disposed: {contexts}");
     }
 
     /// **The witnesses of a suite share one browser process** (N1, the study of 30 November 2026: 106 browsers launched
@@ -1834,7 +1834,7 @@ mod tests {
         let a = Navigateur::lancer(&binaire);
         let b = Navigateur::lancer(&binaire);
         assert_eq!(a.pid(), b.pid(), "one browser for the suite");
-        assert!(!a.contexte().is_empty() && a.contexte() != b.contexte(), "each witness its own context: {} / {}", a.contexte(), b.contexte());
+        assert!(!a.context().is_empty() && a.context() != b.context(), "each witness its own context: {} / {}", a.context(), b.context());
     }
 
     /// **A browser that falls says so, with its binary, and the next witness starts again** (N1): the error names the
@@ -1844,13 +1844,13 @@ mod tests {
     #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
     fn a_browser_that_falls_says_so_with_its_binary_and_the_next_witness_starts_again() {
         let Some(binaire) = navigateur_ou_saut("a_browser_that_falls_says_so_with_its_binary_and_the_next_witness_starts_again") else { return };
-        let mut a = Navigateur::lancer_a_part(&binaire);
+        let mut a = Navigateur::launch_own(&binaire);
         assert_eq!(a.evaluer("1 + 1"), json!(2));
         unsafe { libc::kill(a.pid() as i32, libc::SIGKILL) };
-        let chute = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| a.evaluer("1"))).expect_err("a fallen browser answers nothing");
-        let message = chute.downcast_ref::<String>().cloned().or_else(|| chute.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
+        let fall = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| a.evaluer("1"))).expect_err("a fallen browser answers nothing");
+        let message = fall.downcast_ref::<String>().cloned().or_else(|| fall.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
         assert!(message.contains("tombé") && message.contains(&binaire.display().to_string()), "the fall is named with its binary: {message}");
-        let mut d = Navigateur::lancer_a_part(&binaire);
+        let mut d = Navigateur::launch_own(&binaire);
         assert_eq!(d.evaluer("2 + 2"), json!(4), "the next witness starts again");
     }
 
@@ -1861,7 +1861,7 @@ mod tests {
     #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
     fn a_witness_that_ends_leaves_its_neighbours_pages_attached() {
         let Some(binaire) = navigateur_ou_saut("a_witness_that_ends_leaves_its_neighbours_pages_attached") else { return };
-        let adresse = une_page();
+        let adresse = a_page();
         let mut voisins: Vec<Navigateur> = (0..3).map(|_| Navigateur::lancer(&binaire)).collect();
         for v in voisins.iter_mut() {
             v.aller(&format!("http://{adresse}/"), "!!document.getElementById('vue')");
@@ -1873,7 +1873,7 @@ mod tests {
             for (i, v) in voisins.iter_mut().enumerate() {
                 v.aller(&format!("http://{adresse}/?voisin={i}&tour={tour}"), "!!document.getElementById('vue')");
                 assert_eq!(v.evaluer("1 + 1"), json!(2), "neighbour {i} after the passer {tour}: {:?}", v.erreurs);
-                assert!(v.detachements.is_empty(), "neighbour {i} after the passer {tour}: {:?}", v.detachements);
+                assert!(v.detached.is_empty(), "neighbour {i} after the passer {tour}: {:?}", v.detached);
             }
         }
     }
