@@ -55,6 +55,14 @@ pub fn check_evolution(entity: &str, old: &EntityConfig, new: &EntityConfig, rec
     ))
 }
 
+/// **A relation evolves without loss** (brick 7d, 1 December 2026): adding a relation or a property passes; changing
+/// the ends, the cardinality or the matching key of a relation that has links, or removing one of its properties, is
+/// refused with the count of its links. `links` is how many links the relation holds.
+pub fn check_relation_evolution(relation: &str, old: &crate::backend::BackendRelation, new: &crate::backend::BackendRelation, links: u64) -> Result<Vec<String>, String> {
+    let _ = (relation, old, new, links);
+    Err("check_relation_evolution: not written yet".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -98,6 +106,34 @@ mod tests {
 
         for any in [&removed, &renamed, &retyped, &narrowed, &identity] {
             check_evolution("Car", &old, any, 0).unwrap_or_else(|e| panic!("without records, everything passes: {e}"));
+        }
+    }
+
+    /// **A relation evolves without loss**: a property added passes and is said; its ends, its cardinality, its
+    /// matching key changed, or a property removed, are refused with the links' count; without links, all passes.
+    #[test]
+    fn a_relation_evolves_without_loss() {
+        let rel = |v: serde_json::Value| -> crate::backend::BackendRelation { serde_json::from_value(v).unwrap() };
+        let base = serde_json::json!({"from": "Vehicle", "to": "Model", "cardinality": "many-to-one", "match": {"from": "model", "to": "name"},
+            "properties": {"since": {"type": "string"}}});
+        let old = rel(base.clone());
+        let mut grown = base.clone();
+        grown["properties"]["source"] = serde_json::json!({"type": "string"});
+        let said = check_relation_evolution("of_model", &old, &rel(grown), 40).unwrap_or_else(|e| panic!("a property added passes: {e}"));
+        assert!(said.iter().any(|l| l.contains("source")), "{said:?}");
+        for (what, change) in [
+            ("to", serde_json::json!({"to": "Brand"})),
+            ("cardinality", serde_json::json!({"cardinality": "many-to-many"})),
+            ("match", serde_json::json!({"match": {"from": "model_code", "to": "code"}})),
+            ("since", serde_json::json!({"properties": {}})),
+        ] {
+            let mut changed = base.clone();
+            for (k, v) in change.as_object().unwrap() {
+                changed[k] = v.clone();
+            }
+            let e = check_relation_evolution("of_model", &old, &rel(changed.clone()), 40).expect_err(what);
+            assert!(e.contains(what) && e.contains("40"), "{what}: {e}");
+            check_relation_evolution("of_model", &old, &rel(changed), 0).unwrap_or_else(|e| panic!("{what} without links passes: {e}"));
         }
     }
 }
