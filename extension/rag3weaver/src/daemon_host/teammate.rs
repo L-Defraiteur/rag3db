@@ -640,6 +640,8 @@ pub struct Step {
     refused_paths: Mutex<std::collections::HashMap<String, usize>>,
     /// The path refused twice, once there is one: the step's work stops.
     refused_twice: Mutex<Option<String>>,
+    /// The checks of the net said red before the change, in this step (said once).
+    red_before_said: Mutex<std::collections::BTreeSet<String>>,
     /// The tool markup that refuses a call when its arguments hold it (`tool_args_markup.json`, 29 Nov 2026).
     markup_markers: Vec<String>,
     /// The turn's rule of impasse (`command_impasse.json`), shared by its steps: `None` when it is off.
@@ -847,6 +849,7 @@ impl Step {
             succeeded_tools: Mutex::new(Vec::new()),
             refused_paths: Mutex::new(std::collections::HashMap::new()),
             refused_twice: Mutex::new(None),
+            red_before_said: Mutex::new(std::collections::BTreeSet::new()),
             markup_markers: Vec::new(),
             impasse: None,
             thinking: None,
@@ -1895,6 +1898,12 @@ impl StepTools<'_> {
             Ok(Verdict::Kept(outcomes)) => {
                 for o in outcomes.iter().filter(|o| o.skipped) {
                     turn.content.push_str(&format!("\n\n_{}_", o.said));
+                }
+                // A check red before the change, said once a step (banc, 1 Dec 2026).
+                for o in outcomes.iter().filter(|o| o.red_before && o.ok) {
+                    if self.step.red_before_said.lock().unwrap_or_else(|p| p.into_inner()).insert(o.check.clone()) {
+                        turn.content.push_str(&format!("\n\n_{}_", o.said));
+                    }
                 }
             }
             Err(e) => {

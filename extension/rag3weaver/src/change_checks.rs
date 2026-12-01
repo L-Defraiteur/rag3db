@@ -129,7 +129,26 @@ pub fn judge(snapshot: &Snapshot, changes: &Changes, table: &Table, graph: Graph
         dirs.sort();
         dirs.dedup();
         for dir in dirs {
-            outcomes.push(run_command(check, &dir, &files, table.max_seconds));
+            let mut o = run_command(check, &dir, &files, table.max_seconds);
+            // **A check already red before the change judges only what the change adds** (banc, 1 Dec 2026).
+            if !o.ok && !o.too_long {
+                if let Some(before) = before_the_change(snapshot, changes, check, &dir, table.max_seconds).filter(|b| !b.ok && !b.too_long) {
+                    o.red_before = true;
+                    let added = added_errors(&before.said, &o.said);
+                    if added.is_empty() {
+                        let cause: Vec<&str> = before.said.lines().filter(|l| is_error(l)).take(3).collect();
+                        o.ok = true;
+                        o.said = format!(
+                            "le contrôle {} échoue déjà avant ton écriture ({}) : tes écritures sont gardées, jugées sur les erreurs qu'elles ajoutent",
+                            check.name,
+                            cause.join(" ; ")
+                        );
+                    } else {
+                        o.said = added.join("\n");
+                    }
+                }
+            }
+            outcomes.push(o);
         }
     }
     if outcomes.iter().all(|o| o.ok) {
@@ -138,6 +157,63 @@ pub fn judge(snapshot: &Snapshot, changes: &Changes, table: &Table, graph: Graph
     let paths: Vec<String> = changes.files.iter().map(|c| c.path.clone()).collect();
     let restored = crate::workspace_snapshot::restore(snapshot, &paths)?;
     Ok(Verdict::Returned { outcomes, restored })
+}
+
+/// The outcome of a check on the state before the change, once per state, folder and check: the changed paths are put
+/// back as the snapshot holds them, the check runs, and the change is written again as it was.
+fn before_the_change(snapshot: &Snapshot, changes: &Changes, check: &Check, dir: &Path, max_seconds: f64) -> Option<Outcome> {
+    static BEFORE: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, Outcome>>> = std::sync::OnceLock::new();
+    let key = format!("{}|{}|{}", snapshot.tree, dir.display(), check.name);
+    let cache = BEFORE.get_or_init(Default::default);
+    if let Some(o) = cache.lock().unwrap_or_else(|p| p.into_inner()).get(&key) {
+        return Some(o.clone());
+    }
+    let root = snapshot.root.as_path();
+    let paths: Vec<String> = changes.files.iter().map(|c| c.path.clone()).collect();
+    let now: Vec<(String, Option<Vec<u8>>)> = paths.iter().map(|p| (p.clone(), std::fs::read(root.join(p)).ok())).collect();
+    crate::workspace_snapshot::restore(snapshot, &paths).ok()?;
+    let files: Vec<String> = paths.iter().filter(|p| check.files.iter().any(|f| matches(f, p))).cloned().collect();
+    let before = run_command(check, dir, &files, max_seconds);
+    for (p, bytes) in now {
+        let path = root.join(&p);
+        match bytes {
+            Some(b) => {
+                if let Some(parent) = path.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let _ = std::fs::write(&path, b);
+            }
+            None => {
+                let _ = std::fs::remove_file(&path);
+            }
+        }
+    }
+    cache.lock().unwrap_or_else(|p| p.into_inner()).insert(key, before.clone());
+    Some(before)
+}
+
+/// A line of a check's output that is an error, not its summary (« could not compile … due to N previous errors »).
+fn is_error(line: &str) -> bool {
+    let l = line.trim();
+    (l.starts_with("error") || l.contains(": error")) && !l.starts_with("error: could not compile")
+}
+
+/// The errors of `after` that `before` did not have, compared without their line and column numbers.
+fn added_errors(before: &str, after: &str) -> Vec<String> {
+    let place = regex::Regex::new(r"^(\S+?):\d+:\d+:").expect("a fixed pattern");
+    let norm = |l: &str| place.replace(l.trim(), "$1:").into_owned();
+    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for l in before.lines().filter(|l| is_error(l)) {
+        *seen.entry(norm(l)).or_default() += 1;
+    }
+    let mut added = Vec::new();
+    for l in after.lines().filter(|l| is_error(l)) {
+        match seen.get_mut(&norm(l)) {
+            Some(n) if *n > 0 => *n -= 1,
+            _ => added.push(l.trim().to_string()),
+        }
+    }
+    added
 }
 
 /// `*.rs` by extension; a bare name by file name; anything else by the whole relative path.
