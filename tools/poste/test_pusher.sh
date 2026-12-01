@@ -1278,8 +1278,8 @@ on_master dd-c && ! grep -q "^rouge	dd-d	" "$D/pusher/inbox/author-c.txt" && gre
   || ko "vert ×3 : dd-d $(grep -q "^rouge	dd-d	" "$D/pusher/inbox/author-c.txt" && echo rendu || echo 'non rendu') — $(grep -P '\tdd-d\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
 P dequeue dd-d > /dev/null 2>&1
 dd dd-e dd-f ROUGE ROUGE ROUGE
-on_master dd-e && ! on_master dd-f && grep -q "^rouge	dd-f	.*rouge à chaque rejeu.*a_bubble_dd-f" "$D/pusher/inbox/author-c.txt" \
+on_master dd-e && ! on_master dd-f && grep "^rouge	dd-f	" "$D/pusher/inbox/author-c.txt" | grep "rouge à chaque rejeu" | grep -q "a_bubble_dd-f" \
   && ok "rouge à chaque rejeu : le dernier lot est rendu, le test nommé" \
-  || ko "rouge ×3 : dd-f $(on_master dd-f && echo poussé || echo absent) — $(grep "^rouge	dd-f	" "$D/pusher/inbox/author-c.txt" | cut -f3 | cut -c1-200)"
+  || ko "rouge ×3 : dd-f $(on_master dd-f && echo poussé || echo absent) — $(grep "^rouge	dd-f	" "$D/pusher/inbox/author-c.txt" | cut -f3- | cut -c1-300)"
 : > "$D/outcomes"; : > "$D/rerun_outcomes"
 exit $red
