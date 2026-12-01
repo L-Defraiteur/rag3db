@@ -185,6 +185,10 @@ image = { version = "0.25", optional = true, default-features = false, features 
 # relations résolues. Crate du dépôt, feature `code`.
 codeparsers = { path = "codeparsers", optional = true }
 docparsers = { path = "docparsers", optional = true }
+# The writers of the office formats (1 December 2026, the study of the office formats): xlsx (MIT or Apache-2.0, one
+# crate more) and csv (Unlicense or MIT, three more).
+rust_xlsxwriter = { version = "0.105", optional = true }
+csv = { version = "1", optional = true }
 # PDF from a Typst template and JSON data (the PDF brick, 30 November 2026): the library alone, without typst-kit (its
 # `dirs` pulls option-ext under MPL-2.0) nor Typst's embedded fonts (New Computer Modern, GUST and GPL); feature `pdf`.
 typst = { version = "0.15.1", optional = true }
@@ -297,7 +301,7 @@ ocr = ["dep:image"]
 code = ["dep:codeparsers", "dep:ignore", "dep:landlock", "dep:notify", "documents"]
 # Documents read into a typed representation (docparsers: spreadsheets), for the graphs that ingest them; and written:
 # a PDF from a Typst template (`pdf`, 30 November 2026), so that the passes and the host, which take `code`, have it.
-documents = ["dep:docparsers", "pdf"]
+documents = ["dep:docparsers", "pdf", "dep:rust_xlsxwriter", "dep:csv"]
 # A PDF rendered from a Typst template and JSON data, with no network and no package (src/pdf.rs).
 pdf = ["dep:typst", "dep:typst-layout", "dep:typst-pdf"]
 # PP-OCRv6 tiny (détection DB + reconnaissance CTC) sur burn — sans tokenizers.

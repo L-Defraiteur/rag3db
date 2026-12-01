@@ -228,6 +228,9 @@ pub mod relation_directions;
 pub mod dataflow;
 #[cfg(feature = "documents")]
 pub mod documents;
+/// A spreadsheet to write, in the intermediate format (1 December 2026).
+#[cfg(feature = "documents")]
+pub mod spreadsheet;
 #[cfg(feature = "pdf")]
 pub mod pdf;
 pub mod refs;
