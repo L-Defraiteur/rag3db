@@ -235,3 +235,26 @@ des jobs que seul `worker` lise, par ce protocole ». L'agent le fait en **un ap
    (signature des événements, la clé privée restant dans le coffre du service).
 
 Messagerie, événements, flux ou état partagé : la même table, les mêmes clés, le même audit, configurés en parlant.
+
+**Les secrets, à la manière d'Infisical** (Lucie, 1er décembre) : t0w3r garde aussi les secrets de l'infrastructure,
+dans le même hôte spécialisé, mais à part de l'état partagé :
+
+- **chiffrés et versionnés** : chiffrement par enveloppe (une clé par projet et par environnement, elle-même chiffrée par
+  une clé maîtresse que le client peut garder chez lui), chaque modification est une version, et l'on revient à une
+  version précédente comme pour un déploiement ;
+- **par environnement** (production, préproduction, aperçus), avec l'héritage déclaré (la préproduction reprend la
+  production sauf ce qu'elle surcharge, jamais l'inverse) ;
+- **injectés au déploiement** dans les services, comme variables ou fichiers, sans passer par le code ni par l'image ;
+- **les agents ne voient jamais la valeur** : ils manipulent des références (`secret://shop-api/production/DB_URL`),
+  proposent d'en créer, d'en tourner ou d'en retirer, toujours par une carte d'accord ; la valeur est saisie par la
+  personne, dans un champ à part, jamais dans la conversation ;
+- **la rotation** déclarée par secret (tous les 90 jours, avec chevauchement), et **l'audit** de chaque lecture par un
+  service, de chaque changement par une personne ;
+- **les mêmes droits** que le reste (qui lit quel secret, depuis quel service et quel réseau) ;
+- un pont possible vers un coffre que le client a déjà, par son API, plutôt que de lui imposer le nôtre.
+
+| Brique manquante | Pour |
+|---|---|
+| ○ le coffre : chiffrement par enveloppe, versions, environnements et héritage | les secrets gardés |
+| ○ l'injection au déploiement, et les références pour les agents | les secrets utilisés sans être vus |
+| ○ la rotation déclarée et l'audit des lectures | les secrets tenus dans le temps |
