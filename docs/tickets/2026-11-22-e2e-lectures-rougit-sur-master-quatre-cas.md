@@ -106,3 +106,25 @@ passe s'y met à écouter après l'index. Rouge d'abord, avec le message du 22 n
 références faibles. Il juge les lectures à travers cette réouverture, qu'il exige (au moins deux instances vues). Vert.
 Sa ligne est retirée de `tools/poste/known_red_e2e.txt`.
 
+## `le_creux_ne_s_embarque_qu_au_surlignage` : ce qui a été essayé le 1er décembre 2026 (reste ouvert)
+
+**Ce que dit le rouge du 22 novembre** : ce n'est pas de la lenteur. Le premier index du témoin avait fini (« 0
+appel »). La panique (ligne 1515) vient de la **réindexation** d'un fichier modifié. Son journal s'arrête après
+« plein texte vérifié (4 entité(s)) », sans « indexation terminée », pendant 120 s, pour un fichier. L'index est resté
+bloqué à l'étape des vecteurs, dont le service est le serveur factice du témoin (`EmbedDaemon` sur `BgeFactice`).
+
+**Pas reproduit** : vert à six passes à la tablette, dont deux suites entières sous 28 boucles de calcul à `nice 15`.
+
+**Piste 1, la course avec la veille** : le témoin écrit le fichier, ce qui fait réindexer la montre, puis il lance
+`index` lui-même. Essai déterministe, en lib : une porte `cfg(test)` dans `ReindexFileNode` retient le lot de la
+veille, qui tient le catalogue, pendant qu'un `index` explicite arrive. La porte est ensuite rouverte. Trois essais :
+l'index explicite finit chaque fois sur « indexation terminée » (« 0 fichier(s) changé(s) », la veille ayant pris le
+fichier). **Limite de l'essai** : le banc de lib n'a pas d'étape des vecteurs, celle où le rouge du 22 s'est arrêté. Le
+diff de la porte et du témoin est gardé à part ; il est à reprendre avec un service d'embarquement factice.
+
+**Piste 2, le service factice** : `tiny_http` sert avec plusieurs fils, donc un client qui tient une connexion ne
+bloque pas les autres. La piste est peu probable, mais n'est pas exclue sous une passe pleine.
+
+**Pour le témoin**, quelle que soit la cause : attendre la **dernière ligne** du journal (« terminée », « arrêtée » ou
+« échouée »), avec un message qui dit laquelle ; un « arrêtée » ne doit plus passer pour une attente de 120 s.
+
