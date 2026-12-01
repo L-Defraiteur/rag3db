@@ -1098,7 +1098,9 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         ("GET", "/ide/journal") => {
             let instant = param("instant").and_then(|v| v.parse::<u64>().ok().or_else(|| crate::usage_ledger::iso_secs(&v).map(|s| s as u64 * 1000)));
             let person = param("person").unwrap_or_default();
-            let _ = request.respond(json_(200, &json!({ "ok": true, "result": host.journal(instant, &person, &crate::usage_ledger::user_ledger()) })));
+            // `verbosity`: the thread's (`teammate/thread.json`), its default when absent.
+            let verbosity = param("verbosity");
+            let _ = request.respond(json_(200, &json!({ "ok": true, "result": host.journal_as(instant, &person, &crate::usage_ledger::user_ledger(), verbosity.as_deref()) })));
         }
         // **The last visit, kept per person** (D5): `{person, at?}`, now by default.
         ("POST", "/ide/journal/visite") => {
