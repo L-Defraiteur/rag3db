@@ -169,6 +169,11 @@ impl DaemonHost {
     }
 
     /// The journal since `since` (ms), or since `person`'s last visit, or the last 24 hours.
+    /// The journal at a verbosity of the thread's table (`teammate/thread.json`); not yet written: the witness first.
+    pub fn journal_as(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger, _verbosity: Option<&str>) -> Value {
+        self.journal(since, person, ledger)
+    }
+
     pub fn journal(&self, since: Option<u64>, person: &str, ledger: &crate::usage_ledger::Ledger) -> Value {
         let until = now_ms();
         let last = self.visits().get(person).copied();
