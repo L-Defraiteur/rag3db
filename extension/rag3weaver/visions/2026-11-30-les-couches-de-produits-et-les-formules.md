@@ -308,6 +308,20 @@ que son abonnement.
 | 100 000 € | 4 000 € |
 | 1 000 000 € | 40 000 € |
 
+**Tout ce qu'il faut pour vendre, aux clients de nos clients** (Lucie, même jour) :
+
+- **un catalogue déclaré** : des produits, des plans et des abonnements (mensuels, annuels, avec un quota inclus et un
+  prix au-delà), des **crédits prépayés** (achetés d'avance, consommés au coût plus la marge du client, avec un seuil
+  d'alerte et un rechargement automatique au choix), et des offres combinées ;
+- **les factures générées chaque mois**, numérotées, avec les mentions légales du vendeur (le client de nect4r), **payables
+  par carte ou par virement** : pour un virement, la facture porte les coordonnées bancaires du vendeur et une référence
+  unique, et le rapprochement du paiement reçu se fait par cette référence ; les relances et les avoirs suivent la même
+  table ;
+- **la TVA** selon le pays et le statut de l'acheteur, à vérifier avec un comptable avant de l'automatiser.
+
+nect4r se place ainsi au sommet de la chaîne : il compte ce que chaque tâche coûte, fixe ce qu'elle se vend, encaisse,
+facture, et prélève sa part au passage.
+
 **Le marché** : OpenMeter (Apache), Orb, Metronome font la facturation à l'usage ; Lago est sous AGPL, donc écarté.
 Notre différence : la tâche d'agent comme unité, la trace, et le tout dans la même passerelle. **La prudence** : 4 % se
 compare à ce que coûtent ces outils et à ce que Stripe prend déjà ; un gros client négociera.
@@ -317,3 +331,5 @@ compare à ce que coûtent ces outils et à ce que Stripe prend déjà ; un gros
 | ○ la synchronisation agrégée et idempotente du registre vers Stripe | l'encaissement |
 | ○ le rapprochement registre, Stripe, fournisseur | la marge réelle par tâche |
 | ○ les tarifs des clients, leurs utilisateurs et Stripe Connect avec la commission | la facturation en service |
+| ○ le catalogue : produits, plans, abonnements, crédits prépayés et leur rechargement | vendre |
+| ○ les factures mensuelles, le paiement par virement et son rapprochement par référence, relances et avoirs | facturer |
