@@ -27,6 +27,13 @@ L'index de ce fichier unique prend donc une dizaine de secondes au calme, et dé
 journaux montrent un contexte Vulkan ouvert (« radv is not a conformant Vulkan implementation ») et un ordonnanceur de
 24 fils : le GPU partagé avec d'autres passes est un suspect, non prouvé.
 
+**Le même dépassement, ailleurs** (1er décembre 2026 vers 22 h, sur la tête du lot `document-fixtures-xls-xlsb`,
+80fe327ec2, une charge de 15 à 18) : `daemon_host::symboles_cites::tests::un_symbole_cite_se_resout_par_l_index_sans_ouvrir_de_depot`
+et `…::un_rendu_n_ecrit_aucun_run_au_journal` attendent qu'un petit dépôt soit indexé au plus 60 s
+(`symboles_cites.rs:232`, « double n'est pas indexé en 60 s ») et rougissent dans la lib entière (839 s) ; seuls, deux
+fois de suite juste après, ils passent en 7 s. Ce sont des témoins de la même famille : un vrai index attendu sous un
+délai fixe.
+
 ## Ce qu'il faut
 
 1. Savoir où passe le temps de cet index quand il dépasse (la file de l'index, l'embarqueur sur le GPU, un verrou).
