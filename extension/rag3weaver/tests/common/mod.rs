@@ -30,7 +30,9 @@ pub fn journal_de_l_index(recu: &serde_json::Value) -> std::path::PathBuf {
 /// **The end of an index, waited for by its journal's last line** (1 December 2026, ticket
 /// 2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas: two indexes of 22 November stopped on « plein texte du code :
 /// rendu en cours », and nothing told where they were). Waits for the contract line — « indexation terminée »,
-/// « indexation arrêtée » or « indexation échouée » — and returns it; past `bound`, panics with the journal's end.
+/// « indexation arrêtée » or « indexation échouée » — and returns it; past `bound`, panics with the journal's end and the
+/// stacks of every thread of this process, the host the witnesses run ([`host_stacks`]), also written to stderr, in the
+/// pass's journals.
 pub fn wait_for_the_index_end(journal: &std::path::Path, bound: std::time::Duration) -> String {
     let start = std::time::Instant::now();
     loop {
@@ -41,9 +43,46 @@ pub fn wait_for_the_index_end(journal: &std::path::Path, bound: std::time::Durat
             }
         }
         if start.elapsed() > bound {
-            panic!("l'index n'a pas fini : {read}");
+            let stacks = host_stacks();
+            eprintln!("[index] pas fini en {bound:?} — fin du journal :\n{read}\n[index] piles de l'hôte :\n{stacks}");
+            panic!("l'index n'a pas fini en {bound:?} : {read}\n— piles de l'hôte :\n{stacks}");
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
+/// **The stacks of every thread of this process**, read by `gdb -batch -p <pid> -ex "thread apply all bt"`. Under
+/// `kernel.yama.ptrace_scope = 1` a process is traced only by its ancestors: this process allows any tracer for the time
+/// of the reading (`PR_SET_PTRACER`), then takes it back. When the stacks cannot be read, says why (« piles non
+/// relevées : … »).
+pub fn host_stacks() -> String {
+    #[cfg(target_os = "linux")]
+    {
+        // SAFETY: prctl with integer arguments only; it changes who may trace this process, and is taken back below.
+        unsafe { libc::prctl(libc::PR_SET_PTRACER, libc::PR_SET_PTRACER_ANY, 0, 0, 0) };
+        let out = std::process::Command::new("gdb")
+            .args(["-batch", "-nx", "-p", &std::process::id().to_string(), "-ex", "thread apply all bt"])
+            .stdin(std::process::Stdio::null())
+            .output();
+        // SAFETY: as above, back to no designated tracer.
+        unsafe { libc::prctl(libc::PR_SET_PTRACER, 0, 0, 0, 0) };
+        match out {
+            Err(e) => format!("piles non relevées : gdb ne se lance pas ({e})"),
+            Ok(o) => {
+                let text = String::from_utf8_lossy(&o.stdout).into_owned();
+                if text.contains("Thread ") {
+                    text
+                } else {
+                    format!("piles non relevées : gdb n'a rien lu (ptrace_scope {}) — {}",
+                        std::fs::read_to_string("/proc/sys/kernel/yama/ptrace_scope").unwrap_or_default().trim(),
+                        String::from_utf8_lossy(&o.stderr).lines().take(3).collect::<Vec<_>>().join(" | "))
+                }
+            }
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        "piles non relevées : hors Linux".to_string()
     }
 }
 
