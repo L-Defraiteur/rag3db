@@ -47,10 +47,14 @@ impl Node for ReadDocumentNode {
         }
         let access = ctx.service::<Arc<RootPolicy>>(FILE_ACCESS_SERVICE).cloned().unwrap_or_else(|| Arc::new(RootPolicy::closed()));
         let resolved = access.resolve(&self.path).map_err(|e| format!("ReadDocumentNode: {e}"))?;
+        let bytes = std::fs::read(&resolved).map_err(|e| format!("ReadDocumentNode: {}: {e}", self.path))?;
         let book = crate::documents::read_xlsx(&resolved).map_err(|e| format!("ReadDocumentNode: {e}"))?;
         let sheets: Vec<Value> = book.sheets.iter().map(|s| sheet_value(s, self.header_row)).collect();
         ctx.info(&format!("ReadDocumentNode: {} sheet(s) in {}", sheets.len(), self.path));
-        ctx.set_output("document", PortValue::new(json!({ "path": self.path, "sheets": sheets })));
+        // Its fingerprint beside its path: a bounded result carries them as its source, and the views read the file again
+        // by them, saying when it changed (1 December 2026).
+        let sha256 = crate::document_views::sha256_hex(&bytes);
+        ctx.set_output("document", PortValue::new(json!({ "path": self.path, "sha256": sha256, "sheets": sheets })));
         Ok(())
     }
 }
@@ -90,7 +94,7 @@ fn name_column(names: &mut BTreeMap<u32, String>, order: &mut Vec<u32>, col: u32
 
 /// A sheet as a value: its name, its table (header, rows keyed by it, links of each row by column), its typed cells
 /// and merged regions. A column without a header is named `column N` (from 1); two equal headers are numbered.
-fn sheet_value(s: &Sheet, header_row: Option<u32>) -> Value {
+pub(crate) fn sheet_value(s: &Sheet, header_row: Option<u32>) -> Value {
     let header_at = header_row.or_else(|| s.cells.first().map(|c| c.row));
     let mut names: BTreeMap<u32, String> = BTreeMap::new();
     let mut order: Vec<u32> = Vec::new();
