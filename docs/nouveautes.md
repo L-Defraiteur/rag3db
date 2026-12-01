@@ -35,6 +35,10 @@
   est refusé sans rien écraser. Une tâche en crée au plus trois (`templates/teammate/created_backends.json`, ta copie à sa
   place), le refus le dit ; chaque backend créé est une ligne de la boîte de la tâche, avec son chemin. Supprimer un
   backend n'est jamais un outil d'agent.
+- 1er décembre 2026 — **Le filet ne bloque plus un dépôt déjà cassé.** Quand le contrôle d'un fichier (`cargo
+  check`) échoue déjà avant l'écriture, le filet ne juge que les erreurs que l'écriture ajoute : une modification
+  juste est gardée, une qui ajoute une erreur est annulée avec cette erreur seule, et l'agent l'apprend une fois. Un
+  contrôle qui dépasse sa borne de temps n'annule plus rien : l'écriture reste, et le modèle lit « non conclu ».
 - 1er décembre 2026 — **Un compte rendu démenti par les faits est relancé.** Quand l'agent écrit « test ajouté »
   ou « fichier modifié » alors que git ne voit aucun fichier changé dans le tour, l'hôte le relance une fois avec ce
   fait. Les formules d'un changement sont déclarées dans `teammate/claims.json`.
