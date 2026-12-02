@@ -100,6 +100,23 @@ fn outputs_of(mode: Mode, channels: &[(String, PortType)]) -> Vec<PortDef> {
     v
 }
 
+/// What a listening node sees of a handle: its end, kept; still living; or neither.
+#[derive(Debug)]
+pub(crate) enum Seen {
+    Ended(Value),
+    Living,
+    Unknown,
+}
+
+/// The end of `handle`, or whether it still lives.
+pub(crate) fn seen(registry: &Registry, handle: &str) -> Seen {
+    match registry.end_of(handle) {
+        Some(end) => Seen::Ended(end),
+        None if registry.contains(handle) => Seen::Living,
+        None => Seen::Unknown,
+    }
+}
+
 impl Node for ListenNode {
     fn node_type(&self) -> &'static str {
         "ListenNode"
@@ -148,8 +165,8 @@ impl Node for ListenNode {
         let mut results: Vec<(String, Value)> = Vec::new();
         while !pending.is_empty() {
             let mut ended: Vec<(String, Value)> = Vec::new();
-            pending.retain(|(port, name, handle)| match registry.end_of(handle) {
-                Some(end) => {
+            pending.retain(|(port, name, handle)| match seen(&registry, handle) {
+                Seen::Ended(end) => {
                     match end["statut"].as_str() {
                         Some("terminé") => {
                             // A question's default, past its delay: the port carries it, and the report says so.
@@ -164,8 +181,8 @@ impl Node for ListenNode {
                     }
                     false
                 }
-                None if registry.contains(handle) => true,
-                None => {
+                Seen::Living => true,
+                Seen::Unknown => {
                     errors.push(json!({ "channel": name, "kind": "lost", "message": format!("no run of {handle} is known: it ended long ago, or the host restarted") }));
                     false
                 }

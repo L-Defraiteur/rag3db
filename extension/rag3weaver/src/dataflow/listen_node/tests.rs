@@ -299,3 +299,47 @@ fn a_handle_is_not_given_again_while_its_end_is_kept() {
     let second = run_with(&tool(launch, "a.run").expect("binds"), runs.clone()).expect("runs");
     assert_ne!(second["handle"].as_str().unwrap(), h1, "the first one's end is kept under {h1}");
 }
+
+/// **A waiting node sees a handle living or ended, never neither** (2 December 2026, the pusher's mixed witness:
+/// `ListenNode` said `#q` « lost » when its answer came between its two reads — the end not kept yet, then the entry no
+/// longer living). A thread opens and answers questions as fast as it can; a reader looks at each one until it ends:
+/// it never finds it unknown.
+#[test]
+fn a_waiting_node_sees_a_handle_living_or_ended_never_neither() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let registry = Arc::new(Registry::new());
+    let stop = Arc::new(AtomicBool::new(false));
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let closer = {
+        let (registry, stop) = (registry.clone(), stop.clone());
+        std::thread::spawn(move || {
+            let mut n = 0u64;
+            while !stop.load(Ordering::Relaxed) && n < 20_000 {
+                let h = registry.open_question(&format!("q{n}"), Some("run".into()), "?");
+                let _ = tx.send(h.clone());
+                registry.answer(&h, json!(n)).expect("answered");
+                n += 1;
+            }
+        })
+    };
+    let mut unknown = Vec::new();
+    for h in rx.iter() {
+        loop {
+            match super::seen(&registry, &h) {
+                super::Seen::Ended(_) => break,
+                super::Seen::Living => continue,
+                super::Seen::Unknown => {
+                    unknown.push(h.clone());
+                    break;
+                }
+            }
+        }
+        if unknown.len() >= 3 {
+            stop.store(true, Ordering::Relaxed);
+            break;
+        }
+    }
+    stop.store(true, Ordering::Relaxed);
+    closer.join().unwrap();
+    assert!(unknown.is_empty(), "handles seen neither living nor ended: {unknown:?}");
+}
