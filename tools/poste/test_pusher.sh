@@ -195,12 +195,22 @@ assets=$(cd "$D/author" && git checkout -qb docs-assets origin/master &&
   mkdir -p docs/design && echo '<main/>' > docs/design/Main.dc.html &&
   echo '{}' > docs/design/canvas.json && printf '\211PNG\r\n\032\n' > docs/design/icon.png &&
   git add docs/design && git commit -qm docs-assets && git push -q origin HEAD && git rev-parse HEAD) || exit 1
+code=$(cd "$D/author" && bash "$REAL_GUARD" --code-apporte "$BASE0" "$assets") || exit 1
+[ -z "$code" ] || { ko "la garde compte une maquette comme du code : $code"; exit 1; }
+# Moving product code into docs/ also removes it from the product.
+moved=$(cd "$D/author" && git checkout -qb moved-to-docs "$BASE0" &&
+  git mv extension/rag3weaver/src/lib.rs docs/example.md && git commit -qm moved-to-docs &&
+  git push -q origin HEAD && git rev-parse HEAD) || exit 1
 if ! P enqueue docs-assets docs-assets "$assets" docs - - - - author-a; then
   ko "les maquettes HTML, JSON et image sous docs/ doivent entrer dans la voie docs"
   exit 1
 fi
 P dequeue docs-assets >/dev/null || exit 1
 ok "maquettes sous docs/ acceptées en lot docs"
+if P enqueue moved-to-docs moved-to-docs "$moved" docs - - - - author-a >/dev/null 2>&1; then
+  ko "le retrait de code renommé vers docs/ est entré dans la voie docs"
+  exit 1
+fi
 
 # 1. Deposits refused.
 h=$(lot docs-1 docs/notes.md '# notes, more')
