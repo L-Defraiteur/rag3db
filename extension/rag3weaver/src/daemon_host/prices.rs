@@ -60,6 +60,7 @@ impl DaemonHost {
             source: Some(body["source"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or("given by the user").to_string()),
             read_on: Some(body["read_on"].as_str().unwrap_or(&today).to_string()),
             note: body["note"].as_str().map(str::to_string),
+            tiers: Vec::new(),
         };
         let ledger = crate::usage_ledger::user_ledger();
         ledger.add_tariff(slug, &tariff)?;

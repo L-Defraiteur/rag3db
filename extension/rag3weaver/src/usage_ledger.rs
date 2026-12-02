@@ -60,6 +60,49 @@ pub struct Tariff {
     pub read_on: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// **The prices above a context size** (2 December 2026, for nect4r: LiteLLM's `…_above_200k_tokens`): none for most
+    /// models. See [`Tier`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tiers: Vec<Tier>,
+}
+
+/// **A long-context tier** (2 December 2026): Gemini and Claude bill **every token of a call** whose prompt passes a
+/// context size at a higher rate, not only the tokens beyond it. A tier applies when the call's prompt (the input, the
+/// cache written and the cache read) is above `above_tokens`; of the tiers that apply, the one with the highest
+/// threshold wins. Its cache prices are its input price when absent (never guessed cheaper); the batch multiplier of
+/// the tariff applies to it too. Per million tokens, in the tariff's currency.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+pub struct Tier {
+    pub above_tokens: u64,
+    pub input: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_write: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_read: Option<f64>,
+    pub output: f64,
+}
+
+/// **The rates a call pays**, per million tokens: the tariff's, or those of the tier its prompt passes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rates {
+    pub input: f64,
+    pub cache_write: f64,
+    pub cache_read: f64,
+    pub output: f64,
+}
+
+impl Tariff {
+    /// The rates of a call whose prompt (the input, the cache written and the cache read) is `prompt_tokens`: those of
+    /// the tier with the highest threshold below it, or the tariff's own; a cache price absent is the input price.
+    pub fn rates(&self, prompt_tokens: u64) -> Rates {
+        let _ = prompt_tokens; // red: the tiers are not read yet
+        Rates {
+            input: self.input,
+            cache_write: self.cache_write.unwrap_or(self.input),
+            cache_read: self.cache_read.unwrap_or(self.input),
+            output: self.output,
+        }
+    }
 }
 
 /// `prices.json`: the currency, the monthly cap, the alerts, and the tariffs per slug.
@@ -1130,3 +1173,7 @@ mod totals_across_machines_tests;
 /// The prices read from the shipped template, the user's file over it (28 November 2026), their witnesses in their file.
 #[cfg(test)]
 mod shipped_prices_tests;
+/// The long-context tiers of a tariff (2 December 2026).
+#[cfg(test)]
+#[path = "usage_ledger/tariff_tiers_tests.rs"]
+mod tariff_tiers_tests;

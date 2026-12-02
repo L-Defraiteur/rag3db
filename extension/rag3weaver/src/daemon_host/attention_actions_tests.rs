@@ -25,7 +25,7 @@ fn a_model_refused_for_want_of_a_price_waits_until_priced() {
     let (address, thread) = super::tests::hote_garde("j");
     let waiting = state(&address)["spending"]["unpriced"].clone();
     assert!(waiting.as_array().is_some_and(|a| a.contains(&json!(s))), "the refused model waits: {waiting}");
-    let tariff = Tariff { from: "2026-01-01".into(), input: 1.0, cache_write: None, cache_read: None, output: 2.0, batch: None, currency: None, source: None, read_on: None, note: None };
+    let tariff = Tariff { from: "2026-01-01".into(), input: 1.0, cache_write: None, cache_read: None, output: 2.0, batch: None, currency: None, source: None, read_on: None, note: None, tiers: Vec::new() };
     user_ledger().add_tariff(&s, &tariff).unwrap();
     let waiting = state(&address)["spending"]["unpriced"].clone();
     assert!(!waiting.as_array().is_some_and(|a| a.contains(&json!(s))), "priced, it no longer waits: {waiting}");
