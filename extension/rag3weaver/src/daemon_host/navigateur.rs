@@ -24,6 +24,10 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
+/// The film of a page (`RAG3WEAVER_FILMER`), in a file of its own.
+#[path = "navigateur_film.rs"]
+pub(crate) mod film;
+
 const CANDIDATS: &[&str] = &[
     "chromium",
     "chromium-browser",
@@ -216,6 +220,8 @@ pub(crate) struct Navigateur {
     pub(crate) stacks_read: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
     /// The requests whose stacks were read (the document's address and the request's rank): once each.
     stacks_reported: std::collections::HashSet<String>,
+    /// **The film of the witness's pages**, while it is filmed ([`Navigateur::filmer`]).
+    film: Option<film::Film>,
 }
 
 /// The bound past which a request of the page in flight has the host's stacks read: 30 s, where every other request of
@@ -305,11 +311,15 @@ impl Navigateur {
             stacks_bound: STACKS_BOUND,
             stacks_read: Default::default(),
             stacks_reported: Default::default(),
+            film: None,
         };
         let context = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
         n.context = context["browserContextId"].as_str().expect("un contexte").to_string();
         let cree = n.commande("Target.createTarget", json!({ "url": "about:blank", "browserContextId": n.context }));
         n.attacher(cree["targetId"].clone());
+        if let Some(f) = film::Film::from_env(std::thread::current().name().unwrap_or("page")) {
+            n.filmer(f);
+        }
         n
     }
 
@@ -344,6 +354,36 @@ impl Navigateur {
                 vol.set(k, `${a[0]} ${typeof a[1]?.body === 'string' ? a[1].body.slice(0, 300) : ''}`); depuis.set(k, performance.now()); \
                 return f(...a).finally(() => { vol.delete(k); depuis.delete(k); }); }; })()" }),
         );
+        if self.film.is_some() {
+            self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
+        }
+    }
+
+    /// **Films the witness's pages** from now on: the current tab, and every tab opened after it; the film is
+    /// assembled by [`Navigateur::finir_le_film`], or when the witness ends, even red.
+    pub(crate) fn filmer(&mut self, f: film::Film) {
+        self.film = Some(f);
+        self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
+    }
+
+    /// **The film ends and is assembled**: its webm's path, or what kept it from being made; none if nothing was filmed.
+    pub(crate) fn finir_le_film(&mut self) -> Option<Result<PathBuf, String>> {
+        self.film.as_ref()?;
+        let _ = self.commande_ou_navigation("Page.stopScreencast", json!({}));
+        let f = self.film.take()?;
+        Some(f.assemble(json!({ "witness": std::thread::current().name().unwrap_or("?") })))
+    }
+
+    /// A command whose answer no one waits for (the screencast's acknowledgement, sent while an answer is awaited).
+    fn send_unawaited(&self, methode: &str, params: Value) {
+        let id = self.shared.next_id.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let mut m = json!({ "id": id, "method": methode, "params": params });
+        if !self.session.is_empty() {
+            m["sessionId"] = json!(self.session);
+        }
+        let mut octets = serde_json::to_vec(&m).unwrap();
+        octets.push(0);
+        let _ = self.shared.writer.lock().unwrap_or_else(|p| p.into_inner()).write_all(&octets);
     }
 
     /// **Un onglet de plus**, vide, qui devient l'onglet courant ; les autres restent
@@ -495,6 +535,12 @@ impl Navigateur {
                 if let Some(r) = self.reseau.iter_mut().find(|r| r.0 == id) {
                     r.2 = state;
                 }
+            }
+            Some("Page.screencastFrame") => {
+                if let Some(f) = self.film.as_mut() {
+                    f.frame(p["data"].as_str().unwrap_or_default(), p["metadata"]["timestamp"].as_f64().unwrap_or_default());
+                }
+                self.send_unawaited("Page.screencastFrameAck", json!({ "sessionId": p["sessionId"] }));
             }
             Some("Target.detachedFromTarget") => self.detached.push(format!("page détachée : {}", p["targetId"].as_str().unwrap_or("?"))),
             Some("Inspector.detached") => self.detached.push(format!("inspecteur détaché : {}", p["reason"].as_str().unwrap_or("?"))),
@@ -649,6 +695,13 @@ impl Navigateur {
 
 impl Drop for Navigateur {
     fn drop(&mut self) {
+        // The film first, red or green: its frames are on disk, assembling needs no command.
+        if let Some(f) = self.film.take() {
+            match f.assemble(json!({ "witness": std::thread::current().name().unwrap_or("?"), "panicking": std::thread::panicking() })) {
+                Ok(path) => eprintln!("[film] {}", path.display()),
+                Err(e) => eprintln!("[film] {e}"),
+            }
+        }
         // The witness's context goes (its pages with it); the suite's browser stays for the next witness. Not while a
         // test is already panicking, nor on a fallen browser: a command could only panic again.
         if self.shared.fall().is_none() && !std::thread::panicking() {
