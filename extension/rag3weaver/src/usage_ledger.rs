@@ -625,7 +625,7 @@ impl Ledger {
                 e.0 = Some(l);
             }
         }
-        let calls = by_id
+        by_id
             .into_values()
             .filter_map(|(reserve, settle)| {
                 // An open reservation whose process is gone was cut with it: nothing more will settle it, it counts nothing.
@@ -646,8 +646,7 @@ impl Ledger {
                 };
                 Some(Call { line, tokens, cost, open, stale })
             })
-            .collect();
-        calls
+            .collect()
     }
 
     /// **The highest output of `slug`'s last `n` settled calls this month**, as the provider reported it; `None` when
