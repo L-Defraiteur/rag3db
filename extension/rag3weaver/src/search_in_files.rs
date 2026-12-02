@@ -373,7 +373,8 @@ mod lifetime_and_deadline_tests {
         let second = Arc::new(AtomicUsize::new(0));
         let mut slot = Box::new(embedder(first.clone(), 1));
         let blocks = blocks_of("identity.rs", "model_lifetime_20261202");
-        let query = ask("model_lifetime_20261202");
+        let mut query = ask("model_lifetime_20261202");
+        query.deadline = Duration::from_secs(2);
         search(&blocks, &query, Some(slot.as_ref())).unwrap();
         assert!(first.load(Ordering::SeqCst) > 0);
         // Replace the object in the same allocation: no allocator luck, no unsafe code.
