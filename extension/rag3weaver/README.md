@@ -457,6 +457,9 @@ service reached from another machine declares a longer one). Engine
 warnings come back in `SearchMeta.warnings` on every search; the `search_code`
 tool also returns its metadata as JSON.
 
+When the host opens a backend, its journal says each step of the opening with its duration, then the total; past
+`opening.warn_after_ms` of the manifest (10 000 by default), an « [ouverture] LENTE » line names the longest step.
+
 When a signal is unavailable or fails, the search falls back on the others and
 says so in its status (`signal is not available` / `signal failed`) — never a
 silent empty result. A vector index that is being rebuilt, missing or

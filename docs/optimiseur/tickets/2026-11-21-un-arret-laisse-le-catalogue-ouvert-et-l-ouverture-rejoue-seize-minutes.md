@@ -118,3 +118,27 @@ pourrait mentir (écriture dans le groupe, fin de transaction, point de reprise)
 des recherches, le compteur de reconstructions en témoin rouge, et le temps du rejeu avant et après. Ensuite,
 `LocalRelTable::getChunkedGroupAndRow` (15 %).
 
+## Les 35 s de l'hôte, mesurées sur une copie (2 décembre 2026)
+
+`code-principal` de luciepc fermé proprement (point de reprise, `.wal` vide), copié par reflink (3,1 Go), rouvert : il
+répond en 15,5 s. Sur la copie, par un hôte à part (une copie par relevé), l'ouverture prend :
+
+| relevé | conditions | ouverture |
+|---|---|---|
+| 1 (01:12) | | 14,97 s |
+| 2, 3 (01:22, 01:31) | | 3,13 s ; 3,89 s |
+| 4 (01:35) | pages de la copie évincées du cache | 3,29 s |
+| 6 (02:06) | après 30 min sans ouverture, sans embarqueur | 2,63 s |
+| 5 (02:36) | après 30 min sans ouverture, avec l'embarqueur | 3,80 s |
+
+Les ~3 s se partagent entre la reprise du moteur (`recover`, `readCheckpoint`, `returnOwnerlessPages`, qui relit les
+pages de débordement de l'index de clés primaires) et une requête d'agrégat de rag3weaver (piles par `eu-stack`).
+**Les deux ouvertures lentes (00:42 en service, 01:12) restent inexpliquées** : ni le disque froid de la copie, ni
+l'inactivité ou l'absence du service d'embarquement, ni l'arborescence de travail froide, ni le balayage des caches
+d'index morts, ni la charge du poste ne les reproduisent. Journaux et piles : `~/.cache/rag3weaver-build/
+mesure-ouverture-code-principal-20261202/` à luciepc ; la copie jetable est effacée.
+
+**Le défaut 3 est corrigé** (lot `opening-says-its-steps`) : l'hôte écrit chaque étape de l'ouverture avec sa durée et
+le total, et une ligne « [ouverture] LENTE » au-delà de `opening.warn_after_ms` (10 000 par défaut), qui nomme l'étape la
+plus longue. La prochaine ouverture lente se lira ainsi.
+
