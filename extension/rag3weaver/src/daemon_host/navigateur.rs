@@ -214,6 +214,8 @@ pub(crate) struct Navigateur {
     pub(crate) stacks_bound: Duration,
     /// The reads made so far, each with the requests that called for it: written to the pass's journal as they come.
     pub(crate) stacks_read: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    /// The requests whose stacks were read (the document's address and the request's rank): once each.
+    stacks_reported: std::collections::HashSet<String>,
 }
 
 /// The bound past which a request of the page in flight has the host's stacks read: 30 s, where every other request of
@@ -302,6 +304,7 @@ impl Navigateur {
             detached: Vec::new(),
             stacks_bound: STACKS_BOUND,
             stacks_read: Default::default(),
+            stacks_reported: Default::default(),
         };
         let context = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
         n.context = context["browserContextId"].as_str().expect("un contexte").to_string();
@@ -574,6 +577,7 @@ impl Navigateur {
                 .unwrap_or(Value::Null);
             if en_vol.as_u64().unwrap_or(0) > 0 {
                 calme_depuis = Instant::now();
+                self.read_stacks_past_the_bound();
             }
             if calme_depuis.elapsed() > CALME || depart.elapsed() > TOUT {
                 let vue = self.evaluer("document.getElementById('vue')?.innerText ?? document.body?.innerText ?? ''");
@@ -590,8 +594,12 @@ impl Navigateur {
                 // **Each request of the page and where it stopped** (30 November 2026): a script sent and never
                 // answered shows here, which « in flight » (fetch only) never said.
                 let reseau: Vec<String> = self.reseau.iter().filter(|r| !(r.1.starts_with("/ide/flux") && r.2 == "envoyée")).map(|r| format!("{} {}", r.1, r.2)).collect();
+                let piles = match self.stacks_read.lock().unwrap_or_else(|p| p.into_inner()).len() {
+                    0 => String::new(),
+                    k => format!(" ; piles de l'hôte relevées {k} fois, au journal (« [navigateur] … piles de l'hôte »)"),
+                };
                 panic!(
-                    "{quoi} : « {condition} » jamais vraie en {} s ({} s de calme) ; la vue : {vue} ; en vol : {en_vol} ; erreurs : {:?} ; réseau : {:?} ; état : {etat}",
+                    "{quoi} : « {condition} » jamais vraie en {} s ({} s de calme) ; la vue : {vue} ; en vol : {en_vol} ; erreurs : {:?} ; réseau : {:?} ; état : {etat}{piles}",
                     depart.elapsed().as_secs(),
                     calme_depuis.elapsed().as_secs(),
                     self.erreurs,
@@ -600,6 +608,42 @@ impl Navigateur {
             }
             while self.recevoir(Duration::from_millis(100)).is_some() {}
         }
+    }
+}
+
+impl Navigateur {
+    /// **The host's stacks, for a request of the page in flight past [`Navigateur::stacks_bound`]** (2 December 2026,
+    /// ticket `2026-12-02-la-relecture-d-une-tache-ne-repond-pas-sous-la-charge-d-un-train`). The witnesses' host runs
+    /// in this process: its stacks are this process's, read by gdb, which stops it for the time of the read (said in
+    /// the journal). Read once per request; written to the pass's journal on stderr, outside the test's capture (a wait
+    /// that ends green still leaves them), and kept in `stacks_read`, which the wait's panic names.
+    fn read_stacks_past_the_bound(&mut self) {
+        let bound = self.stacks_bound.as_millis() as u64;
+        let expression = format!(
+            "JSON.stringify([...(window.__temoin_en_vol ?? new Map()).entries()].map(([k, v]) => \
+             [location.href + '#' + k, v, Math.round(performance.now() - (window.__temoin_en_vol_depuis?.get(k) ?? performance.now()))]) \
+             .filter(e => e[2] > {bound}))"
+        );
+        let Ok(r) = self.commande_ou_navigation("Runtime.evaluate", json!({ "expression": expression, "returnByValue": true })) else {
+            return;
+        };
+        let overdue: Vec<(String, String, u64)> = r["result"]["value"].as_str().and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default();
+        let new: Vec<(String, String, u64)> = overdue.into_iter().filter(|(k, _, _)| !self.stacks_reported.contains(k)).collect();
+        if new.is_empty() {
+            return;
+        }
+        let requests = new.iter().map(|(_, v, ms)| format!("{} (en vol depuis {} s)", v.trim(), ms / 1000)).collect::<Vec<_>>().join(" ; ");
+        let started = Instant::now();
+        let stacks = crate::host_stacks::host_stacks();
+        let text = format!(
+            "[navigateur] {} : requête(s) en vol au-delà de {} s : {requests} — piles de l'hôte (ce processus, arrêté {} ms pour la lecture) :\n{stacks}\n",
+            time_of_day(),
+            self.stacks_bound.as_secs(),
+            started.elapsed().as_millis()
+        );
+        let _ = std::io::stderr().write_all(text.as_bytes());
+        self.stacks_reported.extend(new.into_iter().map(|(k, _, _)| k));
+        self.stacks_read.lock().unwrap_or_else(|p| p.into_inner()).push(text);
     }
 }
 
