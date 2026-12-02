@@ -70,3 +70,27 @@ Archives tablette : ~/.cache/codeparsers-notes/browser-stacks-repose-20261203/,
 patch, versions base/master/lot, conflit, stages et commit du rouge historique.
 PC : même préfixe/original-refusal (journal du refus et attestations anciennes).
 Ces attestations ne seront pas fournies pour la nouvelle tête.
+
+## Deux exacts verts sur la résolution6afd
+
+Sur6afd71f3dd7ddf1cb394bb3a7d95c78cdbd79465, arbre propre et navigateur exigé :
+2PASS/0FAIL/0ignored,4.92s. Relevé réel de l'enfant :1lecture,72ms ; pause maximale
+du processus20ms (<300ms inchangé). Le témoin du film, inchangé depuis master,
+vérifie sa durée réelle, ses images et la conservation des fichiers étrangers.
+Un film du témoin de piles est conservé dans le dossier dédié de cette passe.
+
+Confineur validation-e2hdubny : VERT,code0,erreur:null,restes:[],nettoye:true.
+Poste CPU32G,8jobs, budget global1800s après acquisition et enveloppe35min.
+Features explicites : rag3db-native,burn-embedder,burn-ocr,code,daemon,postgres,
+openai-llm,anthropic-llm,token-count,navigateur. Aucun saut silencieux accepté.
+
+PC : ~/.cache/codeparsers-notes/browser-stacks-repose-20261203/targeted-6afd/ :
+head.txt,source.sha256,test.log,test.rc,validation/,films/.
+Les14payloads de source/conflit sont vérifiés sur les deux hôtes par
+source-manifest.json. Le rouge historique n'est pas rejoué ni remplacé.
+
+La tête suivant ce constat ne change que ce ticket : mêmes octets Rust testés.
+Étape restante avant dépôt : check_features sur cette tête documentaire exacte,
+arbre propre, journal dans le même préfixe/final-features/. Lire le résultat
+conservé avant toute reprise ; ne pas relancer une qualification déjà finie.
+Une réussite de ces deux tests ne clôt ni le défaut FD partagé ni la relecture ED.
