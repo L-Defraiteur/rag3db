@@ -9,7 +9,7 @@ fn fixture(signals: Value) -> (tempfile::TempDir, PathBuf) {
     })).unwrap()).unwrap();
     let path = root.path().join("backend.json");
     std::fs::write(&path, serde_json::to_vec(&json!({
-        "version":1,"name":"lexical","database":"private.rag3db","buffer_pool":16777216,
+        "version":1,"name":"lexical","database":"private.rag3db","buffer_pool":134217728,
         "entities":{"Item":{"schema":"item.json","config":{
             "fields":{"id":{"type":"string","isTitle":true},"name":{"type":"string","isContent":true}},
             "hashsafe":["id"],"signals":signals
