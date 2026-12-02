@@ -61,7 +61,7 @@ fn orchestrator(seen: Arc<Mutex<Vec<Value>>>) -> ChatModel {
                     0 => MockLlm::new(
                         "Je demande à l'analyste de vérifier les livraisons de mercredi.",
                     )
-                    .with_tool_calls(vec![("run_graph", args.as_str())]),
+                    .with_tool_calls(vec![("ask_delivery_analyst", args.as_str())]),
                     1 if returned.is_some() => {
                         let content = format!(
                             "# Wednesday deliveries\n\n{}\n",
@@ -142,6 +142,23 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         .appeler("attach_worktree", json!({"path": repository}))
         .unwrap();
     attendre_l_index(&workshop, &repository);
+    // Declare the team's tool on the owned test backend, then reopen it. The IDE
+    // must use its ordinary declared-tool route, not an unoffered meta-tool.
+    let roots = workshop.host.racines_de_code().unwrap();
+    let name = crate::code_tree::name_of_tree(&repository.canonicalize().unwrap()).unwrap();
+    let manifest = roots.manifest(&name).canonicalize().unwrap();
+    assert_eq!(workshop.host.close(None, &manifest)["ok"], json!(true));
+    let mut declared: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    declared["tools"]["ask_delivery_analyst"] = json!({
+        "graph": "ask_delivery_analyst.mmd", "description": "Ask the read-only delivery analyst to check Wednesday's source.",
+        "policy": {"call_models": true, "read_files": true}
+    });
+    std::fs::write(
+        manifest.parent().unwrap().join("ask_delivery_analyst.mmd"),
+        include_str!("../../tests/fixtures/team-dispatch/ask_delivery_analyst.mmd"),
+    )
+    .unwrap();
+    std::fs::write(&manifest, serde_json::to_vec_pretty(&declared).unwrap()).unwrap();
     let analyst = fake_sse::FakeServer::start_sequence(analyst_replies());
     let config = workshop
         .host
@@ -240,7 +257,31 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         .try_iter()
         .map(|s| serde_json::from_str(&s).unwrap())
         .collect();
-    let evidence = json!({"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false,
+    let journal_deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let journals: Vec<Value> = loop {
+        let values: Vec<_> = workshop
+            .host
+            .journal_des_runs()
+            .runs_de(&task.id)
+            .iter()
+            .filter_map(|run| workshop.host.journal_des_runs().lire(&task.id, run))
+            .collect();
+        if values.iter().any(|j| {
+            j["evenements"].as_array().is_some_and(|events| {
+                events
+                    .iter()
+                    .any(|e| e["kind"] == "ToolCallFinished" && e["tool"] == "step_done")
+            })
+        }) {
+            break values;
+        }
+        assert!(
+            std::time::Instant::now() < journal_deadline,
+            "task journals missing after conclusion"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
+    let evidence = json!({"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
         "ui":visible, "output":output, "orchestrator":seen.lock().unwrap().clone(), "analyst_requests":requests});
     eprintln!("[team-proof] {evidence}");
     if let Some(folder) = std::env::var_os("RAG3WEAVER_TEAM_PROOF") {
