@@ -85,3 +85,29 @@ non coopératif n'est pas tuable : il reste compté en vol jusqu'à son vrai ret
 sans nouvelle vague de threads au prochain appel. Les vecteurs finis après
 l'échéance alimentent le cache et la reprise. L'API possédée requiert un portage
 explicite du témoin d'identité ; conserver l'assertion de séparation des modèles.
+
+## Correctif et exposition, qualification finale à faire
+
+Source e681508c1a jouée à luciepc :8PASS (dont les deux invariants) et1FAIL précis
+sur l'absence de search_in_files dans le manifeste livré ;0ignored,rc101.
+Archive : archives/codeparsers-search-in-files-core-fix-20261202/{head.txt,test.log,test.rc}.
+Le portage du témoin d'identité suit l'API possédée : Weak réserve l'identité,
+Arc::get_mut refuse désormais de remplacer le modèle enregistré à la même adresse ;
+le cache ne garde pas les poids vivants et un nouveau modèle calcule ses vecteurs.
+La porte du témoin de délai et son assertion lexicale sont conservées.
+
+Garde des trois catalogues publiée sur6b1bb66184 :3FAIL pour entrée absente,
+puis3PASS après520c91a5e2. Manifeste code réellement copié/chargé, outils et
+graphes inchangés, seuls les chemins de stockage isolés par le témoin Rust.
+Nouveau témoin75486156bc : appels successifs joignent le même appel retenu,
+puis reprennent ses vecteurs tardifs sans nouveau calcul au cache chaud.
+Qualification finale ciblée+check_features sur tête exacte encore requise.
+
+Lot2 bloqué par dépendance réelle : archi confirme dans son fil le2décembre
+que witness-hosts-close-2 n'est ni déposé ni atterri, et traite un refus cfg et
+un rouge distinct de carte d'accord navigateur. Ticket archi :
+docs/rag3weaver-archi/tickets/2026-12-02-reprendre-les-deux-refus-de-witness-hosts-close.md,
+branche cx-archi-witness-close-diagnostic-02dec-r1. Ne pas redéposer tool-output-handles-2
+avant atterrissage vérifié. Réutiliser ensuite OutputKeep et son routage output:,
+pas un second stockage/namespace. Puis lot2 sous worktree neuf, témoins rouges
+sur les mêmes contrats de capacité avant correction de ToolOutputLimit.search.
