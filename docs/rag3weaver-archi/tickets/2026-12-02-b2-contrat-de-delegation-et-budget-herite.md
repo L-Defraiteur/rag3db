@@ -111,3 +111,14 @@ Correctif : le lecteur de budget exige une réserve unique antérieure et un
 règlement de même identité (caller/ancêtres/modèle/provider/jour/free/batch/PID
 et début). Usage et instant de règlement peuvent changer ; la filiation non.
 Les18 témoins restent inchangés. La matérialisation ordinaire ne change pas.
+
+## Qualification indépendante acquise, intégration non revendiquée
+
+Source ef64dae3dd84ca81d297cefe6424559f34871335 :42/42 (18B2+24régressions),
+0 échec/ignoré,0.21s, scope validation-3qq0o3ca VERT0/restes[]/nettoyétrue.
+Contrôles check --tests sans features et daemon :0 sur le même SHA.
+Rapport05 publie l'interface et l'exemple synthétique, les limites de raccordement
+et les preuves. Archive23 entrées+manifest, PC/tablette réhash0écart :
+bf42ae80bc0d1098742b3d9bff791a0d4f35ea43d6ea288593ef014eda058ea2.
+Le parent et ce ticket restent ouverts pour l'intégration dépendante ; aucun
+chemin réel n'est réputé employer les scopes, aucun provider n'a été appelé.
