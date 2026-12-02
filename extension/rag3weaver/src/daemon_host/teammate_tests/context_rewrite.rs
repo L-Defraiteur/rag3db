@@ -324,7 +324,7 @@ fn off_sets_nothing_aside() {
     let (bodies, boite, _d) = read_the_huge_file(offload_table("off"), Some(light.url.clone()));
     assert!(host_lines(&boite, "context_offload").is_empty(), "{boite:#?}");
     let c = tool_content(&bodies[1], "call_big");
-    assert!(c.contains("BIG-0001") && !c.contains("BIG-2000") && c.contains("(output cut)") && c.contains("read_result(handle=\"output:task/"), "the plain bound, with the handle: {}", tail_of(&c, 400));
+    assert!(c.contains("BIG-0001") && !c.contains("BIG-2000") && c.contains("(output truncated)") && c.contains("read_result(handle=\"output:task/"), "the plain bound, with the handle: {}", tail_of(&c, 400));
     assert_eq!(light.request.try_iter().count(), 0, "the light model is not asked");
 }
 
