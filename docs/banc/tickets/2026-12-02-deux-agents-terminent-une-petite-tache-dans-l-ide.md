@@ -1,6 +1,6 @@
 # Deux agents terminent une petite tâche dans le vrai parcours IDE
 
-- **État** : montage IDE à deux avec fabriques gardées qualifié sur doubles locaux fd06aa1219 ; B2/provider et cumul quotidien restent à prouver avant Vertex
+- **État** : montage IDE gardé acquis ; cumul10USD/jour indépendant qualifié sur doubles et registre partagé5560e1f4e9 ; raccord B2/provider réel encore attendu
 - **Famille** : produit
 - **Gravité** : planification ; prouver la délégation utile de bout en bout, résultat visible et coût attribué
 - **Atteignable en service** : oui pour les briques IDE/AgentTurnNode ; parcours complet à qualifier
@@ -125,3 +125,11 @@ PR1186 ed-daily-cap atterrie75c2e02387933bd0e2051731c7c821521c57585c : ascendanc
 Le lot est reposé depuis ce master sur la nouvelle branche banc/02-12-2026-cumul-quotidien, dans le même worktree de banc (cible Cargo de session réutilisée). Ancienne branche et preuves fd06 préservées, sans force ni suppression. Témoin de remise à zéro par hôte ajouté : premier lanceur dc3f6eba35 refusé à la compilation pour import inutilisé, corrigé535efc91db ; aucun rouge fonctionnel déduit de ce refus. Passe535efc91db en attente du poste lors de ce relevé.
 
 Preuve indépendante visée : un seul registre synthétique durable, hors HOME des hôtes jetables ; compteur dérivé des lignes Ledger et tarif USD synthétique, jamais un second compteur. Deux tentatives admises dépensent4.5 puis4.5USD ; à9USD, une borne1.5USD est refusée avant le double, reste1USD ; un petit appel borné1USD épuise exactement le reste. Identités agent/session/run fixées par le contrôleur synthétique, human=false, y compris si un contexte humain est présent ; la propagation réelle parent/enfant reste le périmètre B2. Vérifier la réouverture depuis un processus distinct et la conservation des réserves/règlements, sans secret ni provider réel.
+
+## Cumul quotidien indépendant acquis — reprise du3décembre
+
+[Rapport du3décembre](../03-12-2026/01-cumul-quotidien-sur-registre-de-demo.md) : source5560e1f4e9,6PASS/0FAIL/0ignored,4.17s, Common validation-1o28alka VERT0/restes[]/nettoyétrue. Registre synthétique unique hors homes jetables, rouvert depuis un autre processus :0→4.5→9USD ; reste1USD, borne1.5 refusée avec0callback/0ligne nouvelle ; appel borné1USD admis, reste0 ; appel suivant refusé.14lignes/7paires et7acteurs attendus vérifiés exactement agent/session/run/PID, toutes human=false malgré contexte humain ambiant ; homes supprimés, coût conservé. Capture/identités restent devant un unique MeteredLlm, aucun Scope.reserve empilé.
+
+Un second rouge c214 a prouvé qu’une réservation abandonnée pouvait réapparaître comme budget disponible ; garde de banc corrigée sans toucher usage_ledger/B2 : coût UNKNOWN bloque les appels. Corruption et abandon donnent0callback, preuves et registres originaux conservés. Prix artificiels et jour UTC2026-12-02 explicités ; aucune dépense/solde réel Vertex revendiqués. Régression A17 gardée sur06adaa8018,1PASS/0ignored/23.10s.
+
+Dernière archive PC/tablette : banc-daily-demo-visible-20261203-5560e1f4e9,97fichiers vérifiés taille/SHA ; manifeste5e214a7e94352870d8eeff6b1822b5ebb8acbea04bc76973e91d5215b818a0dc. Nouvelle branche banc/02-12-2026-cumul-quotidien depuis master75c2, même worktree/target, ancienne branche/proofs préservées. Dépendance ed-daily-cap levée ; witness-hosts-close-2 et raccord B2 restent à leur porteur. Les identités de cette preuve sont celles d’un contrôleur synthétique, pas une propagation AgentTurnNode qualifiée. Aucun Vertex à cette étape.
