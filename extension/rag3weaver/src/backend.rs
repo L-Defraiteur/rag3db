@@ -2473,14 +2473,19 @@ impl PreparedBackend {
                     Arc::new(crate::fichiers_entite::Miroir::nouveau_avec(name, directory.join(racine), decl.clone(), &schema, &directory, lecteur)?),
                 );
             }
-            let mapping = JsonSchemaMapping::from_schema(&schema)?;
+            let mut mapping = JsonSchemaMapping::from_schema(&schema)?;
             let mut config = entity.config.clone();
             for (field, declared) in &config.fields {
                 let mapped = mapping
                     .fields
                     .get(field)
                     .ok_or_else(|| format!("{name}.{field}: missing from payload schema"))?;
-                if mapped.field_type != declared.field_type {
+                if declared.field_type == crate::config::FieldType::Secret && mapped.field_type == crate::config::FieldType::String {
+                    if entity.files.is_some() {
+                        return Err(format!("{name}.{field}: Secret with files requires an encrypted mirror/restore contract; unsupported"));
+                    }
+                    mapping.filter_fields.retain(|f| f.path.first() != Some(field));
+                } else if mapped.field_type != declared.field_type {
                     return Err(format!("{name}.{field}: conflicting field type"));
                 }
             }

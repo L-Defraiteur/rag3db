@@ -1453,6 +1453,17 @@ impl EntityConfig {
         // A link and an original value are returned, never indexed (30 November 2026).
         for (name, f) in &self.fields {
             let indexed = f.is_title || f.is_content || f.title_for.is_some() || f.content_for.is_some();
+            if f.field_type == FieldType::Secret {
+                if indexed || f.raw_of.is_some() || f.kind.is_some() || f.values.is_some() {
+                    return Err(format!("{name}: Secret is not indexed, a link, an original value or a declared vocabulary"));
+                }
+                if self.hashsafe.as_ref().is_none_or(|fields| fields.iter().any(|field| field == name)) || self.derived.is_some() {
+                    return Err(format!("{name}: Secret requires an explicit identity of non-secret fields (no derived Secret entity)"));
+                }
+                if self.fields.values().any(|other| other.raw_of.as_deref() == Some(name)) {
+                    return Err(format!("{name}: a Secret cannot have an unencrypted rawOf copy"));
+                }
+            }
             if f.kind == Some(FieldKind::Mixed) && !matches!(f.field_type, FieldType::String | FieldType::Text) {
                 return Err(format!("{name}: a mixed field (kind: mixed) is a text, not {:?}", f.field_type));
             }

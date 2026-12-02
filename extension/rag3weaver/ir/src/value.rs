@@ -168,6 +168,8 @@ pub enum FieldType {
     Tags,
     #[serde(alias = "Choice")]
     Choice,
+    /// An authenticated secret value. Never an identity or indexed text.
+    Secret,
     /// Native typed array. Legacy `Tags` remains text for compatibility.
     List(Box<FieldType>),
     /// Fixed, named object fields; deterministic ordering is part of its type.
@@ -183,6 +185,7 @@ impl Default for FieldType {
 pub fn validate_payload_type(ty: &FieldType, depth: usize) -> Result<(), String> {
     if depth > 32 { return Err("payload type nesting exceeds 32".into()); }
     match ty {
+        FieldType::Secret if depth > 0 => Err("nested Secret fields are not supported; declare a top-level Secret".into()),
         FieldType::List(item) => validate_payload_type(item, depth + 1),
         FieldType::Struct(fields) => {
             if fields.is_empty() { return Err("empty struct: use explicit Json for open objects".into()); }

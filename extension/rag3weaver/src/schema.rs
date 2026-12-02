@@ -13,6 +13,8 @@ use crate::config::{CatalogConfig, EntityDef, FieldType, RelationDef};
 
 #[derive(Debug, Error)]
 pub enum SchemaError {
+    #[error("{0}")]
+    Unsupported(String),
     #[error("invalid {kind} name: \"{name}\" — must match [a-zA-Z_][a-zA-Z0-9_]*")]
     InvalidIdentifier { kind: String, name: String },
 
@@ -160,7 +162,7 @@ pub fn kuzu_default_value(ft: &FieldType) -> &'static str {
         FieldType::Double | FieldType::Number => "0.0",
         FieldType::Boolean => "false",
         FieldType::Timestamp => "'1970-01-01 00:00:00'",
-        FieldType::List(_) | FieldType::Struct(_) => "NULL",
+        FieldType::Secret | FieldType::List(_) | FieldType::Struct(_) => "NULL",
     }
 }
 
@@ -437,6 +439,9 @@ pub fn generate_rel_table_ddl_with_dialect(
         });
     }
 
+    if rel_def.properties.as_ref().is_some_and(|p| p.values().any(|f| f.field_type == FieldType::Secret)) {
+        return Err(SchemaError::Unsupported(format!("{rel_name}: Secret relation properties are unsupported")));
+    }
     let props: Vec<ColumnDef> = if let Some(ref properties) = rel_def.properties {
         let mut prop_names: Vec<&String> = properties.keys().collect();
         prop_names.sort();

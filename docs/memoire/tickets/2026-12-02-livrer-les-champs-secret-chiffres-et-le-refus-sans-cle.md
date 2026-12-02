@@ -64,3 +64,19 @@ pour les entités Secret tant que leur restauration d'enveloppes n'est pas
 qualifiée. Aucun schéma de rotation, résolution hôte M2 ou migration réelle
 n'est déduit de M1. Les journaux, instantanés et erreurs font partie du
 contrôle de non-divulgation, pas uniquement la colonne SQL.
+
+## Rouges publiés et observés
+
+- `882f528707` : le vrai parcours du backend refuse `type: secret` au
+  chargement (`unknown variant`), 0/1 ; journal `red.log`.
+- `c297457702` : trois témoins de primitive, 0/3 ; les contrôles positifs
+  échouent sur les refus explicites de la primitive non implémentée, pas
+  sur une erreur de compilation. Journal `crypto-red.log`.
+- `6fa1398e63` : déclarations interdites et non-divulgation des erreurs
+  ajoutées avant correction ; deuxième rouge déclaré conservé dans
+  `guards-red.log`.
+
+Racine des preuves à luciepc :
+`~/.cache/rag3weaver-build/cx-memoire-secret-fields-m1-02dec/`.
+Aucun de ces rouges ne constitue un résultat du chiffrement ou du refus
+correct d'une clé. Le raccord et sa qualification restent en cours.

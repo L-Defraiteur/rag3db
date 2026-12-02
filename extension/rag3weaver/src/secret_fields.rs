@@ -7,7 +7,9 @@ use std::path::Path;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SecretError(pub &'static str);
 impl std::fmt::Display for SecretError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(self.0) }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
 }
 impl std::error::Error for SecretError {}
 
@@ -16,40 +18,399 @@ impl std::error::Error for SecretError {}
 pub struct Envelope {
     pub v: u8,
     pub key_id: String,
-    pub nonce: [u8;24],
+    pub nonce: [u8; 24],
     pub dek_wrapped: Vec<u8>,
     pub ciphertext: Vec<u8>,
 }
 
 pub trait KeyWrapper: Send + Sync {
     fn key_id(&self) -> &str;
-    fn wrap(&self, dek: &[u8;32], aad: &[u8]) -> Result<Vec<u8>, SecretError>;
-    fn unwrap(&self, wrapped: &[u8], aad: &[u8]) -> Result<[u8;32], SecretError>;
+    fn wrap(&self, dek: &[u8; 32], aad: &[u8]) -> Result<Vec<u8>, SecretError>;
+    fn unwrap(&self, wrapped: &[u8], aad: &[u8]) -> Result<[u8; 32], SecretError>;
 }
 
 impl Envelope {
-    pub fn seal(_plaintext: &[u8], _aad: &[u8], _dek: &[u8;32]) -> Result<Self, SecretError> {
-        Err(SecretError("Secret envelope not implemented"))
+    /// Seal with a caller-owned DEK. This low-level form has no wrapped key yet.
+    pub fn seal(plaintext: &[u8], aad: &[u8], dek: &[u8; 32]) -> Result<Self, SecretError> {
+        use chacha20poly1305::{
+            aead::{Aead, Payload},
+            KeyInit, XChaCha20Poly1305, XNonce,
+        };
+        let nonce = random_bytes()?;
+        let ciphertext = XChaCha20Poly1305::new(dek.into())
+            .encrypt(
+                XNonce::from_slice(&nonce),
+                Payload {
+                    msg: plaintext,
+                    aad,
+                },
+            )
+            .map_err(|_| SecretError("Secret encryption failed"))?;
+        Ok(Self {
+            v: 1,
+            key_id: String::new(),
+            nonce,
+            dek_wrapped: Vec::new(),
+            ciphertext,
+        })
     }
-    pub fn open(&self, _aad: &[u8], _dek: &[u8;32]) -> Result<Vec<u8>, SecretError> {
-        Err(SecretError("Secret envelope not implemented"))
+    /// The caller owns the returned plaintext and its lifetime.
+    pub fn open(&self, aad: &[u8], dek: &[u8; 32]) -> Result<Vec<u8>, SecretError> {
+        use chacha20poly1305::{
+            aead::{Aead, Payload},
+            KeyInit, XChaCha20Poly1305, XNonce,
+        };
+        if self.v != 1 {
+            return Err(SecretError("unsupported Secret envelope version"));
+        }
+        XChaCha20Poly1305::new(dek.into())
+            .decrypt(
+                XNonce::from_slice(&self.nonce),
+                Payload {
+                    msg: &self.ciphertext,
+                    aad,
+                },
+            )
+            .map_err(|_| SecretError("Secret authentication failed"))
+    }
+    /// A fresh, random DEK per value, independently wrapped by the provider.
+    pub fn seal_wrapped(
+        plaintext: &[u8],
+        aad: &[u8],
+        wrapper: &dyn KeyWrapper,
+    ) -> Result<Self, SecretError> {
+        let dek = zeroize::Zeroizing::new(random_bytes::<32>()?);
+        let mut envelope = Self::seal(plaintext, aad, &dek)?;
+        envelope.key_id = wrapper.key_id().to_string();
+        envelope.dek_wrapped = wrapper.wrap(&dek, aad)?;
+        Ok(envelope)
+    }
+    pub fn open_wrapped(
+        &self,
+        aad: &[u8],
+        wrapper: &dyn KeyWrapper,
+    ) -> Result<Vec<u8>, SecretError> {
+        if self.key_id != wrapper.key_id() {
+            return Err(SecretError("Secret key_id mismatch"));
+        }
+        let dek = zeroize::Zeroizing::new(wrapper.unwrap(&self.dek_wrapped, aad)?);
+        self.open(aad, &dek)
     }
 }
 
-pub struct FileKeyWrapper;
+fn random_bytes<const N: usize>() -> Result<[u8; N], SecretError> {
+    let mut bytes = [0; N];
+    getrandom::fill(&mut bytes).map_err(|_| SecretError("Secret randomness unavailable"))?;
+    Ok(bytes)
+}
+
+/// The master is never serialized or printed; memory is cleared on drop.
+/// The provider is loaded lazily for writes, so handle-only reads need no key.
+pub struct FileKeyWrapper {
+    master: zeroize::Zeroizing<[u8; 32]>,
+    id: String,
+}
 impl FileKeyWrapper {
+    pub fn from_env() -> Result<Self, SecretError> {
+        let path = std::env::var_os("RAG3WEAVER_MASTER_KEY_FILE")
+            .filter(|s| !s.is_empty())
+            .ok_or(SecretError(
+                "Secret write requires RAG3WEAVER_MASTER_KEY_FILE",
+            ))?;
+        Self::load(Path::new(&path))
+    }
+    #[cfg(unix)]
+    pub fn load(path: &Path) -> Result<Self, SecretError> {
+        use std::{
+            io::Read,
+            os::unix::fs::{MetadataExt, OpenOptionsExt},
+        };
+        let invalid = || {
+            SecretError("RAG3WEAVER_MASTER_KEY_FILE must be a canonical private 0600 file of 32 bytes outside Git")
+        };
+        if !path.is_absolute() {
+            return Err(invalid());
+        }
+        let canonical = path.canonicalize().map_err(|_| invalid())?;
+        if canonical != path
+            || canonical
+                .ancestors()
+                .skip(1)
+                .any(|p| p.join(".git").symlink_metadata().is_ok())
+        {
+            return Err(invalid());
+        }
+        // NOFOLLOW closes the last-component symlink race; NONBLOCK avoids a replaced FIFO blocking the host.
+        let mut file = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)
+            .map_err(|_| invalid())?;
+        let before = file.metadata().map_err(|_| invalid())?;
+        if !before.is_file()
+            || before.mode() & 0o7777 != 0o600
+            || before.uid() != unsafe { libc::geteuid() }
+            || before.nlink() != 1
+            || before.len() != 32
+        {
+            return Err(invalid());
+        }
+        let mut bytes = zeroize::Zeroizing::new([0u8; 33]);
+        let count = file.read(&mut bytes[..]).map_err(|_| invalid())?;
+        let after = file.metadata().map_err(|_| invalid())?;
+        let named = path.symlink_metadata().map_err(|_| invalid())?;
+        if count != 32
+            || before.dev() != after.dev()
+            || before.ino() != after.ino()
+            || before.mode() != after.mode()
+            || before.uid() != after.uid()
+            || before.len() != after.len()
+            || before.mtime() != after.mtime()
+            || before.mtime_nsec() != after.mtime_nsec()
+            || before.ctime() != after.ctime()
+            || before.ctime_nsec() != after.ctime_nsec()
+            || named.dev() != after.dev()
+            || named.ino() != after.ino()
+            || named.mode() != after.mode()
+        {
+            return Err(invalid());
+        }
+        let mut master = zeroize::Zeroizing::new([0u8; 32]);
+        master.copy_from_slice(&bytes[..32]);
+        let id = blake3::hash(master.as_ref()).to_hex().to_string();
+        Ok(Self { master, id })
+    }
+    #[cfg(not(unix))]
     pub fn load(_path: &Path) -> Result<Self, SecretError> {
-        Err(SecretError("Secret key wrapper not implemented"))
+        Err(SecretError(
+            "Secret file key wrapper requires Unix 0600 ownership checks",
+        ))
+    }
+    /// Recognition uses HMAC-SHA256 with a domain-separated key, never an unkeyed value hash.
+    pub fn fingerprint(&self, value: &[u8]) -> [u8; 32] {
+        use hmac::{Hmac, Mac};
+        let derived = zeroize::Zeroizing::new(blake3::derive_key(
+            "rag3weaver.Secret.fingerprint.v1",
+            self.master.as_ref(),
+        ));
+        let mut mac = Hmac::<sha2::Sha256>::new_from_slice(derived.as_ref())
+            .expect("HMAC accepts any key length");
+        mac.update(value);
+        mac.finalize().into_bytes().into()
     }
 }
 impl KeyWrapper for FileKeyWrapper {
-    fn key_id(&self) -> &str { "not-implemented" }
-    fn wrap(&self, _dek: &[u8;32], _aad: &[u8]) -> Result<Vec<u8>, SecretError> {
-        Err(SecretError("Secret key wrapper not implemented"))
+    fn key_id(&self) -> &str {
+        &self.id
     }
-    fn unwrap(&self, _wrapped: &[u8], _aad: &[u8]) -> Result<[u8;32], SecretError> {
-        Err(SecretError("Secret key wrapper not implemented"))
+    fn wrap(&self, dek: &[u8; 32], aad: &[u8]) -> Result<Vec<u8>, SecretError> {
+        let associated = [
+            b"rag3weaver.Secret.DEK.v1\0".as_slice(),
+            self.id.as_bytes(),
+            aad,
+        ]
+        .concat();
+        let envelope = Envelope::seal(dek, &associated, &self.master)?;
+        Ok([envelope.nonce.as_slice(), envelope.ciphertext.as_slice()].concat())
     }
+    fn unwrap(&self, wrapped: &[u8], aad: &[u8]) -> Result<[u8; 32], SecretError> {
+        if wrapped.len() != 72 {
+            return Err(SecretError("invalid wrapped Secret DEK"));
+        }
+        let associated = [
+            b"rag3weaver.Secret.DEK.v1\0".as_slice(),
+            self.id.as_bytes(),
+            aad,
+        ]
+        .concat();
+        let envelope = Envelope {
+            v: 1,
+            key_id: String::new(),
+            nonce: wrapped[..24].try_into().unwrap(),
+            dek_wrapped: Vec::new(),
+            ciphertext: wrapped[24..].to_vec(),
+        };
+        let bytes = zeroize::Zeroizing::new(envelope.open(&associated, &self.master)?);
+        bytes
+            .as_slice()
+            .try_into()
+            .map_err(|_| SecretError("invalid unwrapped Secret DEK"))
+    }
+}
+
+/// Persistent field envelope. Address, generation and last4 are authenticated together.
+/// `generation` is the immutable version of this sealed value, not a row revision.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StoredSecret {
+    v: u8,
+    key_id: String,
+    nonce: [u8; 24],
+    dek_wrapped: Vec<u8>,
+    ciphertext: Vec<u8>,
+    address: Vec<String>,
+    generation: [u8; 16],
+    last4: String,
+}
+impl StoredSecret {
+    fn aad(&self) -> Result<Vec<u8>, SecretError> {
+        serde_json::to_vec(&(
+            "rag3weaver.Secret.field",
+            self.v,
+            &self.address,
+            self.generation,
+            &self.last4,
+        ))
+        .map_err(|_| SecretError("Secret metadata serialization failed"))
+    }
+    fn envelope(&self) -> Envelope {
+        Envelope {
+            v: self.v,
+            key_id: self.key_id.clone(),
+            nonce: self.nonce,
+            dek_wrapped: self.dek_wrapped.clone(),
+            ciphertext: self.ciphertext.clone(),
+        }
+    }
+    fn handle(&self) -> crate::connection::CypherValue {
+        use crate::connection::CypherValue as V;
+        let address = blake3::hash(
+            &serde_json::to_vec(&(&self.address, self.generation)).expect("serializable address"),
+        );
+        V::Map(std::collections::BTreeMap::from([
+            (
+                "handle".into(),
+                V::String(format!("secret://fields/{}", address.to_hex())),
+            ),
+            ("last4".into(), V::String(self.last4.clone())),
+            ("v".into(), V::Int(self.v as i64)),
+        ]))
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum WriteInput {
+    Plaintext,
+    Internal,
+}
+
+/// The public catalog seals before putting data in a queue/checkpoint; the sink
+/// also protects declared graphs which reach Insert/UpdateRecord directly.
+/// An internal envelope is authenticated at its actual destination, never trusted by shape alone.
+pub(crate) fn protect_row(
+    config: &crate::config::EntityConfig,
+    entity: &str,
+    uuid: &str,
+    scope: &crate::scope::Scope,
+    row: &mut std::collections::BTreeMap<String, crate::connection::CypherValue>,
+    input: WriteInput,
+) -> Result<(), SecretError> {
+    use crate::{config::FieldType, connection::CypherValue as V};
+    let secret_fields: Vec<_> = config
+        .fields
+        .iter()
+        .filter(|(_, f)| f.field_type == FieldType::Secret)
+        .filter_map(|(name, _)| {
+            row.get(name)
+                .filter(|v| !matches!(v, V::Null))
+                .map(|_| name.clone())
+        })
+        .collect();
+    if secret_fields.is_empty() {
+        return Ok(());
+    }
+    let wrapper = FileKeyWrapper::from_env()?;
+    // Build the whole replacement set before mutating the caller's row.
+    let mut replacements = Vec::new();
+    for field in secret_fields {
+        let value = row[&field]
+            .as_str()
+            .ok_or(SecretError("Secret input must be a string, never a handle"))?;
+        let address = vec![
+            scope.org.clone(),
+            scope.project.clone(),
+            entity.to_string(),
+            uuid.to_string(),
+            field.clone(),
+        ];
+        let stored = match input {
+            WriteInput::Internal => serde_json::from_str::<StoredSecret>(value).ok(),
+            WriteInput::Plaintext => None,
+        };
+        let serialized = if let Some(stored) = stored {
+            if stored.address != address {
+                return Err(SecretError("Secret destination address mismatch"));
+            }
+            let _plain =
+                zeroize::Zeroizing::new(stored.envelope().open_wrapped(&stored.aad()?, &wrapper)?);
+            value.to_string()
+        } else {
+            let count = value.chars().count();
+            let last4 = if count > 4 {
+                value.chars().skip(count - 4).collect()
+            } else {
+                String::new()
+            };
+            let mut stored = StoredSecret {
+                v: 1,
+                key_id: String::new(),
+                nonce: [0; 24],
+                dek_wrapped: Vec::new(),
+                ciphertext: Vec::new(),
+                address,
+                generation: random_bytes()?,
+                last4,
+            };
+            let e = Envelope::seal_wrapped(value.as_bytes(), &stored.aad()?, &wrapper)?;
+            stored.key_id = e.key_id;
+            stored.nonce = e.nonce;
+            stored.dek_wrapped = e.dek_wrapped;
+            stored.ciphertext = e.ciphertext;
+            serde_json::to_string(&stored)
+                .map_err(|_| SecretError("Secret serialization failed"))?
+        };
+        replacements.push((field, V::String(serialized)));
+    }
+    row.extend(replacements);
+    Ok(())
+}
+
+/// A typed normal read never decrypts, and never returns a plaintext legacy value.
+pub(crate) fn project_row(
+    config: &crate::config::EntityConfig,
+    entity: &str,
+    row: &mut std::collections::BTreeMap<String, crate::connection::CypherValue>,
+) -> Result<(), SecretError> {
+    use crate::{config::FieldType, connection::CypherValue as V};
+    for (field, _) in config
+        .fields
+        .iter()
+        .filter(|(_, f)| f.field_type == FieldType::Secret)
+    {
+        let Some(value) = row.get(field) else {
+            continue;
+        };
+        if matches!(value, V::Null) {
+            continue;
+        }
+        let stored: StoredSecret =
+            serde_json::from_str(value.as_str().ok_or(SecretError("invalid stored Secret"))?)
+                .map_err(|_| {
+                    SecretError("Secret field contains no authenticated envelope; refused")
+                })?;
+        if stored.v != 1
+            || stored.address.len() != 5
+            || stored.address[2] != entity
+            || stored.address[4] != *field
+            || stored.last4.chars().count() > 4
+            || stored.dek_wrapped.len() != 72
+            || stored.ciphertext.len() < 16
+        {
+            return Err(SecretError("invalid stored Secret metadata"));
+        }
+        row.insert(field.clone(), stored.handle());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -58,73 +419,97 @@ mod tests {
 
     #[test]
     fn an_envelope_authenticates_the_address_version_key_and_every_ciphertext_byte() {
-        let value=b"synthetic-unit-secret-12ab";
-        let key=[0x31;32];
-        let aad=b"service/dev/folder/name@1";
-        let first=Envelope::seal(value,aad,&key).expect("seal");
-        let second=Envelope::seal(value,aad,&key).unwrap();
-        assert_ne!(first.nonce,second.nonce,"fresh 24-byte nonces");
-        assert_eq!(first.open(aad,&key).unwrap(),value);
-        assert!(first.open(b"service/prod/folder/name@1",&key).is_err());
-        assert!(first.open(b"service/dev/folder/name@2",&key).is_err());
-        assert!(first.open(aad,&[0x32;32]).is_err());
+        let value = b"synthetic-unit-secret-12ab";
+        let key = [0x31; 32];
+        let aad = b"service/dev/folder/name@1";
+        let first = Envelope::seal(value, aad, &key).expect("seal");
+        let second = Envelope::seal(value, aad, &key).unwrap();
+        assert_ne!(first.nonce, second.nonce, "fresh 24-byte nonces");
+        assert_eq!(first.open(aad, &key).unwrap(), value);
+        assert!(first.open(b"service/prod/folder/name@1", &key).is_err());
+        assert!(first.open(b"service/dev/folder/name@2", &key).is_err());
+        assert!(first.open(aad, &[0x32; 32]).is_err());
         for i in 0..first.ciphertext.len() {
-            let mut changed=first.clone(); changed.ciphertext[i]^=1;
-            assert!(changed.open(aad,&key).is_err());
+            let mut changed = first.clone();
+            changed.ciphertext[i] ^= 1;
+            assert!(changed.open(aad, &key).is_err());
         }
-        let mut changed=first.clone(); changed.nonce[0]^=1;
-        assert!(changed.open(aad,&key).is_err());
-        let mut changed=first; changed.v=2;
-        assert!(changed.open(aad,&key).is_err());
+        let mut changed = first.clone();
+        changed.nonce[0] ^= 1;
+        assert!(changed.open(aad, &key).is_err());
+        let mut changed = first;
+        changed.v = 2;
+        assert!(changed.open(aad, &key).is_err());
     }
 
     #[cfg(unix)]
     fn key_file(dir: &Path) -> std::path::PathBuf {
         use std::os::unix::fs::PermissionsExt;
-        let p=dir.join("synthetic.key");
-        std::fs::write(&p,[0x57;32]).unwrap();
-        std::fs::set_permissions(&p,std::fs::Permissions::from_mode(0o600)).unwrap();
+        let p = dir.join("synthetic.key");
+        std::fs::write(&p, [0x57; 32]).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
         p
     }
 
     #[test]
     #[cfg(unix)]
     fn the_file_wrapper_wraps_a_dek_with_its_address_and_never_accepts_another_master() {
-        let a=tempfile::tempdir().unwrap();
-        let b=tempfile::tempdir().unwrap();
-        let pa=key_file(a.path()); let pb=key_file(b.path());
-        std::fs::write(&pb,[0x58;32]).unwrap();
-        let first=FileKeyWrapper::load(&pa).expect("private synthetic key");
-        let other=FileKeyWrapper::load(&pb).unwrap();
-        assert_ne!(first.key_id(),other.key_id());
-        let dek=[0x13;32]; let aad=b"cell/entity/id/field@version";
-        let wrapped=first.wrap(&dek,aad).unwrap();
-        assert_ne!(wrapped,dek);
-        assert_eq!(first.unwrap(&wrapped,aad).unwrap(),dek);
-        assert!(first.unwrap(&wrapped,b"other-address").is_err());
-        assert!(other.unwrap(&wrapped,aad).is_err());
-        let mut corrupt=wrapped; corrupt[0]^=1;
-        assert!(first.unwrap(&corrupt,aad).is_err());
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        let pa = key_file(a.path());
+        let pb = key_file(b.path());
+        std::fs::write(&pb, [0x58; 32]).unwrap();
+        let first = FileKeyWrapper::load(&pa).expect("private synthetic key");
+        let other = FileKeyWrapper::load(&pb).unwrap();
+        assert_ne!(first.key_id(), other.key_id());
+        let same = FileKeyWrapper::load(&pa).unwrap();
+        assert_eq!(
+            first.fingerprint(b"synthetic"),
+            same.fingerprint(b"synthetic")
+        );
+        assert_ne!(
+            first.fingerprint(b"synthetic"),
+            other.fingerprint(b"synthetic")
+        );
+        assert_ne!(
+            first.fingerprint(b"synthetic"),
+            first.fingerprint(b"different")
+        );
+        let dek = [0x13; 32];
+        let aad = b"cell/entity/id/field@version";
+        let wrapped = first.wrap(&dek, aad).unwrap();
+        assert_ne!(wrapped, dek);
+        assert_eq!(first.unwrap(&wrapped, aad).unwrap(), dek);
+        assert!(first.unwrap(&wrapped, b"other-address").is_err());
+        assert!(other.unwrap(&wrapped, aad).is_err());
+        let mut corrupt = wrapped;
+        corrupt[0] ^= 1;
+        assert!(first.unwrap(&corrupt, aad).is_err());
     }
 
     #[test]
     #[cfg(unix)]
     fn a_master_key_file_rejects_public_modes_symlinks_wrong_lengths_and_git_trees() {
-        use std::os::unix::fs::{symlink,PermissionsExt};
-        let dir=tempfile::tempdir().unwrap(); let p=key_file(dir.path());
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let dir = tempfile::tempdir().unwrap();
+        let p = key_file(dir.path());
         // Establish the positive control: a blanket refusal is not this contract.
         assert!(FileKeyWrapper::load(&p).is_ok());
-        std::fs::set_permissions(&p,std::fs::Permissions::from_mode(0o644)).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
         assert!(FileKeyWrapper::load(&p).is_err());
-        std::fs::set_permissions(&p,std::fs::Permissions::from_mode(0o600)).unwrap();
-        let link=dir.path().join("link"); symlink(&p,&link).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let link = dir.path().join("link");
+        symlink(&p, &link).unwrap();
         assert!(FileKeyWrapper::load(&link).is_err());
-        for size in [0,31,33] {
-            std::fs::write(&p,vec![0x57;size]).unwrap();
+        for size in [0, 31, 33] {
+            std::fs::write(&p, vec![0x57; size]).unwrap();
             assert!(FileKeyWrapper::load(&p).is_err());
         }
-        std::fs::write(&p,[0x57;32]).unwrap();
-        std::fs::write(dir.path().join(".git"),"gitdir: synthetic-only").unwrap();
-        assert!(FileKeyWrapper::load(&p).is_err(),"a worktree .git file also counts");
+        std::fs::write(&p, [0x57; 32]).unwrap();
+        std::fs::write(dir.path().join(".git"), "gitdir: synthetic-only").unwrap();
+        assert!(
+            FileKeyWrapper::load(&p).is_err(),
+            "a worktree .git file also counts"
+        );
     }
 }
