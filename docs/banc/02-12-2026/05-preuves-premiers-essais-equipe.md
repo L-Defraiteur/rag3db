@@ -62,3 +62,34 @@ Source7c1e8c13e3cbd36ffc7c3cfdb599e1bfaceb9652. Deux rouges distincts, pas de co
   }
 }
 ```
+
+## Troisième essai — source7f33c7e0de
+
+Archive identique PC/tablette, hors fichiers d’autorité.
+
+```json
+{
+  "banc-team-ide-20261202-7f33c7e0de": {
+    "lib-pin.txt": {
+      "bytes": 115,
+      "sha256": "548cfe2bc5282909a8d0e710d440f845ec95b997813b73cfd25e9341c11a5e58"
+    },
+    "run.sh": {
+      "bytes": 1055,
+      "sha256": "21c938471c979ee81672333f40c3ede96485e625095fc81ce1f8bc9d6fdd6b39"
+    },
+    "run.log": {
+      "bytes": 21304,
+      "sha256": "3c658bcbe3f9a5b45702c0aec9e4a8bc36bcbaff2726a374edb0e9f4654a2e71"
+    },
+    "exit-code.txt": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "validation/validation-liscgypi/verdict.json": {
+      "bytes": 124,
+      "sha256": "ecc5193a5354f729d556f738342a8a899d803c888baf19e749ef9b347c41cb53"
+    }
+  }
+}
+```

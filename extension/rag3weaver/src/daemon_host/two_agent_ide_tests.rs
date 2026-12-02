@@ -223,6 +223,9 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         "(document.querySelector('[data-board-scope]')?.innerText ?? '').includes('Delivery team')",
         "project scope",
     );
+    // Reopening the declared backend can schedule vector-debt indexing. A task
+    // snapshot must wait for that owned index to become quiescent.
+    attendre_l_index(&workshop, &repository);
     set(&mut n, "[data-ask]", REQUEST);
     n.cliquer("[data-launch]");
     let card = "[...document.querySelectorAll('#board [data-card-kind=\"task\"]')].find(c => (c.querySelector('[data-card-title]')?.textContent ?? '').includes('Which deliveries'))";
