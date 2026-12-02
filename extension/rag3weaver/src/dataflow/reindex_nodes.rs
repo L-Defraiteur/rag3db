@@ -615,6 +615,8 @@ pub(crate) mod reindex_gate {
     /// One gate per catalogue: the witnesses run side by side.
     pub(crate) static GATES: Mutex<Vec<Gate>> = Mutex::new(Vec::new());
 
+    /// Set by the guards of `daemon_host` only.
+    #[cfg(feature = "daemon")]
     pub(crate) fn set(gate: Gate) {
         GATES.lock().unwrap_or_else(|p| p.into_inner()).push(gate);
     }
