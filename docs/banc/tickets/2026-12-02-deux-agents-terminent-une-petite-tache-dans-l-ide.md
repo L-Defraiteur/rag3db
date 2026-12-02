@@ -55,3 +55,7 @@ Source7f33c7e0de :1FAIL/0ignored/3618filtered,1.36s ; fermeture sans session ref
 Sourcefcf1bebd7f :1FAIL/0ignored/3618filtered,22.93s. Fermeture désormais acceptée ; le vrai lancement IDE refuse sa copie pendant une indexation reprise après réouverture (dette vectorielle sans service dans ce témoin). Film et journal conservés, aucun analyste exécuté ni résultat acquis. Correction de préparation : attendre l'index privé après rattachement dans l'IDE et avant lancer ; ne pas relancer en boucle le POST refusé.
 
 Queue/landed relus sur luciepc : B1 atterri40349ae6, witness-hosts-close-2 encore en file4e634b1a ; B2 absent confirmé par Archi. ed-create-backend-files, created-backend-param et declare-schema encore en file : pas un prérequis artificiel de la petite tâche sur backend courant, ils restent nécessaires aux scénarios de données concernés.
+
+## Cinquième essai : déclaration absente du commit de départ
+
+Sourcec9aebd6fe2 :1FAIL/0ignored/3618filtered,4.07s. La tâche démarre, ask_delivery_analyst reste unexposed, analyste0requêtes ; film, trace et vrais journaux préservés. Diagnostic : code_tree::add_files crée un dépôt Git de déclarations ; open_task_from ouvre son worktree depuis commit_de_depart. La déclaration ajoutée non commitée ne figurait pas dans cet état. Correction du témoin : commiter seulement les deux déclarations synthétiques dans ce dépôt temporaire (identité de fixture), avant toute tâche. Aucune modification du produit ni du dépôt de Lucie.

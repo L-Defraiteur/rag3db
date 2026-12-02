@@ -161,6 +161,28 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     )
     .unwrap();
     std::fs::write(&manifest, serde_json::to_vec_pretty(&declared).unwrap()).unwrap();
+    // code_tree registers its declarations as a Git repository. The task starts
+    // from its committed state, so this fixture must be part of that state.
+    for args in [
+        vec!["add", "backend.json", "ask_delivery_analyst.mmd"],
+        vec![
+            "-c",
+            "user.name=Personne Test",
+            "-c",
+            "user.email=personne@example.org",
+            "commit",
+            "-qm",
+            "declare the synthetic delivery analyst",
+        ],
+    ] {
+        assert!(std::process::Command::new("git")
+            .arg("-C")
+            .arg(manifest.parent().unwrap())
+            .args(args)
+            .status()
+            .unwrap()
+            .success());
+    }
     let analyst = fake_sse::FakeServer::start_sequence(analyst_replies());
     let config = workshop
         .host
