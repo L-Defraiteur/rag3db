@@ -29,3 +29,24 @@ lot 2 (source output:, option search de ToolOutputLimit) avec rouge puis vert,
 puis élargir la mesure de qualité avec banc. Mettre à jour README et preuves
 visibles avant dépôt. Fermer quand les lots autorisés sont atterris et leurs
 limites documentées ; un dépôt ne suffit pas.
+
+## Relecture du candidat à la reprise
+
+Blocage avant dépôt : `search_in_files::search` appelle `embed_sparse` de manière
+synchrone pour la question puis par lots de 16. L'échéance n'est vérifiée qu'avant
+le lot suivant ; un appel lent peut dépasser `deadline_ms`, sans rendre le BM25
+pourtant calculé. Le témoin existant ne mesure pas ce dépassement. Préparer un
+témoin avec appel creux contrôlé par une porte, constater le rouge sur SHA figé,
+puis corriger à partir des mécanismes bornés existants (voir `embedder_check::within`
+et `highlight_nodes`), en préservant la reprise du cache et en bornant aussi les
+travaux laissés en vol. Un thread détaché nouveau à chaque appel ne suffit pas.
+
+Autre risque à éprouver avant dépôt : la clé de modèle du cache global est une
+adresse d'objet emprunté, sans propriété ni génération. Une adresse réutilisée
+après destruction pourrait retrouver les vecteurs d'un autre modèle. Il reste
+à écrire le témoin déterministe de changement d'identité ; la relecture seule
+ne vaut pas reproduction. Vérifier également l'absence de doublons en vol.
+
+La passe check_features démarrée sur `8a41523818` à luciepc reste attachée à CE
+SHA ; son éventuel vert ne pourra attester une tête ultérieure. Aucun dépôt du
+lot n'est fait tant que ces points et la documentation visible restent ouverts.
