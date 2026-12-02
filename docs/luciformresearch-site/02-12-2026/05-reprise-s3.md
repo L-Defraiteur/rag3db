@@ -48,6 +48,15 @@ utilisé avec des valeurs réelles que par Lucie ; le raccordement au coffre a s
 ## Reprendre
 
 La branche distante est la source de la tête courante : `git ls-remote origin refs/heads/t0w3r-2/02-12-2026-accounts`.
-Les derniers témoins sont verts, mais le lot n'est pas encore déposé : contrôler la suite exigée `e2e_code_sync`,
-l'attestation `check_features` sur la tête propre exacte, puis queue/log/landed avant tout dépôt. Ne pas déclarer
-S3 fini ni fermer son ticket avant la fusion réelle et l'information d'arbre principal.
+Relire queue/log/landed et la boîte `t0w3r-2` avant tout dépôt ou rejeu. Ne pas redéposer un lot pris ou fusionné.
+L'attestation finale doit nommer cette tête exacte et un arbre propre ; les journaux décisifs sont
+`s3-check-features-final.log`, `s3-accounts-final.log`, `s3-host-final.log` et `s3-e2e-code-sync-final.log`
+à luciepc dans le dossier de journaux ci-dessus. Une absence ou un rouge n'est pas une passe acquise.
+
+La première attestation a refusé le target, encore ancré au worktree S2 : aucun test de cette invocation n'a
+commencé. Aucun processus ne le tenait ; la reprise `RAG3WEAVER_TARGET_REPRENDRE=1` a invalidé les empreintes des
+paquets locaux par la garde existante, en conservant les dépendances. Les témoins sont rejoués dans la passe
+avec l'ancrage S3. La lib est l'identifiant figé de `lib-des-passes` au lancement, pas le lien `courant` plus ancien.
+
+Ne pas déclarer S3 fini ni fermer son ticket avant la fusion réelle et l'information d'arbre principal.
+S4 repartira d'un worktree neuf depuis le master qui contient S3 ; aucun routage S4 n'est lancé en parallèle.
