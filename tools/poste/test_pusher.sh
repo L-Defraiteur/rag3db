@@ -47,7 +47,7 @@ printf '#!/bin/bash\n[ -n "${1:-}" ] && [ -e "${BREAK_COPY:-/nonexistent}" ] && 
 cp "$HERE/push_garde.sh" tools/poste/push_garde.sh
 cp "$HERE/merge_test_decls.py" tools/poste/merge_test_decls.py
 cp "$HERE/lot_judge.py" tools/poste/lot_judge.py
-echo 'fn main() {}' > extension/rag3weaver/src/lib.rs
+echo 'fn main() {} // Main.dc.html canvas.json icon.png' > extension/rag3weaver/src/lib.rs
 mkdir -p extension/rag3weaver/tests && printf '#[test] fn t() {}\n#[test] fn some_witness() {}\n#[test] fn lw_witness() {}\n' > extension/rag3weaver/tests/e2e_code.rs && cp extension/rag3weaver/tests/e2e_code.rs extension/rag3weaver/tests/e2e_code_sync.rs
 echo '#[test] fn usages_does_not_show_the_declaration() {}' >> extension/rag3weaver/tests/e2e_code_sync.rs
 # The witnesses the lots below declare, as test functions of the tree (1 Dec. 2026: a witness that is not a test of the
@@ -189,6 +189,18 @@ P() { bash "$PUSHER" "$@"; }
 master() { git -C "$D/author" fetch -q origin && git -C "$D/author" rev-parse origin/master; }
 on_master() { git -C "$D/author" fetch -q origin && git -C "$D/author" log --format=%s origin/master | grep -qx "$1"; }
 calls() { grep -c . "$1"; }
+
+# Design artifacts under the root docs/ can share filenames with runtime inputs.
+assets=$(cd "$D/author" && git checkout -qb docs-assets origin/master &&
+  mkdir -p docs/design && echo '<main/>' > docs/design/Main.dc.html &&
+  echo '{}' > docs/design/canvas.json && printf '\211PNG\r\n\032\n' > docs/design/icon.png &&
+  git add docs/design && git commit -qm docs-assets && git push -q origin HEAD && git rev-parse HEAD) || exit 1
+if ! P enqueue docs-assets docs-assets "$assets" docs - - - - author-a; then
+  ko "les maquettes HTML, JSON et image sous docs/ doivent entrer dans la voie docs"
+  exit 1
+fi
+P dequeue docs-assets >/dev/null || exit 1
+ok "maquettes sous docs/ acceptées en lot docs"
 
 # 1. Deposits refused.
 h=$(lot docs-1 docs/notes.md '# notes, more')
