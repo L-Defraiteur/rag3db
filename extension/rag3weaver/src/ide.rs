@@ -63,6 +63,9 @@ use std::sync::{Arc, Mutex, Weak};
 use serde_json::{json, Value};
 
 use crate::daemon_host::DaemonHost;
+
+/// The hive's relay to nect4r: the « my usage » page reads its customer's usage through the host, never with a key.
+pub mod nect4r_relay;
 use crate::events::EventBus;
 
 /// Le préfixe des routes de l'IDE.
