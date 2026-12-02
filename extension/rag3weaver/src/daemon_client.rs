@@ -554,6 +554,12 @@ pub fn outils_des_vues() -> Vec<Value> {
             "description": "Crée un backend depuis un gabarit livré (notebook, memory, code…) sous un nom neuf, servi aussitôt par l'hôte. Un nom pris est refusé, jamais écrasé. Rend son manifeste et l'id sous lequel l'hôte le sert.",
             "inputSchema": { "type": "object", "properties": { "template": { "type": "string", "minLength": 1 }, "name": { "type": "string", "minLength": 1 } }, "required": ["template", "name"], "additionalProperties": false }
         }),
+        // **A graph's question answered** (Qc, 2 December 2026): the call resumes.
+        json!({
+            "name": "answer_question",
+            "description": "Répond à la question d'un graphe : `handle` est celle que son appel a rendue avec le statut question, `answer` l'un de ses choix. L'appel reprend et rend son résultat, ou sa question suivante. Une réponse hors des choix est refusée avec leur liste.",
+            "inputSchema": { "type": "object", "properties": { "handle": { "type": "string", "minLength": 1 }, "answer": {} }, "required": ["handle", "answer"], "additionalProperties": false }
+        }),
     ]
 }
 
@@ -1142,6 +1148,10 @@ impl Hote for McpClient {
         }
         match &*side {
             // The host's tools of the views: on this backend, for this session.
+            Side::Attached(c) if nom == "answer_question" => c
+                .op("/questions/answer", json!({ "handle": arguments["handle"], "answer": arguments["answer"] }))
+                .map(|r| json!({ "result": r }))
+                .map_err(|e| e.error),
             Side::Attached(c) if nom == "create_backend" => c
                 .op("/backends/create", json!({ "template": arguments["template"], "name": arguments["name"] }))
                 .map(|r| json!({ "result": r }))
@@ -1179,7 +1189,7 @@ impl Hote for McpClient {
     /// Sans hôte, tout nom passe : [`McpClient::appeler`] retente l'hôte, et
     /// rend sinon une erreur d'outil qui dit pourquoi (page C, §4).
     fn accepte(&self, nom: &str) -> bool {
-        if nom == DAEMON_STATUS || nom == USAGE_REPORT || nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" || nom == "list_instances" || nom == "create_backend" {
+        if nom == DAEMON_STATUS || nom == USAGE_REPORT || nom == "views" || nom == "use_view" || nom == "open_view" || nom == "close_view" || nom == "list_instances" || nom == "create_backend" || nom == "answer_question" {
             return true;
         }
         match &*self.side.lock().unwrap_or_else(|p| p.into_inner()) {
@@ -1440,8 +1450,8 @@ mod tests {
         let noms: Vec<Value> = outils_des_vues().iter().map(|t| t["name"].clone()).collect();
         // O1 and O3 (page 03 of 20 November 2026) add open_view and close_view; the index of the instances (29 November
         // 2026) adds list_instances.
-        // 10d2b (30 November 2026) adds create_backend.
-        assert_eq!(noms, vec![json!("views"), json!("list_instances"), json!("open_view"), json!("close_view"), json!("use_view"), json!("create_backend")]);
+        // 10d2b (30 November 2026) adds create_backend; Qc (2 December 2026) answer_question.
+        assert_eq!(noms, vec![json!("views"), json!("list_instances"), json!("open_view"), json!("close_view"), json!("use_view"), json!("create_backend"), json!("answer_question")]);
     }
 
     /// Un hôte en TCP brut qui répond à `/session` et `/open`, puis **coupe la
