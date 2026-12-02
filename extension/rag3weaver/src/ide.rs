@@ -1165,6 +1165,12 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         }
         // **The journal since an instant** (D5 of the demos' IDE, 30 November 2026): `instant` in ms (or ISO), by
         // default the person's last visit, else the last 24 hours.
+        // **The hive's relay to nect4r** (2 December 2026): the customer's own usage, read by the host with the
+        // customer's key, never handed to the page; only /v1/me and /v1/me/usage (nect4r_relay).
+        ("GET", chemin) if nect4r_relay::relays(chemin) => {
+            let (statut, v) = nect4r_relay::answer(chemin, &params);
+            let _ = request.respond(json_(statut, &v));
+        }
         ("GET", "/ide/journal") => {
             let instant = param("instant").and_then(|v| v.parse::<u64>().ok().or_else(|| crate::usage_ledger::iso_secs(&v).map(|s| s as u64 * 1000)));
             let person = param("person").unwrap_or_default();
