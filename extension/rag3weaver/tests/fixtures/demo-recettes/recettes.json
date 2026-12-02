@@ -1,0 +1,23 @@
+[
+ {"source": "synthétique", "title": "Soupe de citrouille", "licence": "aucune (inventée pour le témoin)", "image": null,
+  "ingredient_lines": ["800 g de citrouille", "1 oignon", "20 cl de crème fraîche", "sel", "poivre"],
+  "steps": ["Couper la citrouille en morceaux.", "Faire revenir l'oignon, ajouter la citrouille et couvrir d'eau.", "Mixer, ajouter la crème, saler et poivrer."]},
+ {"source": "synthétique", "title": "Gratin de citrouille aux lardons", "licence": "aucune (inventée pour le témoin)", "image": null,
+  "ingredient_lines": ["600 g de citrouille", "150 g de lardons", "20 cl de crème fraîche", "100 g de gruyère râpé", "beurre"],
+  "steps": ["Cuire la citrouille à la vapeur.", "Faire dorer les lardons.", "Mélanger avec la crème, couvrir de gruyère et gratiner."]},
+ {"source": "synthétique", "title": "Crème brûlée", "licence": "aucune (inventée pour le témoin)", "image": null,
+  "ingredient_lines": ["4 œufs", "25 cl de crème fraîche", "80 g de sucre", "1 gousse de vanille"],
+  "steps": ["Battre les jaunes avec le sucre.", "Ajouter la crème et la vanille.", "Cuire au four doux, puis caraméliser le dessus."]},
+ {"source": "synthétique", "title": "Omelette à la citrouille", "licence": "aucune (inventée pour le témoin)", "image": null,
+  "ingredient_lines": ["6 œufs", "200 g de citrouille", "ciboulette", "huile"],
+  "steps": ["Râper la citrouille.", "Battre les œufs, ajouter la citrouille et la ciboulette.", "Cuire à la poêle."]},
+ {"source": "synthétique", "title": "Tarte aux pommes d'Halloween", "licence": "aucune (inventée pour le témoin)", "image": null,
+  "ingredient_lines": ["4 pommes", "1 pâte brisée", "2 œufs", "sucre"],
+  "steps": ["Étaler la pâte.", "Disposer les pommes en tranches.", "Napper d'œufs battus et de sucre, puis cuire."]},
+ {"source": "synthétique", "title": "Pommes de terre farcies", "licence": "aucune (inventée pour le témoin)", "image": null,
+  "ingredient_lines": ["6 pommes de terre", "100 g de lardons", "10 cl de crème fraîche", "80 g de fromage râpé"],
+  "steps": ["Cuire les pommes de terre et les évider.", "Mélanger la chair aux lardons, à la crème et au fromage.", "Farcir et gratiner."]},
+ {"source": "synthétique", "title": "Velouté de potiron", "licence": "aucune (inventée pour le témoin)", "image": null,
+  "ingredient_lines": ["800 g de potiron", "2 carottes", "1 oignon", "15 cl de crème fraîche"],
+  "steps": ["Éplucher le potiron et les carottes.", "Cuire avec l'oignon.", "Mixer et ajouter la crème."]}
+]
