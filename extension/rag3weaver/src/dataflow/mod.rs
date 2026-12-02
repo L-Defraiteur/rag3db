@@ -186,7 +186,7 @@ pub use ocr_nodes::{OcrNode, OcrNodeFactory, OCR_SERVICE};
 #[cfg(feature = "code")]
 pub use code_nodes::{
     CodeIngestNode, CodeIngestNodeFactory, EditFileNode, EditFileNodeFactory, GrepNode, GrepNodeFactory,
-    ListFilesNode, ListFilesNodeFactory, ParseCodeNode, ParseCodeNodeFactory, ReadFileNode, ReadFileNodeFactory,
+    GlobNode, GlobNodeFactory, ListFilesNode, ListFilesNodeFactory, ParseCodeNode, ParseCodeNodeFactory, ReadFileNode, ReadFileNodeFactory,
 };
 #[cfg(feature = "code")]
 pub use index_nodes::{EstimateNode, EstimateNodeFactory, IndexNode, IndexNodeFactory};

@@ -208,6 +208,8 @@ typst-pdf = { version = "0.15.1", optional = true }
 # Les règles d'exclusion d'un dossier (.gitignore, .ignore, exclusions
 # globales), comme ripgrep : `WorkingTree` les respecte par défaut.
 ignore = { version = "0.4", optional = true }
+# The patterns of `glob` with a glob's sense (`*` within a folder, `**` across), on the paths of a source (2 Dec 2026).
+globset = { version = "0.4", optional = true }
 # The scripts' text functions use them whatever the features (29 November 2026); versions already in the lock.
 regex = "1"
 unicode-normalization = "0.1.25"
@@ -304,7 +306,7 @@ burn-fusion = ["burn/fusion"]
 # `OcrNode`. Le trait `Ocr` et le nœud existent sans la feature ; le modèle
 # PP-OCRv6 sur burn est sous `burn-ocr`.
 ocr = ["dep:image"]
-code = ["dep:codeparsers", "dep:ignore", "dep:landlock", "dep:notify", "documents"]
+code = ["dep:codeparsers", "dep:globset", "dep:ignore", "dep:landlock", "dep:notify", "documents"]
 # Documents read into a typed representation (docparsers: spreadsheets), for the graphs that ingest them; and written:
 # a PDF from a Typst template (`pdf`, 30 November 2026), so that the passes and the host, which take `code`, have it.
 documents = ["dep:docparsers", "pdf", "dep:rust_xlsxwriter", "dep:csv", "dep:zip"]

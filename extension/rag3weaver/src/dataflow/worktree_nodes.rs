@@ -64,9 +64,10 @@ pub trait WorktreeHost: Send + Sync {
         let _ = (racine, path, mode, reason);
         Err("demander un accord passe par l'hôte de rag3weaver".into())
     }
-    /// **Les chemins d'un motif** (`glob`) sous `racine`, sans ce que les règles d'exclusion écartent.
-    fn glob(&self, racine: Option<&std::path::Path>, pattern: &str, limit: usize) -> Result<WorktreeAnswer, String> {
-        let _ = (racine, pattern, limit);
+    /// **Les chemins d'un motif** (`glob`) sous `racine`, sans ce que les règles d'exclusion écartent ; `ask` : les
+    /// arguments de l'appel (`crate::glob_listing::GlobAsk::from_args`).
+    fn glob(&self, racine: Option<&std::path::Path>, ask: &serde_json::Value) -> Result<WorktreeAnswer, String> {
+        let _ = (racine, ask);
         Err("chercher des chemins passe par l'hôte de rag3weaver".into())
     }
     /// **Écrire un fichier** : le diff unifié rendu, le worktree attaché réindexé.

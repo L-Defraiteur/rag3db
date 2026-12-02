@@ -13,6 +13,14 @@
   profiler un export, déclarer ses entités et ses relations, écrire ses tables, ingérer, répondre. Ses graphes
   (`run_graph`, `validate_graph`) peuvent utiliser les nœuds de lecture, de déclaration, d'ingestion et de requête, et il
   applique ses déclarations lui-même (`declarations: auto`).
+- 2 décembre 2026 — **`glob` a le sens d'un glob, dit ses comptes d'abord, pagine, et lit sous une vue.** `*`
+  reste dans un dossier et `**` les traverse : `*.rs` ne rend plus que les .rs de la racine (il les rendait à toute
+  profondeur, au sens de .gitignore), `**/*.rs` descend, `src/*.toml` est ancré. `!motif` exclut au sens de .gitignore.
+  Nouveaux : `patterns` (plusieurs motifs), `path` (le dossier de départ), `sort: mtime` (les plus récents d'abord),
+  `case_insensitive`, `offset`. La première ligne résume (« 4 paths for `**/*.rs` · showing 2–3 of 4 · truncated — next:
+  offset=3 ») ; un motif sans `**` qui ne trouve rien à la racine le dit (« 0 paths for `*.toml` at the root · 1 with
+  `**/*.toml` »). Les backends de code ont leur `glob` (`tools/glob.mmd`), sur la source de fichiers comme list_files :
+  sous une vue, il lit le worktree de la vue.
 - 2 décembre 2026 — **`list_files` liste comme `ls`, dit ses comptes d'abord, et pagine.** Par défaut (`depth: 1`),
   les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; `depth: n` descend de n niveaux,
   `depth: 0` donne tous les fichiers ; `offset` donne la page suivante. La première ligne résume, courte et stable :
