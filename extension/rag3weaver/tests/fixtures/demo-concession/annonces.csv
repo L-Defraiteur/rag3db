@@ -1,0 +1,14 @@
+ref,role,marque,modele,version,energie,boite,annee,km,prix_ttc,etat,couleur,ville
+VO-00018,réponse,MINI,MINI,MINI Cooper D Countryman (F60),GAZOLE,MECANIQUE,2012,203000,1650,bon état,gris,Paris
+VO-00025,réponse,MINI,MINI,MINI One D Countryman (F60),GAZOLE,MECANIQUE,2022,73400,13500,bon état,gris,Lyon
+VO-00051,réponse,ALFA ROMEO,STELVIO,STELVIO 2.2 Diesel (190ch) AT8 Q4,GAZOLE,AUTOMATIQUE,2019,155200,9800,état correct,noir,Rennes
+VO-00053,réponse,CITROEN,C3,C3 (102ch),GAZOLE,MECANIQUE,2021,92900,7300,bon état,beige,Caen
+VO-00072,réponse,CITROEN,C4,C4 (110ch),GAZOLE,MECANIQUE,2022,58100,9000,travaux à prévoir,gris foncé,Caen
+VO-00081,réponse,FORD,TOURNEO CONNECT,TOURNEO CONNECT 2.0 EcoBlue (122ch) BVA7,GAZOLE,AUTOMATIQUE,2022,71900,14400,bon état,bleu,Avignon
+VO-00068,piège du prix,ALFA ROMEO,GIULIA,GIULIA 2.2 Diesel (190ch) AT8,GAZOLE,AUTOMATIQUE,2021,91100,17100,très bon état,vert,La Rochelle
+VO-00137,piège du prix,VOLKSWAGEN,CADDY,CADDY 5 MAXI Caddy/Life/Style 2.0 TDI (122ch) DSG7,GAZOLE,AUTOMATIQUE,2023,39800,17700,état correct,gris foncé,Nantes
+VO-00001,piège de l'énergie,B.M.W.,SERIE 4,430d xDrive Coupe,GAZ+ELEC HNR,AUTOMATIQUE,2018,60400,11300,état correct,orange,Tours
+VO-00022,piège de l'énergie,B.M.W.,SERIE 4,420d xDrive Gran Coupe,GAZ+ELEC HNR,AUTOMATIQUE,2018,94100,9400,bon état,rouge,Perpignan
+VO-00002,piège de l'énergie,HYUNDAI,TUCSON,TUCSON T-GDi 150 DCT-7 Hybrid 48V Crea/Exec,ESS+ELEC HNR,AUTOMATIQUE,2020,33600,11100,bon état,orange,Marseille
+VO-00016,piège de l'énergie,MITSUBISHI,SPACE STAR,SPACE STAR 1.2 MIVEC (71ch) AS&G INTENSE(MY23/MY24),ESSENCE,MECANIQUE,2024,45000,9800,très bon état,gris,Clermont-Ferrand
+VO-00021,piège de l'énergie,NISSAN,TOWNSTAR,TOWNSTAR COMBI 1.3L (130ch) N-CONNECTA,ESSENCE,MECANIQUE,2020,98700,8300,bon état,beige,Caen

@@ -19,7 +19,7 @@ fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-magasin")
 }
 
-fn copy_dir(src: &Path, dst: &Path) {
+pub(super) fn copy_dir(src: &Path, dst: &Path) {
     std::fs::create_dir_all(dst).unwrap();
     for entry in std::fs::read_dir(src).unwrap() {
         let entry = entry.unwrap();
@@ -68,7 +68,7 @@ fn reading_args(mut args: Value) -> Value {
     args
 }
 
-fn play(backend: &Backend, mermaid: &str, arguments: Value) -> Value {
+pub(super) fn play(backend: &Backend, mermaid: &str, arguments: Value) -> Value {
     let r = backend
         .call("run_graph", json!({"mermaid": mermaid, "arguments": arguments, "dry_run": false}))
         .unwrap_or_else(|e| panic!("the graph plays: {e}\n{mermaid}"));
@@ -80,7 +80,7 @@ fn play(backend: &Backend, mermaid: &str, arguments: Value) -> Value {
 
 /// The records a selection gives, and how many there are: a list of records, or a bounded result (`count`, and its
 /// `head` of hits, each record under `data`).
-fn records(selected: &Value) -> (usize, Vec<Value>) {
+pub(super) fn records(selected: &Value) -> (usize, Vec<Value>) {
     match selected {
         Value::Array(rows) => (rows.len(), rows.iter().map(|r| r.get("data").cloned().unwrap_or_else(|| r.clone())).collect()),
         Value::Object(o) if o.contains_key("head") => (

@@ -1,0 +1,3 @@
+{"type": "object", "properties": {
+  "cle": {"type": "string"}, "marque": {"type": "string"}, "modele": {"type": "string"}, "version": {"type": "string"},
+  "energie": {"type": "string"}, "carrosserie": {"type": "string"}, "gamme": {"type": "string"}, "prix_neuf": {"type": "number"}}}

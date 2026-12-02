@@ -1,0 +1,3 @@
+{"schema": "schemas/Modele.json",
+ "description": "Une version de véhicule de la base ADEME : sa marque, son modèle, sa version commerciale, son énergie, sa carrosserie, son prix neuf. Sa clé est faite par scripts/cle.rhai.",
+ "config": {"fields": {"cle": {"type": "string"}, "marque": {"type": "string"}, "modele": {"type": "string"}, "version": {"type": "string", "isContent": true}, "energie": {"type": "string"}, "carrosserie": {"type": "string"}, "gamme": {"type": "string"}, "prix_neuf": {"type": "double"}}, "hashsafe": ["cle"]}}

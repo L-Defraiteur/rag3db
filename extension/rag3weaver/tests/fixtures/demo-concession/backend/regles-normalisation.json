@@ -1,0 +1,11 @@
+{"columns": {
+   "Prix": {"read_as": "number", "strip": ["TTC", "HT"], "kinds": [
+      {"key": "price_ht", "pattern": "(?i)\\bHT\\s*$", "factor": 1.2},
+      {"key": "price_ttc_text", "pattern": "(?i)TTC\\s*$"},
+      {"key": "price_text", "form": "space_then_currency"}]},
+   "Km": {"read_as": "number", "strip": ["km", "k"], "kinds": [
+      {"key": "km_k", "pattern": "(?i)^\\s*[\\d.,]+\\s*k\\s*km\\s*$", "factor": 1000},
+      {"key": "km_text", "pattern": "(?i)km\\s*$"}]},
+   "Année/MEC": {"read_as": "date", "prefixes": ["MEC "], "formats": ["MM/YYYY", "YYYY"], "kinds": [
+      {"key": "year_mec", "pattern": "^MEC "}, {"key": "month_year", "format": "MM/YYYY"}]}},
+ "duplicate": {"key": "duplicate"}}
