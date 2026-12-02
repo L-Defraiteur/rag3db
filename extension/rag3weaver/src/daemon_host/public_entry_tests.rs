@@ -136,3 +136,36 @@ fn a_burst_of_public_requests_gets_no_more_places_than_declared() {
         assert_eq!(status, 404, "a place freed by an answered request is taken again");
     }
 }
+
+#[test]
+fn a_browser_signs_in_through_the_public_host_and_revokes_only_its_product_session() {
+    fn raw(address: &str, method: &str, path: &str, headers: &[(&str,&str)]) -> (u16,Vec<(String,String)>,Value) {
+        let mut s = std::net::TcpStream::connect(address).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(30))).unwrap();
+        let mut message = format!("{method} {path} HTTP/1.1\r\nHost: api.example\r\nConnection: close\r\nContent-Length: 0\r\n");
+        for (k,v) in headers { message.push_str(&format!("{k}: {v}\r\n")); }
+        message.push_str("\r\n"); s.write_all(message.as_bytes()).unwrap();
+        let mut text = String::new(); s.read_to_string(&mut text).unwrap();
+        let (head,body) = text.split_once("\r\n\r\n").unwrap();
+        let status = head.split_whitespace().nth(1).unwrap().parse().unwrap();
+        let headers = head.lines().skip(1).filter_map(|line| line.split_once(':')).map(|(k,v)|(k.to_lowercase(),v.trim().to_string())).collect();
+        (status,headers,serde_json::from_str(body).unwrap_or(Value::Null))
+    }
+    let entry = table(None,100).with_auth(Arc::new(crate::accounts::tests::for_host()));
+    let address = host_with(Some(entry), |_| {});
+    let (status,headers,body) = raw(&address,"GET","/auth/google/start?return_to=https%3A%2F%2Fsite.example%2Fwelcome",&[]);
+    assert_eq!(status,302,"{body}");
+    let location = headers.iter().find(|(k,_)| k == "location").unwrap().1.clone();
+    let params: std::collections::BTreeMap<_,_> = url::Url::parse(&location).unwrap().query_pairs().into_owned().collect();
+    let cookie = headers.iter().find(|(k,_)| k == "set-cookie").unwrap().1.split(';').next().unwrap();
+    let path = format!("/auth/google/callback?state={}&code={}", params["state"],params["nonce"]);
+    let (status,headers,body) = raw(&address,"GET",&path,&[("Cookie",cookie)]);
+    assert_eq!(status,302,"{body}");
+    let session = headers.iter().find(|(k,v)| k == "set-cookie" && v.starts_with("__Host-site_session=")).unwrap().1.split(';').next().unwrap();
+    let (status,_,body) = raw(&address,"GET","/auth/me",&[("Cookie",session)]);
+    assert_eq!(status,200,"{body}");
+    assert_eq!(body["account"]["email"],"person@example.test");
+    assert_eq!(raw(&address,"GET","/etat",&[("Cookie",session)]).0,403);
+    assert_eq!(raw(&address,"POST","/auth/logout",&[("Cookie",session),("Origin","https://site.example")]).0,204);
+    assert_eq!(raw(&address,"GET","/auth/me",&[("Cookie",session)]).0,401);
+}
