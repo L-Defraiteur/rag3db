@@ -1482,4 +1482,38 @@ on_master "rg-c : le sien" && ! grep -q "^rouge	rg-c	" "$D/pusher/inbox/author-p
   && ok "une tête atterrie posée sur la forme reposée d'un commit ne cache pas cette forme au filtre par patch : la copie n'est pas rejouée" \
   || ko "rg-c : $(grep -P '\trg-c\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4 | cut -c1-200)"
 : > "$D/outcomes"
+
+# 72. A write that fails during the repose pauses the queue, the lot neither returned nor said landed (2 Dec. 2026, 12:32:
+# luciepc's disk full, tool-output-handles and three lots of tty said « déjà sur master » then « poussé », master
+# unmoved: the repose had failed and the empty lot was taken for landed). « déjà sur master » is said only when proven.
+wf_case() { # <label> <how the write fails: lock|objects>
+  local id=$1 how=$2 h gd common
+  h=$(lot "$id" "extension/rag3weaver/src/$id.rs" "pub fn wf() {}")
+  printf 'VERT\n' > "$D/outcomes"
+  P enqueue "$id" "$id" "$h" rust some_witness e2e_code - - author-p > /dev/null 2>&1
+  gd=$(git -C "$D/ws/wt" rev-parse --absolute-git-dir); common=$(git -C "$D/ws/wt" rev-parse --path-format=absolute --git-common-dir)
+  case $how in
+    lock) : > "$gd/index.lock" ;;
+    objects) find "$common/objects" -type d -exec chmod a-w {} + ;;
+  esac
+  PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+  case $how in
+    lock) rm -f -- "$gd/index.lock" ;;
+    objects) find "$common/objects" -type d -exec chmod u+w {} + ;;
+  esac
+  local said; said=$(grep -P "\t$id\t" "$D/pusher/log.tsv" | cut -f3 | paste -sd'|' -)
+  if [ -e "$D/pusher/paused" ] && grep -qP "^$id\t" "$D/pusher/queue.tsv" && ! echo "$said" | grep -qE 'déjà sur master|poussé' \
+     && ! grep -q "^rouge	$id	" "$D/pusher/inbox/author-p.txt" 2>/dev/null; then
+    ok "une écriture refusée pendant la repose ($how) met la file en pause ($(cut -c1-80 "$D/pusher/paused")) : le lot reste, ni rendu ni dit atterri"
+  else
+    ko "écriture refusée ($how) : pause $([ -e "$D/pusher/paused" ] && echo oui || echo non), journal « $said », file « $(grep -v '^#' "$D/pusher/queue.tsv" | cut -f1 | paste -sd' ' -) »"
+  fi
+  rm -f -- "$D/pusher/paused"
+  printf 'VERT\n' > "$D/outcomes"
+  PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+  on_master "$id" && ok "la pause levée, $id atterrit" || ko "$id n'a pas atterri après la pause levée : $(grep -P "\t$id\t" "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
+  : > "$D/outcomes"
+}
+wf_case wf-lock lock
+wf_case wf-objects objects
 exit $red
