@@ -84,3 +84,22 @@ mailbox démarrées dans le même lot de notifications, pas arbitrairement la pr
 (TaskReview lit aussi cette route). Attendre que leurs corps soient acquis avant
 la fermeture ; délivrer ensuite toutes ces anciennes réponses. Produit inchangé.
 Le premier refus et les anciennes preuves ne sont pas repeints.
+
+## Rouge fonctionnel navigateur vu avant le correctif UI
+
+Source661ed4e8f2982ff7c55007af31a91701e6607aab, recette avec token-count :
+UN test, 0 succès/1 échec/0 ignoré,4.94s. L'hôte n'a plus de question ouverte,
+une réponse récente a fermé la carte, puis les réponses anciennes la réouvrent :
+{"active":true,"cards":[{"id":"aee208886e6a/doc:0","state":"open"}],"newer":2}.
+Assertion finale vraie au lieu de fausse ; pas une erreur de harnais. Journal
+SHA256 bbd93e67b692ae9d547669396cebdf9fd8ff7d2d194eea53ca92340ebbdbb04e
+conservé et réhashé sur les deux hôtes avant le correctif UI ; portée
+validation-vjw8ajdz. Le refus précédent sans token-count reste distinct.
+
+Correctif préparé après ce rouge : génération de lecture locale dans TaskThread,
+comme l'époque de lecture du chat. Réponse et erreur dépassées ignorées ; fin de
+vie/changement de tâche invalident les anciennes lectures. Aucun filtrage de carte,
+aucune attente allongée, témoin inchangé ; reconnexion d'ED conservée.
+Le vieux rouge n'a pas enregistré l'ordre de ses réponses : sa cause historique
+exacte n'est donc pas affirmée. Le défaut reproduit explique un chemin réel vers
+le même symptôme ; le témoin d'origine doit aussi être rejoué sur le SHA final.
