@@ -1563,4 +1563,33 @@ rm -rf -- "$gd/sequencer" "$D/pusher/paused"
 PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
 on_master "cpe-a : deux" && ok "le séquenceur ôté, cpe-a atterrit" || ko "cpe-a n'a pas atterri après la pause levée"
 : > "$D/outcomes"
+
+# 76. The tidying of a landed lot (2 Dec. 2026, Lucie): the lot declares at its deposit what to tidy once it is on master
+# (RANGER="<poste>:<path> …"); the deposit says what will be tidied and the reminder of rangement.txt; a path outside the
+# declared roots is refused at the deposit; after the landing, proven, and the delay, a clean worktree is removed and a
+# target erased, a dirty worktree is kept and said. Under a home of its own ($D/home), never the real one.
+export PUSHER_TIDY_HOME=$D/home PUSHER_HERE=ici PUSHER_TIDY_DELAY_S=0
+mkdir -p "$D/home/git_workspaces/author-p" "$D/home/.cache/rag3weaver-build/target-author-p-rg" "$D/home/ailleurs"
+echo x > "$D/home/.cache/rag3weaver-build/target-author-p-rg/objet"
+out=$(RANGER="ici:~/ailleurs/x" P enqueue tl-hors tl-hors "$(lot tl-hors extension/rag3weaver/src/tlhors.rs 'pub fn h() {}')" rust some_witness e2e_code - - author-p 2>&1)
+! grep -qP '^tl-hors\t' "$D/pusher/queue.tsv" && echo "$out" | grep -q 'racine' \
+  && ok "un chemin hors des racines déclarées est refusé au dépôt" || ko "chemin hors racine : $out"
+ha=$(lot tl-a extension/rag3weaver/src/tla.rs 'pub fn a() {}')
+git -C "$D/author" worktree add -q --detach "$D/home/git_workspaces/author-p/wt-propre" "$ha" 2>/dev/null
+out=$(RANGER="ici:~/git_workspaces/author-p/wt-propre ici:~/.cache/rag3weaver-build/target-author-p-rg" P enqueue tl-a tl-a "$ha" rust some_witness e2e_code - - author-p 2>&1)
+echo "$out" | grep -q 'seront rangés' && echo "$out" | grep -q 'wt-propre' && echo "$out" | grep -q 'target-author-p-rg' && echo "$out" | grep -q 'Une fois ce lot sur master' \
+  && ok "le dépôt dit ce qui sera rangé, et le rappel de la table" || ko "le dépôt ne dit pas le rangement : $out"
+hb=$(lot tl-b extension/rag3weaver/src/tlb.rs 'pub fn b() {}')
+git -C "$D/author" worktree add -q --detach "$D/home/git_workspaces/author-p/wt-sale" "$hb" 2>/dev/null
+echo 'pub fn b() { /* en cours */ }' > "$D/home/git_workspaces/author-p/wt-sale/extension/rag3weaver/src/tlb.rs"
+RANGER="ici:~/git_workspaces/author-p/wt-sale" P enqueue tl-b tl-b "$hb" rust some_witness e2e_code - - author-p > /dev/null 2>&1
+printf 'VERT\nVERT\n' > "$D/outcomes"
+PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; P step > /dev/null 2>&1
+on_master tl-a && on_master tl-b || ko "le décor du cas 74 : tl-a et tl-b n'ont pas atterri"
+[ ! -e "$D/home/git_workspaces/author-p/wt-propre" ] && ! git -C "$D/author" worktree list | grep -q wt-propre && [ ! -e "$D/home/.cache/rag3weaver-build/target-author-p-rg" ] \
+  && ok "après l'atterrissage, le worktree propre est retiré et le target effacé" \
+  || ko "rangement : wt-propre $([ -e "$D/home/git_workspaces/author-p/wt-propre" ] && echo reste || echo parti), target $([ -e "$D/home/.cache/rag3weaver-build/target-author-p-rg" ] && echo reste || echo parti) ; $(grep -P '\trg-a\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
+[ -e "$D/home/git_workspaces/author-p/wt-sale/extension/rag3weaver/src/tlb.rs" ] && grep -P '\trg-b\t' "$D/pusher/log.tsv" | grep -q 'gardé' \
+  && ok "un worktree sale est gardé, et le journal le dit" || ko "worktree sale : $(grep -P '\trg-b\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
+unset PUSHER_TIDY_HOME PUSHER_HERE PUSHER_TIDY_DELAY_S; : > "$D/outcomes"
 exit $red

@@ -1,0 +1,12 @@
+# **Le ménage d'un lot atterri** (2 décembre 2026, demande de Lucie) : ce qu'un lot peut déclarer à ranger au dépôt
+# (RANGER="<poste>:<chemin> <poste>:systemd:<unité> <poste>:pid:<n>"), et quand. Le pousseur lit cette table sur master
+# (repli : la copie à côté de pusher.sh). Une ligne par réglage :
+#   racine <préfixe>   un chemin déclaré commence par l'un d'eux ; {auteur} : la session qui dépose ; ~ : le home du poste
+#   delai_s <n>        le temps entre l'atterrissage prouvé et le rangement (qu'une session finisse de lire)
+#   rappel <texte>     ce que le dépôt affiche, en plus de la liste de ce qui sera rangé
+racine ~/git_workspaces/{auteur}/
+racine ~/.cache/rag3weaver-build/target-
+racine ~/.cache/{auteur}-notes/
+racine /dev/shm/{auteur}-
+delai_s 3600
+rappel Une fois ce lot sur master, as-tu d'autres artefacts qui ne serviront plus : hôtes lancés (ports, unités systemd), copies de bases ou de mesures, sondes, dossiers sous ~/.cache/<session>-notes, fichiers dans /dev/shm, worktrees de vérification ? Déclare-les ici (RANGER=) pour qu'ils soient rangés avec le lot, ou range-les toi-même après l'atterrissage.
