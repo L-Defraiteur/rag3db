@@ -78,15 +78,27 @@ pub(super) fn play(backend: &Backend, mermaid: &str, arguments: Value) -> Value 
     }
 }
 
-/// The records a selection gives, and how many there are: a list of records, or a bounded result (`count`, and its
-/// `head` of hits, each record under `data`).
-pub(super) fn records(selected: &Value) -> (usize, Vec<Value>) {
+/// The records a selection gives, and how many there are: a list of records, or a bounded result (`count`, its `head`
+/// of hits, each record under `data`, and the `handle` read whole by `read_result`, a slice at a time).
+pub(super) fn records(backend: &Backend, selected: &Value) -> (usize, Vec<Value>) {
+    let record = |r: &Value| r.get("data").cloned().unwrap_or_else(|| r.clone());
     match selected {
-        Value::Array(rows) => (rows.len(), rows.iter().map(|r| r.get("data").cloned().unwrap_or_else(|| r.clone())).collect()),
-        Value::Object(o) if o.contains_key("head") => (
-            o["count"].as_u64().unwrap_or(0) as usize,
-            o["head"].as_array().into_iter().flatten().map(|r| r.get("data").cloned().unwrap_or_else(|| r.clone())).collect(),
-        ),
+        Value::Array(rows) => (rows.len(), rows.iter().map(record).collect()),
+        Value::Object(o) if o.contains_key("head") => {
+            let count = o["count"].as_u64().unwrap_or(0) as usize;
+            let handle = o["handle"].as_str().unwrap_or_else(|| panic!("a bounded selection has a handle: {selected}"));
+            let mut all = Vec::new();
+            while all.len() < count {
+                let slice = backend
+                    .call("read_result", json!({"handle": handle, "offset": all.len(), "limit": 20}))
+                    .unwrap_or_else(|e| panic!("read_result {handle}: {e}"));
+                let slice = slice.get("items").cloned().unwrap_or_else(|| slice["result"]["items"].clone());
+                let items = slice.as_array().cloned().unwrap_or_default();
+                assert!(!items.is_empty(), "read_result gives the rest of {handle}: {slice}");
+                all.extend(items.iter().map(record));
+            }
+            (count, all)
+        }
         other => panic!("a selection's records: {other}"),
     }
 }
@@ -148,7 +160,7 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
         "%% tool: probe\n%% description: the lines\n%% result: select.results\ngraph LR\n    select[\"SelectRecordsNode(entity='Releve', filter={}, limit=0)\"]\n",
         json!({}),
     );
-    let (count, rows) = records(&all);
+    let (count, rows) = records(&backend, &all);
     assert_eq!(count, 16, "{all}");
     assert!(!rows.is_empty(), "{all}");
     for row in &rows {
@@ -170,7 +182,7 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
     let lines_filter = json!({"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 3}]}});
     let request = "%% tool: probe\n%% description: the request\n%% param: products json! -- The products' filter\n%% param: lines json! -- The lines' filter\n%% result: i.results\ngraph LR\n    p[\"SelectRecordsNode(entity='Produit', filter=$products, limit=0)\"]\n    f[\"FetchRelatedNode(relation='releve_de', direction='Incoming', limit=0, source_entity='Produit')\"]\n    l[\"RelatedResultsNode(signal='releve_de')\"]\n    r[\"SelectRecordsNode(entity='Releve', filter=$lines, limit=0)\"]\n    i[\"IntersectResultsNode\"]\n    p -->|results:results| f\n    p -->|results:parents| l\n    f -->|children:children| l\n    l -->|results:results| i\n    r -->|results:allowed| i\n";
     let found = play(&backend, request, json!({"products": products_filter, "lines": lines_filter}));
-    let (count, hits) = records(&found);
+    let (count, hits) = records(&backend, &found);
     assert_eq!(count, hits.len(), "the request's answers all given: {found}");
     let mut eans: Vec<String> = hits.iter().map(|r| r["ean"].as_str().unwrap_or_default().to_string()).collect();
     eans.sort();

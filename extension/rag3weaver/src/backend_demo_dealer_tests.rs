@@ -118,7 +118,7 @@ fn a_dirty_dealer_export_answers_a_customer_through_the_ademe_models() {
         "%% tool: probe\n%% description: the listings\n%% result: select.results\ngraph LR\n    select[\"SelectRecordsNode(entity='Annonce', filter={}, limit=0)\"]\n",
         json!({}),
     );
-    let (count, rows) = records(&all);
+    let (count, rows) = records(&backend, &all);
     assert_eq!(count as u64, expected["listings"].as_u64().unwrap(), "{all}");
     for row in &rows {
         assert!(row["prix_ttc"].is_number() && row["km"].is_number(), "the price and the mileage numbers: {row}");
@@ -136,7 +136,7 @@ fn a_dirty_dealer_export_answers_a_customer_through_the_ademe_models() {
             "listings": {"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 15000}]}}
         }),
     );
-    let (count, hits) = records(&found);
+    let (count, hits) = records(&backend, &found);
     assert_eq!(count, hits.len(), "the request's answers all given: {found}");
     let mut refs: Vec<String> = hits.iter().map(|r| r["ref"].as_str().unwrap_or_default().to_string()).collect();
     refs.sort();
