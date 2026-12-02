@@ -32,6 +32,7 @@ commandes déclarées.
 ## Reprise du 2 décembre
 
 Worktree préparé : `~/git_workspaces/t0w3r/02-12-2026-p0-systemd-node-r2`, branche homonyme
-préfixée `t0w3r/`. Témoins poussés à `d1137be89d` ; validation rouge fonctionnelle en attente
-sur luciepc sous `poste cpu`, après diagnostic des deux refus de lancement/compilation.
+préfixée `t0w3r/`. Témoins poussés à `d1137be89d` ; quatre échecs fonctionnels lus
+sur luciepc sous `poste cpu` (aucun ignoré), après diagnostic des deux refus de lancement/compilation.
+Le nœud est implémenté à `98b48c3d7d` ; témoins verts, attestation et dépôt restent à jouer.
 Détail et reprise : [`08-reprise-systemdreadnode.md`](../02-12-2026/08-reprise-systemdreadnode.md).

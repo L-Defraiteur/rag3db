@@ -34,8 +34,10 @@ La boîte `pusher/inbox/t0w3r-main.txt` est absente lors de la reprise.
 - Le lancement sous `code` seul échoue à compiler cinq tests existants de `code.rs` :
   [`ticket de compilation`](../tickets/2026-12-02-les-tests-code-seuls-demandent-le-moteur.md).
   Ce résultat n'est pas un rouge fonctionnel de P0.
-- Le lancement corrigé sur `d1137be89d`, sous `rag3db-native,code`, attend sa place CPU.
-  Ne commencer le correctif qu'après lecture des assertions rouges.
+- Le lancement corrigé sur `d1137be89d`, sous `rag3db-native,code`, donne quatre échecs
+  fonctionnels : trois observations non implémentées et le registre absent, deux succès, aucun ignoré.
+  Journal : `node-red-d1137be89d.log`.
+- Implémentation poussée à `98b48c3d7d`, après lecture de ces échecs ; vert et attestation à jouer.
 
 ## Contrat retenu pour le nœud
 
@@ -55,6 +57,6 @@ Les lectures de métadonnées et les sondes doivent rendre leurs échecs explici
   copie de validation sur SHA figé ; ne pas la modifier pendant une validation.
 - Target de session à luciepc : `~/.cache/rag3weaver-build/target-t0w3r`.
 - Journaux : `~/.cache/rag3weaver-build/journaux-t0w3r/node-red-*.log`.
-- Après le rouge fonctionnel : implémenter, rejouer les témoins verts et les contrôles requis,
+- Après le rouge fonctionnel et le correctif : rejouer les témoins verts et les contrôles requis,
   attester la tête exacte avec `check_features`, puis déposer au pousseur. Ne pas fermer le
   ticket avant atterrissage réel.
