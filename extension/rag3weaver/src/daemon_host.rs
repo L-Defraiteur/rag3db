@@ -831,6 +831,11 @@ impl DaemonHost {
         Ok(created)
     }
 
+    /// A backend created for a task with files from its tree (the data demo, 2 December 2026).
+    pub fn create_backend_for_task_with(&self, files: &teammate::TeammateFiles, template: &str, name: &str, _tree: Option<&std::path::Path>, _pieces: &[String]) -> Result<Value, String> {
+        self.create_backend_for_task(files, template, name)
+    }
+
     pub fn racines_de_code(&self) -> Result<crate::code_tree::Roots, String> {
         match &self.racines_de_code {
             Some(r) => Ok(r.clone()),

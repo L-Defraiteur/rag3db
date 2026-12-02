@@ -47,3 +47,37 @@ fn a_task_creates_at_most_its_bound_of_backends_and_says_each() {
     let mcp: Vec<serde_json::Value> = crate::daemon_client::outils_des_vues().iter().map(|t| t["name"].clone()).collect();
     assert!(mcp.contains(&json!("create_backend")), "served to MCP as a host tool: {mcp:?}");
 }
+
+/// **The client's export goes with the backend a task creates** (the data demo, 2 December 2026): `create_backend` takes
+/// `files`, paths in the task's tree; each is copied under the created backend's `files/` (the table
+/// `teammate/created_backends.json` bounds their size and number). A path outside the tree, a link, a missing file, or two
+/// files of one name are refused before anything is created, saying which.
+#[test]
+fn a_task_creates_a_backend_with_the_files_it_names_from_its_tree() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let files = crate::daemon_host::teammate::TeammateFiles::new(d.path().join("task"), "parent/task");
+    let tree = d.path().join("arbre");
+    std::fs::create_dir_all(tree.join("pieces")).unwrap();
+    std::fs::write(tree.join("pieces/export.csv"), "client;montant\nA;12\n").unwrap();
+    std::os::unix::fs::symlink(d.path().join("ailleurs.txt"), tree.join("pieces/lien.csv")).unwrap();
+    for (pieces, why) in [
+        (vec!["../ailleurs.txt"], "outside"),
+        (vec!["pieces/absent.csv"], "absent.csv"),
+        (vec!["pieces/lien.csv"], "lien.csv"),
+        (vec!["pieces/export.csv", "pieces/export.csv"], "export.csv"),
+    ] {
+        let pieces: Vec<String> = pieces.into_iter().map(str::to_string).collect();
+        let e = a.host.create_backend_for_task_with(&files, "notebook", "refuse", Some(&tree), &pieces).expect_err(why);
+        assert!(e.contains(why), "the refusal names it ({why}): {e}");
+    }
+    // Nothing was created on a refusal: the same name is still free.
+    a.host.create_backend_for_task_with(&files, "notebook", "refuse", Some(&tree), &[]).unwrap_or_else(|e| panic!("the name stayed free: {e}"));
+    let r = a.host.create_backend_for_task_with(&files, "notebook", "donnees-client", Some(&tree), &["pieces/export.csv".to_string()]).unwrap();
+    let manifest = std::path::PathBuf::from(r["manifest"].as_str().unwrap());
+    let copied = manifest.parent().unwrap().join("files/export.csv");
+    assert_eq!(std::fs::read_to_string(&copied).unwrap_or_default(), "client;montant\nA;12\n", "the export under the backend's files/");
+    assert_eq!(r["files"], json!(["files/export.csv"]), "the result lists the files copied: {r}");
+    let def = crate::daemon_host::teammate_tools::create_backend_tool_def();
+    assert!(def.parameters["properties"]["files"].is_object(), "offered to a teammate with its files: {:?}", def.parameters);
+}
