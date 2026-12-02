@@ -787,6 +787,13 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         return;
     }
     match (method.as_str(), path.as_str()) {
+        // **A route that hangs on purpose**, for the witness of the stacks read past a request's bound: it answers
+        // when the witness releases it. Under `cfg(test)` only.
+        #[cfg(test)]
+        ("GET", "/ide/temoin/bloquee") => {
+            blocked_route::a_route_blocked_on_purpose();
+            let _ = request.respond(json_(200, &json!({ "ok": true })));
+        }
         ("GET", "/ide/flux") => {
             let sujets = param("sujets").map(|s| s.split(',').filter(|x| !x.is_empty()).map(str::to_string).collect::<HashSet<_>>());
             let depuis = entete(&request, "Last-Event-ID").map(str::to_string).or_else(|| param("depuis")).and_then(|v| v.trim().parse::<u64>().ok());
@@ -2044,5 +2051,31 @@ mod tests {
     fn url_parameters_are_decoded() {
         assert_eq!(parametres("/ide/flux?sujets=files%2Cdataflow&depuis=12"), vec![("sujets".to_string(), "files,dataflow".to_string()), ("depuis".to_string(), "12".to_string())]);
         assert_eq!(decoder("a%2"), "a%2", "un % tronqué reste tel quel");
+    }
+}
+
+/// **The route blocked on purpose** (`GET /ide/temoin/bloquee`, 2 December 2026, ticket
+/// `2026-12-02-la-relecture-d-une-tache-ne-repond-pas-sous-la-charge-d-un-train`): it holds its worker until a witness
+/// releases it, as `GET /ide/taches` held one under a train's load. Its name is what the stacks must show.
+#[cfg(test)]
+pub(crate) mod blocked_route {
+    use std::sync::{Condvar, Mutex};
+
+    static RELEASED: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
+
+    #[inline(never)]
+    pub(crate) fn a_route_blocked_on_purpose() {
+        let (released, cv) = &RELEASED;
+        let mut r = released.lock().unwrap_or_else(|p| p.into_inner());
+        while !*r {
+            r = cv.wait(r).unwrap_or_else(|p| p.into_inner());
+        }
+        *r = false;
+    }
+
+    pub(crate) fn release() {
+        let (released, cv) = &RELEASED;
+        *released.lock().unwrap_or_else(|p| p.into_inner()) = true;
+        cv.notify_all();
     }
 }

@@ -209,7 +209,16 @@ pub(crate) struct Navigateur {
     reseau: Vec<(String, String, String)>,
     /// What happened to the witness's pages (detached, crashed), which a refused command says.
     detached: Vec<String>,
+    /// **Past this bound in flight, a request of the page has the host's stacks read** ([`STACKS_BOUND`]; ticket
+    /// `2026-12-02-la-relecture-d-une-tache-ne-repond-pas-sous-la-charge-d-un-train`).
+    pub(crate) stacks_bound: Duration,
+    /// The reads made so far, each with the requests that called for it: written to the pass's journal as they come.
+    pub(crate) stacks_read: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
 }
+
+/// The bound past which a request of the page in flight has the host's stacks read: 30 s, where every other request of
+/// the page of 1 December 2026 answered in under half a second.
+pub(crate) const STACKS_BOUND: Duration = Duration::from_secs(30);
 
 fn tube() -> (std::fs::File, std::fs::File) {
     use std::os::fd::FromRawFd;
@@ -291,6 +300,8 @@ impl Navigateur {
             erreurs: Vec::new(),
             reseau: Vec::new(),
             detached: Vec::new(),
+            stacks_bound: STACKS_BOUND,
+            stacks_read: Default::default(),
         };
         let context = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
         n.context = context["browserContextId"].as_str().expect("un contexte").to_string();
@@ -324,10 +335,11 @@ impl Navigateur {
         // attente dépassée dit lesquels n'ont jamais répondu.
         self.commande(
             "Page.addScriptToEvaluateOnNewDocument",
-            json!({ "source": "(() => { const vol = new Map(); let n = 0; window.__temoin_en_vol = vol; \
+            json!({ "source": "(() => { const vol = new Map(); const depuis = new Map(); let n = 0; \
+                window.__temoin_en_vol = vol; window.__temoin_en_vol_depuis = depuis; \
                 const f = window.fetch; window.fetch = (...a) => { const k = ++n; \
-                vol.set(k, `${a[0]} ${typeof a[1]?.body === 'string' ? a[1].body.slice(0, 300) : ''}`); \
-                return f(...a).finally(() => vol.delete(k)); }; })()" }),
+                vol.set(k, `${a[0]} ${typeof a[1]?.body === 'string' ? a[1].body.slice(0, 300) : ''}`); depuis.set(k, performance.now()); \
+                return f(...a).finally(() => { vol.delete(k); depuis.delete(k); }); }; })()" }),
         );
     }
 
@@ -1877,4 +1889,72 @@ mod tests {
             }
         }
     }
+}
+
+/// **A request of the page in flight past its bound leaves the host's stacks in the pass's journal** (2 December 2026,
+/// ticket `2026-12-02-la-relecture-d-une-tache-ne-repond-pas-sous-la-charge-d-un-train`: `GET /ide/taches` stayed 120 s
+/// in flight under a train's load, and nothing said what the host was doing). The page asks `GET /ide/temoin/bloquee`,
+/// a route of the host that hangs on purpose; past the bound (2 s here), the wait reads the stacks of the host's
+/// process once, writes them to the journal with the request, and keeps waiting. The stacks show the hung route's
+/// function. The route is released once they are read; the page's request answers and the wait ends. A ticker of this
+/// process says how long the read stopped it: a pause, never a frozen suite.
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+#[test]
+fn a_request_in_flight_past_its_bound_leaves_the_host_stacks_in_the_journal() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    let Some(binaire) = navigateur_ou_saut("a_request_in_flight_past_its_bound_leaves_the_host_stacks_in_the_journal") else {
+        return;
+    };
+    let (adresse, fil) = super::tests::hote_garde_avec("j", |h| h);
+    let racine = format!("http://{adresse}");
+    let mut n = Navigateur::lancer(&binaire);
+    n.stacks_bound = Duration::from_secs(2);
+    n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
+    // The route is released once the stacks are read, or after 60 s without them (the red: the wait then ends green,
+    // and the read is missing).
+    let reads = n.stacks_read.clone();
+    let releaser = std::thread::spawn(move || {
+        let start = Instant::now();
+        while reads.lock().unwrap_or_else(|p| p.into_inner()).is_empty() && start.elapsed() < Duration::from_secs(60) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        crate::ide::blocked_route::release();
+    });
+    // The ticker: the longest gap between two of its ticks while the witness waits.
+    let (ticking, longest) = (Arc::new(AtomicBool::new(true)), Arc::new(Mutex::new(Duration::ZERO)));
+    let ticker = {
+        let (ticking, longest) = (ticking.clone(), longest.clone());
+        std::thread::spawn(move || {
+            let mut last = Instant::now();
+            while ticking.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(20));
+                let gap = last.elapsed();
+                let mut l = longest.lock().unwrap_or_else(|p| p.into_inner());
+                *l = (*l).max(gap);
+                last = Instant::now();
+            }
+        })
+    };
+    // Not awaited: `null` is the expression's value, never the request's promise.
+    n.evaluer(
+        "window.__bloquee = 'en vol'; fetch('/ide/temoin/bloquee').then(r => r.json()).then(v => { window.__bloquee = v.ok ? 'répondue' : 'refusée'; }); null",
+    );
+    n.attendre("window.__bloquee === 'répondue'", "the route blocked on purpose, released once the stacks are read");
+    releaser.join().unwrap();
+    ticking.store(false, Ordering::SeqCst);
+    ticker.join().unwrap();
+    let reads = n.stacks_read.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    let longest = *longest.lock().unwrap_or_else(|p| p.into_inner());
+    eprintln!("[piles] lectures : {} ; la plus longue pause du processus : {} ms", reads.len(), longest.as_millis());
+    assert!(reads.len() == 1, "one read of the stacks, past the bound, for the request in flight; read: {reads:#?}");
+    assert!(reads[0].contains("/ide/temoin/bloquee"), "the read names the request in flight: {}", reads[0]);
+    assert!(reads[0].contains("a_route_blocked_on_purpose"), "the host's stacks show the hung route: {}", reads[0]);
+    assert!(longest < Duration::from_secs(10), "the read stopped this process {} ms: a frozen suite", longest.as_millis());
+    assert!(n.erreurs.is_empty(), "erreurs à la console : {:#?}", n.erreurs);
+    drop(n);
+    let (statut, _) = super::tests::demander("POST", &format!("{racine}/arret"), Some("j"));
+    assert_eq!(statut, 200);
+    fil.join().unwrap();
 }
