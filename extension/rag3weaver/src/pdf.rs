@@ -84,7 +84,7 @@ fn frame_text(frame: &typst::layout::Frame) -> String {
 #[cfg(test)]
 pub(crate) fn text_of(bytes: &[u8]) -> Vec<String> {
     let doc = lopdf::Document::load_mem(bytes).expect("a PDF lopdf reads");
-    doc.get_pages().keys().map(|n| doc.extract_text(&[*n]).unwrap_or_default()).collect()
+    doc.get_pages().keys().map(|n| doc.extract_text(&[*n]).unwrap_or_else(|e| panic!("page {n} of the PDF does not read back: {e}"))).collect()
 }
 
 /// The fill of each page, as a hex colour (`None`: none declared), for the witnesses of a theme.
