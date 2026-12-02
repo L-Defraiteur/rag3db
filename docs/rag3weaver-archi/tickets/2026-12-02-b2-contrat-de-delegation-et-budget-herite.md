@@ -78,3 +78,15 @@ f82f77c3bb0d41757c95e803bd7a9d5d4ec4d2c92863d30d682a43820ac34a23.
 Copie tablette : ~/.cache/rag3weaver-build/archi-b2-independent-proofs-v1/.
 Target repris par la garde commune depuis le WT FD quiescent ; aucun partage ni
 purge manuelle. Anciennes preuves FD et branche4e634b1 intactes.
+
+## Implémentation préparée après rouge
+
+Scope valide identités/limites, porte une échéance héritée et une chaîne de
+plafonds immuable. reserve prend le verrou stable de délégation puis celui du
+mois, compte les calls du Ledger par run/session/ancestor_runs sur tous les mois,
+vérifie chaque plafond et append une seule réservation. ancestor_runs est
+optionnel/vide pour les anciennes lignes ; settle le conserve par clone.
+Materialization partagée avec Ledger.calls ; lecteur strict séparé pour le budget
+(les lectures ordinaires gardent leur tolérance). Montants privés au tarif,
+bornes ouvertes conservées même après abandon ; aucune identité tronquée.
+check_locked et MeteredLlm/adapters restent inchangés. Les16 témoins sont inchangés.

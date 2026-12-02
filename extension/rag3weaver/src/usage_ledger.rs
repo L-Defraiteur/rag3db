@@ -371,6 +371,9 @@ pub struct Line {
     pub batch: bool,
     #[serde(default)]
     pub caller: Caller,
+    /// Exact ancestor run identities of a delegated call; old and ordinary calls have none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ancestor_runs: Vec<String>,
     /// **The process that reserved, and when it started** (29 Nov 2026): a reservation still open whose process is gone
     /// counts nothing. The start (`/proc/<pid>/stat`, field 22) tells a pid taken again by another process.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -608,6 +611,11 @@ impl Ledger {
     /// or the reservation's bound), its cost (`None`: no price), and whether it is still open.
     pub fn calls(&self, prices: &Prices, month: &str) -> (Vec<Call>, Vec<usize>) {
         let (lines, unreadable) = self.lines(month);
+        (Self::materialize_calls(prices, lines), unreadable)
+    }
+
+    /// One materialization for reports and strict budget readers; reserve and settle share one call id.
+    fn materialize_calls(prices: &Prices, lines: Vec<Line>) -> Vec<Call> {
         let mut by_id: BTreeMap<String, (Option<Line>, Option<Line>)> = BTreeMap::new();
         for l in lines {
             let e = by_id.entry(l.id.clone()).or_default();
@@ -639,7 +647,7 @@ impl Ledger {
                 Some(Call { line, tokens, cost, open, stale })
             })
             .collect();
-        (calls, unreadable)
+        calls
     }
 
     /// **The highest output of `slug`'s last `n` settled calls this month**, as the provider reported it; `None` when
@@ -880,6 +888,7 @@ impl Ledger {
             free,
             batch,
             caller: caller.clone(),
+            ancestor_runs: Vec::new(),
             pid: Some(std::process::id()),
             started: process_start(std::process::id()),
         };
@@ -922,6 +931,7 @@ impl Ledger {
             free,
             batch,
             caller: caller.clone(),
+            ancestor_runs: Vec::new(),
             pid: Some(std::process::id()),
             started: process_start(std::process::id()),
         };
