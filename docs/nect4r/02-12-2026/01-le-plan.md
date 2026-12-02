@@ -176,6 +176,29 @@ La sonde est `tests/sonde_bases_par_tenant.rs` (rag3weaver, worktree de mesure �
 ordinaire, non exclusive** (décision de c7, le poste étant tenu par une passe lourde sans fin annoncée) : ses
 **durées sont indicatives**. Elle est refaite en exclusif avant qu'un chiffre serve à une décision de capacité.
 
+**Ce qu'elle a dit** (2 décembre, luciepc, lib `2589c50f6`, passe ordinaire ; la source est
+`sonde_bases_par_tenant.rs`, à côté de cette page) :
+
+| Mesure | Résultat |
+|---|---|
+| Une base vide | 3,2 Mio sur disque ; ouverte à froid en ~50 ms |
+| Une base de 1 000 comptes | 13,8 Mio ; ouverte à froid en ~50 ms ; ses 1 000 soldes lus en ~1 ms |
+| Le rattrapage de 10 000 débits, par lots de 500 | ~2,6 s (~3 800 débits par seconde) ; la base passe à 27,6 Mio |
+| La mémoire d'une base ouverte | **~87 Mio**, mesurée jusqu'à 113 bases ouvertes (le plafond de 10 Gio de la sonde) ; inchangée avec un tampon du moteur de 16 Mio |
+| Le cache des soldes et des clés | ~100 octets par client : 7 Mio pour 100 000, 113 Mio pour 1 million, **949 Mio pour 10 millions**, bâti en 3,1 s |
+| L'instantané des soldes | 10 millions : 267 Mio sur disque, écrit et relu en ~0,5 s |
+
+Mesuré jusqu'à 10 millions de clients pour le cache, et 113 bases ouvertes ; au-delà, **extrapolé**, à peu près
+linéaire : 100 millions de clients tiendraient ~10 Gio, ce qui demandera de partager le cache entre machines.
+
+**Ce que cela fixe au lot 3** :
+- **le chemin chaud n'ouvre jamais une base** (~50 ms) : il lit le cache, comme prévu ;
+- **tout en mémoire tient** pour les soldes et les clés, jusqu'à des millions de clients sur une machine ;
+- **un nombre borné de bases ouvertes** (les moins récemment servies se ferment), réglable, 32 par défaut (~2,8 Gio) :
+  à 87 Mio la base, mille tenants ouverts ensemble demanderaient ~85 Gio ;
+- deux tickets ouverts dans rag3db : la mémoire d'une base ouverte, sans rapport avec son contenu (`docs/embarquement/tickets/2026-12-02-une-base-ouverte-tient-environ-87-mio-quel-que-soit-son-tampon.md`),
+  et le service d'embarquement exigé d'un backend qui n'embarque rien (`…-un-backend-qui-n-embarque-rien-doit-declarer-un-service-d-embarquement.md`).
+
 ## La facturation
 
 - **Un trait `Billing`**, à deux étages : une implémentation locale et déclarée maintenant (crédits, plans, factures en
