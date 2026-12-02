@@ -4,6 +4,8 @@
 
 #include "index/hnsw_index_utils.h"
 #include "storage/local_cached_column.h"
+#include "storage/local_storage/local_node_table.h"
+#include "storage/local_storage/local_storage.h"
 #include "storage/table/list_chunk_data.h"
 #include "storage/table/node_table.h"
 #include "storage/table/rel_table.h"
@@ -229,7 +231,16 @@ OnDiskEmbeddingScanState::OnDiskEmbeddingScanState(const transaction::Transactio
 OnDiskEmbeddingScanState::GroupFingerprint OnDiskEmbeddingScanState::fingerprintOf(
     const transaction::Transaction* transaction, const NodeTable& nodeTable, TableScanSource source,
     common::node_group_idx_t nodeGroupIdx) {
-    const NodeGroup* nodeGroup = nodeTable.getScanNodeGroup(transaction, source, nodeGroupIdx);
+    const NodeGroup* nodeGroup = nullptr;
+    if (source == TableScanSource::COMMITTED) {
+        nodeGroup = nodeTable.getNodeGroup(nodeGroupIdx);
+    } else if (source == TableScanSource::UNCOMMITTED) {
+        const auto localTable =
+            transaction->getLocalStorage()->getLocalTable(nodeTable.getTableID());
+        nodeGroup = localTable == nullptr ?
+                        nullptr :
+                        localTable->cast<LocalNodeTable>().getNodeGroup(nodeGroupIdx);
+    }
     if (nodeGroup == nullptr) {
         return {};
     }

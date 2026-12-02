@@ -356,25 +356,6 @@ void NodeTable::initScanState(Transaction* transaction, TableScanState& scanStat
     nodeScanState.initState(transaction, nodeGroup);
 }
 
-NodeGroup* NodeTable::getScanNodeGroup(const Transaction* transaction, TableScanSource source,
-    node_group_idx_t nodeGroupIdx) const {
-    switch (source) {
-    case TableScanSource::COMMITTED:
-        return nodeGroupIdx < nodeGroups->getNumNodeGroups() ?
-                   nodeGroups->getNodeGroup(nodeGroupIdx) :
-                   nullptr;
-    case TableScanSource::UNCOMMITTED: {
-        const auto localTable = transaction->getLocalStorage()->getLocalTable(tableID);
-        if (localTable == nullptr) {
-            return nullptr;
-        }
-        return localTable->cast<LocalNodeTable>().getNodeGroup(nodeGroupIdx);
-    }
-    default:
-        return nullptr;
-    }
-}
-
 void NodeTable::initScanState(Transaction* transaction, TableScanState& scanState,
     table_id_t tableID, offset_t startOffset) const {
     if (transaction->isUnCommitted(tableID, startOffset)) {
