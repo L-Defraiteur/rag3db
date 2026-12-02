@@ -296,6 +296,8 @@ function ToolLine({ it }: { it: ThreadItem }) {
       <summary className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5">
         <span className={`font-[family-name:var(--hive-font-mono)] ${mark}`}>{String(it.tool ?? "")}</span>
         <span className="min-w-0 truncate text-[var(--hive-text-2)]">{String(it.target ?? "")}</span>
+        {/* The summary line its tool declares (2 December 2026): what it found, or why it failed, folded or not. */}
+        {it.summary ? <span data-tool-summary className={`min-w-0 truncate ${outcome === "error" ? "text-[var(--hive-wait)]" : "text-[var(--hive-text)]"}`}>{String(it.summary).replace(/`/g, "")}</span> : null}
         <span className="ml-auto shrink-0 text-[var(--hive-text-2)]">{outcome === "ok" ? "✓" : outcome === "error" ? "✗" : "…"}{typeof it.ms === "number" ? ` ${it.ms} ms` : ""}</span>
       </summary>
       <pre className="max-h-64 overflow-auto border-t border-[var(--hive-border)] px-2.5 py-2 font-[family-name:var(--hive-font-mono)] text-[11px] whitespace-pre-wrap">{JSON.stringify(it.args, null, 2)}</pre>
