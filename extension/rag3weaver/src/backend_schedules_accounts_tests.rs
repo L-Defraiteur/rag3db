@@ -248,3 +248,35 @@ fn a_failed_declination_publishes_schedule_failed_with_its_account() {
     let event = event.expect("[check: schedule-failed-published]");
     assert_eq!((&event["name"], &event["account"]), (&json!("doomed"), &json!("a")), "[check: it-carries-the-account] {event}");
 }
+
+/// **A thousand accounts due at the same tick play through a bounded pool**: at most `schedule_concurrency` executions
+/// play at once (here 3), and the thousand have played, once each, at the end.
+#[test]
+fn a_thousand_accounts_due_at_once_play_through_the_bounded_pool_once_each() {
+    let (dir, b, registry) = open(json!([{"name": "sweep", "graph": "sweep", "every": "1h", "per": "account", "accounts": per_account(json!({}))}]));
+    drop(b);
+    let path = dir.path().join("backend.json");
+    let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    m["schedule_concurrency"] = json!(3);
+    std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    let b = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+    b.set_schedule_registry(registry.clone());
+    let b = Arc::new(b);
+    let keys: Vec<String> = (0..1000).map(|i| format!("acct-{i:04}")).collect();
+    let rows: Vec<(&str, &str, &str, i64, &str)> = keys.iter().map(|k| (k.as_str(), "active", "UTC", 0, "off")).collect();
+    accounts(&b, &rows);
+    b.schedules.probe.hold_ms.store(3, std::sync::atomic::Ordering::SeqCst);
+    b.schedules_due(t("2026-11-16T10:30:00Z"));
+    b.schedules_due(t("2026-11-16T11:00:30Z"));
+    // A second tick while the queue drains: nothing is queued twice, nothing is lost.
+    b.schedules_due(t("2026-11-16T11:01:00Z"));
+    let t0 = std::time::Instant::now();
+    while !registry.alive().is_empty() && t0.elapsed() < Duration::from_secs(180) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let most = b.schedules.probe.most.load(std::sync::atomic::Ordering::SeqCst);
+    assert!(most <= 3, "[check: at-most-the-bound-at-once] {most} at once");
+    let played = b.schedules.probe.played.lock().unwrap().clone();
+    assert_eq!(played.len(), 1000, "[check: the-thousand-played] {}", played.len());
+    assert!(played.values().all(|n| *n == 1), "[check: once-each] {:?}", played.iter().filter(|(_, n)| **n != 1).take(5).collect::<Vec<_>>());
+}
