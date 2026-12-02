@@ -8705,7 +8705,8 @@ fn read_threads() -> u64 {
             }
             None => (String::new(), Vec::new(), String::new()),
         };
-        let returns = fields.iter().map(|f| format!("n.{}", self.dialect.quote(f))).collect::<Vec<_>>().join(", ");
+        // Each field returned under its own name: the rows are read by field, not by `n.<field>`.
+        let returns = fields.iter().map(|f| format!("n.{q} AS {q}", q = self.dialect.quote(f))).collect::<Vec<_>>().join(", ");
         let cypher = format!("MATCH (n:{}) {jointures}{conditions} RETURN {returns}", self.dialect.quote(entity_name));
         let result = self.conn.execute_with_params(&cypher, &params).map_err(|e| CatalogError::DbError(e.to_string()))?;
         let lignes = result.rows.iter().map(|row| self.row_to_map(&result.columns, row)).collect();
