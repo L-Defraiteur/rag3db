@@ -43,3 +43,21 @@ puis verts, diagnostic conservé avant tout rejeu.
 Publication d'un release/artefact, nouveau token/droit inter-dépôts et activation
 du workflow restent à Lucie. Aucun changement de courant, SDK installé, service,
 base existante, dépôt privé ou secret.
+
+## Préparation qualifiée, publication en attente
+
+Recette et preuves : `docs/optimiseur/02-12-2026/sdk-ci/README.md`.
+Préparateur/source9550c418f7, 3 tests Python verts, témoin C++ déplacé et
+isolé bwrap vert avec moteur+vector du paquet, une base privée128Mio et
+réouverture exacte. Archive locale9 247 860octets, SHA256
+`e3b2d9d1bc66a8e60a406563bcccb74497924a4b0ffab685e5ab2878c10f3b1e`.
+Pin pont recoupé : e9a7e5b2b6f9675d4c91b300bcbba3a306609753,
+consommateur f9cb49ac8257eaffb6a09fdde75054fa40aa535f ; aucun code privé modifié.
+
+Contre-témoins non qualifiés conservés : Python absent dans Bookworm (127),
+puis ld-linux--list rendant0 malgré des versions GLIBC absentes. Aucune
+assimilation de ces sorties à un chargement réussi ni rejeu sans diagnostic.
+
+Le besoin de publication/activation CI et d'accès éventuel inter-dépôts reste
+ouvert pour Lucie. Le chargement sur le runner GitHub lui-même reste non joué.
+Aucun SDK installé, courant, service ou secret touché.
