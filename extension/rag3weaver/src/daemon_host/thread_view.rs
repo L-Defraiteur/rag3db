@@ -16,6 +16,26 @@ fn strs(v: &Value) -> HashSet<String> {
     v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default()
 }
 
+/// **The summary line a tool declares for its result** (2 December 2026: a `list_files` cut at 200 of 336 files said so
+/// only in its folded detail): a json `summary`, else a json `error`'s message, else the first line of a result whose
+/// first paragraph is in bold (« **Files:** 336 under `docs/` — **showing 200** »), its markers taken off. None when the
+/// tool declares nothing: the page never guesses.
+fn declared_summary(output: &str, parsed: &Value) -> Option<String> {
+    let short = |s: &str| -> String {
+        let line = s.lines().find(|l| !l.trim().is_empty()).unwrap_or_default().trim();
+        let n = line.chars().count();
+        if n > 160 { format!("{}…", line.chars().take(159).collect::<String>()) } else { line.to_string() }
+    };
+    if let Some(s) = parsed["summary"].as_str().filter(|s| !s.trim().is_empty()) {
+        return Some(short(s));
+    }
+    if let Some(e) = parsed["error"].as_str().filter(|s| !s.trim().is_empty()) {
+        return Some(short(e));
+    }
+    let first = output.trim_start();
+    first.starts_with("**").then(|| short(first).replace("**", "")).filter(|s| !s.is_empty())
+}
+
 /// The summary of a step_done: its text before « — reste », without « fait : » or « raté : ».
 fn summary_of(text: &str) -> String {
     let head = text.split(" — reste").next().unwrap_or(text);
@@ -141,6 +161,7 @@ pub fn compose(table: &Value, lines: &[Value], turns: &[Value], verbosity: &str)
                     let ms = result.and_then(|r| at_of(r, "at_ms")).map(|e| e.saturating_sub(c_at));
                     push(&mut events, c_at, json!({
                         "kind": "tool", "at": c_at, "tool": name, "target": target_of(&args), "outcome": outcome, "ms": ms,
+                        "summary": declared_summary(output, &parsed),
                         "args": args, "output": output.chars().take(4000).collect::<String>(),
                     }));
                 }
