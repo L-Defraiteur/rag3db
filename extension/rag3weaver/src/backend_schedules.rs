@@ -144,8 +144,9 @@ impl Backend {
     }
 
     /// **Plays one execution on this backend**: its tool called by name with its arguments, the runs its graphs start
-    /// noted so that its stop reaches them. A schedule is the manifest's own declaration, its author's: the call is
-    /// made as the human (the guard of `task_writes` aims at an agent).
+    /// noted so that its stop reaches them. **A schedule runs with no one**: the call is never a human's, and every
+    /// guard treats it as an agent's (`task_writes` refuses its writing tool on the main tree; the declaration of the
+    /// backend, not the caller, is what allows a write).
     pub(crate) fn play_scheduled(&self, run: &ScheduledRun) -> Result<Value, String> {
         struct Restore(Option<Arc<Mutex<Vec<String>>>>);
         impl Drop for Restore {
@@ -154,7 +155,7 @@ impl Backend {
             }
         }
         let _restore = Restore(RUNS_OF_CALL.with(|c| c.replace(Some(run.observed.clone()))));
-        self.call_humain(&run.graph, run.args.clone())
+        self.call(&run.graph, run.args.clone())
     }
 
     /// **Mounts the schedules** of a backend opened as a library: a thread that calls
