@@ -455,7 +455,7 @@ uint64_t BufferManager::tryEvictPage(EvictionCandidate& _candidate) {
     }
     // The pageState was locked, but another thread already evicted this candidate and unlocked it
     // before the lock occurred
-    if (_candidate.load() != candidate
+    if (std::atomic_ref{_candidate}.load() != candidate
 #if BM_MALLOC
         // When the pageState is locked, optimisticReads will wait, so at this point no new
         // optimistic reads will begin and thus it is safe to free the buffer at this point
