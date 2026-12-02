@@ -37,7 +37,13 @@ La boîte `pusher/inbox/t0w3r-main.txt` est absente lors de la reprise.
 - Le lancement corrigé sur `d1137be89d`, sous `rag3db-native,code`, donne quatre échecs
   fonctionnels : trois observations non implémentées et le registre absent, deux succès, aucun ignoré.
   Journal : `node-red-d1137be89d.log`.
-- Implémentation poussée à `98b48c3d7d`, après lecture de ces échecs ; vert et attestation à jouer.
+- Implémentation poussée à `98b48c3d7d`, après lecture de ces échecs.
+- Sur `34da4a35f0`, 16 témoins d'infra verts, un rouge : le parseur de lignes conserve
+  les échappements des quotes imbriquées de la commande distante. Journal `node-green-34da4a35f0.log`.
+  Aucun ignoré, arrêt avant attestation. La correction compose les primitives existantes :
+  `Commande` porte l'argv SSH ; `Garde::autoriser` rend le permis et `executer` le consomme.
+  Aucun shell local ni relecture de quotes n'intervient. Le correctif conserve garde et bac à sable.
+- La dernière tête de la branche est à valider (témoins infra, registre, puis attestation des huit jeux).
 
 ## Contrat retenu pour le nœud
 
