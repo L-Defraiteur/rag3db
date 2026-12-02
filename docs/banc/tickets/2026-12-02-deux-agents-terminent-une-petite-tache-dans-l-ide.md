@@ -1,6 +1,6 @@
 # Deux agents terminent une petite tâche dans le vrai parcours IDE
 
-- **État** : en cours, objectif prioritaire précisé par Lucie le 2 décembre 2026
+- **État** : parcours scripté qualifié sur094d72380d ; réel bloqué B2 et capture stricte, objectif prioritaire de Lucie
 - **Famille** : produit
 - **Gravité** : planification ; prouver la délégation utile de bout en bout, résultat visible et coût attribué
 - **Atteignable en service** : oui pour les briques IDE/AgentTurnNode ; parcours complet à qualifier
@@ -59,3 +59,9 @@ Queue/landed relus sur luciepc : B1 atterri40349ae6, witness-hosts-close-2 encor
 ## Cinquième essai : déclaration absente du commit de départ
 
 Sourcec9aebd6fe2 :1FAIL/0ignored/3618filtered,4.07s. La tâche démarre, ask_delivery_analyst reste unexposed, analyste0requêtes ; film, trace et vrais journaux préservés. Diagnostic : code_tree::add_files crée un dépôt Git de déclarations ; open_task_from ouvre son worktree depuis commit_de_depart. La déclaration ajoutée non commitée ne figurait pas dans cet état. Correction du témoin : commiter seulement les deux déclarations synthétiques dans ce dépôt temporaire (identité de fixture), avant toute tâche. Aucune modification du produit ni du dépôt de Lucie.
+
+## Preuve scriptée verte et suite bloquée
+
+Source094d72380d :1PASS/0FAIL/0ignored/3618filtered,14.77s ; Common validation-sjhnyrcy VERT0/restes[]/nettoyétrue. Deux agents distincts : trois appels parent, deux requêtes SSE analyste, seul read_file offert. Retour fini sourcé/trace lu et utilisé pour écrire reports/dispatch.md ; A17/source/conclusion visibles, pièges exclus, CSV inchangé. Film641522octets, trace/journaux/runs/outils/retours et preuves SHA copiés strictement PC/tablette, dossier banc-team-ide-20261202-094d72380d. Rapport04 et manifeste05 donnent les chemins.
+
+Alignement : quatre outils nécessaires conformes ; list_files optionnel omis, variante(c) plus courte correcte acceptée. L’enfant a une trace locale rendue, pas encore les événements parent/run ni une attribution de coût B2. Le témoin ciblé n’est pas une F8 complète et le lot n’est pas déclaré intégré. Archi informé du vert et du blocage réel inchangé. Premier travail restant : garde capture strictement bloquante à qualifier sans modèle réel ; source B2 bornes+coût enfant qualifiée nécessaire avant toute tentative DeepSeek. Aucun départ Vertex.
