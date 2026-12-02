@@ -42,3 +42,14 @@ Parent accepté23:27:21 ; enfant accepté23:35:55 avecparentIDed-create-backend-
 Les deux lignes queue sont relues. TTY reçoit parent compatible c5b2+IDaccepté,
 garde A2 comme frère (pas de dépendance inutile sur3d) et sa propre suite e2e_tty.
 Aucun de ces dépôts n'est appelé fusion, et aucun service n'est redéployé.
+
+## Suivi documentaire à porter après le parent
+
+Le dépôt de cette branche de suivi en kind docs est refusé : elle descend du
+parent Rust encore non atterri, donc le pousseur la classe rust même avecparentID.
+Pas de contournement par un kind faux, ni d'attestation réattribuée à une autre
+tête. Tous les documents/tickets restent poussés sur cette branche. Après
+atterrissage du parent, ouvrir une branche docs NEUVE de master et y reporter
+uniquement les commits documentaires0a4a4d2990/fd68b29978/b5b1fe682b et cette
+note. Aucun rejeu natif n'est nécessaire pour ce portage documentaire seul.
+Les deux dépôts Rust acceptés restent inchangés ; ce refus ne les rend pas rouges.
