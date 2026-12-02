@@ -1106,7 +1106,7 @@ impl Node for RelationBatchNode {
                             )
                         });
                     };
-                    let v = rag3weaver_ir::normalize(&champ.field_type, valeur)
+                    let v = champ.normalize(valeur)
                         .map_err(|e| format!("{relation}.{cle}: {e}"))?;
                     props.insert(cle.clone(), v);
                 }

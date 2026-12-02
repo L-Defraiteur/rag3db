@@ -18,6 +18,9 @@ pub fn check_evolution(entity: &str, old: &EntityConfig, new: &EntityConfig, rec
         if after.field_type != before.field_type {
             losses.push(format!("the field « {name} » changes type, {:?} → {:?}", before.field_type, after.field_type));
         }
+        if before.money_spec()? != after.money_spec()? {
+            losses.push(format!("the field « {name} » changes its monetary currency or scale; conversion must be explicit"));
+        }
         match (&before.values, &after.values) {
             (Some(was), Some(is)) => {
                 let lost: Vec<&str> = was.iter().filter(|v| !is.contains(v)).map(String::as_str).collect();

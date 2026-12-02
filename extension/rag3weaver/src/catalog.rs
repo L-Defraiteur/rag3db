@@ -2459,7 +2459,7 @@ fn read_threads() -> u64 {
     ) -> Result<(), CatalogError> {
         // Validate field definitions
         config.validate().map_err(|e| CatalogError::SchemaError(e))?;
-        if !self.dialect.capabilities().structured_fields && config.fields.values().any(|f| matches!(f.field_type, FieldType::List(_) | FieldType::Struct(_))) {
+        if !self.dialect.capabilities().structured_fields && config.fields.values().any(|f| matches!(f.field_type, FieldType::Money | FieldType::List(_) | FieldType::Struct(_))) {
             return Err(CatalogError::SchemaError("native structured payloads currently require rag3db".into()));
         }
 
@@ -2552,7 +2552,7 @@ fn read_threads() -> u64 {
             // et de fermeture de ressources ; aucune écriture parallèle au graphe.
             let relation = crate::config::RelationDef {
                 from: entity_name.to_string(), to: derived.from.clone(),
-                properties: Some(HashMap::from([(crate::config::DerivedConfig::RENDER_HASH.to_string(), crate::config::FieldDef {
+                properties: Some(HashMap::from([(crate::config::DerivedConfig::RENDER_HASH.to_string(), crate::config::FieldDef { currency: None, scale: None,
                     field_type: FieldType::Text, title_for: None, content_for: None, boost: None, default_value: None,
                 })])),
                 key: Vec::new(),
@@ -2616,7 +2616,7 @@ fn read_threads() -> u64 {
     fn entity_config_to_entity_def(config: &crate::config::EntityConfig) -> crate::config::EntityDef {
         let mut entity_fields = HashMap::new();
         for (name, sfd) in &config.fields {
-            entity_fields.insert(name.clone(), crate::config::FieldDef {
+            entity_fields.insert(name.clone(), crate::config::FieldDef { currency: sfd.currency.clone(), scale: sfd.scale,
                 field_type: sfd.field_type.clone(),
                 title_for: sfd.title_for.clone(),
                 content_for: sfd.content_for.clone(),
@@ -3144,6 +3144,9 @@ fn read_threads() -> u64 {
                     return Err(CatalogError::SchemaError(
                         format!("Entity '{entity_name}': cannot change type of field '{name}' from {:?} to {:?}", old_f.field_type, new_f.field_type)
                     ));
+                }
+                if old_f.money_spec().map_err(CatalogError::SchemaError)? != new_f.money_spec().map_err(CatalogError::SchemaError)? {
+                    return Err(CatalogError::SchemaError(format!("{entity_name}.{name}: changing money currency or scale requires an explicit conversion")));
                 }
             }
         }
@@ -7126,6 +7129,11 @@ fn read_threads() -> u64 {
             return Ok(FlushResult::default());
         }
 
+        // Refuse the whole batch before writing or computing identities; never rescale money.
+        for record in &records {
+            self.validate_money_record(entity_name, record)?;
+        }
+
         // Le graphe direct écrit la source avant de lancer ses dérivations.
         // Le même L3 doit donc commencer ici, pas seulement au second drain.
         // Ticket : docs/arbre-principal/tickets/2026-11-11-deux-occurrences-identiques-reembarquent-le-meme-contenu.md
@@ -8089,6 +8097,7 @@ fn read_threads() -> u64 {
         self.verifier_ecriture_de_version(entity_name)?;
         self.check_ecriture("create")?;
         let entity_def = self.check_entity(entity_name)?.clone();
+        self.validate_money_record(entity_name, &data)?;
 
         // **L'identité est une propriété de l'entité, pas du verbe.** La même
         // règle que `ingest_entities` : la clé déclarée (`hashsafe`) si elle
@@ -8879,6 +8888,7 @@ fn read_threads() -> u64 {
         rows: Vec<(String, BTreeMap<String, CypherValue>)>,
         exige: crate::disponibilite::Disponibilites,
     ) -> Result<FlushResult, CatalogError> {
+        for (_, data) in &rows { self.validate_money_record(entity_name, data)?; }
         for (uuid, data) in rows {
             self.mettre_en_file_la_mise_a_jour(entity_name, &uuid, data)?;
         }
@@ -8895,6 +8905,7 @@ fn read_threads() -> u64 {
         self.verifier_ecriture_de_version(entity_name)?;
         self.check_ecriture("update")?;
         self.check_entity(entity_name)?;
+        self.validate_money_record(entity_name, &data)?;
         let new_content = self.build_content_text(entity_name, &data);
         let new_content_hash = content_hash(&new_content);
         let uuids = vec![uuid.to_string()];
@@ -8908,6 +8919,20 @@ fn read_threads() -> u64 {
             new_content_hash,
         });
         self.devoir(entity_name, crate::disponibilite::Disponibilites::TOUT);
+        Ok(())
+    }
+
+    fn validate_money_record(&self, entity: &str, data: &BTreeMap<String, CypherValue>) -> Result<(), CatalogError> {
+        if let Some(def) = self.config.entities.get(entity) {
+            for (name, field) in &def.fields {
+                if field.field_type == FieldType::Money {
+                    if let Some(value) = data.get(name) {
+                        let json = serde_json::to_value(value).map_err(|e| CatalogError::SchemaError(e.to_string()))?;
+                        field.normalize(&json).map_err(|e| CatalogError::SchemaError(format!("{entity}.{name}: {e}")))?;
+                    }
+                }
+            }
+        }
         Ok(())
     }
 
@@ -13170,7 +13195,7 @@ mod tests {
         let mut fields = HashMap::new();
         fields.insert(
             "title".to_string(),
-            FieldDef {
+            FieldDef { currency: None, scale: None,
                 field_type: FieldType::Text,
                 title_for: Some("main".to_string()),
                 content_for: None,
@@ -13181,7 +13206,7 @@ mod tests {
         );
         fields.insert(
             "body".to_string(),
-            FieldDef {
+            FieldDef { currency: None, scale: None,
                 field_type: FieldType::Text,
                 title_for: None,
                 content_for: Some(vec!["main".to_string()]),
@@ -13192,7 +13217,7 @@ mod tests {
         );
         fields.insert(
             "page_count".to_string(),
-            FieldDef {
+            FieldDef { currency: None, scale: None,
                 field_type: FieldType::Int64,
                 title_for: None,
                 content_for: None,
@@ -14007,7 +14032,7 @@ mod tests {
         let mut fields = HashMap::new();
         fields.insert(
             "body".to_string(),
-            FieldDef {
+            FieldDef { currency: None, scale: None,
                 field_type: FieldType::Text,
                 title_for: None,
                 content_for: Some(vec!["orphan_kb".to_string()]),
@@ -14821,7 +14846,7 @@ mod tests {
         let mut fields = HashMap::new();
         fields.insert(
             "title".to_string(),
-            FieldDef {
+            FieldDef { currency: None, scale: None,
                 field_type: FieldType::Text,
                 title_for: None,
                 content_for: None,

@@ -5690,7 +5690,7 @@ fn typed_payload_param(value: CypherValue, ty: Option<&crate::config::FieldType>
     match ty {
         Some(ty) if matches!(value, CypherValue::Null) =>
             CypherValue::Typed { value: Box::new(value), field_type: ty.clone() },
-        Some(ty @ (crate::config::FieldType::List(_) | crate::config::FieldType::Struct(_))) =>
+        Some(ty @ (crate::config::FieldType::Money | crate::config::FieldType::List(_) | crate::config::FieldType::Struct(_))) =>
             CypherValue::Typed { value: Box::new(value), field_type: ty.clone() },
         _ => value,
     }

@@ -46,6 +46,7 @@ impl ColumnType {
             FieldType::Double | FieldType::Number => ColumnType::Double,
             FieldType::Boolean => ColumnType::Boolean,
             FieldType::Timestamp => ColumnType::Timestamp,
+            FieldType::Money => ColumnType::Struct(FieldType::money_fields().iter().map(|(k, v)| (k.clone(), Self::from_field_type(v))).collect()),
             FieldType::List(item) => ColumnType::List(Box::new(Self::from_field_type(item))),
             FieldType::Struct(fields) => ColumnType::Struct(fields.iter().map(|(k, v)| (k.clone(), Self::from_field_type(v))).collect()),
         }
