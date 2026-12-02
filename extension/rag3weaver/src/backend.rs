@@ -14003,6 +14003,9 @@ mod tests {
     /// The witness of the lot `call-hop` (23 November 2026), in a file of its own.
     #[cfg(all(feature = "code", feature = "rag3db-native"))]
     mod a_caller_one_call_away;
+    /// The witnesses of `search_in_files` (2 December 2026), in a file of their own.
+    #[cfg(all(feature = "code", feature = "rag3db-native"))]
+    mod search_in_files;
 
     /// The witness of the lot `token-count-only-for-chunking` without the feature, in a file of its own.
     #[cfg(all(feature = "code", feature = "rag3db-native", not(feature = "token-count")))]
