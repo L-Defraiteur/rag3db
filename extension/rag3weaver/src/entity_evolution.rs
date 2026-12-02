@@ -75,6 +75,13 @@ pub fn check_relation_evolution(relation: &str, old: &crate::backend::BackendRel
     }
     let props = |r: &crate::backend::BackendRelation| -> std::collections::BTreeSet<String> { r.def.properties.as_ref().map(|p| p.keys().cloned().collect()).unwrap_or_default() };
     let (was, is) = (props(old), props(new));
+    for name in was.intersection(&is) {
+        let before = &old.def.properties.as_ref().unwrap()[name];
+        let after = &new.def.properties.as_ref().unwrap()[name];
+        if before.money_spec()? != after.money_spec()? {
+            losses.push(format!("its property « {name} » changes its monetary currency or scale; conversion must be explicit"));
+        }
+    }
     for p in was.difference(&is) {
         losses.push(format!("its property « {p} » is removed"));
     }
