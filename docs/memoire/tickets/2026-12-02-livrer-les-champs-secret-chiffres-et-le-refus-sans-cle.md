@@ -1,6 +1,6 @@
 # Livrer les champs Secret chiffrés et le refus sans clé
 
-- **État** : ouvert, M1 autorisé par Lucie après dépôt du backfill à 21 h 18 min 46 s ; témoins en préparation.
+- **État** : ouvert, qualification auteur verte ; attestation exacte puis dépôt et atterrissage par pousseur à contrôler.
 - **Famille** : produit
 - **Gravité** : capacité manquante, préalable au coffre ; ne jamais remplacer le chiffrement par du clair.
 - **Atteignable en service** : non comme champ chiffré livré ; le contrat est convenu, pas l'implémentation.
@@ -119,3 +119,13 @@ directes : validate_schema ne valide que les KB ; DDL relation ne regarde
 que Secret au premier niveau ; chargeur ne détecte que .git ; projecteur
 ne lit que les noms courts. Correction partagée des règles Secret, sans
 changer les noms de colonnes déjà rendus ni le contrat des autres champs.
+
+## Qualification auteur finale
+
+Produit `4ef139bae0` : 7/0/0 unitaires CPU, 2/0/0 e2e Secret,
+27/0/0 e2e_code_sync et 3/0/0 e2e_fichiers_entite. Les treize preuves
+réempreintées sont identiques local/luciepc ; les anciens rouges sont gardés.
+Rapport et reprise : `docs/memoire/02-12-2026/03-champs-secret-m1.md`.
+L'attestation de tête et le dépôt `memoire-secret-fields-m1` restent des
+opérations distinctes, consignées au journal du pousseur. Ne pas déduire
+M2–M5 ni un geste réel de Lucie de ce vert.
