@@ -136,6 +136,9 @@ impl AuthEntry {
         }
     }
     fn route(&self, method: &str, raw_url: &str, cookies: Option<&str>, user_agent: &str, now: u64) -> Result<Answer, (u16, &'static str)> {
+        // Anchor UTC once, then include processing and network time without accepting future claims or stale expiry.
+        let started = std::time::Instant::now();
+        let clock = || now.saturating_add(started.elapsed().as_millis() as u64);
         let bad = |error| (400, error);
         if raw_url.len() > 40_000 {
             return Err(bad("url_too_long"));
@@ -218,7 +221,10 @@ impl AuthEntry {
                             .exchange(provider, code, &attempt.verifier, &secret)
                             .map_err(|e| (503, e))?;
                         let keys = self.transport.keys(provider).map_err(|e| (503, e))?;
+                        let now = clock();
                         let identity = super::verify_id_token(&token, &keys, provider, &attempt.nonce, now / 1000).map_err(|e| (401, e))?;
+                        let mut repository = self.repository.lock().map_err(|_| (503, "accounts_unavailable"))?;
+                        let now = clock();
                         let raw_token = random_token().map_err(|e| (503, e))?;
                         let mut session = Session {
                             id: identifier("ses", now).map_err(|e| (503, e))?,
@@ -231,9 +237,7 @@ impl AuthEntry {
                             user_agent: user_agent.chars().take(512).collect(),
                             revoked_at: None,
                         };
-                        self.repository
-                            .lock()
-                            .map_err(|_| (503, "accounts_unavailable"))?
+                        repository
                             .login(name, &identity, &mut session, now)
                             .map_err(|e| (if e == "account_disabled" { 403 } else { 503 }, e))?;
                         headers.push(("Location".into(), attempt.return_to));
@@ -261,6 +265,7 @@ impl AuthEntry {
             .filter(|s| s.len() == 43 && B64.decode(s).is_ok_and(|b| b.len() == 32))
             .ok_or((401, "no_session"))?;
         let mut repository = self.repository.lock().map_err(|_| (503, "accounts_unavailable"))?;
+        let now = clock();
         let (account, session) = repository
             .authenticate(&digest(raw_token), now, self.config.idle_seconds * 1000)
             .map_err(|e| (503, e))?
