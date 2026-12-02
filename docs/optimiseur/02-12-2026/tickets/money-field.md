@@ -46,3 +46,11 @@ scale au plus 9, devise différente refusée avant écriture. Changement de scal
 de devise refusé par l'évolution et le catalogue, sans conversion implicite.
 JSON Schema : champ objet `format: money`, currency et scale déclarés ; les champs
 monétaires imbriqués ne sont pas annoncés comme pris en charge.
+
+## Première passe du correctif
+
+`green-c2eb9aff80.log` : 4 passed, 2 failed, 0 ignored. Aller-retour natif
+exact et somme par devise verts ; normalisation et ISO verts. Les deux échecs
+restants sont des fixtures incomplètes : signaux par défaut avec aucun champ
+de contenu, puis catalogue sans aucun contenu déclaré. Les fixtures ajoutent
+un champ clé de contenu et déclarent signals vide, sans affaiblir ces gardes.

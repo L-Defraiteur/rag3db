@@ -3301,6 +3301,9 @@ fn read_threads() -> u64 {
         self.verifier_ecriture_de_reference(rel_name)?;
 
         // Validate identifiers
+        for (name, field) in &properties {
+            field.money_spec().map_err(|e| CatalogError::SchemaError(format!("{rel_name}.{name}: {e}")))?;
+        }
         crate::schema::validate_declared_name(rel_name, "relation")
             .map_err(|e| CatalogError::SchemaError(e.to_string()))?;
 
@@ -8265,6 +8268,9 @@ fn read_threads() -> u64 {
         let mut n = 0usize;
         let mut derivations = Vec::new();
         let liens: Vec<(String, String, BTreeMap<String, CypherValue>)> = liens.into_iter().collect();
+        for (_, _, props) in &liens {
+            Self::validate_money_fields(rel_name, rel_def.properties.as_ref(), props)?;
+        }
         if !self.deliaisons_en_file.is_empty() {
             let visees: HashSet<(&str, &str)> = liens
                 .iter()
@@ -8542,6 +8548,7 @@ fn read_threads() -> u64 {
 
         let rel_def = self.config.relations.get(rel_name)
             .ok_or_else(|| CatalogError::UnknownRelation(rel_name.to_string()))?;
+        Self::validate_money_fields(rel_name, rel_def.properties.as_ref(), &properties)?;
         let from_entity = rel_def.from.clone();
         let to_entity = rel_def.to.clone();
 
@@ -8948,12 +8955,16 @@ fn read_threads() -> u64 {
     }
 
     fn validate_money_record(&self, entity: &str, data: &BTreeMap<String, CypherValue>) -> Result<(), CatalogError> {
-        if let Some(def) = self.config.entities.get(entity) {
-            for (name, field) in &def.fields {
+        Self::validate_money_fields(entity, self.config.entities.get(entity).map(|d| &d.fields), data)
+    }
+
+    fn validate_money_fields(label: &str, fields: Option<&HashMap<String, crate::config::FieldDef>>, data: &BTreeMap<String, CypherValue>) -> Result<(), CatalogError> {
+        if let Some(fields) = fields {
+            for (name, field) in fields {
                 if field.field_type == FieldType::Money {
                     if let Some(value) = data.get(name) {
                         let json = serde_json::to_value(value).map_err(|e| CatalogError::SchemaError(e.to_string()))?;
-                        field.normalize(&json).map_err(|e| CatalogError::SchemaError(format!("{entity}.{name}: {e}")))?;
+                        field.normalize(&json).map_err(|e| CatalogError::SchemaError(format!("{label}.{name}: {e}")))?;
                     }
                 }
             }
