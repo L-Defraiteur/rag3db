@@ -58,3 +58,33 @@ source ET copie cache munies d'une table adjacente déposent à tort le rangemen
 Les deux tests avec table Git passent déjà ; une fausse table adjacente ne prime
 pas Git. Aucun step/run/tidy appelé, décors conservés. Preuve tablette :
 ~/.cache/codeparsers-notes/pusher-recopy-1175-20261202/targeted-red-8aba/.
+
+## Correction qualifiée, reprise opérationnelle encore distincte
+
+Correction c54666c877d589522245d1c57bf0486820527a01 poussée avant exécution.
+Six ciblés VERTS (source/copie, table Git présente/absente, faux sidecar, dépôt
+sans rangement). Test intégral contre COPIE ISOLÉE, sans rangement.txt adjacent :
+175VERT/0ROUGE,rc0,521.1950992299244s attente poste comprise, sous poste cpu,
+32G et timeout600. Le cas74 passe, sans modification de ses assertions.
+Archive PC : ~/.cache/codeparsers-notes/pusher-recopy-1175-20261202/qualification-c546/.
+SHA du script qualifié :
+e3e0c3aa70d54ab682e37e3e9a520d126499ae857e93e3f123f5dd8cce2c5b26.
+Les derniers commits documentaires ne changent pas ces octets qualifiés.
+
+La table vient de Git seul, son absence bloque RANGER explicitement ; sans
+rangement demandé, le dépôt reste possible. Fetch/politique absente retiennent
+le rangement planifié. Le décor commite la vraie table comme la production.
+Les racines et le délai ne sont pas élargis. Pas de table posée dans le cache actif.
+
+L'unité réelle rag3weaver-pusher.service exécute /bin/bash puis le cache pusher.sh
+run, PID2234721 ; le descripteur255, lu par pread sans changer sa position,
+et le fichier restauré ont tous deux l'empreinte6cab0167… ci-dessus. Pause et
+last-recopy.log restent aux empreintes initiales. Aucun tidy.tsv/tidy-decl de
+production au relevé. Ces données sont archivées dans deployment-check.json et
+process-script-check.json à côté de initial/ (copie fidèle des preuves initiales).
+
+Orchestration informée de la cause, des preuves et du correctif. Ticket maintenu
+ouvert tant que la réparation n'est pas atterrie/déployée et la récupération de
+la file vérifiée par son porteur. Aucun step/run de production, retrait réel,
+recopie active, changement d'ordre de file ou levée de pause par cette session.
+Les step/rangements de la qualification concernent seulement ses décors jetables.
