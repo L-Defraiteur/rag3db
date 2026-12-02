@@ -5,6 +5,9 @@
   après un commit en erreur ne bute plus sur un verrou hérité par un sous-processus. La garde d'ouverture lit la
   génération commise par l'appel public `tagged_generations_at`. Aller simple : un index touché par la 4.6 ne se
   rouvre plus en 4.5.
+- 2 décembre 2026 — **Une équipe d'agents se déclare par rôles.** Un agent de `dataflow/agents.json` (ta copie en
+  priorité) est un rôle : son modèle, son instruction, ses outils (rien d'autre ne lui est offert) et les nœuds que ses
+  graphes peuvent jouer ; `AgentTurnNode(agent='analyste')` lui délègue un tour. Premier lot (B1) de l'équipe.
 - 2 décembre 2026 — **`list_files` liste comme `ls`, dit ses comptes d'abord, et pagine.** Par défaut (`depth: 1`),
   les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; `depth: n` descend de n niveaux,
   `depth: 0` donne tous les fichiers ; `offset` donne la page suivante. La première ligne résume, courte et stable :
