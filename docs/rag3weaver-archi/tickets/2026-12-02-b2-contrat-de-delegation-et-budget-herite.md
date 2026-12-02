@@ -65,3 +65,16 @@ Aucun provider/adaptateur ne peut accéder à cette baseline non qualifiée.
 Deux discriminants ajoutés avant toute exécution : monnaie autre que USD sans
 conversion implicite ; ligne longue qui serait tronquée par append ordinaire.
 Total16 fonctions publiées, aucune jouée à cette étape.
+
+## Rouge acquis avant implémentation
+
+Source d3783fa1e2b5b1e2358a76e523c45ff92d6b43a5, arbre propre,16 fonctions :
+2 succès (compatibilité ordinaire et séparation des sessions/runs),14 échecs
+fonctionnels,0 ignoré,0.01s de tests ; aucune erreur de compilation. Les refus
+manquent, la filiation durable est absente, parent voit0, deux enfants passent
+ensemble. Portée validation-tjy4gae7, journal archi-b2-d378-baseline.log conservé
+PC et tablette avant correctif ; SHA256
+f82f77c3bb0d41757c95e803bd7a9d5d4ec4d2c92863d30d682a43820ac34a23.
+Copie tablette : ~/.cache/rag3weaver-build/archi-b2-independent-proofs-v1/.
+Target repris par la garde commune depuis le WT FD quiescent ; aucun partage ni
+purge manuelle. Anciennes preuves FD et branche4e634b1 intactes.
