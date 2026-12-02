@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "token_hash",
+    "account_id",
+    "created_at",
+    "last_seen_at",
+    "expires_at",
+    "idle_expires_at",
+    "user_agent",
+    "revoked_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "token_hash": {
+      "type": "string"
+    },
+    "account_id": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "integer"
+    },
+    "last_seen_at": {
+      "type": "integer"
+    },
+    "expires_at": {
+      "type": "integer"
+    },
+    "idle_expires_at": {
+      "type": "integer"
+    },
+    "user_agent": {
+      "type": "string"
+    },
+    "revoked_at": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}

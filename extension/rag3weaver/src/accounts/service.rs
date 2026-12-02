@@ -67,7 +67,6 @@ impl AuthEntry {
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use ring::hmac;
-use serde_json::json;
 use sha2::{Digest, Sha256};
 use url::Url;
 
