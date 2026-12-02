@@ -32,3 +32,14 @@ nomcourt modèle, Merge et démodonnées restent après les reprises prioritaire
 Pas de changement des plafonds démo : mensuel300USD attend Lucie, ne pas
 contourner le mensuel0.40 par la décision daily10. Pas de pose/service,
 clés/coffre/.vault/favicon/décisions réservées prises à sa place.
+
+## Après PR1171 : réparation de recette des préférences
+
+Flux atterri54f13cf8000be5f99ed6ef33a902885145d54fb6/PR1171,
+ancêtre du master relu ; état réel distingué du dépôt initial.
+Préférences : reprise1 refusée rc2 avant test, magasin résolu sous XDG privé.
+Cause/reproduction enregistrées au ticket ; recette2 fixe RAG3DB_LIBS_DIR
+explicitement, vérifie fc64/MANIFESTE/BUILD_ID/quatre empreintes avant test,
+garde source/target et états isolés. Aucune lib modifiée, aucun repli sur courant.
+Validation ENCOURS dans journaux-ed/reprise-langue-20261202-2. nect4r-main
+informé de la cause et de l'absence de déblocage acquis avant résultats.

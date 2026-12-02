@@ -25,3 +25,24 @@ libfc64 épinglée. Aucun service partagé/provider/hôte de démo modifié.
 Fin attendue : témoin1/0/0 et CHECK_FEATURES VERT8/8 sur la tête exacte ;
 dépôt au pousseur en suite lib, PR fusionnée/ancêtre de master, puis informer
 nect4r-main. Au premier rouge, diagnostic avant toute nouvelle exécution.
+
+## Diagnostic et réparation de recette — reprise 2
+
+Première reprise : temoin.rc=2 AVANT compilation/test. Cause : le script
+isolait XDG_CACHE_HOME mais ne fixait pas RAG3DB_LIBS_DIR ; lib_du_magasin.sh
+cherchait donc la lib sous journaux-ed/reprise-langue-20261202-1/cache/rag3db-libs.
+Ce rouge est conservé ; ce n'est pas le rouge causal du produit ni un verdict
+sur son correctif. Erreur de recette ED identifiée avant rejeu.
+
+Recette réparée, seule différence sémantique : RAG3DB_LIBS_DIR pointe explicitement
+vers /home/lucied/.cache/rag3db-libs. Identifiant fc64 complet inchangé, BUILD_ID
+et MANIFESTE concordants, quatre empreintes MD5 attendues vérifiées (lib/header/
+include build_id/vector), SHA256 mesurés dans pins.json avant la première
+invocation. Aucune publication/copie/reconstruction du magasin, aucun changement
+du lien courant. Export SDK unique par entrée cargo_magasin/check_features,
+LD non préenrichi par le parent ; XDG et états de test restent privés.
+
+Journaux NEUFS reprise-langue-20261202-2, même source2619363d02, même target
+propriétaire target-ed-langue1-nav-1826, posteCPU32G et bornes identiques.
+Pas de suite navigateur entière ni lib entière, seulement témoin puis F8.
+Qualification en cours ; aucun PASS/dépôt/déblocage i18n anticipé.
