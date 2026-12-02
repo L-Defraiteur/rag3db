@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -44,15 +45,26 @@ struct EvictionCandidate {
         return PageState::getState(currPageStateAndVersion) == PageState::UNLOCKED;
     }
 
+    constexpr EvictionCandidate() = default;
+    constexpr EvictionCandidate(uint32_t fileIdx, common::page_idx_t pageIdx)
+        : storedFileIdx{~fileIdx}, storedPageIdx{~pageIdx} {}
+
     bool operator==(const EvictionCandidate& other) const {
-        return fileIdx == other.fileIdx && pageIdx == other.pageIdx;
+        return storedFileIdx == other.storedFileIdx && storedPageIdx == other.storedPageIdx;
     }
 
-    // Returns false if the candidate was not empty, or if another thread set the value first
-    bool set(const EvictionCandidate& newCandidate);
+    uint32_t fileIdx() const { return ~storedFileIdx; }
+    common::page_idx_t pageIdx() const { return ~storedPageIdx; }
 
-    uint32_t fileIdx = UINT32_MAX;
-    common::page_idx_t pageIdx = common::INVALID_PAGE_IDX;
+private:
+    // Each index is stored complemented, so that the empty candidate {UINT32_MAX,
+    // INVALID_PAGE_IDX} is all zero bits: the queue's pages then stay the kernel's zero pages until a
+    // candidate is written there. The queue holds one candidate per page of the maximal buffer pool
+    // (8 bytes per 4 KiB), and an empty candidate that was not zero was written into every slot at
+    // construction: 150 MiB of resident memory for an empty database at the default buffer pool
+    // (ticket 2026-12-02-la-file-d-eviction-ecrit-8-octets-par-page-du-tampon-maximal-a-l-ouverture).
+    uint32_t storedFileIdx = 0;
+    common::page_idx_t storedPageIdx = 0;
 };
 
 // A circular buffer queue storing eviction candidates
@@ -64,8 +76,7 @@ public:
     explicit EvictionQueue(uint64_t capacity)
         // Capacity needs to be a multiple of the batch size
         : insertCursor{0}, evictionCursor{0}, size{0},
-          capacity{capacity + (BATCH_SIZE - capacity % BATCH_SIZE)},
-          data{std::make_unique<std::atomic<EvictionCandidate>[]>(this->capacity)} {}
+          capacity{capacity + (BATCH_SIZE - capacity % BATCH_SIZE)}, data{allocateEmpty(this->capacity)} {}
 
     bool insert(uint32_t fileIndex, common::page_idx_t pageIndex);
 
@@ -86,7 +97,15 @@ private:
     std::atomic<uint64_t> evictionCursor;
     std::atomic<uint64_t> size;
     const uint64_t capacity;
-    std::unique_ptr<std::atomic<EvictionCandidate>[]> data;
+    struct FreeDeleter {
+        void operator()(std::atomic<EvictionCandidate>* slots) const { std::free(slots); }
+    };
+    // Every slot EMPTY without writing it: calloc hands large blocks over as the kernel's zero
+    // pages, which EMPTY is, bit for bit. Writing the slots, even with zeros, made all of them
+    // resident.
+    static std::unique_ptr<std::atomic<EvictionCandidate>[], FreeDeleter> allocateEmpty(
+        uint64_t capacity);
+    std::unique_ptr<std::atomic<EvictionCandidate>[], FreeDeleter> data;
 };
 
 /**
