@@ -16,9 +16,9 @@ use super::node_registry::{ConfigParam, ConfigParamType, NodeFactory, NodeSchema
 use super::background::registry_of_ctx;
 use super::port::{PortDef, PortType, PortValue};
 
-/// How long a question waits by default, and at most.
-const DEFAULT_SECONDS: f64 = 600.0;
+/// How long a question waits at most, and by default when the table says nothing of its recipient.
 const MOST_SECONDS: f64 = 86_400.0;
+const DEFAULT_SECONDS: f64 = 900.0;
 
 /// The service that puts a graph's questions to whoever it runs for.
 pub const QUESTION_SERVICE: &str = "question_box";
@@ -32,10 +32,46 @@ pub const QUESTION_FROM: &str = "#question";
 fn bounds() -> (usize, usize) {
     static BOUNDS: std::sync::OnceLock<(usize, usize)> = std::sync::OnceLock::new();
     *BOUNDS.get_or_init(|| {
-        let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
-        let t = super::table_node::read_table("dataflow/questions.json", config.as_deref()).map(|(v, _)| v).unwrap_or_default();
+        let t = questions_table();
         (t["open_per_run"].as_u64().unwrap_or(8) as usize, t["text_chars"].as_u64().unwrap_or(600) as usize)
     })
+}
+
+/// The declared table of the questions (`dataflow/questions.json`, the user's copy in its place).
+fn questions_table() -> &'static Value {
+    static TABLE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+        super::table_node::read_table("dataflow/questions.json", config.as_deref()).map(|(v, _)| v).unwrap_or_default()
+    })
+}
+
+/// How long a question waits for `recipient` when its node declares no delay: the table's, at most a day.
+fn delay_for(recipient: &str) -> Duration {
+    let s = questions_table()["delay_s_by_recipient"][recipient].as_f64().filter(|s| *s > 0.0).unwrap_or(DEFAULT_SECONDS);
+    Duration::from_secs_f64(s.min(MOST_SECONDS))
+}
+
+/// A delay written `90s`, `15m`, `2h`, `1d`, or a number of seconds.
+fn parse_within(v: &Value) -> Result<f64, String> {
+    let bad = || format!("AskNode: `within` is a delay like 90s, 15m, 2h or 1d, not {v}");
+    let seconds = match v {
+        Value::Number(n) => n.as_f64().ok_or_else(bad)?,
+        Value::String(s) => {
+            let s = s.trim();
+            let (n, unit) = s.split_at(s.find(|c: char| c.is_alphabetic()).unwrap_or(s.len()));
+            let n: f64 = n.trim().parse().map_err(|_| bad())?;
+            n * match unit.trim() {
+                "" | "s" => 1.0,
+                "m" | "min" => 60.0,
+                "h" => 3600.0,
+                "d" | "j" => 86_400.0,
+                _ => return Err(bad()),
+            }
+        }
+        _ => return Err(bad()),
+    };
+    if seconds > 0.0 { Ok(seconds) } else { Err(bad()) }
 }
 
 /// **The box of a task**: its background bus and inbox, which the task's thread reads (as a background command's
@@ -47,6 +83,10 @@ pub struct BusQuestionBox {
 }
 
 impl QuestionBox for BusQuestionBox {
+    // A task's card « À intervenir » is answered by a person.
+    fn recipient(&self) -> &str {
+        "person"
+    }
     fn ask(&self, handle: &str, question: &str, choices: &[String], default: Option<&Value>) -> Result<(), String> {
         let content = json!({ "handle": handle, "question": question, "choices": choices, "default": default, "tool": self.tool });
         self.bus.send_message(&self.inbox, QUESTION_FROM, &self.inbox, &content.to_string());
@@ -59,6 +99,15 @@ pub trait QuestionBox: Send + Sync {
     /// Puts `question` under `handle` (its answer is given to `Registry::answer(handle, …)`), with its `choices` if any
     /// and its `default`, said on the card.
     fn ask(&self, handle: &str, question: &str, choices: &[String], default: Option<&Value>) -> Result<(), String>;
+    /// Who answers: `agent` (an agent, an MCP caller) or `person`; the question's delay, when its node declares none,
+    /// is the declared table's for it.
+    fn recipient(&self) -> &str {
+        "agent"
+    }
+    /// [`Self::ask`], with how long the question waits before its default is taken, for a box that says it.
+    fn ask_within(&self, handle: &str, question: &str, choices: &[String], default: Option<&Value>, _within: Duration) -> Result<(), String> {
+        self.ask(handle, question, choices, default)
+    }
 }
 
 pub type SharedQuestionBox = Arc<dyn QuestionBox>;
@@ -69,7 +118,8 @@ pub struct AskNode {
     question: String,
     choices: Vec<String>,
     default: Option<Value>,
-    timeout: Duration,
+    /// The node's own delay (`within`, `timeout_s`); without it, the recipient's.
+    timeout: Option<Duration>,
 }
 
 fn outputs() -> Vec<PortDef> {
@@ -112,14 +162,15 @@ impl Node for AskNode {
                 return Ok(());
             }
         };
+        let delay = self.timeout.unwrap_or_else(|| delay_for(asked.as_ref().map_or("agent", |b| b.recipient())));
         if let Some(b) = &asked {
-            if let Err(e) = b.ask(&handle, &question, &self.choices, self.default.as_ref()) {
+            if let Err(e) = b.ask_within(&handle, &question, &self.choices, self.default.as_ref(), delay) {
                 registry.close_unanswered(&handle, self.default.clone());
                 return Err(format!("AskNode « {} »: the question could not be put: {e}", self.name));
             }
         }
         // The delay: past it, unanswered, the default (or the end unanswered). An agent never blocks on a human.
-        let (timer, h, default, delay) = (registry.clone(), handle.clone(), self.default.clone(), self.timeout);
+        let (timer, h, default) = (registry.clone(), handle.clone(), self.default.clone());
         let _ = std::thread::Builder::new().name(format!("question-{h}")).spawn(move || {
             let t0 = Instant::now();
             while t0.elapsed() < delay && timer.contains(&h) {
@@ -146,9 +197,11 @@ impl NodeFactory for AskNodeFactory {
             Some(Value::Array(a)) => a.iter().map(|c| c.as_str().map(str::to_string).ok_or_else(|| format!("AskNode: a choice is a text, not {c}"))).collect::<Result<_, _>>()?,
             Some(v) => return Err(format!("AskNode: `choices` is a list of texts, not {v}")),
         };
-        let seconds = match config.get("timeout_s") {
-            None | Some(Value::Null) => DEFAULT_SECONDS,
-            Some(v) => v.as_f64().filter(|s| *s > 0.0).ok_or_else(|| format!("AskNode: `timeout_s` is a number of seconds above 0, not {v}"))?,
+        let seconds = match (config.get("within").filter(|v| !v.is_null()), config.get("timeout_s").filter(|v| !v.is_null())) {
+            (Some(_), Some(_)) => return Err("AskNode: `within` or `timeout_s`, not both".to_string()),
+            (Some(w), None) => Some(parse_within(w)?),
+            (None, Some(v)) => Some(v.as_f64().filter(|s| *s > 0.0).ok_or_else(|| format!("AskNode: `timeout_s` is a number of seconds above 0, not {v}"))?),
+            (None, None) => None,
         };
         Ok(Box::new(AskNode {
             name: name.to_string(),
@@ -156,7 +209,7 @@ impl NodeFactory for AskNodeFactory {
             question,
             choices,
             default: config.get("default").filter(|d| !d.is_null()).cloned(),
-            timeout: Duration::from_secs_f64(seconds.min(MOST_SECONDS)),
+            timeout: seconds.map(|s| Duration::from_secs_f64(s.min(MOST_SECONDS))),
         }))
     }
     fn node_type(&self) -> &str {
@@ -175,7 +228,7 @@ impl NodeFactory for AskNodeFactory {
         NodeSchema {
             node_type: "AskNode".into(),
             description: "Puts a question to whoever the graph runs for and gives its handle on `run` at once; a ListenNode \
-                          awaits the answer. Past timeout_s unanswered, the default is the answer, said as such."
+                          awaits the answer. Past its delay (within; else the declared table's for whoever answers) unanswered, the default is the answer, said as such."
                 .into(),
             inputs: vec![],
             outputs: outputs(),
@@ -183,7 +236,8 @@ impl NodeFactory for AskNodeFactory {
                 param("question", ConfigParamType::String, true, "the question"),
                 param("choices", ConfigParamType::Json, false, "the answers offered, a list of texts"),
                 param("default", ConfigParamType::Json, false, "the answer past the delay; without it, a graph that runs for no one cannot ask"),
-                param("timeout_s", ConfigParamType::Float, false, "how long the question waits, 600 s by default, at most a day"),
+                param("within", ConfigParamType::String, false, "how long the question waits: 90s, 15m, 2h, 1d; by default the declared table's for whoever answers (an agent 15 min, a person a day), at most a day"),
+                param("timeout_s", ConfigParamType::Float, false, "the delay in seconds, in place of within"),
             ],
         }
     }
