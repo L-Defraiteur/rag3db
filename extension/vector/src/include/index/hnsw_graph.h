@@ -125,12 +125,11 @@ public:
     // from neighbour to neighbour across every node group: rebuilding the scan state of a group at
     // each change (NodeTable::initScanState) cost 84 % of the replay of a WAL at open (ticket « un
     // arrêt laisse le catalogue ouvert et l'ouverture rejoue seize minutes »). In a write
-    // transaction, or in the replay of the WAL at open (a recovery transaction), the states of the
-    // groups already read are kept, each with the fingerprint of its group when it was built (the
-    // group itself, its rows, its chunked groups), and taken back only while that fingerprint
-    // holds: an append to the group, or another group object at that index, rebuilds it. No
-    // checkpoint can replace the chunked groups of a group while a write transaction runs. A
-    // read-only transaction keeps one state, rebuilt at each change, as before.
+    // transaction, the states of the groups already read are kept, each with the fingerprint of its
+    // group when it was built (the group itself, its rows, its chunked groups), and taken back only
+    // while that fingerprint holds: an append to the group, or another group object at that index,
+    // rebuilds it. No checkpoint can replace the chunked groups of a group while a write
+    // transaction runs. A read-only transaction keeps one state, rebuilt at each change, as before.
     void moveTo(transaction::Transaction* transaction, storage::NodeTable& nodeTable,
         storage::TableScanSource source, common::node_group_idx_t nodeGroupIdx);
 

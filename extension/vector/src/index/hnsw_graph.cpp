@@ -255,8 +255,7 @@ void OnDiskEmbeddingScanState::moveTo(transaction::Transaction* transaction, Nod
         fingerprint == currentFingerprint && fingerprint.nodeGroup != nullptr) {
         return;
     }
-    // A write, or the replay of the WAL at open (a recovery transaction, alone in the database).
-    const bool keep = transaction->isWriteTransaction() || transaction->isRecovery();
+    const bool keep = transaction->isWriteTransaction();
     if (keep) {
         keepCurrentState();
         const auto kept = std::ranges::find_if(keptStates, [&](const KeptGroupState& state) {
