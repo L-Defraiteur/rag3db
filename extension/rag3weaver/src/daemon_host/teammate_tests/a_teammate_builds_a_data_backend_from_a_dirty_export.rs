@@ -97,18 +97,23 @@ fn the_path() -> Vec<(&'static str, Value)> {
 }
 
 /// The scripted teammate: the path, one call a turn, each result kept; then `step_done` with the last result as its
-/// answer. It stops at the first refusal, which it keeps.
+/// answer. It stops at the first refusal, which it keeps, and closes its step all the same: the witness judges what it
+/// saw, and a step closed as failed would be relaunched by the host until its bound of stalled steps.
 fn scripted(seen: Arc<Mutex<Vec<String>>>) -> ChatModel {
     Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
         let seen = seen.clone();
         Ok(Arc::new(CallbackLlm::new("faux-equipier", 16384, move |turns, opts, sink| {
             let results = tool_results(turns);
-            *seen.lock().unwrap() = results.clone();
+            let mut kept = seen.lock().unwrap();
+            if results.len() > kept.len() {
+                *kept = results.clone();
+            }
+            drop(kept);
             let path = the_path();
             let refused = results.iter().any(|r| r.contains("\"ok\":false") || r.starts_with("Error") || r.contains("unknown tool"));
             match results.len() {
                 n if n < path.len() && !refused => answer(turns, opts, sink, "", calls(&[path[n].clone()])),
-                _ => answer(turns, opts, sink, "", calls(&[("step_done", json!({ "item": "", "succeeded": !refused, "done": results.last().cloned().unwrap_or_default(), "remaining": "" }))])),
+                _ => answer(turns, opts, sink, "", calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": results.last().cloned().unwrap_or_default(), "remaining": "" }))])),
             }
         })))
     })
