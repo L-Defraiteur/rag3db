@@ -69,10 +69,13 @@ fn reading_args(mut args: Value) -> Value {
 }
 
 fn play(backend: &Backend, mermaid: &str, arguments: Value) -> Value {
-    backend
+    let r = backend
         .call("run_graph", json!({"mermaid": mermaid, "arguments": arguments, "dry_run": false}))
-        .unwrap_or_else(|e| panic!("the graph plays: {e}\n{mermaid}"))["result"]
-        .clone()
+        .unwrap_or_else(|e| panic!("the graph plays: {e}\n{mermaid}"));
+    match r.get("result") {
+        Some(v) if !v.is_null() => v.clone(),
+        _ => panic!("the graph gives no result: {}", r.to_string().chars().take(3000).collect::<String>()),
+    }
 }
 
 #[test]
