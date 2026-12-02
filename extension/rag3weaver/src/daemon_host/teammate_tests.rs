@@ -15,6 +15,7 @@ mod a_large_image_is_reduced_and_said;
 mod a_negated_claim_is_not_relaunched;
 mod a_report_claiming_a_change_is_relaunched;
 mod a_step_with_tools_keeps_its_relaunch;
+mod a_teammate_builds_a_data_backend_from_a_dirty_export;
 mod agent_key;
 mod agent_message;
 mod agents;
