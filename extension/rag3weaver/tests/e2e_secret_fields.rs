@@ -23,7 +23,7 @@ fn manifest(dir: &Path) -> PathBuf {
     .unwrap();
     for action in ["put", "get"] {
         std::fs::write(dir.join(format!("{action}.mmd")), format!(
-            "%% tool: {action}_secret\n%% param: record json!\n%% result: record.record\ngraph LR\n record[\"EntityRecordNode(entity='Credential', action='{action}', record=$record)\"]\n"
+            "%% tool: {action}_secret\n%% description: Synthetic Secret field witness\n%% param: record json! -- Record identity or value\n%% result: record.record\ngraph LR\n record[\"EntityRecordNode(entity='Credential', action='{action}', record=$record)\"]\n"
         )).unwrap();
     }
     let m = json!({"version":1,"name":"synthetic-secrets","database":"private.rag3db",

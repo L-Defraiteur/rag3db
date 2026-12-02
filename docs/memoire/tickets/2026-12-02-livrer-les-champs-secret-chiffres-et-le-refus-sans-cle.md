@@ -80,3 +80,12 @@ Racine des preuves à luciepc :
 `~/.cache/rag3weaver-build/cx-memoire-secret-fields-m1-02dec/`.
 Aucun de ces rouges ne constitue un résultat du chiffrement ou du refus
 correct d'une clé. Le raccord et sa qualification restent en cours.
+
+### Diagnostic du premier raccord
+
+Sur `b8811e0422`, les trois témoins de primitive sont verts (0 ignoré).
+Le parcours déclaré reste rouge avant exécution : le générateur du témoin
+a omis le séparateur obligatoire ` -- ` de `%% param: record json!`.
+C'est un défaut de harnais, non une qualification du produit. Le corriger
+seul, puis observer le parcours avant toute autre correction. Journaux
+`crypto-v1.log` et `e2e-v1.log`, ancien rouge conservé.
