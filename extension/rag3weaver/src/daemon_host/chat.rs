@@ -1299,6 +1299,7 @@ impl DaemonHost {
             let (bus, run, rang) = (bus.clone(), run_id.to_string(), Arc::new(AtomicU64::new(0)));
             let (appel, pense) = (Arc::new(AtomicU64::new(0)), Arc::new(std::sync::atomic::AtomicBool::new(false)));
             let meter = step.map(|s| s.context_meter());
+            let progress = step.map(|s| s.progress_handle());
             let ecrit = step.map(|s| s.text_flag());
             // The step's thinking, kept in its turn's file (`keep_thinking.json`), never sent back to the model.
             let kept = step.and_then(|s| s.thinking_keeper());
@@ -1312,6 +1313,14 @@ impl DaemonHost {
                 }
                 if let Some(m) = &meter {
                     super::teammate::record_context(m, &ev);
+                }
+                // **The progress never stays silent while the model has not answered** (2 December 2026).
+                if let Some(p) = &progress {
+                    match ev["event"].as_str() {
+                        Some("generation_start") => p.waiting_for(ev["model"].as_str().unwrap_or("?")),
+                        Some("generation_end") => p.answered(),
+                        _ => {}
+                    }
                 }
                 // A token of the reply's text: the step wrote to the user.
                 if let Some(e) = &ecrit {

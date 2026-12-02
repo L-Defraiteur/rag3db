@@ -62,6 +62,20 @@ pub fn compose(table: &Value, calls: &[(String, Value)], writing: bool) -> Value
     json!({ "line": line, "phase": "tools", "n": n })
 }
 
+/// **The progress while a call to the model has not answered** (2 December 2026: a first call to DeepSeek took 3 min 30 s
+/// with an empty line): the model named, the instant the call started (the page counts the seconds from it), and the
+/// table's threshold past which the page says the provider is slow.
+pub fn waiting(table: &Value, model: &str, since_ms: u64) -> Value {
+    let p = &table["progress"];
+    json!({
+        "line": p["waiting"].as_str().unwrap_or("en attente du modèle {model}").replace("{model}", model),
+        "phase": "waiting",
+        "since_ms": since_ms,
+        "slow_after_s": p["slow_after_s"].as_u64().unwrap_or(30),
+        "slow": p["slow"].as_str().unwrap_or("réponse lente du fournisseur"),
+    })
+}
+
 #[cfg(test)]
 #[path = "thread_progress_tests.rs"]
 mod tests;
