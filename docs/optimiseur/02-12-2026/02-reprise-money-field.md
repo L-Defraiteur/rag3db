@@ -57,13 +57,22 @@ Le moteur et libvector viennent du même dossier. Validation e2e_code_sync :
 ## Dépôt et reprise
 
 Le dernier commit de ce rapport fige la source pour check_features. L'attestation
-exact-head propre est écrite hors source dans `check-features-final.log` au même
-endroit, puis fournie à l'enqueue `money-field-20261202`, témoin `money`, suite
+exact-head propre est écrite hors source dans `check-features-deposit-02.log` au même
+endroit, puis fournie à l'enqueue `money-field-20261202`, témoin `a_money_field_roundtrips_exact_minor_units_and_sums_by_currency`, suite
 `money_field`, supplémentaire obligatoire `e2e_code_sync`, auteur G. Le reçu de
-l'enqueue est conservé dans `enqueue-final.log`. Leur existence seule ne prouve
+l'enqueue est conservé dans `enqueue-deposit-02.log`. Leur existence seule ne prouve
 pas le vert : lire conclusion/code retour et queue/log/landed du pousseur.
 
 Après dépôt, ne plus modifier la branche ; diagnostiquer tout retour rouge avant
 rejeu. Le ticket reste ouvert jusqu'au reçu d'atterrissage. La suite fonctionnelle
 est money-reader, puis money-evolution ; aucun de ces lots n'est inclus ici.
 Les bases, services, retours 72h et nettoyages réservés à Lucie sont préservés.
+
+Le premier dépôt (`enqueue-final.log`) a été refusé sans entrée dans la file :
+« money est un module, pas une fonction de test ». La recette nomme donc la
+fonction exacte ci-dessus ; les six témoins étaient déjà verts, et la première
+attestation `check-features-final.log` était VERT 9/9 sur 6575b094df.
+L'attestation est refaite sur cette correction documentaire, sans rejeu des
+suites dont le code est inchangé. Le pousseur est par ailleurs en pause,
+« recopie de pusher.sh refusée : témoin rouge contre la copie (lot
+pusher-tidies-landed-lots) ; appeler c7 » : le dépôt ne lève pas cette pause.
