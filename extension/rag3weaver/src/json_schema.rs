@@ -581,6 +581,16 @@ pub fn check_field_names(c: &crate::filter::FilterCondition, fields: &HashMap<St
             known.sort_unstable();
             Err(format!("champ inconnu « {key} » pour cette entité ; champs filtrables : {}", known.join(", ")))
         }
+        // **A mixed field is filtered as a text, never by order** (1 December 2026): its values are not numbers.
+        C::Field { key, value: crate::filter::FilterValue::Ops(ops) }
+            if fields.get(key).is_some_and(|f| f.kind == Some(crate::config::FieldKind::Mixed))
+                && ops.iter().any(|o| {
+                    use crate::filter::FilterOp as O;
+                    matches!(o, O::Lt(_) | O::Lte(_) | O::Gt(_) | O::Gte(_) | O::Between(..) | O::Overlaps { .. })
+                }) =>
+        {
+            Err(format!("the field « {key} » is mixed (a heterogeneous column kept as written): filter it as a text — contains, eq, in — never by order"))
+        }
         C::Must(cs) | C::Should(cs) | C::MustNot(cs) => cs.iter().try_for_each(|c| check_field_names(c, fields)),
         _ => Ok(()),
     }

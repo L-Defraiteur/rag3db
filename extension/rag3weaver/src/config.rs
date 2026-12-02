@@ -549,6 +549,8 @@ pub struct EmbeddingConfig {
 pub enum FieldKind {
     /// An address (a photo, a page): always returned, never indexed.
     Link,
+    /// **A heterogeneous column kept as written** (1 December 2026): a text, indexed as one, never filtered by order.
+    Mixed,
 }
 
 /// Field definition for a simple entity (registerEntity API).
@@ -1451,6 +1453,9 @@ impl EntityConfig {
         // A link and an original value are returned, never indexed (30 November 2026).
         for (name, f) in &self.fields {
             let indexed = f.is_title || f.is_content || f.title_for.is_some() || f.content_for.is_some();
+            if f.kind == Some(FieldKind::Mixed) && !matches!(f.field_type, FieldType::String | FieldType::Text) {
+                return Err(format!("{name}: a mixed field (kind: mixed) is a text, not {:?}", f.field_type));
+            }
             if f.kind == Some(FieldKind::Link) {
                 if !matches!(f.field_type, FieldType::String | FieldType::Text) {
                     return Err(format!("{name}: a link (kind: link) is a text, not {:?}", f.field_type));
