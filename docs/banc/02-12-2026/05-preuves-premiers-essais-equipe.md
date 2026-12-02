@@ -93,3 +93,42 @@ Archive identique PC/tablette, hors fichiers d’autorité.
   }
 }
 ```
+
+## Quatrième essai — sourcefcf1bebd7f
+
+Refus de copie pendant indexation ; film préservé. Le premier lancement de superviseur avait refusé un chemin de script erroné, sans exécuter Cargo ; son diagnostic séparé est conservé.
+
+```json
+{
+  "banc-team-ide-20261202-fcf1bebd7f": {
+    "lib-pin.txt": {
+      "bytes": 115,
+      "sha256": "548cfe2bc5282909a8d0e710d440f845ec95b997813b73cfd25e9341c11a5e58"
+    },
+    "run.sh": {
+      "bytes": 1055,
+      "sha256": "0561c7089f1b48063445c0c5f721484f39ea2607d2258144b9abea861e0933d3"
+    },
+    "launcher-path-refusal.log": {
+      "bytes": 162,
+      "sha256": "9d7ac77a257eb75f63e349a73a1ade7918e40d6197385e51a38327695a2b1034"
+    },
+    "run.log": {
+      "bytes": 29189,
+      "sha256": "60a244c95ef20777b91a73ddbb858eff493e28c4fa074a6fad9124e2aaec03d2"
+    },
+    "films/2026-12-02-221650-daemon_host__hive_demo_path_tests__two_agent_ide_tests__two_agents_finish_a_deli-fcf1bebd7f.webm": {
+      "bytes": 199088,
+      "sha256": "f83af589d47a1b91b92b8877f4284394f6030b66353a3d628150175ffbf24e3c"
+    },
+    "films/2026-12-02-221650-daemon_host__hive_demo_path_tests__two_agent_ide_tests__two_agents_finish_a_deli-fcf1bebd7f.json": {
+      "bytes": 422,
+      "sha256": "ffd13d5437cf81f38ba5b254343a3f51a328b9b2e8e092ce0fb68e20812a76ca"
+    },
+    "validation/validation-wegzt6m_/verdict.json": {
+      "bytes": 124,
+      "sha256": "a4854120e74ab96d398e2817601f87ea9355c31947b14092bb0a186b6f0f3720"
+    }
+  }
+}
+```

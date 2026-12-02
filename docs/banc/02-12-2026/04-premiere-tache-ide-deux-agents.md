@@ -35,3 +35,7 @@ Source `7f33c7e0de`, répertoire de preuves PC `~/.cache/rag3weaver-build/banc-t
 ### Quatrième essai : copie pendant indexation refusée
 
 Sourcefcf1bebd7f :1FAIL/0ignored/3618filtered,22.93s, film conservé. Le lancement IDE refuse de copier le backend dont la réouverture a repris l’indexation. Le témoin attend maintenant la quiescence privée après rattachement et avant lancement. La suite envisagée est précisée par le mémo orchestration05 : concessionnaire/demo-concession, catalogue filtrable, fiches et découverte devenue ticket ; le magasin est une brique antérieure.
+
+## Cinquième essai : déclaration absente du commit de départ
+
+Sourcec9aebd6fe2 :1FAIL/0ignored/3618filtered,4.07s. La tâche démarre, ask_delivery_analyst reste unexposed, analyste0requêtes ; film, trace et vrais journaux préservés. Diagnostic : code_tree::add_files crée un dépôt Git de déclarations ; open_task_from ouvre son worktree depuis commit_de_depart. La déclaration ajoutée non commitée ne figurait pas dans cet état. Correction du témoin : commiter seulement les deux déclarations synthétiques dans ce dépôt temporaire (identité de fixture), avant toute tâche. Aucune modification du produit ni du dépôt de Lucie.
