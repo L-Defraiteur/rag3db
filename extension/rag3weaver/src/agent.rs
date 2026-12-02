@@ -292,9 +292,10 @@ impl ToolOutputLimit<'_> {
 /// remain, the handle, and the `read_result` call that reads the next line — within `max_bytes`.
 fn cut_with_handle(text: &str, max_bytes: usize, handle: &str) -> String {
     let total = text.lines().count();
+    // The handle's line, then the plain marker last: the page recognises a cut by that last line (toolview.tsx).
     let marker = |shown: usize| {
         format!(
-            "\n... {} more lines, of {total} (output cut). The whole output is kept: read_result(handle=\"{handle}\", offset={shown}) gives the next lines.\n",
+            "\n[The whole output, {total} lines, is kept: read_result(handle=\"{handle}\", offset={shown}) gives the next lines.]\n... {} more lines (output truncated)\n",
             total - shown
         )
     };
