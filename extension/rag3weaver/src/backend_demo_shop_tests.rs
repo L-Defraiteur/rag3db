@@ -82,7 +82,10 @@ fn play(backend: &Backend, mermaid: &str, arguments: Value) -> Value {
 fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
     let dir = tempfile::tempdir().unwrap();
     let backend = the_shop(dir.path());
-    let xlsx = fixture().join("magasin-export-sale.xlsx");
+    // The export where a backend reads its files: under its folder files/ (its file boundary, without `file_access`).
+    let xlsx = dir.path().join("files/magasin-export-sale.xlsx");
+    std::fs::create_dir_all(xlsx.parent().unwrap()).unwrap();
+    std::fs::copy(fixture().join("magasin-export-sale.xlsx"), &xlsx).unwrap();
     let rules = read("backend/regles-normalisation.json");
     let expected = read("attendu.json");
 
