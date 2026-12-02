@@ -622,6 +622,8 @@ weight and age with pinned runs. Since then:
 - **A question waits for its answer.** An unanswered question or approval
   suspends the teammate without calling the model; the mailbox says since when,
   and the step counts neither as done nor as failed.
+  The task page ignores superseded mailbox replies, so a late HTTP response cannot
+  reopen an approval already answered on that page.
 - **Graph questions have a declared deadline.** `AskNode(within='2h')` waits
   for its answer until that deadline, then takes its declared default. Without
   an answer or a default, the question is kept as lost and `ListenNode.errors`
