@@ -575,6 +575,7 @@ pub mod card;
 /// d'outil, le repli sur les fichiers du worktree quand il manque.
 mod teammate_tools;
 mod projects;
+mod preferences;
 mod call_questions;
 
 /// La livraison des lignes de boîte adressées à `codex:<nom>`, par `codex queue`.
