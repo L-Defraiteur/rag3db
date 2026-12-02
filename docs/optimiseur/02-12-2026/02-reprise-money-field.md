@@ -7,7 +7,7 @@ et rapport `01-rapport-de-la-session.md`, sections « Reprendre » et « Ce qui
 n'est pas commencé », lus le 2 décembre. Money-core est intégré par PR 1159,
 commit landed a021b3b0a0d39674aba845ccb9e466327bb3666e, ancêtre du master lu
 5985fe9e577cdfab56912eeca3bb048629c84c37. Premier lot disponible : money-field.
-Ticket de reprise : `tickets/money-field.md` (aucun ticket de ce nom trouvé
+Ticket de reprise : `../tickets/2026-12-02-money-field.md` (aucun ticket de ce nom trouvé
 dans les docs master ; les issues GitHub du dépôt sont désactivées).
 
 Queue/log/landed et inbox G consultés sur luciepc. Check-features-nect4r,
@@ -51,3 +51,25 @@ Target conseillé ods-writer conservé sans modification : non vide sans
 
 Les bases, services, retours 72h et nettoyages réservés à Lucie n'ont pas été
 touchés. La reprise de novembre ne vaut aucune réactivation de ces opérations.
+
+## Suite après le rouge confirmé
+
+Les trois échecs du journal red-1f82dcd478 sont dus à `unknown variant money`
+à la désérialisation. Correctif c2eb9aff80 : 4 verts/2 rouges de fixtures,
+diagnostiquées puis corrigées sans changer les règles du catalogue. Tête
+208eeb0b4e (master fusionné, check-features-nect4r intégré PR 1169) : les six
+témoins Money sont verts, 0 échec/0 ignoré, journal
+`money-field-20261202/green-208eeb0b4e.log` sur luciepc.
+
+Le lot conserve les métadonnées des deux configurations, résout l'exposant
+ISO depuis Money et stocke uniquement l'entier mineur et la devise. Validation
+avant ingestion/création/mise à jour et lien ; le changement de devise/scale
+est refusé sans conversion implicite. La réinscription des propriétés de
+relation a reçu le même refus (7f377fb78d), avec extension du témoin catalogue.
+JSON Schema `object`/`format: money` est pris en charge sur un champ d'entité.
+Le README et les nouveautés décrivent le contrat et ses limites.
+
+Qualification en cours : suites courtes Money/JSON Schema/config/évolution,
+puis e2e_code_sync imposée par les chemins catalogue/code. Attestation des
+neuf jeux de features et dépôt pousseur encore à acquérir. Aucune opération
+sur les services ou bases de Lucie.
