@@ -61,11 +61,11 @@ poussent ; le rouge se joue sur **leur SHA** ; le correctif se commite et se **p
 le SHA de la tête. Jamais une passe par nom de branche (`checkout origin/<branche>`) : la branche bouge pendant la
 passe. C'était la raison de garder un correctif en local, un patch ou des fichiers non commités, le temps du rouge :
 du travail qui ne vivait que sur un disque, parfois des heures (« et si demain mon pc brûle ? », Lucie). L'outil :
-`tools/poste/rouge-puis-vert.sh <session> <sha-témoins> <sha-tête> -- <commande de test>`, sous `poste cpu`. Il crée deux
+`tools/poste/red-then-green.sh <session> <sha-témoins> <sha-tête> -- <commande de test>`, sous `poste cpu`. Il crée deux
 worktrees détachés, initialise les sous-modules, prend un target par SHA, exige un rouge **d'un test** (pas d'une
 compilation) puis un vert **d'un test joué** (pas « 0 passed »), efface tout, et laisse l'attestation dans
-`~/.cache/rag3weaver-build/<session>/rouge-puis-vert-<sha-tête>.log` (dernière ligne `ROUGE-PUIS-VERT VERT`). Son
-témoin : `tools/poste/test_rouge_puis_vert.sh`.
+`~/.cache/rag3weaver-build/<session>/red-then-green-<sha-tête>.log` (dernière ligne `RED-THEN-GREEN GREEN`). Son
+témoin : `tools/poste/test_red_then_green.sh`.
 
 **Depuis le pousseur, l'auteur ne joue plus la passe complète (c7, 19 nov. 2026).** Pour déposer un lot au pousseur,
 l'auteur prouve **son témoin, rouge puis vert**, et **les suites qu'exigent ses chemins** (`tools/poste/required_suites.txt`),
