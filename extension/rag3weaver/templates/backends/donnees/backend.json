@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "donnees",
+  "database": "data/donnees.rag3db",
+  "embeddings": {
+    "model": "bge-m3",
+    "dimensions": 1024
+  },
+  "vector_extension": "vector",
+  "declarations": "auto",
+  "entities": {},
+  "tools": {},
+  "graph_runs": {
+    "nodes": [
+      "ValueNode",
+      "RhaiNode",
+      "ReadDocumentNode",
+      "NormalizeTableNode",
+      "ProfileColumnsNode",
+      "ReadTableNode",
+      "WriteTableNode",
+      "DeclareEntityNode",
+      "DeclareRelationNode",
+      "IngestEntitiesNode",
+      "SelectRecordsNode",
+      "FetchRelatedNode",
+      "RelatedResultsNode",
+      "IntersectResultsNode",
+      "AgentTurnNode"
+    ]
+  }
+}
