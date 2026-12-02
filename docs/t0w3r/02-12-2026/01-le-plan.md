@@ -7,6 +7,9 @@ secrets), la graine t0w3r de `extension/rag3weaver/visions/graines.csv`, la maqu
 https://claude.ai/artifact/BqRmGojuV5igGmu8EFev7F (accueil, console), et l'étude des outils établis de t0w3r-2,
 [`00-l-etude.md`](00-l-etude.md), d'où viennent les constats sur Kamal, CapRover, Railway et Scaleway cités ici.
 
+**Révisé le même jour** par [`02-la-phase-0-nous-d-abord.md`](02-la-phase-0-nous-d-abord.md) : une phase 0 passe avant
+T0, où t0w3r tient d'abord notre propre infrastructure (systemd `--user` à luciepc), puis la machine d'un client.
+
 ## Ce que fait t0w3r v1
 
 Une seule histoire, jouée de bout en bout devant quelqu'un :
