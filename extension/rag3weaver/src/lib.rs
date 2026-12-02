@@ -234,6 +234,8 @@ pub mod documents;
 #[cfg(all(feature = "documents", feature = "code"))]
 pub mod document_views;
 /// A spreadsheet to write, in the intermediate format (1 December 2026).
+/// Exact money: integer minor units of an ISO 4217 currency, never a float (2 December 2026).
+pub mod money;
 #[cfg(feature = "documents")]
 pub mod spreadsheet;
 /// How a cell's value reads as a type, for the typed filters of the document views (1 December 2026).
