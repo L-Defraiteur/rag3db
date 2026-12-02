@@ -43,3 +43,32 @@ fn the_vector_of_an_old_turn_stays_once_the_debt_is_paid() {
     let turns = found["result"]["turns"].as_array().unwrap_or_else(|| panic!("{found}"));
     assert!(!turns.is_empty() && turns[0].to_string().contains("duty cycle"), "{found}");
 }
+
+/// **Diagnostic, never asserted**: the state of the old turn and of its chunks before and after the reopening.
+#[test]
+#[ignore]
+fn probe_the_state_of_an_old_turn_across_the_reopening() {
+    use rag3weaver::connection::DbConnection;
+    fn dump(dir: &Path, when: &str) {
+        let conn = Rag3dbConnection::new(&dir.join("memoire.rag3db")).expect("la base");
+        for q in [
+            "MATCH (n:Turn) RETURN n._uuid, n._chunked_hash, n._content_hash",
+            "CALL show_tables() RETURN name",
+            "MATCH (c:Turn_Chunk) RETURN c",
+        ] {
+            match conn.execute(q) {
+                Ok(r) => eprintln!("[{when}] {q} → {:?}", r.rows.iter().take(4).collect::<Vec<_>>()),
+                Err(e) => eprintln!("[{when}] {q} → ERREUR {e}"),
+            }
+        }
+    }
+    let dir = tempfile::tempdir().expect("dossier");
+    a_memory_written_before_the_vector_signal(dir.path());
+    dump(dir.path(), "après l'écriture bm25");
+    {
+        let b = ouvrir(dir.path(), |_| {});
+        let r = by_vector(&b, "strict");
+        eprintln!("[recherche stricte] {}", r["result"]);
+    }
+    dump(dir.path(), "après la réouverture dense et la recherche stricte");
+}
