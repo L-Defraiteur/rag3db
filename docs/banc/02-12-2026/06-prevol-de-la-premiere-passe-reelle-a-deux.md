@@ -23,3 +23,7 @@ Le témoin actuel est explicitement scripté (CallbackLlm parent et SSE local en
 Prévol horsGit : `/home/lucied/.cache/rag3weaver-build/banc-team-vertex-preflight-20261202-45d64d489b/preflight.json`, SHA256 `93dc9aa68cc6253653cb9f3bd134913467a690e467f1849298111db4b3bbf628`. Le JSON conserve question, SHA des sources relues et états des gardes. Ce n’est pas une tentative réelle échouée :0appel payé commencé. Les anciens rouges et films restent conservés.
 
 Continuer la qualification de capture sans modèle réel ; recevoir une source B2 qualifiée et retrouver l’identifiant exact dans les déclarations de la campagne précédente ; puis vérifier cumul disponible et garde du modèle avant la tentative utile, sans redemander une autorisation à Lucie. Si un montage échoue, garder première cause, film/traces/coût, diagnostiquer et corriger avant tout nouveau paiement. Hôte jetable hors7991, fixtures seules et oracle côté juge. Le chemin des identifiants reste absolu, résolu avant HOME isolé ; leur JSON n’est ni inspecté ni copié ni affiché.
+
+## Actualisation — brique indépendante acquise
+
+Voir [rapport07](07-capture-prete-avant-appel.md) : garde de capture qualifiée sur faux modèles466e431fc2 et identifiant Vertex exact retrouvé hors secrets. Le prévol et son JSON ci-dessus restent le relevé historique, non effacé. Le montage réel doit encore envelopper toutes ses fabriques et qualifier B2/budget cumulé ; aucun départ réel déduit de ces seuls progrès.
