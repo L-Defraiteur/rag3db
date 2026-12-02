@@ -45,6 +45,8 @@ protected:
             TestHelper::appendRag3dbRootPath("extension/vector/build/libvector.rag3db_extension");
         ASSERT_TRUE(std::filesystem::exists(extension))
             << "[check: setup] build rag3db_vector_extension before this test";
+        // 140 000 rows and their index need more than the default pool of the tests.
+        systemConfig->bufferPoolSize = 1ull << 30;
         createDBAndConn();
         ok("LOAD EXTENSION '" + extension + "';");
         ok("CALL auto_checkpoint=false;");
