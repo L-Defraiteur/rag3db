@@ -194,8 +194,12 @@ linéaire : 100 millions de clients tiendraient ~10 Gio, ce qui demandera de par
 **Ce que cela fixe au lot 3** :
 - **le chemin chaud n'ouvre jamais une base** (50 à 220 ms) : il lit le cache, comme prévu ;
 - **tout en mémoire tient** pour les soldes et les clés, jusqu'à des millions de clients sur une machine ;
-- **un nombre borné de bases ouvertes** (les moins récemment servies se ferment), réglable, 32 par défaut (~2,8 Gio) :
-  à 87 Mio la base, mille tenants ouverts ensemble demanderaient ~85 Gio ;
+- **la conception reste une base par tenant** (Lucie : « il faut étudier plutôt qu'écarter ce qu'on voulait »). Les
+  87 Mio d'une base ouverte sont **un défaut à trouver et corriger**, pas une contrainte de conception : son contenu ne
+  pèse que 13,8 Mio. L'étude, composant par composant (le moteur, l'extension, le plein texte, l'écrivain), est ouverte
+  avec les sessions lucivy et cœur c++ jusqu'à ce que la cause soit nommée ;
+- **en attendant, provisoirement**, un nombre borné de bases ouvertes sert de cache (les moins récemment servies se
+  ferment), réglable, 32 par défaut (~2,8 Gio). Il est lié au ticket ci-dessous, et n'est pas la forme cible ;
 - deux tickets ouverts dans rag3db : la mémoire d'une base ouverte, sans rapport avec son contenu (`docs/embarquement/tickets/2026-12-02-une-base-ouverte-tient-environ-87-mio-quel-que-soit-son-tampon.md`),
   et le service d'embarquement exigé d'un backend qui n'embarque rien (`…-un-backend-qui-n-embarque-rien-doit-declarer-un-service-d-embarquement.md`).
 
