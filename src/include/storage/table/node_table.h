@@ -383,6 +383,11 @@ public:
     NodeGroup* getNodeGroup(common::node_group_idx_t nodeGroupIdx) const {
         return nodeGroups->getNodeGroup(nodeGroupIdx);
     }
+    // The node group a scan from `source` reads at `nodeGroupIdx`: a committed group, or a group of
+    // the transaction's local table. Null when there is none. For a reader outside the engine (the
+    // vector extension) that keeps scan states per group and checks the group did not change.
+    NodeGroup* getScanNodeGroup(const transaction::Transaction* transaction, TableScanSource source,
+        common::node_group_idx_t nodeGroupIdx) const;
     NodeGroup* getNodeGroupNoLock(common::node_group_idx_t nodeGroupIdx) const {
         return nodeGroups->getNodeGroupNoLock(nodeGroupIdx);
     }
