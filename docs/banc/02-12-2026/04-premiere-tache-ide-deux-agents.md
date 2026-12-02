@@ -48,3 +48,7 @@ Worktree tablette et PC : `/home/lucied/git_workspaces/banc/02-12-2026-equipe-id
 Preuves PC/tablette : `~/.cache/rag3weaver-build/banc-team-ide-20261202-094d72380d`, notamment trace.json, run.log, run.sh, lib-pin.txt, verdict public et films/*.webm. Dérivés d’alignement sur tablette : actual-calls.json, journals.json, alignment.md. Target unique de session sur PC : `~/.cache/rag3weaver-build/target-banc/02-12-2026-equipe` ; réutiliser ce target. run.sh fixe les features native,code,daemon,openai-llm,navigateur,token-count ; superviseur Common sous posteCPU/32G, aucun GPU.
 
 Premier travail restant : rendre la capture strictement bloquante et la qualifier sans modèle réel ; attendre ensuite une source B2 qualifiée et vérifier les coûts/bornes réels. Ne pas rejouer le vert ciblé sans modification ni question nouvelle. Ne pas lancer Vertex en déduisant un GO de ce rapport. Archi a reçu la preuve et les dépendances précises.
+
+## Autorisation réelle et prévol actualisé
+
+Lucie autorise explicitement les appels DeepSeek/Vertex autonomes porteurs : aucun nouveau GO humain nécessaire. Le [prévol06](06-prevol-de-la-premiere-passe-reelle-a-deux.md) confirme les artefacts scriptés et précise les refus techniques capture/B2/budget/modèle. Aucun appel payé lancé et aucun rejeu redondant ; poursuivre les prérequis puis partir dès qu’ils sont effectivement réunis.
