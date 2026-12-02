@@ -1,3 +1,8 @@
+# Tools — page de la maquette
+
+Source de la page `Tools.dc.html` (JSX et CSS de l'artefact Design), gardée telle quelle.
+
+````html
 <!doctype html>
 <html lang="en">
 <head>
@@ -188,3 +193,5 @@ class Component extends DCLogic {
 </script>
 </body>
 </html>
+
+````

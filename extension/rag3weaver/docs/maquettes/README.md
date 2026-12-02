@@ -2,7 +2,7 @@
 
 Sources des maquettes de produit, copiées des artefacts « Design » publiés sur claude.ai le 2 décembre 2026, pour
 qu'elles vivent dans le dépôt et se lisent sans compte claude.ai. Ce sont des références de design, pas du code
-servi : chaque `*.dc.html` est une page de la maquette (JSX et CSS dans un fichier), `canvas.json` dit leur ordre.
+servi : chaque page de la maquette (JSX et CSS de l'artefact, fichier `*.dc.html` sur claude.ai) est gardée telle quelle dans un bloc de code d'un fichier `.md` du même nom ; `canvas.md` dit leur ordre.
 
 | Dossier | Produit | Artefact (privé, compte de Lucie) | Pages |
 |---|---|---|---|
