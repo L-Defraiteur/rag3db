@@ -40,6 +40,11 @@ const TOURS_MAX = 8;
 let source: EventSource | null = null;
 let dernier = "";
 let statut: Statut = "fermé";
+/// **The stream's last sign of life** (2 December 2026: a page counted « en attente du modèle » for minutes after its
+/// task had ended — its stream had gone mute without closing). Any line of the host, its events or its heartbeat (the
+/// subject `vie`, which says its period); silent for two periods, the stream is opened again and the pages are told.
+let dernierSigne = Date.now();
+let periodeMs = 15_000;
 
 function diffuser(message: unknown) {
   for (const p of pages) p.port.postMessage(message);
@@ -52,18 +57,26 @@ function direLeStatut(s: Statut) {
 
 function brancher() {
   const s = new EventSource(dernier ? `${ADRESSE}&depuis=${encodeURIComponent(dernier)}` : ADRESSE);
-  s.onopen = () => direLeStatut("ouvert");
+  s.onopen = () => {
+    dernierSigne = Date.now();
+    direLeStatut("ouvert");
+  };
   s.onerror = () => direLeStatut("coupé, reprise…");
   s.onmessage = (e) => {
+    dernierSigne = Date.now();
     if (e.lastEventId) dernier = e.lastEventId;
     let sujet: string | undefined;
-    let ev: { kind?: string; run?: string; text?: string; seq?: number } | undefined;
+    let ev: { kind?: string; run?: string; text?: string; seq?: number; periode_ms?: number } | undefined;
     try {
       const j = JSON.parse(e.data);
       sujet = j?.sujet;
       ev = j?.evenement;
     } catch {
       /* une ligne illisible va à tous : la page la jettera */
+    }
+    if (sujet === "vie") {
+      if (typeof ev?.periode_ms === "number" && ev.periode_ms > 0) periodeMs = ev.periode_ms;
+      return;
     }
     if (ev?.run && ev.kind === "Token") {
       let t = tours.get(ev.run);
@@ -169,6 +182,17 @@ function oublier(p: Page) {
   port.postMessage({ type: "statut", statut });
   port.postMessage({ type: "etat-complet", etat: Object.fromEntries(etat) });
 };
+
+/// **A mute stream is opened again** (2 December 2026): no line for two heartbeat periods, the stream is closed and
+/// opened again from its last event, and every page is told (`reconnecte`) so that it reads again what it shows.
+setInterval(() => {
+  if (!source || statut !== "ouvert" || Date.now() - dernierSigne <= 2 * periodeMs) return;
+  source.close();
+  source = null;
+  direLeStatut("coupé, reprise…");
+  brancher();
+  diffuser({ type: "reconnecte" });
+}, 1_000);
 
 setInterval(() => {
   const limite = Date.now() - MUET_MS;

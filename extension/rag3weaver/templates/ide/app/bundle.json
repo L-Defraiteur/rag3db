@@ -1,8 +1,8 @@
 {
   "sha256": {
-    "app.js": "17bc6a43c4299819679c7426e7b249c1bf3af5522989aa09dc09cc66b62bbe5d",
+    "app.js": "b95b1dad79f2c35ed9fe56d774e565a138b2f0c541372a65b44fc92a1f185627",
     "app.css": "981c7362d77ab91ab9bcd5017a582758b5a4319654b38748d1a1936f882a9ed9",
-    "flux-worker.js": "fa929d6e626fb13b4d22f1815156a9222da1afdbeff243021d429482c7f42dbf"
+    "flux-worker.js": "512ca5d0e5d93b89a6bff4dfe7f767de8370d5d2ccebe1c02162fd4f4cd74629"
   },
   "versions": {
     "@tiptap/extension-image": "3.34.0",
@@ -35,5 +35,5 @@
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
   },
-  "node": "v22.23.3"
+  "node": "v22.22.3"
 }
