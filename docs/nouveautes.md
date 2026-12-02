@@ -1,5 +1,12 @@
 # Nouveautés
 
+- 3 décembre 2026 — **Un rendez-vous se décline par compte.** `per: "account"` avec `accounts` (`entity`, `id_field`,
+  `timezone_field`, `filter`, `day_of_month_field`) : à chaque tick, une seule lecture des comptes que le `filter`
+  admet, puis chaque compte a sa déclinaison, dans son fuseau (à défaut, l'ordre général, et le journal le dit) et à
+  son jour du mois (un 31 tombe au dernier jour des mois courts). Chaque déclinaison a sa clé
+  `schedule_last:<name>:<compte>`, son rattrapage et son « jamais deux à la fois » ; un compte neuf pose sa référence
+  sans rattraper, un compte sorti du `filter` ne joue plus. Le graphe reçoit `account`, et `ScheduleFailed` le porte.
+  Marche avec `at` comme avec `every` (un balayage horaire des comptes que le `filter` désigne).
 - 2 décembre 2026 — **Un backend joue des graphes selon un horaire déclaré.** `schedules` du manifeste : un nom, un
   outil (`graph`), `at: "HH:MM"` (avec `days_of_week`, `days_of_month`) ou `every: "30m"`, un fuseau (celui du
   rendez-vous, sinon `timezone` du backend, sinon celui de l'hôte), `params`, `catch_up` (`once` joue une fois pour
