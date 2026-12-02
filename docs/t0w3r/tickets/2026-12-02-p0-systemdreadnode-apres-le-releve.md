@@ -1,6 +1,6 @@
 # Construire le nœud de lecture systemd après le relevé P0
 
-- **État** : ouvert, dépend de l'atterrissage de `t0w3r-p0-systemd-read`
+- **État** : en cours, dépendance intégrée par la PR 1156 (`f3dccedcdd`), reprise du 2 décembre
 - **Famille** : produit
 - **Gravité** : capacité manquante — P0 ne peut pas encore observer les unités de nos hôtes par le graphe
 - **Atteignable en service** : non, le nœud n'est pas construit
@@ -28,3 +28,10 @@ est bien atterri ; ne pas recopier ses parseurs.
 
 Le nœud et ses témoins sont atterris via le pousseur, avec les secrets toujours masqués et le relevé borné aux
 commandes déclarées.
+
+## Reprise du 2 décembre
+
+Worktree préparé : `~/git_workspaces/t0w3r/02-12-2026-p0-systemd-node-r2`, branche homonyme
+préfixée `t0w3r/`. Témoins poussés à `d1137be89d` ; validation rouge fonctionnelle en attente
+sur luciepc sous `poste cpu`, après diagnostic des deux refus de lancement/compilation.
+Détail et reprise : [`08-reprise-systemdreadnode.md`](../02-12-2026/08-reprise-systemdreadnode.md).
