@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Composer, type Attached } from "@/components/hive/Composer";
 import { ThreadMessage } from "@/components/hive";
 import { MagnetScroll } from "@/components/hive/MagnetScroll";
@@ -92,10 +92,15 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tooOld, backend, task, verbosity]);
   useAnchor();
-  const load = () =>
-    fetch(`/ide/teammate?${new URLSearchParams({ backend, task })}`)
+  // A read started before an answer may arrive after the read that closed its card.
+  // As with the chat's turn epoch, only the current read may replace the page's state.
+  const mailboxRead = useRef(0);
+  const load = () => {
+    const generation = ++mailboxRead.current;
+    return fetch(`/ide/teammate?${new URLSearchParams({ backend, task })}`)
       .then((r) => r.json())
       .then((r) => {
+        if (generation !== mailboxRead.current) return;
         if (!r.ok) throw new Error(r.error ?? "la tâche ne se lit pas");
         setLines(r.result.mailbox ?? []);
         setRunning(Boolean(r.result.running));
@@ -105,9 +110,13 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
         setError(null);
         void loadThread();
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => {
+        if (generation === mailboxRead.current) setError(e.message);
+      });
+  };
   useEffect(() => {
     void load();
+    return () => { mailboxRead.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend, task]);
   // **The stream opened again after a silence** (2 December 2026): the task is read again, and the page says it once.
