@@ -153,9 +153,13 @@ hf-hub = { version = "0.4", optional = true, default-features = false, features 
 # `contains` flous. Rien ne change par défaut. `contains` sur plusieurs `fields` y perd des documents : attendre 4.5.1.
 # La 4.5.1 (30 novembre 2026, tag v4.5.1, main e5a5329) : `contains` sur plusieurs `fields` lit tous les shards
 # (le préfiltre ne voyait que le premier) ; la recherche floue d'une requête sur plusieurs champs s'y appuie.
-lucivy-core = "4.5.1"
+# La 4.6.0 (2 décembre 2026, tag v4.6.0, main d14215e) : des planchers par fragment (un fragment qui n'a rien reçu
+# n'écrit plus rien), `.managed.json` durable une fois par commit, `tagged_generations_at` (la génération commise d'un
+# dossier sans l'ouvrir), `discard_uncommitted`, et l'écrivain recréé qui hérite du verrou. Aller simple : un index
+# touché par la 4.6 ne se rouvre plus en 4.5.
+lucivy-core = "4.6.0"
 # Moteur : nécessaire pour construire les LucivyDocument à l'indexation.
-ld-lucivy = { version = "4.5.1", default-features = false, features = ["stopwords", "lz4-compression"] }
+ld-lucivy = { version = "4.6.0", default-features = false, features = ["stopwords", "lz4-compression"] }
 
 
 # sparse_vector — crate ami de lucivy (Apache-2.0, dérivé en partie de Qdrant,
