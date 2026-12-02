@@ -80,3 +80,16 @@ Voir le rapport03-12-2026/02-adaptateur-services-persistant.md et le ticket
 2026-12-03-le-backend-persistant-doit-respecter-le-port-services.md.
 La branche PR41 reste intacte ; choisir le couple final avant intégration.
 Dépendances SDK/CI native réservées à Lucie inchangées, lot5 toujours distinct.
+
+## Prérequis de chargement lexical (reprise du 2 décembre)
+
+Le pin364a49362e et origin/master au début de la reprise exigent encore
+models.embed/embeddings même sans signal vectoriel. C'est le ticket existant
+2026-12-02-un-backend-qui-n-embarque-rien-doit-declarer-un-service-d-embarquement.md,
+porté par emb-nect4r-mesure-bases12e2 encore en file. Pas de modèle inventé
+ni d'adresse factice pour le contourner. Un témoin pur du vrai loader et un
+témoin natif privé de réouverture sont publiés avant correction dans
+backend_optional_embedding_tests.rs. La capacité dense absente doit rejoindre
+Catalog::without_embedding_model, déjà existant, sans source/signature/dette
+dense inventée ; les déclarations explicites et signaux denses restent contrôlés.
+Cette correction commune précède le pin du backend nect4r.
