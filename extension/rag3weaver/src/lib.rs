@@ -421,6 +421,8 @@ pub mod json_schema;
 pub mod harness;
 pub mod backend;
 pub mod bounded_results;
+/// An agent's too-large tool outputs, kept on disk under a handle read by `read_result`.
+pub mod tool_outputs;
 pub mod entity_evolution;
 pub mod storage_inspection;
 /// La surface de code du backend déclaratif : la clé `workspace` (source de

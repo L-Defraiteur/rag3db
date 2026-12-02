@@ -106,7 +106,7 @@ pub(crate) struct ToolOutputSettings {
     pub summary: String,
     pub summary_max_tokens: usize,
     /// The keys of `texts.json`: the light model's instruction (`{$tool}`), what the model receives (`{$tool}`,
-    /// `{$target}`, `{$tokens}`, `{$lines}`, `{$path}`, `{$shape}`, `{$summary}`, `{$cut}`), the JSON's shape
+    /// `{$target}`, `{$tokens}`, `{$lines}`, `{$path}`, `{$handle}`, `{$shape}`, `{$summary}`, `{$cut}`), the JSON's shape
     /// (`{$shape}`), the summary (`{$summary}`).
     pub prompt_key: String,
     pub text_key: String,
@@ -442,15 +442,24 @@ impl<'a> ToolOutputOffload<'a> {
 }
 
 impl crate::agent::ToolOutputSpill for ToolOutputOffload<'_> {
-    fn spill(&self, call: &ToolCall, output: &str) -> Option<String> {
+    fn spill(&self, call: &ToolCall, output: &str, keep: &dyn Fn() -> Option<(String, PathBuf)>) -> Option<String> {
         let s = &self.settings;
         let before = tokens(output);
         if !s.on() || before <= s.threshold_tokens || s.exempt_tools.iter().any(|t| *t == call.name) {
             return None;
         }
         let (news, body) = split_news(&self.texts, output);
-        let path = self.dir.join(format!("{}-{}.txt", safe_name(&call.name), safe_name(&call.id)));
-        if let Err(e) = std::fs::create_dir_all(&self.dir).and_then(|_| std::fs::write(&path, body)) {
+        // The whole output kept under a handle (no tool output is lost, 2 December 2026), its file the keep's;
+        // without a keep, written here.
+        let (handle, path) = match keep() {
+            Some((h, p)) => (Some(h), p),
+            None => (None, self.dir.join(format!("{}-{}.txt", safe_name(&call.name), safe_name(&call.id)))),
+        };
+        let written = match &handle {
+            Some(_) => Ok(()),
+            None => std::fs::create_dir_all(&self.dir).and_then(|_| std::fs::write(&path, body)),
+        };
+        if let Err(e) = written {
             (self.said)(&Said {
                 kind: "context_offload",
                 text: format!("context_offload: the output of `{}` (~{before} estimated tokens) is not set aside ({e}): the plain bound applies", call.name),
@@ -468,17 +477,18 @@ impl crate::agent::ToolOutputSpill for ToolOutputOffload<'_> {
         };
         let cut = crate::agent::cut_tool_output(body, s.cut_tokens * 4, s.head_share);
         let (target, raw, lines) = (target_of_call(call), path.display().to_string(), body.lines().count().to_string());
+        let handle = handle.unwrap_or_else(|| "(aucune)".to_string());
         let shape_text = shape.as_ref().map(|x| self.texts.get(&s.shape_key, &[("shape", x)])).unwrap_or_default();
         let summary_text = summary.as_ref().map(|x| self.texts.get(&s.summary_key, &[("summary", x)])).unwrap_or_default();
         // The cut last: a variable's text is never read for another's name.
         let given = self.texts.get(
             &s.text_key,
-            &[("tool", &call.name), ("target", &target), ("tokens", &before.to_string()), ("lines", &lines), ("path", &raw), ("shape", &shape_text), ("summary", &summary_text), ("cut", &cut)],
+            &[("tool", &call.name), ("target", &target), ("tokens", &before.to_string()), ("lines", &lines), ("path", &raw), ("handle", &handle), ("shape", &shape_text), ("summary", &summary_text), ("cut", &cut)],
         );
         let text = format!("{news}{given}");
         let after = tokens(&text);
         let mut fields = json!({
-            "tool": call.name, "call_id": call.id, "target": target, "path": raw, "tokens_before": before, "tokens_after": after,
+            "tool": call.name, "call_id": call.id, "target": target, "path": raw, "handle": handle, "tokens_before": before, "tokens_after": after,
             "threshold_tokens": s.threshold_tokens, "cut_tokens": s.cut_tokens, "shape": shape.is_some(), "summary": summary.is_some(),
             "summary_error": summary_error, "light_usage": usage.map(|u| json!({ "prompt_tokens": u.prompt_tokens, "completion_tokens": u.completion_tokens })),
         });
