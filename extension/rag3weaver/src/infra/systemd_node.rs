@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use super::systemd_read::{
     held_ports, parse_listeners, parse_pid_units, parse_sha256sum, parse_unit_show, Exec,
 };
-use crate::commande::{executer, Annulation, Atelier, BacASable, Contexte, Garde};
+use crate::commande::{executer, Annulation, Atelier, BacASable, Commande, Contexte, Garde};
 use crate::dataflow::{
     node::{Node, NodeContext},
     node_registry::{ConfigParam, ConfigParamType, DryRun, NodeFactory, NodeSchema},
@@ -97,8 +97,22 @@ fn quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
-fn ssh_line(host: &str, remote: &str) -> String {
-    format!("ssh -T -oBatchMode=yes -oConnectTimeout=10 -oStrictHostKeyChecking=yes -oUpdateHostKeys=no -oClearAllForwardings=yes -- {} {}", quote(host), quote(remote))
+fn ssh_command(host: &str, remote: &str) -> Commande {
+    // The guard already accepts argv. Re-parsing shell quotes here changes literal remote arguments.
+    Commande::new(
+        "ssh",
+        [
+            "-T",
+            "-oBatchMode=yes",
+            "-oConnectTimeout=10",
+            "-oStrictHostKeyChecking=yes",
+            "-oUpdateHostKeys=no",
+            "-oClearAllForwardings=yes",
+            "--",
+            host,
+            remote,
+        ],
+    )
 }
 
 fn checked_digest(
@@ -270,15 +284,12 @@ impl Node for SystemdReadNode {
                 .filter(|d| !d.is_zero())
                 .ok_or("SystemdReadNode: observation deadline exceeded")?;
             atelier.delai = remaining.min(Duration::from_secs(15));
-            let line = ssh_line(&c.host, remote);
-            let permits = guard
-                .autoriser_ligne(&line, &context)
-                .map_err(|e| format!("SystemdReadNode garde: {e}"))?;
-            if permits.len() != 1 {
-                return Err("SystemdReadNode: expected one guarded command".into());
-            }
-            let output = executer(permits.into_iter().next().expect("one permit"), &atelier)
-                .map_err(|e| format!("SystemdReadNode SSH: {e}"))?;
+            let command = ssh_command(&c.host, remote);
+            let permit = guard
+                .autoriser(&command, &context)
+                .map_err(|v| format!("SystemdReadNode garde: {:?}: {}", v.decision, v.motif))?;
+            let output =
+                executer(permit, &atelier).map_err(|e| format!("SystemdReadNode SSH: {e}"))?;
             if output.expiree || output.annulee || output.tronquee {
                 return Err("SystemdReadNode: read timed out, cancelled or truncated".into());
             }
@@ -534,10 +545,10 @@ mod tests {
     #[test]
     fn remote_quotes_reach_ssh_as_one_argument_without_local_expansion() {
         observe(&json!({"host":"fixture", "units":["demo.service"], "health_url":"http://127.0.0.1:7991/sante"}), &mut |remote| {
-            let commands = codeparsers::shell::decomposer(&ssh_line("fixture", remote)).unwrap();
-            assert_eq!(commands.len(), 1);
-            assert_eq!(commands[0].programme, "ssh");
-            assert_eq!(commands[0].args.last().unwrap(), remote);
+            let command = ssh_command("fixture", remote);
+            assert_eq!(command.programme, "ssh");
+            assert_eq!(command.args[command.args.len() - 2], "fixture");
+            assert_eq!(command.args.last().unwrap(), remote);
             fixture(remote)
         }).unwrap();
     }
