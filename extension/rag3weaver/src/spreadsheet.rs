@@ -362,6 +362,64 @@ pub fn to_xlsx(sheets: &[Sheet]) -> Result<Vec<u8>, String> {
     book.save_to_buffer().map_err(|e| e.to_string())
 }
 
+/// Escaped for a text node or a double-quoted attribute (an apostrophe stays as written).
+fn xml_escaped(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// **Writes the sheets as an `.ods`**, in ODF written by hand (2 December 2026): its `mimetype` first and stored, its
+/// manifest, its content. Numbers as numbers, booleans as booleans, links as `text:a`, the rest as text; a mixed column's
+/// header carries its note as an annotation. No style: no bold header, no number format (an .xlsx has them).
+pub fn to_ods(sheets: &[Sheet]) -> Result<Vec<u8>, String> {
+    use std::io::Write;
+    let text_cell = |s: &str| format!(r#"<table:table-cell office:value-type="string"><text:p>{}</text:p></table:table-cell>"#, xml_escaped(s));
+    let mut body = String::new();
+    for s in sheets {
+        body.push_str(&format!(r#"<table:table table:name="{}"><table:table-row>"#, xml_escaped(&s.name)));
+        for c in &s.columns {
+            if c.kind == Kind::Mixed {
+                body.push_str(&format!(
+                    r#"<table:table-cell office:value-type="string"><office:annotation><text:p>{}</text:p></office:annotation><text:p>{}</text:p></table:table-cell>"#,
+                    xml_escaped(MIXED_NOTE),
+                    xml_escaped(&c.label)
+                ));
+            } else {
+                body.push_str(&text_cell(&c.label));
+            }
+        }
+        body.push_str("</table:table-row>");
+        for row in &s.rows {
+            body.push_str("<table:table-row>");
+            for cell in row {
+                body.push_str(&match cell {
+                    Cell::Empty => "<table:table-cell/>".to_string(),
+                    Cell::Text(t) => text_cell(t),
+                    Cell::Number(n) => format!(r#"<table:table-cell office:value-type="float" office:value="{n}"><text:p>{}</text:p></table:table-cell>"#, number_text(*n)),
+                    Cell::Boolean(b) => format!(r#"<table:table-cell office:value-type="boolean" office:boolean-value="{b}"><text:p>{b}</text:p></table:table-cell>"#),
+                    Cell::Link(u) => format!(
+                        r#"<table:table-cell office:value-type="string"><text:p><text:a xlink:href="{}">{}</text:a></text:p></table:table-cell>"#,
+                        xml_escaped(u),
+                        xml_escaped(u)
+                    ),
+                });
+            }
+            body.push_str("</table:table-row>");
+        }
+        body.push_str("</table:table>");
+    }
+    let content = format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.2"><office:body><office:spreadsheet>{body}</office:spreadsheet></office:body></office:document-content>"#
+    );
+    let manifest = r#"<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>"#;
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, text) in [("mimetype", "application/vnd.oasis.opendocument.spreadsheet"), ("META-INF/manifest.xml", manifest), ("content.xml", content.as_str())] {
+        zip.start_file(name, stored).map_err(|e| e.to_string())?;
+        zip.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    Ok(zip.finish().map_err(|e| e.to_string())?.into_inner())
+}
+
 /// **Writes one sheet as a `.csv`** (comma-separated, UTF-8): the labels, then each cell's text.
 pub fn to_csv(sheet: &Sheet) -> Result<Vec<u8>, String> {
     let mut w = csv::Writer::from_writer(Vec::new());

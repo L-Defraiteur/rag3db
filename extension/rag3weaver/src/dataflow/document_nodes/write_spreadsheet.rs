@@ -3,7 +3,7 @@
 //!
 //! Its port `table` takes a spreadsheet in the intermediate format ([`crate::spreadsheet`], schema shipped as
 //! `documents/spreadsheet.schema.json`), that an agent writes from nothing or that a graph makes; `output` names the
-//! file, `.xlsx` (every sheet) or `.csv` (one sheet: `sheet`, or the only one), written under the backend's file
+//! file, `.xlsx` or `.ods` (every sheet) or `.csv` (one sheet: `sheet`, or the only one), written under the backend's file
 //! boundary. Its nature in a dry run is a write: its stand-in checks the table, writes nothing, and shows the columns
 //! and the first rows it would have written ([`dry_detail`]).
 
@@ -26,6 +26,7 @@ const PREVIEW_ROWS: usize = 5;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Format {
     Xlsx,
+    Ods,
     Csv,
 }
 
@@ -42,8 +43,9 @@ impl Settings {
             .ok_or("WriteSpreadsheetNode: `output` (the file's path, .xlsx or .csv) is required")?.to_string();
         let format = match output.rsplit('.').next().map(str::to_ascii_lowercase).as_deref() {
             Some("xlsx") => Format::Xlsx,
+            Some("ods") => Format::Ods,
             Some("csv") => Format::Csv,
-            _ => return Err(format!("WriteSpreadsheetNode: `output` '{output}' ends in .xlsx or .csv")),
+            _ => return Err(format!("WriteSpreadsheetNode: `output` '{output}' ends in .xlsx, .ods or .csv")),
         };
         Ok(Settings { output, sheet: config.get("sheet").and_then(Value::as_str).map(String::from), format })
     }
@@ -55,6 +57,7 @@ pub fn render_with(access: &RootPolicy, settings: &Settings, table: &Value) -> R
     let output = super::output_path(access, &settings.output, NODE_TYPE)?;
     let (bytes, written) = match settings.format {
         Format::Xlsx => (spreadsheet::to_xlsx(&sheets).map_err(|e| format!("WriteSpreadsheetNode: {e}"))?, sheets),
+        Format::Ods => (spreadsheet::to_ods(&sheets).map_err(|e| format!("WriteSpreadsheetNode: {e}"))?, sheets),
         Format::Csv => {
             let one = match &settings.sheet {
                 Some(n) => sheets.iter().find(|s| &s.name == n).ok_or_else(|| {
@@ -152,13 +155,13 @@ impl NodeFactory for WriteSpreadsheetNodeFactory {
             node_type: NODE_TYPE.into(),
             description: "Writes a spreadsheet from the intermediate format on its port `table` ({sheets: [{name, columns: \
                           [{key, label, type, format}], rows}]}, schema documents/spreadsheet.schema.json), as an .xlsx \
-                          (every sheet) or a .csv (one sheet), under the backend's file boundary; an error says its sheet, \
+                          or an .ods (every sheet), or a .csv (one sheet), under the backend's file boundary; an error says its sheet, \
                           row and column. Gives {path, bytes, sheets, rows}."
                 .into(),
             inputs: inputs(),
             outputs: outputs(),
             config_params: vec![
-                p("output", true, "the file's path, .xlsx or .csv, under the boundary (relative: under files/)"),
+                p("output", true, "the file's path, .xlsx, .ods or .csv, under the boundary (relative: under files/)"),
                 p("sheet", false, "for a .csv, the sheet to write (default: the only one)"),
             ],
         }

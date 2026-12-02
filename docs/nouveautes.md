@@ -4,6 +4,11 @@
   créé un backend (`create_backend`), `run_graph`, `validate_graph`, les vues de document, `read_result` et `declare`
   prennent un `backend` qui le nomme, et l'appel y est joué. Sa liste d'outils ne grossit pas à chaque backend : les mêmes
   outils, un argument de plus. Un nom que la tâche n'a pas créé est refusé, en citant ceux qu'elle a créés.
+- 2 décembre 2026 — **Un gabarit livré `donnees`, pour un backend qu'un agent bâtit lui-même.** `create_backend
+  {template: "donnees", name: "…"}` crée un backend vide dont l'agent écrit tout par ses propres graphes : lire et
+  profiler un export, déclarer ses entités et ses relations, écrire ses tables, ingérer, répondre. Ses graphes
+  (`run_graph`, `validate_graph`) peuvent utiliser les nœuds de lecture, de déclaration, d'ingestion et de requête, et il
+  applique ses déclarations lui-même (`declarations: auto`).
 - 2 décembre 2026 — **`list_files` liste comme `ls`, dit ses comptes d'abord, et pagine.** Par défaut (`depth: 1`),
   les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; `depth: n` descend de n niveaux,
   `depth: 0` donne tous les fichiers ; `offset` donne la page suivante. La première ligne résume, courte et stable :

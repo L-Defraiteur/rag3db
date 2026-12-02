@@ -80,4 +80,32 @@ fn a_task_creates_a_backend_with_the_files_it_names_from_its_tree() {
     assert_eq!(r["files"], json!(["files/export.csv"]), "the result lists the files copied: {r}");
     let def = crate::daemon_host::teammate_tools::create_backend_tool_def();
     assert!(def.parameters["properties"]["files"].is_object(), "offered to a teammate with its files: {:?}", def.parameters);
+
+/// **The shipped template `donnees`: a backend a teammate builds itself** (the data demo's lot A, 2 December 2026):
+/// created by `create_backend {template: "donnees"}`, it serves `run_graph` and `validate_graph`, lets a graph declare
+/// its entities and relations (`DeclareEntityNode`, `DeclareRelationNode`), write its tables and read its documents,
+/// and applies its declarations itself (`declarations: auto`) — nothing to approve while the teammate works alone.
+#[test]
+fn a_backend_created_from_donnees_runs_and_declares_its_own_graphs() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let body = json!({"template": "donnees", "name": "concession"}).to_string();
+    let (status, r) = a.host.handle("POST", "/backends/create", None, body.as_bytes());
+    assert_eq!(status, 200, "the template exists: {r}");
+    let manifest = r["result"]["manifest"].as_str().unwrap_or_else(|| panic!("the manifest's path: {r}")).to_string();
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&manifest).unwrap()).unwrap();
+    assert_eq!(m["declarations"], json!("auto"), "it applies its own declarations: {m}");
+    let nodes: Vec<&str> = m["graph_runs"]["nodes"].as_array().map(|a| a.iter().filter_map(|n| n.as_str()).collect()).unwrap_or_default();
+    for n in ["DeclareEntityNode", "DeclareRelationNode", "WriteTableNode", "ReadDocumentNode", "IngestEntitiesNode", "SelectRecordsNode", "FetchRelatedNode", "AgentTurnNode"] {
+        assert!(nodes.contains(&n), "{n} is allowed to its graphs: {nodes:?}");
+    }
+    let opened = json!({"client": "ide", "claude": {"session_id": "S1", "name": "le témoin"}}).to_string();
+    let (_, session) = a.host.handle("POST", "/session", None, opened.as_bytes());
+    let session = session["session"].as_str().unwrap_or_else(|| panic!("a session: {session}")).to_string();
+    let (_, described) = a.host.handle("POST", "/describe", Some(&session), json!({"manifest": manifest}).to_string().as_bytes());
+    let tools = described.to_string();
+    assert!(tools.contains("\"run_graph\"") && tools.contains("\"validate_graph\""), "it serves its free graphs: {described}");
+    let graph = "%% tool: declare_car\n%% description: declares an entity\n%% result: e.report\ngraph LR\n    e[\"DeclareEntityNode(name='Voiture', schema={\\\"type\\\": \\\"object\\\", \\\"properties\\\": {\\\"marque\\\": {\\\"type\\\": \\\"string\\\"}}})\"]\n";
+    let (_, checked) = a.host.handle("POST", "/call", Some(&session), json!({"manifest": manifest, "name": "validate_graph", "arguments": {"mermaid": graph}}).to_string().as_bytes());
+    assert!(checked["ok"] == json!(true) && !checked.to_string().contains("not allowed"), "a graph that declares an entity is valid there: {checked}");
 }
