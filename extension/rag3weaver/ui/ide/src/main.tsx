@@ -19,6 +19,7 @@ import { Workflow } from "@/views/Workflow";
 import { Reactions } from "@/views/Reactions";
 import { Propositions } from "@/views/Propositions";
 import { applyTheme, effectiveTheme, storedTheme, themesLivres, type Theme } from "@/lib/theme";
+import { DesignReader } from "@/views/DesignReader";
 import { Home } from "@/views/Home";
 import { Components } from "@/views/Components";
 import { Workflows } from "@/views/Workflows";
@@ -28,11 +29,11 @@ import { AppShell, SpecimenLegend, type Tab } from "@/components/hive";
 import { LanguageFlags } from "@/components/hive/LanguageFlags";
 import { I18nProvider } from "@/lib/i18n";
 
-/// The hive's tabs (the mock-up's header): Ruche, Workflows, Mémoire, Paramètres; the pages not there yet say « bientôt ».
 const HIVE_TABS: Tab[] = [
   { id: "ruche", label: "Ruche", href: "/ide/" },
   { id: "workflows", label: "Workflows", href: "/ide/workflows" },
   { id: "memoire", label: "Mémoire", href: "/ide/memoire" },
+  { id: "design", label: "Design", href: "/ide/design" },
   { id: "parametres", label: "Paramètres", href: "/ide/parametres" },
 ];
 import { Poste } from "@/views/Poste";
@@ -238,7 +239,7 @@ function App() {
         id="entete"
         data-fenetre={fenetre ?? undefined}
         tabs={HIVE_TABS}
-        active={["home", "matin", "depuis", "fil"].includes(route().view) ? "ruche" : ["workflows", "memoire", "parametres"].includes(route().view) ? route().view : undefined}
+        active={["home", "matin", "depuis", "fil"].includes(route().view) ? "ruche" : route().view}
         brand={fenetre ? (
           <>
             <span className="text-xs text-muted-foreground">{`fenêtre : ${fenetre === "depot" ? "dépôt" : fenetre}`}</span>
@@ -293,10 +294,10 @@ function App() {
           (<code className="font-mono">rag3weaver-backend ide --open</code>), ou réponds dans le terminal.
         </p>
       ) : null}
-      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows", "memoire", "parametres", "matin", "depuis", "fil"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
+      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows", "design", "memoire", "parametres", "matin", "depuis", "fil"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
         {/* Where the page holds examples, it says so once (the specimens' legend). */}
         <SpecimenLegend />
-        {error ? (
+        {route().view === "design" ? <DesignReader /> : error ? (
           <p className="text-destructive" role="alert">
             {error}
           </p>

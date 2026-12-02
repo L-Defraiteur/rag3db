@@ -879,7 +879,7 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
                 None => reponse(404, "text/plain; charset=utf-8", format!("thème inconnu : {p} (les thèmes : /ide/themes.json)")),
             });
         }
-        ("GET", "/ide") | ("GET", "/ide/") | ("GET", "/ide/composants") | ("GET", "/ide/workflows") | ("GET", "/ide/memoire") | ("GET", "/ide/parametres") | ("GET", "/ide/matin") | ("GET", "/ide/depuis") | ("GET", "/ide/fil") => {
+        ("GET", "/ide") | ("GET", "/ide/") | ("GET", "/ide/composants") | ("GET", "/ide/design") | ("GET", "/ide/workflows") | ("GET", "/ide/memoire") | ("GET", "/ide/parametres") | ("GET", "/ide/matin") | ("GET", "/ide/depuis") | ("GET", "/ide/fil") => {
             let _ = request.respond(reponse_octets(200, "text/html; charset=utf-8", bundle("index.html")));
         }
         // **The logo and the favicon** (29 November 2026): the mock-up's logo, reduced, embedded with the bundle.
