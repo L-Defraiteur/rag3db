@@ -1463,9 +1463,23 @@ mod tests {
     /// Une déclaration **à la demande** sur la fixture : le fournisseur
     /// s'évince après `inactivite` secondes sans bail ni calcul ; le client
     /// rend son bail après `rendre` secondes sans appel.
+    /// An on-demand fixture. Its budgets are a safety bound, not a speed test (2 December 2026): a call waits for the
+    /// provider's « ready », and under the load of a pusher train the fixture took more than 5 s to start. The tests
+    /// that judge a refusal set the short budgets back (`short_budgets`).
     fn a_la_demande(inactivite: u64, rendre: u64) -> Fixture {
         let mut f = Fixture::nouvelle();
-        f.source.activation.as_mut().unwrap().residence = Residence::ADemande { inactivite_secs: inactivite, rendre_le_bail_secs: rendre };
+        let a = f.source.activation.as_mut().unwrap();
+        a.residence = Residence::ADemande { inactivite_secs: inactivite, rendre_le_bail_secs: rendre };
+        a.budget_activation_secs = 60;
+        a.budget_attente_secs = 60;
+        f
+    }
+
+    /// The fixture's budgets of 5 s, for a test that judges a refusal within its budget.
+    fn short_budgets(mut f: Fixture) -> Fixture {
+        let a = f.source.activation.as_mut().unwrap();
+        a.budget_activation_secs = 5;
+        a.budget_attente_secs = 5;
         f
     }
 
@@ -1539,6 +1553,31 @@ mod tests {
         drop(client);
     }
 
+    /// **A provider slow to start still serves the first call** (2 December 2026: under the load of a pusher train,
+    /// the fixture took more than the 5 s the on-demand tests gave it, and `a_la_demande_le_bail_rendu_le_fournisseur_s_evince`
+    /// failed on its first call, « délai d'attente de l'activation dépassé »). The fixture is held at its loading gate for
+    /// 7 s, as a loaded machine would hold it: the call waits for the provider's « ready », and the budget is only a
+    /// safety bound, far above a slow start.
+    #[test]
+    fn an_on_demand_provider_slow_to_start_still_serves_the_first_call() {
+        let mut f = a_la_demande(2, 1);
+        let gate = f.dossier.path().join("release-loading");
+        f.source.activation.as_mut().unwrap().args.extend(["--liberer-chargement".into(), gate.display().to_string()]);
+        let release = std::thread::spawn({
+            let gate = gate.clone();
+            move || {
+                std::thread::sleep(std::time::Duration::from_secs(7));
+                std::fs::write(&gate, b"").unwrap();
+            }
+        });
+        let (client, _) = connect_embedder(&f.source).unwrap();
+        let v = client.embed(&["slow start".into()]).unwrap_or_else(|e| panic!("the first call after a slow start: {e}"));
+        release.join().unwrap();
+        assert_eq!(v[0].len(), 384);
+        assert_eq!(evenements(&f, "constructeur_demarre"), 1, "started once");
+        assert!(attendre_l_evenement(&f, "evince", 1, std::time::Duration::from_secs(15)), "evicted after the lease");
+    }
+
     /// **Un calcul après l'éviction relance** le fournisseur, sans erreur pour
     /// l'appelant, et l'identité est revérifiée.
     #[test]
@@ -1561,7 +1600,7 @@ mod tests {
     /// L'appel suivant dit la cause lue au journal.
     #[test]
     fn un_fournisseur_arrete_en_le_disant_est_dit_arrete_avec_sa_cause() {
-        let mut f = a_la_demande(4, 2);
+        let mut f = short_budgets(a_la_demande(4, 2));
         let marqueur = f.dossier.path().join("carte-morte");
         f.source.activation.as_mut().unwrap().args.extend(["--arret-nomme".to_string(), marqueur.display().to_string()]);
         let (client, _) = connect_embedder(&f.source).unwrap();
@@ -1628,7 +1667,7 @@ mod tests {
     /// d'activation, sans seconde relance.
     #[test]
     fn a_la_demande_une_relance_qui_echoue_se_refuse_en_le_disant() {
-        let mut f = a_la_demande(60, 30);
+        let mut f = short_budgets(a_la_demande(60, 30));
         let liberer = f.dossier.path().join("liberer-chargement");
         std::fs::write(&liberer, b"").unwrap();
         let a = f.source.activation.as_mut().unwrap();
@@ -1876,7 +1915,7 @@ mod tests {
     /// Une déclaration à la demande sur la carte factice, qui exige 11 500 Mio
     /// (la marge par défaut, 2 048, s'y ajoute), remesurée chaque seconde.
     fn sur_carte(libres_mio: u64) -> Fixture {
-        let mut f = a_la_demande(4, 2);
+        let mut f = short_budgets(a_la_demande(4, 2));
         ecrire_la_carte(&f, libres_mio);
         let racine = f.dossier.path().join("drm");
         super::RACINE_DRM_DU_FIL.with(|r| *r.borrow_mut() = Some(racine));
