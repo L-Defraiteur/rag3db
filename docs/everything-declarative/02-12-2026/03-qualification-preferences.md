@@ -20,3 +20,9 @@ Dépôt demandé au pousseur avec attestation de258 et témoin suite lib ; statu
 d'acceptation/fusion à relever avant de parler de présence sur master. La
 branche qualifiée peut être donnée ànect4r-main comme provenance distincte ;
 la route n'est pas déclarée déployée dans l'hôte vivant. Pas de nouvelle pose.
+
+## Dépôt effectif
+
+Accepté21:58:00 : ed-ide-preferences-2/258df3f81df44ddab35d30bcb7b9a33e6a55a7d9,
+ligne queue relue, suite lib. Qualification et acceptation transmises à
+nect4r-main et orchestration ; aucune fusion/pose annoncée avant observation.
