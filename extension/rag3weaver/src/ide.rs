@@ -1342,6 +1342,28 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             let _ = request.respond(json_(200, &v));
         }
         // **The projects** (lot 10d3a, 1 December 2026): declared in `<config>/projects.json`, served resolved.
+        // **The person's IDE preferences** (2 December 2026): the language chosen by the flags, kept by the host.
+        ("GET", "/ide/preferences") => {
+            let v = match host.language() {
+                Ok(lang) => json!({ "ok": true, "result": { "lang": lang } }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            };
+            let _ = request.respond(json_(200, &v));
+        }
+        ("POST", "/ide/preferences") => {
+            let mut corps = Vec::new();
+            let v = request
+                .as_reader()
+                .read_to_end(&mut corps)
+                .map_err(|e| e.to_string())
+                .and_then(|_| serde_json::from_slice::<Value>(&corps).map_err(|e| format!("corps illisible : {e}")))
+                .and_then(|b| host.set_language(b["lang"].as_str().unwrap_or_default()));
+            let (statut, v) = match v {
+                Ok(lang) => (200, json!({ "ok": true, "result": { "lang": lang } })),
+                Err(e) => (400, json!({ "ok": false, "error": e })),
+            };
+            let _ = request.respond(json_(statut, &v));
+        }
         ("GET", "/ide/projects") => {
             let v = match host.projects() {
                 Ok(r) => json!({ "ok": true, "result": r }),
