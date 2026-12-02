@@ -731,6 +731,11 @@ impl DaemonHost {
             #[cfg(test)]
             watch_window_gate: Mutex::new(None),
             gh_program: Mutex::new(None),
+            // Under test, every host's views' targets go under the temporary folder, one root per host: no witness
+            // writes in the user's cache, whether it opens its view through the helper or not.
+            #[cfg(test)]
+            views_target_root: Mutex::new(Some(test_views_target_root())),
+            #[cfg(not(test))]
             views_target_root: Mutex::new(None),
             opener,
             closed_dead: std::sync::atomic::AtomicUsize::new(0),
@@ -4004,6 +4009,13 @@ fn lire_les_atterrissages(voie: &VoieDesAtterrissages) -> Result<String, String>
 pub enum VoieDesAtterrissages {
     Fichier(std::path::PathBuf),
     Commande(Vec<String>),
+}
+
+/// A root for the views' targets of a host under test: under the temporary folder, unique to the host.
+#[cfg(test)]
+fn test_views_target_root() -> std::path::PathBuf {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    std::env::temp_dir().join(format!("rag3weaver-views-targets-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)))
 }
 
 /// The gate of the views' background writing (the witnesses): shut until [`PorteDEcriture::relacher`].
