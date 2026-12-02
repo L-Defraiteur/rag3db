@@ -70,7 +70,7 @@ function mountBoard(page, ComponentClass) {
       parent.postMessage({openBoard: href}, "*");
     }
   });
-  render(h(Board, defaults), document.body);
+  render(h(page.jsx ? ComponentClass : Board, defaults), document.body);
 }
 </script>
 <script>
@@ -87,13 +87,13 @@ function openBoard(name) {
   select.value = name;
   error.hidden = map.hidden = true;
   frame.hidden = false;
-  const {logic, tree, props} = pages[name];
+  const {logic, tree, props, jsx} = pages[name];
   frame.title = canvas.boards[name].title || name;
   frame.srcdoc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; form-action \'none\'; base-uri \'none\'"><body>' +
     script('addEventListener("error", e => parent.postMessage({boardError:String(e.message)}, "*"));') +
     script(lib) + script('class DCLogic extends preact.Component {}\n' + logic + '\n' + runtime +
-      '\nmountBoard(' + safeJson({tree, props}) + ', Component);');
+      '\nmountBoard(' + safeJson({tree, props, jsx}) + ', Component);');
 }
 addEventListener("message", event => {
   if (event.source !== frame.contentWindow) return;

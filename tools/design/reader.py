@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 
@@ -47,6 +48,7 @@ class BoardParser(HTMLParser):
         self.templates = 0
         self.props = None
         self.in_logic = False
+        self.jsx = False
         self.logic = ""
 
     def check_bindings(self, text):
@@ -59,7 +61,8 @@ class BoardParser(HTMLParser):
             require(self.templates == 0, "duplicate x-dc")
             self.templates += 1
             self.stack.append((tag, self.root))
-        elif tag == "script" and attrs.get("type") == "text/x-dc":
+        elif tag == "script" and attrs.get("type") in ("text/x-dc", "text/jsx"):
+            self.jsx = attrs["type"] == "text/jsx"
             require(not self.stack and self.props is None, "unexpected component script")
             require("data-dc-script" in attrs, "missing data-dc-script")
             self.props = decode(attrs.get("data-props", "{}"))
@@ -107,15 +110,28 @@ class BoardParser(HTMLParser):
     def parse(self, source):
         self.feed(source)
         self.close()
-        require(self.templates == 1 and not self.stack, "missing or unclosed x-dc")
+        if self.jsx:
+            require(not self.stack and not any(str(n).strip() for n in self.root), "JSX renders its own template")
+        else:
+            require(self.templates == 1 and not self.stack, "missing or unclosed x-dc")
         require(not self.in_logic and self.props is not None, "missing or unclosed component script")
         require(re.search(r"\bclass\s+Component\s+extends\s+DCLogic\b", self.logic)
-                and re.search(r"\brenderVals\s*\(", self.logic), "missing Component or renderVals")
+                and re.search(r"\b" + ("render" if self.jsx else "renderVals") + r"\s*\(", self.logic),
+                "missing Component or render method")
+        if self.jsx:
+            local = HERE.resolve().parents[1] / "extension/rag3weaver/ui/ide/node_modules/.bin/esbuild"
+            esbuild = str(local) if local.is_file() else shutil.which("esbuild")
+            require(esbuild, "JSX needs esbuild (install the Hive IDE dependencies or add esbuild to PATH)")
+            compiled = subprocess.run([esbuild, "--loader=jsx", "--jsx-factory=preact.h",
+                                       "--jsx-fragment=preact.Fragment", "--target=es2022"],
+                                      input=self.logic, text=True, capture_output=True, timeout=15)
+            require(compiled.returncode == 0, compiled.stderr.strip())
+            self.logic = compiled.stdout
         # Parse only. The component is executed exclusively by the sandboxed preview.
         check = subprocess.run(["node", "--check", "-"], input=self.logic, text=True,
                                capture_output=True, timeout=15)
         require(check.returncode == 0, check.stderr.strip())
-        return {"tree": self.root, "props": self.props, "logic": self.logic}
+        return {"tree": self.root, "props": self.props, "logic": self.logic, "jsx": self.jsx}
 
 
 def bundle_assets(source, root, name):
