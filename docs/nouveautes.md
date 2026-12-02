@@ -4,6 +4,10 @@
   tours ont été écrits quand `Turn` ne déclarait que bm25, rouverte sous le gabarit qui déclare `vector`, retrouve ces
   tours par leur sens : leur dette d'embarquement est vue à l'enregistrement de l'entité, et la première recherche qui
   exige le dense la solde. Avant, elle restait en base sans que rien ne le dise.
+- 2 décembre 2026 — **Une question expirée sans réponse ni défaut est dite perdue.** Le minuteur d'`AskNode`
+  conserve sa fin et sa raison ; `ListenNode.errors` la rend avec `kind: "lost"`, sans fabriquer de réponse.
+  Une réponse tardive reste refusée. Le redémarrage et la reprise durable des runs restent un travail distinct.
+
 - 2 décembre 2026 — **rag3weaver passe à lucivy 4.6.0.** Un fragment qui n'a rien reçu n'écrit plus rien à un commit,
   `.managed.json` est durable une fois par commit, et l'écrivain recréé après un retour hérite du verrou : un retour
   après un commit en erreur ne bute plus sur un verrou hérité par un sous-processus. La garde d'ouverture lit la
