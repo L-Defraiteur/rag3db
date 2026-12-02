@@ -42,8 +42,8 @@ fn the_shop(dir: &Path) -> Backend {
     let path = dir.join("backend.json");
     let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     m["tools"]["search_notes"]["graph"] = json!("search_structured.mmd");
-    m["graph_runs"] = json!({"nodes": ["ValueNode", "ReadDocumentNode", "NormalizeTableNode", "RhaiNode", "IngestEntitiesNode", "SelectRecordsNode"]});
-    m["scripts"] = json!({"releves": "scripts/releves.rhai", "salissures": "scripts/salissures.rhai"});
+    m["graph_runs"] = json!({"nodes": ["ValueNode", "ReadDocumentNode", "NormalizeTableNode", "RhaiNode", "IngestEntitiesNode", "SelectRecordsNode", "Collect"]});
+    m["scripts"] = json!({"releves": "scripts/releves.rhai", "salissures": "scripts/salissures.rhai", "jointure": "scripts/jointure.rhai"});
     std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
     PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap()
 }
@@ -159,17 +159,16 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
         assert!(row["prix_ttc"].is_number(), "the price a number: {row}");
     }
 
-    // 3. The customer's request, by a structured filter through the link: the five true answers, no trap.
-    let filter = json!({"must": [
-        {"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 3}]}},
-        {"field": {"key": "Produit.categories", "value": [{"op": "has_any", "value": ["en:breakfast-cereals"]}]}},
-        {"field": {"key": "Produit.labels", "value": [{"op": "has_any", "value": ["en:no-gluten"]}]}}
+    // 3. The customer's request. A selection names one entity, and relations are traversed in the graph (the rule of
+    // SelectRecordsNode): the products that pass the categories and the labels, the shop's lines under 3 €, joined on
+    // the EAN by a declared script. Every record that passes is given, none ranked away.
+    let products_filter = json!({"must": [
+        {"field": {"key": "categories", "value": [{"op": "has_any", "value": ["en:breakfast-cereals"]}]}},
+        {"field": {"key": "labels", "value": [{"op": "has_any", "value": ["en:no-gluten"]}]}}
     ]});
-    let found = play(
-        &backend,
-        "%% tool: probe\n%% description: the request\n%% param: filter json! -- The filter\n%% result: select.results\ngraph LR\n    select[\"SelectRecordsNode(entity='Releve', filter=$filter, limit=0)\"]\n",
-        json!({"filter": filter}),
-    );
+    let lines_filter = json!({"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 3}]}});
+    let request = "%% tool: probe\n%% description: the request\n%% param: products json! -- The products' filter\n%% param: lines json! -- The lines' filter\n%% result: j.result\ngraph LR\n    p[\"SelectRecordsNode(entity='Produit', filter=$products, limit=0)\"]\n    r[\"SelectRecordsNode(entity='Releve', filter=$lines, limit=0)\"]\n    c[\"Collect(inputs='produits,releves')\"]\n    j[\"RhaiNode(script_id='jointure')\"]\n    p -->|results:produits| c\n    r -->|results:releves| c\n    c -->|list:value| j\n";
+    let found = play(&backend, request, json!({"products": products_filter, "lines": lines_filter}));
     let (count, hits) = records(&found);
     assert_eq!(count, hits.len(), "the request's answers all given: {found}");
     let mut eans: Vec<String> = hits.iter().map(|r| r["ean"].as_str().unwrap_or_default().to_string()).collect();
