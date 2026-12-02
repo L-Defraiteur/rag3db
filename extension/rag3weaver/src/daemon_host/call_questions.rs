@@ -89,6 +89,11 @@ impl DaemonHost {
         next_event(rx)
     }
 
+    /// `answer_question {handle, answer}`, the tool's arguments, for a teammate as for an MCP caller.
+    pub fn answer_question_call(&self, _arguments: &Value) -> Value {
+        json!({ "ok": false, "error": "answer_question: not served yet" })
+    }
+
     /// **An answer to a call's question**: checked against its choices, given to the waiting run; the call's next event.
     pub fn answer_question(&self, handle: &str, answer: Value) -> Value {
         let Some(w) = waiting().lock().unwrap_or_else(|p| p.into_inner()).remove(handle) else {
