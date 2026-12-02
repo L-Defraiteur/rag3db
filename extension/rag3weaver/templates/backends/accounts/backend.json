@@ -40,5 +40,9 @@
       }
     }
   },
-  "tools": {}
+  "tools": {},
+  "embeddings": {
+    "model": "bge-m3",
+    "dimensions": 1024
+  }
 }

@@ -72,7 +72,6 @@ pub fn verify_id_token(token: &str, keys: &Value, provider: &Provider, nonce: &s
 
 #[cfg(test)]
 mod tests;
-#[allow(dead_code)] // HTTP witnesses precede route implementation.
 mod service;
 pub use service::*;
 
@@ -81,3 +80,7 @@ pub use service::*;
 mod backend;
 #[cfg(feature = "rag3db-native")]
 pub use backend::BackendAccounts;
+mod transport;
+pub use transport::HttpsOidc;
+mod secrets;
+pub use secrets::{FileSecrets, SECRET_FILE_ENV};
