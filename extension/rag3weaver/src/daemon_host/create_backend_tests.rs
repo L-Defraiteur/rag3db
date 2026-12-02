@@ -80,6 +80,7 @@ fn a_task_creates_a_backend_with_the_files_it_names_from_its_tree() {
     assert_eq!(r["files"], json!(["files/export.csv"]), "the result lists the files copied: {r}");
     let def = crate::daemon_host::teammate_tools::create_backend_tool_def();
     assert!(def.parameters["properties"]["files"].is_object(), "offered to a teammate with its files: {:?}", def.parameters);
+}
 
 /// **The shipped template `donnees`: a backend a teammate builds itself** (the data demo's lot A, 2 December 2026):
 /// created by `create_backend {template: "donnees"}`, it serves `run_graph` and `validate_graph`, lets a graph declare
