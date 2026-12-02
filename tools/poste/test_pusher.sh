@@ -1415,4 +1415,43 @@ PUSHER_IDLE=0 PUSHER_TRAIN_MAX=2 P step > /dev/null 2>&1
   && ok "seuls les tests « ... FAILED » de leur étape sont rejoués, pas un test qui rattrape sa panique" \
   || ko "tests rejoués : $(cut -d' ' -f1 "$D/rerun_calls" | sort | uniq -c | tr '\n' ' ')"
 P dequeue fx-b > /dev/null 2>&1; : > "$D/outcomes"; : > "$D/rerun_outcomes"
+
+# 70. Copies by cherry-pick of a landed parent's commits (2 Dec. 2026, 05:53: demo-donnees carried copies, under other
+# sha, of its parent table-cleaning's commits; the parent landed under another form, and the repose replayed the copies
+# and met a conflict). A copy has the patch of its original: it is left out by the parent's original commits' patch ids.
+# A copy retouched by hand (a conflict resolved) has another patch id and stays invisible: the deposit says so.
+m0=$(master)
+# Q, another lot, brings cp.rs first, with a file of its own (another patch id); P, the parent, adds the same cp.rs
+# (empty at its repose), then retouches it; C, from the same base, carries a copy of P's first commit. So master holds
+# P's first commit under another form (Q's), as table-cleaning's typed filters had landed by another lot.
+hq=$( git -C "$D/author" fetch -q origin && git -C "$D/author" checkout -q -B cp-q "$m0" \
+  && printf 'pub fn cp() {}\n' > "$D/author/extension/rag3weaver/src/cp.rs" && printf 'pub fn q() {}\n' > "$D/author/extension/rag3weaver/src/q.rs" \
+  && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cp-q : le fichier, sous une autre forme" && git -C "$D/author" push -q origin HEAD:cp-q \
+  && git -C "$D/author" rev-parse HEAD )
+hp=$( git -C "$D/author" checkout -q -B cp-p "$m0" && printf 'pub fn cp() {}\n' > "$D/author/extension/rag3weaver/src/cp.rs" \
+  && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cp-p : le fichier" && echo "$(git -C "$D/author" rev-parse HEAD)" > "$D/cp-p1" \
+  && printf 'pub fn cp() -> u32 {\n    2\n}\n' > "$D/author/extension/rag3weaver/src/cp.rs" && git -C "$D/author" commit -qam "cp-p : le fichier retouché" \
+  && git -C "$D/author" push -q origin HEAD:cp-p && git -C "$D/author" rev-parse HEAD )
+# -x: a copy under another sha (its message names the original), as banc's copies were; a copy made in the same second
+# without it would be the very same commit, an ancestor of the parent's head.
+hc=$( git -C "$D/author" checkout -q -B cp-c "$m0" && git -C "$D/author" cherry-pick -x "$(cat "$D/cp-p1")" > /dev/null \
+  && printf 'pub fn cc() {}\n' > "$D/author/extension/rag3weaver/src/cc.rs" && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cp-c : le sien" \
+  && git -C "$D/author" push -q origin HEAD:cp-c && git -C "$D/author" rev-parse HEAD )
+printf 'VERT\nVERT\nVERT\n' > "$D/outcomes"
+P enqueue cp-q cp-q "$hq" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+P enqueue cp-p cp-p "$hp" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master "cp-q : le fichier, sous une autre forme" && on_master "cp-p : le fichier retouché" || ko "cp-q puis cp-p n'ont pas atterri (décor du cas 70) : $(grep -P '\tcp-[qp]\t' "$D/pusher/log.tsv" | tail -4 | cut -f2-4 | tr '\n' ' ' | cut -c1-300)"
+P enqueue cp-c cp-c "$hc" rust some_witness e2e_code - cp-p author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master "cp-c : le sien" && ! grep -q "^rouge	cp-c	" "$D/pusher/inbox/author-p.txt" 2>/dev/null \
+  && ok "les copies par cherry-pick des commits d'un parent atterri ne sont pas rejouées : l'enfant atterrit" \
+  || ko "cp-c : $(grep -P '\tcp-c\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4 | cut -c1-200)"
+# C2: a copy retouched by hand, under the same subject: the deposit says it.
+h2=$( git -C "$D/author" checkout -q -B cp-c2 "$m0" && printf 'pub fn cp() { /* retouché */ }\n' > "$D/author/extension/rag3weaver/src/cp.rs" \
+  && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cp-p : le fichier" \
+  && printf 'pub fn cc2() {}\n' > "$D/author/extension/rag3weaver/src/cc2.rs" && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cp-c2 : le sien" \
+  && git -C "$D/author" push -q origin HEAD:cp-c2 && git -C "$D/author" rev-parse HEAD )
+out=$(P enqueue cp-c2 cp-c2 "$h2" rust some_witness e2e_code - cp-p author-p 2>&1)
+echo "$out" | grep -q 'possiblement recopiés' && echo "$out" | grep -q 'cp-p : le fichier' \
+  && ok "une copie retouchée d'un commit d'un parent atterri : le dépôt le dit" || ko "copie retouchée : le dépôt ne dit rien ($out)"
+P dequeue cp-c2 > /dev/null 2>&1; : > "$D/outcomes"
 exit $red
