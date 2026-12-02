@@ -78,6 +78,19 @@ fn play(backend: &Backend, mermaid: &str, arguments: Value) -> Value {
     }
 }
 
+/// The records a selection gives, and how many there are: a list of records, or a bounded result (`count`, and its
+/// `head` of hits, each record under `data`).
+fn records(selected: &Value) -> (usize, Vec<Value>) {
+    match selected {
+        Value::Array(rows) => (rows.len(), rows.iter().map(|r| r.get("data").cloned().unwrap_or_else(|| r.clone())).collect()),
+        Value::Object(o) if o.contains_key("head") => (
+            o["count"].as_u64().unwrap_or(0) as usize,
+            o["head"].as_array().into_iter().flatten().map(|r| r.get("data").cloned().unwrap_or_else(|| r.clone())).collect(),
+        ),
+        other => panic!("a selection's records: {other}"),
+    }
+}
+
 #[test]
 fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
     let dir = tempfile::tempdir().unwrap();
@@ -135,9 +148,10 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
         "%% tool: probe\n%% description: the lines\n%% result: select.results\ngraph LR\n    select[\"SelectRecordsNode(entity='Releve', filter={}, limit=0)\"]\n",
         json!({}),
     );
-    let rows = all.as_array().unwrap_or_else(|| panic!("the lines: {all}"));
-    assert_eq!(rows.len(), 16, "{all}");
-    for row in rows {
+    let (count, rows) = records(&all);
+    assert_eq!(count, 16, "{all}");
+    assert!(!rows.is_empty(), "{all}");
+    for row in &rows {
         let name = row["designation"].as_str().unwrap_or_default();
         assert!(!regex::Regex::new(r"\d+\s*(G|KG|ML|CL|L)\b").unwrap().is_match(name), "no quantity left in « {name} »: {row}");
         let aisle = row["rayon"].as_str().unwrap_or_default();
@@ -156,7 +170,9 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
         "%% tool: probe\n%% description: the request\n%% param: filter json! -- The filter\n%% result: select.results\ngraph LR\n    select[\"SelectRecordsNode(entity='Releve', filter=$filter, limit=0)\"]\n",
         json!({"filter": filter}),
     );
-    let mut eans: Vec<String> = found.as_array().unwrap_or_else(|| panic!("{found}")).iter().map(|r| r["ean"].as_str().unwrap_or_default().to_string()).collect();
+    let (count, hits) = records(&found);
+    assert_eq!(count, hits.len(), "the request's answers all given: {found}");
+    let mut eans: Vec<String> = hits.iter().map(|r| r["ean"].as_str().unwrap_or_default().to_string()).collect();
     eans.sort();
     let mut answers: Vec<String> = expected["answers"].as_array().unwrap().iter().map(|a| a["code"].as_str().unwrap().to_string()).collect();
     answers.sort();
