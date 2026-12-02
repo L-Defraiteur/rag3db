@@ -1,0 +1,2 @@
+{"from": "Releve", "to": "Produit", "cardinality": "many-to-one", "match": {"from": "ean", "to": "code"},
+ "description": "Le produit d'un relevé, rapproché par son EAN tel qu'écrit (8 ou 13 chiffres, sans complément)."}

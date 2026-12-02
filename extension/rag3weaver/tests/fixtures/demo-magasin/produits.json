@@ -1,0 +1,434 @@
+[
+ {
+  "code": "2000000000001",
+  "nom": "Galettes soufflées maïs et riz",
+  "marque": "Champs Clairs",
+  "quantite_texte": "150 g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:snacks",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "en:extruded-crispbreads"
+  ],
+  "labels": [
+   "en:no-gluten",
+   "en:crossed-grain-trademark",
+   "en:made-in-france"
+  ]
+ },
+ {
+  "code": "2000000000002",
+  "nom": "Muesli floconneux aux fruits secs",
+  "marque": "Champs Clairs",
+  "quantite_texte": "500 g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "en:cereals-with-fruits",
+   "en:mueslis",
+   "en:bircher-style-mueslis",
+   "en:mueslis-with-fruits",
+   "en:bircher-style-mueslis-with-fruits"
+  ],
+  "labels": [
+   "en:low-or-no-sugar",
+   "en:no-gluten",
+   "en:organic",
+   "en:eu-organic",
+   "en:non-eu-agriculture",
+   "en:de-oko-024",
+   "en:eu-agriculture",
+   "en:eu-non-eu-agriculture",
+   "en:fr-bio-01",
+   "en:made-in-france",
+   "en:no-added-sugar",
+   "en:nutriscore",
+   "en:nutriscore-grade-a",
+   "fr:ab-agriculture-biologique",
+   "fr:triman"
+  ]
+ },
+ {
+  "code": "2000000000003",
+  "nom": "Riz soufflé au cacao",
+  "marque": "Champs Clairs",
+  "quantite_texte": "250 g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "en:puffed-grains",
+   "en:chocolate-cereals",
+   "en:puffed-cereals",
+   "en:puffed-rice",
+   "en:chocolate-puffed-rice"
+  ],
+  "labels": [
+   "en:no-gluten",
+   "en:organic",
+   "en:eu-agriculture",
+   "en:eu-organic",
+   "en:non-eu-agriculture",
+   "en:eu-non-eu-agriculture",
+   "en:fr-bio-01",
+   "fr:ab-agriculture-biologique"
+  ]
+ },
+ {
+  "code": "2000000000004",
+  "nom": "Porridge express aux graines",
+  "marque": "Champs Clairs",
+  "quantite_texte": "350g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "en:porridge"
+  ],
+  "labels": [
+   "en:vegetarian",
+   "en:no-gluten",
+   "en:organic",
+   "en:source-of-proteins",
+   "en:high-proteins",
+   "en:source-of-fibre",
+   "en:vegan",
+   "en:high-fibres",
+   "en:no-added-sugar"
+  ]
+ },
+ {
+  "code": "2000000000005",
+  "nom": "Flocons d'avoine sans gluten",
+  "marque": "Champs Clairs",
+  "quantite_texte": "500 g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "en:flakes",
+   "en:cereal-flakes",
+   "en:rolled-flakes",
+   "en:rolled-oats"
+  ],
+  "labels": [
+   "en:no-gluten",
+   "en:organic",
+   "en:eu-agriculture",
+   "en:eu-organic",
+   "en:fr-bio-01",
+   "fr:ab-agriculture-biologique"
+  ]
+ },
+ {
+  "code": "2000000000006",
+  "nom": "Poudre chocolatée instantanée",
+  "marque": "Matin Doux",
+  "quantite_texte": "400g",
+  "categories": [
+   "en:beverages-and-beverages-preparations",
+   "en:beverages",
+   "en:breakfasts",
+   "en:snacks",
+   "en:hot-beverages",
+   "en:sweet-snacks",
+   "en:beverage-preparations",
+   "en:cocoa-and-its-products",
+   "en:instant-beverages",
+   "en:cocoa-and-chocolate-powders",
+   "en:cocoa-powders",
+   "en:cocoa-powder-for-beverages-with-sugar",
+   "en:instant-chocolate-powders",
+   "en:sweetened-beverages"
+  ],
+  "labels": [
+   "en:no-gluten",
+   "en:nutriscore",
+   "en:nutriscore-grade-b",
+   "fr:triman",
+   "fr:Magnésium",
+   "fr:Phosphore",
+   "fr:Vitamine B1"
+  ]
+ },
+ {
+  "code": "20000007",
+  "nom": "Pâte à tartiner noisette",
+  "marque": "Matin Doux",
+  "quantite_texte": "220g",
+  "categories": [
+   "en:breakfasts",
+   "en:spreads",
+   "en:sweet-spreads",
+   "fr:pates-a-tartiner",
+   "en:hazelnut-spreads",
+   "en:chocolate-spreads",
+   "en:cocoa-and-hazelnuts-spreads"
+  ],
+  "labels": [
+   "en:no-gluten"
+  ]
+ },
+ {
+  "code": "2000000000008",
+  "nom": "Boisson cacaotée en poudre",
+  "marque": "Matin Doux",
+  "quantite_texte": "300 g",
+  "categories": [
+   "en:beverages-and-beverages-preparations",
+   "en:beverages",
+   "en:breakfasts",
+   "en:beverage-preparations",
+   "en:cocoa-and-its-products",
+   "en:instant-beverages",
+   "en:cocoa-and-chocolate-powders",
+   "en:cocoa-powders",
+   "en:instant-chocolate-powders"
+  ],
+  "labels": [
+   "en:vegetarian",
+   "en:no-gluten",
+   "en:nutriscore",
+   "en:rainforest-alliance",
+   "en:made-in-france",
+   "en:nutriscore-grade-d",
+   "fr:triman"
+  ]
+ },
+ {
+  "code": "2000000000009",
+  "nom": "Barres de céréales protéinées",
+  "marque": "Croc Malin",
+  "quantite_texte": "160g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "nl:Brood/Ontbijt",
+   "nl:Koeken",
+   "nl:Koeken/Chocolade/Snoep"
+  ],
+  "labels": [
+   "en:no-gluten",
+   "en:no-colorings",
+   "en:no-preservatives"
+  ]
+ },
+ {
+  "code": "2000000000010",
+  "nom": "Coussins fourrés cacao noisette",
+  "marque": "Croc Malin",
+  "quantite_texte": "250 g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "en:chocolate-cereals",
+   "en:extruded-cereals",
+   "en:filled-cereals",
+   "en:breakfast-cereals-filled-with-chocolate",
+   "en:breakfast-cereals-filled-with-chocolate-hazelnuts"
+  ],
+  "labels": [
+   "en:low-or-no-sugar",
+   "en:low-sugar",
+   "en:no-gluten",
+   "en:organic",
+   "en:eu-organic",
+   "en:reduced-sugar",
+   "en:25-less-sugar",
+   "en:nutriscore",
+   "en:nutriscore-grade-b",
+   "fr:ab-agriculture-biologique"
+  ]
+ },
+ {
+  "code": "2000000000011",
+  "nom": "Muesli pépites croustillantes",
+  "marque": "Grain d'Or",
+  "quantite_texte": "500g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "en:chocolate-cereals",
+   "en:mueslis",
+   "en:crunchy-mueslis",
+   "en:mueslis-with-chocolate",
+   "en:crunchy-mueslis-with-chocolate",
+   "en:crunchy-muesli-with-chocolate-not-fortified-with-vitamins-and-chemical-elements"
+  ],
+  "labels": [
+   "en:nutriscore",
+   "en:nutriscore-grade-c"
+  ]
+ },
+ {
+  "code": "2000000000012",
+  "nom": "Petits flocons d'avoine complète",
+  "marque": "Grain d'Or",
+  "quantite_texte": "500 g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:breakfasts",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:breakfast-cereals",
+   "en:flakes",
+   "en:cereal-flakes",
+   "en:rolled-flakes",
+   "en:rolled-oats"
+  ],
+  "labels": [
+   "en:organic",
+   "en:eu-agriculture",
+   "en:eu-organic",
+   "en:nutriscore",
+   "en:source-of-fibre",
+   "en:fr-bio-01",
+   "en:french-agriculture",
+   "en:high-fibres",
+   "en:nutriscore-grade-a",
+   "fr:ab-agriculture-biologique",
+   "fr:triman"
+  ]
+ },
+ {
+  "code": "2000000000013",
+  "nom": "Spaghetti",
+  "marque": "Maison Témoin",
+  "quantite_texte": "500 g",
+  "categories": [
+   "en:plant-based-foods-and-beverages",
+   "en:plant-based-foods",
+   "en:cereals-and-potatoes",
+   "en:cereals-and-their-products",
+   "en:pastas-and-dumplings",
+   "en:pastas",
+   "en:cereal-pastas",
+   "en:durum-wheat-pasta",
+   "en:dry-pastas",
+   "en:spaghetti",
+   "en:durum-wheat-spaghetti"
+  ],
+  "labels": [
+   "en:nutriscore",
+   "en:nutriscore-grade-a"
+  ]
+ },
+ {
+  "code": "2000000000014",
+  "nom": "Crème solaire visage",
+  "marque": "Maison Témoin",
+  "quantite_texte": "40ml - Alle huidtypen",
+  "categories": [
+   "en:suncare",
+   "en:in-sun-protections",
+   "nl:verzorging",
+   "nl:zonnebrand",
+   "nl:zonnebrand-mini"
+  ],
+  "labels": [
+   ""
+  ]
+ },
+ {
+  "code": "2000000000015",
+  "nom": "Boisson amande sans sucres",
+  "marque": "Maison Témoin",
+  "quantite_texte": "1 l",
+  "categories": [
+   "en:beverages-and-beverages-preparations",
+   "en:plant-based-foods-and-beverages",
+   "en:beverages",
+   "en:plant-based-foods",
+   "en:dairy-substitutes",
+   "en:milk-substitutes",
+   "en:nuts-and-their-products",
+   "en:plant-based-beverages",
+   "en:plant-based-milk-alternatives",
+   "en:nut-based-drinks",
+   "en:almond-based-drinks",
+   "en:unsweetened-plain-almond-based-drinks"
+  ],
+  "labels": [
+   "en:low-or-no-sugar",
+   "en:vegetarian",
+   "en:organic",
+   "en:certified-by-ecocert",
+   "en:eu-organic",
+   "en:vegan",
+   "en:100-vegetable",
+   "en:calcium-source",
+   "en:certified-b-corporation",
+   "en:fr-bio-01",
+   "en:fsc",
+   "en:fsc-mix",
+   "en:it-bio-007",
+   "en:made-in-italy",
+   "en:no-added-sugar",
+   "en:no-palm-oil",
+   "en:plant-based",
+   "fr:ab-agriculture-biologique",
+   "fr:triman",
+   "fr:Pauvre en acides gras saturés"
+  ]
+ },
+ {
+  "code": "2000000000016",
+  "nom": "Yaourt nature au lait entier",
+  "marque": "Maison Témoin",
+  "quantite_texte": "125 g",
+  "categories": [
+   "en:dairies",
+   "en:fermented-foods",
+   "en:desserts",
+   "en:fermented-milk-products",
+   "en:dairy-desserts",
+   "en:fermented-dairy-desserts",
+   "en:yogurts",
+   "en:plain-fermented-dairy-desserts",
+   "en:cow-milk-yogurts",
+   "en:plain-yogurts",
+   "en:plain-cow-milk-yogurts",
+   "en:whole-milk-yogurts"
+  ],
+  "labels": [
+   "en:organic",
+   "en:eu-organic",
+   "en:eu-agriculture",
+   "en:fr-bio-01",
+   "en:french-agriculture",
+   "en:french-milk",
+   "fr:ab-agriculture-biologique",
+   "fr:origine-france"
+  ]
+ }
+]

@@ -1,0 +1,7 @@
+{"columns": {
+   "EAN": {"read_as": "ean", "kinds": [{"key": "ean_number", "form": "number"}]},
+   "Prix TTC": {"read_as": "number", "kinds": [{"key": "price_text", "form": "space_then_currency"}, {"key": "currency_glued", "form": "digit_then_currency"}]},
+   "Dernier relevé": {"read_as": "date", "formats": ["YYYY-MM-DD", "DD/MM/YYYY", "DD/MM/YY", "D Mon YYYY", "MM/DD/YYYY"],
+                      "kinds": [{"key": "date_dmy", "format": "DD/MM/YYYY"}, {"key": "date_dmy_short", "format": "DD/MM/YY"}, {"key": "date_month_en", "format": "D Mon YYYY"}, {"key": "date_us", "format": "MM/DD/YYYY"}]}},
+ "empty": {"key": "empty", "columns": ["Marque"]},
+ "duplicate": {"key": "duplicate"}}

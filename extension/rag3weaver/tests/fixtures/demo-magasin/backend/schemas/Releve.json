@@ -1,0 +1,3 @@
+{"type": "object", "properties": {
+  "ean": {"type": "string"}, "designation": {"type": "string"}, "designation_brute": {"type": "string"}, "marque": {"type": "string"},
+  "rayon": {"type": "string"}, "rayon_brut": {"type": "string"}, "contenance": {"type": "string"}, "prix_ttc": {"type": "number"}, "date": {"type": "string"}}}
