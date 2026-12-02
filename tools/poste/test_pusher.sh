@@ -1584,12 +1584,12 @@ git -C "$D/author" worktree add -q --detach "$D/home/git_workspaces/author-p/wt-
 echo 'pub fn b() { /* en cours */ }' > "$D/home/git_workspaces/author-p/wt-sale/extension/rag3weaver/src/tlb.rs"
 RANGER="ici:~/git_workspaces/author-p/wt-sale" P enqueue tl-b tl-b "$hb" rust some_witness e2e_code - - author-p > /dev/null 2>&1
 printf 'VERT\nVERT\n' > "$D/outcomes"
-PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; P step > /dev/null 2>&1
+PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1; P step > /dev/null 2>&1
 on_master tl-a && on_master tl-b || ko "le décor du cas 74 : tl-a et tl-b n'ont pas atterri"
 [ ! -e "$D/home/git_workspaces/author-p/wt-propre" ] && ! git -C "$D/author" worktree list | grep -q wt-propre && [ ! -e "$D/home/.cache/rag3weaver-build/target-author-p-rg" ] \
   && ok "après l'atterrissage, le worktree propre est retiré et le target effacé" \
-  || ko "rangement : wt-propre $([ -e "$D/home/git_workspaces/author-p/wt-propre" ] && echo reste || echo parti), target $([ -e "$D/home/.cache/rag3weaver-build/target-author-p-rg" ] && echo reste || echo parti) ; $(grep -P '\trg-a\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
-[ -e "$D/home/git_workspaces/author-p/wt-sale/extension/rag3weaver/src/tlb.rs" ] && grep -P '\trg-b\t' "$D/pusher/log.tsv" | grep -q 'gardé' \
-  && ok "un worktree sale est gardé, et le journal le dit" || ko "worktree sale : $(grep -P '\trg-b\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
+  || ko "rangement : wt-propre $([ -e "$D/home/git_workspaces/author-p/wt-propre" ] && echo reste || echo parti), target $([ -e "$D/home/.cache/rag3weaver-build/target-author-p-rg" ] && echo reste || echo parti) ; $(grep -P '\ttl-a\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
+[ -e "$D/home/git_workspaces/author-p/wt-sale/extension/rag3weaver/src/tlb.rs" ] && grep -P '\ttl-b\t' "$D/pusher/log.tsv" | grep -q 'gardé' \
+  && ok "un worktree sale est gardé, et le journal le dit" || ko "worktree sale : $(grep -P '\ttl-b\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
 unset PUSHER_TIDY_HOME PUSHER_HERE PUSHER_TIDY_DELAY_S; : > "$D/outcomes"
 exit $red

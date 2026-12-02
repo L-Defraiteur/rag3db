@@ -282,6 +282,90 @@ erased_check() {
   return 1
 }
 
+# ─── The tidying of a landed lot (2 Dec. 2026, Lucie) ─────────────────────────────────────────────────────────────────
+# A lot declares at its deposit what will serve no more once it is on master — its worktree, its target, notes, a
+# host it launched — as RANGER="<poste>:<path> <poste>:systemd:<unit> <poste>:pid:<n>". The deposit refuses a path
+# outside the roots of the declared table (rangement.txt) and any base, and says what will be tidied with the table's
+# reminder. Once the landing is proven and the table's delay passed, each step tidies what is due, on its poste (by
+# ssh for a peer): a worktree only clean (submodules too) and at the lot's head, removed by git; a folder only when no
+# process holds it (lsof +D) and it holds no base; a host stopped (systemctl --user stop, or SIGTERM), never SIGKILL.
+# What is kept is said, with why; nothing is tried twice.
+HERE=${PUSHER_HERE-$(hostname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')}
+tidy_table() { g show origin/master:tools/poste/rangement.txt 2>/dev/null || cat "$(dirname "${BASH_SOURCE[0]}")/rangement.txt" 2>/dev/null; }
+tidy_roots() { tidy_table | awk -v a="$1" '$1 == "racine" { r = $2; gsub(/\{auteur\}/, a, r); print r }'; }
+tidy_delay() { echo "${PUSHER_TIDY_DELAY_S:-$(tidy_table | awk '$1 == "delai_s" {print $2; exit}')}"; }
+tidy_check() { # <author> <entry>… — 0, or a refusal said
+  local author=$1 e poste rest roots r ok; shift
+  roots=$(tidy_roots "$author")
+  for e in "$@"; do
+    poste=${e%%:*}; rest=${e#*:}
+    [[ "$poste" =~ ^[A-Za-z0-9._-]+$ ]] && [ "$rest" != "$e" ] || { echo "refusé : RANGER « $e » : <poste>:<chemin>, <poste>:systemd:<unité> ou <poste>:pid:<n>" >&2; return 1; }
+    case "$rest" in
+      systemd:*) [[ "${rest#systemd:}" =~ ^[A-Za-z0-9@._:-]+$ ]] || { echo "refusé : RANGER « $e » : un nom d'unité illisible" >&2; return 1; }; continue ;;
+      pid:*) [[ "${rest#pid:}" =~ ^[0-9]+$ ]] || { echo "refusé : RANGER « $e » : un pid est un nombre" >&2; return 1; }; continue ;;
+    esac
+    case "/$rest/" in */../*|*/./*|*//*) echo "refusé : RANGER « $e » : un chemin sans .., . ni //" >&2; return 1 ;; esac
+    case "$rest" in *.rag3db|*.rag3db/*|*.wal) echo "refusé : RANGER « $e » : jamais une base" >&2; return 1 ;; esac
+    ok=""; while IFS= read -r r; do [ -n "$r" ] && [ "${rest#"$r"}" != "$rest" ] && [ -n "${rest#"$r"}" ] && ok=1; done <<< "$roots"
+    [ -n "$ok" ] || { echo "refusé : RANGER « $e » : hors des racines déclarées (rangement.txt) : $(printf '%s ' $roots)" >&2; return 1; }
+  done
+  return 0
+}
+tidy_declare() { # <id> <entry>… — kept for the landing, said with the table's reminder
+  local id=$1; shift
+  if [ $# -gt 0 ]; then
+    mkdir -p "$D/tidy-decl"; printf '%s\n' "$@" > "$D/tidy-decl/$id"
+    echo "à l'atterrissage (puis $(tidy_delay) s), seront rangés : $*"
+  fi
+  tidy_table | awk '$1 == "rappel" { sub(/^rappel[ \t]+/, ""); print; exit }'
+}
+# The script that tidies one entry on its poste: prints « rangé … » or « gardé : … ».
+TIDY_ONE='
+k=$1; x=$2; orig=$3; H=${TIDY_HOME:-$HOME}
+case $k in
+  systemd) systemctl --user stop "$x" 2>&1 | tail -1; systemctl --user is-active -q "$x" && echo "gardé : l unité $x tourne encore" || echo "rangé : unité $x arrêtée"; exit 0 ;;
+  pid) kill -0 "$x" 2>/dev/null || { echo "rangé : pid $x déjà fini"; exit 0; }
+       kill -TERM "$x"; for i in $(seq 30); do kill -0 "$x" 2>/dev/null || { echo "rangé : pid $x arrêté"; exit 0; }; sleep 1; done
+       echo "gardé : pid $x ne s arrête pas au SIGTERM en 30 s (jamais SIGKILL)"; exit 0 ;;
+esac
+p=${x/#\~/$H}
+[ -e "$p" ] || { echo "rangé : $x déjà absent"; exit 0; }
+if [ -d "$p" ] && [ "$(git -C "$p" rev-parse --show-toplevel 2>/dev/null)" = "$(cd "$p" && pwd -P)" ]; then
+  gd=$(git -C "$p" rev-parse --absolute-git-dir); common=$(git -C "$p" rev-parse --path-format=absolute --git-common-dir)
+  [ "$gd" != "$common" ] || { echo "gardé : $x est un dépôt, pas un worktree"; exit 0; }
+  [ -z "$(git -C "$p" status --porcelain --ignore-submodules=none 2>&1)" ] || { echo "gardé : $x n est pas propre ($(git -C "$p" status --porcelain --ignore-submodules=none | head -3 | paste -sd" " -))"; exit 0; }
+  [ -z "$(git -C "$p" submodule foreach --quiet --recursive "git status --porcelain" 2>&1)" ] || { echo "gardé : un sous-module de $x n est pas propre"; exit 0; }
+  h=$(git -C "$p" rev-parse HEAD)
+  [ "$h" = "$orig" ] || git -C "$p" merge-base --is-ancestor "$h" "$orig" 2>/dev/null || { echo "gardé : $x est sur $(printf %.10s "$h"), pas sur la tête du lot"; exit 0; }
+  git -C "$(dirname "$common")" worktree remove --force "$p" 2>&1 | tail -1 && [ ! -e "$p" ] && echo "rangé : worktree $x retiré" || echo "gardé : git worktree remove a refusé $x"
+  exit 0
+fi
+[ -z "$(find "$p" \( -name "*.rag3db" -o -name "*.wal" \) -print -quit 2>/dev/null)" ] || { echo "gardé : $x porte une base"; exit 0; }
+command -v lsof > /dev/null || { echo "gardé : lsof absent, rien ne prouve que personne ne tient $x"; exit 0; }
+[ -z "$(lsof +D "$p" 2>/dev/null | tail -n +2)" ] || { echo "gardé : un processus tient $x"; exit 0; }
+rm -rf -- "$p" && echo "rangé : $x effacé" || echo "gardé : $x ne s efface pas"
+'
+tidy_due() {
+  [ -s "$D/tidy.tsv" ] || return 0
+  local now delay line id t h orig author entries e poste rest kind x said keep=""
+  now=$(date +%s); delay=$(tidy_delay); delay=${delay:-3600}
+  gfetch -q origin master 2>/dev/null
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    IFS=$'\t' read -r id t h orig author entries <<< "$line"
+    [ $((now - t)) -ge "$delay" ] || { keep="$keep$line"$'\n'; continue; }
+    if ! g merge-base --is-ancestor "$h" origin/master 2>/dev/null; then log "$id" "rangement retenu" "sa tête poussée $(printf %.10s "$h") n'est pas sur master : rien n'est rangé"; continue; fi
+    for e in $entries; do
+      poste=${e%%:*}; rest=${e#*:}
+      case "$rest" in systemd:*) kind=systemd; x=${rest#systemd:} ;; pid:*) kind=pid; x=${rest#pid:} ;; *) kind=path; x=$rest ;; esac
+      if [ "$poste" = "$HERE" ]; then said=$(TIDY_HOME=${PUSHER_TIDY_HOME:-} bash -c "$TIDY_ONE" tidy "$kind" "$x" "$orig" 2>&1 | tail -1)
+      else said=$(printf '%s' "$TIDY_ONE" | timeout 120 ssh -T -o BatchMode=yes -o ConnectTimeout=10 "$poste" bash -s -- "$kind" "$x" "$orig" 2>&1 | tail -1); fi
+      case "$said" in "rangé"*) log "$id" rangé "$poste:${said#rangé : }" ;; *) log "$id" gardé "$poste:${said#gardé : }" ;; esac
+    done
+  done < "$D/tidy.tsv"
+  printf '%s' "$keep" > "$D/tidy.tsv"
+}
+
 enqueue() {
   [ $# = 9 ] || { echo "enqueue : neuf champs attendus (id branch head kind witness witness_suite extra_suites parent author)" >&2; return 2; }
   local id=$1 branch=$2 head=$3 kind=$4 parent=$8 remote full computed
@@ -294,6 +378,8 @@ enqueue() {
     *) echo "refusé : kind inconnu « $kind » (docs, scripts, rust)" >&2; return 1 ;; esac
   [ "$kind" = rust ] && [ "$5" = - ] && { echo "refusé : un lot rust nomme son témoin (le filtre de run_e2e.sh)" >&2; return 1; }
   in_queue "$id" && { echo "refusé : l'id $id est déjà dans la file" >&2; return 1; }
+  # What to tidy once the lot is on master (2 Dec. 2026, Lucie): checked against the declared roots before anything else.
+  tidy_check "$9" ${RANGER:-} || return 1
   [ "$parent" = - ] || in_queue "$parent" || origin_head "$parent" > /dev/null || { echo "refusé : le parent $parent n'est ni dans la file ni poussé (landed.tsv)" >&2; return 1; }
   gfetch -q origin master "+refs/heads/$branch:refs/remotes/origin/$branch" || { echo "refusé : la branche $branch n'est pas sur origin" >&2; return 1; }
   remote=$(g rev-parse "origin/$branch")
@@ -416,6 +502,8 @@ enqueue() {
   # The warnings first, « déposé » last: the scripts read it with tail -1 (21 Nov., c7).
   french_identifiers "$id" "$full" "$parent" "$9"
   judge_lot "$id" "$full" "$kind" "$9"
+  # Said before the last line, « déposé : … », which the depositors read.
+  tidy_declare "$id" ${RANGER:-}
   echo "déposé : $id ($kind), $(queue_lines | grep -c .) lot(s) dans la file"
   return 0
 }
@@ -479,6 +567,13 @@ pushed() { # <id> <author> <branch>
   # id, original head, pushed head, declared witness and its suite (19 Nov., c7: an audit reads what proved each lot).
   # Then the lot's view (« - » when none), read by the hosts to close it.
   queue_lines | awk -F'\t' -v id="$1" -v h="$(g rev-parse HEAD)" '$1 == id {print $1 "\t" $3 "\t" h "\t" $5 "\t" $6 "\t" ($10 == "" ? "-" : $10)}' >> "$D/landed.tsv"
+  # What the lot declared to tidy, now due after the declared delay: the lot, the landing's time, the pushed head, the
+  # lot's own head (a worktree is removed only at it), its author, the entries.
+  if [ -s "$D/tidy-decl/$1" ]; then
+    queue_lines | awk -F'\t' -v id="$1" -v h="$(g rev-parse HEAD)" -v t="$(date +%s)" -v e="$(paste -sd' ' "$D/tidy-decl/$1")" \
+      '$1 == id {print $1 "\t" t "\t" h "\t" $3 "\t" $9 "\t" e}' >> "$D/tidy.tsv"
+    rm -f -- "$D/tidy-decl/$1"
+  fi
   remove_from_queue "$1"
   log "$1" poussé "$h${pr:+ PR $pr}"
   printf 'poussé\t%s\t%s\t%s%s\n' "$1" "$h" "$3" "${pr:+	PR $pr}" >> "$D/inbox/$2.txt"
@@ -1338,6 +1433,7 @@ docs_one() { # <line>
 step() {
   [ -e "$D/paused" ] && { echo "file en pause : $(cat "$D/paused")"; return 0; }
   [ -e "$HELD" ] && { echo "master tenu : $(cat "$HELD")"; return 0; }
+  tidy_due
   [ "$(g config user.email)" = "$EMAIL" ] || { echo "identité git du worktree : $(g config user.email)" > "$D/paused"; echo "pause : identité git"; return 1; }
   local -a train=() kept=() part=()
   local line id branch author refs="" n half reposed=0 late="" skipped=" "
