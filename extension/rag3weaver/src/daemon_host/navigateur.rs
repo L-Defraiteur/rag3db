@@ -366,6 +366,19 @@ impl Navigateur {
         self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
     }
 
+    /// Persist the current rendered page too, even if a fast result produced no further screencast event.
+    pub(crate) fn film_checkpoint(&mut self) -> Result<(), String> {
+        if self.film.is_none() { return Err("no active film for checkpoint".into()); }
+        let shot = self.commande("Page.captureScreenshot", json!({"format":"jpeg","quality":80}));
+        let data = shot["data"].as_str().ok_or("capture checkpoint returned no image")?;
+        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs_f64();
+        let f = self.film.as_mut().unwrap();
+        let before = f.frame_count();
+        f.frame(data, at);
+        if f.frame_count() <= before { return Err("capture checkpoint was not persisted".into()); }
+        Ok(())
+    }
+
     /// Pump screencast events until a frame is persisted, then verify the encoder before model admission.
     pub(crate) fn prepare_model_capture(&mut self, encoder: &std::path::Path) -> Result<film::CaptureGate, String> {
         let deadline = Instant::now() + Duration::from_secs(5);
