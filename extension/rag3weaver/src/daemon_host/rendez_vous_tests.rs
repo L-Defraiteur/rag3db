@@ -5,7 +5,7 @@ use crate::dataflow::background::Registry;
 use jiff::Timestamp;
 use std::time::Duration;
 
-const TICK: &str = "%% tool: tick\n%% description: says the occurrence it was played for\n%% param: scheduled_for string! -- the occurrence\n%% result: v.value\ngraph LR\n    v[\"ValueNode(type='Any', value=$scheduled_for)\"]\n";
+const TICK: &str = "%% tool: tick\n%% description: says the occurrence it was played for\n%% param: scheduled_for any! -- the occurrence\n%% result: v.value\ngraph LR\n    v[\"ValueNode(type='Any', value=$scheduled_for)\"]\n";
 
 fn t(s: &str) -> Timestamp {
     s.parse().unwrap()

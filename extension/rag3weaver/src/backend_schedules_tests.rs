@@ -8,9 +8,9 @@ use jiff::Timestamp;
 use std::time::Duration;
 
 /// Returns the occurrence it was played for.
-const TICK: &str = "%% tool: tick\n%% description: says the occurrence it was played for\n%% param: scheduled_for string! -- the occurrence\n%% result: v.value\ngraph LR\n    v[\"ValueNode(type='Any', value=$scheduled_for)\"]\n";
+const TICK: &str = "%% tool: tick\n%% description: says the occurrence it was played for\n%% param: scheduled_for any! -- the occurrence\n%% result: v.value\ngraph LR\n    v[\"ValueNode(type='Any', value=$scheduled_for)\"]\n";
 /// Returns the occurrence and the month it bills.
-const BILL: &str = "%% tool: bill\n%% description: says the month it bills\n%% param: scheduled_for string! -- the occurrence\n%% param: period_start string! -- the first day\n%% param: period_end string! -- the last day\n%% result: r.result\ngraph LR\n    r[\"RhaiNode(script='input', inputs='s,start,end', s=$scheduled_for, start=$period_start, end=$period_end)\"]\n";
+const BILL: &str = "%% tool: bill\n%% description: says the month it bills\n%% param: scheduled_for any! -- the occurrence\n%% param: period_start any! -- the first day\n%% param: period_end any! -- the last day\n%% result: r.result\ngraph LR\n    r[\"RhaiNode(script='input', inputs='s,start,end', s=$scheduled_for, start=$period_start, end=$period_end)\"]\n";
 /// Fails.
 const FAIL: &str = "%% tool: fail\n%% description: fails\n%% result: boom.result\ngraph LR\n    boom[\"RhaiNode(script='throw \"boom\"')\"]\n";
 
