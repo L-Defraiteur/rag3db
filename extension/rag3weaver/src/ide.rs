@@ -2073,6 +2073,8 @@ pub(crate) mod blocked_route {
         *r = false;
     }
 
+    /// Called by the witness, which needs the code tools.
+    #[cfg(feature = "code")]
     pub(crate) fn release() {
         let (released, cv) = &RELEASED;
         *released.lock().unwrap_or_else(|p| p.into_inner()) = true;
