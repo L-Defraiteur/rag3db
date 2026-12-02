@@ -3014,6 +3014,9 @@ impl PreparedBackend {
             |name| tools.contains_key(name) || manifest.tools.contains_key(name),
             |entity| manifest.entities.contains_key(entity),
         )?;
+        if manifest.schedule_concurrency == Some(0) {
+            return Err("schedule_concurrency : au moins 1 (le nombre d'exécutions de rendez-vous qui jouent à la fois)".into());
+        }
         // ── Les graphes réactifs ─────────────────────────────────────────
         //
         // Lus, construits et liés ici, au même étage que les outils : un
@@ -8826,6 +8829,7 @@ impl Backend {
 
     fn arreter_une_fois(&mut self) -> Result<(), String> {
         self.stop_schedules();
+        self.close_schedules();
         let mut figees = Vec::new();
         for erreur in self.stop_reactions() {
             eprintln!("[réaction] {erreur}");
