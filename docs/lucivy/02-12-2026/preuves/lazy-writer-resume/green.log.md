@@ -1,3 +1,10 @@
+# Raw record: green.log
+
+Original SHA256: `35ed8b0e9c71c10309a8b7b16c44e7f7657998f6466fc9db5bcd6ea310b6b247`. Original length: 1329 bytes.
+
+Copied verbatim from the archived file; the fence is documentation only.
+
+```text
 88b6f40f9d8c48e32082c0f5f1c0279c61b8a017
 warning: profiles for the non root package will be ignored, specify profiles at the workspace root:
 package:   /home/lucied/git_workspaces/lucivy-session/02-12-2026-lazy-writer-resume/lucivy-fst/Cargo.toml
@@ -17,3 +24,4 @@ test stored_config_preserves_lazy_writer_and_its_budget ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
 
+```

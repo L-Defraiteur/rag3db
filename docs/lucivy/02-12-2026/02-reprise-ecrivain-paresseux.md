@@ -23,7 +23,7 @@ writer_heap, oubliés dans les clés reconnues ; ils deviennent None.
 Témoin supplémentaire poussé d03a99694b777edc139d479ebb11549b481fb4d0.
 Rouge réellement acquis à luciepc sous poste cpu,32G,4jobs,timeout900 :
 1PASS/2FAIL/0ignored ; réouverture prend le verrou et config perd lazy_writer.
-[Bruts conservés](preuves/lazy-writer-resume/SHA256SUMS).
+[Bruts conservés](preuves/lazy-writer-resume/SHA256SUMS.md).
 Correction88b6f40 : ajouter les trois clés au filtre existant, sans relâcher
 les configurations utilisateur. Pas de nouveau mécanisme de création writer.
 
@@ -97,3 +97,11 @@ Contrôle de livraison : la catégorie validation du ticket CI a été refusée
 par la garde courante (familles moteur/produit) ; corrigée en moteur avant
 dépôt. Les blancs du brut Cargo sont conservés octet pour octet et couverts
 par SHA256SUMS ; contrôle de whitespace appliqué aux docs hors ces bruts.
+
+Le pousseur classe docs uniquement les fichiers .md. Les preuves sont donc
+présentées en relevés Markdown : corps bruts copiés automatiquement octet pour
+octet, SHA original et longueur, sans réécriture des journaux. Originaux
+préservés surluciepc au chemin des preuves et surtablette sous le mêmepréfixe
+lucivy-paresseux/resume-20261202/preserved-raw. Aucun script exécutable ajouté
+par ce lot documentaire ; les branches intermédiaires gardent aussi les
+originaux Git. Les textes enveloppes ne sont pas un nouveau journal de test.
