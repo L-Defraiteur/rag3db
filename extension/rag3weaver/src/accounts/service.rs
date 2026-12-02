@@ -1,6 +1,6 @@
 //! The account HTTP boundary. Its dependencies are capabilities, shared by every product host.
 use super::Provider;
-use crate::public_entry::Answer;
+pub struct Answer { pub status: u16, pub body: serde_json::Value, pub headers: Vec<(String, String)> }
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::BTreeMap, path::PathBuf, sync::Mutex};
