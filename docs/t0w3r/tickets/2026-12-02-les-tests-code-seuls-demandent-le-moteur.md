@@ -1,7 +1,7 @@
 # Les tests de la lib sous code seul demandent le moteur natif
 
 - **État** : ouvert, constaté le 2 décembre 2026 pendant la reprise P0
-- **Famille** : outillage
+- **Famille** : produit
 - **Gravité** : faible, empêche une validation des tests sous `code` seul
 - **Atteignable en service** : non, compilation des tests
 - **Touche rag3weaver** : oui (`extension/rag3weaver/src/code.rs`, tests)
