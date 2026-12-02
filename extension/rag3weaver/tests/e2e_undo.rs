@@ -356,14 +356,14 @@ fn undo_update_simple_entity() {
 #[cfg(feature = "burn-embedder")]
 fn make_kb_config() -> CatalogConfig {
     let mut fields = HashMap::new();
-    fields.insert("title".into(), FieldDef {
+    fields.insert("title".into(), FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: Some("kb".into()),
         content_for: None,
         boost: None,
         default_value: None,
     });
-    fields.insert("body".into(), FieldDef {
+    fields.insert("body".into(), FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: None,
         content_for: Some(vec!["kb".into()]),

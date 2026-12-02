@@ -71,7 +71,7 @@ fn load_extensions(conn: &dyn rag3weaver::connection::DbConnection) {
 }
 
 fn text_title_for(kb: &str) -> FieldDef {
-    FieldDef {
+    FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: Some(kb.to_string()),
         content_for: None,
@@ -81,7 +81,7 @@ fn text_title_for(kb: &str) -> FieldDef {
 }
 
 fn text_content_for(kb: &str) -> FieldDef {
-    FieldDef {
+    FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: None,
         content_for: Some(vec![kb.to_string()]),

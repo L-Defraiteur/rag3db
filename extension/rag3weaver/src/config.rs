@@ -21,6 +21,11 @@ pub struct FieldDef {
     #[serde(default, rename = "type", alias = "field_type", alias = "fieldType")]
     pub field_type: FieldType,
 
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<u8>,
+
     #[serde(default, alias = "title_for")]
     pub title_for: Option<String>,
 
@@ -42,6 +47,16 @@ pub struct FieldDef {
 }
 
 impl FieldDef {
+    pub fn money_spec(&self) -> Result<Option<crate::money::MoneyField>, String> {
+        crate::money::MoneyField::from_declaration(&self.field_type, self.currency.as_deref(), self.scale)
+    }
+
+    pub fn normalize(&self, value: &serde_json::Value) -> Result<rag3weaver_ir::Value, String> {
+        match self.money_spec()? {
+            Some(spec) => spec.normalize(value),
+            None => rag3weaver_ir::normalize(&self.field_type, value),
+        }
+    }
     /// A field is chunked if it is content for at least one knowledge base.
     pub fn is_chunked(&self) -> bool {
         self.content_for.is_some()
@@ -562,6 +577,12 @@ pub struct SimpleFieldDef {
     #[serde(default, rename = "type", alias = "field_type", alias = "fieldType")]
     pub field_type: FieldType,
 
+    /// The field's single currency and decimal exponent, never part of a stored value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<u8>,
+
     /// Title field — provides context for chunks. At most one per entity.
     /// Shortcut for `title_for: "self"` (simple pipeline, no KB).
     #[serde(default, alias = "is_title")]
@@ -617,6 +638,19 @@ pub struct SimpleFieldDef {
     /// champs il reste inerte, et `signaler_les_options_inertes` le dit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub boost: Option<f64>,
+}
+
+impl SimpleFieldDef {
+    pub fn money_spec(&self) -> Result<Option<crate::money::MoneyField>, String> {
+        crate::money::MoneyField::from_declaration(&self.field_type, self.currency.as_deref(), self.scale)
+    }
+
+    pub fn normalize(&self, value: &serde_json::Value) -> Result<rag3weaver_ir::Value, String> {
+        match self.money_spec()? {
+            Some(spec) => spec.normalize(value),
+            None => rag3weaver_ir::normalize(&self.field_type, value),
+        }
+    }
 }
 
 /// Configuration for a simple entity (registerEntity API).
@@ -1449,7 +1483,10 @@ impl EntityConfig {
 
     /// Validate field definitions (mutual exclusivity of is_title/title_for, is_content/content_for).
     pub fn validate(&self) -> Result<(), String> {
-        for field in self.fields.values() { validate_payload_type(&field.field_type, 0)?; }
+        for (name, field) in &self.fields {
+            validate_payload_type(&field.field_type, 0)?;
+            field.money_spec().map_err(|e| format!("{name}: {e}"))?;
+        }
         // A link and an original value are returned, never indexed (30 November 2026).
         for (name, f) in &self.fields {
             let indexed = f.is_title || f.is_content || f.title_for.is_some() || f.content_for.is_some();

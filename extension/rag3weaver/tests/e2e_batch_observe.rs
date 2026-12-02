@@ -22,7 +22,7 @@ use rag3weaver::disponibilite::RegimeEcriture;
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 fn text_title_for(kb: &str) -> FieldDef {
-    FieldDef {
+    FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: Some(kb.to_string()),
         content_for: None,
@@ -32,7 +32,7 @@ fn text_title_for(kb: &str) -> FieldDef {
 }
 
 fn text_content_for(kbs: &[&str]) -> FieldDef {
-    FieldDef {
+    FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: None,
         content_for: Some(kbs.iter().map(|s| s.to_string()).collect()),

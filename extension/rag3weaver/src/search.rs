@@ -3200,7 +3200,7 @@ mod tests {
         let mut fields = HashMap::new();
         fields.insert(
             "title".to_string(),
-            FieldDef {
+            FieldDef { currency: None, scale: None,
                 field_type: FieldType::Text,
                 title_for: Some("main".to_string()),
                 content_for: None,
@@ -3211,7 +3211,7 @@ mod tests {
         );
         fields.insert(
             "body".to_string(),
-            FieldDef {
+            FieldDef { currency: None, scale: None,
                 field_type: FieldType::Text,
                 title_for: None,
                 content_for: Some(vec!["main".to_string()]),
