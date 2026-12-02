@@ -6,10 +6,11 @@
 
 // La file d'éviction ne touche pas ses pages à l'ouverture (ticket
 // docs/coeur-cpp-hotfixs-tickets/tickets/2026-12-02-la-file-d-eviction-ecrit-8-octets-par-page-du-tampon-maximal-a-l-ouverture.md).
-// Elle compte une case de 8 octets par page de 4 Kio du tampon maximal, et chaque case était écrite à la
-// construction : une base vide ouverte à 32 Gio de tampon prenait 64 Mio de mémoire résidente pour elle seule.
-// Le témoin : une première base, petite, charge ce qui ne se charge qu'une fois ; puis une base vide à
-// 32 Gio de tampon ; son ouverture ne doit pas ajouter plus de 16 Mio de mémoire résidente.
+// Elle compte une case de 8 octets par page de 4 Kio du tampon maximal, et chaque case était écrite
+// à la construction : une base vide ouverte à 32 Gio de tampon prenait 64 Mio de mémoire résidente
+// pour elle seule. Le témoin : une première base, petite, charge ce qui ne se charge qu'une fois ;
+// puis une base vide à 32 Gio de tampon ; son ouverture ne doit pas ajouter plus de 16 Mio de
+// mémoire résidente.
 
 namespace rag3db {
 namespace testing {
