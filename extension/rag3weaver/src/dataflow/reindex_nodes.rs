@@ -280,6 +280,8 @@ impl Node for ReindexFileNode {
             todo.into_iter().collect()
         };
         let total = todo.len();
+        #[cfg(test)]
+        let mut gate_finished = if total > 0 { reindex_gate::pass(&catalog, false) } else { None };
         let mut faits = 0usize;
         // La porte de l'index, avec la politique des générés du manifeste.
         let politique = ctx
@@ -308,6 +310,10 @@ impl Node for ReindexFileNode {
             }
             let attente = std::time::Instant::now();
             let mut cat = catalog.lock().map_err(|e| format!("catalogue empoisonné : {e}"))?;
+            #[cfg(test)]
+            if gate_finished.is_none() {
+                gate_finished = reindex_gate::pass(&catalog, true);
+            }
             let waited = attente.elapsed();
             let tenue = std::time::Instant::now();
             // L'instant de la lecture : un changement venu après garde son retard.
@@ -460,6 +466,10 @@ impl Node for ReindexFileNode {
             "report",
             PortValue::new(json!({"reindexed": reindexed, "removed": removed, "deferred": deferred, "errors": errors, "interrupted": interrupted, "excluded": hors_perimetre})),
         );
+        #[cfg(test)]
+        if let Some(f) = gate_finished {
+            let _ = f.send((reindexed.clone(), deferred.clone()));
+        }
         Ok(())
     }
 }
@@ -578,5 +588,46 @@ mod tests {
         assert!(line.starts_with("[montre] src/a.rs en erreur : "), "{line}");
         assert!(line.ends_with("— cause : src/a.rs : Relationship 851 of table LOCKS was not found in the forward direction, among the relationships of node 16249."), "{line}");
         assert!(!line.contains('\n'), "une seule ligne : {line}");
+    }
+}
+
+/// **A gate for the witnesses** (2 December 2026, ticket
+/// 2026-12-02-une-arete-mentions-perdue-apres-une-edition-sous-charge): the watch's reindex of one catalogue stops
+/// after it has looked whether an index holds the source, before it takes the catalogue or holding it, until the
+/// witness releases it; it says when its run ends, with what it reindexed and deferred. Under `cfg(test)` only: the
+/// delivered binary has no gate. The overlap of an explicit `index` with the watch, made deterministic.
+#[cfg(test)]
+pub(crate) mod reindex_gate {
+    use std::sync::mpsc::{Receiver, Sender};
+    use std::sync::{Arc, Mutex};
+
+    pub(crate) struct Gate {
+        pub catalog: usize,
+        /// Where the run stops: holding the catalogue, its first batch about to be written (`true`), or before it
+        /// takes it (`false`).
+        pub held: bool,
+        pub entered: Sender<()>,
+        pub release: Receiver<()>,
+        /// The paths the run reindexed, and those it deferred to an index.
+        pub finished: Sender<(Vec<String>, Vec<String>)>,
+    }
+
+    /// One gate per catalogue: the witnesses run side by side.
+    pub(crate) static GATES: Mutex<Vec<Gate>> = Mutex::new(Vec::new());
+
+    pub(crate) fn set(gate: Gate) {
+        GATES.lock().unwrap_or_else(|p| p.into_inner()).push(gate);
+    }
+
+    pub(crate) fn pass(catalog: &Arc<Mutex<crate::catalog::Catalog>>, held: bool) -> Option<Sender<(Vec<String>, Vec<String>)>> {
+        let key = Arc::as_ptr(catalog) as usize;
+        let g = {
+            let mut gates = GATES.lock().unwrap_or_else(|p| p.into_inner());
+            let i = gates.iter().position(|g| g.catalog == key && g.held == held)?;
+            gates.swap_remove(i)
+        };
+        let _ = g.entered.send(());
+        let _ = g.release.recv();
+        Some(g.finished)
     }
 }
