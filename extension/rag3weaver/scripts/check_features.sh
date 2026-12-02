@@ -35,7 +35,18 @@ JEUX=(
   # Le natif seul, sans le code : le contrôle à part qu'on oubliait (un import
   # qui ne sert que sous `code` y devient une erreur ; 11 octobre 2026).
   "rag3db-native"
+  # Ce que nect4r compile (2 décembre 2026, embarquement) : rag3weaver sans feature par défaut, avec les deux clients
+  # de modèle ; un lot qui casserait nect4r rougit ici, pas au prochain déplacement de son `rev`.
+  "nect4r:openai-llm,anthropic-llm"
 )
+# Un jeu s'écrit `features` ou `nom:features` ; son nom, sinon ses features, sinon « sans-feature ».
+nom_du_jeu() { case "$1" in *:*) echo "${1%%:*}" ;; "") echo sans-feature ;; *) echo "$1" ;; esac; }
+features_du_jeu() { case "$1" in *:*) echo "${1#*:}" ;; *) echo "$1" ;; esac; }
+# `--jeux` : chaque jeu, son nom et ses features séparés d'une tabulation, sans rien bâtir (le témoin les lit).
+if [ "${1:-}" = --jeux ]; then
+  for jeu in "${JEUX[@]}"; do printf '%s\t%s\n' "$(nom_du_jeu "$jeu")" "$(features_du_jeu "$jeu")"; done
+  exit 0
+fi
 ICI="$(cd "$(dirname "$0")/.." && pwd)"
 # La tête jouée et l'état de l'arbre, en tête du journal (20 novembre 2026) : le pousseur exige ce journal, joué sur la
 # tête déposée, arbre propre, comme attestation d'un lot rust.
@@ -92,8 +103,12 @@ fi
 if ! timeout 60 bash "$ICI/scripts/test_etat_suite_e2e.sh"; then
   refuser test_etat_suite_e2e
 fi
-for jeu in "${JEUX[@]}"; do
-  nom="${jeu:-sans-feature}"
+if ! bash "$ICI/scripts/test_check_features.sh" > /dev/null 2>&1; then
+  refuser test_check_features
+fi
+for entree in "${JEUX[@]}"; do
+  nom="$(nom_du_jeu "$entree")"
+  jeu="$(features_du_jeu "$entree")"
   sortie=/dev/null
   [ -n "${CHECK_FEATURES_LOGS:-}" ] && sortie="$CHECK_FEATURES_LOGS/${nom//,/+}.log"
   if timeout "${CHECK_FEATURES_TIMEOUT:-1800}" python3 -B "$ICI/scripts/cargo_garde.py" check --tests --no-default-features --features "$jeu" > "$sortie" 2>&1; then
