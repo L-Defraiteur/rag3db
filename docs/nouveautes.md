@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
+  tours ont été écrits quand `Turn` ne déclarait que bm25, rouverte sous le gabarit qui déclare `vector`, retrouve ces
+  tours par leur sens : leur dette d'embarquement est vue à l'enregistrement de l'entité, et la première recherche qui
+  exige le dense la solde. Avant, elle restait en base sans que rien ne le dise.
+
 - 2 décembre 2026 — **`list_files` liste comme `ls`, dit ses comptes d'abord, et pagine.** Par défaut (`depth: 1`),
   les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; `depth: n` descend de n niveaux,
   `depth: 0` donne tous les fichiers ; `offset` donne la page suivante. La première ligne résume, courte et stable :
