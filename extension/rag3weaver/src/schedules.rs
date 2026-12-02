@@ -62,10 +62,15 @@
 //!   anyway.
 //! - **Traced**: each execution is a background run in the run registry (stoppable, visible: handle `schedule-<name>`,
 //!   tool the graph, caller `schedule:<name>`), and its end is kept there with the schedule's name, the occurrence,
-//!   the zone, the duration and the outcome. A failure also publishes [`crate::events::Event::ScheduleFailed`] on the
-//!   backend's bus (topic `schedules`), to which a declared reaction can answer. The model calls of the run are
-//!   attributed to `schedule:<name>` in the spending ledger, on the run's thread (a node a graph runs on a thread of
-//!   its own does not carry the attribution: the ledger's caller is a thread-local).
+//!   the zone, the caller, the duration and the outcome. A failure also publishes
+//!   [`crate::events::Event::ScheduleFailed`] on the backend's bus (topic `schedules`), to which a declared reaction can
+//!   answer. The model calls of the run are attributed to `schedule:<name>` in the spending ledger, never as a
+//!   human's, on the run's thread (a node a graph runs on a thread of its own does not carry the attribution: the
+//!   ledger's caller is a thread-local).
+//! - **No one's rights**: an execution's caller is `by: {kind: "schedule", client: "schedule:<name>", name}`, never
+//!   `human`. Every guard treats it as an agent: a writing tool on a backend whose agent does not write the main tree
+//!   (`workspace.task_writes`) is refused to it. What a schedule may do is said by the backend's declaration (its
+//!   tools' policies, its workspace), not by its caller.
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -441,6 +446,9 @@ pub struct ScheduledRun {
     pub folded: u64,
     /// The backend, as the journal names it.
     pub backend: String,
+    /// **Its caller**: `{kind: "schedule", client: "schedule:<name>", name}`, never `human` — a schedule runs with no
+    /// one, and every guard reading `by.kind == "human"` treats it as an agent.
+    pub by: Value,
     /// Its handle in the registry, without `#`.
     pub handle: String,
     running: Arc<AtomicBool>,
@@ -508,6 +516,7 @@ impl ScheduledRun {
             timezone: l.zone.name.clone(),
             folded: l.folded,
             backend: l.backend,
+            by: json!({ "kind": "schedule", "client": format!("schedule:{}", l.schedule.name), "name": l.schedule.name }),
             handle,
             running,
             cancelled,
@@ -547,6 +556,7 @@ impl ScheduledRun {
             "schedule": self.name,
             "account": self.account,
             "backend": self.backend,
+            "by": self.by,
             "graph": self.graph,
             "handle": format!("#{}", self.handle),
             "scheduled_for": self.scheduled_for.to_string(),
