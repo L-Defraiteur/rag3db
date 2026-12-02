@@ -1,6 +1,7 @@
 //! **No tool output is lost** (2 December 2026, Lucie: « aucune sortie d'outil ne doit se perdre »). A command that
 //! prints 10,000 lines goes past the bound of what the model reads; the cut carries a handle, kept on disk in the
-//! task's folder, and `read_result` reads any line of the whole output — here the 9,000th. A module of its own.
+//! task's folder, and `read_result` reads any line of the whole output — here the 9,000th. The cut keeps a head and a
+//! tail: the 5,000th line, in the middle, is the one it does not show. A module of its own.
 
 use crate::daemon_host::chat_qui_code::{depot_inscrit, hote};
 use super::*;
@@ -25,7 +26,8 @@ fn reader(seen: Arc<Mutex<Vec<String>>>) -> ChatModel {
             match results.len() {
                 0 => answer(turns, opts, sink, "", calls(&[("run_command", json!({ "command": "seq 1 10000" }))])),
                 1 => match handle_in(&results[0]) {
-                    Some(h) => answer(turns, opts, sink, "", calls(&[("read_result", json!({ "handle": h, "offset": 8999, "limit": 1 }))])),
+                    // Around the 9,000th line: the tool's output has a few lines of its own before the command's.
+                    Some(h) => answer(turns, opts, sink, "", calls(&[("read_result", json!({ "handle": h, "offset": 8990, "limit": 20 }))])),
                     None => answer(turns, opts, sink, "Fait.", done()),
                 },
                 _ => answer(turns, opts, sink, "Fait.", done()),
@@ -61,7 +63,7 @@ fn a_command_of_ten_thousand_lines_is_cut_with_a_handle_and_its_9000th_line_is_r
     let (cut, read) = (&vus[0], &vus[1]);
     eprintln!("[poignée] la coupe : …{}\n[poignée] la lecture : {read}", &cut[cut.len().saturating_sub(400)..]);
     assert!(cut.len() < 40_000, "what the model reads stays bounded: {} bytes", cut.len());
-    assert!(!cut.contains("\n9000\n"), "the 9,000th line is past the cut");
+    assert!(!cut.contains("\n5000\n"), "the middle of the output is past the cut");
     assert!(read.lines().any(|l| l.trim() == "9000"), "read_result gives the 9,000th line of the whole output: {read}");
-    assert!(!read.lines().any(|l| l.trim() == "9001"), "one line asked, one given: {read}");
+    assert!(read.lines().count() == 21 && read.lines().next().is_some_and(|h| h.contains("of 10") && h.contains("next: offset=9010")), "a head line, then the 20 lines asked: {read}");
 }
