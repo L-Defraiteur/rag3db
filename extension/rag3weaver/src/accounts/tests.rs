@@ -585,3 +585,34 @@ fn rejected_oidc_claims_never_create_a_session() {
         assert!(db.lock().unwrap().sessions.is_empty());
     }
 }
+
+#[test]
+fn oidc_claim_times_are_checked_when_the_response_arrives_not_before_the_exchange() {
+    struct DelayedOidc(Value);
+    impl OidcTransport for DelayedOidc {
+        fn exchange(&self, _p: &Provider, code: &str, _v: &str, _s: &[u8]) -> Result<String, &'static str> {
+            std::thread::sleep(std::time::Duration::from_millis(1100));
+            Ok(code.into())
+        }
+        fn keys(&self, _p: &Provider) -> Result<Value, &'static str> {
+            Ok(self.0.clone())
+        }
+    }
+    for (issued, expiry, expected) in [(1001, 2000, 302), (900, 1001, 401)] {
+        let (mut entry, db) = fixture(json!({}));
+        let (pending, state, nonce) = start(&entry);
+        let mut c = claims();
+        c["nonce"] = json!(nonce);
+        c["iat"] = json!(issued);
+        c["exp"] = json!(expiry);
+        let (token, keys) = signed(c);
+        entry.transport = Box::new(DelayedOidc(keys));
+        let answer = callback(&entry, &pending, &state, &token);
+        assert_eq!(answer.status, expected, "iat={issued}, exp={expiry}: {}", answer.body);
+        if expected == 302 {
+            assert!(db.lock().unwrap().sessions.values().next().unwrap().created_at >= 1_001_000);
+        } else {
+            assert!(db.lock().unwrap().sessions.is_empty());
+        }
+    }
+}
