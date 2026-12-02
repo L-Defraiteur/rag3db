@@ -269,18 +269,18 @@ function fluxDeLaPage(vue: { onmessage: (e: { data: string }) => void }, statut:
       ouvert = false;
       statut("coupé, reprise…");
     };
+    s.addEventListener("host", (e) => {
+      dernierSigne = Date.now();
+      try {
+        const p = JSON.parse((e as MessageEvent).data)?.periode_ms;
+        if (typeof p === "number" && p > 0) periodeMs = p;
+      } catch {
+        /* rien */
+      }
+    });
     s.onmessage = (e) => {
       dernierSigne = Date.now();
       if (e.lastEventId) dernier = e.lastEventId;
-      try {
-        const j = JSON.parse(e.data);
-        if (j?.sujet === "vie") {
-          if (typeof j?.evenement?.periode_ms === "number" && j.evenement.periode_ms > 0) periodeMs = j.evenement.periode_ms;
-          return;
-        }
-      } catch {
-        /* la page la jettera */
-      }
       vue.onmessage({ data: e.data });
     };
     source = s;
