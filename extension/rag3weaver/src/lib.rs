@@ -135,6 +135,9 @@ pub mod queries_via;
 /// `read` et `grep` sur une `FileSource`, annotés par le graphe.
 #[cfg(feature = "code")]
 pub mod code_tools;
+/// The cost of an index built on the fly over a few files (a measure, by hand).
+#[cfg(all(test, feature = "code"))]
+mod search_in_files_measure;
 #[cfg(feature = "code")]
 pub mod symbol_navigation;
 /// Le code sur la synchronisation déclarée : une édition, une source entière.
