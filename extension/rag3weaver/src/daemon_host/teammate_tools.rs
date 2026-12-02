@@ -44,6 +44,11 @@ pub(crate) fn create_backend_tool_def() -> ToolDef {
 /// Its name.
 pub(crate) const CREATE_BACKEND: &str = "create_backend";
 
+/// **The tool a graph's question is answered with** (Qc, 2 December 2026), offered to every step.
+pub(crate) fn answer_question_tool_def() -> ToolDef {
+    ToolDef { name: String::new(), description: String::new(), parameters: json!({}) }
+}
+
 /// Les outils qui ont un repli sur les fichiers ; les autres disent « indisponible ».
 pub(super) const FILE_TOOLS: [&str; 5] = ["read_file", "list_files", "grep_files", "edit_file", "search_code"];
 

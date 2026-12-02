@@ -78,3 +78,22 @@ fn a_questions_delay_is_by_its_recipient_and_said() {
     }
     assert_eq!(said, vec![("ask_plain", json!(900)), ("ask_within", json!(7200))], "an agent's delay from the table, a node's own `within`");
 }
+
+/// **A question is answered by the tool `answer_question`** (Qc, 2 December 2026): offered to a teammate and served to an
+/// MCP caller as a host tool; its arguments `{handle, answer}` resume the call as the route does, and a missing handle
+/// is refused naming the argument.
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[test]
+fn a_question_is_answered_by_the_tool_answer_question() {
+    let d = tempfile::tempdir().unwrap();
+    let (host, manifeste, s) = asking_host(d.path(), &[("ask_price", ASK)]);
+    assert_eq!(crate::daemon_host::teammate_tools::answer_question_tool_def().name, "answer_question", "offered to a teammate");
+    let mcp: Vec<Value> = crate::daemon_client::outils_des_vues().iter().map(|t| t["name"].clone()).collect();
+    assert!(mcp.contains(&json!("answer_question")), "served to MCP as a host tool: {mcp:?}");
+    let (_, asked) = host.handle("POST", "/call", Some(&s), json!({"manifest": manifeste, "name": "ask_price", "arguments": {}}).to_string().as_bytes());
+    let handle = asked["result"]["handle"].as_str().unwrap_or_else(|| panic!("a handle: {asked}")).to_string();
+    let done = host.answer_question_call(&json!({"handle": handle, "answer": "HT"}));
+    assert!(done["ok"] == json!(true) && done.to_string().contains("HT"), "the call resumes with the answer: {done}");
+    let missing = host.answer_question_call(&json!({"answer": "HT"}));
+    assert!(missing["error"].as_str().is_some_and(|e| e.contains("handle")), "{missing}");
+}
