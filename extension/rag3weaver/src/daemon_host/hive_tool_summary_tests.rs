@@ -1,7 +1,7 @@
 //! **A folded call says what it found** (2 December 2026: Lucie read a task whose `list_files` was cut at 200 of 336 files
 //! three times, and nothing on the folded calls said so — the count lay in each call's folded detail). A call's head
-//! shows the first summary line its tool declares (a first paragraph in bold, a json `summary`, or an error's message),
-//! without opening the detail. The witness in its own file.
+//! shows the first summary line its tool declares (its text's first line that is not the host's « > » freshness line,
+//! a json `summary` or `about`, or an error's message), without opening the detail. The witness in its own file.
 
 use super::chat::ChatModel;
 use super::chat_qui_code::{depot_inscrit, hote};
@@ -59,8 +59,8 @@ fn a_folded_call_shows_the_summary_its_tool_declares() {
     );
     assert_eq!(head["open"], json!(false), "the call stays folded: {head}");
     let said = head["head"].as_str().unwrap_or_default();
-    assert!(said.contains("showing 2") && said.contains("Files"), "the folded call's head says the count and that the listing was cut: {head}");
-    assert!(!said.contains("**"), "the summary is said, not its markdown: {head}");
+    assert!(said.contains("showing") && said.contains('1'), "the folded call's head says that the listing was cut, and where: {head}");
+    assert!(!said.contains("**") && !said.starts_with('>'), "the summary is said, not its markdown nor the freshness line: {head}");
     assert!(n.erreurs.is_empty(), "erreurs à la console : {:#?}", n.erreurs);
     drop(n);
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));

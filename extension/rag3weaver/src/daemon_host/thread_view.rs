@@ -17,23 +17,25 @@ fn strs(v: &Value) -> HashSet<String> {
 }
 
 /// **The summary line a tool declares for its result** (2 December 2026: a `list_files` cut at 200 of 336 files said so
-/// only in its folded detail): a json `summary`, else a json `error`'s message, else the first line of a result whose
-/// first paragraph is in bold (« **Files:** 336 under `docs/` — **showing 200** »), its markers taken off. None when the
-/// tool declares nothing: the page never guesses.
+/// only in its folded detail). The convention set with codeparsers: a json `summary` or `about`, else a json `error`'s
+/// message, else the first non-empty line of the tool's text that does not start with « > » (the host's freshness
+/// line, `backend.rs` `poser`, comes first and is set apart), its bold markers taken off.
 fn declared_summary(output: &str, parsed: &Value) -> Option<String> {
     let short = |s: &str| -> String {
         let line = s.lines().find(|l| !l.trim().is_empty()).unwrap_or_default().trim();
         let n = line.chars().count();
         if n > 160 { format!("{}…", line.chars().take(159).collect::<String>()) } else { line.to_string() }
     };
-    if let Some(s) = parsed["summary"].as_str().filter(|s| !s.trim().is_empty()) {
+    if let Some(s) = parsed["summary"].as_str().or_else(|| parsed["about"].as_str()).filter(|s| !s.trim().is_empty()) {
         return Some(short(s));
     }
     if let Some(e) = parsed["error"].as_str().filter(|s| !s.trim().is_empty()) {
         return Some(short(e));
     }
-    let first = output.trim_start();
-    first.starts_with("**").then(|| short(first).replace("**", "")).filter(|s| !s.is_empty())
+    if !parsed.is_null() {
+        return None;
+    }
+    output.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('>')).map(|l| short(l).replace("**", "")).filter(|s| !s.is_empty())
 }
 
 /// The summary of a step_done: its text before « — reste », without « fait : » or « raté : ».
