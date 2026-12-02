@@ -35,7 +35,9 @@ fn save(catalog:&Catalog,entity:&str,record:&impl Serialize) -> Result<(), &'sta
     for (name,value) in data {
         // Struct fields only, never an HTTP parameter or a provider claim as an identifier.
         if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { return Err("invalid_account_record"); }
-        fields.push(format!("n.{name} = ${name}")); params.push(QueryParam::new(name,value));
+        let field_type = catalog.entity_config(entity).and_then(|c| c.fields.get(&name)).ok_or("invalid_account_record")?.field_type.clone();
+        fields.push(format!("n.{name} = ${name}"));
+        params.push(QueryParam::new(name,CypherValue::Typed {value:Box::new(value),field_type}));
     }
     catalog.conn().execute_with_params(&format!("MERGE (n:{entity} {{_uuid: $uuid}}) SET {}",fields.join(", ")),&params).map_err(storage_error)?;
     Ok(())
