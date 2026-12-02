@@ -14,3 +14,22 @@ Un dossier regroupe un `canvas.json` de version 3 et les planches `*.dc.html` d�
 La validation vérifie le manifeste, les noms de fichier, les balises imbriquées, les directives et la syntaxe JavaScript (code de sortie 1 en cas d’erreur). La prévisualisation exécute ensuite le composant dans une iframe isolée. Envoyer un design revient à partager du code actif ; les données doivent être partageables. Les fichiers d’images et de polices reconnus dans `_blob/` sont inclus. Un fichier absent déclenche un avertissement, les polices de remplacement du navigateur prennent le relais. Les URL de polices distantes ne sont pas chargées.
 
 Le moteur de rendu livré avec l’export est Preact 10.29.2, distribution UMD de `preact@10.29.2`, sous licence MIT (voir `vendor/LICENSE.preact`). Aucune installation npm chez le destinataire.
+
+### Écrire une planche en JSX
+
+Pour une nouvelle planche, le composant peut porter directement son rendu. Le champ `title` du canvas nomme la planche dans le lecteur. Exemple de fichier `Counter.dc.html` :
+
+```html
+<script type="text/jsx" data-dc-script>
+class Component extends DCLogic {
+  state = {count: 0};
+  render() {
+    return <button onClick={() => this.setState({count: this.state.count + 1})}>
+      Votes · {this.state.count}
+    </button>;
+  }
+}
+</script>
+```
+
+Le validateur et l’exporteur utilisent l’esbuild de l’IDE (ou la commande `esbuild` du PATH) pour transformer le JSX en appels Preact. Le composant et ses données sont autonomes, sans import de module distant. Le destinataire reçoit uniquement le HTML compilé.
