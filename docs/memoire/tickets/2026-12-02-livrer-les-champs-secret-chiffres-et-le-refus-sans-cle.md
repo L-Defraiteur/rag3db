@@ -112,3 +112,10 @@ validation des Secret dans l'ancien CatalogConfig (identité/default),
 propriétés de relation Secret imbriquées, et fichier de maître dans un
 dépôt Git nu. Ajouter les témoins, les publier, les voir rouges ; les autres
 entrées du catalogue doivent préserver le même refus que le backend déclaré.
+
+`c44223950f` : les quatre témoins de frontière sont rouges, les trois
+primitives restent vertes, aucun ignoré (`edges-red.log`, 3/4/0). Causes
+directes : validate_schema ne valide que les KB ; DDL relation ne regarde
+que Secret au premier niveau ; chargeur ne détecte que .git ; projecteur
+ne lit que les noms courts. Correction partagée des règles Secret, sans
+changer les noms de colonnes déjà rendus ni le contrat des autres champs.

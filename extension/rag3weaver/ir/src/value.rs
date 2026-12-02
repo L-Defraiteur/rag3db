@@ -176,6 +176,18 @@ pub enum FieldType {
     Struct(std::collections::BTreeMap<String, FieldType>),
 }
 
+impl FieldType {
+    /// Whether a value's declared shape contains a confidential field.
+    pub fn contains_secret(&self) -> bool {
+        match self {
+            Self::Secret=>true,
+            Self::List(item)=>item.contains_secret(),
+            Self::Struct(fields)=>fields.values().any(Self::contains_secret),
+            _=>false,
+        }
+    }
+}
+
 impl Default for FieldType {
     fn default() -> Self {
         Self::String

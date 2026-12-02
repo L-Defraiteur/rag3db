@@ -439,7 +439,7 @@ pub fn generate_rel_table_ddl_with_dialect(
         });
     }
 
-    if rel_def.properties.as_ref().is_some_and(|p| p.values().any(|f| f.field_type == FieldType::Secret)) {
+    if rel_def.properties.as_ref().is_some_and(|p| p.values().any(|f| f.field_type.contains_secret())) {
         return Err(SchemaError::Unsupported(format!("{rel_name}: Secret relation properties are unsupported")));
     }
     let props: Vec<ColumnDef> = if let Some(ref properties) = rel_def.properties {

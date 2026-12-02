@@ -3515,6 +3515,7 @@ fn read_threads() -> u64 {
                 continue;
             }
             let cfg = crate::derived_kb::entity_config_from_def(def);
+            cfg.validate_secrets().map_err(CatalogError::SchemaError)?;
             self.entity_configs.insert(nom, cfg);
             self.publish_read_view();
         }
@@ -6176,6 +6177,7 @@ fn read_threads() -> u64 {
 
         let metadata = metadata::decode_rows(result).map_err(CatalogError::SchemaError)?;
         for (entity_name, config) in metadata::entity_configs(&metadata).map_err(CatalogError::SchemaError)? {
+            config.validate_secrets().map_err(CatalogError::SchemaError)?;
             let entity_def = Self::entity_config_to_entity_def(&config);
             self.config.entities.insert(entity_name.clone(), entity_def);
             self.entity_configs.insert(entity_name, config);

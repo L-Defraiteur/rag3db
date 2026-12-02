@@ -132,12 +132,7 @@ impl FileKeyWrapper {
             return Err(invalid());
         }
         let canonical = path.canonicalize().map_err(|_| invalid())?;
-        if canonical != path
-            || canonical
-                .ancestors()
-                .skip(1)
-                .any(|p| p.join(".git").symlink_metadata().is_ok())
-        {
+        if canonical != path || canonical.ancestors().skip(1).any(is_git_root) {
             return Err(invalid());
         }
         // NOFOLLOW closes the last-component symlink race; NONBLOCK avoids a replaced FIFO blocking the host.
@@ -236,6 +231,14 @@ impl KeyWrapper for FileKeyWrapper {
             .try_into()
             .map_err(|_| SecretError("invalid unwrapped Secret DEK"))
     }
+}
+
+#[cfg(unix)]
+fn is_git_root(path: &Path) -> bool {
+    path.join(".git").symlink_metadata().is_ok()
+        || (path.join("HEAD").is_file()
+            && path.join("objects").is_dir()
+            && path.join("refs").is_dir())
 }
 
 /// Persistent field envelope. Address, generation and last4 are authenticated together.
@@ -387,28 +390,53 @@ pub(crate) fn project_row(
         .iter()
         .filter(|(_, f)| f.field_type == FieldType::Secret)
     {
-        let Some(value) = row.get(field) else {
-            continue;
-        };
-        if matches!(value, V::Null) {
-            continue;
-        }
-        let stored: StoredSecret =
-            serde_json::from_str(value.as_str().ok_or(SecretError("invalid stored Secret"))?)
-                .map_err(|_| {
+        let columns: Vec<String> = row
+            .keys()
+            .filter(|column| {
+                column.rsplit('.').next().map(|s| s.trim_matches('`')) == Some(field.as_str())
+            })
+            .cloned()
+            .collect();
+        for column in columns {
+            let value = &row[&column];
+            if matches!(value, V::Null) {
+                continue;
+            }
+            // A composed read may already have projected a physical value.
+            if let V::Map(handle) = value {
+                let valid = handle.len() == 3
+                    && handle.get("v") == Some(&V::Int(1))
+                    && handle
+                        .get("last4")
+                        .and_then(V::as_str)
+                        .is_some_and(|s| s.chars().count() <= 4)
+                    && handle
+                        .get("handle")
+                        .and_then(V::as_str)
+                        .and_then(|s| s.strip_prefix("secret://fields/"))
+                        .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
+                if valid {
+                    continue;
+                }
+                return Err(SecretError("invalid Secret handle projection"));
+            }
+            let stored: StoredSecret =
+                serde_json::from_str(value.as_str().ok_or(SecretError("invalid stored Secret"))?)
+                    .map_err(|_| {
                     SecretError("Secret field contains no authenticated envelope; refused")
                 })?;
-        if stored.v != 1
-            || stored.address.len() != 5
-            || stored.address[2] != entity
-            || stored.address[4] != *field
-            || stored.last4.chars().count() > 4
-            || stored.dek_wrapped.len() != 72
-            || stored.ciphertext.len() < 16
-        {
-            return Err(SecretError("invalid stored Secret metadata"));
+            if stored.v != 1
+                || stored.address.len() != 5
+                || stored.address[2] != entity
+                || stored.address[4] != *field
+                || stored.last4.chars().count() > 4
+                || stored.dek_wrapped.len() != 72
+                || stored.ciphertext.len() < 16
+            {
+                return Err(SecretError("invalid stored Secret metadata"));
+            }
+            row.insert(column, stored.handle());
         }
-        row.insert(field.clone(), stored.handle());
     }
     Ok(())
 }

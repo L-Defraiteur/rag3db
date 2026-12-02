@@ -47,6 +47,16 @@ pub struct ValidationResult {
 pub fn validate_schema(config: &CatalogConfig) -> ValidationResult {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
+    for (name,def) in &config.entities {
+        if def.fields.values().any(|f|f.field_type.contains_secret()) {
+            if def.derived_from.is_some() || def.fields.values().any(|f|f.field_type.contains_secret() && f.default_value.is_some()) {
+                errors.push(format!("{name}: Secret defaults and derived Secret entities are unsupported"));
+            }
+            if let Err(error)=crate::derived_kb::entity_config_from_def(def).validate_secrets() {
+                errors.push(format!("{name}: {error}"));
+            }
+        }
+    }
 
     // Phase 1: collect KBs from all entity fields
     let kbs = collect_kbs(config, &mut errors);
