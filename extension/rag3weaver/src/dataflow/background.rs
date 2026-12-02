@@ -245,6 +245,17 @@ impl Registry {
         ends.iter().rev().find(|e| e.handle == bare(handle) && e.at.elapsed() <= age).map(|e| (e.parent.clone(), e.end.clone()))
     }
 
+    /// **The end of `handle`, if kept, and whether it still lives — in one look**: the living held meanwhile, in the
+    /// order of the closings (which keep the end, then leave the living, under the same lock), so that an end between
+    /// two reads is never missed by both (2 December 2026).
+    pub fn end_and_living(&self, handle: &str) -> (Option<Value>, bool) {
+        let entries = self.lock();
+        let living = entries.contains_key(bare(handle));
+        let end = self.kept(handle).map(|(_, v)| v);
+        drop(entries);
+        (end, living)
+    }
+
     /// **The end of `handle`, if it is kept**: read, not consumed.
     pub fn end_of(&self, handle: &str) -> Option<Value> {
         self.kept(handle).map(|(_, v)| v)
