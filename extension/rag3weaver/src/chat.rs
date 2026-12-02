@@ -209,6 +209,9 @@ pub struct ChatRunOptions<'a> {
     /// **What a too-large tool output becomes** ([`crate::agent::ToolOutputSpill`]); absent, the plain bound
     /// (`max_tool_output_bytes`).
     pub tool_output_spill: Option<&'a (dyn crate::agent::ToolOutputSpill + Sync)>,
+    /// **Where a cut tool output is kept whole** ([`crate::tool_outputs::OutputKeep`], 2 December 2026): the cut names
+    /// its handle and `read_result` reads it; absent, the cut is a plain cut.
+    pub tool_output_keep: Option<&'a crate::tool_outputs::OutputKeep>,
     /// **What the message's turn says of itself** (D3b, 30 November 2026): `{"origin": "host_instruction"}` when the
     /// host wrote it (a teammate's step), so that a reader never shows it as a person's message.
     pub user_metadata: Option<serde_json::Value>,
@@ -271,6 +274,7 @@ impl ChatSession {
             inner: &completion,
             max_bytes: config.max_tool_output_bytes,
             spill: options.tool_output_spill,
+            keep: options.tool_output_keep,
         };
         let observed = ObservedTools {
             inner: &bounded,
@@ -661,6 +665,34 @@ mod tests {
         assert!(end["elapsed_ms"].is_number());
     }
 
+    /// **No tool output is lost** (2 December 2026): with a keep, the cut stays within the bound and names a handle;
+    /// `read_result` on it reads a line from the middle; a keep on the same folder, as after a restart, reads it too.
+    #[test]
+    fn a_cut_output_names_its_handle_and_read_result_reads_it_after_a_restart() {
+        struct Large;
+        impl ToolBox for Large {
+            fn call(&self, call: &ToolCall) -> Turn {
+                Turn::tool_result(&call.id, &call.name, (1..=10_000).map(|i| format!("ligne {i}\n")).collect::<String>())
+            }
+        }
+        let d = tempfile::tempdir().unwrap();
+        let keep = crate::tool_outputs::OutputKeep::new(d.path().join("tool-outputs"), "chat/b1");
+        let tools = ToolOutputLimit { inner: &Large, max_bytes: 4096, spill: None, keep: Some(&keep) };
+        assert!(tools.tool_defs().iter().any(|t| t.name == "read_result"), "read_result is offered");
+        let cut = tools.call_in(&ToolCall::new("c1", "run_command", "{}"), "run-1").content;
+        assert!(cut.len() <= 4096 && cut.starts_with("ligne 1\n") && !cut.contains("ligne 5000\n"), "{cut}");
+        let handle = cut.split("handle=\"").nth(1).and_then(|r| r.split('"').next()).unwrap_or_else(|| panic!("a handle: {cut}")).to_string();
+        assert!(handle.starts_with("output:chat/b1/"), "{handle}");
+        let read = |t: &ToolOutputLimit| t.call_in(&ToolCall::new("c2", "read_result", &serde_json::json!({ "handle": handle, "offset": 4999, "limit": 1 }).to_string()), "run-1").content;
+        let first = read(&tools);
+        assert!(first.lines().nth(1) == Some("ligne 5000") && first.contains("of 10000"), "{first}");
+        let again = crate::tool_outputs::OutputKeep::new(d.path().join("tool-outputs"), "chat/b1");
+        let after = ToolOutputLimit { inner: &Large, max_bytes: 4096, spill: None, keep: Some(&again) };
+        assert_eq!(read(&after), first, "the handle survives a new keep on the same folder");
+        let unknown = after.call_in(&ToolCall::new("c3", "read_result", r#"{"handle": "output:chat/b1/run-1/nothing"}"#), "run-1").content;
+        assert!(unknown.contains("unknown or expired") && unknown.contains("output:chat/b1/run-1/nothing"), "{unknown}");
+    }
+
     #[test]
     fn oversized_tool_output_preserves_prefix_and_marks_omitted_lines() {
         struct Large;
@@ -677,6 +709,7 @@ mod tests {
             inner: &Large,
             max_bytes: 1024,
             spill: None,
+            keep: None,
         };
         let result = tools.call(&ToolCall::new("stable-id", "read", "{}"));
         assert_eq!(result.tool_call_id.as_deref(), Some("stable-id"));

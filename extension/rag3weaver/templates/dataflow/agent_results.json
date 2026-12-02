@@ -1,10 +1,14 @@
 {
-  "about": "How large a value of a graph's result may come back to an agent (the ticket « un document lu revient entier à l'agent », 30 November 2026). Beyond max_value_bytes, a value is replaced by its bounded form — kind, summary, its first `head` elements, a handle — read a slice at a time by read_result (and a document by its views). Handles are kept store_ttl_s seconds, store_max_bytes in all, the oldest leaving first. Your own file of this name under your configuration (templates/dataflow/agent_results.json) takes its place.",
+  "about": "How large a value of a graph's result may come back to an agent (the ticket « un document lu revient entier à l'agent », 30 November 2026). Beyond max_value_bytes, a value is replaced by its bounded form — kind, summary, its first `head` elements, a handle — read a slice at a time by read_result (and a document by its views). Handles are kept store_ttl_s seconds, store_max_bytes in all, the oldest leaving first. A tool's output past what the model reads (no tool output is lost, 2 December 2026) is kept whole on disk, in the folder of the task or the chat, output_ttl_s seconds, under a handle output:…, read by lines: read_default_lines at a time unless the call says, at most read_max_lines; a graph's value is read read_default_items elements (or characters) at a time unless the call says. Your own file of this name under your configuration (templates/dataflow/agent_results.json) takes its place.",
   "max_value_bytes": 8192,
   "head": 5,
   "text_head_chars": 500,
   "store_ttl_s": 3600,
   "store_max_bytes": 67108864,
   "read_max_items": 50,
-  "read_max_chars": 8000
+  "read_max_chars": 8000,
+  "read_default_items": 20,
+  "read_default_lines": 200,
+  "read_max_lines": 2000,
+  "output_ttl_s": 604800
 }

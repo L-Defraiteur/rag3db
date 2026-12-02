@@ -6,6 +6,13 @@
   `30 files in 15 folders under `docs/` · depth 1: 15 folders and 0 files · showing 1–15 of 15`, et
   `· truncated — next: offset=N` quand la page ne va pas au bout ; en JSON, le même résumé est la première clé
   (`about`), avec `total`, `total_dirs`, `dirs` et `next_offset`. L'arbre de l'IDE lit les dossiers qu'elle rend.
+- 2 décembre 2026 — **Aucune sortie d'outil ne se perd.** Une sortie plus longue que ce que lit l'agent (32 Kio pour
+  le chat, le délestage d'un pas d'équipier au-delà de ~8 000 jetons) est gardée entière sur disque, dans le dossier de
+  la tâche ou du chat, sous une poignée `output:task/…` ou `output:chat/…`. La coupe la nomme, avec la ligne suivante
+  à lire, et `read_result(handle, offset, limit)` la lit par lignes (200 par défaut), même après un redémarrage de
+  l'hôte, tant que dure `output_ttl_s` (7 jours, `dataflow/agent_results.json`). `run_command` rend jusqu'à 1 Mio par
+  flux, pour que la règle voie la sortie entière ; `read_result` d'une valeur de graphe dit son unité (`chars`,
+  `items`).
 - 2 décembre 2026 — **« Qu'est-ce que je cuisine avec mon frigo ? » ne dit plus « il ne manque rien » à tort.** Les règles du frigo de la démo lisent l'expression la plus longue d'abord (« pommes de terre » n'est plus aussi « pomme »), comptent un ingrédient une fois (« ail » et « gousse d'ail »), distinguent les pâtes de la pâte à pizza, et disent manquante une ligne qu'elles ne reconnaissent pas (« 500 g d'épinards en branches ») au lieu de l'ignorer. Une seule table de synonymes, `demo-data/ingredient-synonyms.json`, sert au frigo comme au lien vers Open Food Facts ; le classement va du moins manquant au plus.
 - 2 décembre 2026 — **Les clés de l'onglet `salissures` sont celles des règles de normalisation.** Le magasin et la conciergerie comptent `date_dmy`, `date_dmy_short`, `date_month_en`, `date_us`, et `ambiguous` pour une date lisible de deux façons (11/05/2026), comme `NormalizeTableNode` la compte ; le concessionnaire sépare `price_ht` (×1,2), `price_ttc_text` et `price_text`, `km_k` (×1 000) et `km_text`, `year_mec` et `month_year`. Plus de table de correspondance entre les classeurs et les règles.
 - 2 décembre 2026 — **L'onglet `salissures` des classeurs de démo donne une clé stable à chaque sorte, et compte le texte mal encodé de la source.** Une colonne `clé` (`price_text`, `currency_glued`, `date_dd_mm_yy`, `mojibake`…) permet à un test de tenir une sorte quand son libellé français change ; les 143 annonces de voitures dont la version porte « Ã© » ou « Ã\xa0 » (UTF-8 relu en Latin-1, déjà dans le fichier de l'ADEME) sont comptées comme un manque d'origine.

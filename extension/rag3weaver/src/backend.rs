@@ -4351,7 +4351,7 @@ fn read_result_definition() -> Value {
         "inputSchema":{"type":"object","additionalProperties":false,"required":["handle"],"properties":{
             "handle":{"type":"string","description":"The handle of a bounded value."},
             "offset":{"type":"integer","minimum":0,"description":"Where to start (default 0)."},
-            "limit":{"type":"integer","minimum":1,"description":"How many at most (default 20, capped by the table)."}
+            "limit":{"type":"integer","minimum":1,"description":"How many at most (read_default_items of dataflow/agent_results.json, 20 as shipped; capped by the table)."}
         }}})
 }
 
@@ -6485,7 +6485,7 @@ impl Backend {
                 .validate(&args)
                 .map_err(|e| schema_refusal(&e))?;
             let at = |k: &str, d: u64| args[k].as_u64().unwrap_or(d) as usize;
-            return crate::bounded_results::read_result(args["handle"].as_str().unwrap_or_default(), at("offset", 0), at("limit", 20));
+            return crate::bounded_results::read_result(args["handle"].as_str().unwrap_or_default(), at("offset", 0), at("limit", crate::bounded_results::limits().read_default_items as u64));
         }
         if let Some(runs) = prepared.manifest.graph_runs.as_ref().filter(|_| name == RUN_GRAPH) {
             jsonschema::validator_for(&run_graph_definition()["inputSchema"])
