@@ -338,6 +338,8 @@ mod tests {
         let corps = json!({"client": "mcp (pid 1)", "claude": {"session_id": "S1", "name": "le témoin"}}).to_string();
         let (_, r) = a.host.handle("POST", "/session", None, corps.as_bytes());
         let s = r["session"].as_str().unwrap().to_string();
+        // The views' targets in the test's folder, never in the user's cache.
+        a.host.set_views_target_root(Some(d.path().join("targets")));
         avant(&a.host);
         let r = a.host.open_view(Some(&s), &manifeste, lot, None);
         assert_eq!(r["ok"], json!(true), "{r}");

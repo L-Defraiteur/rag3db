@@ -347,6 +347,8 @@ pub struct DaemonHost {
     watch_window_gate: Mutex<Option<PorteDEcriture>>,
     /// The `gh` program the host reads pull requests with (`None`: `gh` from the `PATH`); the witnesses give a fake one.
     gh_program: Mutex<Option<std::path::PathBuf>>,
+    /// Where the views' cargo targets go (`None`: `~/.cache/rag3weaver-build`); the witnesses give a temporary folder.
+    views_target_root: Mutex<Option<std::path::PathBuf>>,
     /// **Soi, en lien faible** : posé par [`DaemonHost::se_connaitre`] (le service, les
     /// témoins), il permet à l'hôte de donner aux backends qu'il ouvre l'hôte des
     /// worktrees de l'atelier.
@@ -729,6 +731,7 @@ impl DaemonHost {
             #[cfg(test)]
             watch_window_gate: Mutex::new(None),
             gh_program: Mutex::new(None),
+            views_target_root: Mutex::new(None),
             opener,
             closed_dead: std::sync::atomic::AtomicUsize::new(0),
             background: crate::dataflow::background::registry(),
@@ -986,6 +989,12 @@ impl DaemonHost {
         p
     }
 
+    /// Where the views' cargo targets go, instead of `~/.cache/rag3weaver-build`: the witnesses give a temporary folder,
+    /// so that a test never writes in the user's cache.
+    pub fn set_views_target_root(&self, root: Option<std::path::PathBuf>) {
+        *self.views_target_root.lock().unwrap_or_else(|e| e.into_inner()) = root;
+    }
+
     /// Waits until no view's layer is being written, at most `delai`; `true` when none is.
     pub fn attendre_l_ecriture_des_vues(&self, delai: std::time::Duration) -> bool {
         let fin = std::time::Instant::now() + delai;
@@ -1077,9 +1086,13 @@ impl DaemonHost {
             git(&depot, &["worktree", "add", "-q", "-b", &branche, &chemin.to_string_lossy(), &base_commit])?;
             git(&chemin, &["submodule", "update", "-q", "--init"]).map_err(|e| format!("open_view : {} créé, mais son sous-module : {e}", chemin.display()))?;
             let nom = format!("{dossier}/{date}-{lot}");
-            let target = std::env::var_os("HOME")
-                .map(|h| Path::new(&h).join(format!(".cache/rag3weaver-build/target-{dossier}/{date}-{lot}")))
-                .unwrap_or_default();
+            let racine_des_cibles = self
+                .views_target_root
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
+                .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cache/rag3weaver-build")));
+            let target = racine_des_cibles.map(|r| r.join(format!("target-{dossier}/{date}-{lot}"))).unwrap_or_default();
             // O2: its work layer on its fork (Lucie's rule of 20 November, 18 h 47: no ref followed), then the view
             // active. A layer that cannot be written leaves the worktree opened, and the answer says why.
             let reel = chemin.canonicalize().unwrap_or_else(|_| chemin.clone());
