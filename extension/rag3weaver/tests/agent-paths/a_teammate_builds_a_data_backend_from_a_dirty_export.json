@@ -13,7 +13,7 @@
    "phase": "context",
    "tool": "list_files",
    "args": {
-    "path": "pieces"
+    "path_prefix": "pieces"
    },
    "why": "the request names an export and products without saying where: one listing of the folder the pieces are dropped in, not the whole tree",
    "brings": "the two pieces and their sizes"
