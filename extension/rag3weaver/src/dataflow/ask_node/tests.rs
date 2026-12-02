@@ -135,3 +135,37 @@ fn a_questions_timer_closes_its_own_question_never_a_later_one_under_the_same_ha
     let _ = graph.join();
     assert!(alive, "the later question under {handle} is still open past the first one's delay");
 }
+
+/// **An answer goes to its own question, never to one opened since under the same handle** (2 December 2026, ticket
+/// « une réponse tardive peut tomber sur une question neuve »): the handle given to whoever answers names its question,
+/// and a late answer to it — once a later question took the handle — is refused, saying so; the later one stays open.
+#[test]
+fn a_late_answer_is_refused_once_a_later_question_took_its_handle() {
+    use crate::dataflow::background::{Entry, Kind};
+    let (runs, asked) = (Arc::new(Registry::new()), Arc::new(Asked::default()));
+    let answering = {
+        let (runs, asked) = (runs.clone(), asked.clone());
+        std::thread::spawn(move || {
+            let t0 = Instant::now();
+            loop {
+                if let Some((given, _, _)) = asked.0.lock().unwrap().first().cloned() {
+                    runs.answer(&given, json!("non")).expect("answered");
+                    let bare = given.split('@').next().unwrap().trim_start_matches('#').to_string();
+                    let later = Entry::new(Kind::Question, "question:q".into(), Some("another-run".into()), None, "AskNode".into(), "?".into(), Box::new(|| true), Box::new(|| {}), None);
+                    runs.insert(&bare, later);
+                    return (given, bare);
+                }
+                assert!(t0.elapsed() < Duration::from_secs(20), "no question was put");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        })
+    };
+    let graph = { let runs = runs.clone(); let asked = asked.clone(); std::thread::spawn(move || run(&ASK.replace("$T", "20"), "l.q", runs, Some(asked))) };
+    let (given, bare) = answering.join().unwrap();
+    let late = runs.answer(&given, json!("une réponse tardive"));
+    let alive = runs.contains(&bare);
+    let _ = runs.answer(&bare, json!("fin"));
+    let _ = graph.join();
+    assert!(late.as_ref().is_err_and(|e| e.contains(&given)), "the late answer to {given} is refused, naming it: {late:?}");
+    assert!(alive, "the later question under #{bare} is still open");
+}
