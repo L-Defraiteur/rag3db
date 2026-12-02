@@ -85,6 +85,7 @@ pub(super) fn toy_from(dir: &Path) -> Backend {
         #[cfg(feature = "code")]
         layer_sync: Mutex::new(None),
         nodes_seen: Mutex::new(None),
+        schedules: Default::default(),
         auto_reloads: std::sync::atomic::AtomicUsize::new(0),
         components_watch: Mutex::new(None),
         propositions: Default::default(),

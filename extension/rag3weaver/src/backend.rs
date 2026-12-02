@@ -752,6 +752,16 @@ pub struct BackendManifest {
     /// nocturne (`fts_maintenance`). Absent : active, à 03:30, ratio 0,05, compaction.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fts: Option<FtsPolicy>,
+    /// **The backend's time zone** (IANA, 2 December 2026): the zone of its schedules that do not declare one. Absent,
+    /// the host's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timezone: Option<String>,
+    /// **The declared schedules** (2 December 2026): graphs the backend plays on a timetable — `name`, `graph`, one of
+    /// `at` (`"HH:MM"`, with `days_of_week` and `days_of_month` optional) and `every` (`"30m"`), `timezone`, `params`,
+    /// `catch_up` (`once` or `skip`), `enabled`. The whole contract (zones, catch-up, changes of the clock, a closed
+    /// backend opened by the host for a schedule due) is in [`crate::schedules`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub schedules: Vec<crate::schedules::Schedule>,
     /// La surface de code (3 octobre 2026) : quelle source de fichiers, sous
     /// quelle racine, avec quelle porte de commandes. Absente : aucun outil
     /// de code ne peut lire ni écrire — le défaut sûr.
@@ -2984,6 +2994,10 @@ impl PreparedBackend {
         let routes = crate::routes::Routes::load_avec(&manifest.routes, &directory, &|name| {
             tools.contains_key(name)
         }, lecteur)?;
+        // ── The declared schedules: refused at load, with their reason ──
+        crate::schedules::validate(&manifest.schedules, manifest.timezone.as_deref(), |name| {
+            tools.contains_key(name) || manifest.tools.contains_key(name)
+        })?;
         // ── Les graphes réactifs ─────────────────────────────────────────
         //
         // Lus, construits et liés ici, au même étage que les outils : un
@@ -4021,6 +4035,7 @@ impl PreparedBackend {
             #[cfg(feature = "code")]
             layer_sync: Mutex::new(None),
             nodes_seen: Mutex::new(None),
+            schedules: Default::default(),
             auto_reloads: std::sync::atomic::AtomicUsize::new(0),
             components_watch: Mutex::new(None),
             propositions: Default::default(),
@@ -5149,6 +5164,9 @@ pub struct Backend {
     /// l'arrêt sans l'attendre — passe avant que l'`Arc` du catalogue ne soit
     /// lâché ici. Le contrat reste `stop_reactions`.
     reactions: Mutex<Option<ReactorHandle>>,
+    /// **The declared schedules** in service: the executions alive, the last ones finished, the ticking thread
+    /// ([`Backend::mount_schedules`]).
+    schedules: crate::schedules::ScheduleState,
     /// Les montres de fichiers en service ; arrêtées **avant** les réactions
     /// qu'elles nourrissent.
     watches: Mutex<Vec<crate::watch::WatchHandle>>,
@@ -8199,6 +8217,7 @@ impl Backend {
         services.register(crate::dataflow::trace_nodes::EVENTS_SERVICE, Arc::new(bus.clone()));
         services.register("event_bus", Arc::new(bus));
         let run = crate::events::new_run_id("graph");
+        schedules_impl::note_run(&run);
         if let Some(target) = target {
             let role = match &target {
                 GraphTarget::Tool(n) => prepared.manifest.tools.get(n).and_then(|a| a.role.clone()),
@@ -8730,6 +8749,7 @@ impl Backend {
     }
 
     fn arreter_une_fois(&mut self) -> Result<(), String> {
+        self.stop_schedules();
         let mut figees = Vec::new();
         for erreur in self.stop_reactions() {
             eprintln!("[réaction] {erreur}");
@@ -8785,6 +8805,11 @@ impl Drop for Backend {
         }
     }
 }
+
+/// The declared schedules of a backend: the tick, the execution, the thread of a library.
+#[path = "backend_schedules.rs"]
+mod schedules_impl;
+pub use schedules_impl::SCHEDULE_TICK;
 
 /// Le début du message d'un réacteur qui ne s'arrête pas dans le délai.
 pub const REACTION_FIGEE: &str = "réaction figée";
@@ -9353,6 +9378,7 @@ mod tests {
             #[cfg(feature = "code")]
             layer_sync: Mutex::new(None),
             nodes_seen: Mutex::new(None),
+            schedules: Default::default(),
             auto_reloads: std::sync::atomic::AtomicUsize::new(0),
             components_watch: Mutex::new(None),
             propositions: Default::default(),
@@ -9920,6 +9946,7 @@ mod tests {
             #[cfg(feature = "code")]
             layer_sync: Mutex::new(None),
             nodes_seen: Mutex::new(None),
+            schedules: Default::default(),
             auto_reloads: std::sync::atomic::AtomicUsize::new(0),
             components_watch: Mutex::new(None),
             propositions: Default::default(),
@@ -13995,6 +14022,10 @@ mod instance_version_tests;
 
 #[path = "backend_schema.rs"]
 mod backend_schema;
+
+#[cfg(all(test, feature = "rag3db-native"))]
+#[path = "backend_schedules_tests.rs"]
+mod backend_schedules_tests;
 
 #[cfg(all(test, feature = "rag3db-native"))]
 #[path = "backend_opening_tests.rs"]
