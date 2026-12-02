@@ -110,10 +110,10 @@ pub(crate) enum Seen {
 
 /// The end of `handle`, or whether it still lives.
 pub(crate) fn seen(registry: &Registry, handle: &str) -> Seen {
-    match registry.end_of(handle) {
-        Some(end) => Seen::Ended(end),
-        None if registry.contains(handle) => Seen::Living,
-        None => Seen::Unknown,
+    match registry.end_and_living(handle) {
+        (Some(end), _) => Seen::Ended(end),
+        (None, true) => Seen::Living,
+        (None, false) => Seen::Unknown,
     }
 }
 
