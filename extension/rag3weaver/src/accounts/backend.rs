@@ -133,6 +133,15 @@ mod tests {
         let mut other_identity = identity; other_identity["sub"] = json!("subject-2");
         let mut third = s.clone(); third.id = service::identifier("ses",1002).unwrap(); third.token_hash = service::digest("other-browser");
         assert_ne!(repo.login("google",&other_identity,&mut third,1002).unwrap().id, account.id);
+        // An invalid session fails after the account/identity writes; the transaction must undo both.
+        let mut invalid = s.clone(); invalid.id = service::identifier("ses",1003).unwrap();
+        invalid.token_hash = service::digest("invalid-browser"); invalid.expires_at = u64::MAX;
+        other_identity["sub"] = json!("must-be-rolled-back");
+        assert!(repo.login("google",&other_identity,&mut invalid,1003).is_err());
+        let count = repo.backend.catalog.lock().unwrap().conn().execute("MATCH (n:Account) RETURN count(n)").unwrap();
+        assert_eq!(count.rows[0][0].as_i64(),Some(2),"partial account survived failed session write");
+        let rows = repo.backend.catalog.lock().unwrap().conn().execute("MATCH (n:Session) RETURN n").unwrap();
+        assert!(!serde_json::to_string(&rows.rows).unwrap().contains("synthetic-browser-credential"));
         drop(repo);
         let mut repo = BackendAccounts::open(&manifest).unwrap();
         assert_eq!(repo.authenticate(&s.token_hash,1100,1000).unwrap().unwrap().0.id,account.id);
