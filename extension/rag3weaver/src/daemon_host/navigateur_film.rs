@@ -36,11 +36,6 @@ impl Film {
         std::env::var_os("RAG3WEAVER_FILMER").filter(|v| !v.is_empty()).map(|out| Film::new(Path::new(&out), name))
     }
 
-    /// The frames so far.
-    pub(crate) fn frames(&self) -> usize {
-        self.frames.len()
-    }
-
     /// A frame of the screencast (`Page.screencastFrame`): its JPEG in base64, its time in seconds.
     pub(crate) fn frame(&mut self, data: &str, at: f64) {
         let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data) else { return };
