@@ -4710,6 +4710,9 @@ mod hive_layout_tests;
 /// « Lancer » opens a real task whose card appears on the board (30 November 2026, D1), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_launch_tests;
+/// The IDE's language flags: English by default, French by a flag, without reloading (2 December 2026).
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_language_tests;
 /// The Workflows page shows the real graphs and opens one in the editor (30 November 2026, W), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_workflows_tests;
