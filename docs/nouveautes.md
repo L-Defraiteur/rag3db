@@ -35,7 +35,7 @@
   fermé pour un rendez-vous dû ; un backend ouvert en bibliothèque les joue par `Backend::mount_schedules()`.
 - 2 décembre 2026 — **Une passe se fige sur un SHA, et rien ne dort en local.** Les témoins se poussent, le rouge se
   joue sur leur SHA, le correctif se pousse aussitôt, le vert se joue sur le SHA de la tête. Le nouvel outil
-  `tools/poste/rouge-puis-vert.sh` le fait en un appel, et refuse un rouge de compilation, un témoin non joué et un nom
+  `tools/poste/red-then-green.sh` le fait en un appel, et refuse un rouge de compilation, un témoin non joué et un nom
   de branche (procédure : `docs/procedures/push-d-un-lot.md`).
 
 - 2 décembre 2026 — **`list_files` liste comme `ls`, dit ses comptes d'abord, et pagine.** Par défaut (`depth: 1`),
