@@ -101,3 +101,37 @@ fn open_questions_are_bounded_per_execution() {
     assert!(e.contains("2") && e.contains("open"), "{e}");
     runs.open_question_within("q", Some("run-2".into()), "?", 2).expect("another execution has its own");
 }
+
+/// **A question's timer closes its own question, never another opened since under the same handle** (2 December 2026,
+/// the pusher's red on `questions-within`): a handle is free again once its end is gone, and the timer of an answered
+/// question, still asleep, closed past its delay the next question opened as `#q` — another call's, which then ended
+/// without its answer (« output l.q absent »).
+#[test]
+fn a_questions_timer_closes_its_own_question_never_a_later_one_under_the_same_handle() {
+    use crate::dataflow::background::{Entry, Kind};
+    let (runs, asked) = (Arc::new(Registry::new()), Arc::new(Asked::default()));
+    let answering = {
+        let (runs, asked) = (runs.clone(), asked.clone());
+        std::thread::spawn(move || {
+            let t0 = Instant::now();
+            loop {
+                if let Some((handle, _, _)) = asked.0.lock().unwrap().first().cloned() {
+                    runs.answer(&handle, json!("non")).expect("answered");
+                    // Another question, opened at once under the same handle (as when its end has left the registry).
+                    let later = Entry::new(Kind::Question, "question:q".into(), Some("another-run".into()), None, "AskNode".into(), "?".into(), Box::new(|| true), Box::new(|| {}), None);
+                    runs.insert(&handle, later);
+                    return handle;
+                }
+                assert!(t0.elapsed() < Duration::from_secs(20), "no question was put");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        })
+    };
+    let graph = { let runs = runs.clone(); let asked = asked.clone(); std::thread::spawn(move || run(&ASK.replace("$T", "1"), "l.q", runs, Some(asked))) };
+    let handle = answering.join().unwrap();
+    std::thread::sleep(Duration::from_millis(1600));
+    let alive = runs.contains(&handle);
+    let _ = runs.answer(&handle, json!("fin"));
+    let _ = graph.join();
+    assert!(alive, "the later question under {handle} is still open past the first one's delay");
+}
