@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 2 décembre 2026 — **Une colonne hétéroclite est dite `mixed`, jamais forcée.** Le profil d'une colonne
+  (`ProfileColumnsNode`) dit désormais son `type` et ses parts (`shares` : nombres, textes, vides…) sur toutes ses lignes ;
+  le type est le genre qui couvre au moins 90 % des valeurs remplies (`templates/dataflow/profile_rules.json`, ta copie à
+  sa place), sinon `mixed`. Un champ déclaré `kind: "mixed"` reste un texte : la carte du schéma le dit hétéroclite, et un
+  filtre « moins de 15 000 » sur lui est refusé en le nommant.
 - 1er décembre 2026 — **Une ingestion crée les liens par la clé de rapprochement.** Pour chaque relation déclarée avec
   une clé `match` (par exemple `vehicule.modele` → `modele.nom`), `IngestEntitiesNode` relie les fiches qu'il vient
   d'écrire à celles de l'autre entité, dans les deux sens : un véhicule à son modèle, et un modèle arrivé après aux

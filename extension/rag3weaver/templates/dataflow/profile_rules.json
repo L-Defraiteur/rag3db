@@ -1,0 +1,4 @@
+{
+  "about": "The rules a column's profile is read by (ProfileColumnsNode, 1 December 2026). mixed_below: a column whose most frequent kind covers less than this share of its filled values is « mixed » — a heterogeneous column kept as written, a text, never forced into a type. Your own file of this name under your configuration (templates/dataflow/profile_rules.json) takes its place.",
+  "mixed_below": 0.9
+}

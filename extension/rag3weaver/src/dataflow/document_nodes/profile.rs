@@ -189,7 +189,19 @@ impl Tally {
 
 /// **The profile of a table** `{header, rows, links}` named `sheet`: for each column, in the header's order (then the
 /// columns only rows name), over all the rows.
+/// The share of its filled values a column's main kind must cover, else it is `mixed` (`dataflow/profile_rules.json`).
+fn mixed_below() -> f64 {
+    const SHIPPED: &str = include_str!("../../../templates/dataflow/profile_rules.json");
+    crate::dataflow::table_node::read_table("dataflow/profile_rules.json", None)
+        .map(|(v, _)| v)
+        .ok()
+        .and_then(|v| v["mixed_below"].as_f64())
+        .or_else(|| serde_json::from_str::<Value>(SHIPPED).ok().and_then(|v| v["mixed_below"].as_f64()))
+        .unwrap_or(0.9)
+}
+
 pub fn profile_table(table: &Value, sheet: &str, examples: usize, top: usize) -> Value {
+    let mixed_below = mixed_below();
     let rows: &[Value] = table["rows"].as_array().map_or(&[], Vec::as_slice);
     let links: &[Value] = table["links"].as_array().map_or(&[], Vec::as_slice);
     let mut names: Vec<String> = table["header"].as_array().into_iter().flatten().filter_map(|h| h.as_str().map(str::to_string)).collect();
@@ -239,8 +251,43 @@ pub fn profile_table(table: &Value, sheet: &str, examples: usize, top: usize) ->
             let numbers = (native + text_numbers > 0).then(|| {
                 json!({ "native": native, "text": text_numbers, "shapes": shapes.sorted(top, "shape"), "affixes": affixes.sorted(top, "affix") })
             });
+            // **Its shares and its type** (1 December 2026): the kinds over all the rows — a number written as a text
+            // counts as a number — and the kind that covers the declared share of the filled values, else `mixed`.
+            let mut counts: Vec<(String, usize)> = Vec::new();
+            for (k, n) in &kinds {
+                let n = n.as_u64().unwrap_or(0) as usize;
+                let (k, n) = match k.as_str() {
+                    "text" => ("text".to_string(), n - text_numbers),
+                    "number" => ("number".to_string(), n + text_numbers),
+                    other => (other.to_string(), n),
+                };
+                match counts.iter_mut().find(|(c, _)| *c == k) {
+                    Some((_, m)) => *m += n,
+                    None => counts.push((k, n)),
+                }
+            }
+            if text_numbers > 0 && !counts.iter().any(|(k, _)| k == "number") {
+                counts.push(("number".into(), text_numbers));
+            }
+            counts.retain(|(_, n)| *n > 0);
+            let share = |n: usize| if total == 0 { 0.0 } else { (n as f64 / total as f64 * 10_000.0).round() / 10_000.0 };
+            let mut shares = Map::new();
+            for (k, n) in &counts {
+                shares.insert(k.clone(), json!(share(*n)));
+            }
+            if total > filled {
+                shares.insert("empty".into(), json!(share(total - filled)));
+            }
+            let main = counts.iter().max_by_key(|(_, n)| *n);
+            let column_type = match main {
+                None => "empty".to_string(),
+                Some((k, n)) if (*n as f64) >= mixed_below * filled as f64 => k.clone(),
+                Some(_) => "mixed".to_string(),
+            };
             json!({
                 "name": name,
+                "type": column_type,
+                "shares": shares,
                 "filled": filled,
                 "empty": total - filled,
                 "fill_rate": if total == 0 { 0.0 } else { filled as f64 / total as f64 },
