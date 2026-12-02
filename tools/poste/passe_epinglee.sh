@@ -68,7 +68,11 @@ export RAG3WEAVER_TARGET_REPRENDRE=1
 # e2e_demon_hote 27/27, e2e_lectures 27/30 avec les trois mêmes rouges sous fc64aca6f3 sur la même tête (le ticket
 # 2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas ; le service creux n'était pas déclaré à ce verdict), donc hors
 # de la lib.
-export RAG3DB_LIB=rag3db-build-7c08a82e56f24bfcbac5b77622184b1ba1ee696e-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF
+# 2 décembre 2026, 09 h xx (G) : lib 2589c50f6b, bâtie à master 5badab1d0d avec apostrophe-names (un nom écrit en
+# littéral de chaîne, l'apostrophe échappée, de hotfixs), posée aux deux magasins, planchers tenus (3) ; verdict e2e_code
+# 36/36, e2e_demon_hote 27/27, e2e_lectures 27/30 avec les trois mêmes rouges sous 7c08a82e56 sur la même tête, hors de
+# la lib.
+export RAG3DB_LIB=rag3db-build-2589c50f6bcdb556a13d8eb9eb88e19e19235098-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF
 # Depuis le 20 novembre 2026 (fenêtre de G, train C++ train-20-11 : la quarantaine du dernier lecteur au point de
 # reprise de hotfixs et la course des groupes du cœur) : lib 4ad394f4d2 (le commit moteur de master du train, mêmes sources que 501d7ccc90, BUILD_ID seul différent) posée aux deux postes, hôtes source baccb2ea6e
 # (l'hôte répété de la bascule vers les versions) ; les passes de cette source ne demandent plus MOTEUR_ANCIEN.
