@@ -3664,7 +3664,9 @@ impl PreparedBackend {
     pub(crate) fn open_on_disk_with_embedder<F>(self, embedder_factory: F) -> Result<Backend, String>
     where F: FnOnce(&Self) -> (Option<Box<dyn Embedder>>, Option<String>) {
         let conn = self.connect_admitted_storage()?;
+        crate::opening_clock::mark("base (moteur, reprise du journal)");
         let (embedder, reason) = embedder_factory(&self);
+        crate::opening_clock::mark("embarqueur");
         self.open_with_reason(Box::new(conn), embedder, reason)
     }
 
@@ -3685,6 +3687,7 @@ impl PreparedBackend {
         raison: Option<String>,
     ) -> Result<Backend, String> {
         let (provided_schema, schema, schema_order) = self.opening_schema()?;
+        crate::opening_clock::mark("schéma");
         // A supplied connection is already open, but it must not bypass the
         // journal/format gate before Catalog initialization or model setup.
         crate::storage_inspection::inspect_snapshot_on(conn.as_ref())?
@@ -3886,6 +3889,7 @@ impl PreparedBackend {
         ))
         .map_err(|e| e.to_string())?;
         cat.initialize().map_err(|e| e.to_string())?;
+        crate::opening_clock::mark("catalogue (creux, extensions, initialisation)");
         // Les racines d'abord, puis le schéma nommé du workspace inchangé.
         for step in &schema_order {
             if let backend_schema::SchemaStep::Entity(name) = step {
@@ -3985,6 +3989,7 @@ impl PreparedBackend {
             None => None,
         };
         let llm = cat.llm();
+        crate::opening_clock::mark("tables, index et plein texte");
         let backend = Backend {
             decider,
             #[cfg(feature = "code")]
@@ -4032,9 +4037,11 @@ impl PreparedBackend {
         if !backend.prepared().surcharges.sans_reactions {
             backend.mount_reactions()?;
         }
+        crate::opening_clock::mark("réactions");
         backend.seed()?;
         let regeneres = backend.regenerer_les_fichiers_composes()?;
         backend.comparer_les_fichiers_a_l_ouverture(regeneres);
+        crate::opening_clock::mark("fichiers composés et comparaison");
         Ok(backend)
     }
 }

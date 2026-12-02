@@ -2091,6 +2091,7 @@ impl DaemonHost {
             }
             *hosted.opening.lock().unwrap_or_else(|p| p.into_inner()) = Some(std::time::Instant::now());
             let _ouverture = Ouverture(&hosted.opening);
+            crate::opening_clock::start();
             if let Some(f) = hosted.held_closed.lock().unwrap_or_else(|p| p.into_inner()).clone() {
                 return Err(format!("{} : {} — rien ne le rouvre avant un POST /backend/open explicite", hosted.manifest.display(), f.dire()));
             }
@@ -2146,7 +2147,30 @@ impl DaemonHost {
                 return Err(refus);
             }
             *hosted.refused.lock().unwrap_or_else(|p| p.into_inner()) = None;
+            let warn_after_ms = prepared.manifest.opening.warn_after_ms;
+            crate::opening_clock::mark("gabarit et manifeste");
             *slot = Some((self.opener)(prepared)?);
+            // **The opening, said** (2 December 2026): each step with its milliseconds, the total, and past the
+            // manifest's `opening.warn_after_ms` an alert naming the longest step — a slow opening found without
+            // reading the whole journal.
+            if let Some((steps, total_ms)) = crate::opening_clock::finish() {
+                let manifeste = hosted.manifest.display().to_string();
+                for (step, ms) in &steps {
+                    eprintln!("[ouverture] {manifeste} : {step} {ms} ms");
+                }
+                eprintln!("[ouverture] {manifeste} : ouverte en {total_ms} ms");
+                let alert = (total_ms > warn_after_ms).then(|| {
+                    let (longest, ms) = steps.iter().max_by_key(|(_, ms)| *ms).cloned().unwrap_or_default();
+                    format!(
+                        "[ouverture] LENTE {manifeste} : {total_ms} ms, au-delà des {warn_after_ms} ms déclarés \
+                         (opening.warn_after_ms) — étape la plus longue : {longest} ({ms} ms)"
+                    )
+                });
+                if let Some(a) = &alert {
+                    eprintln!("{a}");
+                }
+                *hosted.last_opening.lock().unwrap_or_else(|p| p.into_inner()) = Some(OpeningReport { steps, total_ms, alert });
+            }
             self.etats_d_index.lock().unwrap_or_else(|p| p.into_inner()).remove(&hosted.manifest.display().to_string());
             // L'hôte des worktrees de l'atelier, s'il se connaît.
             #[cfg(feature = "code")]
