@@ -1,0 +1,49 @@
+# Reprise lucivy — 2 décembre, après le départ des sessions
+
+Lecture de la passation orchestration03 sur origin/master et du rapport lucivy01,
+sections Reprendre/En cours/Tickets. La nouvelle instruction de départ de Lucie
+remplace le STOP de novembre et la pause annoncée dans l’historique.
+
+## Dépendances et lots préservés
+
+Lecture luciepc queue/log/landed : red-then-green est toujours en file,
+ec3feb40554f149ef957b93ea439419c6267e29f ; aucune redéposition ni mutation.
+Rag3weaver4.6.0 a atterri par PR1133,89ed455687a0773f8295056fc7a82f4a67942baf,
+ancêtre de origin/master ; Cargo y dépend réellement de lucivy4.6.0.
+PR logo74 encore ouverte avec21SUCCESS/1IN_PROGRESS, aucune fusion ni rejeu.
+Lots Claude lazy-writer-and-budget et readme-logo laissés intacts.
+
+## Premier travail : configuration perdue à la réouverture
+
+[Ticket](../tickets/2026-12-02-la-reouverture-perd-le-budget-et-lecrivain-paresseux.md).
+Ancien journal t.out : trois rouges identiques sur54a7cf4 à la réouverture.
+Diagnostic AVANT rejeu : from_stored_json filtre lazy_writer/writer_threads/
+writer_heap, oubliés dans les clés reconnues ; ils deviennent None.
+
+Témoin supplémentaire poussé d03a99694b777edc139d479ebb11549b481fb4d0.
+Rouge réellement acquis à luciepc sous poste cpu,32G,4jobs,timeout900 :
+1PASS/2FAIL/0ignored ; réouverture prend le verrou et config perd lazy_writer.
+[Bruts conservés](preuves/lazy-writer-resume/SHA256SUMS).
+Correction88b6f40 : ajouter les trois clés au filtre existant, sans relâcher
+les configurations utilisateur. Pas de nouveau mécanisme de création writer.
+
+PR75 brouillon : https://github.com/L-Defraiteur/lucivy/pull/75.
+Même suite test_lazy_writer en attente dans la file poste CPU au moment
+de cette note ; aucun résultat vert supposé, core/clippy et CI restent requis.
+Aucun tag, changement de version ou publication.
+
+## Reprendre
+
+- Source tablette : /home/lucied/git_workspaces/lucivy-session/02-12-2026-lazy-writer-resume,
+  branche cx-lucivy-lazy-writer-resume-20261202, correction poussée88b6f40.
+- Miroir luciepc : même suffixe, HEAD détachée sur le correctif, propre.
+- Target existant : ~/.cache/rag3weaver-build/target-lucivy-session,26G avant
+  compilation ; pas de purge ni nouveau target. Vérifier plafond32G avant suite.
+- Preuves/scripts : ~/.cache/rag3weaver-build/lucivy-paresseux/resume-20261202.
+  Ne pas réutiliser t.sh historique (trois rejeux automatiques et log filtré).
+- Docs : /home/lucied/git_workspaces/cx-lucivy-resume-docs-20261202,
+  branche cx-lucivy-resume-docs-20261202 ; passer au pousseur pour atterrissage.
+
+Suite : finir le témoin vert épinglé, puis core/clippy adaptés, diagnostiquer
+chaque rouge avant rejeu. CI entièrement verte avant fusion ; publication
+seulement au mot de Lucie. Les attentes réservées à Lucie restent inchangées.
