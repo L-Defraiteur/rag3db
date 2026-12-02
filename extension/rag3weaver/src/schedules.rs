@@ -498,6 +498,20 @@ pub struct ScheduleState {
     /// A gate the witnesses hold closed to keep an execution alive: every execution's, or one account's.
     #[cfg(all(test, feature = "rag3db-native"))]
     pub(crate) gate: Mutex<Option<(Arc<Gate>, Option<String>)>>,
+    /// What the witnesses observe of the executions while they play.
+    #[cfg(all(test, feature = "rag3db-native"))]
+    pub(crate) probe: Arc<Probe>,
+}
+
+/// **What the witnesses observe**: how many executions play at once, the most seen, how many times each account
+/// played, and how long each play is held (to make them overlap).
+#[cfg(all(test, feature = "rag3db-native"))]
+#[derive(Default)]
+pub struct Probe {
+    pub live: std::sync::atomic::AtomicUsize,
+    pub most: std::sync::atomic::AtomicUsize,
+    pub played: Mutex<HashMap<String, usize>>,
+    pub hold_ms: std::sync::atomic::AtomicU64,
 }
 
 /// The thread of [`crate::backend::Backend::mount_schedules`].
@@ -579,6 +593,8 @@ pub struct ScheduledRun {
     bus: crate::events::EventBus,
     #[cfg(all(test, feature = "rag3db-native"))]
     gate: Option<Arc<Gate>>,
+    #[cfg(all(test, feature = "rag3db-native"))]
+    probe: Arc<Probe>,
 }
 
 /// What the tick knows of an occurrence to launch.
@@ -657,6 +673,8 @@ impl ScheduledRun {
                 .clone()
                 .filter(|(_, only)| only.is_none() || *only == l.account)
                 .map(|(g, _)| g),
+            #[cfg(all(test, feature = "rag3db-native"))]
+            probe: state.probe.clone(),
         }
     }
 
@@ -679,6 +697,20 @@ impl ScheduledRun {
             if self.cancelled.load(Ordering::SeqCst) {
                 Err("arrêté avant de partir".to_string())
             } else {
+                #[cfg(all(test, feature = "rag3db-native"))]
+                let _probed = {
+                    struct Leave(Arc<Probe>);
+                    impl Drop for Leave {
+                        fn drop(&mut self) {
+                            self.0.live.fetch_sub(1, Ordering::SeqCst);
+                        }
+                    }
+                    let now = self.probe.live.fetch_add(1, Ordering::SeqCst) + 1;
+                    self.probe.most.fetch_max(now, Ordering::SeqCst);
+                    *self.probe.played.lock().unwrap_or_else(|p| p.into_inner()).entry(self.account.clone().unwrap_or_default()).or_default() += 1;
+                    std::thread::sleep(std::time::Duration::from_millis(self.probe.hold_ms.load(Ordering::SeqCst)));
+                    Leave(self.probe.clone())
+                };
                 play(&self)
             }
         };
