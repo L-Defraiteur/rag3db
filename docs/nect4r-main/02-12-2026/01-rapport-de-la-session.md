@@ -4,6 +4,11 @@ Session ouverte par Lucie pour **nect4r**, la passerelle d'inférence de Lucifor
 embarquement : **la console** de nect4r, puis **la page « mon usage » de la ruche**. Mise en pause à 18 h 52 sur la
 décision de Lucie, jusqu'au vendredi 4 décembre au soir.
 
+> Reprise de la console après PR39 : voir
+> [le rapport du 3 décembre](../03-12-2026/01-reprise-console-keys-services.md).
+> Les états de file ci-dessous sont historiques ; les dépendances Ruche doivent
+> toujours être relues sur luciepc avant le lot B.
+
 ## Ce qui a atterri aujourd'hui
 
 Toutes les PR ci-dessous sont dans le dépôt privé `L-Defraiteur/nect4r`, fusionnées sur une CI verte, et leurs témoins ont
