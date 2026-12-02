@@ -45,7 +45,7 @@ l'événement compiler-artifact de ce build, pas choisi par un glob ambigu.
 
 - Source/worktree de sonde existant, propre à la reprise :
   `/home/lucied/git_workspaces/embarquement/02-12-2026-sonde-bases`,
-  branche emb-sonde-bases-tenant, source publiée27929ef061.
+  branche emb-sonde-bases-tenant, source publiée27929ef061462de5e66ae2d9ad0e16e184208ee9.
 - Target existant de cette sonde :
   `~/.cache/rag3weaver-build/target-embarquement-sonde`,7Go lors du constat,
   sans partage avec un autre auteur ni création de target sur tablette.
@@ -87,3 +87,62 @@ build.log/build-rc.txt puis probe.log/rc.txt dans le dossier r2 et
 `~/.cache/rag3weaver-build/poste --qui`. Avant tout éventuel nouveau passage,
 diagnostiquer un refus/timeout dans ces bruts et vérifier qu'aucun descendant
 propre ne tourne encore. Pas de rejeu sur le seul constat d'un rc non nul.
+
+
+## Résultat du passage corrigé
+
+Build rc0 en1m05s, sonde rc0 en23.84s, un test joué/0échec/0ignoré.
+Binaire choisi par compiler-artifact :
+`sonde_memoire_d_une_base-e7e17a4350fc91c7`, SHA256
+b3e8051f21c67f204184412da45fd80e08e414389c0991f2b46fffcd954a6fe0.
+Lib SHA256ca01f34cd98ad93112f6d07de471a8f4f3653cb92529f1ee90ed2182bdf206c6 ;
+extensionvector SHA256eb6096b6f01e750afb28e6b0e5337699680ba0706947bf4692154427705ae96a.
+L'ancien binaire est désormais conservé dans r1/original-binary. Aucun source
+produit ni sonde modifié ; le rebâti corrige le couple lib/binaire, pas la mémoire.
+
+| Étape de sonde | Résultat observé sous Valgrind |
+|---|---|
+| A moteur seul,10bases |24.8Mio RSS supplémentaires/base |
+| B moteur+extension,10bases |19.5Mio/base |
+| C sans isContent | refus explicite d'Account, étape non mesurée |
+| D backend vide,10bases |90.8Mio/base |
+| E backend1000comptes,10bases |91.7Mio/base |
+| F une écriture dans chaque base |26.8Mio supplémentaires/base |
+
+Ces RSS incluent Valgrind ; pas des chiffres de capacité natifs comparables
+sans réserve aux mesures de l'après-midi. Même l'étape C refusée n'est pas
+qualifiée par le rc0 global de la sonde exploratoire.
+
+Massif :77instantanés, pic62 heap1066846335octets. Ce pic mêle ouverture,
+données et écritures ; il ne suffit pas à attribuer l'ouverture vide.
+L'instantané9 montre heap747133719octets et dix BufferManager alloués.
+Cinq branches PK non recouvrantes, avec createNewIndex dans les piles,
+représentent540599576octets (515.56Mio) :
+HashIndex111550464×2 ; MemoryManager/InMemHashIndex107412240 ;
+DiskArrayCollection::addDiskArray105212856+104873552.
+Le site dominant des allocations supplémentaires est donc l'index PK moteur.
+La piste « bases mémoire ouvertes à côté » n'est pas établie par ce profil.
+L'exhaustivité de l'écart RSS historique reste à juger séparément.
+
+Nouveau ticket précis lié au parent :
+`docs/embarquement/tickets/2026-12-02-les-index-de-cle-primaire-reservent-plusieurs-mio-par-table-vide.md`.
+Il détaille256 sous-index/table, les pages initiales du stockage local,
+le PIP optionnel inline et l'arithmétique suspecte d'addDiskArray, sans
+prétendre une corruption acquise ni appliquer un fix moteur concurrent.
+La suite consiste à coordonner les témoins primitifs et le correctif avec
+hotfixs/cœur, puis fixer un budget backend après profil corrigé.
+
+
+La branche MemoryManager de540599576octets inclut457488octets sous le seuil
+Massif dont l'origine PK n'est pas résolue ; en les excluant, la borne basse
+explicitement attribuée aux PK est540142088octets (515.12Mio). Ne pas compter
+les frames imbriquées plusieurs fois et ne pas attribuer ce reliquat par supposition.
+
+Bruts r2 sauvegardés sur les deux hôtes :17fichiers/7905415octets, manifeste
+SHA256e5134965d2b203fe887cd3ed9622e9714863a23e35f11c1fa8715980dcaa16d4.
+PC : dossier r2 ci-dessus ; tablette :
+`~/.cache/embarquement-notes/backend-heap-20261202-r2/`,17tailles et SHA
+revérifiés après copie. Le JSON de synthèse et le manifeste figurent aussi
+à côté de ce rapport : backend-heap-summary.json/backend-heap-proof-manifest.json.
+Ni le binaire~500Mio ni les bases privées ne sont commis dans Git.
+Les deux passages sont terminés ; aucun profil ou rebâti propre encore actif.
