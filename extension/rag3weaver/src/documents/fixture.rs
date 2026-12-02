@@ -207,3 +207,79 @@ pub fn ods_mixed(path: &Path) {
     );
     ods_of(path, &content);
 }
+
+/// **A dirty shop export** (the demo of banc, 2 December 2026, made here without its data): sheet `Rayons` holds a title,
+/// an empty row, its header on row 3 (`EAN`, `Désignation`, `Prix TTC`, `Dernier relevé`), eight rows, an empty row and
+/// a `TOTAL` row; sheet `salissures` its header on row 1. The rows carry every dirt at least once: a price as text with a
+/// space before € (« 2,20 € ») or glued (« 2,62€ »), an EAN written as a number (an EAN-8 among them), dates in ISO, as
+/// `DD/MM/YYYY` with a day above 12, `DD/MM/YY`, `D Mon YYYY`, and two that read both ways (`11/05/2026`,
+/// `05/11/2026`), an empty name, a duplicate of the first row, and a price and a date that do not read.
+pub fn dirty_shop(path: &Path) {
+    #[derive(Clone)]
+    enum C {
+        S(&'static str),
+        N(f64),
+        E,
+    }
+    use C::*;
+    let cell = |r: usize, col: usize, c: &C| -> String {
+        let at = format!("{}{r}", ["A", "B", "C", "D"][col]);
+        match c {
+            S(s) => format!(r#"<c r="{at}" t="inlineStr"><is><t>{s}</t></is></c>"#),
+            N(n) => format!(r#"<c r="{at}"><v>{n}</v></c>"#),
+            E => String::new(),
+        }
+    };
+    let row = |r: usize, cells: &[C]| format!("<row r=\"{r}\">{}</row>", cells.iter().enumerate().map(|(k, c)| cell(r, k, c)).collect::<String>());
+    let first = [N(3017620422003.0), S("Pâte à tartiner"), S("2,20 €"), S("2026-11-05")];
+    let data: Vec<Vec<C>> = vec![
+        first.to_vec(),
+        vec![N(80861263.0), S("Biscuits"), S("2,62€"), S("15/11/2026")],
+        vec![S("3274080005003"), S("Eau minérale"), N(1.5), S("15/11/26")],
+        vec![S("5410188031072"), S("Céréales"), S("3,44 €"), S("15 Nov 2026")],
+        vec![S("4000400000001"), S("Lait"), N(0.99), S("11/05/2026")],
+        vec![S("4000400000002"), E, S("1,10€"), S("05/11/2026")],
+        first.to_vec(),
+        vec![S("4000400000003"), S("Pain"), S("sur demande"), S("bientôt")],
+    ];
+    let mut rows = vec![row(1, &[S("Export Rayons Magasin — ne pas modifier les colonnes")]), row(3, &[S("EAN"), S("Désignation"), S("Prix TTC"), S("Dernier relevé")])];
+    for (k, d) in data.iter().enumerate() {
+        rows.push(row(4 + k, d));
+    }
+    rows.push(row(13, &[S("TOTAL"), E, E, S("8 lignes")]));
+    let sheet = |data: String| format!(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>{data}</sheetData></worksheet>"#);
+    let salissures = [row(1, &[S("clé"), S("lignes")]), row(2, &[S("price_text"), N(3.0)]), row(3, &[S("duplicate"), N(1.0)])].concat();
+    let types = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+</Types>"#;
+    let workbook = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets><sheet name="Rayons" sheetId="1" r:id="rId1"/><sheet name="salissures" sheetId="2" r:id="rId2"/></sheets>
+</workbook>"#;
+    let workbook_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+</Relationships>"#;
+    let (s1, s2) = (sheet(rows.concat()), sheet(salissures));
+    let parts: [(&str, &str); 6] = [
+        ("[Content_Types].xml", types),
+        ("_rels/.rels", RELS),
+        ("xl/workbook.xml", workbook),
+        ("xl/_rels/workbook.xml.rels", workbook_rels),
+        ("xl/worksheets/sheet1.xml", &s1),
+        ("xl/worksheets/sheet2.xml", &s2),
+    ];
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, text) in parts {
+        zip.start_file(name, stored).unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+}

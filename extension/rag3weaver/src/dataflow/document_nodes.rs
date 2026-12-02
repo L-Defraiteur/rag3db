@@ -196,6 +196,7 @@ pub use profile::{ProfileColumnsNode, ProfileColumnsNodeFactory};
 #[cfg(feature = "pdf")]
 pub mod render_pdf;
 pub mod write_spreadsheet;
+pub mod normalize;
 pub use write_spreadsheet::{WriteSpreadsheetNode, WriteSpreadsheetNodeFactory};
 
 /// **The path a document node writes at** (1 December 2026): its folder resolved under the boundary (the backend's
