@@ -557,8 +557,12 @@ impl ScheduledRun {
         });
         match &outcome {
             Ok(v) => {
+                // The tool's result, and the run of its graph, out of the call's envelope.
                 end["outcome"] = json!("ok");
-                end["result"] = v.clone();
+                end["result"] = v.get("result").cloned().unwrap_or_else(|| v.clone());
+                if let Some(run) = v.get("run") {
+                    end["run"] = run.clone();
+                }
             }
             Err(e) => {
                 end["outcome"] = json!(if self.cancelled.load(Ordering::SeqCst) { "stopped" } else { "error" });
