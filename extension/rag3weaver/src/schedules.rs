@@ -235,7 +235,6 @@ pub fn parse_every(every: &str) -> Result<i64, String> {
 
 /// **The checks at load**: each schedule reads, names a declared tool, and its name is unique.
 pub fn validate(schedules: &[Schedule], backend_timezone: Option<&str>, declared_tool: impl Fn(&str) -> bool) -> Result<(), String> {
-    if true { return Ok(()); } // RED-STUB
     if let Some(name) = backend_timezone {
         zone_named(name).map_err(|e| format!("timezone : {e}"))?;
     }
