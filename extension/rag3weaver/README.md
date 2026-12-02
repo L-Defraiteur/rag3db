@@ -487,6 +487,12 @@ clock skips or repeats plays exactly once (jiff's `compatible` rule: after the g
 alive at the next occurrence is not launched again. Each execution is a background run in the run registry; a failure
 publishes `ScheduleFailed` on the backend's bus, topic `schedules`. A declaration at fault is refused at load.
 
+A schedule can be declined per account: `per: "account"` with `accounts` (`entity`, `id_field`, `timezone_field`,
+`filter`, `day_of_month_field`). Each tick reads the accounts once, with the filter; each account gets its own zone,
+its own day of the month (a 31st falls on a shorter month's last day), its own key `schedule_last:<name>:<account>`,
+catch-up and « never two at once », and the graph receives `account`. A filter compares a field with a value, not two
+fields with each other.
+
 A host plays the schedules of every backend it knows, and opens a closed one for a schedule that is due. A backend
 opened as a library plays them with `Backend::mount_schedules()`, or tick by tick with `schedules_due(now)`. The full
 contract is the documentation of `rag3weaver::schedules`.
