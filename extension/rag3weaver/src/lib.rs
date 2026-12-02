@@ -265,7 +265,8 @@ pub mod login_path;
 /// flux du bus (`/ide/flux`).
 #[cfg(all(feature = "daemon", feature = "rag3db-native"))]
 pub mod ide;
-#[cfg(test)]
+/// Read by the browser witnesses' wait, under `daemon_host` (the daemon feature).
+#[cfg(all(test, feature = "daemon"))]
 pub(crate) mod host_stacks;
 /// Le client mince de cet hôte : un serveur MCP qui ne possède rien.
 #[cfg(all(feature = "daemon", feature = "rag3db-native"))]
