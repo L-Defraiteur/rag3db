@@ -310,6 +310,7 @@ pub mod code_tree;
 #[cfg(feature = "daemon")]
 pub mod daemon_lifecycle;
 pub mod schema;
+pub mod secret_fields;
 pub mod script;
 /// **Le régime de travail** : un nom pour la composition « carte, rythme,
 /// rafale » qui décide si le poste reste utilisable pendant qu'on travaille.
