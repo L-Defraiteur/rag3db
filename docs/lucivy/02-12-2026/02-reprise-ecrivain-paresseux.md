@@ -105,3 +105,14 @@ préservés surluciepc au chemin des preuves et surtablette sous le mêmepréfix
 lucivy-paresseux/resume-20261202/preserved-raw. Aucun script exécutable ajouté
 par ce lot documentaire ; les branches intermédiaires gardent aussi les
 originaux Git. Les textes enveloppes ne sont pas un nouveau journal de test.
+
+
+## Validation locale terminée
+
+Régression terminée0 sur593928a97c66de45436036741c676784daf6ef7c :99lib+6
+planchers+10générations+1verrou,0FAIL/0ignored. Témoin de course terminé dans
+cette passe ; pas de diagnostic de la CI74 déduit. Avec3ciblés :119verts.
+Preuves regression.log.md/.rc.md/.sh.md, originaux PC et cache tablette.
+Plus aucune exécution/attente poste de ce lot aprèsretour de session89956.
+PR75 prête à relire, fusion et CIcomplète encore attendues ; aucun version/tag.
+La mention de file/PID ci-dessus est l’historique avant ce résultat.
