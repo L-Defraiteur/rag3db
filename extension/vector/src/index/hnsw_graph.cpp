@@ -1,6 +1,9 @@
 #include "index/hnsw_graph.h"
 
 #include <algorithm>
+#include <cstring>
+#include <cstdlib>
+#include <cstdio>
 
 #include "index/hnsw_index_utils.h"
 #include "storage/local_cached_column.h"
@@ -157,7 +160,37 @@ EmbeddingHandle OnDiskEmbeddings::getEmbedding(common::offset_t offset,
     }
     const auto value = scanState.outputVectors[0]->getValue<common::list_entry_t>(0);
     KU_ASSERT(value.size == info.typeInfo.getNumElements());
-    return EmbeddingHandle{value.offset, &embeddingScanState};
+    const EmbeddingHandle handle{value.offset, &embeddingScanState};
+    // SONDE (branche embedding-cache-probe, jamais pour master) : le vecteur lu par l'état gardé
+    // doit être celui qu'un état neuf lit ; sinon, la ligne et le groupe sur stderr, puis abort.
+    static const bool probe = std::getenv("RAG3DB_PROBE_EMBEDDING_CACHE") != nullptr;
+    if (probe) {
+        OnDiskEmbeddingScanState fresh(transaction, mm, nodeTable, columnID, info.getDimension());
+        auto& freshScan = fresh.getScanState();
+        freshScan.nodeIDVector->setValue(0, common::internalID_t{offset, nodeTable.getTableID()});
+        freshScan.nodeIDVector->state->getSelVectorUnsafe().setToUnfiltered(1);
+        fresh.moveTo(transaction, nodeTable, scanState.source, scanState.nodeGroupIdx);
+        const auto found = nodeTable.lookup<false>(transaction, freshScan);
+        bool same = found && !freshScan.outputVectors[0]->isNull(0);
+        if (same) {
+            const auto freshValue = freshScan.outputVectors[0]->getValue<common::list_entry_t>(0);
+            const EmbeddingHandle freshHandle{freshValue.offset, &fresh};
+            same = std::memcmp(embeddingScanState.getEmbeddingPtr(handle),
+                       fresh.getEmbeddingPtr(freshHandle), info.getNumBytes()) == 0;
+        }
+        if (!same) {
+            fprintf(stderr,
+                "[sonde cache] vecteur lu par l'état gardé différent de celui d'un état neuf : "
+                "ligne %lu, source %d, groupe %lu, transaction %s\n",
+                static_cast<unsigned long>(offset), static_cast<int>(scanState.source),
+                static_cast<unsigned long>(scanState.nodeGroupIdx),
+                transaction->isRecovery() ? "de reprise" :
+                transaction->isWriteTransaction() ? "d'écriture" : "autre");
+            fflush(stderr);
+            std::abort();
+        }
+    }
+    return handle;
 }
 
 std::vector<EmbeddingHandle> OnDiskEmbeddings::getEmbeddings(
