@@ -15,7 +15,7 @@ Lots Claude lazy-writer-and-budget et readme-logo laissés intacts.
 
 ## Premier travail : configuration perdue à la réouverture
 
-[Ticket](../tickets/2026-12-02-la-reouverture-perd-le-budget-et-lecrivain-paresseux.md).
+[Ticket clos](../../tickets/closed/2026-12-02-la-reouverture-perd-le-budget-et-lecrivain-paresseux.md).
 Ancien journal t.out : trois rouges identiques sur54a7cf4 à la réouverture.
 Diagnostic AVANT rejeu : from_stored_json filtre lazy_writer/writer_threads/
 writer_heap, oubliés dans les clés reconnues ; ils deviennent None.
@@ -116,3 +116,12 @@ Preuves regression.log.md/.rc.md/.sh.md, originaux PC et cache tablette.
 Plus aucune exécution/attente poste de ce lot aprèsretour de session89956.
 PR75 prête à relire, fusion et CIcomplète encore attendues ; aucun version/tag.
 La mention de file/PID ci-dessus est l’historique avant ce résultat.
+
+
+## Mise à jour finale PR75
+
+Voir [03-fin-ci-et-integration-pr75.md](03-fin-ci-et-integration-pr75.md) :
+annulations sans runner diagnostiquées, relance des deux seuls jobs macOS,
+22contrôlesSUCCESS puis fusion75ab32e6d61a6657e2110d44ac9f076f4787e9a1.
+Ticket configuration clos ; aucune version publiée. Incident d’adresse auteur
+du merge conservé dans son ticket ouvert et procédure gh corrigée pour la suite.
