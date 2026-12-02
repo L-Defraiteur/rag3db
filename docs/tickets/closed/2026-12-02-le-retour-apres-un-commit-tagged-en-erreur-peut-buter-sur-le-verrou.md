@@ -1,6 +1,6 @@
 # Le retour après un `commit_tagged` en erreur peut buter sur le verrou de l'écrivain, sous charge
 
-- **État** : ouvert, le 2 décembre 2026
+- **État** : fermé le 2 décembre 2026 par la session recherche (lot `lucivy-4-6` : rag3weaver passe à lucivy 4.6.0, dont l'écrivain recréé par `revert_to` hérite du verrou de l'ancien, sans seconde acquisition).
 - **Gravité** : témoin instable ; en service, un retour manqué fait rebâtir l'entité (sûr, mais lent)
 - **Atteignable en service** : oui, rare (un `commit_tagged` en erreur pendant qu'un autre fil de l'hôte lance un sous-processus)
 - **Touche rag3weaver** : oui (`src/catalog.rs`, `revert_after_failed_tagged_commit` ; le témoin `catalog::failed_tagged_commit_tests`)

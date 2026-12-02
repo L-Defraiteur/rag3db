@@ -1,6 +1,6 @@
 # La garde d'ouverture du plein texte lit un fichier interne de lucivy
 
-- **État** : ouvert, le 30 novembre 2026
+- **État** : fermé le 2 décembre 2026 par la session recherche (lot `lucivy-4-6` : la garde d'ouverture lit la génération commise par l'appel public `lucivy_core::tagged::tagged_generations_at` de lucivy 4.6.0, plus par le fichier).
 - **Gravité** : fragilité : un changement du format interne de lucivy casserait la garde d'ouverture sans que la compilation le dise
 - **Atteignable en service** : non tant que le format ne change pas
 - **Touche rag3weaver** : oui (`src/fts_directory.rs`, `tagged_generation`)
