@@ -118,3 +118,13 @@ ide_bundle.sh --check, dépendances du lock installées hors ligne, confirme ROU
 app.js seul. Ce refus est conservé dans archi-witness-close-02dec-0d0d-bundle-check.log.
 Régénération par le constructeur canonique, puis contrôle octet pour octet avant
 nouvelle qualification ; aucune assertion affaiblie, aucun rouge effacé.
+
+## Trois témoins verts sur le bundle effectivement embarqué
+
+ff37c8a5d6e2109e7054adf42ad8eb6c583246f0 :3/0/0 exacts,12.89s,
+fermetureFD + ancienne réponse retenue + scénario navigateur d'origine.
+Portée validation-bdrsrwgh VERT0/restes[]/nettoyétrue. Journal
+SHA256 a9e5c61c063a112972febbeea9cad94152712de1ae3d7ff0d63da12d06391fe4
+réhashé deux hôtes. Rapport03 détaille les essais et limites.
+Ticket toujours ouvert : attestation finale puis passe/atterrissage et vrai
+signal de déblocage à Codeparsers attendus. Aucun vert local ne les remplace.
