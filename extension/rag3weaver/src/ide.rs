@@ -1469,7 +1469,7 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
                     // L'adresse et la réponse (page 07-novembre-2026-everything-declarative/01, § 2).
                     // `by` is the host's, from who calls; a `by` of the body is never read.
                     // `gate` (a request's level of the gate: bac, judge, cards) goes to the host, which says it in the mailbox.
-                    &json!({ "to": c["to"], "reply_to": c["reply_to"], "approved": c["approved"], "expects": c["expects"], "gate": c["gate"], "images": c["images"], "by": by }),
+                    &json!({ "to": c["to"], "reply_to": c["reply_to"], "approved": c["approved"], "expects": c["expects"], "gate": c["gate"], "images": c["images"], "pieces": c["pieces"], "by": by }),
                 ) {
                     Ok(v) => match c["project"].as_str().filter(|p| !p.is_empty()) {
                         Some(p) => match host.set_task_project(c["backend"].as_str().unwrap_or_default(), c["task"].as_str().unwrap_or_default(), p) {
