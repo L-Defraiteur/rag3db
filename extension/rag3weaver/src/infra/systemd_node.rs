@@ -58,4 +58,30 @@ mod tests {
         assert_eq!(result["units"][0]["managed"], false);
         assert!(result["ports"][0]["holder"]["Unmanaged"].is_string());
     }
+    #[test]
+    fn systemd_read_is_reachable_in_the_registry_and_played_dry_without_a_guard_it_fails_closed() {
+        let mut registry = crate::dataflow::node_registry::NodeRegistry::new();
+        crate::dataflow::node_factories::register_builtins(&mut registry);
+        assert_eq!(registry.dry_run("SystemdReadNode", &json!({})), Some(crate::dataflow::node_registry::DryRun::Play));
+        let mut node = registry.create("SystemdReadNode", "observe", &json!({"host":"fixture", "units":["demo.service"]})).unwrap();
+        assert!(node.execute(&mut crate::dataflow::node::NodeContext::new()).unwrap_err().contains("garde"));
+    }
+
+    #[test]
+    fn a_failed_read_is_not_an_empty_success() {
+        assert!(observe(&json!({"host":"fixture", "units":["demo.service"]}), &mut |_| Err("connection failed".into())).is_err());
+    }
+
+    #[test]
+    fn injected_hosts_units_and_health_urls_are_rejected_before_any_read() {
+        for config in [
+            json!({"host":"-oProxyCommand=evil", "units":["demo.service"]}),
+            json!({"host":"fixture", "units":["demo.service; touch /tmp/x"]}),
+            json!({"host":"fixture", "units":["demo.service"], "health_url":"http://example.org/sante"}),
+            json!({"host":"fixture", "units":["demo.service"], "environment_names":["TOKEN=secret"]}),
+        ] {
+            assert!(observe(&config, &mut |_| panic!("invalid configuration executed")).is_err());
+        }
+    }
+
 }
