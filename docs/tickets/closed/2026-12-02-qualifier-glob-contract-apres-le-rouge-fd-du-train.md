@@ -1,6 +1,6 @@
 # Qualifier glob-contract après le rouge FD du train
 
-- **État** : en cours, diagnostic sur preuves ; bissection automatique en cours, aucun verdict final de lot
+- **État** : fait 7303318159677ddb9bf196b99d2528b15797f8d0 (PR1183 fusionnée ; suivi du lot glob terminé, défaut FD partagé toujours ouvert)
 - **Famille** : produit
 - **Gravité** : blocage de la qualification du lot glob, épuisement de descripteurs dans la lib
 - **Atteignable en service** : non pour les fixtures concernées ; contrat glob destiné aux outils de code
@@ -106,3 +106,38 @@ Le classement d'un retour rouge ne ferme pas ce suivi : si le lot reste en file
 ou attend le correctif commun, conserver son action ouverte jusqu'à intégration
 ou transfert explicitement accepté. Aucun dépôt documentaire dans la file n'a
 été effectué dans cette intervention, conformément à la consigne de ne pas la modifier.
+
+
+## Verdict définitif du lot glob, observé sans intervention
+
+Le journal du pousseur donne23:07:04 : glob-contract seul VERT(rc0),
+pic14714118144octets. PR1183 ouverte23:07:53, gardePOUSSE23:08:00,
+poussé23:08:02 sur7303318159677ddb9bf196b99d2528b15797f8d0.
+GitHub confirme PR1183 MERGED, mergedAt2026-12-02T22:07:58Z, même mergeCommit.
+Après fetch, ce commit est ancêtre d'origin/master (rc0). landed.tsv porte
+la sourceabb37422d695e9f2d6ce5d9b89fe2dbad5857740 et ce commit poussé.
+Le lot glob n'est plus dans queue.tsv ; ED y est encore au relevé.
+
+La passe isolée est terminée : lib3521PASS/0FAIL/146ignored235.23s,
+check_features9/9, suite navigateur et reste de passe VERT selon resume.log et
+verdict officiel. Les146 ignorés restent distincts des réussites. Le train
+combiné reste ROUGE101 avec ses quatre premières causes conservées ; il n'est
+pas requalifié rétrospectivement par ce vert.
+
+Archives PC : ~/.cache/codeparsers-notes/glob-fd-20261202/ :
+train-9b664/ (rouge initial), bisect-e957-lib/ (capture intermédiaire lib),
+glob-landed-730331/ (lib/resume/check_features/navigateur/e2e_code/e2e_lectures/
+temoins/preuve, pr.json, events.tsv et manifest.json SHA256).
+Lib isolée SHA25612a9f48cd8acf7c8a7214538249ca1c596a9c7978c0ef546f3d10dce214d4e15 ;
+resume SHA256aaff48995f7cd8ed99f859845667f38f26af35b471ea40b8ce6e2af3dd595896.
+
+ED a reçu les preuves initiales et la lecture du chemin de fixture commun ;
+le verdict d'atterrissage et les dernières réserves lui sont transmis ensuite.
+Ce suivi de qualification glob est terminé. **Le ticket FD existant et le ticket
+Archi ne sont pas fermés** : leurs signatures concordantes ne démontrent ni
+correction effective dans ce train ni causalité exclusive de ED. La disposition
+ED et les déductions/rejeux du pousseur restent ceux de son automate ; aucun
+nouveau calcul ni changement de file par cette session. Les branches glob,
+ED, Archi et poignées restent inchangées. Ce dossier documentaire est seulement
+poussé sur sa branche, sans enqueue, conformément à la consigne de ne pas toucher
+la file. Aucun correctif FD dupliqué ou injecté dans un lot déjà déposé.
