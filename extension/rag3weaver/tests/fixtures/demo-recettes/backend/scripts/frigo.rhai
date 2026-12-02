@@ -26,7 +26,8 @@ fn normalise(text, keep) {
     out
 }
 let keep = [];
-for w in input.synonymes.keep_plural ?? [] { keep.push(fold(w).trim()); }
+// (`trim` changes its string in place and gives nothing: a trimmed copy is made first.)
+for w in input.synonymes.keep_plural ?? [] { let k = fold(w); k.trim(); keep.push(k); }
 // The synonyms' table: each normalised term → [head form, category]; the first entry that gives a term keeps it.
 let table = #{};
 for e in input.synonymes.entries {
@@ -72,7 +73,7 @@ for r in input.value {
     for line in r.ingredient_lines {
         let found = read_line(normalise(line, keep), vocabulary);
         for t in found { if !known.contains(t) { known.push(t); } }
-        if found.is_empty() { unknown.push(`${line}`.trim()); }
+        if found.is_empty() { let shown = `${line}`; shown.trim(); unknown.push(shown); }
     }
     known.sort();
     let names = #{};
