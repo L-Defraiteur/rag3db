@@ -85,3 +85,9 @@ aucun journal ou ancien verdict réécrit, aucun test rejoué pour ce compteur.
 Demande de dépôt rust ed-ide-preferences-2, témoin en suite lib, attestation
 exacte passée au pousseur. La fin du dépôt et l'atterrissage seront relevés
 séparément ; aucune présence sur master ou pose hôte de démo anticipée.
+
+Dépôt ACCEPTÉ par le pousseur à21:58:00 : ed-ide-preferences-2,
+tête258df3f81df44ddab35d30bcb7b9a33e6a55a7d9, témoin lib, attestation
+exacte de reprise4. Ligne queue relue. nect4r-main reçoit le déblocage source
+qualifiée/dépôt accepté, distinct d'une fusion master ou d'une pose hôte.
+Ticket toujours ouvert jusqu'à PR fusionnée et contrôle d'ancêtre.
