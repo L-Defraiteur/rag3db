@@ -40,3 +40,19 @@ Ensuite témoin rouge poussé avant correction, vert sur SHA fixé ; pour la car
 Garder la fermeture des bases et ses anciens rouges ; ne pas fermer ce ticket
 avant les deux refus expliqués et corrigés/qualifiés, puis l'atterrissage vérifié.
 Le lot tool-output-handles-2 attend ce correctif. Les opérations de Lucie restent en attente.
+
+## Rouge détaillé avant correctif de portée
+
+Le diagnostic ciblé sur9d483e9497f2d57c75251ad84c8f1584f08ee400 (code8deb)
+finit DIAGNOSTIC_RC101 : méthode closes_with_its_witness inutilisée dans
+rag3db-native,daemon sans code, warnings=deny. Journal conservé sur les deux hôtes,
+SHA256 f275d3b58e3674bdceaab7997ccb6c89625e4bc48934bd29488428b56f0e2043 ;
+local ~/.cache/rag3weaver-build/archi-witness-close-02dec-proofs/native-daemon-red.log.
+
+Correctif de portée préparé après ce rouge : champ, initialisation, registre TLS,
+Drop et constructeur de fixture prennent le même cfg(all(test,unix,feature="code"))
+que leur seul utilisateur chat_qui_code::hote. watched_by_its_witness reste une
+entrée sans effet ailleurs ; fermeture production inchangée, aucun allow(dead_code).
+Témoin de compilation : la même commande native/daemon ; témoin de comportement :
+a_witness_host_closes_its_bases_when_its_witness_ends, déjà vu rouge avant8deb.
+Le refus navigateur reste ouvert et distinct, aucune qualification anticipée.
