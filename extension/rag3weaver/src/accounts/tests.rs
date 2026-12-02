@@ -206,3 +206,19 @@ fn the_session_cookie_is_opaque_only_its_hash_is_stored_and_logout_revokes_it() 
     assert_eq!(entry.answer("POST","/auth/logout",Some(cookie),Some("https://site.example"),"",1_000_003).status,204);
     assert_eq!(entry.answer("GET","/auth/me",Some(cookie),None,"",1_000_004).status,401);
 }
+
+#[cfg(feature = "rag3db-native")]
+pub(crate) fn for_host() -> AuthEntry {
+    struct DynamicOidc(Mutex<Value>);
+    impl OidcTransport for DynamicOidc {
+        fn exchange(&self, _p: &Provider, code: &str, verifier: &str, _secret: &[u8]) -> Result<String, &'static str> {
+            assert!(verifier.len() >= 43);
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+            let mut c = claims(); c["nonce"] = json!(code); c["exp"] = json!(now + 3600); c["iat"] = json!(now);
+            let (token,keys) = signed(c); *self.0.lock().unwrap() = keys;
+            Ok(token)
+        }
+        fn keys(&self, _p: &Provider) -> Result<Value, &'static str> { Ok(self.0.lock().unwrap().clone()) }
+    }
+    let (mut entry,_) = fixture(json!({})); entry.transport = Box::new(DynamicOidc(Mutex::new(Value::Null))); entry
+}

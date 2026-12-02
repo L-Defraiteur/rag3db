@@ -71,7 +71,7 @@ pub fn verify_id_token(token: &str, keys: &Value, provider: &Provider, nonce: &s
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod service;
 pub use service::*;
 
