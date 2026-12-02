@@ -90,7 +90,7 @@ branche `cx-memoire-secret-fields-m1`. Target à luciepc :
 file et le journal ; diagnostiquer tout rouge, préserver les journaux antérieurs.
 
 Secret ne peut être ni identité, ni texte indexé, ni original rawOf. Les formes
-imbriquées, relations Secret, dérivées Secret, valeurs par défaut et miroirs de
+imbriquées, relations Secret, dérivées Secret, valeurs par défaut du stockage historique et miroirs de
 fichiers Secret sont refusés ; rien n'est silencieusement persisté en clair.
 Le SQL brut est privilégié et peut voir les enveloppes chiffrées. Pas de migration
 automatique d'un ancien champ en clair. Résolution hôte des poignées, injection,
