@@ -35,3 +35,10 @@ TTY informé du vrai parentqualifié/accepté, A2 reste sa propre qualification.
 Pas de clôture ni de fusion anticipées. Suivi séparé du lien répertoire statique
 non couvert par ces juges : ticket2026-12-02-un-repertoire-lie-peut-faire-sortir-la-copie-des-fichiers-de-l-arbre,
 aucune garantie supplémentaire sur ce cas n'est déduite des verts.
+
+## Ordre en file confirmé
+
+Parent accepté23:27:21 ; enfant accepté23:35:55 avecparentIDed-create-backend-files-2.
+Les deux lignes queue sont relues. TTY reçoit parent compatible c5b2+IDaccepté,
+garde A2 comme frère (pas de dépendance inutile sur3d) et sa propre suite e2e_tty.
+Aucun de ces dépôts n'est appelé fusion, et aucun service n'est redéployé.
