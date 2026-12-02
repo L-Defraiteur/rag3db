@@ -386,7 +386,7 @@ pub fn validate(
 impl Trigger {
     fn matches(&self, date: Date) -> bool {
         match self {
-            Trigger::At { days_of_week, days_of_month, month_end } => {
+            Trigger::At { days_of_week, days_of_month, month_end, .. } => {
                 let last = *month_end && date.day() == date.days_in_month() && days_of_month.iter().any(|d| *d > date.day());
                 (days_of_week.is_empty() || days_of_week.contains(&date.weekday())) && (days_of_month.is_empty() || days_of_month.contains(&date.day()) || last)
             }
