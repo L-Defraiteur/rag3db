@@ -34,3 +34,25 @@ d'événement côté témoin n'y changerait rien.
    occurrence dira alors qui tient quoi. Ce ticket rejoint la même famille que celui de `app.js` jamais demandé et les
    index figés : un hôte qui cesse de répondre sous la charge d'un train.
 4. Le témoin, alors, rouge d'abord sous une charge reproduite (une requête lente injectée sur cette route), puis vert.
+
+## Le relevé des piles de l'hôte (2 décembre 2026, point 3)
+
+Fait : `Navigateur::attendre` (`daemon_host/navigateur.rs`) relève les piles de l'hôte quand une requête de la page reste
+en vol au-delà de `STACKS_BOUND` (30 s). La page note l'heure de départ de chaque `fetch`. Au-delà de ce seuil, les piles
+de chaque thread du processus des témoins, qui est aussi celui de l'hôte, sont lues une fois par requête, avec gdb
+(`src/host_stacks.rs`). Elles vont au journal de la passe, sur la sortie d'erreur, hors de la capture du test : une
+attente qui finit verte les y laisse aussi. Elles portent la requête en cause et le temps d'arrêt que la lecture a coûté.
+Le panic de l'attente dit combien de relevés ont été faits. La prochaine occurrence dira donc qui tient quoi.
+
+- Témoin : `daemon_host::navigateur::a_request_in_flight_past_its_bound_leaves_the_host_stacks_in_the_journal`. La route
+  de test `GET /ide/temoin/bloquee` (sous `cfg(test)`) se bloque exprès. Avec un seuil de 2 s, ses piles relevées montrent
+  `rag3weaver::ide::blocked_route::a_route_blocked_on_purpose`. Rouge sans le relevé (60 s en vol, aucune pile), puis
+  vert ×3. La lecture arrête le processus environ 1 s (973, 933 et 958 ms mesurés par un compteur du témoin) : une pause,
+  pas une suite figée.
+- À noter pour départager : l'hôte des témoins (`hote_garde_avec`) sert avec **deux** fils (`DaemonServer::new(server,
+  2)`). Une requête bloquée en tient un sur deux. Le 1er décembre, les autres requêtes répondaient, donc un seul fil
+  était pris.
+
+Restent ouverts les points 1, 2 et 4 : la cause, une route qui réponde ou dise qu'elle attend, et un témoin sous une
+charge reproduite.
+
