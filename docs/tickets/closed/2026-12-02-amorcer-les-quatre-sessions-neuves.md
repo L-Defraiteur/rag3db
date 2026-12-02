@@ -1,6 +1,6 @@
 # Amorcer les quatre sessions neuves depuis les travaux du 2 décembre
 
-- **État** : en cours, passation à publier
+- **État** : fait `d1d60fd76281e24b0c7f953ea2cad169dec8b27b` (passation publiée le 2 décembre 2026)
 - **Famille** : produit
 - **Gravité** : planification — quatre sessions ouvertes sans consigne ni périmètre repris
 - **Atteignable en service** : non (coordination et documentation)
