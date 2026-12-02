@@ -176,8 +176,18 @@ pub fn registry_of_ctx(ctx: &super::node::NodeContext) -> Arc<Registry> {
     ctx.service::<Arc<Registry>>(BACKGROUND_SERVICE).cloned().unwrap_or_else(registry)
 }
 
+/// The handle without its `#`, nor the number of its question (`#q@17` → `q`).
 fn bare(handle: &str) -> &str {
-    handle.trim_start_matches('#')
+    let h = handle.trim_start_matches('#');
+    match h.rsplit_once('@') {
+        Some((name, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => name,
+        _ => h,
+    }
+}
+
+/// The number of the question a handle names (`#q@17` → 17), when it ends by one.
+fn numbered(handle: &str) -> Option<u64> {
+    handle.rsplit_once('@').and_then(|(_, n)| n.bytes().all(|b| b.is_ascii_digit()).then(|| n.parse().ok()).flatten())
 }
 
 impl Registry {
@@ -290,8 +300,15 @@ impl Registry {
 
     /// **The answer to the question of `handle`** (`AskNode`), kept as its end: a listening node reads it.
     pub fn answer(&self, handle: &str, answer: Value) -> Result<(), String> {
-        if self.close_question(handle, json!({ "statut": "terminé", "résultat": answer })) {
+        // Its own question only: a handle that names its question's number is given to that question or refused.
+        let token = numbered(handle);
+        if self.close_question_if(handle, token, json!({ "statut": "terminé", "résultat": answer })) {
             return Ok(());
+        }
+        if token.is_some() && self.question_token(handle).is_some() {
+            return Err(format!(
+                "{handle}: this question is no longer open — a later question took its handle, and your answer was not given to it"
+            ));
         }
         Err(match self.end_of(handle) {
             Some(_) => format!("{handle}: this question has already been answered, or its delay has passed"),

@@ -1,6 +1,6 @@
 # Une réponse tardive peut tomber sur une question neuve ouverte sous la même poignée
 
-- **État** : ouvert (2 décembre 2026, écrit par tty)
+- **État** : fermé le 2 décembre 2026 par le lot `answer-own-question`. Voir « Fermeture ».
 - **Pour** : tty, avec les questions des graphes (`AskNode`, `answer_question`)
 - **Famille** : produit
 - **Gravité** : moyenne. Une réponse destinée à une question finie peut devenir la réponse d'une autre question, d'un
@@ -30,3 +30,11 @@ l'entrée, comparé sous le verrou). La **réponse**, elle, reste désignée par
 ## Critères de fin
 
 Le témoin du point 3, rouge puis vert, déposé avec le correctif.
+
+## Fermeture
+
+Le lot `answer-own-question` (2 décembre 2026) donne à celui qui répond la poignée avec le numéro unique de sa question
+(`#q@17`) : `AskNode` la passe à la boîte (appel MCP, boîte d'une tâche), et `Registry::answer` la compare sous le
+verrou du registre. Une réponse dont la question a laissé sa poignée à une autre est refusée en le disant ; la neuve
+reste ouverte. Le graphe garde `#q` ; seul un suffixe `@<chiffres>` est lu, les autres poignées sont inchangées. Témoin :
+`dataflow::ask_node::tests::a_late_answer_is_refused_once_a_later_question_took_its_handle`, rouge puis vert.
