@@ -53,11 +53,13 @@ fn the_path() -> Vec<(&'static str, Value)> {
     let lines = format!(
         "%% tool: probe\n%% description: the lines ingested\n{reading_params}%% param: rules json! -- The rules\n%% param: script string! -- The script\n%% param: rayons json! -- The aisles\n%% result: i.report\ngraph LR\n{reading}    n[\"NormalizeTableNode(sheet='{SHEET}', rules=$rules)\"]\n    s[\"RhaiNode(script=$script, inputs='rayons', rayons=$rayons)\"]\n    i[\"IngestEntitiesNode(entity='Releve')\"]\n    doc -->|document:document| n\n    n -->|table:value| s\n    s -->|result:records| i\n"
     );
-    let filter = json!({"must": [
-        {"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 3}]}},
-        {"field": {"key": "Produit.categories", "value": [{"op": "has_any", "value": ["en:breakfast-cereals"]}]}},
-        {"field": {"key": "Produit.labels", "value": [{"op": "has_any", "value": ["en:no-gluten"]}]}}
+    // The request through the link, a selection never joining: the products that are gluten-free cereals, their lines
+    // by `releve_de`, kept where they are also among the lines under 3 €.
+    let products = json!({"must": [
+        {"field": {"key": "categories", "value": [{"op": "has_any", "value": ["en:breakfast-cereals"]}]}},
+        {"field": {"key": "labels", "value": [{"op": "has_any", "value": ["en:no-gluten"]}]}}
     ]});
+    let lines_filter = json!({"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 3}]}});
     vec![
         ("create_backend", json!({ "template": "donnees", "name": BACKEND, "files": [format!("pieces/{EXPORT}"), "pieces/produits.json"] })),
         ("describe_document", json!({ "backend": BACKEND, "path": EXPORT })),
@@ -89,8 +91,8 @@ fn the_path() -> Vec<(&'static str, Value)> {
             "run_graph",
             graph(
                 BACKEND,
-                "%% tool: probe\n%% description: the request\n%% param: filter json! -- The filter\n%% result: select.results\ngraph LR\n    select[\"SelectRecordsNode(entity='Releve', filter=$filter, limit=0)\"]\n".into(),
-                json!({ "filter": filter }),
+                "%% tool: probe\n%% description: the request\n%% param: products json! -- The products' filter\n%% param: lines json! -- The lines' filter\n%% result: i.results\ngraph LR\n    p[\"SelectRecordsNode(entity='Produit', filter=$products, limit=0)\"]\n    f[\"FetchRelatedNode(relation='releve_de', direction='Incoming', limit=0, source_entity='Produit')\"]\n    r[\"RelatedResultsNode(signal='releve_de')\"]\n    l[\"SelectRecordsNode(entity='Releve', filter=$lines, limit=0)\"]\n    i[\"IntersectResultsNode\"]\n    p -->|results:results| f\n    p -->|results:parents| r\n    f -->|children:children| r\n    r -->|results:results| i\n    l -->|results:allowed| i\n".into(),
+                json!({ "products": products, "lines": lines_filter }),
             ),
         ),
     ]
