@@ -1,7 +1,7 @@
 # Raccorder les références de l'authentification à HandleSource et au coffre
 
 - **État** : ouvert, dépend de M2 et du coffre (2 décembre 2026)
-- **Famille** : intégration
+- **Famille** : produit
 - **Gravité** : planification ; l'injection locale est transitoire
 - **Atteignable en service** : non, pas de mise en ligne autorisée
 - **Touche rag3weaver** : oui (`accounts::SecretSource`, lanceur de l'entrée publique)
