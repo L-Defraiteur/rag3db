@@ -4700,6 +4700,9 @@ mod hive_projects_tests;
 /// The demo's path end to end, on a fake model by a real host (1 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_demo_path_tests;
+/// A folded call says what it found (2 December 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_tool_summary_tests;
 /// The task page counts the wait for the model (2 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_waiting_model_tests;
