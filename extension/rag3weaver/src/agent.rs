@@ -241,39 +241,104 @@ impl ToolBox for MaskedTools<'_> {
 /// **A too-large output, set aside** (24 Nov 2026): when a [`ToolOutputSpill`] is given, it sees each whole output
 /// first; the text it gives replaces the output (the raw kept elsewhere, a cut, a summary), and `max_bytes` bounds
 /// only what it leaves.
+///
+/// **No tool output is lost** (2 December 2026, the one rule, where the cut is made): with a `keep`
+/// ([`crate::tool_outputs::OutputKeep`]), an output that is cut — by the bound or by the spill — is first kept whole on
+/// disk, and the cut names its handle and the next line to read; `read_result` on an `output:` handle is answered here,
+/// by lines, whatever the tools below are, and is offered to the model when they do not offer it.
 pub struct ToolOutputLimit<'a> {
     pub inner: &'a (dyn ToolBox + Sync),
     pub max_bytes: usize,
     pub spill: Option<&'a (dyn ToolOutputSpill + Sync)>,
+    pub keep: Option<&'a crate::tool_outputs::OutputKeep>,
 }
 impl ToolOutputLimit<'_> {
-    fn bound(&self, call: &ToolCall, mut result: Turn) -> Turn {
-        if let Some(text) = self.spill.and_then(|s| s.spill(call, &result.content)) {
+    fn bound(&self, call: &ToolCall, run: &str, mut result: Turn) -> Turn {
+        let kept = std::cell::OnceCell::new();
+        let keep_whole = || -> Option<(String, std::path::PathBuf)> {
+            kept.get_or_init(|| self.keep.and_then(|k| k.keep(run, &call.name, &call.id, &result.content).ok())).clone()
+        };
+        if let Some(text) = self.spill.and_then(|s| s.spill(call, &result.content, &keep_whole)) {
             result.content = text;
             return result;
         }
         if result.content.len() > self.max_bytes {
-            result.content = truncate_tool_output(&result.content, self.max_bytes);
+            let handle = keep_whole();
+            let cut = match handle {
+                Some((handle, _)) => cut_with_handle(&result.content, self.max_bytes, &handle),
+                None => truncate_tool_output(&result.content, self.max_bytes),
+            };
+            result.content = cut;
         }
         result
     }
+
+    /// `read_result` on a kept output, answered here; `None` for any other call.
+    fn read_kept(&self, call: &ToolCall) -> Option<Turn> {
+        let keep = self.keep?;
+        if call.name != crate::tool_outputs::READ_RESULT {
+            return None;
+        }
+        let (handle, offset, limit) = crate::tool_outputs::read_args(&call.arguments)?;
+        if !handle.starts_with(crate::tool_outputs::PREFIX) {
+            return None;
+        }
+        let text = keep.read(&handle, offset, limit).unwrap_or_else(|e| serde_json::json!({ "ok": false, "error": e }).to_string());
+        Some(Turn::tool_result(&call.id, &call.name, text))
+    }
+}
+
+/// **The cut that names the whole output's handle**: the head on whole lines, then a line that says how many lines
+/// remain, the handle, and the `read_result` call that reads the next line — within `max_bytes`.
+fn cut_with_handle(text: &str, max_bytes: usize, handle: &str) -> String {
+    let total = text.lines().count();
+    let marker = |shown: usize| {
+        format!(
+            "\n... {} more lines, of {total} (output cut). The whole output is kept: read_result(handle=\"{handle}\", offset={shown}) gives the next lines.\n",
+            total - shown
+        )
+    };
+    let room = max_bytes.saturating_sub(marker(total).len() + 8);
+    let mut cut = room.min(text.len());
+    while !text.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    if let Some(n) = text[..cut].rfind('\n') {
+        cut = n + 1;
+    }
+    let head = &text[..cut];
+    let shown = head.lines().count();
+    format!("{head}{}", marker(shown))
 }
 impl ToolBox for ToolOutputLimit<'_> {
-    fn tool_defs(&self) -> Vec<ToolDef> { self.inner.tool_defs() }
+    fn tool_defs(&self) -> Vec<ToolDef> {
+        let mut defs = self.inner.tool_defs();
+        if self.keep.is_some() && !defs.iter().any(|d| d.name == crate::tool_outputs::READ_RESULT) {
+            defs.push(crate::tool_outputs::read_result_def());
+        }
+        defs
+    }
     fn is_async(&self, tool: &str) -> bool { self.inner.is_async(tool) }
     fn call(&self, call: &ToolCall) -> Turn { self.call_in(call, "") }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
-        self.bound(call, self.inner.call_in(call, run))
+        if let Some(t) = self.read_kept(call) {
+            return t;
+        }
+        self.bound(call, run, self.inner.call_in(call, run))
     }
     fn call_with(&self, call: &ToolCall, run: &str, inv: &ToolInvocation) -> Turn {
-        self.bound(call, self.inner.call_with(call, run, inv))
+        if let Some(t) = self.read_kept(call) {
+            return t;
+        }
+        self.bound(call, run, self.inner.call_with(call, run, inv))
     }
 }
 
 /// **What a too-large tool output becomes** ([`ToolOutputLimit::spill`]): given the call and its whole output, the
-/// text the model receives instead, or `None` to leave it to the plain bound.
+/// text the model receives instead, or `None` to leave it to the plain bound. `keep` keeps the whole output and gives
+/// its handle and its file (`None` without a keep): a spill that sets the output aside names them.
 pub trait ToolOutputSpill {
-    fn spill(&self, call: &ToolCall, output: &str) -> Option<String>;
+    fn spill(&self, call: &ToolCall, output: &str, keep: &dyn Fn() -> Option<(String, std::path::PathBuf)>) -> Option<String>;
 }
 
 /// Bound UTF-8 text including the marker, preferring complete lines. A single
