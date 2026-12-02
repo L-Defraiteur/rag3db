@@ -47,6 +47,9 @@ printf '#!/bin/bash\n[ -n "${1:-}" ] && [ -e "${BREAK_COPY:-/nonexistent}" ] && 
 cp "$HERE/push_garde.sh" tools/poste/push_garde.sh
 cp "$HERE/merge_test_decls.py" tools/poste/merge_test_decls.py
 cp "$HERE/lot_judge.py" tools/poste/lot_judge.py
+# The deployed script reads policy from Git, including when its cache has no
+# sidecar. A source-adjacent fallback used to hide this missing fixture resource.
+cp "$HERE/rangement.txt" tools/poste/rangement.txt
 echo 'fn main() {}' > extension/rag3weaver/src/lib.rs
 mkdir -p extension/rag3weaver/tests && printf '#[test] fn t() {}\n#[test] fn some_witness() {}\n#[test] fn lw_witness() {}\n' > extension/rag3weaver/tests/e2e_code.rs && cp extension/rag3weaver/tests/e2e_code.rs extension/rag3weaver/tests/e2e_code_sync.rs
 echo '#[test] fn usages_does_not_show_the_declaration() {}' >> extension/rag3weaver/tests/e2e_code_sync.rs

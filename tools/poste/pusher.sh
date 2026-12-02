@@ -291,12 +291,28 @@ erased_check() {
 # process holds it (lsof +D) and it holds no base; a host stopped (systemctl --user stop, or SIGTERM), never SIGKILL.
 # What is kept is said, with why; nothing is tried twice.
 HERE=${PUSHER_HERE-$(hostname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')}
-tidy_table() { g show origin/master:tools/poste/rangement.txt 2>/dev/null || cat "$(dirname "${BASH_SOURCE[0]}")/rangement.txt" 2>/dev/null; }
-tidy_roots() { tidy_table | awk -v a="$1" '$1 == "racine" { r = $2; gsub(/\{auteur\}/, a, r); print r }'; }
-tidy_delay() { echo "${PUSHER_TIDY_DELAY_S:-$(tidy_table | awk '$1 == "delai_s" {print $2; exit}')}"; }
+# Policy belongs to the admitted repository, never to an ambient script neighbour.
+# Ticket: docs/codeparsers/tickets/2026-12-02-la-recopie-du-pousseur-perd-la-table-de-rangement-du-decor.md.
+tidy_table() {
+  local table
+  table=$(g show origin/master:tools/poste/rangement.txt 2>/dev/null) || {
+    echo "refusé : table de rangement indisponible dans origin/master:tools/poste/rangement.txt" >&2
+    return 1
+  }
+  printf '%s\n' "$table"
+}
+tidy_roots() {
+  local table; table=$(tidy_table) || return 1
+  awk -v a="$1" '$1 == "racine" { r = $2; gsub(/\{auteur\}/, a, r); print r }' <<< "$table"
+}
+tidy_delay() {
+  local table; table=$(tidy_table) || return 1
+  echo "${PUSHER_TIDY_DELAY_S:-$(awk '$1 == "delai_s" {print $2; exit}' <<< "$table")}"
+}
 tidy_check() { # <author> <entry>… — 0, or a refusal said
   local author=$1 e poste rest roots r ok; shift
-  roots=$(tidy_roots "$author")
+  [ $# -gt 0 ] || return 0
+  roots=$(tidy_roots "$author") || return 1
   for e in "$@"; do
     poste=${e%%:*}; rest=${e#*:}
     [[ "$poste" =~ ^[A-Za-z0-9._-]+$ ]] && [ "$rest" != "$e" ] || { echo "refusé : RANGER « $e » : <poste>:<chemin>, <poste>:systemd:<unité> ou <poste>:pid:<n>" >&2; return 1; }
@@ -312,12 +328,13 @@ tidy_check() { # <author> <entry>… — 0, or a refusal said
   return 0
 }
 tidy_declare() { # <id> <entry>… — kept for the landing, said with the table's reminder
-  local id=$1; shift
+  local id=$1 table; shift
+  table=$(tidy_table 2>/dev/null) || return 0
   if [ $# -gt 0 ]; then
     mkdir -p "$D/tidy-decl"; printf '%s\n' "$@" > "$D/tidy-decl/$id"
     echo "à l'atterrissage (puis $(tidy_delay) s), seront rangés : $*"
   fi
-  tidy_table | awk '$1 == "rappel" { sub(/^rappel[ \t]+/, ""); print; exit }'
+  awk '$1 == "rappel" { sub(/^rappel[ \t]+/, ""); print; exit }' <<< "$table"
 }
 # The script that tidies one entry on its poste: prints « rangé … » or « gardé : … ».
 TIDY_ONE='
@@ -348,8 +365,9 @@ rm -rf -- "$p" && echo "rangé : $x effacé" || echo "gardé : $x ne s efface pa
 tidy_due() {
   [ -s "$D/tidy.tsv" ] || return 0
   local now delay line id t h orig author entries e poste rest kind x said keep=""
-  now=$(date +%s); delay=$(tidy_delay); delay=${delay:-3600}
-  gfetch -q origin master 2>/dev/null
+  gfetch -q origin master 2>/dev/null || { log rangement "retenu" "fetch de master refusé : aucune ressource touchée"; return 0; }
+  delay=$(tidy_delay) || { log rangement "retenu" "table de rangement indisponible : aucune ressource touchée"; return 0; }
+  now=$(date +%s); delay=${delay:-3600}
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     IFS=$'\t' read -r id t h orig author entries <<< "$line"
