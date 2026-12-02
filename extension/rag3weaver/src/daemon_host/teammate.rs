@@ -2987,6 +2987,7 @@ impl DaemonHost {
     /// Lance la boucle de l'équipier d'une tâche, sur son fil, s'il n'y en a
     /// pas déjà une. Rend vrai si elle part.
     pub fn start_teammate(self: &Arc<Self>, parent: &str, task: &str) -> bool {
+        self.watched_by_its_witness();
         let key = format!("{parent}/{task}");
         {
             let mut running = self.teammates.lock().unwrap_or_else(|p| p.into_inner());
