@@ -1,0 +1,56 @@
+# Reposer les piles navigateur sans perdre le film
+
+- **État** : en cours, conflit de repose expliqué ; qualification/redépôt à faire sur branche neuve
+- **Famille** : produit
+- **Gravité** : blocage du lot browser-stacks-no-freeze ; témoin pouvant suspendre sa suite
+- **Atteignable en service** : non pour le gel de la fixture ; lecture des piles réelle conservée dans le harnais
+- **Touche rag3weaver** : oui, src/daemon_host/navigateur.rs et ses témoins
+- **Pour** : codeparsers
+- **Signalé par** : Lucie, refus du pousseur du2décembre23:47:06
+
+## Rouge et sources conservées
+
+Ancienne branche codeparsers/browser-stacks-no-freeze figée à
+22b7105cf8a143b041c52373da7b37f19cd04e7d.
+Témoin rouge historique :0bbad2ee99e75c3a634d54861f7a79327262a478,
+arrêt du propre processus1006ms avant correctif ; sous charge20.5s observées,
+attente voisine15s. Pas de changement du seuil300ms pour obtenir un vert.
+Attestation historique PC : ~/.cache/rag3weaver-build/attestations-codeparsers/browser-stacks-no-freeze.log.
+
+Refus de repose : sur d076b4f28040cb43281b79e712d0a7f8e148ba4a,
+conflit de contenu dans extension/rag3weaver/src/daemon_host/navigateur.rs,
+consigné dans pusher/log.tsv à23:47:06. Ce rouge de Git n'est pas un rouge
+fonctionnel supplémentaire ni une preuve que les anciens témoins sont rejoués.
+
+## Cause et résolution attendue
+
+master a intégré le film (758fee7f62), puis renommé ses méthodes en anglais
+(5985fe9e57). Les champs film et stacks_reader, puis leurs initialisations,
+sont ajoutés après stacks_reported dans les deux branches : conflit structurel.
+Garder les deux capacités, les événements Page.screencastFrame et leur ACK,
+start_filming/end_the_film et l'assemblage au Drop de master.
+
+Reprendre le lecteur injectable et la remise à zéro du calme APRÈS une lecture
+qui a pris du temps. Par défaut, lecture des vraies piles de l'hôte ; dans le
+témoin seulement, lecture d'un enfant traçable pour ne pas suspendre la suite.
+Le point3 du ticket ED
+`docs/everything-declarative/tickets/2026-12-02-la-relecture-d-une-tache-ne-repond-pas-sous-la-charge-d-un-train.md`
+reste sa source de besoin ; sa relecture bloquée n'est pas déclarée corrigée ici.
+
+## Qualification et fin
+
+Branche neuve cx-codeparsers-browser-stacks-no-freeze-02dec-r2 depuis master,
+worktree tablette02-12-2026-piles-sans-gel-r2 ; ancienne branche préservée,
+pas de force push. Conserver le conflit et sa résolution avant tests.
+Bâtis/tests à luciepc sous poste32G et timeout,8jobs ; réattribuer le target CP
+avec sa garde officielle après vérification d'inactivité, sans toucher aux
+sources/preuves des autres lots. Aucun target du pousseur emprunté.
+
+Témoins ciblés : a_request_in_flight_past_its_bound_leaves_the_host_stacks_in_the_journal
+et a_filmed_page_gives_its_film_at_its_real_pace, navigateur EXIGÉ, sous confineur,
+bus privé et budget ; absence de navigateur n'est pas un vert. Puis attestation
+check_features sur tête exacte. Le pousseur fait la passe complète selon procédure.
+
+Fermer après qualification, redépôt puis intégration réellement confirmée.
+Un rouge inattendu est diagnostiqué avant nouvelle action. witness-hosts-close-2
+reste en file, les poignées attendent : cette résolution n'est pas leur déblocage.
