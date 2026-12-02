@@ -218,6 +218,9 @@ impl Prices {
         if !self.monthly_cap.is_finite() || self.monthly_cap < 0.0 {
             return Err(format!("monthly_cap {} is not an amount", self.monthly_cap));
         }
+        if let Some(d) = self.daily_cap.filter(|d| !d.is_finite() || *d < 0.0) {
+            return Err(format!("daily_cap {d} is not an amount"));
+        }
         for (slug, tariffs) in &self.prices {
             for t in tariffs {
                 if !is_day(&t.from) {
@@ -669,6 +672,12 @@ impl Ledger {
         s
     }
 
+    /// **What a day has spent** (the daily cap, 2 December 2026): the calls of its month whose day it is.
+    pub fn spent_on_day(&self, prices: &Prices, day: &str) -> f64 {
+        let (calls, _) = self.calls(prices, &day[..7]);
+        calls.iter().filter(|c| !c.line.free && c.line.day == day).filter_map(|c| c.cost).sum()
+    }
+
     /// **The month's report** (`usage_report`): the total against the cap, the projection, and the calls by slug, by
     /// day and by caller. `today` is the UTC day the projection counts to.
     pub fn report(&self, month: &str, today: &str) -> serde_json::Value {
@@ -707,6 +716,7 @@ impl Ledger {
             "month": month,
             "currency": prices.currency,
             "cap": prices.monthly_cap,
+            "daily_cap": prices.daily_cap,
             "spent": spent.total,
             "percent": if prices.monthly_cap > 0.0 { spent.total / prices.monthly_cap * 100.0 } else { 0.0 },
             "projection": projection,
@@ -958,6 +968,17 @@ impl Ledger {
                     prices.currency,
                     self.prices_path.display()
                 ));
+            }
+            // **The daily cap, beside the monthly one** (2 December 2026), when the file says one.
+            if let Some(daily) = prices.daily_cap {
+                let today = self.spent_on_day(&prices, day);
+                if today + at_most > daily && !caller.human {
+                    return Err(format!(
+                        "spending cap reached for {day}: {today:.2} spent today and {at_most:.2} at most for this call, over the daily cap of {daily:.2} {} ({}); a human's own call still passes",
+                        prices.currency,
+                        self.prices_path.display()
+                    ));
+                }
             }
         }
         Ok(free)
