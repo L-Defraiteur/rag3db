@@ -151,5 +151,6 @@ manque. La queue complète peut avoir changé depuis cette lecture.
 ## Ticket de cette passation
 
 Cette page réalise le ticket d'orchestration
-[`amorcer les quatre sessions neuves`](../tickets/2026-12-02-amorcer-les-quatre-sessions-neuves.md). Les tickets de
-travail mentionnés ci-dessus restent ouverts jusqu'à réalisation ; ouvrir une session ne les ferme pas.
+[`amorcer les quatre sessions neuves`](../../tickets/closed/2026-12-02-amorcer-les-quatre-sessions-neuves.md), fermé
+par le commit de suivi après sa publication. Les tickets de travail mentionnés ci-dessus restent ouverts jusqu'à
+réalisation ; ouvrir une session ne les ferme pas.
