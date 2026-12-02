@@ -51,6 +51,11 @@ pub struct TurnOutput {
 /// An agent a turn can be run with: its name, and one turn.
 pub trait AgentAdapter: Send + Sync {
     fn turn(&self, input: &TurnInput) -> TurnOutput;
+    /// What the agent can do, as its table declares it where the host reads it (2 Dec 2026); `Null`: the table of the
+    /// user's configuration says it.
+    fn capabilities(&self) -> Value {
+        Value::Null
+    }
 }
 
 /// The agents the host lends a graph, by name.
@@ -111,17 +116,25 @@ impl Node for AgentTurnNode {
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
         let agent = self.config.get("agent").and_then(Value::as_str).unwrap_or("teammate").to_string();
-        let config_dir = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
-        let table = agents_table(config_dir.as_deref());
-        let Some(capabilities) = table["agents"].get(&agent).cloned() else {
-            let known: Vec<&String> = table["agents"].as_object().map(|o| o.keys().collect()).unwrap_or_default();
-            return Err(format!("AgentTurnNode « {} »: unknown agent « {agent} » (dataflow/agents.json declares: {known:?})", self.name));
-        };
         let adapters = ctx
             .service::<AgentAdapters>(AGENT_ADAPTERS_SERVICE)
             .cloned()
             .ok_or_else(|| format!("AgentTurnNode « {} »: no host lends agents to this graph", self.name))?;
-        let adapter = adapters(&agent).ok_or_else(|| format!("AgentTurnNode « {} »: the host has no adapter for « {agent} » (dataflow/agents.json)", self.name))?;
+        // **The agent as the host declares it** (2 Dec 2026, the team's roles): the host reads its table where its
+        // configuration is, and its adapter says what the agent can do.
+        let Some(adapter) = adapters(&agent) else {
+            let config_dir = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+            let table = agents_table(config_dir.as_deref());
+            let known: Vec<&String> = table["agents"].as_object().map(|o| o.keys().collect()).unwrap_or_default();
+            return Err(format!("AgentTurnNode « {} »: unknown agent « {agent} », or no adapter for it (dataflow/agents.json declares: {known:?})", self.name));
+        };
+        let capabilities = match adapter.capabilities() {
+            Value::Null => {
+                let config_dir = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
+                agents_table(config_dir.as_deref())["agents"].get(&agent).cloned().unwrap_or(Value::Null)
+            }
+            c => c,
+        };
         let prompt = given(ctx, &self.config, "prompt");
         let input = TurnInput {
             prompt: prompt.as_str().map(str::to_string).unwrap_or_else(|| if prompt.is_null() { String::new() } else { prompt.to_string() }),
