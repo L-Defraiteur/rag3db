@@ -127,6 +127,7 @@ mod web;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod without_a_trial_nothing_stops;
 mod witness_host_data;
+mod witness_hosts_close_their_bases;
 mod write_findings_first;
 
 /// **A witness of the approval card** declares the approval mode, committed (since 22 Nov 2026 a new project's
