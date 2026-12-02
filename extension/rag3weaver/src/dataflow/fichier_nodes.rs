@@ -85,6 +85,10 @@ pub struct LireFichierNode {
     mode: String,
     reason: String,
     pattern: String,
+    /// For glob: more patterns (`!pattern` excludes), the order, the case.
+    patterns: serde_json::Value,
+    sort: String,
+    case_insensitive: bool,
 }
 
 impl Node for LireFichierNode {
@@ -124,11 +128,12 @@ impl Node for LireFichierNode {
                 hote.read_scope(racine.as_deref(), self.name.trim(), self.path.trim())?
             }
             "glob" => {
-                if self.pattern.trim().is_empty() {
-                    return Err("glob : donnez le motif (`pattern`, par exemple `**/*.rs`)".into());
-                }
-                let limite = if self.length == 0 { LIGNES_MAX } else { self.length.min(2000) };
-                hote.glob(racine.as_deref(), self.pattern.trim(), limite)?
+                // The call's arguments as they came: the host reads them as a glob (`crate::glob_listing`).
+                let ask = serde_json::json!({
+                    "pattern": self.pattern, "patterns": self.patterns, "path": self.path, "offset": self.offset,
+                    "limit": self.length, "sort": self.sort, "case_insensitive": self.case_insensitive,
+                });
+                hote.glob(racine.as_deref(), &ask)?
             }
             autre => return Err(format!("LireFichierNode : action inconnue « {autre} » (read, scope, ask, glob)")),
         };
@@ -155,6 +160,9 @@ impl NodeFactory for LireFichierNodeFactory {
             mode: texte(config, "mode"),
             reason: texte(config, "reason"),
             pattern: texte(config, "pattern"),
+            patterns: config.get("patterns").cloned().unwrap_or(serde_json::Value::Null),
+            sort: texte(config, "sort"),
+            case_insensitive: config.get("case_insensitive").map(|v| v.as_bool().unwrap_or_else(|| v.as_str() == Some("true"))).unwrap_or(false),
         }))
     }
     fn node_type(&self) -> &'static str {
@@ -175,6 +183,9 @@ impl NodeFactory for LireFichierNodeFactory {
                 param("mode", ConfigParamType::String, serde_json::json!("read"), "read ou write, pour ask."),
                 param("reason", ConfigParamType::String, serde_json::json!(""), "La raison dite à l'utilisatrice, pour ask."),
                 param("pattern", ConfigParamType::String, serde_json::json!(""), "Le motif, pour glob (`**/*.rs`, `src/*.toml`)."),
+                param("patterns", ConfigParamType::Any, serde_json::json!([]), "D'autres motifs, pour glob ; `!motif` exclut."),
+                param("sort", ConfigParamType::String, serde_json::json!("name"), "L'ordre, pour glob : name ou mtime (les plus récents d'abord)."),
+                param("case_insensitive", ConfigParamType::Bool, serde_json::json!(false), "Sans égard à la casse, pour glob."),
             ],
         }
     }

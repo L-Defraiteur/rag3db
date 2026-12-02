@@ -430,6 +430,92 @@ impl Node for ListFilesNode {
     }
 }
 
+// ─── GlobNode ────────────────────────────────────────────────────────────────
+
+/// `glob` on the `file_source` (2 December 2026): the paths of patterns with a glob's sense, paged, its counts first
+/// ([`crate::glob_listing`]). It reads the source as `list_files` does, so it reads under a view.
+pub struct GlobNode {
+    node_name: String,
+    ask: serde_json::Value,
+    format: ToolFormat,
+}
+
+impl Node for GlobNode {
+    fn name(&self) -> &str {
+        &self.node_name
+    }
+    fn node_type(&self) -> &'static str {
+        "GlobNode"
+    }
+    fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
+        Some(Box::new(self.ask.clone()))
+    }
+    fn outputs(&self) -> Vec<PortDef> {
+        crate::dataflow::node_registry::ports_declares(&crate::dataflow::code_nodes::GlobNodeFactory).1
+    }
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        let source = source_service(ctx).ok_or("GlobNode: 'file_source' service not found")?;
+        let ask = crate::glob_listing::GlobAsk::from_args(&self.ask)?;
+        let result = crate::glob_listing::glob_page(source.list()?, &ask, &|p| source.modified(p))?;
+        ctx.metric("total", result.total as f64);
+        ctx.metric("returned", result.returned as f64);
+        let value = match self.format {
+            ToolFormat::Markdown => serde_json::Value::String(result.to_markdown()),
+            ToolFormat::Json => serde_json::to_value(&result).map_err(|e| e.to_string())?,
+        };
+        ctx.set_output("result", PortValue::new(value));
+        Ok(())
+    }
+}
+
+pub struct GlobNodeFactory;
+
+impl NodeFactory for GlobNodeFactory {
+    // Reads only.
+    fn snapshot_safe(&self, _config: &serde_json::Value) -> bool {
+        true
+    }
+    fn create(&self, name: &str, config: &serde_json::Value) -> Result<Box<dyn Node>, String> {
+        let format = match config.get("format").and_then(|v| v.as_str()) {
+            Some(f) => ToolFormat::parse(f).map_err(|e| format!("GlobNode: {e}"))?,
+            None => ToolFormat::Markdown,
+        };
+        Ok(Box::new(GlobNode { node_name: name.to_string(), ask: config.clone(), format }))
+    }
+    fn node_type(&self) -> &'static str {
+        "GlobNode"
+    }
+    fn schema(&self) -> NodeSchema {
+        fn p(name: &'static str, t: ConfigParamType, d: serde_json::Value, description: &'static str) -> ConfigParam {
+            ConfigParam {
+            name: name.into(),
+            param_type: t,
+            required: false,
+            default: Some(d),
+            description: description.into(),
+            choices: None,
+            json_schema: None,
+            }
+        }
+        NodeSchema {
+            node_type: "GlobNode".into(),
+            description: "The paths of the file source that match patterns with a glob's sense (`*` within a folder, `**` across), paged, its counts first".into(),
+            inputs: vec![],
+            outputs: vec![PortDef::value("result", PortType::Map, false)],
+            config_params: vec![
+                p("pattern", ConfigParamType::String, serde_json::json!(""), "A pattern: `**/*.rs`, `src/*.toml`, `*.md` (the root only)"),
+                p("patterns", ConfigParamType::Any, serde_json::json!([]), "More patterns; `!pattern` excludes, as gitignore does"),
+                p("path", ConfigParamType::String, serde_json::json!(""), "The folder the patterns start from"),
+                p("sort", ConfigParamType::String, serde_json::json!("name"), "name (stable) or mtime (the newest first)"),
+                p("case_insensitive", ConfigParamType::Bool, serde_json::json!(false), "Match without regard to case"),
+                p("offset", ConfigParamType::Int, serde_json::json!(0), "Paths skipped: the next page starts at the offset the summary gives"),
+                p("limit", ConfigParamType::Int, serde_json::json!(crate::glob_listing::DEFAULT_GLOB_LIMIT), "Paths per page (cap 2000); all are counted"),
+                format_param(),
+            ],
+        }
+    }
+}
+
 // ─── EditFileNode ────────────────────────────────────────────────────────────
 
 /// `edit` : remplace un texte unique (`old` → `new`) ou écrit tout le fichier

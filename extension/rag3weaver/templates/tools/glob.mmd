@@ -1,0 +1,16 @@
+%% tool: glob
+%% description: Les chemins d'un motif, avec le sens d'un glob : `*` reste dans un dossier, `**` les traverse. `*.rs` : les .rs de la racine seulement ; `**/*.rs` : à toute profondeur ; `src/*.toml` : ceux de src/, un niveau. `!motif` exclut, comme .gitignore (`!gen.rs` à toute profondeur, `!target/` un dossier entier). Sans les fichiers que l'index écarte (règles d'exclusion, secrets probables), comme list_files ; sous une vue, les fichiers de son worktree, non commités compris. La première ligne résume : chemins comptés, plage montrée, et la suite à demander (offset) ; un motif sans `**` qui ne trouve rien à la racine dit ce que `**/` trouverait. Pour s'orienter avant de lire.
+%% param: pattern string = "" -- Le motif (`**/*.rs`, `src/*.toml`, `*.md` pour la racine seule).
+%% param: patterns any = [] -- D'autres motifs, en liste ; `!motif` exclut (sens de .gitignore). Ex. ["**/*.rs", "!**/tests/**"].
+%% param: path string = "" -- Le dossier d'où partent les motifs (ex. 'src/dataflow') ; vide : la racine.
+%% param: sort string = "name" -- name (le défaut, stable) ou mtime (les plus récemment modifiés d'abord).
+%% param: case_insensitive bool = false -- true : sans égard à la casse (`*.md` trouve README.MD).
+%% param: offset int = 0 -- Chemins sautés : la page suivante commence à l'offset que donne la première ligne (« next: offset=N »).
+%% param: limit int = 200 -- Chemins rendus par page (plafond 2000) ; tous sont comptés.
+%% choices: sort = name | mtime
+%% param: format string = "markdown" -- markdown (pour le modèle, le défaut) ou json (structuré : about, total, paths, next_offset).
+%% choices: format = markdown | json
+%% result: glob.result
+
+graph LR
+    glob["GlobNode(pattern=$pattern, patterns=$patterns, path=$path, sort=$sort, case_insensitive=$case_insensitive, offset=$offset, limit=$limit, format=$format)"]

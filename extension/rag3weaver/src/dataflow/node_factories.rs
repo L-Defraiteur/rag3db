@@ -1793,6 +1793,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
         registry.register(Box::new(super::code_nodes::ReadFileNodeFactory));
         registry.register(Box::new(super::code_nodes::GrepNodeFactory));
         registry.register(Box::new(super::code_nodes::ListFilesNodeFactory));
+        registry.register(Box::new(super::code_nodes::GlobNodeFactory));
         registry.register(Box::new(super::symbol_navigation_node::SymbolNavigationNodeFactory));
         registry.register(Box::new(super::code_nodes::EditFileNodeFactory));
         // Réservé aux réactions : la montre de fichiers (W2).
@@ -1815,7 +1816,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
 /// Nombre de types de nœuds enregistrés par [`register_builtins`] — les tests
 /// de comptage le lisent ici pour suivre les features.
 pub const BUILTIN_NODE_COUNT: usize =
-    84 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
+    84 + if cfg!(feature = "code") { 21 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
 /// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
 const DOCUMENT_NODE_COUNT: usize = 4 + if cfg!(feature = "pdf") { 1 } else { 0 };

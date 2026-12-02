@@ -135,6 +135,9 @@ pub mod queries_via;
 /// `read` et `grep` sur une `FileSource`, annotés par le graphe.
 #[cfg(feature = "code")]
 pub mod code_tools;
+/// `glob` with a glob's sense, paged, its counts first (2 December 2026).
+#[cfg(feature = "code")]
+pub mod glob_listing;
 #[cfg(feature = "code")]
 pub mod symbol_navigation;
 /// Le code sur la synchronisation déclarée : une édition, une source entière.
