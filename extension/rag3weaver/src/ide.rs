@@ -127,6 +127,9 @@ struct Abonne {
     /// False once its writer failed: the window is gone.
     vivant: Arc<AtomicBool>,
     navigateur: bool,
+    /// **Silenced by a witness** ([`Flux::taire_les_abonnes`]): nothing more is written to it, its connection stays open
+    /// — a stream that went mute without closing, as a page met it on 2 December 2026.
+    muet: Arc<AtomicBool>,
 }
 
 impl Abonne {
@@ -146,6 +149,9 @@ impl Abonne {
     /// Queue a frame for the window's writer, never waiting: a full queue (the window stopped reading) or a writer
     /// gone (the window left) drops the window.
     fn pousser(&self, trame: &str) -> bool {
+        if self.muet.load(Ordering::SeqCst) {
+            return self.vivant.load(Ordering::SeqCst);
+        }
         self.vivant.load(Ordering::SeqCst) && self.envoi.try_send(Arc::from(trame)).is_ok()
     }
 }
@@ -161,6 +167,10 @@ fn draw_epoch() -> String {
 /// **Le flux de l'IDE** : le bus des backends, numéroté, rejouable.
 pub struct Flux {
     prochain: AtomicU64,
+    /// **The heartbeat's period** in ms (15 s; a witness shortens it): each beat is a `data:` line of the subject `vie`
+    /// with this period, so that a client sees it (an SSE comment never reaches a page's code) and knows how long a
+    /// silence may last.
+    periode_ms: AtomicU64,
     tampon: Mutex<VecDeque<Arc<Entree>>>,
     abonnes: Mutex<Vec<Abonne>>,
     /// Told of each event published, by subject and backend (the host's state keeps what no event changed).
@@ -173,10 +183,11 @@ pub struct Flux {
 impl Flux {
     /// Un flux vide, et son battement (un fil qui s'arrête avec lui).
     pub fn new() -> Arc<Self> {
-        let flux = Arc::new(Self { prochain: AtomicU64::new(1), tampon: Mutex::new(VecDeque::new()), abonnes: Mutex::new(Vec::new()), ecouteur: std::sync::OnceLock::new(), epoch: draw_epoch() });
+        let flux = Arc::new(Self { prochain: AtomicU64::new(1), periode_ms: AtomicU64::new(BATTEMENT.as_millis() as u64), tampon: Mutex::new(VecDeque::new()), abonnes: Mutex::new(Vec::new()), ecouteur: std::sync::OnceLock::new(), epoch: draw_epoch() });
         let faible: Weak<Self> = Arc::downgrade(&flux);
         let _ = std::thread::Builder::new().name("ide-battement".into()).spawn(move || loop {
-            std::thread::sleep(BATTEMENT);
+            let periode = faible.upgrade().map(|f| f.periode_ms.load(Ordering::SeqCst)).unwrap_or(BATTEMENT.as_millis() as u64);
+            std::thread::sleep(std::time::Duration::from_millis(periode));
             let Some(flux) = faible.upgrade() else { break };
             flux.battre();
         });
@@ -273,7 +284,7 @@ impl Flux {
             return;
         }
         let mut abonnes = self.abonnes.lock().unwrap_or_else(|p| p.into_inner());
-        let mut abonne = Abonne { sujets, dernier: 0, envoi, vivant, navigateur };
+        let mut abonne = Abonne { sujets, dernier: 0, envoi, vivant, navigateur, muet: Arc::new(AtomicBool::new(false)) };
         if let Some(depuis) = depuis {
             abonne.dernier = depuis;
             let tampon: Vec<Arc<Entree>> = self.tampon.lock().unwrap_or_else(|p| p.into_inner()).iter().cloned().collect();
@@ -301,10 +312,23 @@ impl Flux {
 
     /// Un commentaire SSE à chaque fenêtre : celles qui sont parties tombent.
     fn battre(&self) {
-        self.abonnes
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .retain_mut(|a| a.pousser(": battement\n\n"));
+        // A `data:` line without an id (a client's resumption point stays its last event's), on the subject `vie`: a
+        // client that does not know it lets it go.
+        let trame = format!("data: {}\n\n", serde_json::json!({ "sujet": "vie", "evenement": { "kind": "Battement", "periode_ms": self.periode_ms.load(Ordering::SeqCst) } }));
+        self.abonnes.lock().unwrap_or_else(|p| p.into_inner()).retain_mut(|a| a.pousser(&trame));
+    }
+
+    /// **The heartbeat's period** (a witness shortens it; the next beat after the current wait takes it).
+    pub fn regler_battement(&self, periode: std::time::Duration) {
+        self.periode_ms.store(periode.as_millis().max(1) as u64, Ordering::SeqCst);
+    }
+
+    /// **The witnesses only: the open streams go mute without closing** — no event, no beat, the connection held. A
+    /// stream opened after it is heard as usual.
+    pub fn taire_les_abonnes(&self) {
+        for a in self.abonnes.lock().unwrap_or_else(|p| p.into_inner()).iter() {
+            a.muet.store(true, Ordering::SeqCst);
+        }
     }
 
     /// Combien de fenêtres du navigateur écoutent (une par navigateur quand ses onglets

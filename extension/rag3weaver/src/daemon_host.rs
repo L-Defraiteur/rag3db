@@ -4660,6 +4660,9 @@ mod hive_projects_tests;
 /// The demo's path end to end, on a fake model by a real host (1 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_demo_path_tests;
+/// A task's page hears its stream again after a silence (2 December 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_mute_stream_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
