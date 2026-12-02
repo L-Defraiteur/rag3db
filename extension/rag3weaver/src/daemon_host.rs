@@ -4798,6 +4798,8 @@ mod declared_tables_tests;
 mod notice_card_tests;
 /// The search of a worktree's view, uncommitted work included (21 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
+mod view_glob_tests;
+#[cfg(all(test, unix, feature = "code"))]
 mod view_search_tests;
 
 /// The workflow editor's first lot (28 November 2026): a tool's graph read in the IDE, its witnesses in their file.
