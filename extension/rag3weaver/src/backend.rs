@@ -6884,6 +6884,10 @@ impl Backend {
                 "view": couche,
             })
         });
+        // **The freshness line comes first, for every tool** (2 December 2026, one rule): `> {line}`, an empty line,
+        // then the tool's own text, whose first line is its summary (list_files: its counts, the range shown, the next
+        // offset). A page that shows a folded call shows the first line that does not start with « > »; a tool that
+        // gives a summary gives it as its first line, and never starts it with « > ».
         let poser = |response: &mut Value, fraicheur: Value, ligne: &str| {
             response["freshness"] = fraicheur;
             for cle in ["result", "presentation"] {

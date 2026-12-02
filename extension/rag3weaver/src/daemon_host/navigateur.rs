@@ -1467,7 +1467,7 @@ fn l_ide_d_un_vrai_hote_se_rend_en_lecture_seule() {
     };
     // Le fichier : un fichier de code indexé, pas modifié depuis l'index, de quelques dizaines de
     // lignes, sous src/ de préférence ; le premier dont un scope de code porte un nom d'identifiant.
-    let liste = appeler("list_files", json!({ "path_prefix": "", "limit": 20000, "format": "json" }));
+    let liste = appeler("list_files", json!({ "path_prefix": "", "depth": "all", "limit": 20000, "format": "json" }));
     let entrees = liste["entries"].as_array().unwrap_or_else(|| panic!("list_files : {liste}"));
     const CODE: &[&str] = &[".rs", ".cpp", ".h", ".hpp", ".cc", ".py", ".ts", ".tsx", ".js", ".go", ".java"];
     let bon = |e: &&Value| {

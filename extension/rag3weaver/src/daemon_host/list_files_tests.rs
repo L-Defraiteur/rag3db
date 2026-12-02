@@ -1,6 +1,7 @@
 //! **`list_files` lists like `ls`, says its counts first, and pages** (2 December 2026, Lucie: twelve calls to count 0
 //! files and 15 folders at the root of `docs/`). By a real host, `POST /call`: at depth 1 (the default) the folder's
-//! files and its sub-folders, each with its number of files; `depth` 0 every file; `offset` the next page. The first
+//! files and its sub-folders, each with its number of files; `depth: all` every file; `offset` the next page;
+//! `depth: 0` refused, with `all` to write. The first
 //! line is the summary — the files and folders counted, the range shown, « truncated » and the next offset — in
 //! Markdown, and first in the JSON (`about`).
 
@@ -51,14 +52,14 @@ fn list_files_lists_like_ls_says_its_counts_first_and_pages() {
     assert!(!docs.contains("a.md"), "depth 1 does not descend: {docs}");
 
     // Every level, paged: rows 11 to 20 of 30, and the next offset.
-    let page = text(json!({"path_prefix": "docs/", "depth": 0, "limit": 10, "offset": 10}));
+    let page = text(json!({"path_prefix": "docs/", "depth": "all", "limit": 10, "offset": 10}));
     assert_eq!(first(&page), "30 files in 15 folders under `docs/` · depth all: 30 files · showing 11–20 of 30 · truncated — next: offset=20", "{page}");
     assert!(page.lines().nth(1).is_some_and(|l| l.starts_with("- `docs/d06/a.md`")), "the eleventh file first: {page}");
-    let last = text(json!({"path_prefix": "docs/", "depth": 0, "limit": 10, "offset": 20}));
+    let last = text(json!({"path_prefix": "docs/", "depth": "all", "limit": 10, "offset": 20}));
     assert_eq!(first(&last), "30 files in 15 folders under `docs/` · depth all: 30 files · showing 21–30 of 30", "{last}");
 
     // Depth 2: the files of the fifteen folders.
-    let deux = text(json!({"path_prefix": "docs/", "depth": 2, "limit": 5}));
+    let deux = text(json!({"path_prefix": "docs/", "depth": "2", "limit": 5}));
     assert_eq!(first(&deux), "30 files in 15 folders under `docs/` · depth 2: 0 folders and 30 files · showing 1–5 of 30 · truncated — next: offset=5", "{deux}");
 
     // The JSON: the same summary, first, and the counts.
@@ -69,6 +70,9 @@ fn list_files_lists_like_ls_says_its_counts_first_and_pages() {
     assert_eq!(j["dirs"][0], json!({"path": "docs/d01/", "files": 2}), "{j}");
 
     // The workspace's root: `docs/` and `src/` as folders, with their files counted at every depth.
+    // `depth: 0` reads as « no depth »: refused, the message says to write `all`.
+    let (_, zero) = host.handle("POST", "/call", Some(&s), json!({"manifest": manifeste, "name": "list_files", "arguments": {"depth": 0}}).to_string().as_bytes());
+    assert!(zero.to_string().contains("`all`") && zero["ok"] != json!(true), "depth 0 refused, with all to write: {zero}");
     let racine = text(json!({}));
     assert!(first(&racine).contains(" in the workspace · depth 1: "), "{racine}");
     assert!(racine.contains("- `docs/` — 30 files") && racine.contains("- `src/` — 2 files") && racine.contains("- `README.md`"), "{racine}");

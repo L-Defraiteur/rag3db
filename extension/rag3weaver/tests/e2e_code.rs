@@ -519,7 +519,7 @@ fn edit_reingests_the_file_and_list_reports_state() {
 
     // `list` : indexé, périmé, non indexé.
     snapshot.insert("services.rs", format!("{}\n// touched\n", pick("services.rs").1));
-    let l = list_files(&snapshot, Some(&cat), None, 0, true).unwrap();
+    let l = list_files(&snapshot, Some(&cat), None, rag3weaver::code_tools::ListPage::all(0), true).unwrap();
     eprintln!("{}", l.to_markdown());
     let state = |p: &str| l.entries.iter().find(|e| e.path == p).map(|e| (e.indexed, e.stale)).unwrap();
     assert_eq!(state("port.rs"), (Some(true), Some(false)));

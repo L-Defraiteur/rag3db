@@ -10,26 +10,23 @@ import { SearchBox } from "@/components/SearchBox";
 // Repère gardé : les `#vue li a` sont, dans l'ordre, les dossiers (`nom/`) puis
 // les fichiers.
 type Entry = { path: string; lines?: number | null; stale?: boolean; indexed?: boolean };
+// The listing at depth 1, like `ls` (2 December 2026): the folders where it stops, each with its files counted at every
+// depth, then the folder's own files.
+type Listing = { about: string; dirs: { path: string; files: number }[]; entries: Entry[]; total: number; listed: number; returned: number };
 const enc = (s: string) => s.split("/").map(encodeURIComponent).join("/");
 
 export function Tree({ id, dir, state }: { id: string; dir: string; state: HostState }) {
   const backend = state.backends.find((b) => b.id === id);
   const prefix = dir ? (dir.endsWith("/") ? dir : dir + "/") : "";
-  const [r, setR] = useState<{ entries: Entry[]; total: number; returned: number } | null>(null);
+  const [r, setR] = useState<Listing | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!backend) return;
-    (call(backend.manifest, "list_files", { path_prefix: prefix, limit: 2000, format: "json" }) as Promise<{ entries: Entry[]; total: number; returned: number }>).then(setR).catch((e: Error) => setError(e.message));
+    (call(backend.manifest, "list_files", { path_prefix: prefix, depth: "1", limit: 2000, format: "json" }) as Promise<Listing>).then(setR).catch((e: Error) => setError(e.message));
   }, [backend?.manifest, prefix]);
   if (!backend) return <p className="text-destructive">dépôt inconnu : {id}</p>;
-  const folders = new Map<string, number>();
-  const files: Entry[] = [];
-  for (const e of r?.entries ?? []) {
-    const rest = e.path.slice(prefix.length);
-    const [first, ...more] = rest.split("/");
-    if (more.length) folders.set(first, (folders.get(first) ?? 0) + 1);
-    else files.push(e);
-  }
+  const folders = new Map<string, number>((r?.dirs ?? []).map((d) => [d.path.slice(prefix.length).replace(/\/$/, ""), d.files]));
+  const files: Entry[] = [...(r?.entries ?? [])];
   const parts = prefix.split("/").filter(Boolean);
   return (
     <>
@@ -42,7 +39,7 @@ export function Tree({ id, dir, state }: { id: string; dir: string; state: HostS
       {error ? <p className="text-destructive" role="alert">{error}</p> : null}
       {r ? (
         <>
-          {r.total > r.returned ? <p className="note text-xs text-muted-foreground">{r.returned} fichiers montrés sur {r.total} sous ce préfixe.</p> : null}
+          {r.listed > r.returned ? <p className="note text-xs text-muted-foreground">{r.returned} entrées montrées sur {r.listed} dans ce dossier.</p> : null}
           <ul className="liste grid gap-0.5 text-sm">
             {[...folders.entries()].sort().map(([d, n]) => (
               <li key={`d:${d}`} className="flex items-center gap-2">

@@ -13,7 +13,7 @@ use crate::catalog::Catalog;
 use crate::code::{analyze, analyze_source, read_sources, CodeAnalysis};
 use crate::code_tools::{
     grep_files, list_files, source_service, EditOp, GrepOptions, ToolFormat,
-    DEFAULT_GREP_LIMIT, DEFAULT_LIST_LIMIT, DEFAULT_READ_LIMIT,
+    DEFAULT_GREP_LIMIT, DEFAULT_LIST_DEPTH, DEFAULT_LIST_LIMIT, DEFAULT_READ_LIMIT,
 };
 
 /// **Input** (optionnel) : `sources` — `Vec<(String, String)>`, chemins
@@ -350,21 +350,32 @@ impl Node for GrepNode {
 pub struct ListFilesNode {
     node_name: String,
     path_prefix: Option<String>,
-    limit: usize,
+    page: crate::code_tools::ListPage,
+    /// The depth as the call gave it, judged when the node runs: a refusal is the tool's answer, with `all` to write.
+    depth_asked: Option<serde_json::Value>,
     with_state: bool,
     format: ToolFormat,
 }
 
 impl ListFilesNode {
     pub fn new(name: &str) -> Self {
-        Self { node_name: name.to_string(), path_prefix: None, limit: DEFAULT_LIST_LIMIT, with_state: true, format: ToolFormat::Markdown }
+        Self { node_name: name.to_string(), path_prefix: None, page: Default::default(), depth_asked: None, with_state: true, format: ToolFormat::Markdown }
     }
     pub fn with_prefix(mut self, prefix: impl Into<String>) -> Self {
         self.path_prefix = Some(prefix.into());
         self
     }
     pub fn with_limit(mut self, limit: usize) -> Self {
-        self.limit = limit;
+        self.page.limit = limit;
+        self
+    }
+    pub fn with_offset(mut self, offset: usize) -> Self {
+        self.page.offset = offset;
+        self
+    }
+    /// 0: every level (`all`).
+    pub fn with_depth(mut self, depth: usize) -> Self {
+        self.page.depth = depth;
         self
     }
     pub fn with_state(mut self, with_state: bool) -> Self {
@@ -385,12 +396,15 @@ impl Node for ListFilesNode {
         "ListFilesNode"
     }
     fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
-        Some(Box::new(serde_json::json!({ "path_prefix": self.path_prefix, "limit": self.limit, "with_state": self.with_state })))
+        Some(Box::new(serde_json::json!({ "path_prefix": self.path_prefix, "limit": self.page.limit, "offset": self.page.offset, "depth": self.page.depth, "with_state": self.with_state })))
     }
     fn outputs(&self) -> Vec<PortDef> {
         crate::dataflow::node_registry::ports_declares(&crate::dataflow::code_nodes::ListFilesNodeFactory).1
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        if let Some(d) = &self.depth_asked {
+            self.page.depth = crate::code_tools::parse_list_depth(d).map_err(|e| format!("ListFilesNode: {e}"))?;
+        }
         let source = source_service(ctx).ok_or("ListFilesNode: 'file_source' service not found")?;
         let catalog = ctx.service::<Arc<Mutex<Catalog>>>("catalog").cloned();
         let result = {
@@ -402,7 +416,7 @@ impl Node for ListFilesNode {
                 (None, Some(g)) => Some(&**g),
                 (None, None) => None,
             };
-            list_files(source.as_ref(), lecteur, self.path_prefix.as_deref(), self.limit, self.with_state)
+            list_files(source.as_ref(), lecteur, self.path_prefix.as_deref(), self.page, self.with_state)
                 .map_err(|e| format!("ListFilesNode: {e}"))?
         };
         ctx.metric("total", result.total as f64);
@@ -682,6 +696,12 @@ impl NodeFactory for ListFilesNodeFactory {
         if let Some(l) = usize_param(config, "limit", "ListFilesNode")? {
             node = node.with_limit(l);
         }
+        if let Some(o) = usize_param(config, "offset", "ListFilesNode")? {
+            node = node.with_offset(o);
+        }
+        if let Some(d) = config.get("depth").filter(|v| !v.is_null()) {
+            node.depth_asked = Some(d.clone());
+        }
         if let Some(w) = config.get("with_state").and_then(|v| v.as_bool()) {
             node = node.with_state(w);
         }
@@ -702,6 +722,8 @@ impl NodeFactory for ListFilesNodeFactory {
             config_params: vec![
                 ConfigParam { name: "path_prefix".into(), param_type: ConfigParamType::String, required: false, default: None, description: "Ne lister que sous ce préfixe".into(), choices: None, json_schema: None },
                 ConfigParam { name: "limit".into(), param_type: ConfigParamType::Int, required: false, default: Some(serde_json::json!(DEFAULT_LIST_LIMIT)), description: "Fichiers rendus (plafond 2000) ; tous sont comptés".into(), choices: None, json_schema: None },
+                ConfigParam { name: "offset".into(), param_type: ConfigParamType::Int, required: false, default: Some(serde_json::json!(0)), description: "Rows skipped: the next page starts at the offset the summary gives".into(), choices: None, json_schema: None },
+                ConfigParam { name: "depth".into(), param_type: ConfigParamType::Any, required: false, default: Some(serde_json::json!(DEFAULT_LIST_DEPTH)), description: "Levels listed, like ls: 1 the folder's files and its sub-folders with their counts; n levels; `all` every file".into(), choices: None, json_schema: None },
                 ConfigParam { name: "with_state".into(), param_type: ConfigParamType::Bool, required: false, default: Some(serde_json::json!(true)), description: "Lire chaque fichier pour compter ses lignes et comparer au catalogue".into(), choices: None, json_schema: None },
                 format_param(),
             ],

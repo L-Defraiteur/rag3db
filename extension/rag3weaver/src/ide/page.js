@@ -135,15 +135,10 @@ async function accueil() {
 async function arbre(id, dossier) {
   filDAriane(id, dossier, false);
   const prefixe = dossier ? (dossier.endsWith("/") ? dossier : dossier + "/") : "";
-  const r = await appeler(id, "list_files", { path_prefix: prefixe, limit: 2000, format: "json" });
-  const dossiers = new Map();
-  const fichiers = [];
-  for (const e of r.entries ?? []) {
-    const reste = e.path.slice(prefixe.length);
-    const [premier, ...suite] = reste.split("/");
-    if (suite.length) dossiers.set(premier, (dossiers.get(premier) ?? 0) + 1);
-    else fichiers.push(e);
-  }
+  // Depth 1, like `ls` (2 December 2026): the folders with their files counted at every depth, then the files.
+  const r = await appeler(id, "list_files", { path_prefix: prefixe, depth: "1", limit: 2000, format: "json" });
+  const dossiers = new Map((r.dirs ?? []).map((d) => [d.path.slice(prefixe.length).replace(/\/$/, ""), d.files]));
+  const fichiers = [...(r.entries ?? [])];
   const lignes = [
     ...[...dossiers.entries()].sort().map(([d, n]) =>
       el("li", {}, el("a", { href: `/ide/code/${id}/arbre/${enc(prefixe + d)}/` }, d + "/"), el("span", { class: "meta" }, `${n} fichier${n > 1 ? "s" : ""}`))),
@@ -156,7 +151,7 @@ async function arbre(id, dossier) {
   ];
   vue.replaceChildren(
     el("h1", {}, prefixe || "/"),
-    r.total > r.returned ? el("p", { class: "note" }, `${r.returned} fichiers montrés sur ${r.total} sous ce préfixe.`) : "",
+    r.listed > r.returned ? el("p", { class: "note" }, `${r.returned} entrées montrées sur ${r.listed} dans ce dossier.`) : "",
     el("ul", { class: "liste" }, lignes),
   );
 }
