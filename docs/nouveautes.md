@@ -1,5 +1,13 @@
 # Nouveautés
 
+- 2 décembre 2026 — **Un backend joue des graphes selon un horaire déclaré.** `schedules` du manifeste : un nom, un
+  outil (`graph`), `at: "HH:MM"` (avec `days_of_week`, `days_of_month`) ou `every: "30m"`, un fuseau (celui du
+  rendez-vous, sinon `timezone` du backend, sinon celui de l'hôte), `params`, `catch_up` (`once` joue une fois pour
+  tout le manqué, `skip` rien). La dernière occurrence est gardée au catalogue (`schedule_last:<name>`, en UTC) et
+  survit à un arrêt ; un `at` qu'un changement d'heure saute ou double joue une fois ; une exécution qui tourne encore
+  n'est pas relancée. Chaque exécution est un run en fond du registre, reçoit `scheduled_for` (et, au mensuel,
+  `period_start`/`period_end` du mois prévu) ; un échec publie `ScheduleFailed` sur le bus. L'hôte ouvre un backend
+  fermé pour un rendez-vous dû ; un backend ouvert en bibliothèque les joue par `Backend::mount_schedules()`.
 - 2 décembre 2026 — **`list_files` liste comme `ls`, dit ses comptes d'abord, et pagine.** Par défaut (`depth: 1`),
   les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; `depth: n` descend de n niveaux,
   `depth: 0` donne tous les fichiers ; `offset` donne la page suivante. La première ligne résume, courte et stable :

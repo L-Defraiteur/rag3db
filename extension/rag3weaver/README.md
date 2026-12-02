@@ -426,6 +426,32 @@ let (output, report) = runtime.execute_with_report(&mut graph).await?;
 // report.edges: from, to, value summary
 ```
 
+## Declared schedules
+
+A backend plays graphs on a timetable declared in its manifest:
+
+```json
+"timezone": "Europe/Paris",
+"schedules": [
+  { "name": "monthly_bill", "graph": "bill", "at": "03:00", "days_of_month": [1] },
+  { "name": "sweep", "graph": "sweep", "every": "30m", "catch_up": "skip" }
+]
+```
+
+Each schedule names a declared tool (`graph`) and exactly one of `at` (`"HH:MM"`, optionally with `days_of_week` and
+`days_of_month`) or `every` (`"30m"`, `"1h"`, `"7d"`, fixed durations counted from 1970-01-01T00:00Z). Its zone is its
+own `timezone`, else the backend's, else the host's. `params` go to the tool, with `scheduled_for` (the planned instant,
+RFC 3339 in UTC) and, for a monthly `at`, `period_start` and `period_end` (the month before the occurrence). The last
+occurrence is kept in the catalog (`schedule_last:<name>`), so it survives a stop: after missed occurrences,
+`catch_up: "once"` (the default) plays one run for all of them and `"skip"` plays none. An `at` that a change of the
+clock skips or repeats plays exactly once (jiff's `compatible` rule: after the gap, the first of the fold). A run still
+alive at the next occurrence is not launched again. Each execution is a background run in the run registry; a failure
+publishes `ScheduleFailed` on the backend's bus, topic `schedules`. A declaration at fault is refused at load.
+
+A host plays the schedules of every backend it knows, and opens a closed one for a schedule that is due. A backend
+opened as a library plays them with `Backend::mount_schedules()`, or tick by tick with `schedules_due(now)`. The full
+contract is the documentation of `rag3weaver::schedules`.
+
 ## Search
 
 Three signals, combinable as bitflags (`BM25`, `VECTOR`, `SPARSE`), fused by
