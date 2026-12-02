@@ -26,9 +26,10 @@ après la relecture de la partie nect4r par la session embarquement. Les précis
 |---|---|---|---|
 | nect4r | `nect4r_usage` | l'usage, le sien et celui de ses clients, sans les mélanger | lecture |
 | nect4r | `nect4r_search_trace` | chercher dans la trace, **seulement si elle est allumée** | lecture |
-| nect4r | `nect4r_issue_key`, `nect4r_revoke_key` | émettre ou révoquer une Customer key | **carte** pour l'émission ; la révocation est libre, puisqu'elle retire un droit |
+| nect4r | `nect4r_issue_key` | émettre une Customer key | **carte** |
+| nect4r | `nect4r_revoke_key` | révoquer une Customer key, de façon irréversible et immédiate | libre sur une clé que l'agent a émise dans la même tâche ; **carte** sinon |
 | nect4r | `nect4r_add_credits` | créditer un client | **carte**, ou montant borné par la configuration |
-| nect4r | `nect4r_set_limits` | les plafonds d'une clé ou d'un service | carte pour une hausse ; une baisse est libre |
+| nect4r | `nect4r_set_limits` | les plafonds d'une clé ou d'un service | libre sur ce que l'agent a créé dans la même tâche ; **carte** sinon, pour une hausse comme pour une baisse |
 | nect4r | `nect4r_set_catalog` | les prix de revente | **carte** |
 | t0w3r | `infra_read` | relever une machine ou un environnement, en lecture seule | lecture |
 | t0w3r | `deploy_plan` | jouer à vide un plan vers l'état déclaré | lecture (rien n'est appliqué) |
@@ -42,7 +43,18 @@ après la relecture de la partie nect4r par la session embarquement. Les précis
 **La règle commune** (embarquement, et le garde-fou de t0w3r depuis `01-le-plan.md`) : **un outil qui déplace de
 l'argent, des droits ou l'infrastructure passe par une carte d'accord déclarée**, ou par un montant borné par la
 configuration. Un agent ne crédite pas sans limite, ne baisse pas les prix seul, et ne pose rien sans plan lu et accord.
-Ces garde-fous valident ce qui tourne sans humain, ils ne gardent personne au clavier. Une réduction de droits
-(révoquer une clé, baisser un plafond) reste libre, puisqu'elle ne peut qu'enlever.
+Ces garde-fous valident ce qui tourne sans humain, ils ne gardent personne au clavier.
+
+**Réduire n'est pas sans risque** (embarquement, contre une première version de cette page). Révoquer une clé coupe
+tout de suite et sans retour, qu'il s'agisse de la clé d'un client en production ou de la clé de service de la ruche
+elle-même. Baisser un plafond jusqu'à zéro fait le même effet qu'une coupure. Donc :
+
+- **libre** : toute lecture, et réduire ce que l'agent a lui-même créé **dans la même tâche** (une clé d'essai qu'il
+  vient d'émettre, par exemple) ;
+- **sous carte** : révoquer ou restreindre ce qu'il n'a pas créé ;
+- **toujours sous carte** : `nect4r_issue_key`, `nect4r_add_credits` (ou un montant borné), `nect4r_set_catalog`,
+  `deploy_apply`, `deploy_rollback`, `vault_propose`.
+
+C'est la logique de `deploy_rollback` : un retour en arrière enlève aussi, et pourtant il peut casser.
 
 Les noms sont provisoires : ils se fixent au lot qui code le filtre `unlocked_by`, avec le dépôt de chaque produit.
