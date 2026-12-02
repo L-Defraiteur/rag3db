@@ -87,14 +87,14 @@ fn a_task_creates_a_backend_with_the_files_it_names_from_its_tree() {
     let a = atelier(d.path());
     let files = crate::daemon_host::teammate::TeammateFiles::new(d.path().join("task"), "parent/task");
     let tree = d.path().join("arbre");
-    std::fs::create_dir_all(tree.join("pieces")).unwrap();
-    std::fs::write(tree.join("pieces/export.csv"), "client;montant\nA;12\n").unwrap();
-    std::os::unix::fs::symlink(d.path().join("ailleurs.txt"), tree.join("pieces/lien.csv")).unwrap();
+    std::fs::create_dir_all(tree.join("donnees")).unwrap();
+    std::fs::write(tree.join("donnees/export.csv"), "client;montant\nA;12\n").unwrap();
+    std::os::unix::fs::symlink(d.path().join("ailleurs.txt"), tree.join("donnees/lien.csv")).unwrap();
     for (pieces, why) in [
         (vec!["../ailleurs.txt"], "outside"),
-        (vec!["pieces/absent.csv"], "absent.csv"),
-        (vec!["pieces/lien.csv"], "lien.csv"),
-        (vec!["pieces/export.csv", "pieces/export.csv"], "export.csv"),
+        (vec!["donnees/absent.csv"], "absent.csv"),
+        (vec!["donnees/lien.csv"], "lien.csv"),
+        (vec!["donnees/export.csv", "donnees/export.csv"], "export.csv"),
     ] {
         let pieces: Vec<String> = pieces.into_iter().map(str::to_string).collect();
         let e = a.host.create_backend_for_task_with(&files, "notebook", "refuse", Some(&tree), &pieces).expect_err(why);
@@ -102,7 +102,7 @@ fn a_task_creates_a_backend_with_the_files_it_names_from_its_tree() {
     }
     // Nothing was created on a refusal: the same name is still free.
     a.host.create_backend_for_task_with(&files, "notebook", "refuse", Some(&tree), &[]).unwrap_or_else(|e| panic!("the name stayed free: {e}"));
-    let r = a.host.create_backend_for_task_with(&files, "notebook", "donnees-client", Some(&tree), &["pieces/export.csv".to_string()]).unwrap();
+    let r = a.host.create_backend_for_task_with(&files, "notebook", "donnees-client", Some(&tree), &["donnees/export.csv".to_string()]).unwrap();
     let manifest = std::path::PathBuf::from(r["manifest"].as_str().unwrap());
     let copied = manifest.parent().unwrap().join("files/export.csv");
     assert_eq!(std::fs::read_to_string(&copied).unwrap_or_default(), "client;montant\nA;12\n", "the export under the backend's files/");

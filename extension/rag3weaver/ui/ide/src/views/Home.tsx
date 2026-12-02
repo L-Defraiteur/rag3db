@@ -1,4 +1,4 @@
-import { FolderOpen, FolderTree, Server, GitBranch, History, MessageSquare, Scale, Workflow, Zap, FileDiff, Plus } from "lucide-react";
+import { FolderOpen, FolderTree, Server, GitBranch, History, MessageSquare, Scale, Workflow, Zap, FileDiff, Plus, Paperclip, X } from "lucide-react";
 import { displayName, fetchState, onEtat, type Backend, type HostState } from "@/lib/host";
 import { SearchBox } from "@/components/SearchBox";
 import { Agents, NeedsAttention } from "@/views/Agents";
@@ -34,6 +34,9 @@ export function Home({ state }: { state: HostState }) {
   // **« Dis ce que tu veux », for real** (D1, 30 November 2026): the request goes to the teammate of the chosen
   // repository — the one whose panel is open, else the first project's —, which opens a task; the board reads again.
   const [ask, setAsk] = useState("");
+  // **Files joined to the request** (the data demo, 2 December 2026): the client's export, chosen or dropped; the host
+  // writes them in the task's folder under pieces/ and the request says them.
+  const [pieces, setPieces] = useState<File[]>([]);
   const [launching, setLaunching] = useState(false);
   const [launchNote, setLaunchNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [boardTick, setBoardTick] = useState(0);
@@ -103,11 +106,15 @@ export function Home({ state }: { state: HostState }) {
       const r = await (await fetch("/ide/teammate/mailbox", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ backend: target.id, task: taskName(ask), kind: "request", text: ask.trim(), from: "ide", gate: projectGate(target.id) }),
+        body: JSON.stringify({
+          backend: target.id, task: taskName(ask), kind: "request", text: ask.trim(), from: "ide", gate: projectGate(target.id),
+          pieces: pieces.length ? await Promise.all(pieces.map(asPiece)) : undefined,
+        }),
       })).json();
       if (!r.ok) throw new Error(r.error ?? "la demande est refusée");
       setLaunchNote({ ok: true, text: `lancé sur ${repoName(target)} : la tâche s'ouvre` });
       setAsk("");
+      setPieces([]);
       setBoardTick((n) => n + 1);
     } catch (e) {
       setLaunchNote({ ok: false, text: (e as Error).message });
@@ -121,14 +128,31 @@ export function Home({ state }: { state: HostState }) {
       rightOpen={rightOpen}
       head={
         <div className="flex flex-wrap items-center gap-3" data-home-header>
-          <form className="min-w-0 flex-1 space-y-1" onSubmit={(e) => { e.preventDefault(); void launch(); }}>
+          <form className="min-w-0 flex-1 space-y-1" onSubmit={(e) => { e.preventDefault(); void launch(); }}
+            onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+            onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); setPieces((p) => [...p, ...Array.from(e.dataTransfer.files)]); } }}>
             <div className="flex min-w-0 gap-2">
               <input data-ask value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Dis ce que tu veux : « ajoute un filtre par carburant à la page des véhicules »"
                 className="min-w-0 flex-1 rounded-[10px] border border-[var(--hive-border)] bg-[var(--hive-page)] px-3.5 py-2.5 text-[15px] placeholder:text-[var(--hive-text-2)]" />
+              <label data-attach title="joindre un fichier (le classeur du client…)" className="flex shrink-0 cursor-pointer items-center rounded-[10px] border border-[var(--hive-border)] px-3 text-[var(--hive-text-2)] hover:text-[var(--hive-text)]">
+                <Paperclip className="size-4" aria-hidden />
+                <span className="sr-only">joindre un fichier</span>
+                <input data-attach-input type="file" multiple className="hidden" onChange={(e) => { const f = Array.from(e.target.files ?? []); if (f.length) setPieces((p) => [...p, ...f]); e.target.value = ""; }} />
+              </label>
               <button type="submit" data-launch disabled={launching || !ask.trim() || !target}
                 title={target ? `une tâche s'ouvre sur ${repoName(target)}` : "ouvre d'abord un dépôt"}
                 className="shrink-0 rounded-[10px] bg-[var(--hive-action)] px-4 text-sm font-semibold text-[var(--hive-page)] disabled:opacity-60">{launching ? "Lancement…" : "Lancer"}</button>
             </div>
+            {pieces.length ? (
+              <ul data-pieces className="flex flex-wrap gap-1.5 text-xs">
+                {pieces.map((f, i) => (
+                  <li key={`${f.name}-${i}`} data-piece={f.name} className="flex items-center gap-1 rounded-[6px] border border-[var(--hive-border)] px-2 py-0.5">
+                    <Paperclip className="size-3" aria-hidden />{f.name}
+                    <button type="button" aria-label={`retirer ${f.name}`} onClick={() => setPieces((p) => p.filter((_, k) => k !== i))}><X className="size-3" /></button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <div className="text-xs text-[var(--hive-text-2)]" data-launch-note role={launchNote && !launchNote.ok ? "alert" : undefined}>
               {launchNote ? launchNote.text : target ? `sur ${repoName(target)}` : "aucun dépôt ouvert"}
             </div>
@@ -468,4 +492,12 @@ function OpenFolder() {
       ) : null}
     </form>
   );
+}
+
+/// A file joined to a request, as the host takes it: its name and its bytes in base64.
+async function asPiece(f: File): Promise<{ name: string; data: string }> {
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { name: f.name, data: btoa(binary) };
 }

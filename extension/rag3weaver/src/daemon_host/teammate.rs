@@ -2919,6 +2919,26 @@ impl DaemonHost {
                 text
             }
         };
+        // **The files attached to a request** (the data demo, 2 December 2026): written in the task's folder under
+        // `pieces/`, bounded by the table `teammate/created_backends.json`, their paths in the line and said in its text;
+        // the bytes never stay in the mailbox, and never enter the agent's tree.
+        let with_pieces: String;
+        let text = match extra.get("pieces").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())).cloned() {
+            Some(pieces) if matches!(kind, "request" | "instruction") => {
+                let saved = save_pieces(&files.dir, &pieces)?;
+                if let Some(o) = extra.as_object_mut() {
+                    o.insert("pieces".into(), json!(saved));
+                }
+                with_pieces = format!("{text}\n{}", saved.iter().map(|p| format!("[pièce jointe : {p}]")).collect::<Vec<_>>().join("\n"));
+                with_pieces.as_str()
+            }
+            _ => {
+                if let Some(o) = extra.as_object_mut() {
+                    o.remove("pieces");
+                }
+                text
+            }
+        };
         let line = files.append_with(from, kind, item, text, &extra)?;
         if let Some(note) = refus {
             let _ = files.append("host", "report", None, &note);
@@ -4429,3 +4449,33 @@ mod carry_over_tests {
 /// The witness of the lot `step-hooks`, in a file of its own.
 #[cfg(test)]
 mod step_graph_tests;
+
+/// **A request's attached files, written in the task's folder** (2 December 2026): `[{name, data}]`, the data in base64;
+/// each under `pieces/<name>` (its name alone, no folder), within the size and number of the table
+/// `teammate/created_backends.json`. Gives their paths relative to the task's folder.
+fn save_pieces(task_dir: &Path, pieces: &Value) -> Result<Vec<String>, String> {
+    use base64::Engine;
+    let list = pieces.as_array().cloned().unwrap_or_default();
+    let bounds = DaemonHost::created_backends_table()["files"].clone();
+    let (max_bytes, max_count) = (bounds["max_bytes"].as_u64().unwrap_or(52_428_800) as usize, bounds["max_count"].as_u64().unwrap_or(10) as usize);
+    if list.len() > max_count {
+        return Err(format!("{} attached files, more than the {max_count} of the table teammate/created_backends.json", list.len()));
+    }
+    let dir = task_dir.join("pieces");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let mut saved = Vec::new();
+    for p in &list {
+        let name = p["name"].as_str().unwrap_or_default();
+        let ok = !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\']) && !name.starts_with('.');
+        if !ok {
+            return Err(format!("an attached file's name « {name} » is not a file name"));
+        }
+        let bytes = base64::engine::general_purpose::STANDARD.decode(p["data"].as_str().unwrap_or_default()).map_err(|e| format!("{name}: its data is not base64 ({e})"))?;
+        if bytes.len() > max_bytes {
+            return Err(format!("{name} weighs {} bytes, more than the {max_bytes} of the table teammate/created_backends.json", bytes.len()));
+        }
+        std::fs::write(dir.join(name), &bytes).map_err(|e| format!("{name}: {e}"))?;
+        saved.push(format!("pieces/{name}"));
+    }
+    Ok(saved)
+}
