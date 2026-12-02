@@ -53,3 +53,18 @@ source PC exactement égale au commit publié. Qualification six tests ciblés
 (cinq création/fichiers+un navigateur) puis attestation, après vertparent.
 En cours, pas de vert anticipé. TTY prépare cx-created-backend-param-2/b494d852c8
 surc5b2 ; il a identifié sa réserve call_with et garde sa qualification distincte.
+
+## Dépôt parent accepté et enfant qualifié
+
+Parent ed-create-backend-files-2/c5b2c5f86c accepté à23:27:21 ; lignequeue relue.
+TTY a reçu tête qualifiée et nouvel ID. Il porte sa propre reprise A2 : vrai
+rouge call_with def1 puis correctif en qualification, pas de vert transféré.
+
+Enfant3d881ab0fe : six tests verts6/0/0 (6.99s), incluant les cinq contrats de
+création/fichiers et le vrai navigateur pour Lancer. Bundle --check VERT,
+CHECK_FEATURES VERT9/9, rc0, scope validation-3_tby56z VERT0/nettoyé/restes[],
+busprivéabsent, lecturefinaleowned[], pinslibinchangés et sourcepropre.
+Logs journaux-ed/launch-pieces-r2-20261202 ; qualification.json séparé.
+Demande de dépôt ed-launch-pieces-2 surparentIDed-create-backend-files-2,
+témoin primaire fichierattaché/suitelib ; acceptation à constater séparément.
+Aucun libentière auteur ni modèle/provider partagé ajouté, aucun nettoyage.
