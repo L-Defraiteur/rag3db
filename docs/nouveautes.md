@@ -1,5 +1,8 @@
 # Nouveautés
 
+- 2 décembre 2026 — Comptes de produits : connexion OIDC déclarée avec PKCE, cookies de session opaques,
+  révocation et backend `accounts` séparé par produit ; `signals: []` permet les entités persistantes sans index.
+  Essais par faux fournisseur, sans clé réelle ni mise en ligne. Guide : `extension/rag3weaver/docs/product-accounts.md`.
 - 3 décembre 2026 — **Retrouver un passage dans une sortie tronquée.** `search_in_files` cherche les poignées `output:` du chat ou de la tâche ; les passages gardent leurs lignes pour `read_result`. L’option `search` des autres outils cherche leur réponse entière avant la coupe, avec BM25 et le signal sparse configuré sous échéance/cache. Scope étranger et expiration restent des refus explicites.
 
 - 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
