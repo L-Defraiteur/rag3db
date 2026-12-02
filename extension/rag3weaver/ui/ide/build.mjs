@@ -5,7 +5,7 @@
 // servi n'est pas celui du code.
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -67,6 +67,12 @@ const manifest = {
 writeFileSync(join(out, "bundle.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 if (check) {
+  // The IDE's languages (lib/i18n.test.mjs): played here so that it never stays aside.
+  const langues = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", join(here, "lib", "i18n.test.mjs")], { stdio: "inherit" });
+  if (langues.status !== 0) {
+    console.error("ROUGE : les langues de l'IDE (lib/i18n.test.mjs)");
+    process.exit(1);
+  }
   let differ = [];
   for (const f of ["app.js", "app.css", "flux-worker.js"]) {
     const a = join(out, f), b = join(target, f);
