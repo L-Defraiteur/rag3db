@@ -1,5 +1,12 @@
 # Nouveautés
 
+- 3 décembre 2026 — **Un rendez-vous se décline par compte.** `per: "account"` avec `accounts` (`entity`, `id_field`,
+  `timezone_field`, `filter`, `day_of_month_field`) : à chaque tick, une seule lecture des comptes que le `filter`
+  admet, puis chaque compte a sa déclinaison, dans son fuseau (à défaut, l'ordre général, et le journal le dit) et à
+  son jour du mois (un 31 tombe au dernier jour des mois courts). Chaque déclinaison a sa clé
+  `schedule_last:<name>:<compte>`, son rattrapage et son « jamais deux à la fois » ; un compte neuf pose sa référence
+  sans rattraper, un compte sorti du `filter` ne joue plus. Le graphe reçoit `account`, et `ScheduleFailed` le porte.
+  Marche avec `at` comme avec `every` (un balayage horaire des comptes que le `filter` désigne).
 - 5 décembre 2026 — **Une carte du code de rag3weaver.** `extension/rag3weaver/src/README.md` range les modules de `src/` par grande partie (le cœur, les flots, les backends déclarés, l'agent, l'hôte, l'IDE, l'ingestion, l'index du code, PostgreSQL, le GPU), dit en une phrase ce que fait chacun, et où vivent les tests et comment on les joue.
 - 5 décembre 2026 — **Une base vide ouverte ne réserve plus en mémoire la file d'éviction de tout son tampon.** Elle prenait 1/512 de son tampon maximal dès l'ouverture : 150 Mio par base au défaut du moteur sur un poste de 96 Go, 16 Mio sous la règle de rag3weaver. Ces pages ne sont plus touchées avant d'être utilisées.
 - 3 décembre 2026 — **Retrouver un passage dans une sortie tronquée.** `search_in_files` cherche les poignées `output:` du chat ou de la tâche ; les passages gardent leurs lignes pour `read_result`. L’option `search` des autres outils cherche leur réponse entière avant la coupe, avec BM25 et le signal sparse configuré sous échéance/cache. Scope étranger et expiration restent des refus explicites.
