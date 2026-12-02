@@ -362,6 +362,11 @@ pub fn to_xlsx(sheets: &[Sheet]) -> Result<Vec<u8>, String> {
     book.save_to_buffer().map_err(|e| e.to_string())
 }
 
+/// **Writes the sheets as an `.ods`** (not built yet).
+pub fn to_ods(_sheets: &[Sheet]) -> Result<Vec<u8>, String> {
+    Err("not built yet".into())
+}
+
 /// **Writes one sheet as a `.csv`** (comma-separated, UTF-8): the labels, then each cell's text.
 pub fn to_csv(sheet: &Sheet) -> Result<Vec<u8>, String> {
     let mut w = csv::Writer::from_writer(Vec::new());

@@ -129,3 +129,33 @@ fn zip_part(path: &std::path::Path, name: &str) -> String {
     }
     s
 }
+
+/// **An .ods is written by hand in ODF and read back with its kinds** (2 December 2026, the study of the office
+/// formats): the labels, a number as a number, a boolean as a boolean, a text with the characters XML escapes, a link,
+/// and a mixed column's note on its header.
+#[test]
+fn an_ods_is_read_back_with_its_labels_numbers_booleans_and_texts() {
+    let mut v = example();
+    v["sheets"][0]["columns"].as_array_mut().unwrap().push(json!({"key": "new", "label": "Neuf <&>", "type": "boolean"}));
+    v["sheets"][0]["rows"][0]["new"] = json!(true);
+    v["sheets"][0]["rows"][1]["brand"] = json!("Kia & « Ceed »");
+    v["sheets"].as_array_mut().unwrap().push(json!({"name": "Prix", "columns": [{"key": "p", "label": "Prix", "type": "mixed"}], "rows": [{"p": "12 500 €"}, {"p": 9900}]}));
+    let sheets = parse(&v).expect("valid");
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("v.ods");
+    std::fs::write(&path, to_ods(&sheets).expect("written")).unwrap();
+    assert_eq!(zip_part(&path, "mimetype"), "application/vnd.oasis.opendocument.spreadsheet", "the ODF mimetype, first and stored");
+    let book = crate::documents::read_workbook(&path).expect("read back");
+    assert_eq!(book.sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Véhicules", "Prix"]);
+    let s = &book.sheets[0];
+    let at = |r: u32, c: u32| s.cell(r, c).map(|c| serde_json::to_value(&c.value).unwrap());
+    assert_eq!(at(0, 6), Some(json!({"type": "text", "value": "Neuf <&>"})), "a label with the characters XML escapes");
+    assert_eq!(at(1, 1), Some(json!({"type": "float", "value": 12500.0})), "a number stays a number");
+    assert_eq!(at(1, 6), Some(json!({"type": "bool", "value": true})), "a boolean stays a boolean");
+    assert_eq!(at(2, 0), Some(json!({"type": "text", "value": "Kia & « Ceed »"})));
+    assert_eq!(at(1, 5), Some(json!({"type": "text", "value": "https://exemple.test/clio"})), "a link's text");
+    assert!(zip_part(&path, "content.xml").contains(r#"xlink:href="https://exemple.test/clio""#), "the link itself");
+    assert!(zip_part(&path, "content.xml").contains(MIXED_NOTE), "the mixed column's note");
+    let p = &book.sheets[1];
+    assert_eq!(serde_json::to_value(&p.cell(2, 0).unwrap().value).unwrap(), json!({"type": "text", "value": "9900"}), "mixed: as written, never a number");
+}
