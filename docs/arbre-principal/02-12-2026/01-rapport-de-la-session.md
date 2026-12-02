@@ -84,3 +84,26 @@ e6516eeee6fd4590091c07a8c7686ed08aa645aa. Voir le
 85/86Rust et102frontend verts, binaire éprouvé sans dist, CI verte avant fusion.
 Le lot3d reste dépendant des extensions Directory d'embarquement ; aucune
 modification concurrente du trait ni opération réservée à Lucie.
+
+
+## Reprendre après livraison des routes 3d
+
+Lucie a levé explicitement la dépendance pour les routes avec injections et
+fixtures. Le raccord est livré par nect4r39, fusion
+0f1747efab3688312d71c115c64007085aad67ee après deux jobs CI verts.
+Voir [qualification 3d](03-key-routes-qualified.md) : huit vrais HTTP rouges puis
+verts, 115/116 Rust et102 frontend verts. Directory partagé inchangé ; contexte
+Tenant/Account/Service persistant chez Embar, observations/admission chez lot5.
+Leur absence produit503 avant mutation, sans devise ni compteur inventé.
+
+WT luciepc arbre/02-12-2026-key-routes et branche arbre/2026-12-02-key-routes,
+source f29fc5df60bcbf8866900dedfa75202ac47135fe, propre/poussée/ancêtre de main.
+WT d'intégration distinct arbre/02-12-2026-key-routes-integration, tête0f1747e,
+propre et égal origin/main après fetch. Preuves hors WTs et copie locale
+réempreintée conservées ; target session26,49Go. Pas de service réel déployé.
+Ne pas rejouer0b/3d sans nouvelle cause ni confondre les fixtures avec le backend.
+
+Nouveau ticket ouvert : refus par l'API GitHub de l'adresse personnelle explicite,
+[diagnostic et contournement borné](../tickets/2026-12-02-github-refuse-ladresse-personnelle-explicite-a-la-fusion.md).
+Aucune modification du compte ou des scopes de Lucie ; la fusion Git conserve
+l'adresse personnelle des deux identités.
