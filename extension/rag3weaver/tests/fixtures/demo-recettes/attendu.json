@@ -1,54 +1,77 @@
 {
- "about": "Le classement attendu sous les règles des frigos : manquants croissants, puis utilisés décroissants, puis titre croissant ; au moins 3 ingrédients reconnus, au moins 2 utilisés. Le placard n'est jamais manquant. Les manquants sont donnés sous leur forme normalisée (pliée, au singulier, la forme de tête de la table).",
+ "about": "The ranking the fridges' rules give on this fixture, computed by demo-data/scripts/recipes_fridges.py (rank) with the demos' synonyms' table: missing ascending, used descending, title ascending; one name per identity (the first term read of its category or form), a line where nothing is read missing under its text between « ». The declared script backend/scripts/frigo.rhai must give the same, written independently.",
  "ranking": [
   {
    "title": "Soupe de citrouille",
-   "missing": [],
-   "used": 3
+   "used": [
+    "citrouille",
+    "creme fraiche",
+    "oignon"
+   ],
+   "missing": []
   },
   {
    "title": "Gratin de citrouille aux lardons",
+   "used": [
+    "citrouille",
+    "creme fraiche",
+    "lardon"
+   ],
    "missing": [
     "gruyere"
-   ],
-   "used": 3
+   ]
   },
   {
    "title": "Crème brûlée",
-   "missing": [
-    "vanille"
+   "used": [
+    "creme fraiche",
+    "oeuf"
    ],
-   "used": 2
+   "missing": [
+    "« 1 gousse de vanille »"
+   ]
   },
   {
    "title": "Omelette à la citrouille",
-   "missing": [
-    "ciboulette"
+   "used": [
+    "citrouille",
+    "oeuf"
    ],
-   "used": 2
+   "missing": [
+    "« ciboulette »"
+   ]
   },
   {
    "title": "Tarte aux pommes d'Halloween",
-   "missing": [
-    "pate brisee"
+   "used": [
+    "oeuf",
+    "pomme"
    ],
-   "used": 2
+   "missing": [
+    "« 1 pâte brisée »"
+   ]
   },
   {
    "title": "Pommes de terre farcies",
-   "missing": [
-    "fromage",
-    "pomme de terre"
+   "used": [
+    "creme fraiche",
+    "lardon"
    ],
-   "used": 2
+   "missing": [
+    "fromage rape",
+    "pomme de terre"
+   ]
   },
   {
    "title": "Velouté de potiron",
-   "missing": [
-    "carotte",
-    "potiron"
+   "used": [
+    "creme fraiche",
+    "oignon"
    ],
-   "used": 2
+   "missing": [
+    "« 800 g de potiron »",
+    "« 2 carottes »"
+   ]
   }
  ],
  "book": {
@@ -56,7 +79,7 @@
   "recipes": 3
  },
  "traps": {
-  "Pommes de terre farcies": "« pommes » du frigo ne couvre pas « pommes de terre » : l'expression la plus longue est lue d'abord",
-  "Velouté de potiron": "le potiron n'est pas la citrouille : aucune entrée ne les relie"
+  "Pommes de terre farcies": "« pommes » in the fridge covers no « pommes de terre »: the longest expression is read first",
+  "Velouté de potiron": "the potiron is no citrouille: no entry joins them, and its line is read as unknown"
  }
 }

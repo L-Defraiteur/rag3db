@@ -46,7 +46,7 @@ fn a_fridges_list_finds_the_recipes_that_work_ranked_by_what_they_miss() {
     let synonyms = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("demo-data/ingredient-synonyms.json"));
 
     // The match, by a declared script and its tables: the recipes ranked, each with what it misses and what it uses.
-    let matching = "%% tool: probe\n%% description: the recipes that work\n%% param: recettes list! -- The recipes\n%% param: frigo json! -- The fridge\n%% param: placard json! -- The cupboard\n%% param: vocabulaire json! -- The vocabulary\n%% param: synonymes json! -- The synonyms' table\n%% result: m.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$recettes)\"]\n    m[\"RhaiNode(script_id='frigo', inputs='frigo,placard,vocabulaire,synonymes', frigo=$frigo, placard=$placard, vocabulaire=$vocabulaire, synonymes=$synonymes)\"]\n    v -->|value:value| m\n";
+    let matching = "%% tool: probe\n%% description: the recipes that work\n%% param: recettes list! -- The recipes\n%% param: frigo json! -- The fridge\n%% param: placard json! -- The cupboard\n%% param: synonymes json! -- The synonyms' table\n%% result: m.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$recettes)\"]\n    m[\"RhaiNode(script_id='frigo', inputs='frigo,placard,synonymes', frigo=$frigo, placard=$placard, synonymes=$synonymes)\"]\n    v -->|value:value| m\n";
     let ranked = play(
         &kitchen,
         matching,
@@ -54,7 +54,6 @@ fn a_fridges_list_finds_the_recipes_that_work_ranked_by_what_they_miss() {
             "recettes": read(&fixture().join("recettes.json")),
             "frigo": read(&fixture().join("frigo.json")),
             "placard": read(&fixture().join("backend/tables/placard.json")),
-            "vocabulaire": read(&fixture().join("backend/tables/vocabulaire.json")),
             "synonymes": synonyms,
         }),
     );
@@ -62,7 +61,8 @@ fn a_fridges_list_finds_the_recipes_that_work_ranked_by_what_they_miss() {
         .as_array()
         .unwrap_or_else(|| panic!("the ranking: {ranked}"))
         .iter()
-        .map(|r| json!({"title": r["title"], "missing": r["missing"], "used": r["used"]}))
+        .map(|r| json!({"title": r["title"], "used": r["used"], "missing": r["missing"]}))
         .collect();
-    assert_eq!(json!(seen), expected["ranking"], "the recipes in their order, each with what it misses and what it uses");
+    // The same answers as the fridges' rules of the demos (demo-data/scripts/recipes_fridges.py, `rank`), written apart.
+    assert_eq!(json!(seen), expected["ranking"], "the recipes in their order, each with what it uses and what it misses");
 }
