@@ -26,3 +26,9 @@ préparer une observation bornée avec piles, sans changer ptrace_scope ni tuer
 un processus d’autrui. Fusion74 seulement au22/22 ; aucune publication.
 Fin : cause documentée et contrôle terminé avec résultat réel, sans compter
 une attente, annulation ou absence de test comme un vert.
+
+Précision lors de la fin dePR75 : son run CI46953994320 est terminé success
+(core inclus à20:00:38UTC). Ses deux dernières annulations étaient des jobs
+build Node macOS sans runner, résolus par relance ciblée/tentative2 avant
+fusion75. Cela ne démontre ni la cause ni la résolution du contrôle74 ;
+ce ticket74 reste ouvert et n’est pas clos par l’intégration75.

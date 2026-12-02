@@ -1,6 +1,6 @@
 # La réouverture perd le budget et l’écrivain paresseux
 
-- **État** : ouvert ; correctif88b6f40, 119tests locaux verts après rouge épinglé, PR75 attend sa CI complète avant fusion.
+- **État** : corrigé en main75ab32e6d61a6657e2110d44ac9f076f4787e9a1, PR75 fusionnée le2décembre22:10:09UTC après22contrôles CI SUCCESS ;119tests locaux verts. Aucune version publiée.
 - **Famille** : moteur
 - **Gravité** : moyenne ; l’index rouvert prend un verrou et un budget non demandés.
 - **Pour** : lucivy
@@ -24,7 +24,7 @@ Aucun tag/version/publish sans le mot de Lucie.
 Rouge d03a99694b777edc139d479ebb11549b481fb4d0 :1PASS/2FAIL/0ignored.
 Vert88b6f40f9d8c48e32082c0f5f1c0279c61b8a017 :3PASS/0FAIL/0ignored,rc0,
 1.13s de tests ; src/query.rs seul correctif, trois clés ajoutées au filtre.
-Bruts../02-12-2026/preuves/lazy-writer-resume. PR75 brouillon ouverte.
+Bruts docs/lucivy/02-12-2026/preuves/lazy-writer-resume. PR75 brouillon ouverte.
 README seul ajouté ensuite593928a pour documenter les options non publiées ;
 les sources Rust restent identiques. Régressions lib/générations/planchers/
 verrou programmées sousposteCPU, CI du nouveauHEAD en cours. Aucun tag/version.
@@ -61,4 +61,22 @@ success avec started_at/completed_at identiques à tentative1 (IDs de
 check renouvelés par GitHub). Arm64 runner alloué/étapes réelles ; x64 en
 file au relevé initial. Aucun run CI/Linux ni test local relancé.
 Métadonnées/annotations/demande préservées deuxhôtes, relevés sous
-../02-12-2026/preuves/ci-finish-75/. Pas encore un feu vert de fusion.
+docs/lucivy/02-12-2026/preuves/ci-finish-75/. Pas encore un feu vert de fusion.
+
+## Intégration vérifiée
+
+Run build46953994330 tentative2 terminé success : les deux jobs Node macOS
+ont compilé et envoyé leurs artefacts ; smoke arm64 réellement success,
+smoke x64 exclu par la condition matrix.cross du workflow (compilation
+croisée sur hôte ARM), non compté comme test exécuté. Les dix autres succès
+build sont conservés sans nouvelle exécution. Run CI46953994320 success,
+aucun recours aux anciens runs88b6f40 annulés au changement de tête.
+
+Avant fusion : tête593928a97c66de45436036741c676784daf6ef7c, base d14215e,
+22/22SUCCESS terminés, MERGEABLE/CLEAN. Fusion avec match-head-commit,
+aucune suppression de branche. Après fetch,593928a ancêtre de origin/main
+75ab32e, arbre identique à la tête validée et worktree source propre ;
+branche distante593928a conservée. Tagv4.6.0 reste d14215e, ni version ni
+tag/publication nouveaux. Incidence d’identité de la fusion suivie séparément
+par le ticket2026-12-02-la-fusion-github-utilise-ladresse-professionnelle.md,
+non effacée par la clôture du défaut moteur.
