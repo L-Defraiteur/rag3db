@@ -266,3 +266,28 @@ fn a_schedule_at_fault_is_refused_at_load_with_its_reason() {
         assert!(error.contains(reason), "[check: the-reason-said] {reason}: {error}");
     }
 }
+
+/// **A scheduled execution is not a human** (2 December 2026): it runs with no one, so it carries a caller of its own,
+/// `by: {kind: "schedule", …}`, and the guards treat it as an agent. On a backend whose agent does not write the main
+/// tree (`workspace.task_writes`), the human may call a writing tool there; the same tool played by a schedule is
+/// refused, by the guard and not by who declared it.
+#[cfg(feature = "code")]
+#[test]
+fn a_scheduled_run_is_not_a_human_and_task_writes_refuses_it_as_an_agent() {
+    let (dir, mut m) = manifest(json!([{"name": "nightly", "graph": "tick", "every": "1h", "timezone": "UTC"}]));
+    let tree = dir.path().join("tree");
+    std::fs::create_dir_all(&tree).unwrap();
+    m["workspace"] = json!({"source": "working_tree", "root": tree.to_string_lossy(), "read_only": true, "task_writes": true});
+    m["tools"]["tick"]["policy"] = json!({"write_files": true});
+    let registry = Arc::new(Registry::new());
+    let b = open_with(m, dir.path(), &registry);
+    let human = b.call_humain("tick", json!({"scheduled_for": "now"}));
+    assert!(human.is_ok(), "[check: the-human-may-call-it] {human:?}");
+    b.schedules_due(t("2026-11-16T10:30:00Z"));
+    b.schedules_due(t("2026-11-16T11:00:30Z"));
+    let h = settled(&b, &registry);
+    assert_eq!(h.len(), 1, "{h:?}");
+    assert_eq!(h[0]["by"], json!({"kind": "schedule", "client": "schedule:nightly", "name": "nightly"}), "[check: its-by-is-not-human] {}", h[0]);
+    assert_eq!(h[0]["outcome"], json!("error"), "[check: refused-as-an-agent] {}", h[0]);
+    assert!(h[0]["error"].as_str().is_some_and(|e| e.contains("task_writes")), "[check: the-guard-says-why] {}", h[0]);
+}
