@@ -1,10 +1,10 @@
 # Le Directory de nect4r ne charge pas encore le contexte tenant persistant
 
-- **État** : ouvert (2 décembre 2026, suite du lot3 ; le contrat des clés a été livré par nect4r PR38)
+- **État** : ouvert (3 décembre : backend préparé PR41/57e52fc,124natifs+117sans feature verts PC ; intégration et CI native en attente)
 - **Pour** : embarquement, backend déclaré du lot3 ; arbre principal pour le raccord HTTP3d
 - **Famille** : produit
 - **Gravité** : moyenne : la mémoire seule ne restaure pas l'identité ni les politiques après arrêt, et ne suffit pas aux réponses de clés complètes
-- **Atteignable en service** : oui, le serveur utilise MemoryDirectory par défaut ; aucune persistance de tenant n'est qualifiée
+- **Atteignable en service** : oui, le serveur utilise MemoryDirectory par défaut ; backend persistant qualifié sur bases privées PC, pas intégré ni activé
 - **Touche rag3weaver** : oui, son usage en bibliothèque par nect4r ; ne pas ajouter de logique métier nect4r dans son runtime
 
 ## Acquis et manque
@@ -14,9 +14,11 @@ PATCH, rotation atomique, politiques conservées et appliquées au chemin HTTP,
 Money6 strict ;107tests locaux et CI verte avant fusion. Rapport
 `docs/embarquement/02-12-2026/03-nect4r-key-directory-qualified.md`.
 
-Le contrat n'est pas une implémentation persistante. Les deux étages de bases,
-Tenant/Account/Service (dont Account.external_id), le chargement du cache et sa
-mise à jour depuis les événements du catalogue restent à réaliser selon le plan.
+Le contrat de PR38 ne comprenait pas la persistance. La préparation PR41 fournit
+maintenant les deux étages, Tenant/Account/Service (dont Account.external_id),
+les clés persistées et le cache tenu par les événements/relectures du catalogue.
+Elle n'est pas encore intégrée : voir
+`docs/embarquement/03-12-2026/01-nect4r-directory-persistant-prepare.md`.
 Directory::tenant_currency peut être absent ; MemoryDirectory exige un contexte
 explicitement enregistré avant émission, sans EUR/USD ni prix de fournisseur
 utilisé comme défaut. KeyRecord.account est une chaîne, pas une preuve
@@ -48,3 +50,20 @@ le contrat HTTP sans faux champ observé. La devise est une donnée explicite du
 tenant, pas un arbitrage implicite depuis un exemple de documentation.
 Le lot5 qualifie les compteurs/réservations avant toute activation de plafonds.
 Aucun déploiement, clé réelle ou essai fournisseur payant sans autorisation séparée.
+
+## Préparation qualifiée, intégration encore requise
+
+PR privée41, tête57e52fc835d455eb45f179cf2f6f2938f0f1077e ; code qualifié
+0e27dd573e22b02d7644ca0328319384a89bf414 :124natifs/117sans feature,0ignoré.
+Rouges et77preuves conservés, manifeste SHA256
+5b4b753330d716ec92eccd8595046974cd5950fd23616e8e086cf05641217c8d.
+Raccord aux ports3d main0f1747e, même instance Directory/KeyAssociations.
+
+Prérequis loader lexical e9a7e5b2b6 :4natifs+features9/9 verts, lot pousseur
+emb-lexical-backend-02-12 (parent de mesure atterri PR1189/d076b4f280).
+SDK CI G préparé/déplacé/isolé vert, ticket
+`docs/optimiseur/tickets/2026-12-02-sdk-moteur-ci-nect4r.md` sur sa branche
+sdk-ci-nect4r-20261202. Publication/accès/activation restent à Lucie ; qualification
+native sur le runner ensuite. Garder PR41 brouillon et ce ticket ouvert jusque-là.
+Les mesures cache/capacité et le raccord opérateur du plan restent à faire ;
+512Mio de fixture ne les remplacent pas. KeyUsage/réservations restent lot5.
