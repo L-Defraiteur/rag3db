@@ -215,10 +215,36 @@ fn attempt(
     }
     let after = demo.state().unwrap();
     let report = workshop.host.ledger().report(&day()[..7], &day());
+    let display = format!(
+        "Attempt {name}\nSpent: {:.2} USD\nRemaining: {:.2} USD\nProvider callbacks: {}\n{}",
+        after["spent"].as_f64().unwrap(),
+        after["remaining"].as_f64().unwrap(),
+        calls.load(Ordering::SeqCst),
+        outcomes
+            .iter()
+            .map(|o| format!(
+                "{}: {} {}",
+                o["role"].as_str().unwrap(),
+                if o["ok"] == true {
+                    "admitted"
+                } else {
+                    "refused"
+                },
+                o["error"].as_str().unwrap_or("")
+            ))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
     browser.evaluer(&format!(
-        "document.getElementById('state').textContent={};true",
-        serde_json::to_string(&format!("{name}\n{after}\n{outcomes:?}")).unwrap()
+        "document.getElementById('state').style.whiteSpace='pre-wrap';document.getElementById('state').style.overflowWrap='anywhere';document.getElementById('state').textContent={};true",
+        serde_json::to_string(&display).unwrap()
     ));
+    assert_eq!(
+        browser
+            .evaluer("document.getElementById('state').textContent")
+            .as_str(),
+        Some(display.as_str())
+    );
     browser.film_checkpoint().unwrap();
     let film = browser.end_the_film().unwrap().unwrap();
     drop(browser);
