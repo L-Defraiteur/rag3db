@@ -53,3 +53,12 @@ Suite autorisée : relancer uniquement les jobs non réussis de ce run après
 ce diagnostic documenté, conserver les10succès build et le run CI vert.
 Pas de changement de code ni de version ; contrôler tentative et résultats
 réels des deux jobs avant fusion, jamais assimiler CANCELLED à SUCCESS.
+
+Relance ciblée après diagnostic : gh run rerun46953994330 --failed ; tentative2
+sur la même tête593928a. Seuls node darwin-arm64/143819589805 et node
+darwin-x64/143819590432 sont réexécutés. Les10autres jobs de build restent
+success avec started_at/completed_at identiques à tentative1 (IDs de
+check renouvelés par GitHub). Arm64 runner alloué/étapes réelles ; x64 en
+file au relevé initial. Aucun run CI/Linux ni test local relancé.
+Métadonnées/annotations/demande préservées deuxhôtes, relevés sous
+../02-12-2026/preuves/ci-finish-75/. Pas encore un feu vert de fusion.

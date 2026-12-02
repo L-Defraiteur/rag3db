@@ -1,0 +1,1121 @@
+# CI record: jobs-before.json
+
+Original SHA256: `961292e28eceffaacfc31354ba3e6a86840ac1d6c654104b2956fe2b8fe13565`; 38146 bytes.
+
+```json
+{
+  "total_count": 12,
+  "jobs": [
+    {
+      "id": 143723038235,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-GGw",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723038235",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723038235",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:21Z",
+      "completed_at": "2026-12-02T19:37:45Z",
+      "name": "python sdist",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:22Z",
+          "completed_at": "2026-12-02T19:37:24Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:24Z",
+          "completed_at": "2026-12-02T19:37:28Z"
+        },
+        {
+          "name": "Run PyO3/maturin-action@v1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:28Z",
+          "completed_at": "2026-12-02T19:37:39Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:39Z",
+          "completed_at": "2026-12-02T19:37:42Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-02T19:37:42Z",
+          "completed_at": "2026-12-02T19:37:42Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-02T19:37:42Z",
+          "completed_at": "2026-12-02T19:37:42Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723038235",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000030100,
+      "runner_name": "GitHub Actions 1000030100",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723038686,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-H3g",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723038686",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723038686",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:20Z",
+      "completed_at": "2026-12-02T19:39:15Z",
+      "name": "node linux-x64-gnu",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:21Z",
+          "completed_at": "2026-12-02T19:37:23Z"
+        },
+        {
+          "name": "Initialize containers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:23Z",
+          "completed_at": "2026-12-02T19:37:47Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:47Z",
+          "completed_at": "2026-12-02T19:37:49Z"
+        },
+        {
+          "name": "Install Rust (container)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:49Z",
+          "completed_at": "2026-12-02T19:37:55Z"
+        },
+        {
+          "name": "Install Rust",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 5,
+          "started_at": "2026-12-02T19:37:55Z",
+          "completed_at": "2026-12-02T19:37:55Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 6,
+          "started_at": "2026-12-02T19:37:55Z",
+          "completed_at": "2026-12-02T19:37:55Z"
+        },
+        {
+          "name": "Build the addon",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-02T19:37:55Z",
+          "completed_at": "2026-12-02T19:39:10Z"
+        },
+        {
+          "name": "Smoke test the addon",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-12-02T19:39:10Z",
+          "completed_at": "2026-12-02T19:39:10Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-02T19:39:10Z",
+          "completed_at": "2026-12-02T19:39:12Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-02T19:39:12Z",
+          "completed_at": "2026-12-02T19:39:12Z"
+        },
+        {
+          "name": "Stop containers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-02T19:39:12Z",
+          "completed_at": "2026-12-02T19:39:13Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-02T19:39:13Z",
+          "completed_at": "2026-12-02T19:39:13Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723038686",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000030091,
+      "runner_name": "GitHub Actions 1000030091",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723038848,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-IgA",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723038848",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723038848",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:18Z",
+      "completed_at": "2026-12-02T19:52:19Z",
+      "name": "node darwin-arm64",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723038848",
+      "labels": [
+        "macos-latest"
+      ],
+      "runner_id": 0,
+      "runner_name": "",
+      "runner_group_id": 0,
+      "runner_group_name": ""
+    },
+    {
+      "id": 143723038950,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-I5g",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723038950",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723038950",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:22Z",
+      "completed_at": "2026-12-02T19:39:35Z",
+      "name": "node linux-arm64-gnu",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:23Z",
+          "completed_at": "2026-12-02T19:37:25Z"
+        },
+        {
+          "name": "Initialize containers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:25Z",
+          "completed_at": "2026-12-02T19:37:53Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:53Z",
+          "completed_at": "2026-12-02T19:37:57Z"
+        },
+        {
+          "name": "Install Rust (container)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:57Z",
+          "completed_at": "2026-12-02T19:38:03Z"
+        },
+        {
+          "name": "Install Rust",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 5,
+          "started_at": "2026-12-02T19:38:03Z",
+          "completed_at": "2026-12-02T19:38:03Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 6,
+          "started_at": "2026-12-02T19:38:03Z",
+          "completed_at": "2026-12-02T19:38:03Z"
+        },
+        {
+          "name": "Build the addon",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-02T19:38:03Z",
+          "completed_at": "2026-12-02T19:39:30Z"
+        },
+        {
+          "name": "Smoke test the addon",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-12-02T19:39:30Z",
+          "completed_at": "2026-12-02T19:39:30Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-02T19:39:30Z",
+          "completed_at": "2026-12-02T19:39:32Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-02T19:39:32Z",
+          "completed_at": "2026-12-02T19:39:32Z"
+        },
+        {
+          "name": "Stop containers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-02T19:39:32Z",
+          "completed_at": "2026-12-02T19:39:32Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-02T19:39:32Z",
+          "completed_at": "2026-12-02T19:39:32Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723038950",
+      "labels": [
+        "ubuntu-24.04-arm"
+      ],
+      "runner_id": 1000030093,
+      "runner_name": "GitHub Actions 1000030093",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723039001,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-JGQ",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723039001",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723039001",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:21Z",
+      "completed_at": "2026-12-02T19:42:06Z",
+      "name": "node win32-x64-msvc",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:22Z",
+          "completed_at": "2026-12-02T19:37:23Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:23Z",
+          "completed_at": "2026-12-02T19:37:32Z"
+        },
+        {
+          "name": "Install Rust (container)",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:32Z",
+          "completed_at": "2026-12-02T19:37:32Z"
+        },
+        {
+          "name": "Install Rust",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:32Z",
+          "completed_at": "2026-12-02T19:37:55Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-02T19:37:55Z",
+          "completed_at": "2026-12-02T19:38:00Z"
+        },
+        {
+          "name": "Build the addon",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-02T19:38:00Z",
+          "completed_at": "2026-12-02T19:41:58Z"
+        },
+        {
+          "name": "Smoke test the addon",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-02T19:41:58Z",
+          "completed_at": "2026-12-02T19:41:59Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-02T19:41:59Z",
+          "completed_at": "2026-12-02T19:42:02Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-02T19:42:02Z",
+          "completed_at": "2026-12-02T19:42:02Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-02T19:42:02Z",
+          "completed_at": "2026-12-02T19:42:04Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-02T19:42:04Z",
+          "completed_at": "2026-12-02T19:42:04Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723039001",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000030097,
+      "runner_name": "GitHub Actions 1000030097",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723039074,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-JYg",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723039074",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723039074",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:18Z",
+      "completed_at": "2026-12-02T19:52:19Z",
+      "name": "node darwin-x64",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723039074",
+      "labels": [
+        "macos-latest"
+      ],
+      "runner_id": 0,
+      "runner_name": "",
+      "runner_group_id": 0,
+      "runner_group_name": ""
+    },
+    {
+      "id": 143723039075,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-JYw",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723039075",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723039075",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:21Z",
+      "completed_at": "2026-12-02T19:40:48Z",
+      "name": "python macos-x86_64",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:22Z",
+          "completed_at": "2026-12-02T19:37:24Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:24Z",
+          "completed_at": "2026-12-02T19:37:29Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:29Z",
+          "completed_at": "2026-12-02T19:37:29Z"
+        },
+        {
+          "name": "Build the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:29Z",
+          "completed_at": "2026-12-02T19:40:37Z"
+        },
+        {
+          "name": "Smoke test the wheel",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 5,
+          "started_at": "2026-12-02T19:40:37Z",
+          "completed_at": "2026-12-02T19:40:37Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-02T19:40:37Z",
+          "completed_at": "2026-12-02T19:40:40Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-02T19:40:40Z",
+          "completed_at": "2026-12-02T19:40:41Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-02T19:40:41Z",
+          "completed_at": "2026-12-02T19:40:43Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-02T19:40:43Z",
+          "completed_at": "2026-12-02T19:40:45Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723039075",
+      "labels": [
+        "macos-latest"
+      ],
+      "runner_id": 1000030095,
+      "runner_name": "GitHub Actions 1000030095",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723039151,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-Jrw",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723039151",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723039151",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:21Z",
+      "completed_at": "2026-12-02T19:41:07Z",
+      "name": "python windows-x86_64",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:21Z",
+          "completed_at": "2026-12-02T19:37:23Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:23Z",
+          "completed_at": "2026-12-02T19:37:31Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:31Z",
+          "completed_at": "2026-12-02T19:37:31Z"
+        },
+        {
+          "name": "Build the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:31Z",
+          "completed_at": "2026-12-02T19:40:58Z"
+        },
+        {
+          "name": "Smoke test the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-02T19:40:58Z",
+          "completed_at": "2026-12-02T19:41:00Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-02T19:41:00Z",
+          "completed_at": "2026-12-02T19:41:03Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-02T19:41:03Z",
+          "completed_at": "2026-12-02T19:41:03Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-02T19:41:03Z",
+          "completed_at": "2026-12-02T19:41:05Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-02T19:41:05Z",
+          "completed_at": "2026-12-02T19:41:05Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723039151",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000030098,
+      "runner_name": "GitHub Actions 1000030098",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723039155,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-Jsw",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723039155",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723039155",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:22Z",
+      "completed_at": "2026-12-02T19:39:49Z",
+      "name": "python linux-aarch64",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:23Z",
+          "completed_at": "2026-12-02T19:37:25Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:25Z",
+          "completed_at": "2026-12-02T19:37:27Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:27Z",
+          "completed_at": "2026-12-02T19:37:27Z"
+        },
+        {
+          "name": "Build the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:27Z",
+          "completed_at": "2026-12-02T19:39:37Z"
+        },
+        {
+          "name": "Smoke test the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-02T19:39:37Z",
+          "completed_at": "2026-12-02T19:39:43Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-02T19:39:43Z",
+          "completed_at": "2026-12-02T19:39:45Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-02T19:39:45Z",
+          "completed_at": "2026-12-02T19:39:45Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-02T19:39:45Z",
+          "completed_at": "2026-12-02T19:39:45Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-02T19:39:45Z",
+          "completed_at": "2026-12-02T19:39:45Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723039155",
+      "labels": [
+        "ubuntu-24.04-arm"
+      ],
+      "runner_id": 1000030099,
+      "runner_name": "GitHub Actions 1000030099",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723039433,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-KyQ",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723039433",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723039433",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:20Z",
+      "completed_at": "2026-12-02T19:39:42Z",
+      "name": "wasm (emscripten)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:21Z",
+          "completed_at": "2026-12-02T19:37:24Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:24Z",
+          "completed_at": "2026-12-02T19:37:30Z"
+        },
+        {
+          "name": "Run mymindstorm/setup-emsdk@v14",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:30Z",
+          "completed_at": "2026-12-02T19:37:52Z"
+        },
+        {
+          "name": "Run dtolnay/rust-toolchain@nightly",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:52Z",
+          "completed_at": "2026-12-02T19:38:04Z"
+        },
+        {
+          "name": "Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-02T19:38:04Z",
+          "completed_at": "2026-12-02T19:38:11Z"
+        },
+        {
+          "name": "Build the wasm package",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-02T19:38:11Z",
+          "completed_at": "2026-12-02T19:39:39Z"
+        },
+        {
+          "name": "It has to be a wasm module, not an empty file",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-02T19:39:39Z",
+          "completed_at": "2026-12-02T19:39:39Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-02T19:39:39Z",
+          "completed_at": "2026-12-02T19:39:40Z"
+        },
+        {
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-02T19:39:40Z",
+          "completed_at": "2026-12-02T19:39:40Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-02T19:39:40Z",
+          "completed_at": "2026-12-02T19:39:40Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-02T19:39:40Z",
+          "completed_at": "2026-12-02T19:39:41Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723039433",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000030101,
+      "runner_name": "GitHub Actions 1000030101",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723039869,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-MfQ",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723039869",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723039869",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:37:33Z",
+      "completed_at": "2026-12-02T19:40:06Z",
+      "name": "python linux-x86_64",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:37:34Z",
+          "completed_at": "2026-12-02T19:37:36Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:37:36Z",
+          "completed_at": "2026-12-02T19:37:40Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:37:40Z",
+          "completed_at": "2026-12-02T19:37:40Z"
+        },
+        {
+          "name": "Build the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:37:40Z",
+          "completed_at": "2026-12-02T19:39:58Z"
+        },
+        {
+          "name": "Smoke test the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-02T19:39:58Z",
+          "completed_at": "2026-12-02T19:40:00Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-02T19:40:00Z",
+          "completed_at": "2026-12-02T19:40:02Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-02T19:40:02Z",
+          "completed_at": "2026-12-02T19:40:02Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-02T19:40:02Z",
+          "completed_at": "2026-12-02T19:40:02Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-02T19:40:02Z",
+          "completed_at": "2026-12-02T19:40:02Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723039869",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000030102,
+      "runner_name": "GitHub Actions 1000030102",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 143723039883,
+      "run_id": 46953994330,
+      "workflow_name": "build",
+      "head_branch": "cx-lucivy-lazy-writer-resume-20261202",
+      "run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/runs/46953994330",
+      "run_attempt": 1,
+      "node_id": "CR_kwDORK06OM8AAAAhdo-Miw",
+      "head_sha": "593928a97c66de45436036741c676784daf6ef7c",
+      "url": "https://api.github.com/repos/L-Defraiteur/lucivy/actions/jobs/143723039883",
+      "html_url": "https://github.com/L-Defraiteur/lucivy/actions/runs/46953994330/job/143723039883",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-02T19:37:18Z",
+      "started_at": "2026-12-02T19:47:30Z",
+      "completed_at": "2026-12-02T19:49:37Z",
+      "name": "python macos-arm64",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-02T19:47:30Z",
+          "completed_at": "2026-12-02T19:47:32Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-02T19:47:32Z",
+          "completed_at": "2026-12-02T19:47:36Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-02T19:47:36Z",
+          "completed_at": "2026-12-02T19:47:36Z"
+        },
+        {
+          "name": "Build the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-02T19:47:36Z",
+          "completed_at": "2026-12-02T19:49:31Z"
+        },
+        {
+          "name": "Smoke test the wheel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-02T19:49:31Z",
+          "completed_at": "2026-12-02T19:49:32Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-02T19:49:32Z",
+          "completed_at": "2026-12-02T19:49:33Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-02T19:49:33Z",
+          "completed_at": "2026-12-02T19:49:33Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-02T19:49:33Z",
+          "completed_at": "2026-12-02T19:49:34Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-02T19:49:34Z",
+          "completed_at": "2026-12-02T19:49:34Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/L-Defraiteur/lucivy/check-runs/143723039883",
+      "labels": [
+        "macos-latest"
+      ],
+      "runner_id": 1000030118,
+      "runner_name": "GitHub Actions 1000030118",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
+```
