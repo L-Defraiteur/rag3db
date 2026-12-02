@@ -2197,6 +2197,10 @@ impl DaemonHost {
                 *hosted.last_opening.lock().unwrap_or_else(|p| p.into_inner()) = Some(OpeningReport { steps, total_ms, alert });
             }
             self.etats_d_index.lock().unwrap_or_else(|p| p.into_inner()).remove(&hosted.manifest.display().to_string());
+            // **Its graphs launch into the host's registry** (2 December 2026): a host that stops cancels its runs only.
+            if let Some(b) = slot.as_ref() {
+                b.set_background(self.background.clone());
+            }
             // L'hôte des worktrees de l'atelier, s'il se connaît.
             #[cfg(feature = "code")]
             if let Some(soi) = self.soi.get() {
