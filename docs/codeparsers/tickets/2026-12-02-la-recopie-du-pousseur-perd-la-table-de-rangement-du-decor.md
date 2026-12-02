@@ -49,3 +49,12 @@ rapport transmis à orchestration. La recopie opérationnelle et la reprise de
 file restent séparées : aucune pause levée, aucun step/run, aucun retrait de
 ressources de production pendant ce chantier. Les décors de tests sont isolés.
 Ce ticket ne vaut pas audit des autres capacités destructives du rangement.
+
+## Rouge ciblé avant correction
+
+Sur8aba6a48df93e0ff5fe1fe8f3029ad39b2ebd87f, six tests via l'entrée enqueue
+réelle uniquement :4PASS,2FAIL précis,0ERROR/skip,rc1. Sans table dans Git,
+source ET copie cache munies d'une table adjacente déposent à tort le rangement.
+Les deux tests avec table Git passent déjà ; une fausse table adjacente ne prime
+pas Git. Aucun step/run/tidy appelé, décors conservés. Preuve tablette :
+~/.cache/codeparsers-notes/pusher-recopy-1175-20261202/targeted-red-8aba/.
