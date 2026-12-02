@@ -13488,11 +13488,12 @@ mod tests {
             "schema": {"type": "object", "properties": {"key": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}}},
             "config": {"fields": {"key": {"type": "string", "isContent": true}}, "hashsafe": ["key"]}
         });
-        play(
+        let declared = play(
             "%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"DeclareEntityNode(name='Item')\"]\n    v -->|value:declaration| n\n",
             json!({"d": declaration}),
         )
         .unwrap_or_else(|e| panic!("the entity declared: {e}"));
+        assert_eq!(declared["reloaded"], json!(true), "the backend reads its declarations again: {declared}");
         let ingested = play(
             "%% tool: probe\n%% description: ingests\n%% param: rows list! -- Rows\n%% result: i.report\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Item')\"]\n    v -->|value:records| i\n",
             json!({"rows": [{"key": "a", "tags": ["x", "y"]}, {"key": "b", "tags": ["z"]}]}),
