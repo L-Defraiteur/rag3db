@@ -26,3 +26,11 @@ Ne pas changer le moteur, ses dates, la règle de non-chevauchement ni les asser
 comptes ouvert/fermé/nouveau. Vérifier le témoin puis les suites schedul et check_features
 sur un SHA poussé propre. Le parent declared-schedules-2 est encore en queue : aucun dépôt
 indépendant du lot avant son atterrissage. Aucun retrait de worktree ni tâche LiteLLM.
+
+## Reprise du soir
+
+Le ciblé sur c51e566 passe seul (1/0/0, 0,31 s), après compilation 1m13s :
+la première exécution finit cette fois avant le tick. Ce résultat ne remplace
+pas les deux rouges conservés ; il confirme une course dans le témoin. Aucun
+rejeu aveugle. Correctif du témoin seul : attente file+registre et assertions
+de fin dans settled, appel entre 11h et 12h. Validation du SHA corrigé à faire.
