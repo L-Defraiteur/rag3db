@@ -345,7 +345,7 @@ Retenus à l'essai, faits avec un générateur d'images, à revoir si l'usage le
   claires : à poser sur fond sombre.
 
 Les maquettes, privées : nect4r https://claude.ai/artifact/1k6R94whSLjEJFVcuXaKhu, t0w3r
-https://claude.ai/artifact/1G7H6jAvD7R4mDK2c2fJ44.
+https://claude.ai/artifact/BqRmGojuV5igGmu8EFev7F.
 
 À faire avant un usage public : une version vectorielle (SVG) de chacun, une icône simplifiée lisible à 32 px, et un
 détourage propre de t0w3r (des éclats restent autour des lettres).
