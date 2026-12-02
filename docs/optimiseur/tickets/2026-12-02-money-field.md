@@ -72,3 +72,10 @@ Journaux et SHA dans le rapport `02-reprise-money-field.md`.
 Reste pour l'atterrissage : attestation check_features de la tête exacte
 propre, dépôt au pousseur, puis reçu landed/PR fusionnée et contrôle d'ancêtre.
 La fermeture de ce ticket suivra ces reçus. Aucun service ni base de Lucie touché.
+
+Le témoin étendu au défaut natif NULL est vert 6/6 sur 476186d658, puis
+sur 6575b094df. Check_features 9/9 sur 6575b094df, arbre propre, pin 2589.
+Premier enqueue refusé avant dépôt : `money` désigne aussi un module.
+La recette prend le nom exact du témoin natif et requiert une nouvelle
+attestation après correction des docs ; pas de modification produit ni rejeu
+aveugle. Le pousseur est en pause sur son lot de recopie, sans intervention G.
