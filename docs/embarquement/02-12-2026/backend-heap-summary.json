@@ -1,0 +1,54 @@
+{
+  "source": "27929ef061462de5e66ae2d9ad0e16e184208ee9",
+  "build_rc": 0,
+  "probe_rc": 0,
+  "snapshot9_heap_bytes": 747133719,
+  "selected_root_bytes": 540599576,
+  "pk_known_lower_bound_bytes": 540142088,
+  "selected_memory_root_unattributed_bytes": 457488,
+  "snapshot9_roots": [
+    {
+      "bytes": 167777280,
+      "label": "0x15888E79: rag3db::storage::BufferManager::BufferManager(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, unsigned long, rag3db::common::VirtualFileSystem*, bool) (in /home/lucied/.cache/rag3db-libs/rag3db-build-fc64aca6f33a64e40ac4ed1b296629ef2fa6e2c5-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF/librag3db.so)"
+    },
+    {
+      "bytes": 111550464,
+      "label": "0x159344CD: rag3db::storage::HashIndex<rag3db::common::ku_string_t>::HashIndex(rag3db::storage::MemoryManager&, rag3db::storage::OverflowFileHandle*, rag3db::storage::DiskArrayCollection&, unsigned long, rag3db::storage::ShadowFile*, rag3db::storage::HashIndexHeader const&, rag3db::storage::HashIndexHeader&) (in /home/lucied/.cache/rag3db-libs/rag3db-build-fc64aca6f33a64e40ac4ed1b296629ef2fa6e2c5-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF/librag3db.so)"
+    },
+    {
+      "bytes": 111550464,
+      "label": "0x1593457C: rag3db::storage::HashIndex<rag3db::common::ku_string_t>::HashIndex(rag3db::storage::MemoryManager&, rag3db::storage::OverflowFileHandle*, rag3db::storage::DiskArrayCollection&, unsigned long, rag3db::storage::ShadowFile*, rag3db::storage::HashIndexHeader const&, rag3db::storage::HashIndexHeader&) (in /home/lucied/.cache/rag3db-libs/rag3db-build-fc64aca6f33a64e40ac4ed1b296629ef2fa6e2c5-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF/librag3db.so)"
+    },
+    {
+      "bytes": 107412240,
+      "label": "0x1588D04E: rag3db::storage::MemoryManager::mallocBuffer(bool, unsigned long) (in /home/lucied/.cache/rag3db-libs/rag3db-build-fc64aca6f33a64e40ac4ed1b296629ef2fa6e2c5-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF/librag3db.so)"
+    },
+    {
+      "bytes": 105212856,
+      "label": "0x15A39922: rag3db::storage::DiskArrayCollection::addDiskArray() (in /home/lucied/.cache/rag3db-libs/rag3db-build-fc64aca6f33a64e40ac4ed1b296629ef2fa6e2c5-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF/librag3db.so)"
+    },
+    {
+      "bytes": 104873552,
+      "label": "0x15A3988F: rag3db::storage::DiskArrayCollection::addDiskArray() (in /home/lucied/.cache/rag3db-libs/rag3db-build-fc64aca6f33a64e40ac4ed1b296629ef2fa6e2c5-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF/librag3db.so)"
+    },
+    {
+      "bytes": 38756863,
+      "label": "in 2907 places, all below massif's threshold (1.00%)"
+    }
+  ],
+  "stage_lines": [
+    "[sonde] départ : RSS 359 Mio, 2 fils ; LUCIVY_WRITER_THREADS=None",
+    "[sonde] A moteur seul | 10 bases : 24.8 Mio et 5.0 fils par base ; par mapping (Mio par base) : [anon] 22.7, sonde_memoire_d_une_base-e7e17a4350fc91c7 1.4, librag3db.so 0.5",
+    "[sonde] B moteur + extension | 10 bases : 19.5 Mio et 5.0 fils par base ; par mapping (Mio par base) : [anon] 17.8, [heap] 1.2, librag3db.so 0.2, sonde_memoire_d_une_base-e7e17a4350fc91c7 0.2",
+    "[sonde] C backend sans plein texte | ne s'ouvre pas : Account: aucun champ de contenu — marquez au moins un champ `isContent: true` (ou `contentFor` / `titleFor` vers une base de connaissances) ; sans contenu, l'entité n'est ni cherchable ni découpée",
+    "[sonde] D backend nect4r, vide | 10 bases : 90.8 Mio et 5.0 fils par base ; par mapping (Mio par base) : [anon] 87.3, [heap] 2.4, sonde_memoire_d_une_base-e7e17a4350fc91c7 0.7, librag3db.so 0.4",
+    "[sonde] E backend nect4r, 1 000 comptes | 10 bases : 91.7 Mio et 5.0 fils par base ; par mapping (Mio par base) : [anon] 76.2, [heap] 15.5",
+    "[sonde] F après une écriture | 10 bases : 26.8 Mio et 0.0 fils par base ; par mapping (Mio par base) : [anon] 24.4, [heap] 2.4",
+    "[sonde] fin : RSS 1040 Mio, 9 fils"
+  ],
+  "limits": [
+    "RSS under Valgrind is not a native capacity measurement",
+    "stage C refuses missing content and was not measured",
+    "no product fix or memory budget qualified"
+  ]
+}
