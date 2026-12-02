@@ -181,9 +181,9 @@ ordinaire, non exclusive** (décision de c7, le poste étant tenu par une passe 
 
 | Mesure | Résultat |
 |---|---|
-| Une base vide | 3,2 Mio sur disque ; ouverte à froid en ~50 ms |
-| Une base de 1 000 comptes | 13,8 Mio ; ouverte à froid en ~50 ms ; ses 1 000 soldes lus en ~1 ms |
-| Le rattrapage de 10 000 débits, par lots de 500 | ~2,6 s (~3 800 débits par seconde) ; la base passe à 27,6 Mio |
+| Une base vide | 3,2 Mio sur disque ; ouverte à froid en 50 à 210 ms selon la charge du poste |
+| Une base de 1 000 comptes | 13,8 Mio ; ouverte à froid en 50 à 220 ms selon la charge ; ses 1 000 soldes lus en ~1 ms |
+| Le rattrapage de 10 000 débits, par lots de 500 | 2,6 à 11,8 s selon la charge (850 à 3 800 débits par seconde) ; la base passe à 27,6 Mio |
 | La mémoire d'une base ouverte | **~87 Mio**, mesurée jusqu'à 113 bases ouvertes (le plafond de 10 Gio de la sonde) ; inchangée avec un tampon du moteur de 16 Mio |
 | Le cache des soldes et des clés | ~100 octets par client : 7 Mio pour 100 000, 113 Mio pour 1 million, **949 Mio pour 10 millions**, bâti en 3,1 s |
 | L'instantané des soldes | 10 millions : 267 Mio sur disque, écrit et relu en ~0,5 s |
@@ -192,7 +192,7 @@ Mesuré jusqu'à 10 millions de clients pour le cache, et 113 bases ouvertes ; a
 linéaire : 100 millions de clients tiendraient ~10 Gio, ce qui demandera de partager le cache entre machines.
 
 **Ce que cela fixe au lot 3** :
-- **le chemin chaud n'ouvre jamais une base** (~50 ms) : il lit le cache, comme prévu ;
+- **le chemin chaud n'ouvre jamais une base** (50 à 220 ms) : il lit le cache, comme prévu ;
 - **tout en mémoire tient** pour les soldes et les clés, jusqu'à des millions de clients sur une machine ;
 - **un nombre borné de bases ouvertes** (les moins récemment servies se ferment), réglable, 32 par défaut (~2,8 Gio) :
   à 87 Mio la base, mille tenants ouverts ensemble demanderaient ~85 Gio ;
