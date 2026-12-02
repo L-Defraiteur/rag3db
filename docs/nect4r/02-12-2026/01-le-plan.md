@@ -1,6 +1,7 @@
 # nect4r : le plan du premier produit vendable
 
-2 décembre 2026, session embarquement, à la demande de ca pour Lucie. En tête : embarquement ; en second : arbre principal.
+2 décembre 2026, session embarquement, à la demande de ca pour Lucie ; **révisé le soir du même jour** avec les décisions de Lucie
+relayées par ca (le dépôt à part, les deux étages, le vocabulaire des clés, les langues, la console). En tête : embarquement.
 
 > *A nectar for you to retrieve. Every token, accounted for.*
 
@@ -13,14 +14,16 @@ pas ensemble :
 - **l'usage et le coût de chaque appel**, au prix du jour, réservé avant l'appel et réglé après ;
 - **des sessions facultatives** : un en-tête, et l'appel se range dans un fil qui porte son coût et sa durée ;
 - **la trace de chaque appel**, requête, réponse et appels d'outils horodatés à l'événement, **cherchable**, par client
-  et sous une rétention déclarée, **seulement si le client l'allume**.
+  et sous une rétention déclarée, **seulement si le client l'allume** ;
+- **la revente** : un tenant (notre client) émet des clés à ses propres clients, leur vend des crédits sur son catalogue,
+  et lit leur usage à part du sien ;
+- **une console**, d'après la maquette (`design/console/` du dépôt nect4r), en anglais et en français.
 
 **Hors du premier produit**, et dans cet ordre ensuite :
 - les serveurs MCP derrière la passerelle ;
 - la mémoire offerte en outils ;
 - le repli d'un fournisseur sur l'autre et le cache de réponses ;
 - les garde-fous ;
-- la console de la maquette ;
 - Stripe et la facturation en service ;
 - l'IAM par groupes.
 
@@ -28,7 +31,7 @@ pas ensemble :
 - Il fonctionne **avec les clés du client** : nous ne revendons aucun accès à un modèle, et nous n'avons pas de GPU.
 - Il s'installe chez le client, ou tourne chez nous pour lui.
 - Il ne promet ni haute disponibilité ni montée en charge à des milliers d'appels simultanés. Le chiffre tenu, mesuré au
-  lot 9, sera écrit sur la page.
+  lot 10, sera écrit sur la page.
 
 **La comparaison** : Kong AI Gateway fait les clés, les limites et le journal, mais ses prix se déclarent à la main et il
 n'a ni le coût par tâche ni une trace cherchable. LiteLLM Proxy fait la compatibilité et un compte des dépenses ; notre
@@ -38,7 +41,7 @@ n'a ni le coût par tâche ni une trace cherchable. LiteLLM Proxy fait la compat
 
 La passerelle est bâtie sur **rag3weaver** (le crate de ce dépôt), dont elle reprend quatre briques, citées ici pour
 qu'on les retrouve. Si nect4r devient un dépôt à part, ces briques sont sa dépendance, et rien de nect4r ne remonte
-dans rag3weaver.
+dans rag3weaver. **C'est le cas depuis le 2 décembre** : nect4r vit dans son dépôt (voir plus bas).
 
 | Brique | Où, dans rag3weaver | Ce qu'elle fait | Ce qui manque pour nect4r |
 |---|---|---|---|
@@ -50,65 +53,173 @@ dans rag3weaver.
 | **L'hôte HTTP** | `daemon_host.rs` (`tiny_http`, routeur JSON), `ide.rs` (un flux SSE) | un jeton local, des sessions en mémoire, des cellules `org` × `project` | aucune route `/v1` ; aucune clé par client ; un serveur bloquant |
 
 **Deux conséquences :**
-- **La traduction du fil existe à moitié.** On sait écrire un `Turn` en JSON OpenAI ou Anthropic (`request_body`) et lire
-  leur flux SSE. Il manque **le sens inverse** : lire une requête entrante en `Turn`/`GenOptions`, et réécrire la réponse
-  et son usage dans le format de l'appelant, en flux.
+- **La traduction du fil existait à moitié.** On savait écrire un `Turn` en JSON OpenAI ou Anthropic (`request_body`) et
+  lire leur flux SSE. Le sens inverse pour OpenAI est fait au lot 1 (`nect4r::wire::openai`) ; Anthropic suit au lot 2.
 - **Le serveur est neuf.** L'hôte de rag3weaver sert l'IDE et les agents ; une passerelle ouverte sur Internet a besoin
   d'un serveur asynchrone. nect4r a donc **son propre binaire** : axum et tokio (MIT). Les appels de modèle synchrones y
   passent par `spawn_blocking`. Le passage des clients de fil à l'asynchrone, qui ne bloquerait plus un fil par appel,
-  vient plus tard, si la mesure du lot 9 le demande.
+  vient plus tard, si la mesure du lot 10 le demande.
+
+## Où vit le code
+
+**Dans un dépôt à part, privé : `L-Defraiteur/nect4r`** (décision de Lucie, 2 décembre). Il dépend de rag3weaver par git
+(`package = "rag3weaver"`, `rev` épinglé, sans fonctionnalité par défaut, avec `openai-llm` et `anthropic-llm`).
+Déplacer le `rev` est une PR à part. Pour développer contre un rag3weaver local, un `[patch]` dans un
+`.cargo/config.toml` ignoré par git.
+
+- `main` est toujours vert : tout passe par une PR, fusionnée avec la CI verte, sans force push.
+- `gh` seulement depuis luciepc (compte L-Defraiteur). Identité git : l'adresse personnelle de Lucie, jamais la
+  professionnelle. Aucune mention d'IA dans les commits ni les PR.
+- Les bâtis et les tests à luciepc, sous `poste cpu`, chaque session avec son target ; chaque session a son worktree,
+  sous `~/git_workspaces/<session>/<date>-<lot>`, tiré du clone de luciepc.
+- **Fait** : le premier commit de `main` (`80c8a62`, le squelette, la CI, la maquette) ; la **PR 1, le lot 1**, fusionnée
+  (`7cf7bee`).
+
+## Les principes
+
+- **Le chemin chaud n'attend jamais une base.** Recevoir une requête, appeler le fournisseur et rendre son flux ne
+  lisent que la mémoire. Une base lente ou fermée ne bloque ni ne fait échouer un appel.
+- **L'usage n'est jamais perdu ; la trace peut déborder, en le disant.** La réservation et le règlement d'un appel (le
+  plafond se réserve au pire cas avant l'appel) vont à un **journal local en ajout seul**, `fsync` groupé, rattrapé par
+  la base après coup. La trace s'écrit en arrière-plan ; quand sa file déborde, les lignes perdues sont comptées et dites.
+- **Tout s'allume, rien n'est allumé.** Chaque fonction est éteinte par défaut et s'allume par client, par clé ou par
+  requête ; jamais de trace pour un client qui ne l'a pas allumée ; une rétention déclarée.
+- **Les appels d'outils sont horodatés à l'événement** (l'instant du morceau de flux qui les porte).
+- **L'isolement se prouve.** On n'expose jamais l'hôte rag3weaver au tenant (ni ses outils, ni ses graphes, ni un
+  langage de requête) : seulement des **routes nect4r spécialisées**, documentées et versionnées. **Aucune route ne prend
+  un chemin de base ni un identifiant de tenant venu de la requête : le tenant est celui de la clé authentifiée.** La
+  poignée de base d'un tenant ne s'obtient que depuis un `Caller` authentifié (`TenantDb::for_caller`), et un compte se
+  résout dans le cache du seul tenant de l'appelant. Témoin, rouge d'abord : la clé du tenant A qui demande un client du
+  tenant B reçoit un 404, et la base de B n'a pas été ouverte.
+
+## Le vocabulaire (Lucie), dans l'API, la console, les docs et les codes d'erreur
+
+- **Admin key** (clé d'administration) : gère les clients du tenant, leurs crédits, son catalogue et ses clés ; **jamais
+  un appel de modèle**.
+- **Service key** (clé de service) : les appels du tenant lui-même, payés par lui.
+- **Customer key** (clé client) : émise par le tenant pour un client final, débitée sur les crédits de ce client.
+- **Deux compteurs, jamais mélangés** : « Your usage / Votre usage » et « Your customers' usage / L'usage de vos
+  clients ». La phrase de la console : « Deux compteurs, jamais mélangés. Votre usage : ce que vous dépensez vous-même.
+  L'usage de vos clients : ce que vos clients dépensent sur leurs crédits, et que vous encaissez. »
+- La portée vient de la clé seule ; un refus porte le code stable `insufficient_scope`.
+
+Dans le code (lot 1) : `Caller { tenant, account, key, key_kind, session, task, agent, request_id }`, `KeyKind { Admin,
+Service, Customer }`, `may_call_models()`, `may_administer()`.
+
+## Les données : deux étages de bases
+
+Comme les deux étages de facturation (nous facturons le tenant ; le tenant facture ses clients) :
+- **notre base cœur** : les tenants, leurs clés de tenant, leur plan chez nous, ce qu'ils nous doivent, nos factures ;
+  **à part**, nos bases d'usage (l'argent) et d'événements produit ;
+- **une base par tenant** : ses propres clients, leurs crédits, leurs sessions, son catalogue, ses recharges, sa trace ;
+  et, s'il ne prend pas Stripe, **son propre système d'achat**, branché sur notre API (« crédite tel client de 50 € ») ou
+  appelé par un webhook. Le tenant interroge sa base par les routes du tenant : « les crédits de tel client à moi »,
+  « ses sessions du mois ».
+
+L'isolement est total ; effacer un tenant, c'est effacer sa base ; notre argent ne se mélange jamais au sien.
+
+**Le chemin chaud et les bases à la demande** : les soldes et les clés de tous les clients de tous les tenants restent
+**en mémoire** (chargés au démarrage, tenus par les événements). Le débit d'un appel va au journal local du tenant. La
+base d'un tenant ne s'ouvre que pour rattraper ce journal, par lots, hors du chemin chaud, et pour répondre à son API ;
+elle se referme à l'inactivité. Un appel écrit donc à deux étages : notre usage, et le débit de son client.
+
+**Les données forment des backends rag3weaver déclarés** (`Tenant`, `Account`, `Key`, `Plan`, `CreditPack`,
+`UsageEvent`, `Invoice`…), nect4r seul écrivain, ouverts en bibliothèque (`PreparedBackend::load`, `open_on_disk`,
+`mount_reactions`). Le cache en mémoire est tenu par les `CatalogEvent`, puis `get_many`. Les règles métier sont des
+réactions et des graphes déclarés.
+
+**Mesures avant de figer** (lot 3, à luciepc, sous `poste cpu` et `POSTE_MEM_MAX=16G`, jamais jusqu'à épuiser la
+machine, jamais sur les services en place) :
+- la taille d'une base vide, l'ouverture à froid d'une base bien fermée, la mémoire tenue par une base ouverte, combien
+  tiennent ouvertes ensemble, le rattrapage d'un journal de 10 000 débits ;
+- la mémoire du cache des soldes et des clés et son chargement au démarrage, par paliers (jusqu'à 1 M de clients sur
+  1 000 tenants), arrêtés au plafond ; au-delà, **extrapolé**, et la page dit jusqu'où c'est mesuré et d'où c'est
+  extrapolé.
+
+## La facturation
+
+- **Un trait `Billing`**, à deux étages : une implémentation locale et déclarée maintenant (crédits, plans, factures en
+  base) ; **Stripe et Stripe Connect plus tard**. Aucune clé Stripe dans le code ni le dépôt.
+- **Comptes imbriqués** : nous → un tenant → les clients du tenant. Le catalogue du tenant, des crédits, la recharge
+  automatique, la coupure à zéro, **une commission de 4 %**.
+- **Trois façons pour le tenant d'encaisser ses clients** : Stripe Connect ; son propre système, par notre API ou un
+  webhook ; le virement.
+- **La facture d'un compte** est un rendez-vous par compte (session recherche, « graphes planifiés ») : à minuit de son
+  jour de facturation, dans son fuseau (`Account.timezone`, hérité du tenant) ; un 31 tombe au dernier jour des mois
+  courts ; un seul calcul par tick sur tous les comptes ; la proratisation dans notre graphe.
+- **La monnaie** : `Money` (session G) : `{"minor":…, "currency":"EUR"}`, une échelle par champ, `Money::rescale`. En
+  attendant, des **micro-unités entières avec leur devise**, jamais un flottant pour un montant.
+
+## Les langues, la console, les événements produit
+
+- **Deux langues livrées, l'anglais par défaut, le français complet.** Aucun texte visible en dur : un catalogue
+  déclaré, `locales/en.json` (la référence) et `locales/fr.json`, clés stables ; une clé manquante retombe sur l'anglais
+  et le journal le dit ; un témoin vérifie que les deux fichiers ont les mêmes clés. La langue se choisit par personne,
+  puis par compte, puis par `Accept-Language`. Les dates, nombres et montants suivent la langue et le fuseau du compte.
+- **Les erreurs de l'API** ont la forme d'OpenAI, avec un **`code` stable** (`unsupported_parameter`,
+  `insufficient_scope`, `key_revoked`, `credits_exhausted`…) en plus du message traduit.
+- **La console** : React, shadcn et lucide (la pile de l'IDE de la ruche), Vite et vitest ; npm, versions épinglées,
+  verrou commité ; licences MIT, Apache, BSD, ISC, et OFL pour les polices. **Rien vers un tiers, même en
+  développement** : les polices viennent de Fontsource 5.3.0 (Bricolage Grotesque, IBM Plex Sans et Mono), copiées dans
+  le build et servies par nect4r, avec leur licence ; aucun appel à Google Fonts, qui envoie l'adresse de chaque
+  visiteur à Google. La référence est la maquette (`design/console/`, version 6 ; ca la tient à jour). La console bâtit
+  sur une API simulée d'après un contrat écrit (`api/openapi.yaml`), puis se branche aux lots 3 et 5.
+- **Les événements produit** : une seule fonction `product_event(name, props)` ; les noms sont un `enum` fermé ; les
+  propriétés, des types fermés (nombres, booléens, valeurs écrites dans le code), jamais une chaîne libre, donc jamais
+  un courriel ni un texte de requête ; **éteints jusqu'au consentement** (un bandeau de la console) ; la destination est
+  un trait : d'abord un journal local, plus tard PostHog, à terme les événements de t0w3r.
 
 ## Le découpage
 
-Chaque lot a son **témoin**, vu rouge avant le correctif. **Aucun témoin n'appelle un vrai fournisseur.** Ils parlent à
-un faux modèle local qui rejoue des flux enregistrés, dans le format exact de chaque fournisseur. Le seul essai réel,
-au lot 9, attend un budget de Lucie.
+Chaque lot a son **témoin**, vu rouge avant le correctif. **Aucun témoin n'appelle un vrai fournisseur** : ils parlent à
+des corps enregistrés ou à un faux modèle local. Le seul essai réel, au lot 10, attend un budget de Lucie.
 
-| Lot | Contenu | Témoin | À qui |
+| Lot | Contenu | À qui | État |
 |---|---|---|---|
-| **0. Le squelette** | le crate `nect4r/` (binaire et bibliothèque), sa configuration déclarée (`nect4r.json` : modèles, clients, réglages), `GET /health` ; README autonome | le binaire démarre sur un port libre, dit sa version et ses modèles ; une configuration invalide est refusée en nommant le champ | arbre principal (serveur), embarquement (configuration des modèles) |
-| **1. OpenAI entrant** | `POST /v1/chat/completions`, avec ou sans flux : la requête lue en `Turn`/`GenOptions` (messages, outils, `tool_choice`, `response_format`, `max_tokens`, `stream`), la réponse réécrite (`choices`, `tool_calls`, `usage` avec `prompt_tokens_details.cached_tokens`), le flux en morceaux `chat.completion.chunk` ; `GET /v1/models` | des requêtes enregistrées du client officiel `openai`, rejouées : même réponse au caractère près sur le faux modèle, en flux et sans ; un appel d'outil va-et-vient | embarquement |
-| **2. Anthropic entrant** | `POST /v1/messages`, avec ou sans flux (`message_start`, `content_block_delta`, `message_delta` avec `usage`), `system`, `tools`, `cache_control` transmis | même forme de témoin, avec les requêtes du client `anthropic` | embarquement |
-| **3. Les clés des clients** | `Authorization: Bearer nk-…` ou `x-api-key` ; une clé appartient à un client et porte ses modèles permis ; gardée par son empreinte (jamais en clair), avec révocation et rotation ; 401 et 403 nommés | une clé inconnue, révoquée ou hors de ses modèles est refusée avant tout appel au modèle ; deux clés de deux clients ne voient jamais leurs usages croisés | arbre principal |
-| **4. Les clés du fournisseur, par client** | la clé Gemini, Anthropic ou OpenAI du client, déclarée par lui, lue par `ModelSource` à l'appel au lieu de l'environnement du processus ; chiffrée au repos par une clé maîtresse | un client sans clé de fournisseur est refusé en le disant ; deux clients n'utilisent jamais la clé l'un de l'autre ; le fichier au repos ne contient aucune clé en clair | embarquement (résolution par client), arbre principal (stockage chiffré) |
-| **5. L'usage et le coût par appel** | `Caller` gagne `client`, `key`, `request_id` ; une ligne de règlement gagne la latence, le statut et le modèle servi ; **les plafonds par clé** (monnaie par mois, jetons par minute), vérifiés **avant** l'appel avec la réservation, comme le plafond mensuel l'est déjà ; `GET /v1/usage` (par clé, jour, modèle, session) ; l'en-tête `x-nect4r-cost` sur chaque réponse | deux écrivains au bord du plafond d'une clé : un seul passe ; un appel coupé en plein flux se règle sur ce qui a été rendu ; le coût d'un appel égale celui que donne la table du jour | embarquement |
-| **6. Les prix de LiteLLM** | une **copie du seul fichier** `model_prices_and_context_window.json`, à un commit précis, avec sa notice MIT et sa date, dans les gabarits ; un lecteur qui en tire nos `Tariff` (entrée, sortie, lecture et écriture en cache, paliers au-delà d'un contexte) ; l'ordre : **la copie de l'utilisatrice, puis notre table, puis LiteLLM** ; **la tâche hebdomadaire** qui récupère le fichier à un commit, calcule les écarts et **ouvre une demande de fusion** avec ce résumé, sans fusion automatique | un modèle absent de notre table prend le prix de LiteLLM ; notre table l'emporte ; le résumé des écarts entre deux copies enregistrées dit chaque prix changé, ajouté ou retiré | embarquement |
-| **7. Les sessions** | l'en-tête `x-nect4r-session` : la session est créée à la volée pour la clé de l'appelant, l'appel s'y rattache ; elle porte son coût, sa durée, son fil ; un plafond par session au choix ; sans en-tête, rien ne change | trois appels dans une session : un coût et un fil ; une session d'une autre clé n'est jamais rejointe ; sans en-tête, l'usage est celui du lot 5 | arbre principal (l'en-tête, le magasin des sessions), embarquement (le coût et le fil) |
-| **8. La trace cherchable** | pour un client qui l'allume : la requête, la réponse, l'usage, le coût et **chaque appel d'outil horodaté à l'événement** (l'instant du morceau de flux qui le porte, l'instant où son résultat revient dans la requête suivante, son numéro dans le tour et dans la session) ; écrits **hors du chemin de la réponse**, dans un backend rag3weaver par client (plein texte d'abord, sens ensuite), sous sa rétention ; `GET /v1/trace?q=…` | une trace éteinte n'écrit rien ; l'heure d'un appel d'outil est celle du flux même quand l'écriture est retardée ; une recherche ne rend jamais la trace d'un autre client ; la rétention efface au jour dit | embarquement |
-| **9. L'essai, la mesure, la page** | un appel réel par fournisseur pris en charge, à budget fixé par Lucie ; la mesure de la charge tenue (appels simultanés, latence ajoutée par la passerelle) sur le faux modèle ; le README de vente | le coût mesuré de chaque appel réel égale celui du registre à l'arrondi près | embarquement, **au budget de Lucie** |
+| **0. Le serveur** | axum et tokio, port 7960 ; l'authentification qui remplit `Caller` ; `src/i18n.rs` et `locales/` ; `src/product_events.rs` ; la route de la console | arbre principal | en cours |
+| **1. OpenAI entrant** | `wire::openai` : la requête lue, la réponse entière ou en flux, les refus nommés avec leur code ; `Caller` et `KeyKind` | embarquement | **fusionné** (PR 1) |
+| **2. Anthropic entrant** | `POST /v1/messages`, avec ou sans flux | embarquement | |
+| **3. Le backend déclaré, le cache, les clés** | les deux étages de bases, le cache en mémoire, les trois sortes de clés (empreinte, révocation, rotation), les routes du tenant, l'isolement prouvé ; les mesures ci-dessus | embarquement | |
+| **4. Les clés de fournisseur** | la clé du tenant, lue par `ModelSource` à l'appel, chiffrée au repos | embarquement | |
+| **5. L'usage et les plafonds** | le journal local, les deux compteurs, les plafonds par clé et par compte (monnaie par mois, jetons par minute), réservés avant l'appel ; `GET /v1/usage` ; `x-nect4r-cost` | embarquement | |
+| **6. La facturation** | le trait `Billing` local, les crédits, les recharges, les factures par rendez-vous | embarquement | |
+| **7. Les prix de LiteLLM** | la copie du seul fichier (MIT), lue en `rag3weaver::usage_ledger::Tariff` ; l'ordre : la copie de l'utilisatrice, notre table, LiteLLM ; la tâche hebdomadaire (éteinte par défaut) qui ouvre une PR des écarts, jamais de fusion automatique | nect4r-2 | |
+| **8. Les sessions** | `x-nect4r-session`, créée à la volée ; son coût, sa durée, son fil ; un plafond par session | nect4r-2 | après 3 et 5 |
+| **9. La trace cherchable** | pour un client qui l'allume, hors du chemin de la réponse, dans la base du tenant, sous sa rétention ; `GET /v1/trace?q=…` | embarquement | |
+| **10. L'essai, la mesure, la page** | un appel réel par fournisseur, au budget de Lucie ; la charge tenue ; le README de vente | embarquement | au budget de Lucie |
+| **La console** | la coque, puis les écrans de la maquette | nect4r-main | en cours |
 
-**L'ordre** : 0, 1, 3, 5 font le premier produit utilisable, qu'on peut montrer à un client. On le complète ensuite par
-2, 4, 6, 7, 8, puis 9 pour le vendre.
+**Le format de l'événement d'usage** (proposé, figé au lot 5) : `request_id`, `at`, `tenant`, `account`, `key`,
+`key_kind`, `ledger` (`own` | `customers`), `session`, `task`, `agent`, `provider`, `model`, `upstream_model`, les jetons
+(entrée, sortie, cache, raisonnement), `cost_micro` et `currency`, `price_source`, `status`, `error_code`, `latency_ms`,
+`ttft_ms`.
 
-## Ce qui est à qui
+## Ce qui manque à rag3weaver, et qui s'en charge
 
-- **arbre principal** : le serveur et ses routes (le squelette, axum), l'authentification et les clés des clients
-  (création, empreinte, rotation, révocation), le stockage chiffré des clés de fournisseur, l'en-tête et le magasin des
-  sessions, plus tard l'IAM par groupes et les limites de débit par adresse.
-- **embarquement** : tout ce qui touche au modèle et à l'argent. La traduction des formats OpenAI et Anthropic dans les
-  deux sens, en flux ; la résolution de la source de modèle par client ; le registre (client, clé, plafonds par clé et
-  par session, coût par appel) ; les prix de LiteLLM et leur tâche hebdomadaire ; la trace et ses horodatages ; l'essai
-  réel et la mesure.
-- **Le contrat entre les deux** : une requête authentifiée arrive à la couche du modèle avec un `Caller` complet (client,
-  clé, session, identifiant de requête) et la source de modèle permise. La couche du modèle rend la réponse, son flux et
-  son usage. Ni l'une ni l'autre ne lit l'état de l'autre.
+| Manque | Qui |
+|---|---|
+| Les graphes planifiés (rendez-vous, rendez-vous par compte) | recherche |
+| `Money` | G (optimiseur) |
+| La surcharge de configuration par tenant | tty |
+| Les secrets chiffrés | mémoire |
+| Le registre gagne tenant, compte et `request_id` | embarquement, avec le lot 5 |
+| Le moteur publié en artefact pour la CI de nect4r | embarquement, avec G |
+| Les paliers de contexte long dans `Tariff` | nect4r-2, par un lot de rag3db |
+| Un compteur atomique | plus tard |
+
+En attendant : des micro-unités avec leur devise, et la révision optimiste.
 
 ## Les règles du chantier
 
-- **Rien de payant sans budget de Lucie** : les témoins n'appellent que le faux modèle ; l'essai du lot 9 attend son
-  montant écrit.
-- **Les clés de l'utilisateur, jamais les nôtres** : aucune fonction ne suppose une clé de fournisseur à nous côté
-  serveur.
-- **Des dépendances sous licence permissive** (Apache, MIT, BSD) : axum, tokio et les crates de chiffrement de RustCrypto ;
-  le fichier de LiteLLM est sous MIT, copié avec sa notice ; rien sous AGPL.
-- **Un dépôt à part un jour** : le crate `nect4r/` n'importe de rag3weaver que les quatre briques citées, et sa
-  documentation ne renvoie pas à ce dépôt. Si l'on veut le publier sans rag3weaver entier, on sortira d'abord ces briques
-  dans un crate de modèles commun.
+- **Rien de payant sans budget de Lucie** : les témoins n'appellent rien de réel ; l'essai du lot 10 attend son montant
+  écrit. La tâche hebdomadaire des prix tient dans le quota gratuit de GitHub Actions, à signaler si cela change.
+- **Les clés de l'utilisateur, jamais les nôtres** : aucune fonction ne suppose une clé de fournisseur à nous.
+- **Des dépendances sous licence permissive** (Apache, MIT, BSD, ISC ; OFL pour les polices) ; le fichier de LiteLLM est
+  copié seul, avec sa notice ; rien sous AGPL ; rien qui envoie des données à un tiers.
 
 ## Les questions ouvertes
 
-- **Où vit le code** : `extension/nect4r/` à côté de rag3weaver (proposé), ou un dépôt à part dès le lot 0. À ca et Lucie.
 - **Le nom** : les marques (classes 9 et 42) et le domaine sont à vérifier avant tout usage public (vision du
   30 novembre).
-- **Le stockage du registre à plusieurs machines** : un JSONL sous verrou tient pour une instance ; plusieurs instances
-  derrière un équilibreur demanderont une base. Ce n'est pas pour le premier produit.
+- **Plusieurs instances** derrière un équilibreur : le journal local et le cache en mémoire tiennent pour une instance ;
+  à plusieurs, il faudra partager les soldes. Pas pour le premier produit.
