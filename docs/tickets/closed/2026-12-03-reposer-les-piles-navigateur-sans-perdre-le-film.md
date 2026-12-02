@@ -1,6 +1,6 @@
 # Reposer les piles navigateur sans perdre le film
 
-- **État** : en cours, conflit de repose expliqué ; qualification/redépôt à faire sur branche neuve
+- **État** : corrigé, PR1197 intégrée à1df8f6deb482786c7aa6c368a12a52f4279acf46 ; clôture du3décembre2026
 - **Famille** : produit
 - **Gravité** : blocage du lot browser-stacks-no-freeze ; témoin pouvant suspendre sa suite
 - **Atteignable en service** : non pour le gel de la fixture ; lecture des piles réelle conservée dans le harnais
@@ -94,3 +94,30 @@ La tête suivant ce constat ne change que ce ticket : mêmes octets Rust testés
 arbre propre, journal dans le même préfixe/final-features/. Lire le résultat
 conservé avant toute reprise ; ne pas relancer une qualification déjà finie.
 Une réussite de ces deux tests ne clôt ni le défaut FD partagé ni la relecture ED.
+
+
+## Clôture vérifiée le3décembre2026
+
+Le redépôt du03/12 à00:18:41 a été accepté avec rang2 restauré automatiquement,
+branche cx-codeparsers-browser-stacks-no-freeze-02dec-r2,
+tête41dc8f260e356c6532b15af7d69f142b219f34de. Son check_features exact est
+VERT9/9, code0, arbre propre ; journaux et head.txt dans
+~/.cache/codeparsers-notes/browser-stacks-repose-20261203/final-features/ à luciepc.
+Les deux témoins exacts et le confinement verts sont détaillés ci-dessus ;
+le rouge historique et les preuves du conflit restent conservés.
+
+La ligne landed.tsv relue à luciepc associe browser-stacks-no-freeze,
+la tête41dc8f260e356c6532b15af7d69f142b219f34de et le master qualifié
+eb4f64f243e26ea586ee9addf61daf41aa92cde1. Attention : cette dernière valeur
+est la tête finale du train, pas le commit de fusion de la PR.
+La PR1197 est MERGED, commit1df8f6deb482786c7aa6c368a12a52f4279acf46 :
+https://github.com/L-Defraiteur/rag3db/pull/1197.
+Les deux commits sont ancêtres de origin/master (contrôle merge-base).
+Le code de master contient stacks_reader, son défaut host_stacks, le témoin
+sur enfant traçable, read_stacks_past_the_bound et les méthodes du film.
+
+ED prévenu dans son fil : le relevé de piles est disponible sur ce master
+pour la prochaine occurrence de relecture bloquée. Cela ne déclare pas cette
+relecture corrigée. Seul ce ticket de reprise est fermé ; le ticket ED de
+relecture, le défaut FD partagé et witness-hosts-close-2 restent distincts.
+Aucun déblocage des poignées n'est déduit de cet atterrissage.
