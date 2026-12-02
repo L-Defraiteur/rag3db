@@ -49,6 +49,17 @@ workbooks on small fixtures and checks that each `salissures` sheet counts what 
 `DEMO_LIMIT=n` caps the network calls of a script, for a quick trial. Every call sends a generic User-Agent and no
 personal detail. Wikimedia answers 429 to parallel callers: its scripts call one at a time, and back off on `Retry-After`.
 
+## Two hand-made tables
+
+- **`ingredient-synonyms.json`**: synonyms written by hand, in French and English, for the ingredients Wikidata does not
+  link to an Open Food Facts category (sugar, crème fraîche, beef, lardons). `recipes_wikidata.py` reads it after
+  Wikidata: it fills, it never overrides. With it, 81 % of the French ingredient occurrences reach a category (71 %
+  with Wikidata alone). No third-party taxonomy is used: the Open Food Facts taxonomies carry no explicit data licence.
+- **`pumpkin-images-reviewed.json`**: every Commons image the pumpkin-recipe script picked, **looked at one by one**
+  (2 December 2026), kept only when it clearly shows the recipe's dish: 35 kept, 19 set aside (a crate label, an
+  engraving, the front of a bar, raw ingredients, another dish…). `recipes_pumpkin_images.py` applies it: an image
+  nobody has looked at is never usable, and a kept image serves one recipe only. A new image needs a new review.
+
 ## What regenerates identically
 
 - **Identical**, given the same sources (checked by `fetch_sources.py`): the grocery products and price records, the
