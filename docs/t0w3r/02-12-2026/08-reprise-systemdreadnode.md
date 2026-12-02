@@ -12,7 +12,9 @@ Les opérations du coffre, des clés et de l'hébergement réservées à Lucie r
 ## Dépendance et poste
 
 Lecture de queue/log/landed à luciepc : `t0w3r-p0-systemd-read` a atterri par la PR 1156,
-commit de train `f3dccedcdd8566b73a4adfdc4bc29d5194d7246a`, ancêtre d'origin/master.
+commit de fusion `405edf58af85e12a70112b8a69e3ccbbf17ae0af` (PR confirmée `MERGED`
+par `gh` à luciepc), ancêtre d'origin/master. Le commit de train consigné par le pousseur
+est `f3dccedcdd8566b73a4adfdc4bc29d5194d7246a`, également ancêtre de master.
 Le diff des fichiers `src/infra/` entre la tête déposée `53cab2d08f` et master est vide.
 Le worktree préparé est propre, à la base `a021b3b0a0` ; il inclut donc cette dépendance.
 Aucun lot déjà déposé n'est repris ni modifié.
