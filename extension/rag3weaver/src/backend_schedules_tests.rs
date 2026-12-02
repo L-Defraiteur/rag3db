@@ -124,7 +124,7 @@ fn after_three_days_stopped_once_plays_one_run_and_skip_none_both_up_to_date() {
 fn a_run_still_alive_at_the_next_occurrence_is_not_launched_again_and_is_in_the_registry() {
     let (_d, b, registry) = open(json!([{"name": "hourly", "graph": "tick", "every": "1h", "timezone": "UTC"}]));
     let gate = Arc::new(crate::schedules::Gate::default());
-    *b.schedules.gate.lock().unwrap() = Some(gate.clone());
+    *b.schedules.gate.lock().unwrap() = Some((gate.clone(), None));
     b.schedules_due(t("2026-11-16T10:30:00Z"));
     let launched = b.schedules_due(t("2026-11-16T11:00:30Z"));
     let alive = registry.alive();
@@ -254,7 +254,11 @@ fn a_schedule_at_fault_is_refused_at_load_with_its_reason() {
         (json!({"name": "late", "graph": "tick", "at": "25:00"}), None, "at « 25:00 »"),
         (json!({"name": "ghost", "graph": "nope", "at": "03:00"}), None, "graph « nope » ne nomme aucun outil déclaré"),
         (json!({"name": "mondays", "graph": "tick", "every": "1h", "days_of_week": ["mon"]}), None, "vont avec `at`"),
-        (json!({"name": "per", "graph": "tick", "at": "03:00", "per": "account"}), None, "la déclinaison par compte vient dans un lot suivant"),
+        (json!({"name": "per", "graph": "tick", "at": "03:00", "per": "account"}), None, "per: \"account\" demande `accounts`"),
+        (json!({"name": "who", "graph": "tick", "at": "03:00", "per": "account", "accounts": {"entity": "Nobody"}}), None, "accounts.entity « Nobody » n'est pas une entité déclarée"),
+        (json!({"name": "loose", "graph": "tick", "at": "03:00", "accounts": {"entity": "Row"}}), None, "`accounts` va avec per: \"account\""),
+        (json!({"name": "dayly", "graph": "tick", "every": "1h", "per": "account", "accounts": {"entity": "Row", "day_of_month_field": "key"}}), None, "day_of_month_field va avec `at`"),
+        (json!({"name": "team", "graph": "tick", "at": "03:00", "per": "team"}), None, "per « team » inconnu"),
         (json!({"name": "cron", "graph": "tick", "cron": "0 3 * * *"}), None, "cron"),
         (json!({"name": "fine", "graph": "tick", "at": "03:00"}), Some("Nowhere/Land"), "timezone : fuseau « Nowhere/Land » inconnu"),
     ] {

@@ -35,12 +35,41 @@
 //!   only when the tool declares them, or when its input schema admits other keys.
 //! - `catch_up`: `"once"` (default) or `"skip"`; see below.
 //! - `enabled`: `true` by default.
-//! - `per`: reserved. `"account"` will play the schedule once per account, each in its own zone, with its own catch-up
-//!   and its own « never two at once » (key `schedule_last:<name>:<account>`); in this version it is refused at load,
-//!   the declination per account comes in a later lot.
+//! - `per: "account"`, with `accounts`: the schedule is declined **once per account** (see below).
 //!
 //! A declaration at fault (no trigger or two, an unknown zone, a period that does not read, a `graph` that names no
 //! declared tool, an unknown key) is refused when the manifest loads, with its reason.
+//!
+//! # Per account
+//!
+//! ```json
+//! { "name": "invoice", "graph": "bill", "at": "00:00", "days_of_month": [1], "per": "account",
+//!   "accounts": { "entity": "Account", "id_field": "_uuid", "timezone_field": "timezone",
+//!                 "filter": { "must_not": [ { "field": { "key": "state", "value": "closed" } } ] },
+//!                 "day_of_month_field": "billing_day" } }
+//! ```
+//!
+//! - `accounts.entity`: a declared entity; `id_field` (default `_uuid`) names an account; `timezone_field` (optional)
+//!   gives an account its zone; `filter` (optional) is a filter condition, the form the declared reads and searches
+//!   take (`field`, `must`, `should`, `must_not`, operators `eq`, `neq`, `lt`, `gte`…), each comparing **a field with a
+//!   value**: two fields of the account cannot be compared with each other; `day_of_month_field` (optional, `at`
+//!   only) gives an account its own day of the month, which takes the place of `days_of_month` — a 31 falls on the
+//!   last day of a shorter month (the 28th or 29th in February).
+//! - **The zone of an account** is its `timezone_field`; empty or unknown, the general order (the schedule's, the
+//!   backend's, the system's), and the journal says so with the zone used. An `every` counts fixed durations whatever
+//!   the zone; its journal still says the account's.
+//! - **One read per tick**: the entity is read once, with the filter, for the ids, zones and days; the declinations
+//!   due are computed from it at once, their last occurrences read and written in one pass over the catalog. There is
+//!   no timer per account. An account that appeared since the last tick is taken; an account that left the `filter`
+//!   is no longer played.
+//! - **Each declination** has its key `schedule_last:<name>:<account>`, its catch-up and its « never two at once »,
+//!   as a schedule of its own. An account seen for the first time sets its reference and catches nothing up.
+//! - The graph receives `account` (the id) besides `scheduled_for`, and, with a day of the month, `period_start` and
+//!   `period_end` of the calendar month before the occurrence, in the account's zone. `ScheduleFailed` carries the
+//!   account.
+//! - A host does not know the accounts of a closed backend: it opens it for a schedule per account as soon as an
+//!   occurrence may be due in some zone (every offset from UTC−12 to UTC+14, by quarters of an hour; any day when a
+//!   day of the account is declared) since its last tick of it.
 //!
 //! # When it plays
 //!
@@ -101,8 +130,42 @@ pub enum CatchUp {
     Skip,
 }
 
+/// The accounts a schedule `per: "account"` is declined on (see the module).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Accounts {
+    pub entity: String,
+    #[serde(default = "Accounts::uuid")]
+    pub id_field: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timezone_field: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filter: Option<crate::filter::FilterCondition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub day_of_month_field: Option<String>,
+}
+
+impl Accounts {
+    fn uuid() -> String {
+        "_uuid".into()
+    }
+
+    /// The fields one read returns: the id, then the zone and the day when declared.
+    pub fn fields(&self) -> Vec<&str> {
+        std::iter::once(self.id_field.as_str()).chain(self.timezone_field.as_deref()).chain(self.day_of_month_field.as_deref()).collect()
+    }
+}
+
+/// An account as one read gives it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Account {
+    pub id: String,
+    pub timezone: Option<String>,
+    pub day_of_month: Option<i64>,
+}
+
 /// A schedule, as the manifest declares it (see the module).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Schedule {
     pub name: String,
@@ -123,15 +186,18 @@ pub struct Schedule {
     pub catch_up: CatchUp,
     #[serde(default = "Schedule::yes")]
     pub enabled: bool,
-    /// Reserved: `"account"`, refused in this version.
+    /// `"account"`: declined once per account of `accounts`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accounts: Option<Accounts>,
 }
 
 /// When a schedule falls.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Trigger {
-    At { time: Time, days_of_week: Vec<Weekday>, days_of_month: Vec<i8> },
+    /// `month_end`: a day past the month's last falls on its last (an account's own day).
+    At { time: Time, days_of_week: Vec<Weekday>, days_of_month: Vec<i8>, month_end: bool },
     Every { seconds: i64 },
 }
 
@@ -160,13 +226,44 @@ impl Schedule {
                     .iter()
                     .map(|d| if (1..=31).contains(d) { Ok(*d as i8) } else { Err(format!("days_of_month : {d} n'est pas un jour du mois (1 à 31)")) })
                     .collect::<Result<Vec<_>, _>>()?;
-                Ok(Trigger::At { time, days_of_week, days_of_month })
+                Ok(Trigger::At { time, days_of_week, days_of_month, month_end: false })
             }
             (None, Some(every)) => {
                 if !self.days_of_week.is_empty() || !self.days_of_month.is_empty() {
                     return Err("days_of_week et days_of_month vont avec `at`, pas avec `every`".into());
                 }
                 Ok(Trigger::Every { seconds: parse_every(every)? })
+            }
+        }
+    }
+
+    /// Its trigger for an account whose own day of the month is `day` (it takes the place of `days_of_month`, and a day
+    /// past the month's last falls on its last). An unreadable day is the declared trigger, said by the error.
+    pub fn trigger_for(&self, day: Option<i64>) -> Result<Trigger, String> {
+        match (self.trigger()?, day) {
+            (Trigger::At { time, days_of_week, .. }, Some(d)) => {
+                if !(1..=31).contains(&d) {
+                    return Err(format!("le jour du mois du compte, {d}, n'est pas un jour (1 à 31)"));
+                }
+                Ok(Trigger::At { time, days_of_week, days_of_month: vec![d as i8], month_end: true })
+            }
+            (t, _) => Ok(t),
+        }
+    }
+
+    /// The zone of an account: its own when it reads, else the general order; the name says the fallback.
+    pub fn zone_of_account(&self, account: &Account, backend_timezone: Option<&str>) -> Result<Zone, String> {
+        match account.timezone.as_deref().map(str::trim) {
+            Some(name) if !name.is_empty() => match zone_named(name) {
+                Ok(tz) => Ok(Zone { tz, name: name.to_string() }),
+                Err(_) => {
+                    let z = self.zone(backend_timezone)?;
+                    Ok(Zone { name: format!("{} (le fuseau du compte, « {name} », ne se lit pas)", z.name), tz: z.tz })
+                }
+            },
+            _ => {
+                let z = self.zone(backend_timezone)?;
+                Ok(Zone { name: format!("{} (le compte n'a pas de fuseau)", z.name), tz: z.tz })
             }
         }
     }
@@ -239,7 +336,12 @@ pub fn parse_every(every: &str) -> Result<i64, String> {
 }
 
 /// **The checks at load**: each schedule reads, names a declared tool, and its name is unique.
-pub fn validate(schedules: &[Schedule], backend_timezone: Option<&str>, declared_tool: impl Fn(&str) -> bool) -> Result<(), String> {
+pub fn validate(
+    schedules: &[Schedule],
+    backend_timezone: Option<&str>,
+    declared_tool: impl Fn(&str) -> bool,
+    declared_entity: impl Fn(&str) -> bool,
+) -> Result<(), String> {
     if let Some(name) = backend_timezone {
         zone_named(name).map_err(|e| format!("timezone : {e}"))?;
     }
@@ -253,12 +355,24 @@ pub fn validate(schedules: &[Schedule], backend_timezone: Option<&str>, declared
         if !seen.insert(s.name.as_str()) {
             return Err(at("ce nom est déjà celui d'un autre rendez-vous".into()));
         }
-        if let Some(per) = &s.per {
-            return Err(at(if per == "account" {
-                "per: \"account\" est réservé : la déclinaison par compte vient dans un lot suivant".into()
-            } else {
-                format!("per « {per} » inconnu ; seul \"account\" est prévu, et il vient dans un lot suivant")
-            }));
+        match (s.per.as_deref(), &s.accounts) {
+            (None, None) => {}
+            (None, Some(_)) => return Err(at("`accounts` va avec per: \"account\"".into())),
+            (Some("account"), None) => return Err(at("per: \"account\" demande `accounts` (entity, id_field, timezone_field…)".into())),
+            (Some("account"), Some(a)) => {
+                if !declared_entity(&a.entity) {
+                    return Err(at(format!("accounts.entity « {} » n'est pas une entité déclarée", a.entity)));
+                }
+                for f in a.fields() {
+                    if !crate::filter::is_valid_identifier(f) {
+                        return Err(at(format!("accounts : « {f} » n'est pas un nom de champ")));
+                    }
+                }
+                if a.day_of_month_field.is_some() && s.at.is_none() {
+                    return Err(at("accounts.day_of_month_field va avec `at`, pas avec `every`".into()));
+                }
+            }
+            (Some(per), _) => return Err(at(format!("per « {per} » inconnu ; seul \"account\" est connu"))),
         }
         s.trigger().map_err(at)?;
         s.zone(backend_timezone).map_err(at)?;
@@ -272,8 +386,9 @@ pub fn validate(schedules: &[Schedule], backend_timezone: Option<&str>, declared
 impl Trigger {
     fn matches(&self, date: Date) -> bool {
         match self {
-            Trigger::At { days_of_week, days_of_month, .. } => {
-                (days_of_week.is_empty() || days_of_week.contains(&date.weekday())) && (days_of_month.is_empty() || days_of_month.contains(&date.day()))
+            Trigger::At { days_of_week, days_of_month, month_end } => {
+                let last = *month_end && date.day() == date.days_in_month() && days_of_month.iter().any(|d| *d > date.day());
+                (days_of_week.is_empty() || days_of_week.contains(&date.weekday())) && (days_of_month.is_empty() || days_of_month.contains(&date.day()) || last)
             }
             Trigger::Every { .. } => true,
         }
@@ -345,14 +460,17 @@ pub fn billed_period(trigger: &Trigger, tz: &TimeZone, occurrence: Timestamp) ->
     }
 }
 
-/// **The arguments of an execution**: the declared `params`, then `scheduled_for` and the billed period, each only
+/// **The arguments of an execution**: the declared `params`, then the account, `scheduled_for` and the billed period, each only
 /// when the tool's input schema declares it or admits other keys.
-pub fn arguments(schedule: &Schedule, trigger: &Trigger, zone: &Zone, scheduled_for: Timestamp, input_schema: Option<&Value>) -> Value {
+pub fn arguments(schedule: &Schedule, trigger: &Trigger, zone: &Zone, scheduled_for: Timestamp, account: Option<&str>, input_schema: Option<&Value>) -> Value {
     let admits = |key: &str| match input_schema {
         None => true,
         Some(s) => s["properties"].get(key).is_some() || s.get("additionalProperties") != Some(&Value::Bool(false)),
     };
     let mut args = schedule.params.clone();
+    if let Some(a) = account.filter(|_| admits("account")) {
+        args.insert("account".into(), json!(a));
+    }
     if admits("scheduled_for") {
         args.insert("scheduled_for".into(), json!(scheduled_for.to_string()));
     }
@@ -375,9 +493,11 @@ pub struct ScheduleState {
     pub(crate) history: Arc<Mutex<VecDeque<Value>>>,
     pub(crate) registry: Mutex<Option<Arc<crate::dataflow::background::Registry>>>,
     pub(crate) ticker: Mutex<Option<Ticker>>,
-    /// A gate the witnesses hold closed to keep an execution alive.
+    /// How many reads of accounts the ticks made (one per schedule per account and per tick).
+    pub(crate) account_reads: std::sync::atomic::AtomicU64,
+    /// A gate the witnesses hold closed to keep an execution alive: every execution's, or one account's.
     #[cfg(all(test, feature = "rag3db-native"))]
-    pub(crate) gate: Mutex<Option<Arc<Gate>>>,
+    pub(crate) gate: Mutex<Option<(Arc<Gate>, Option<String>)>>,
 }
 
 /// The thread of [`crate::backend::Backend::mount_schedules`].
@@ -436,7 +556,7 @@ impl ScheduleState {
 /// it and writes its end.
 pub struct ScheduledRun {
     pub name: String,
-    /// The account of a declination per account (a later lot); `None` today.
+    /// The account of a declination per account.
     pub account: Option<String>,
     pub graph: String,
     pub args: Value,
@@ -464,6 +584,7 @@ pub struct ScheduledRun {
 /// What the tick knows of an occurrence to launch.
 pub(crate) struct Launch<'a> {
     pub schedule: &'a Schedule,
+    pub account: Option<String>,
     pub key: String,
     pub args: Value,
     pub scheduled_for: Timestamp,
@@ -479,14 +600,18 @@ impl ScheduledRun {
     pub(crate) fn inscribe(state: &ScheduleState, l: Launch<'_>) -> Self {
         use crate::dataflow::background::{Entry, Kind};
         let registry = state.registry();
-        let handle = registry.free_handle(&format!("schedule-{}", l.schedule.name));
+        let handle = registry.free_handle(&match &l.account {
+            Some(a) => format!("schedule-{}-{a}", l.schedule.name),
+            None => format!("schedule-{}", l.schedule.name),
+        });
         let running = Arc::new(AtomicBool::new(true));
         let cancelled = Arc::new(AtomicBool::new(false));
         let observed: Arc<Mutex<Vec<String>>> = Default::default();
         state.running.lock().unwrap_or_else(|p| p.into_inner()).insert(l.key.clone(), running.clone());
         let message = format!(
-            "rendez-vous « {} » · occurrence {} · fuseau {}{}",
+            "rendez-vous « {} »{} · occurrence {} · fuseau {}{}",
             l.schedule.name,
+            l.account.as_deref().map(|a| format!(" · compte {a}")).unwrap_or_default(),
             l.scheduled_for,
             l.zone.name,
             if l.folded > 0 { format!(" · {} occurrence(s) manquée(s) jouée(s) en une", l.folded) } else { String::new() }
@@ -509,7 +634,7 @@ impl ScheduledRun {
         );
         Self {
             name: l.schedule.name.clone(),
-            account: None,
+            account: l.account.clone(),
             graph: l.schedule.graph.clone(),
             args: l.args,
             scheduled_for: l.scheduled_for,
@@ -525,7 +650,13 @@ impl ScheduledRun {
             history: state.history.clone(),
             bus: l.bus,
             #[cfg(all(test, feature = "rag3db-native"))]
-            gate: state.gate.lock().unwrap_or_else(|p| p.into_inner()).clone(),
+            gate: state
+                .gate
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone()
+                .filter(|(_, only)| only.is_none() || *only == l.account)
+                .map(|(g, _)| g),
         }
     }
 
@@ -580,9 +711,10 @@ impl ScheduledRun {
             }
         }
         eprintln!(
-            "[rendez-vous] {} · « {} » · occurrence {} (fuseau {}) · {} ms · {}",
+            "[rendez-vous] {} · « {} »{} · occurrence {} (fuseau {}) · {} ms · {}",
             self.backend,
             self.name,
+            self.account.as_deref().map(|a| format!(" · compte {a}")).unwrap_or_default(),
             self.scheduled_for,
             self.timezone,
             ms,
@@ -634,7 +766,7 @@ mod tests {
     use super::*;
 
     fn at(time: &str) -> Trigger {
-        Trigger::At { time: parse_at(time).unwrap(), days_of_week: vec![], days_of_month: vec![] }
+        Trigger::At { time: parse_at(time).unwrap(), days_of_week: vec![], days_of_month: vec![], month_end: false }
     }
 
     #[test]
