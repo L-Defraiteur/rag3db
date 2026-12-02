@@ -46,3 +46,16 @@ Journaux NEUFS reprise-langue-20261202-2, même source2619363d02, même target
 propriétaire target-ed-langue1-nav-1826, posteCPU32G et bornes identiques.
 Pas de suite navigateur entière ni lib entière, seulement témoin puis F8.
 Qualification en cours ; aucun PASS/dépôt/déblocage i18n anticipé.
+
+## Rouge de qualification diagnostiqué avant correction
+
+Recette2 : témoin fonctionnel VERT1/0/0 (0.22s), puis F8 arrête sur
+rag3db-native,daemon. Le check_features ancien masque ses sorties Cargo par
+défaut ; reproduction ciblée du SEUL jeu refusé dans reprise-langue-20261202-3-red
+sur la source2619363d02 inchangée : rc101/E0433, preferences_tests.rs:6 ne trouve
+pas daemon_host::atelier_fichiers, gardé par feature code. Ce rouge réel est
+conservé AVANT correction. Le correctif prévu borne le module de fixture aux
+features code+rag3db-native ; aucune route ni règle produit modifiée, aucun
+skip du témoin attendu sous son vrai jeu. La prochaine attestation conservera
+CHECK_FEATURES_LOGS par jeu, pas seulement son résumé. Nouveau nom de branche
+ed-ide-preferences-2, sans réécriture de la branche publiée.
