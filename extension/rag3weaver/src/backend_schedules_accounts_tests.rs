@@ -39,7 +39,7 @@ fn open(schedules: Value) -> (tempfile::TempDir, Arc<Backend>, Arc<Registry>) {
         "vector_extension": vector_extension_of_this_process().unwrap(),
         "entities": {"Account": {"schema": "account.json", "config": {
             "fields": {"key": {"type": "string", "isContent": true}, "state": {"type": "string"}, "timezone": {"type": "string"},
-                       "billing_day": {"type": "integer"}, "topup": {"type": "string"}},
+                       "billing_day": {"type": "int64"}, "topup": {"type": "string"}},
             "hashsafe": ["key"], "signals": ["bm25"]}}},
         "tools": {"bill": {"graph": "bill.mmd"}, "sweep": {"graph": "sweep.mmd"}, "fail": {"graph": "fail.mmd"}},
         "schedules": schedules,
