@@ -103,3 +103,18 @@ aucune attente allongée, témoin inchangé ; reconnexion d'ED conservée.
 Le vieux rouge n'a pas enregistré l'ordre de ses réponses : sa cause historique
 exacte n'est donc pas affirmée. Le défaut reproduit explique un chemin réel vers
 le même symptôme ; le témoin d'origine doit aussi être rejoué sur le SHA final.
+
+## Qualification0d0 : fermeture verte, ancien bundle encore servi
+
+Sur0d0db1c3f04cfab59216ea3bda868da6c724c5a4 : trois exacts,1 succès
+(fermeture des bases),2 échecs (navigateurs),0 ignoré,13.15s.
+Journal SHA256 9e4242041343f5245aa785493c28bbcb349ee4f23ce742fc588a332e2ed09fa9
+copié avant nouveau changement ; portée validation-q561msge. Le témoin FD est
+vert, mais le lot n'est pas qualifié ni déposé.
+
+Cause de ces deux échecs après modification TSX : le bundle commité n'avait pas
+été régénéré. build.rs embarque templates/ide/app, pas ui/ide/src directement.
+ide_bundle.sh --check, dépendances du lock installées hors ligne, confirme ROUGE
+app.js seul. Ce refus est conservé dans archi-witness-close-02dec-0d0d-bundle-check.log.
+Régénération par le constructeur canonique, puis contrôle octet pour octet avant
+nouvelle qualification ; aucune assertion affaiblie, aucun rouge effacé.
