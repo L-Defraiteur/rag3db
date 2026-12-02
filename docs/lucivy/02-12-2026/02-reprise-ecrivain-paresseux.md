@@ -47,3 +47,9 @@ Aucun tag, changement de version ou publication.
 Suite : finir le témoin vert épinglé, puis core/clippy adaptés, diagnostiquer
 chaque rouge avant rejeu. CI entièrement verte avant fusion ; publication
 seulement au mot de Lucie. Les attentes réservées à Lucie restent inchangées.
+
+
+Suivi indépendant pendant attente CPU : ticket LockBusy déplacé vers
+../../tickets/closed/2026-12-02-lockbusy-au-revert-par-un-enfant-forke.md ;
+PR73 ancêtre de v4.6.0/main d14215e, release GitHub publiée vérifiée,
+rag3weaver4.6.0 effectivement atterri1133. Pas de rejeu/publication.
