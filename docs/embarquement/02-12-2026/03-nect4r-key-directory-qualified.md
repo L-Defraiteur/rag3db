@@ -97,3 +97,7 @@ reprendre le ticket ouvert avec ses invariants de restauration/isolement et
 les primitives déclaratives de rag3weaver. Pour3d, coordonner les handlers chez
 Arbre sur aa12fbb ou son descendant, sans modifier son worktree ni réécrire
 ses fixtures. Aucun travail persistant à arrêter côté Embar à la fin de ce lot.
+
+Suite dans la nuit du2au3décembre : backend préparé et qualifié en privé,
+[rapport et Reprendre](../03-12-2026/01-nect4r-directory-persistant-prepare.md).
+PR41 reste brouillon pour la CI native/SDK réservé à Lucie ; le lot3 complet n'est pas déclaré terminé.
