@@ -31,3 +31,7 @@ Avec token-count, la page s'ouvre et le refus apparaît dans son vrai fil : run_
 ### Troisième essai : fermeture sans session refusée
 
 Source `7f33c7e0de`, répertoire de preuves PC `~/.cache/rag3weaver-build/banc-team-ide-20261202-7f33c7e0de`. Le témoin échoue avant navigateur et appels : `close(None, manifest)` est refusé. Le contrat `check_session` impose une session enregistrée. Correction du témoin : utiliser la session IDE de son hôte privé et afficher la réponse entière en cas de refus. Aucun changement de contrôle d’accès produit.
+
+### Quatrième essai : copie pendant indexation refusée
+
+Sourcefcf1bebd7f :1FAIL/0ignored/3618filtered,22.93s, film conservé. Le lancement IDE refuse de copier le backend dont la réouverture a repris l’indexation. Le témoin attend maintenant la quiescence privée après rattachement et avant lancement. La suite envisagée est précisée par le mémo orchestration05 : concessionnaire/demo-concession, catalogue filtrable, fiches et découverte devenue ticket ; le magasin est une brique antérieure.

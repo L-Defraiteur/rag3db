@@ -8,7 +8,7 @@
 - **Pour** : banc pour scénario/oracle/témoins ; archi pour rôles, bornes et rattachement des tours
 - **Signalé par** : Lucie, priorité du 2 décembre ; parent docs/rag3weaver-archi/tickets/2026-11-16-delegate-l-equipier-delegue.md
 
-## Premier objectif, avant le scénario magasin
+## Premier objectif, avant le scénario concessionnaire
 
 Depuis l'IDE : ouvrir le petit projet, saisir une demande, lancer une tâche. L'orchestrateur demande à l'analyste de lire notes/deliveries.csv et identifier les commandes prêtes pour mercredi. L'analyste ne dispose que de read_file ; il rend sa sélection sourcée. L'orchestrateur écrit reports/dispatch.md et conclut dans le fil. Deux agents distincts, pas deux appels du même agent ; identités/rôles et demande/réponse liés à la tâche visibles et archivés.
 
@@ -28,7 +28,7 @@ Le module film actuellement livré est optionnel : from_env peut ne rien capture
 
 ## Fin et suite
 
-Preuve scriptée du parcours IDE à deux agents avec oracle visible, trace corrélée délégation/retour, arrêt/cleanup ; prérequis réels vérifiés sur les SHA réellement exécutés. Puis même tâche DeepSeek Vertex filmée dès avant appel, coût et comparaison du chemin, y compris les échecs. Ensuite tâche magasin déjà envisagée sur fixture synthétique après ses dépendances et qualification à deux. Licences/données réelles et gestes réservés à Lucie restent en attente.
+Preuve scriptée du parcours IDE à deux agents avec oracle visible, trace corrélée délégation/retour, arrêt/cleanup ; prérequis réels vérifiés sur les SHA réellement exécutés. Puis même tâche DeepSeek Vertex filmée dès avant appel, coût et comparaison du chemin, y compris les échecs. Ensuite le concessionnaire déjà envisagé : fixture `demo-concession` XLSX sale et oracle `attendu.json`, catalogue filtrable par prix, fiches, découverte devenue ticket attribué puis vérifié avant clôture. Le magasin reste une brique existante. Référence : orchestration/02-12-2026/05-la-demo-d-equipe-pour-codex.md relu sur le poste de Lucie. Licences/données réelles et gestes réservés à Lucie restent en attente.
 
 ## Préparation scriptée et contrats relus
 
@@ -47,3 +47,11 @@ Rejeu justifié sur même source avec token-count en plus, sans affaiblir oracle
 Même7c1e8c13, features avec token-count :1test joué/1FAIL/0ignored/3618filtered,3.58s. La page crée la tâche et son fil montre run_graph → unexposed tool run_graph ; deux appels de l'orchestrateur scripté, zéro requête de l'analyste, aucun fichier résultat. Le témoin reste rouge, sans inventer une coopération. TraceJSON et filmWEBM+fiche conservés sous ~/.cache/rag3weaver-build/banc-team-ide-20261202-7c1e8c13e3-token-count ; validation-fh6sb8v9 ROUGE101/restes[]/nettoyétrue. Pas de Vertex ni de coût réel.
 
 Diagnostic(c), chemin inadéquat pour le backend code : ne pas présumer un run_graph générique. Préparation suivante : déclaration locale explicite d'un outil ask_delivery_analyst qui compose AgentTurnNode et sa politique call_models/read_files ; fermeture/réouverture du seul backend privé du témoin pour appliquer cette déclaration. Ce raccord est une configuration de scénario, pas une ouverture globale des outils ni un B4 livré. Le chemin de référence est corrigé ; l'oracle des données et la délégation restent obligatoires. Les journaux réels de la tâche sont aussi conservés par RAG3WEAVER_RUNS_DIR et exportés dans la trace, pas reconstruits depuis les appels attendus.
+
+## Essais suivants : session puis quiescence de la copie
+
+Source7f33c7e0de :1FAIL/0ignored/3618filtered,1.36s ; fermeture sans session refusée par check_session, avant navigateur/modèles. Corrigé dans le témoin par la session IDE enregistrée, aucun contournement produit.
+
+Sourcefcf1bebd7f :1FAIL/0ignored/3618filtered,22.93s. Fermeture désormais acceptée ; le vrai lancement IDE refuse sa copie pendant une indexation reprise après réouverture (dette vectorielle sans service dans ce témoin). Film et journal conservés, aucun analyste exécuté ni résultat acquis. Correction de préparation : attendre l'index privé après rattachement dans l'IDE et avant lancer ; ne pas relancer en boucle le POST refusé.
+
+Queue/landed relus sur luciepc : B1 atterri40349ae6, witness-hosts-close-2 encore en file4e634b1a ; B2 absent confirmé par Archi. ed-create-backend-files, created-backend-param et declare-schema encore en file : pas un prérequis artificiel de la petite tâche sur backend courant, ils restent nécessaires aux scénarios de données concernés.
