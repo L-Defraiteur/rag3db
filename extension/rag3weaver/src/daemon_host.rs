@@ -831,9 +831,73 @@ impl DaemonHost {
         Ok(created)
     }
 
-    /// A backend created for a task with files from its tree (the data demo, 2 December 2026).
-    pub fn create_backend_for_task_with(&self, files: &teammate::TeammateFiles, template: &str, name: &str, _tree: Option<&std::path::Path>, _pieces: &[String]) -> Result<Value, String> {
-        self.create_backend_for_task(files, template, name)
+    /// **A backend created for a task with files from its tree** (the data demo, 2 December 2026: the client's export goes
+    /// with the backend the team builds). Each path of `pieces` is in the task's tree `tree`; all are checked before
+    /// anything is created (inside the tree, a regular file and not a link, within the table's size and number, one name
+    /// each), then copied under the created backend's `files/`. The result lists them.
+    pub fn create_backend_for_task_with(&self, files: &teammate::TeammateFiles, template: &str, name: &str, tree: Option<&std::path::Path>, pieces: &[String]) -> Result<Value, String> {
+        let copies = if pieces.is_empty() { Vec::new() } else { Self::pieces_of_the_tree(tree, pieces)? };
+        let mut created = self.create_backend_for_task(files, template, name)?;
+        if copies.is_empty() {
+            return Ok(created);
+        }
+        let folder = Self::created_backends_table()["files"]["folder"].as_str().unwrap_or("files").to_string();
+        let manifest = std::path::PathBuf::from(created["manifest"].as_str().unwrap_or_default());
+        let dir = manifest.parent().ok_or("create_backend: the created backend has no folder")?.join(&folder);
+        std::fs::create_dir_all(&dir).map_err(|e| format!("create_backend: {}: {e}", dir.display()))?;
+        let mut listed = Vec::new();
+        for (from, file) in copies {
+            std::fs::copy(&from, dir.join(&file)).map_err(|e| format!("create_backend: {file}: {e}"))?;
+            listed.push(format!("{folder}/{file}"));
+        }
+        created["files"] = json!(listed);
+        Ok(created)
+    }
+
+    /// The table `teammate/created_backends.json`: the person's, else the shipped one.
+    fn created_backends_table() -> Value {
+        const SHIPPED: &str = include_str!("../templates/teammate/created_backends.json");
+        let shipped: Value = serde_json::from_str(SHIPPED).unwrap_or(Value::Null);
+        let mut table = crate::dataflow::table_node::read_table("teammate/created_backends.json", None).map(|(v, _)| v).unwrap_or(Value::Null);
+        for k in ["max_per_task", "files"] {
+            if table[k].is_null() {
+                table[k] = shipped[k].clone();
+            }
+        }
+        table
+    }
+
+    /// The files a task names, checked against its tree and the table before anything is created: their paths and
+    /// their names.
+    fn pieces_of_the_tree(tree: Option<&std::path::Path>, pieces: &[String]) -> Result<Vec<(std::path::PathBuf, String)>, String> {
+        let tree = tree.ok_or("create_backend: « files » are read in the task's tree, and this call has none")?;
+        let root = tree.canonicalize().map_err(|e| format!("create_backend: the task's tree {}: {e}", tree.display()))?;
+        let bounds = &Self::created_backends_table()["files"];
+        let (max_bytes, max_count) = (bounds["max_bytes"].as_u64().unwrap_or(52_428_800), bounds["max_count"].as_u64().unwrap_or(10) as usize);
+        if pieces.len() > max_count {
+            return Err(format!("create_backend: {} files, more than the {max_count} of the table teammate/created_backends.json", pieces.len()));
+        }
+        let mut out: Vec<(std::path::PathBuf, String)> = Vec::new();
+        for p in pieces {
+            let path = std::path::Path::new(p);
+            if path.is_absolute() || path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+                return Err(format!("create_backend: « {p} » is outside the task's tree"));
+            }
+            let at = root.join(path);
+            let meta = std::fs::symlink_metadata(&at).map_err(|_| format!("create_backend: « {p} » is not in the task's tree (absent)"))?;
+            if meta.file_type().is_symlink() || !meta.is_file() {
+                return Err(format!("create_backend: « {p} » is not a regular file (a link or a folder)"));
+            }
+            if meta.len() > max_bytes {
+                return Err(format!("create_backend: « {p} » weighs {} bytes, more than the {max_bytes} of the table teammate/created_backends.json", meta.len()));
+            }
+            let file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            if out.iter().any(|(_, f)| *f == file) {
+                return Err(format!("create_backend: two files named « {file} »"));
+            }
+            out.push((at, file));
+        }
+        Ok(out)
     }
 
     pub fn racines_de_code(&self) -> Result<crate::code_tree::Roots, String> {
