@@ -90,3 +90,15 @@ Materialization partagée avec Ledger.calls ; lecteur strict séparé pour le bu
 (les lectures ordinaires gardent leur tolérance). Montants privés au tarif,
 bornes ouvertes conservées même après abandon ; aucune identité tronquée.
 check_locked et MeteredLlm/adapters restent inchangés. Les16 témoins sont inchangés.
+
+## Contre-exemple de cohérence à verrouiller avant qualification finale
+
+La lecture stricte valide chaque ligne, mais ne compare pas encore l'identité
+entre réserve et règlement. Un règlement JSON valide qui perd ancestor_runs ou
+change son caller peut faire disparaître le coût du parent ; un id réservé deux
+fois ou un règlement sans réserve reste également ambigu. Les writers actuels
+clonent correctement la ligne, mais le contrat « état inconnu refuse » exige que
+le lecteur ne transforme pas ces incohérences en budget disponible.
+Deux témoins supplémentaires sont publiés avant essai contre le codeb19d inchangé.
+Aucun provider ni adaptateur réel ; ces lignes sont fabriquées dans le seul
+registre synthétique du test. Le 40/40 précédent reste acquis et borné à ses cas.

@@ -202,3 +202,36 @@ fn a_delegated_line_refuses_instead_of_truncating_its_identity() {
     assert!(p.reserve(&l, SLUG, "synthetic", false, tokens(1), false).is_err(), "no identity truncation");
     assert!(l.lines(&month()).0.is_empty());
 }
+
+#[test]
+fn a_settle_cannot_detach_a_childs_cost_from_its_parent() {
+    let (_d, l) = fixture();
+    let p = root(1.0);
+    let c = p.child("analyst", "child", limits(0.5)).unwrap();
+    let r = c.reserve(&l, SLUG, "synthetic", false, tokens(60_000), false).unwrap();
+    l.settle(&r, Some(tokens(40_000))).unwrap();
+    let (lines, _) = l.lines(&month());
+    let first = serde_json::to_string(&lines[0]).unwrap();
+    let mut settle = serde_json::to_value(&lines[1]).unwrap();
+    settle["ancestor_runs"] = json!([]);
+    std::fs::write(l.month_path(&month()), format!("{first}\n{settle}\n")).unwrap();
+    assert!(p.spending(&l).is_err(), "a mismatched settle must not make the parents cost vanish");
+}
+
+#[test]
+fn an_ambiguous_reservation_pair_is_refused_not_counted_as_available_budget() {
+    for duplicate in [true, false] {
+        let (_d, l) = fixture();
+        let p = root(1.0);
+        p.reserve(&l, SLUG, "synthetic", false, tokens(60_000), false).unwrap();
+        let (lines, _) = l.lines(&month());
+        let row = serde_json::to_string(&lines[0]).unwrap();
+        let text = if duplicate { format!("{row}\n{row}\n") } else {
+            let mut settle = serde_json::to_value(&lines[0]).unwrap();
+            settle["kind"] = json!("settle");
+            format!("{settle}\n")
+        };
+        std::fs::write(l.month_path(&month()), text).unwrap();
+        assert!(p.spending(&l).is_err(), "duplicate reserve={duplicate}: ambiguity is not usable budget");
+    }
+}
