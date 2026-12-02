@@ -1,4 +1,10 @@
 {
   "about": "How many backends a task may create with create_backend (the catalogue's lot 10d2b, 30 November 2026). Beyond the bound, the call is refused saying it; each backend created is a line of the task's mailbox, with its path. Deleting a backend is never an agent's tool. Your own file of this name under your configuration (templates/teammate/created_backends.json) takes its place.",
-  "max_per_task": 3
+  "max_per_task": 3,
+  "files": {
+    "about": "The files a task gives a backend it creates (create_backend's `files`, the data demo, 2 December 2026): copied from the task's tree under the backend's folder `folder`, each at most `max_bytes`, `max_count` at most.",
+    "folder": "files",
+    "max_bytes": 52428800,
+    "max_count": 10
+  }
 }
