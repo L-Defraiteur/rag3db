@@ -79,6 +79,26 @@ fn an_unanswered_question_gives_its_default_past_the_delay_and_says_so() {
     assert!(t0.elapsed() < Duration::from_secs(20), "not the listening node's own delay: {:?}", t0.elapsed());
 }
 
+/// An expired question without a default is lost, not an execution failure or a fabricated answer.
+#[test]
+fn an_expired_question_without_a_default_is_kept_and_reported_as_lost() {
+    let (runs, asked) = (Arc::new(Registry::new()), Arc::new(Asked::default()));
+    let graph = "    q[\"AskNode(question='Le prix est-il HT ou TTC ?', choices=[\"HT\", \"TTC\"], within='1s')\"]\n    l[\"ListenNode(mode='all', timeout_s=30)\"]\n    q -->|run:channels| l\n";
+    let t0 = Instant::now();
+    let errors = run(graph, "l.errors", runs.clone(), Some(asked.clone())).expect("the graph reports its lost question");
+    let given = asked.0.lock().unwrap()[0].0.clone();
+    let end = runs.end_of(&given).expect("the expired question has a kept end");
+    assert_eq!(end["statut"], "perdu", "{end}");
+    assert!(end["erreur"].as_str().is_some_and(|s| s.contains("no answer") && s.contains("delay")), "{end}");
+    assert!(end.get("résultat").is_none() && end.get("défaut").is_none(), "no fabricated answer: {end}");
+    assert_eq!(errors.as_array().unwrap().len(), 1, "{errors}");
+    assert_eq!((errors[0]["channel"].clone(), errors[0]["kind"].clone()), (json!("q"), json!("lost")), "{errors}");
+    assert_eq!(errors[0]["message"], end["erreur"], "the reason reaches the graph");
+    assert!(!runs.contains(&given), "the question is no longer living");
+    assert!(runs.answer(&given, json!("HT")).is_err(), "an answer past the deadline is refused");
+    assert!(t0.elapsed() < Duration::from_secs(20), "not the listening node's own delay: {:?}", t0.elapsed());
+}
+
 /// **A graph that runs for no one still waits its delay and takes its default**; only a question with neither someone
 /// to ask nor a default is refused, by why.
 #[test]
