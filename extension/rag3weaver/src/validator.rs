@@ -48,6 +48,17 @@ pub fn validate_schema(config: &CatalogConfig) -> ValidationResult {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
 
+    for (entity, def) in &config.entities {
+        for (name, field) in &def.fields {
+            if let Err(e) = field.money_spec() { errors.push(format!("{entity}.{name}: {e}")); }
+        }
+    }
+    for (relation, def) in &config.relations {
+        for (name, field) in def.properties.iter().flatten() {
+            if let Err(e) = field.money_spec() { errors.push(format!("{relation}.{name}: {e}")); }
+        }
+    }
+
     // Phase 1: collect KBs from all entity fields
     let kbs = collect_kbs(config, &mut errors);
 
@@ -186,7 +197,7 @@ mod tests {
     use crate::config::*;
 
     fn make_field(ft: FieldType) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: ft,
             title_for: None,
             content_for: None,
@@ -197,7 +208,7 @@ mod tests {
     }
 
     fn make_title_field(kb: &str) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: FieldType::Text,
             title_for: Some(kb.to_string()),
             content_for: None,
@@ -208,7 +219,7 @@ mod tests {
     }
 
     fn make_content_field(kbs: &[&str]) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: FieldType::Text,
             title_for: None,
             content_for: Some(kbs.iter().map(|s| s.to_string()).collect()),

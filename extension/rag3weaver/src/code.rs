@@ -629,7 +629,7 @@ pub fn symbol_config() -> EntityConfig {
 const USAGE_RELATIONS: [&str; 6] = ["CONSUMES", "CONSUMED_BY", "INHERITS_FROM", "IMPLEMENTS", "DECORATES", "USES_LIBRARY"];
 
 fn field_def(field_type: FieldType) -> crate::config::FieldDef {
-    crate::config::FieldDef { field_type, title_for: None, content_for: None, boost: None, default_value: None }
+    crate::config::FieldDef { currency: None, scale: None, field_type, title_for: None, content_for: None, boost: None, default_value: None }
 }
 
 fn usage_property_defs() -> HashMap<String, crate::config::FieldDef> {

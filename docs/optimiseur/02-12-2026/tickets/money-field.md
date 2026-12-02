@@ -1,5 +1,13 @@
 # Money : un type de champ exact
 
+- **État** : en cours
+- **Famille** : produit
+- **Gravité** : planification — montants exacts déclarés dans le catalogue
+- **Atteignable en service** : non pour ce type, refusé à la déclaration avant ce lot
+- **Touche rag3weaver** : oui, IR, configuration, catalogue, dialecte et schéma JSON
+- **Pour** : optimiseur G
+- **Signalé par** : Lucie, reprise du 2 décembre ; rapport 01, « Ce qui n'est pas commencé »
+
 Reprise du 2 décembre, après intégration de money-core (PR 1159, a021b3b0).
 Contrat : rapport `01-rapport-de-la-session.md`, « Ce qui n'est pas commencé », premier lot.
 
@@ -20,3 +28,21 @@ Les nettoyages et opérations réservés à Lucie restent en attente.
 La première commande attendait poste ; elle a été annulée avant exécution,
 car `autotests=false` exige la déclaration explicite du témoin dans Cargo.toml.
 Ce correctif de harnais précède toute compilation, ce n'est pas un rouge produit.
+
+## Rouge relevé avant correction
+
+Tête 1f82dcd478af8d59d713788e44058452e43dbff0, journal luciepc
+`~/.cache/rag3weaver-build/money-field-20261202/red-1f82dcd478.log` :
+0 passed, 3 failed, 0 ignored. Les trois assertions échouent à la
+ désérialisation : `unknown variant money`. Aucun accès natif n'a donc été
+atteint. La cause est l'absence de Money dans FieldType, pas un refus du moteur.
+
+## Implémentation
+
+Type Money normalisé sans calcul, minor INT64 strict et code devise ; stockage
+Struct partagé avec les chemins structurés. Déclaration currency/scale conservée
+sur les deux formes de configuration. Exposant ISO résolu depuis la table Money,
+scale au plus 9, devise différente refusée avant écriture. Changement de scale ou
+de devise refusé par l'évolution et le catalogue, sans conversion implicite.
+JSON Schema : champ objet `format: money`, currency et scale déclarés ; les champs
+monétaires imbriqués ne sont pas annoncés comme pris en charge.

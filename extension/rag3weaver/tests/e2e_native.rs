@@ -25,7 +25,7 @@ use rag3weaver::disponibilite::RegimeEcriture;
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 fn make_field(ft: FieldType) -> FieldDef {
-    FieldDef {
+    FieldDef { currency: None, scale: None,
         field_type: ft,
         title_for: None,
         content_for: None,

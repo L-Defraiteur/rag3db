@@ -1007,6 +1007,7 @@ fn payload_logical_type(ty: &crate::config::FieldType) -> rag3db::LogicalType {
     match ty {
         F::List(item) => L::List { child_type: Box::new(payload_logical_type(item)) },
         F::Struct(fields) => L::Struct { fields: fields.iter().map(|(k,t)| (k.clone(),payload_logical_type(t))).collect() },
+        F::Money => L::Struct { fields: F::money_fields().iter().map(|(k,t)| (k.clone(),payload_logical_type(t))).collect() },
         F::Int64 | F::Integer => L::Int64,
         F::Double | F::Number => L::Double,
         F::Boolean => L::Bool,
