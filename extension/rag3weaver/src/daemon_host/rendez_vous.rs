@@ -11,6 +11,22 @@ fn seen_key(manifest: &Path, name: &str) -> String {
     format!("{}\u{0}{name}", manifest.display())
 }
 
+/// Whether an occurrence of the schedule per account `s` may have fallen in `(since, now]` in some zone: every offset
+/// from UTC−12 to UTC+14 by quarters of an hour, any day of the month when the accounts have their own.
+fn may_be_due_in_some_zone(s: &Schedule, now: Timestamp, since: Timestamp) -> bool {
+    let Ok(trigger) = s.trigger() else { return false };
+    let trigger = match trigger {
+        schedules::Trigger::At { time, days_of_week, .. } if s.accounts.as_ref().is_some_and(|a| a.day_of_month_field.is_some()) => {
+            schedules::Trigger::At { time, days_of_week, days_of_month: Vec::new(), month_end: false }
+        }
+        t => t,
+    };
+    (-48..=56).any(|quarter: i32| {
+        let Ok(offset) = jiff::tz::Offset::from_seconds(quarter * 15 * 60) else { return false };
+        schedules::latest_due(&trigger, &jiff::tz::TimeZone::fixed(offset), now).is_some_and(|t| t > since)
+    })
+}
+
 impl DaemonHost {
     /// **Plays the schedules due at `now`** on every backend the host knows ([`crate::backend::Backend::schedules_due`],
     /// its runs in the host's run registry, each one under the backend's slot while it plays). Called by the upkeep
@@ -43,7 +59,10 @@ impl DaemonHost {
                         }
                     });
                 });
-                (said, b.schedule_lasts())
+                // A schedule per account is remembered by this tick: its accounts are read only when it is open.
+                let ticked: Vec<(String, Timestamp)> =
+                    b.prepared().manifest.schedules.iter().filter(|s| s.accounts.is_some()).map(|s| (s.name.clone(), now)).collect();
+                (said, b.schedule_lasts().into_iter().chain(ticked).collect::<Vec<_>>())
             });
             match played {
                 Ok((said, lasts)) => {
@@ -75,10 +94,16 @@ impl DaemonHost {
         }
         let Some(declared) = std::fs::read(manifest).ok().and_then(|b| serde_json::from_slice::<OnDisk>(&b).ok()) else { return false };
         let seen = self.schedules_seen.lock().unwrap_or_else(|p| p.into_inner());
-        declared.schedules.iter().filter(|s| s.enabled && s.per.is_none()).any(|s| {
+        declared.schedules.iter().filter(|s| s.enabled).any(|s| {
+            let last = seen.get(&seen_key(manifest, &s.name));
+            if s.accounts.is_some() {
+                // Its accounts' zones and days are unknown while it is closed: due as soon as an occurrence may have
+                // fallen, in some zone and on some day, since the host last ticked it.
+                return last.is_none_or(|last| may_be_due_in_some_zone(s, now, *last));
+            }
             let (Ok(trigger), Ok(zone)) = (s.trigger(), s.zone(declared.timezone.as_deref())) else { return false };
             let Some(latest) = schedules::latest_due(&trigger, &zone.tz, now) else { return false };
-            seen.get(&seen_key(manifest, &s.name)).is_none_or(|last| latest > *last)
+            last.is_none_or(|last| latest > *last)
         })
     }
 }
