@@ -64,5 +64,30 @@ TEST_F(VectorIndexSpecialNames, AnIndexOnATableWithSpecialNamesIsCreatedQueriedA
         << "[check: vector-index-special-names-drop] the index leaves no table behind";
 }
 
+// The same with an apostrophe (famille 4) : the rewrite calls _CREATE_HNSW_NOTE('<table>', '<index>', …),
+// _CREATE_HNSW_INDEX and _DROP_HNSW_INDEX with the names between apostrophes.
+TEST_F(VectorIndexSpecialNames, AnIndexOnATableWithAnApostropheIsCreatedQueriedAndDropped) {
+    ok("CREATE NODE TABLE `it's`(id INT64 PRIMARY KEY, vec FLOAT[3]);");
+    ok("CREATE (:`it's` {id: 1, vec: [1.0, 0.0, 0.0]}), (:`it's` {id: 2, vec: [0.0, 1.0, 0.0]});");
+    if (HasFatalFailure()) {
+        return;
+    }
+    auto create = conn->query("CALL CREATE_VECTOR_INDEX('it\\'s', 'i\\'x', 'vec');");
+    ASSERT_TRUE(create->isSuccess())
+        << "[check: vector-index-apostrophe-create] " << create->getErrorMessage();
+    auto query = conn->query(
+        "CALL QUERY_VECTOR_INDEX('it\\'s', 'i\\'x', [1.0, 0.0, 0.0], 1) RETURN node.id;");
+    ASSERT_TRUE(query->isSuccess())
+        << "[check: vector-index-apostrophe-query] " << query->getErrorMessage();
+    ASSERT_TRUE(query->hasNext()) << "[check: vector-index-apostrophe-query] no row";
+    EXPECT_EQ(query->getNext()->getValue(0)->getValue<int64_t>(), 1)
+        << "[check: vector-index-apostrophe-query] the nearest row";
+    auto drop = conn->query("CALL DROP_VECTOR_INDEX('it\\'s', 'i\\'x');");
+    ASSERT_TRUE(drop->isSuccess())
+        << "[check: vector-index-apostrophe-drop] " << drop->getErrorMessage();
+    EXPECT_EQ(tableNames(), "[it's]")
+        << "[check: vector-index-apostrophe-drop] the index leaves no table behind";
+}
+
 } // namespace testing
 } // namespace rag3db
