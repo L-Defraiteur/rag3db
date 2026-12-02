@@ -1,6 +1,6 @@
 # Sous une vue, cargo écrit le target partagé du dépôt, pas celui de la vue
 
-- **État** : ouvert (21 novembre 2026, 7 h 45), arbre principal.
+- **État** : corrigé (2 décembre 2026, arbre principal), lot `arbre-view-target` (PR 1120) : sous une vue en écriture, `{repo_target}` est la cible notée par `open_view` et `{task_dir}` un dossier à côté ; les témoins mettent la racine des cibles sous le dossier temporaire.
 - **Famille** : produit
 - **Gravité** : des builds qui se gênent. Deux vues qui compilent en même temps se disputent le verrou du target
   partagé, et se rebâtissent l'une l'autre en changeant de branche. La règle des sessions (un target par session ou

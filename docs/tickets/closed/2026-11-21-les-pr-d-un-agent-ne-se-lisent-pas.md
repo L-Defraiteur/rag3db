@@ -1,6 +1,6 @@
 # Les PR d'un agent ne se lisent pas
 
-- **État** : ouvert (21 novembre 2026, 8 h 30), arbre principal.
+- **État** : corrigé (1er décembre 2026, arbre principal), lot `arbre-agent-prs` (PR 1055) : `GET /agents/prs` et `/agents/prs/diff`, relayés en `/ide/agents/prs` et `/ide/agents/prs/diff` pour la vue Merge de l'IDE, en lecture seule par `gh`.
 - **Famille** : produit
 - **Gravité** : un manque de lecture. L'IDE ne sait pas montrer, sous un agent, les PR qui sont les siennes. Toutes les
   PR sont ouvertes sous le même compte GitHub : rien ne dit aujourd'hui laquelle vient de quel agent.
