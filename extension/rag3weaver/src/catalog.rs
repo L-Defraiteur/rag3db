@@ -8729,6 +8729,37 @@ fn read_threads() -> u64 {
         Ok(crate::generations::garder_les_visibles(self.generations.as_ref(), entity_name, lignes, &ajoutes))
     }
 
+    /// **The rows of `entity_name` that `condition` admits, with `fields`**, in one read (the declared schedules per
+    /// account read their accounts so, once per tick). The condition is the filter form of the declared reads, compiled
+    /// on the row itself (`n`); `None` reads every row. A dialect without Cypher is refused, by name.
+    pub fn rows_where(
+        &self,
+        entity_name: &str,
+        condition: Option<&FilterCondition>,
+        fields: &[&str],
+    ) -> Result<Vec<BTreeMap<String, CypherValue>>, CatalogError> {
+        self.check_initialized()?;
+        self.check_entity(entity_name)?;
+        if !self.dialect.capabilities().cypher {
+            return Err(CatalogError::FilterError("rows_where : ce dialecte ne lit pas en Cypher".into()));
+        }
+        let (fields, ajoutes) = crate::generations::champs_et_visibilite(self.generations.as_ref(), entity_name, fields);
+        let (conditions, params, jointures) = match condition {
+            Some(c) => {
+                let mut parser = crate::filter::FilterParser::new(&self.config.relations, self.dialect.as_ref());
+                let parsed = parser.parse_condition(c, entity_name, "n").map_err(|e| CatalogError::FilterError(e.to_string()))?;
+                let w = (!parsed.where_clauses.is_empty()).then(|| format!(" WHERE {}", parsed.combine_where()));
+                (w.unwrap_or_default(), parsed.params, parsed.match_clauses.join(" "))
+            }
+            None => (String::new(), Vec::new(), String::new()),
+        };
+        let returns = fields.iter().map(|f| format!("n.{}", self.dialect.quote(f))).collect::<Vec<_>>().join(", ");
+        let cypher = format!("MATCH (n:{}) {jointures}{conditions} RETURN {returns}", self.dialect.quote(entity_name));
+        let result = self.conn.execute_with_params(&cypher, &params).map_err(|e| CatalogError::DbError(e.to_string()))?;
+        let lignes = result.rows.iter().map(|row| self.row_to_map(&result.columns, row)).collect();
+        Ok(crate::generations::garder_les_visibles(self.generations.as_ref(), entity_name, lignes, &ajoutes))
+    }
+
     pub fn get_many(
         &self,
         entity_name: &str,
