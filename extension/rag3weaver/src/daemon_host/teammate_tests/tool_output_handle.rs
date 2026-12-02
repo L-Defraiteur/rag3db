@@ -66,4 +66,7 @@ fn a_command_of_ten_thousand_lines_is_cut_with_a_handle_and_its_9000th_line_is_r
     assert!(!cut.contains("\n5000\n"), "the middle of the output is past the cut");
     assert!(read.lines().any(|l| l.trim() == "9000"), "read_result gives the 9,000th line of the whole output: {read}");
     assert!(read.lines().count() == 21 && read.lines().next().is_some_and(|h| h.contains("of 10") && h.contains("next: offset=9010")), "a head line, then the 20 lines asked: {read}");
+    // Its backends closed: a host left open keeps its bases' files open until the binary's end (ticket
+    // 2026-12-02-les-temoins-d-equipier-laissent-leurs-bases-ouvertes).
+    let _ = host.shutdown();
 }
