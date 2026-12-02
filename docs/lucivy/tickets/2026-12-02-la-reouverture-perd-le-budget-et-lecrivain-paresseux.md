@@ -35,3 +35,21 @@ Sans ABSENT_OK ni overrides budgets, posteCPU32G/4jobs/timeout1200.
 Témoin de course terminé normalement dans cette passe, pas une preuve
 d’absence générale de blocage. Total119tests locaux verts avec les3ciblés.
 CI et fusion encore attendues, ticket maintenu ouvert jusqu’à intégration.
+
+## Diagnostic de fin CI de la PR75
+
+Tête593928a97c66de45436036741c676784daf6ef7c inchangée. Dernier run CI
+46953994320 terminé success (core inclus, fin2026-12-02T20:00:38Z).
+Run build pertinent46953994330, tentative1, terminé failure :10SUCCESS et
+2CANCELLED, node darwin-x64/job143723039074 et node darwin-arm64/143723038848.
+Tous deux runner_id0, runner_name vide, steps[], attente19:37:18→19:52:19Z.
+Annotations GitHub : job non acquis par un runner hébergé malgré plusieurs
+tentatives et capacité macOS arm64 insuffisante. Aucun code ni test exécuté
+par ces deux jobs. Les anciens runs88b6f40 annulés au changement de tête
+ne sont pas le verdict de593928a ; aucun run plus récent pour cette tête
+au diagnostic. PR ouverte/mergeable mais UNSTABLE,20SUCCESS/2CANCELLED.
+
+Suite autorisée : relancer uniquement les jobs non réussis de ce run après
+ce diagnostic documenté, conserver les10succès build et le run CI vert.
+Pas de changement de code ni de version ; contrôler tentative et résultats
+réels des deux jobs avant fusion, jamais assimiler CANCELLED à SUCCESS.
