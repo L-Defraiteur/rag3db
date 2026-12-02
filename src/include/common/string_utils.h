@@ -30,6 +30,23 @@ public:
         return quoted;
     }
 
+    // A string literal of Cypher: between apostrophes, an apostrophe and a backslash escaped by a
+    // backslash, as Transformer::transformStringLiteral reads them back. For a name written into
+    // generated Cypher as a string (nextval('<sequence>'), CREATE_VECTOR_INDEX('<table>', …)).
+    static std::string quoteStringLiteral(std::string_view value) {
+        std::string quoted;
+        quoted.reserve(value.size() + 2);
+        quoted += '\'';
+        for (const auto c : value) {
+            if (c == '\'' || c == '\\') {
+                quoted += '\\';
+            }
+            quoted += c;
+        }
+        quoted += '\'';
+        return quoted;
+    }
+
     static std::vector<std::string> splitComma(const std::string& input);
 
     // Does not split within [], {}, or ().

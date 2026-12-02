@@ -74,8 +74,9 @@ static std::string dropHNSWIndexTables(main::ClientContext& context,
         query += "BEGIN TRANSACTION;";
     }
     auto nodeTableID = dropHNSWIndexBindData->tableEntry->getTableID();
-    query += common::stringFormat("CALL _DROP_HNSW_INDEX('{}', '{}');",
-        dropHNSWIndexBindData->tableEntry->getName(), dropHNSWIndexBindData->indexName);
+    query += common::stringFormat("CALL _DROP_HNSW_INDEX({}, {});",
+        common::StringUtils::quoteStringLiteral(dropHNSWIndexBindData->tableEntry->getName()),
+        common::StringUtils::quoteStringLiteral(dropHNSWIndexBindData->indexName));
     query += common::stringFormat("DROP TABLE {};",
         common::StringUtils::quoteIdentifier(HNSWIndexUtils::getUpperGraphTableName(nodeTableID, dropHNSWIndexBindData->indexName)));
     query += common::stringFormat("DROP TABLE {};",

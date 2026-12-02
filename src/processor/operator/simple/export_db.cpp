@@ -106,8 +106,9 @@ static void writeCopyRelStatement(stringstream& ss, const ClientContext* context
             useParallelReader = canUseParallelReader.at(fileName)->load();
         }
         auto copyOptionsMap = csvConfig.option.toOptionsMap(useParallelReader);
-        copyOptionsMap["from"] = stringFormat("'{}'", fromTableName);
-        copyOptionsMap["to"] = stringFormat("'{}'", toTableName);
+        // Between apostrophes, an apostrophe in a name escaped: the IMPORT reads them back.
+        copyOptionsMap["from"] = StringUtils::quoteStringLiteral(fromTableName);
+        copyOptionsMap["to"] = StringUtils::quoteStringLiteral(toTableName);
         auto copyOptions = CSVOption::toCypher(copyOptionsMap);
         if (columns.empty()) {
             ss << stringFormat("COPY {} FROM \"{}\" {};\n",
