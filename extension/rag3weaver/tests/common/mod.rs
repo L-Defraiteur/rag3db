@@ -34,6 +34,12 @@ pub fn journal_de_l_index(recu: &serde_json::Value) -> std::path::PathBuf {
 /// stacks of every thread of this process, the host the witnesses run ([`host_stacks`]), also written to stderr, in the
 /// pass's journals.
 pub fn wait_for_the_index_end(journal: &std::path::Path, bound: std::time::Duration) -> String {
+    wait_for_the_index_end_with(journal, bound, host_stacks)
+}
+
+/// The same, with the stacks read by `stacks` past the bound: the witness of this wait reads those of a child suspended
+/// on purpose, never this process's own, which would freeze the suite's other witnesses (2 December 2026, 00:53).
+pub fn wait_for_the_index_end_with(journal: &std::path::Path, bound: std::time::Duration, stacks: impl Fn() -> String) -> String {
     let start = std::time::Instant::now();
     loop {
         let read = std::fs::read_to_string(journal).unwrap_or_default();
@@ -43,7 +49,7 @@ pub fn wait_for_the_index_end(journal: &std::path::Path, bound: std::time::Durat
             }
         }
         if start.elapsed() > bound {
-            let stacks = host_stacks();
+            let stacks = stacks();
             eprintln!("[index] pas fini en {bound:?} — fin du journal :\n{read}\n[index] piles de l'hôte :\n{stacks}");
             panic!("l'index n'a pas fini en {bound:?} : {read}\n— piles de l'hôte :\n{stacks}");
         }
@@ -56,24 +62,35 @@ pub fn wait_for_the_index_end(journal: &std::path::Path, bound: std::time::Durat
 /// of the reading (`PR_SET_PTRACER`), then takes it back. When the stacks cannot be read, says why (« piles non
 /// relevées : … »).
 pub fn host_stacks() -> String {
+    stacks_of(std::process::id())
+}
+
+/// The stacks of every thread of process `pid`, read by gdb. For this process, any tracer is allowed for the time of the
+/// reading; another process (a child) allows its tracer itself. gdb stops every thread of `pid` while it reads.
+pub fn stacks_of(pid: u32) -> String {
     #[cfg(target_os = "linux")]
     {
+        let own = pid == std::process::id();
         // SAFETY: prctl with integer arguments only; it changes who may trace this process, and is taken back below.
-        unsafe { libc::prctl(libc::PR_SET_PTRACER, libc::PR_SET_PTRACER_ANY, 0, 0, 0) };
+        if own {
+            unsafe { libc::prctl(libc::PR_SET_PTRACER, libc::PR_SET_PTRACER_ANY, 0, 0, 0) };
+        }
         // Into files, never a pipe: gdb stops every thread of this process, the one that would read the pipe too, and a
         // full pipe (64 KiB, a suite's dozens of threads) would hold gdb forever (1 December 2026, seen in the suite).
         let dir = std::env::temp_dir();
         let (out_path, err_path) = (dir.join(format!("host-stacks-{}.txt", std::process::id())), dir.join(format!("host-stacks-{}.err", std::process::id())));
         let status = (|| -> std::io::Result<std::process::ExitStatus> {
             std::process::Command::new("gdb")
-                .args(["-batch", "-nx", "-p", &std::process::id().to_string(), "-ex", "thread apply all bt"])
+                .args(["-batch", "-nx", "-p", &pid.to_string(), "-ex", "thread apply all bt"])
                 .stdin(std::process::Stdio::null())
                 .stdout(std::fs::File::create(&out_path)?)
                 .stderr(std::fs::File::create(&err_path)?)
                 .status()
         })();
         // SAFETY: as above, back to no designated tracer.
-        unsafe { libc::prctl(libc::PR_SET_PTRACER, 0, 0, 0, 0) };
+        if own {
+            unsafe { libc::prctl(libc::PR_SET_PTRACER, 0, 0, 0, 0) };
+        }
         let text = std::fs::read_to_string(&out_path).unwrap_or_default();
         let err = std::fs::read_to_string(&err_path).unwrap_or_default();
         let _ = (std::fs::remove_file(&out_path), std::fs::remove_file(&err_path));
