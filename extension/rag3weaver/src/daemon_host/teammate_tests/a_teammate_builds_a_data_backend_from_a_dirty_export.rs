@@ -17,7 +17,6 @@ use super::*;
 use crate::daemon_host::chat_qui_code::{depot_inscrit, hote};
 use std::path::{Path, PathBuf};
 
-const BACKEND: &str = "magasin";
 const EXPORT: &str = "magasin-export-sale.xlsx";
 const SHEET: &str = "Rayons Magasin Centre";
 
@@ -29,83 +28,49 @@ fn read(name: &str) -> Value {
     serde_json::from_slice(&std::fs::read(fixture().join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))).unwrap()
 }
 
-fn text(name: &str) -> String {
-    std::fs::read_to_string(fixture().join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
+/// **The ideal path, declared beside the test** (`tests/agent-paths/<test>.json`, Lucie, 2 December 2026): each step's
+/// tool, its essential arguments, why it is the best choice and what it brings; the fake model plays it, and a real
+/// agent's trace is aligned on it (`scripts/agent_path_align.py`). An argument `{"$json": p}` is the JSON file `p`,
+/// `{"$text": p}` its text, `{"$entity": p}` an entity file with its schema put inline; `p` relative to the crate.
+fn ideal() -> Value {
+    read_crate("tests/agent-paths/a_teammate_builds_a_data_backend_from_a_dirty_export.json")
 }
 
-/// An entity of the fixture as a declaration: its schema inline.
-fn entity(name: &str) -> Value {
-    let mut e = read(&format!("backend/entities/{name}.json"));
-    e["schema"] = read(&format!("backend/schemas/{name}.json"));
-    e
+fn read_crate(rel: &str) -> Value {
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join(rel);
+    serde_json::from_slice(&std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))).unwrap_or_else(|e| panic!("{rel}: {e}"))
 }
 
-fn graph(backend: &str, mermaid: String, arguments: Value) -> Value {
-    json!({ "backend": backend, "mermaid": mermaid, "arguments": arguments, "dry_run": false })
+fn resolve(v: &Value) -> Value {
+    match v {
+        Value::Object(m) if m.len() == 1 && m.contains_key("$json") => read_crate(m["$json"].as_str().unwrap()),
+        Value::Object(m) if m.len() == 1 && m.contains_key("$text") => {
+            let p = Path::new(env!("CARGO_MANIFEST_DIR")).join(m["$text"].as_str().unwrap());
+            json!(std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display())))
+        }
+        Value::Object(m) if m.len() == 1 && m.contains_key("$entity") => {
+            let rel = m["$entity"].as_str().unwrap();
+            let mut e = read_crate(rel);
+            let dir = Path::new(rel).parent().unwrap().parent().unwrap();
+            e["schema"] = read_crate(&dir.join(e["schema"].as_str().unwrap()).to_string_lossy());
+            e
+        }
+        Value::Object(m) => Value::Object(m.iter().map(|(k, v)| (k.clone(), resolve(v))).collect()),
+        Value::Array(a) => Value::Array(a.iter().map(resolve).collect()),
+        other => other.clone(),
+    }
 }
 
-fn declaring(node: &str, name: &str, declaration: Value) -> Value {
-    graph(
-        BACKEND,
-        format!("%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"{node}(name='{name}')\"]\n    v -->|value:declaration| n\n"),
-        json!({ "d": declaration }),
-    )
-}
-
-/// The calls of the scripted teammate, one a turn, in order; the last says the answer it read.
-fn the_path() -> Vec<(&'static str, Value)> {
-    let reading = format!("    doc[\"ReadDocumentNode(path='{EXPORT}', header_row=$headers, skip_rows_starting_with=$skip)\"]\n");
-    let reading_params = "%% param: headers json! -- The header row of each sheet\n%% param: skip list! -- The first cells of the footer lines\n";
-    let lines = format!(
-        "%% tool: probe\n%% description: the lines ingested\n{reading_params}%% param: rules json! -- The rules\n%% param: script string! -- The script\n%% param: rayons json! -- The aisles\n%% result: i.report\ngraph LR\n{reading}    n[\"NormalizeTableNode(sheet='{SHEET}', rules=$rules)\"]\n    s[\"RhaiNode(script=$script, inputs='rayons', rayons=$rayons)\"]\n    i[\"IngestEntitiesNode(entity='Releve')\"]\n    doc -->|document:document| n\n    n -->|table:value| s\n    s -->|result:records| i\n"
-    );
-    // The request through the link, a selection never joining: the products that are gluten-free cereals, their lines
-    // by `releve_de`, kept where they are also among the lines under 3 €.
-    let products = json!({"must": [
-        {"field": {"key": "categories", "value": [{"op": "has_any", "value": ["en:breakfast-cereals"]}]}},
-        {"field": {"key": "labels", "value": [{"op": "has_any", "value": ["en:no-gluten"]}]}}
-    ]});
-    let lines_filter = json!({"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 3}]}});
-    vec![
-        // Finding out: what was given, the shape of the products, then the export itself once it can be read.
-        ("list_files", json!({ "path": "pieces" })),
-        ("read_file", json!({ "path": "pieces/produits.json", "limit": 40 })),
-        ("create_backend", json!({ "template": "donnees", "name": BACKEND, "files": [format!("pieces/{EXPORT}"), "pieces/produits.json"] })),
-        ("describe_document", json!({ "backend": BACKEND, "path": EXPORT })),
-        ("document_range", json!({ "backend": BACKEND, "path": EXPORT, "sheet": SHEET, "start": 0, "limit": 20 })),
-        ("run_graph", declaring("DeclareEntityNode", "Produit", entity("Produit"))),
-        ("run_graph", declaring("DeclareEntityNode", "Releve", entity("Releve"))),
-        ("run_graph", declaring("DeclareRelationNode", "releve_de", read("backend/relations/releve_de.json"))),
-        (
-            "run_graph",
-            graph(
-                BACKEND,
-                "%% tool: probe\n%% description: the products ingested\n%% param: rows list! -- The products\n%% result: i.report\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Produit')\"]\n    v -->|value:records| i\n".into(),
-                json!({ "rows": read("produits.json") }),
-            ),
-        ),
-        (
-            "run_graph",
-            graph(
-                BACKEND,
-                lines,
-                json!({
-                    "headers": {SHEET: 2, "salissures": 0}, "skip": ["TOTAL"],
-                    "rules": read("backend/regles-normalisation.json"),
-                    "script": text("backend/scripts/releves.rhai"),
-                    "rayons": read("backend/tables/rayons.json"),
-                }),
-            ),
-        ),
-        (
-            "run_graph",
-            graph(
-                BACKEND,
-                "%% tool: probe\n%% description: the request\n%% param: products json! -- The products' filter\n%% param: lines json! -- The lines' filter\n%% result: i.results\ngraph LR\n    p[\"SelectRecordsNode(entity='Produit', filter=$products, limit=0)\"]\n    f[\"FetchRelatedNode(relation='releve_de', direction='Incoming', limit=0, source_entity='Produit')\"]\n    r[\"RelatedResultsNode(signal='releve_de')\"]\n    l[\"SelectRecordsNode(entity='Releve', filter=$lines, limit=0)\"]\n    i[\"IntersectResultsNode\"]\n    p -->|results:results| f\n    p -->|results:parents| r\n    f -->|children:children| r\n    r -->|results:results| i\n    l -->|results:allowed| i\n".into(),
-                json!({ "products": products, "lines": lines_filter }),
-            ),
-        ),
-    ]
+/// The calls of the scripted teammate, one a turn, in order: the ideal path's steps before `step_done`, their arguments
+/// resolved.
+fn the_path() -> Vec<(String, Value)> {
+    ideal()["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|s| s["tool"] != "step_done")
+        .map(|s| (s["tool"].as_str().unwrap().to_string(), resolve(&s["args"])))
+        .collect()
 }
 
 /// The scripted teammate: the path, one call a turn, each result kept; then `step_done` with the last result as its
@@ -121,7 +86,7 @@ fn scripted(seen: Arc<Mutex<Vec<String>>>, grid: Arc<Mutex<Vec<Value>>>) -> Chat
             let given: usize = turns.iter().map(|t| t.content.chars().count() + t.tool_calls.iter().map(|c| c.arguments.chars().count() + c.name.len()).sum::<usize>()).sum();
             let tools: usize = opts.tools.iter().map(|d| d.name.len() + d.description.chars().count() + d.parameters.to_string().chars().count()).sum();
             let path = the_path();
-            let called = if results.len() < path.len() { path[results.len()].0 } else { "step_done" };
+            let called = if results.len() < path.len() { path[results.len()].0.clone() } else { "step_done".to_string() };
             let output = if results.len() < path.len() { path[results.len()].1.to_string().chars().count() } else { results.last().map_or(0, |r| r.chars().count()) * 2 };
             let mut g = grid.lock().unwrap();
             let n = g.len() + 1;
@@ -138,7 +103,7 @@ fn scripted(seen: Arc<Mutex<Vec<String>>>, grid: Arc<Mutex<Vec<Value>>>) -> Chat
             drop(kept);
             let refused = results.iter().any(|r| r.contains("\"ok\":false") || r.starts_with("Error") || r.contains("unknown tool"));
             match results.len() {
-                n if n < path.len() && !refused => answer(turns, opts, sink, "", calls(&[path[n].clone()])),
+                n if n < path.len() && !refused => answer(turns, opts, sink, "", calls(&[(path[n].0.as_str(), path[n].1.clone())])),
                 // The answer said in text too: a step closed without the requested deliverable waits for the supervisor.
                 _ => answer(turns, opts, sink, &format!("Ce que la requête rend : {}", results.last().cloned().unwrap_or_default()), calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": results.last().cloned().unwrap_or_default(), "remaining": "" }))])),
             }
