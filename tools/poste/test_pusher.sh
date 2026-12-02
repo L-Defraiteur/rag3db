@@ -1516,4 +1516,25 @@ wf_case() { # <label> <how the write fails: lock|objects>
 }
 wf_case wf-lock lock
 wf_case wf-objects objects
+
+# 73. A lot's head written by mistake in landed.tsv neither empties its repose nor lands it (2 Dec. 2026, 12:56: four
+# lots written in landed.tsv on a full disk, redeposited: their own heads read as landed, the repose came out empty,
+# « déjà sur master » then « poussé », master unmoved). Only an ancestry proves a landing; landed.tsv is written only
+# after a push that master holds.
+h=$(lot ld-a extension/rag3weaver/src/ld.rs 'pub fn ld() {}')
+printf 'ld-a\t%s\t%s\tsome_witness\te2e_code\t-\n' "$h" "$h" >> "$D/pusher/landed.tsv"
+lines_before=$(wc -l < "$D/pusher/landed.tsv")
+printf 'VERT\n' > "$D/outcomes"
+P enqueue ld-a ld-a "$h" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+said=$(grep -P "\tld-a\t" "$D/pusher/log.tsv" | cut -f3 | paste -sd'|' -)
+if on_master ld-a; then
+  ok "une tête écrite à tort dans landed.tsv ne vide pas la repose : ld-a atterrit pour de vrai"
+elif [ -e "$D/pusher/paused" ] && ! echo "$said" | grep -qE 'déjà sur master|poussé'; then
+  ok "une tête écrite à tort dans landed.tsv : la file se met en pause, le lot n'est pas dit atterri"
+else
+  ko "ld-a dit « $said », master sans lui, pause $([ -e "$D/pusher/paused" ] && echo oui || echo non)"
+fi
+grep -P "^ld-a\t" "$D/pusher/landed.tsv" | grep -v "^ld-a	$h	$h	" | grep -q . && ! on_master ld-a \
+  && ko "landed.tsv a reçu ld-a sans que master le tienne" || ok "landed.tsv ne reçoit ld-a que si master le tient"
+rm -f -- "$D/pusher/paused"; : > "$D/outcomes"
 exit $red
