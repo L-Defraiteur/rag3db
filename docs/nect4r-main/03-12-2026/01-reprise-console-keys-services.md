@@ -1,5 +1,9 @@
 # Reprise de nect4r-main — console Keys/Services et dépendances Ruche
 
+> Suite Services après le contrat HTTP qualifié :
+> [raccord console](02-services-console.md). Le présent rapport conserve
+> l'état historique du premier lot Keys.
+
 ## Lecture et périmètre repris
 
 Passation du 2 décembre `03-passation-a-codex.md`, amorce nect4r-main dans
