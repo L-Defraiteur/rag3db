@@ -722,5 +722,8 @@ path = "tests/sonde_tampon_et_blobs.rs"
 name = "structured_payloads"
 path = "tests/structured_payloads.rs"
 [[test]]
+name = "money_field"
+path = "tests/money_field.rs"
+[[test]]
 name = "usages_rendu"
 path = "tests/usages_rendu.rs"
