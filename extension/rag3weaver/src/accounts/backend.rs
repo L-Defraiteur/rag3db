@@ -16,8 +16,14 @@ use std::collections::BTreeMap;
 #[derive(Serialize,Deserialize)]
 struct Identity { id:String, account_id:String, provider:String, subject:String, email:String, email_verified:bool, hd:Option<String> }
 
+fn storage_error(error:crate::connection::DbError) -> &'static str {
+    #[cfg(test)]
+    eprintln!("[accounts witness] {error}");
+    let _ = error;
+    "accounts_unavailable"
+}
 fn find<T: DeserializeOwned>(catalog: &Catalog, entity: &str, field: &str, value: &str) -> Result<Option<T>, &'static str> {
-    let rows = catalog.conn().execute_with_params(&format!("MATCH (n:{entity}) WHERE n.{field} = $value RETURN n LIMIT 2"),&[QueryParam::new("value",value)]).map_err(|_| "accounts_unavailable")?;
+    let rows = catalog.conn().execute_with_params(&format!("MATCH (n:{entity}) WHERE n.{field} = $value RETURN n LIMIT 2"),&[QueryParam::new("value",value)]).map_err(storage_error)?;
     if rows.rows.len() > 1 { return Err("ambiguous_account_record"); }
     rows.rows.first().map(|r| serde_json::from_value(serde_json::to_value(&r[0]).map_err(|_| "invalid_account_record")?).map_err(|_| "invalid_account_record")).transpose()
 }
@@ -31,14 +37,14 @@ fn save(catalog:&Catalog,entity:&str,record:&impl Serialize) -> Result<(), &'sta
         if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { return Err("invalid_account_record"); }
         fields.push(format!("n.{name} = ${name}")); params.push(QueryParam::new(name,value));
     }
-    catalog.conn().execute_with_params(&format!("MERGE (n:{entity} {{_uuid: $uuid}}) SET {}",fields.join(", ")),&params).map_err(|_| "accounts_unavailable")?;
+    catalog.conn().execute_with_params(&format!("MERGE (n:{entity} {{_uuid: $uuid}}) SET {}",fields.join(", ")),&params).map_err(storage_error)?;
     Ok(())
 }
 impl BackendAccounts {
     fn transaction<T>(&mut self, work:impl FnOnce(&Catalog)->Result<T,&'static str>) -> Result<T,&'static str> {
         let catalog = self.backend.catalog.lock().map_err(|_| "accounts_unavailable")?;
         let conn = catalog.conn();
-        conn.execute("BEGIN TRANSACTION").map_err(|_| "accounts_unavailable")?;
+        conn.execute("BEGIN TRANSACTION").map_err(storage_error)?;
         let result = work(&catalog);
         match result {
             Ok(value) => match conn.execute("COMMIT") {
@@ -85,7 +91,7 @@ impl AccountRepository for BackendAccounts {
     }
     fn sessions(&mut self,account:&str,now:u64) -> Result<Vec<Session>,&'static str> {
         self.transaction(|catalog| {
-            let rows = catalog.conn().execute_with_params("MATCH (n:Session) WHERE n.account_id = $account RETURN n",&[QueryParam::new("account",account)]).map_err(|_| "accounts_unavailable")?;
+            let rows = catalog.conn().execute_with_params("MATCH (n:Session) WHERE n.account_id = $account RETURN n",&[QueryParam::new("account",account)]).map_err(storage_error)?;
             let mut sessions = Vec::new();
             for row in rows.rows {
                 let session:Session = serde_json::from_value(serde_json::to_value(&row[0]).map_err(|_| "invalid_account_record")?).map_err(|_| "invalid_account_record")?;
@@ -98,7 +104,7 @@ impl AccountRepository for BackendAccounts {
         self.transaction(|catalog| {
             let (query,mut params) = (format!("MATCH (n:Session) WHERE n.account_id = $account{} SET n.revoked_at = $now", if session.is_some() {" AND n.id = $session"} else {""}),vec![QueryParam::new("account",account),QueryParam::new("now",now as i64)]);
             if let Some(id) = session { params.push(QueryParam::new("session",id)); }
-            catalog.conn().execute_with_params(&query,&params).map_err(|_| "accounts_unavailable")?;
+            catalog.conn().execute_with_params(&query,&params).map_err(storage_error)?;
             Ok(())
         })
     }

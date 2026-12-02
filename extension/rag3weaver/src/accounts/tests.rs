@@ -222,3 +222,53 @@ pub(crate) fn for_host() -> AuthEntry {
     }
     let (mut entry,_) = fixture(json!({})); entry.transport = Box::new(DynamicOidc(Mutex::new(Value::Null))); entry
 }
+
+fn login_cookie(entry: &mut AuthEntry, subject: &str) -> String {
+    let (pending,state,nonce) = start(entry);
+    let mut c = claims(); c["nonce"] = json!(nonce); c["sub"] = json!(subject);
+    let (token,keys) = signed(c); entry.transport = Box::new(SignedOidc(keys));
+    let a = callback(entry,&pending,&state,&token); assert_eq!(a.status,302,"{}",a.body);
+    a.headers.into_iter().find(|(k,v)| k == "Set-Cookie" && v.starts_with("__Host-site_session=")).unwrap().1.split(';').next().unwrap().to_string()
+}
+#[test]
+fn sessions_are_scoped_to_the_person_and_disabled_expired_or_revoked_sessions_cannot_return() {
+    let (mut entry,db) = fixture(json!({}));
+    let first = login_cookie(&mut entry,"person-1");
+    let second = login_cookie(&mut entry,"person-1");
+    let other = login_cookie(&mut entry,"person-2");
+    let list = entry.answer("GET","/auth/sessions",Some(&first),None,"",1_000_002);
+    assert_eq!(list.status,200); assert_eq!(list.body["sessions"].as_array().unwrap().len(),2);
+    assert!(!list.body.to_string().contains("token_hash"));
+    let other_id = entry.answer("GET","/auth/sessions",Some(&other),None,"",1_000_002).body["sessions"][0]["id"].as_str().unwrap().to_string();
+    let target = format!("/auth/sessions/{other_id}");
+    assert_eq!(entry.answer("DELETE",&target,Some(&first),Some("https://site.example"),"",1_000_003).status,204);
+    assert_eq!(entry.answer("GET","/auth/me",Some(&other),None,"",1_000_004).status,200);
+    let second_id = list.body["sessions"].as_array().unwrap().iter().find(|s| s["current"] == false).unwrap()["id"].as_str().unwrap();
+    assert_eq!(entry.answer("DELETE",&format!("/auth/sessions/{second_id}"),Some(&first),Some("https://site.example"),"",1_000_005).status,204);
+    assert_eq!(entry.answer("GET","/auth/me",Some(&second),None,"",1_000_006).status,401);
+    assert_eq!(entry.answer("POST","/auth/logout-all",Some(&first),Some("https://site.example"),"",1_000_007).status,204);
+    assert_eq!(entry.answer("GET","/auth/me",Some(&first),None,"",1_000_008).status,401);
+    let other_account = entry.answer("GET","/auth/me",Some(&other),None,"",1_000_009).body["account"]["id"].as_str().unwrap().to_string();
+    db.lock().unwrap().people.get_mut(&other_account).unwrap().state = "disabled".into();
+    assert_eq!(entry.answer("GET","/auth/me",Some(&other),None,"",1_000_010).status,401);
+    for expiry in [1_600_001,4_600_001] {
+        let (mut entry,_) = fixture(json!({})); let cookie = login_cookie(&mut entry,"person-1");
+        assert_eq!(entry.answer("GET","/auth/me",Some(&cookie),None,"",expiry).status,401);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn the_local_secret_source_refuses_links_public_permissions_and_value_bearing_errors() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap(); let path = dir.path().join("synthetic-credentials.json");
+    std::fs::write(&path,br#"{"secret://test/auth/signing":"synthetic-only"}"#).unwrap();
+    std::fs::set_permissions(&path,std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(FileSecrets::load(&path).is_err());
+    std::fs::set_permissions(&path,std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(FileSecrets::load(&path).unwrap().resolve("secret://test/auth/signing").unwrap(),b"synthetic-only");
+    let link = dir.path().join("link"); std::os::unix::fs::symlink(&path,&link).unwrap();
+    assert!(FileSecrets::load(&link).is_err());
+    std::fs::write(&path,b"synthetic-sensitive-text-this-error-must-not-repeat").unwrap();
+    let error = FileSecrets::load(&path).err().unwrap(); assert!(!error.contains("synthetic-sensitive-text"));
+}
