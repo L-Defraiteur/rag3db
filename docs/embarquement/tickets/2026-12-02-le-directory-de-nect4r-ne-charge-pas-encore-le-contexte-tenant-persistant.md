@@ -48,3 +48,17 @@ le contrat HTTP sans faux champ observé. La devise est une donnée explicite du
 tenant, pas un arbitrage implicite depuis un exemple de documentation.
 Le lot5 qualifie les compteurs/réservations avant toute activation de plafonds.
 Aucun déploiement, clé réelle ou essai fournisseur payant sans autorisation séparée.
+
+
+## Prérequis de chargement lexical (reprise du 2 décembre)
+
+Le pin364a49362e et origin/master au début de la reprise exigent encore
+models.embed/embeddings même sans signal vectoriel. C'est le ticket existant
+2026-12-02-un-backend-qui-n-embarque-rien-doit-declarer-un-service-d-embarquement.md,
+porté par emb-nect4r-mesure-bases12e2 encore en file. Pas de modèle inventé
+ni d'adresse factice pour le contourner. Un témoin pur du vrai loader et un
+témoin natif privé de réouverture sont publiés avant correction dans
+backend_optional_embedding_tests.rs. La capacité dense absente doit rejoindre
+Catalog::without_embedding_model, déjà existant, sans source/signature/dette
+dense inventée ; les déclarations explicites et signaux denses restent contrôlés.
+Cette correction commune précède le pin du backend nect4r.

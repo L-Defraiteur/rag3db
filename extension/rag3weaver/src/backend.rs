@@ -14190,3 +14190,7 @@ fn base_de_verification(base: &Path) -> Result<Box<dyn DbConnection>, String> {
         Err(format!("vérifier les fichiers demande la feature rag3db-native ({})", base.display()))
     }
 }
+
+#[cfg(test)]
+#[path = "backend_optional_embedding_tests.rs"]
+mod optional_embedding_tests;
