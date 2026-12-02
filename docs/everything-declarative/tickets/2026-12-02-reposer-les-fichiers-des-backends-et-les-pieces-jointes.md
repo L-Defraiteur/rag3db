@@ -68,3 +68,9 @@ Logs journaux-ed/launch-pieces-r2-20261202 ; qualification.json séparé.
 Demande de dépôt ed-launch-pieces-2 surparentIDed-create-backend-files-2,
 témoin primaire fichierattaché/suitelib ; acceptation à constater séparément.
 Aucun libentière auteur ni modèle/provider partagé ajouté, aucun nettoyage.
+
+Enfant dépôt ACCEPTÉ23:35:55 : ed-launch-pieces-2/3d881ab0fe,
+parentIDed-create-backend-files-2 confirmé dans queue.tsv. Deux lignes et
+événements du pousseur relus. TTY et orchestration prévenus des deux dépôts
+acceptés ; pas d'atterrissage ou de qualification A2 anticipés. Le ticket reste
+ouvert jusqu'aux vrais atterrissages et à la disposition des descendants.
