@@ -1,3 +1,12 @@
+# Manifeste des preuves du refus FD du backfill
+
+Bloc exact du manifeste brut `SHA256SUMS.final`, conservé dans
+`~/.cache/rag3weaver-build/cx-preuves-memoire-backfill-refus-03dec-2026/`
+sur les deux hôtes. SHA256 du bloc brut (avec son saut de ligne final) :
+`5c1265ae9daddc7df034f048ff6a0870468493730422268f5df69602f740bed8`.
+59 fichiers réempreintés, zéro écart.
+
+```text
 958000b9a36c0d3981e60d1c2f8dfcd6fbff26b20d14d9d91439a54995b2bb81  SHA256SUMS.initial
 de5bfd8df25d4f00361f02b6c7067193225538fba155e462a7e5c91eee7b5da0  capture.json
 8c1bb232cc2a6a0d5e0bf1062e12b29b8857809a519a0ab416b561690a2ae193  diagnostic-draft.md
@@ -57,3 +66,4 @@ da2e3e3fafcdd470cda86c203a3ce51c4e2f5297e25889ebb6cd20e7778f6c50  pusher-2026120
 73ed7a764d3cb7dcd803209f6862414a29f172376c5b480429c0f28320b1c3ab  references/ancestry.json
 685459da9031a4b70f325984c4e4882d533b6a3f086e5086e24f55c09032b383  references/archi-correctif-4e634b1a2e.md
 b474eab37e380c7d8ae3d78067bdc674a6a041d44188d81402232e29df95320e  references/fd-ticket-8cc3d8d365.md
+```

@@ -122,7 +122,8 @@ Archi confirme cette distinction dans le fil du3décembre.
 
 Après le verdict et l'intégration :59fichiers copiés/réempreintés sur les
 deux hôtes,0écart ; le manifeste
-`docs/memoire/03-12-2026/01-backfill-refus-fd.sha256` porte le SHA256
+dans `docs/memoire/03-12-2026/01-backfill-refus-fd.md` reproduit le bloc
+brut dont le SHA256 est
 `5c1265ae9daddc7df034f048ff6a0870468493730422268f5df69602f740bed8`.
 Il comprend le rouge, les traces d'isolement encore disponibles, la seconde
 passe verte, les snapshots de la file/landed/log, les deux tickets FD figés
