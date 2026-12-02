@@ -179,8 +179,11 @@ fn observe(
             .map(u32::to_string)
             .collect::<Vec<_>>()
             .join(",");
-        parse_pid_units(&run(&format!("ps -o pid=,uunit=,unit= -p {ids}"))?)
+        parse_pid_units(&run(&format!("ps -ww -o pid=,uunit=,unit= -p {ids}"))?)
     };
+    if pids.iter().any(|pid| !processes.contains_key(pid)) {
+        return Err("SystemdReadNode: process units unavailable; a listener disappeared or ps returned an incomplete observation".into());
+    }
     // ss cannot expose other users' process owners: keep their addresses explicitly unknown, never silently absent.
     let unattributed_ports: Vec<_> = ss
         .lines()
@@ -509,5 +512,19 @@ mod tests {
         );
         assert_eq!(result["environment_names_source"], "declaration");
         assert_eq!(result["unattributed_ports"][0]["address"], "127.0.0.1:8000");
+    }
+    #[test]
+    fn a_disappeared_process_is_not_reported_as_unmanaged() {
+        let result = observe(
+            &json!({"host":"fixture", "units":["demo.service"]}),
+            &mut |c| {
+                if c.starts_with("ps ") {
+                    assert!(c.starts_with("ps -ww "), "unit names must not be truncated");
+                    return Ok(String::new());
+                }
+                fixture(c)
+            },
+        );
+        assert!(result.unwrap_err().contains("process units unavailable"));
     }
 }
