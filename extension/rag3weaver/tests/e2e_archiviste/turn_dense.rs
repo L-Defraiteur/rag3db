@@ -34,8 +34,8 @@ fn a_turn_keeps_the_mailbox_line_it_came_from() {
 
 /// A memory whose turns were written when Turn declared only bm25 reopens under the template that declares the vector
 /// signal (the long memory of a user moving to the shipped template): it loads, a turn written before is still found by
-/// its words, and a turn written after is found by the vector signal alone. The turns written before get no vector:
-/// an entity change asks for a migration (ticket `2026-11-23-un-tour-ecrit-avant-le-signal-dense-n-a-pas-de-vecteur`).
+/// its words, and a turn written after is found by the vector signal alone. The turns written before get theirs at the
+/// first search that asks for the dense signal (`turn_backfill.rs`, ticket closed on 2 December 2026).
 #[test]
 #[ignore]
 fn a_memory_written_before_the_vector_signal_reopens_and_embeds_its_new_turns() {
