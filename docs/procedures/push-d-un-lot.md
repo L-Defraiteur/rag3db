@@ -49,6 +49,17 @@ sessions. Court, parce que chaque ligne a coûté un rouge ou un push perdu.
 
 **Les places du poste (21 nov. 2026)** : on déclare la ressource qu'on prend, jamais « lourd » sans dire laquelle (Lucie). `poste cpu -- <commande>` prend une place de cœurs ; `poste gpu <Gio> [--cpu] -- <commande>` prend de la mémoire de carte (luciepc : card2, toute la semaine ; la tablette : le week-end, en laissant 30 Gio ; card0 la nuit, de 1 h à 8 h, sans seat1, seulement avec `--disposable` et un timeout). `poste lourd` reste un alias de `cpu`. **Bâtis et passes à luciepc** : la tablette n'a qu'un To, et son disque plein a gelé l'écran de Lucie le 21 novembre.
 
+**Une passe se fige sur un SHA, et rien ne dort en local (Lucie et c7, 2 déc. 2026).** Les témoins se commitent et se
+poussent ; le rouge se joue sur **leur SHA** ; le correctif se commite et se **pousse aussitôt** ; le vert se joue sur
+le SHA de la tête. Jamais une passe par nom de branche (`checkout origin/<branche>`) : la branche bouge pendant la
+passe. C'était la raison de garder un correctif en local, un patch ou des fichiers non commités, le temps du rouge :
+du travail qui ne vivait que sur un disque, parfois des heures (« et si demain mon pc brûle ? », Lucie). L'outil :
+`tools/poste/rouge-puis-vert.sh <session> <sha-témoins> <sha-tête> -- <commande de test>`, sous `poste cpu`. Il crée deux
+worktrees détachés, initialise les sous-modules, prend un target par SHA, exige un rouge **d'un test** (pas d'une
+compilation) puis un vert **d'un test joué** (pas « 0 passed »), efface tout, et laisse l'attestation dans
+`~/.cache/rag3weaver-build/<session>/rouge-puis-vert-<sha-tête>.log` (dernière ligne `ROUGE-PUIS-VERT VERT`). Son
+témoin : `tools/poste/test_rouge_puis_vert.sh`.
+
 **Depuis le pousseur, l'auteur ne joue plus la passe complète (c7, 19 nov. 2026).** Pour déposer un lot au pousseur,
 l'auteur prouve **son témoin, rouge puis vert**, et **les suites qu'exigent ses chemins** (`tools/poste/required_suites.txt`),
 les plus courtes. La passe complète (lib entière, check_features, e2e_code, e2e_lectures) est jouée **une fois, par le
