@@ -5,8 +5,8 @@ use super::*;
 
 /// Removes the view's target the witness built, only when it is the one `open_view` noted (under
 /// `~/.cache/rag3weaver-build/`, ending with the witness's lot).
-struct EffacerLaCible(std::path::PathBuf);
-impl Drop for EffacerLaCible {
+struct RemoveViewTarget(std::path::PathBuf);
+impl Drop for RemoveViewTarget {
     fn drop(&mut self) {
         let sous_le_cache = std::env::var_os("HOME").is_some_and(|h| self.0.starts_with(std::path::Path::new(&h).join(".cache/rag3weaver-build")));
         if sous_le_cache && self.0.to_string_lossy().ends_with("-cible") {
@@ -21,7 +21,7 @@ impl Drop for EffacerLaCible {
 #[test]
 fn cargo_under_a_view_builds_in_the_views_target() {
     let v = opened_view("cible");
-    let _effacer = EffacerLaCible(v.cible.clone());
+    let _remove = RemoveViewTarget(v.target.clone());
     std::fs::write(
         v.chemin.join("Cargo.toml"),
         "[package]\nname = \"essai_cible\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[lib]\npath = \"src/lib.rs\"\n\n[workspace]\n",
@@ -31,5 +31,5 @@ fn cargo_under_a_view_builds_in_the_views_target() {
     assert_eq!(r["ok"], json!(true), "cargo check under the view: {r}");
     let sortie = r["result"]["result"].as_str().unwrap_or_default();
     assert!(sortie.contains("code 0"), "cargo check failed under the view: {sortie}");
-    assert!(v.cible.join("debug").is_dir(), "cargo did not build in the view's target {}: {sortie}", v.cible.display());
+    assert!(v.target.join("debug").is_dir(), "cargo did not build in the view's target {}: {sortie}", v.target.display());
 }
