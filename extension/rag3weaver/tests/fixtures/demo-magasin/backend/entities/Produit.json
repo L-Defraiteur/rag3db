@@ -1,0 +1,3 @@
+{"schema": "schemas/Produit.json",
+ "description": "Un produit du catalogue : son code EAN (8 ou 13 chiffres, en texte), son nom, sa marque, ses catégories et ses labels.",
+ "config": {"fields": {"code": {"type": "string"}, "nom": {"type": "string", "isContent": true}, "marque": {"type": "string"}, "quantite_texte": {"type": "string"}}, "hashsafe": ["code"]}}

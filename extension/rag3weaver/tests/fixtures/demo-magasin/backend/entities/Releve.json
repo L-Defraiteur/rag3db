@@ -1,0 +1,3 @@
+{"schema": "schemas/Releve.json",
+ "description": "Une ligne de l'export d'un magasin, nettoyée : le prix TTC d'un produit, son rayon, la date du relevé. La désignation et le rayon tels qu'écrits restent à côté.",
+ "config": {"fields": {"ean": {"type": "string"}, "designation": {"type": "string", "isContent": true}, "designation_brute": {"type": "string"}, "marque": {"type": "string"}, "rayon": {"type": "string"}, "rayon_brut": {"type": "string"}, "contenance": {"type": "string"}, "prix_ttc": {"type": "double"}, "date": {"type": "string"}}, "hashsafe": ["ean"]}}
