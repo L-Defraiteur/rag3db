@@ -1,0 +1,85 @@
+{
+ "about": "The ranking the fridges' rules give on this fixture, computed by demo-data/scripts/recipes_fridges.py (rank) with the demos' synonyms' table: missing ascending, used descending, title ascending; one name per identity (the first term read of its category or form), a line where nothing is read missing under its text between « ». The declared script backend/scripts/frigo.rhai must give the same, written independently.",
+ "ranking": [
+  {
+   "title": "Soupe de citrouille",
+   "used": [
+    "citrouille",
+    "creme fraiche",
+    "oignon"
+   ],
+   "missing": []
+  },
+  {
+   "title": "Gratin de citrouille aux lardons",
+   "used": [
+    "citrouille",
+    "creme fraiche",
+    "lardon"
+   ],
+   "missing": [
+    "gruyere"
+   ]
+  },
+  {
+   "title": "Crème brûlée",
+   "used": [
+    "creme fraiche",
+    "oeuf"
+   ],
+   "missing": [
+    "« 1 gousse de vanille »"
+   ]
+  },
+  {
+   "title": "Omelette à la citrouille",
+   "used": [
+    "citrouille",
+    "oeuf"
+   ],
+   "missing": [
+    "« ciboulette »"
+   ]
+  },
+  {
+   "title": "Tarte aux pommes d'Halloween",
+   "used": [
+    "oeuf",
+    "pomme"
+   ],
+   "missing": [
+    "« 1 pâte brisée »"
+   ]
+  },
+  {
+   "title": "Pommes de terre farcies",
+   "used": [
+    "creme fraiche",
+    "lardon"
+   ],
+   "missing": [
+    "fromage rape",
+    "pomme de terre"
+   ]
+  },
+  {
+   "title": "Velouté de potiron",
+   "used": [
+    "creme fraiche",
+    "oignon"
+   ],
+   "missing": [
+    "« 800 g de potiron »",
+    "« 2 carottes »"
+   ]
+  }
+ ],
+ "book": {
+  "title": "Le livre d'Halloween",
+  "recipes": 3
+ },
+ "traps": {
+  "Pommes de terre farcies": "« pommes » in the fridge covers no « pommes de terre »: the longest expression is read first",
+  "Velouté de potiron": "the potiron is no citrouille: no entry joins them, and its line is read as unknown"
+ }
+}

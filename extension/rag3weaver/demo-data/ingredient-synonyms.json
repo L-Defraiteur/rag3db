@@ -1,17 +1,198 @@
 {
-  "about": "Hand-written synonyms of recipe ingredients, mapped to an Open Food Facts category: they fill what Wikidata misses (its items for these foods carry no Open Food Facts category ID, P1821). Written on 2 December 2026; the category tags were checked in Open Prices. Ours, no licence of a third party.",
+  "about": "Hand-written synonyms of recipe ingredients, mapped to an Open Food Facts category: they fill what Wikidata misses (its items for sugar, crème fraîche, beef and lardons carry no Open Food Facts category ID, P1821), and they are the one table the fridge rules read (recipes_fridges.py). Written on 2 December 2026; the category tags were checked in Open Prices. Ours, no licence of a third party. `keep_plural`: words that keep their plural in the fridge rules (« pâtes », pasta, is not « pâte », a dough).",
+  "keep_plural": [
+    "pâtes"
+  ],
   "entries": [
-    {"off_category": "en:sugars",
-     "fr": ["sucre", "sucre en poudre", "sucre semoule", "sucre blanc", "sucre roux", "cassonade", "sucre glace", "sucre de canne"],
-     "en": ["sugar", "granulated sugar", "caster sugar", "white sugar", "brown sugar", "icing sugar", "powdered sugar", "cane sugar"]},
-    {"off_category": "en:cremes-fraiches",
-     "fr": ["crème fraîche", "crème fraîche épaisse", "crème épaisse", "crème fraîche liquide"],
-     "en": ["crème fraîche", "creme fraiche"]},
-    {"off_category": "en:beef",
-     "fr": ["bœuf", "viande de bœuf", "bœuf haché", "bœuf à braiser", "paleron", "macreuse", "gîte de bœuf"],
-     "en": ["beef", "ground beef", "minced beef", "stewing beef", "beef chuck", "beef brisket"]},
-    {"off_category": "en:lardons",
-     "fr": ["lardons", "lardons fumés", "lardons nature", "allumettes de lardons"],
-     "en": ["lardons", "bacon lardons"]}
+    {
+      "off_category": "en:sugars",
+      "fr": [
+        "sucre",
+        "sucre en poudre",
+        "sucre semoule",
+        "sucre blanc",
+        "sucre roux",
+        "cassonade",
+        "sucre glace",
+        "sucre de canne"
+      ],
+      "en": [
+        "sugar",
+        "granulated sugar",
+        "caster sugar",
+        "white sugar",
+        "brown sugar",
+        "icing sugar",
+        "powdered sugar",
+        "cane sugar"
+      ]
+    },
+    {
+      "off_category": "en:cremes-fraiches",
+      "fr": [
+        "crème fraîche",
+        "crème fraîche épaisse",
+        "crème épaisse",
+        "crème fraîche liquide"
+      ],
+      "en": [
+        "crème fraîche",
+        "creme fraiche"
+      ]
+    },
+    {
+      "off_category": "en:beef",
+      "fr": [
+        "bœuf",
+        "viande de bœuf",
+        "bœuf haché",
+        "bœuf à braiser",
+        "paleron",
+        "macreuse",
+        "gîte de bœuf"
+      ],
+      "en": [
+        "beef",
+        "ground beef",
+        "minced beef",
+        "stewing beef",
+        "beef chuck",
+        "beef brisket"
+      ]
+    },
+    {
+      "off_category": "en:lardons",
+      "fr": [
+        "lardons",
+        "lardons fumés",
+        "lardons nature",
+        "allumettes de lardons"
+      ],
+      "en": [
+        "lardons",
+        "bacon lardons"
+      ]
+    },
+    {
+      "off_category": "en:feta",
+      "fr": [
+        "feta",
+        "féta"
+      ],
+      "en": [
+        "feta"
+      ]
+    },
+    {
+      "off_category": "en:eggs",
+      "fr": [
+        "œuf",
+        "jaune d'œuf",
+        "blanc d'œuf"
+      ],
+      "en": [
+        "egg",
+        "egg yolk",
+        "egg white"
+      ]
+    },
+    {
+      "off_category": "en:pastas",
+      "fr": [
+        "pâtes",
+        "pâtes alimentaires",
+        "spaghetti",
+        "tagliatelles",
+        "penne",
+        "macaroni",
+        "coquillettes"
+      ],
+      "en": [
+        "pasta",
+        "spaghetti",
+        "penne",
+        "macaroni"
+      ]
+    },
+    {
+      "off_category": "en:cheeses",
+      "fr": [
+        "fromage",
+        "fromage râpé",
+        "gruyère",
+        "emmental",
+        "comté"
+      ],
+      "en": [
+        "cheese",
+        "grated cheese"
+      ]
+    },
+    {
+      "off_category": "en:tomatoes",
+      "fr": [
+        "tomate"
+      ],
+      "en": [
+        "tomato"
+      ]
+    },
+    {
+      "off_category": "en:zucchini",
+      "fr": [
+        "courgette"
+      ],
+      "en": [
+        "zucchini",
+        "courgette"
+      ]
+    },
+    {
+      "off_category": "en:rices",
+      "fr": [
+        "riz"
+      ],
+      "en": [
+        "rice"
+      ]
+    },
+    {
+      "off_category": "en:leeks",
+      "fr": [
+        "poireau"
+      ],
+      "en": [
+        "leek"
+      ]
+    },
+    {
+      "off_category": "en:potatoes",
+      "fr": [
+        "pomme de terre"
+      ],
+      "en": [
+        "potato"
+      ]
+    },
+    {
+      "off_category": "en:onions",
+      "fr": [
+        "oignon"
+      ],
+      "en": [
+        "onion"
+      ]
+    },
+    {
+      "off_category": "en:garlic",
+      "fr": [
+        "ail",
+        "gousse d'ail"
+      ],
+      "en": [
+        "garlic",
+        "garlic clove"
+      ]
+    }
   ]
 }

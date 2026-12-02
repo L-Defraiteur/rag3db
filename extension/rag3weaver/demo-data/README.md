@@ -55,10 +55,28 @@ personal detail. Wikimedia answers 429 to parallel callers: its scripts call one
   link to an Open Food Facts category (sugar, crème fraîche, beef, lardons). `recipes_wikidata.py` reads it after
   Wikidata: it fills, it never overrides. With it, 81 % of the French ingredient occurrences reach a category (71 %
   with Wikidata alone). No third-party taxonomy is used: the Open Food Facts taxonomies carry no explicit data licence.
+  The same table is the one the **fridge rules** read (`recipes_fridges.py`, below); `keep_plural` lists the words that
+  keep their plural (« pâtes », pasta, is not « pâte », a dough).
 - **`pumpkin-images-reviewed.json`**: every Commons image the pumpkin-recipe script picked, **looked at one by one**
   (2 December 2026), kept only when it clearly shows the recipe's dish: 35 kept, 19 set aside (a crate label, an
   engraving, the front of a bar, raw ingredients, another dish…). `recipes_pumpkin_images.py` applies it: an image
   nobody has looked at is never usable, and a kept image serves one recipe only. A new image needs a new review.
+
+## The fridge rules
+
+`recipes_fridges.py` answers « what can I cook with what is in my fridge? ». Its rules are the contract a fridge witness
+applies, and `test_recipes_fridges.py` holds them:
+
+1. **Normalisation**, for tags, lines, the table and fridge terms alike: lower case, « œ » → « oe », accents removed,
+   apostrophes split, then the singular word by word, except the table's `keep_plural`.
+2. **Reading a recipe**: its `{{i|…}}` tags, then its lines against the vocabulary (all tags, the table, the pantry, the
+   fridge), **the longest expression first** (« pommes de terre » is not also « pomme »).
+3. **Matching**: two ingredients are the same when the table gives them the same Open Food Facts category, else when
+   their normalised forms are equal. Ingredients count by identity (« ail » and « gousse d'ail » are one).
+4. **Missing**: what the recipe needs that the fridge lacks, except **the pantry** (salt, pepper, oil, olive oil, water,
+   butter, sugar, flour, vinegar), **plus every line where nothing is recognised**, under its own text.
+5. **Ranking**: missing ascending, then used descending, then title ascending; a recipe has at least 3 ingredients and
+   uses at least 2 of the fridge.
 
 ## What regenerates identically
 
