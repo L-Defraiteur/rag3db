@@ -182,3 +182,23 @@ fn ordinary_calls_and_old_lines_keep_their_ledger_contract() {
     let prices = Prices::in_force(&l.prices_path).unwrap();
     near(l.spent(&prices, &month()).total, 0.02);
 }
+
+#[test]
+fn a_usd_budget_refuses_a_different_currency_without_conversion() {
+    let (_d, l) = fixture();
+    let mut prices: serde_json::Value = serde_json::from_slice(&std::fs::read(&l.prices_path).unwrap()).unwrap();
+    prices["currency"] = json!("EUR");
+    std::fs::write(&l.prices_path, prices.to_string()).unwrap();
+    assert_eq!(Prices::in_force(&l.prices_path).unwrap().currency, "EUR");
+    let error = root(1.0).reserve(&l, SLUG, "synthetic", false, tokens(1), false).unwrap_err();
+    assert!(error.contains("USD"), "{error}");
+}
+
+#[test]
+fn a_delegated_line_refuses_instead_of_truncating_its_identity() {
+    let (_d, l) = fixture();
+    let c = Caller { agent: "a".repeat(1300), session: "s".repeat(1300), run: "r".repeat(1300), human: false };
+    let p = Scope::root(c, limits(1.0)).unwrap();
+    assert!(p.reserve(&l, SLUG, "synthetic", false, tokens(1), false).is_err(), "no identity truncation");
+    assert!(l.lines(&month()).0.is_empty());
+}
