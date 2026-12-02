@@ -1,0 +1,163 @@
+//! **A data demo, end to end** (2 December 2026): the dirty export of a shop becomes a catalogue that answers a
+//! customer's question and foils its traps. A spreadsheet with a title above its headers and a TOTAL line below its data,
+//! prices as text, EANs as numbers, dates under five forms, abbreviated aisles, a quantity copied into a name, an empty
+//! cell and a duplicated line (`tests/fixtures/demo-magasin`, its sheet `salissures` the truth of what was put in). Every
+//! step is a declared graph played by `run_graph`, with no model: the export read, sheet by sheet; cleaned by declared
+//! rules (`NormalizeTableNode`), its report judged against the sheet `salissures`; turned into records by a declared
+//! script and table; the products and the shop's lines ingested, linked by their EAN (`relations/releve_de.json`); and
+//! the request « céréales sans gluten à moins de 3 € » answered by a structured filter through that link — the five true
+//! answers, and none of the traps: a breakfast that is no cereal, a cereal too dear, a cereal without the label.
+#![cfg(all(feature = "rag3db-native", feature = "code"))]
+
+use std::path::{Path, PathBuf};
+
+use serde_json::{json, Value};
+
+use super::*;
+
+fn fixture() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-magasin")
+}
+
+fn copy_dir(src: &Path, dst: &Path) {
+    std::fs::create_dir_all(dst).unwrap();
+    for entry in std::fs::read_dir(src).unwrap() {
+        let entry = entry.unwrap();
+        let target = dst.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_dir(&entry.path(), &target);
+        } else {
+            std::fs::copy(entry.path(), &target).unwrap();
+        }
+    }
+}
+
+/// The demo's backend: the shipped notebook, with the fixture's declarations (entities, relation, script, table) laid
+/// over it and the nodes of its graphs allowed.
+fn the_shop(dir: &Path) -> Backend {
+    copy_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/notebook"), dir);
+    let shared = Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/tools/search_structured.mmd");
+    std::fs::copy(&shared, dir.join("search_structured.mmd")).unwrap();
+    copy_dir(&fixture().join("backend"), dir);
+    let path = dir.join("backend.json");
+    let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    m["tools"]["search_notes"]["graph"] = json!("search_structured.mmd");
+    m["graph_runs"] = json!({"nodes": ["ValueNode", "ReadDocumentNode", "NormalizeTableNode", "RhaiNode", "IngestEntitiesNode", "SelectRecordsNode"]});
+    m["scripts"] = json!({"releves": "scripts/releves.rhai"});
+    std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap()
+}
+
+fn read(name: &str) -> Value {
+    serde_json::from_slice(&std::fs::read(fixture().join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))).unwrap()
+}
+
+/// The reading of the export: the headers under the title (row 3) on the data's sheet, on row 1 on `salissures`; the
+/// TOTAL line left out.
+fn reading(path: &Path) -> String {
+    format!("    doc[\"ReadDocumentNode(path='{}', header_row=$headers, skip_rows_starting_with=$skip)\"]\n", path.display())
+}
+
+/// The parameters of the reading, declared by every graph that reads the export.
+const READING_PARAMS: &str = "%% param: headers json! -- The header row of each sheet\n%% param: skip json! -- The first cells of the footer lines\n";
+
+/// Their values: the headers on row 3 of the data's sheet, on row 1 of `salissures`; the line TOTAL left out.
+fn reading_args(mut args: Value) -> Value {
+    args["headers"] = json!({"Rayons Magasin Centre": 2, "salissures": 0});
+    args["skip"] = json!(["TOTAL"]);
+    args
+}
+
+fn play(backend: &Backend, mermaid: &str, arguments: Value) -> Value {
+    backend
+        .call("run_graph", json!({"mermaid": mermaid, "arguments": arguments, "dry_run": false}))
+        .unwrap_or_else(|e| panic!("the graph plays: {e}\n{mermaid}"))["result"]
+        .clone()
+}
+
+#[test]
+fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
+    let dir = tempfile::tempdir().unwrap();
+    let backend = the_shop(dir.path());
+    let xlsx = fixture().join("magasin-export-sale.xlsx");
+    let rules = read("backend/regles-normalisation.json");
+    let expected = read("attendu.json");
+
+    // 1. Read and cleaned by the declared rules; the report judged against the sheet `salissures` of the same file.
+    let cleaning = format!(
+        "%% tool: probe\n%% description: the export cleaned\n{READING_PARAMS}%% param: rules json! -- The rules\n%% result: n.report\ngraph LR\n{}    n[\"NormalizeTableNode(sheet='Rayons Magasin Centre', rules=$rules)\"]\n    doc -->|document:document| n\n",
+        reading(&xlsx)
+    );
+    let report = play(&backend, &cleaning, reading_args(json!({"rules": rules})));
+    let sheet = format!("%% tool: probe\n%% description: the export read\n{READING_PARAMS}%% result: doc.document\ngraph LR\n{}", reading(&xlsx));
+    let document = play(&backend, &sheet, reading_args(json!({})));
+    let truth: std::collections::BTreeMap<String, u64> = document["sheets"]
+        .as_array()
+        .and_then(|s| s.iter().find(|s| s["name"] == "salissures"))
+        .unwrap_or_else(|| panic!("the sheet salissures: {document}"))["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r["clé"].as_str().unwrap().to_string(), r["lignes touchées"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(report["rows"], json!(17), "17 lines of data, the title, the empty lines and TOTAL left out: {report}");
+    for key in ["price_text", "currency_glued", "ean_number", "date_dmy", "date_dmy_short", "date_month_en", "empty", "duplicate"] {
+        assert_eq!(report["counts"][key].as_u64(), truth.get(key).copied(), "{key}: the cleaning's count is the sheet's: {report}");
+    }
+    // The American dates of a column that declares both orders read two ways: ambiguous, kept as written, never turned.
+    assert_eq!((report["counts"]["date_us"].clone(), report["counts"]["ambiguous"].clone()), (json!(0), json!(truth["date_us"])), "{report}");
+
+    // 2. The products, then the shop's lines, ingested; each line linked to its product by its EAN as written.
+    let ingest = |entity: &str, upstream: &str, edge: &str| {
+        format!("%% tool: probe\n%% description: ingests\n{READING_PARAMS}%% param: rows list -- Rows\n%% param: rules json -- The rules\n%% param: rayons json -- The aisles\n%% result: i.report\ngraph LR\n{upstream}    i[\"IngestEntitiesNode(entity='{entity}')\"]\n{edge}")
+    };
+    let products = ingest("Produit", "    v[\"ValueNode(type='Any', value=$rows)\"]\n", "    v -->|value:records| i\n");
+    let r = play(&backend, &products, reading_args(json!({"rows": read("produits.json"), "rules": {}, "rayons": {}})));
+    assert_eq!(r["processed"], json!(16), "the sixteen products: {r}");
+    let lines = ingest(
+        "Releve",
+        &format!("{}    n[\"NormalizeTableNode(sheet='Rayons Magasin Centre', rules=$rules)\"]\n    s[\"RhaiNode(script_id='releves', inputs='rayons', rayons=$rayons)\"]\n", reading(&xlsx)),
+        "    doc -->|document:document| n\n    n -->|table:value| s\n    s -->|result:records| i\n",
+    );
+    let rayons = read("backend/tables/rayons.json");
+    let r = play(&backend, &lines, reading_args(json!({"rows": [], "rules": rules, "rayons": rayons})));
+    assert_eq!(r["processed"], json!(16), "sixteen lines, the duplicate left out: {r}");
+    let link = &r["links"]["releve_de"];
+    assert_eq!((link["created"].clone(), link["unmatched"].clone()), (json!(16), json!(0)), "every line linked to its product, the EAN-8 too: {r}");
+
+    // The lines as the catalogue keeps them: no quantity left in a name, every aisle named, what was written kept beside.
+    let all = play(
+        &backend,
+        "%% tool: probe\n%% description: the lines\n%% result: select.results\ngraph LR\n    select[\"SelectRecordsNode(entity='Releve', filter={}, limit=0)\"]\n",
+        json!({}),
+    );
+    let rows = all.as_array().unwrap_or_else(|| panic!("the lines: {all}"));
+    assert_eq!(rows.len(), 16, "{all}");
+    for row in rows {
+        let name = row["designation"].as_str().unwrap_or_default();
+        assert!(!regex::Regex::new(r"\d+\s*(G|KG|ML|CL|L)\b").unwrap().is_match(name), "no quantity left in « {name} »: {row}");
+        let aisle = row["rayon"].as_str().unwrap_or_default();
+        assert!(["Petit-déjeuner", "Épicerie", "Hygiène", "Boissons", "Crèmerie"].contains(&aisle), "the aisle named: {row}");
+        assert!(row["prix_ttc"].is_number(), "the price a number: {row}");
+    }
+
+    // 3. The customer's request, by a structured filter through the link: the five true answers, no trap.
+    let filter = json!({"must": [
+        {"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 3}]}},
+        {"field": {"key": "Produit.categories", "value": [{"op": "has_any", "value": ["en:breakfast-cereals"]}]}},
+        {"field": {"key": "Produit.labels", "value": [{"op": "has_any", "value": ["en:no-gluten"]}]}}
+    ]});
+    let found = play(
+        &backend,
+        "%% tool: probe\n%% description: the request\n%% param: filter json! -- The filter\n%% result: select.results\ngraph LR\n    select[\"SelectRecordsNode(entity='Releve', filter=$filter, limit=0)\"]\n",
+        json!({"filter": filter}),
+    );
+    let mut eans: Vec<String> = found.as_array().unwrap_or_else(|| panic!("{found}")).iter().map(|r| r["ean"].as_str().unwrap_or_default().to_string()).collect();
+    eans.sort();
+    let mut answers: Vec<String> = expected["answers"].as_array().unwrap().iter().map(|a| a["code"].as_str().unwrap().to_string()).collect();
+    answers.sort();
+    assert_eq!(eans, answers, "the five true answers, and only them: {found}");
+    for (trap, kind) in expected["traps"].as_object().unwrap() {
+        assert!(!eans.contains(trap), "the {kind} {trap} foiled: {found}");
+    }
+}

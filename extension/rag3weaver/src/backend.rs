@@ -13923,6 +13923,10 @@ mod tests {
 #[cfg(test)]
 #[path = "backend_reload_tests.rs"]
 mod reload_tests;
+/// Witness: a data demo end to end — a dirty shop export cleaned, ingested and asked a customer's question (2 Dec 2026).
+#[cfg(test)]
+#[path = "backend_demo_shop_tests.rs"]
+mod demo_shop_tests;
 /// Witnesses: list_declarations says its paths are the backend's declarations, not the project's files (22 Nov 2026).
 #[cfg(test)]
 #[path = "declarations_not_project_tests.rs"]
