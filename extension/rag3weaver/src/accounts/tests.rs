@@ -282,3 +282,58 @@ fn development_loopback_endpoints_are_explicitly_configurable_but_remote_http_is
     c.providers.get_mut("google").unwrap().redirect_uri = "http://remote.example/auth/google/callback".into();
     assert!(c.validate().is_err());
 }
+
+#[test]
+fn the_real_transport_exchanges_the_code_with_pkce_and_fetches_only_the_declared_keys() {
+    use std::{io::Read, time::Duration};
+    let (token,keys) = signed(claims());
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let address = server.server_addr().to_string();
+    let (expected_token,expected_keys) = (token.clone(),keys.clone());
+    let serving = std::thread::spawn(move || {
+        let mut req = server.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
+        assert_eq!(req.url(),"/token"); assert_eq!(req.method().as_str(),"POST");
+        let mut body = String::new(); req.as_reader().take(16_384).read_to_string(&mut body).unwrap();
+        let fields: BTreeMap<_,_> = url::form_urlencoded::parse(body.as_bytes()).into_owned().collect();
+        assert_eq!(fields["grant_type"],"authorization_code"); assert_eq!(fields["code"],"single-use-code");
+        assert_eq!(fields["code_verifier"],"synthetic-pkce-verifier"); assert_eq!(fields["client_secret"],"synthetic-client-secret");
+        req.respond(tiny_http::Response::from_string(json!({"id_token":expected_token}).to_string())).unwrap();
+        let req = server.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
+        assert_eq!(req.url(),"/keys"); assert_eq!(req.method().as_str(),"GET");
+        req.respond(tiny_http::Response::from_string(expected_keys.to_string())).unwrap();
+    });
+    let mut p = provider(); p.token_endpoint = format!("http://{address}/token"); p.jwks_uri = format!("http://{address}/keys");
+    let transport = HttpsOidc::default();
+    let actual = transport.exchange(&p,"single-use-code","synthetic-pkce-verifier",b"synthetic-client-secret").unwrap();
+    let actual_keys = transport.keys(&p).unwrap();
+    assert_eq!(actual,token); assert_eq!(actual_keys,keys);
+    assert!(verify_id_token(&actual,&actual_keys,&p,"the-request-nonce",1000).is_ok());
+    serving.join().unwrap();
+}
+
+#[test]
+fn a_google_style_rs256_token_is_verified_against_its_rsa_jwk() {
+    use ring::signature::{RsaKeyPair,RsaPublicKeyComponents,RSA_PKCS1_SHA256};
+    let der = base64::engine::general_purpose::STANDARD.decode(include_str!("../../tests/data/test_rsa_pkcs8.b64").replace('\n',"").trim()).unwrap();
+    let key = RsaKeyPair::from_pkcs8(&der).unwrap();
+    let parts: RsaPublicKeyComponents<Vec<u8>> = key.public().into();
+    let keys = json!({"keys":[{"kty":"RSA","kid":"rsa-test","use":"sig","alg":"RS256","n":B64.encode(parts.n),"e":B64.encode(parts.e)}]});
+    let mut p = provider(); p.algorithm = "RS256".into();
+    let message = format!("{}.{}", B64.encode(br#"{"alg":"RS256","kid":"rsa-test"}"#),B64.encode(serde_json::to_vec(&claims()).unwrap()));
+    let mut signature = vec![0;key.public().modulus_len()];
+    key.sign(&RSA_PKCS1_SHA256,&ring::rand::SystemRandom::new(),message.as_bytes(),&mut signature).unwrap();
+    let token = format!("{message}.{}",B64.encode(signature));
+    assert!(verify_id_token(&token,&keys,&p,"the-request-nonce",1000).is_ok());
+    assert!(verify_id_token(&token,&keys,&p,"wrong-nonce",1000).is_err());
+}
+
+#[test]
+fn rejected_oidc_claims_never_create_a_session() {
+    for (field,value) in [("nonce",json!("other")),("aud",json!("other")),("exp",json!(900)),("email_verified",json!(false))] {
+        let (mut entry,db) = fixture(json!({})); let (pending,state,nonce) = start(&entry);
+        let mut c = claims(); c["nonce"] = json!(nonce); c[field] = value;
+        let (token,keys) = signed(c); entry.transport = Box::new(SignedOidc(keys));
+        assert_eq!(callback(&entry,&pending,&state,&token).status,401,"{field}");
+        assert!(db.lock().unwrap().sessions.is_empty());
+    }
+}
