@@ -52,6 +52,23 @@ fn role_enfant() {
     }
     let t = std::time::Instant::now();
     let mut catalog = tx::catalogue_en(&base, false);
+    if role == "mainteneur" {
+        // La maintenance de la nuit, avec compaction, sur une base déjà indexée : la taille du plein texte avant et
+        // après, et la génération que la base nomme.
+        catalog.open_fts_files();
+        let fts = std::path::PathBuf::from(format!("{}.fts", base.display()));
+        let avant = taille(&fts);
+        let maintenant = jiff::civil::date(2026, 11, 21).at(3, 30, 0, 0);
+        let note = catalog.fts_maintenance_nocturne(maintenant, 0.5, true).expect("une maintenance du plein texte");
+        assert!(!note.to_string().contains("\"error\""), "la maintenance passe : {note}");
+        // Le ramasse-miettes passe au commit suivant d'un index : un commit sous la génération courante, qui n'en
+        // étiquette aucune (une synchronisation en étiquetterait une, et rendrait la place pour une autre raison).
+        for (table, h) in catalog.fts_handles() {
+            h.commit_keeping_generation().unwrap_or_else(|e| panic!("commit de {table} : {e}"));
+        }
+        println!("TAILLE avant={avant} apres={}", taille(&fts));
+        return;
+    }
     if role == "echoueur" {
         let options = rag3weaver::code_sync::SourceSyncOptions {
             batch_files: tx::paquet(),
@@ -66,10 +83,40 @@ fn role_enfant() {
         assert!(catalog.must_reopen().is_some(), "le catalogue est empoisonné après le ROLLBACK : {erreur}");
         return;
     }
+    if role == "repreneur" {
+        // La remise en état du plein texte seule : l'ouverture des index, et le rebâti en ligne s'il y en a un.
+        catalog.verify_fts_files();
+        println!("REMISE_MS {role} {}", t.elapsed().as_millis());
+    }
     tx::synchroniser(&mut catalog, role == "repreneur");
     // La reprise : rouvrir, remettre le plein texte d'accord avec la base, finir la synchronisation.
     println!("REPRISE_MS {role} {}", t.elapsed().as_millis());
     println!("COMPTES {role} {}", serde_json::to_string(&tx::comptes(&catalog)).unwrap());
+}
+
+/// Le mode mesure (`GEN_GROS=1`) : le corpus de 100 000 scopes n'a que deux paquets de 200 fichiers ; on y meurt au
+/// paquet 1, un paquet par validation (une génération d'avance), pour comparer le temps de reprise.
+pub fn mesure() -> bool {
+    std::env::var_os("GEN_GROS").is_some()
+}
+
+fn par_validation() -> &'static str {
+    if mesure() { "1" } else { "2" }
+}
+
+/// Le paquet où l'écrivain meurt.
+pub fn paquet_tue() -> &'static str {
+    if mesure() { "1" } else { "3" }
+}
+
+/// La taille d'un dossier, sous-dossiers compris.
+pub fn taille(p: &Path) -> u64 {
+    let mut t = 0;
+    for e in std::fs::read_dir(p).into_iter().flatten().flatten() {
+        let Ok(m) = e.metadata() else { continue };
+        t += if m.is_dir() { taille(&e.path()) } else { m.len() };
+    }
+    t
 }
 
 /// Lance un enfant `role` sur `base`, avec les pièges `pieges` ; rend son statut et sa sortie.
@@ -80,7 +127,7 @@ pub fn lancer(role: &str, base: &Path, pieges: &[(&str, &str)]) -> (std::process
         .env(BASE, base)
         .env("TX_ARRET_FTS", "fichiers")
         .env("RAG3WEAVER_TX_PAR_PAQUET", "1")
-        .env("RAG3WEAVER_TX_PAQUETS_PAR_VALIDATION", "2");
+        .env("RAG3WEAVER_TX_PAQUETS_PAR_VALIDATION", par_validation());
     for p in PIEGES {
         cmd.env_remove(p);
     }
@@ -136,6 +183,7 @@ pub fn temoin(cas: &str) -> std::collections::BTreeMap<String, i64> {
     let (statut, sortie) = lancer("temoin", &d.join("base.rag3db"), &[]);
     assert!(statut.success(), "le témoin va au bout :\n{sortie}");
     let c = comptes("temoin", &sortie);
+    println!("▸ passe complète du témoin en {} ms", reprise_ms("temoin", &sortie));
     let _ = std::fs::remove_dir_all(&d);
     c
 }
