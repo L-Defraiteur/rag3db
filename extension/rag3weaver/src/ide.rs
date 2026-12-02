@@ -271,8 +271,8 @@ impl Flux {
         let vivant = Arc::new(AtomicBool::new(true));
         let du_fil = vivant.clone();
         // The host's frame goes to the stream's clients over HTTP (`/ide/flux`), not to the host's own subscribers.
-        // Then a first heartbeat (2 December 2026): the page learns the period at once, not at the next beat.
-        let host_frame = if navigateur { format!("event: host\ndata: {}\n\n{}", json!({ "epoch": self.epoch, "pid": std::process::id() }), self.trame_battement()) } else { String::new() };
+        // It carries the heartbeat's period (2 December 2026): the page learns it at once, not at the next beat.
+        let host_frame = if navigateur { self.trame_battement() } else { String::new() };
         let lance = std::thread::Builder::new().name("ide-fenetre".into()).spawn(move || {
             let entete = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n\
                 Connection: keep-alive\r\n\r\n: ide\n\n";
@@ -322,13 +322,19 @@ impl Flux {
     fn battre(&self) {
         // A `data:` line without an id (a client's resumption point stays its last event's), on the subject `vie`: a
         // client that does not know it lets it go.
+        // A browser's stream gets the host's frame again, which a page reads (an SSE comment never reaches its code)
+        // and every client already sets apart; the others keep the comment they always had.
         let trame = self.trame_battement();
-        self.abonnes.lock().unwrap_or_else(|p| p.into_inner()).retain_mut(|a| a.pousser(&trame));
+        self.abonnes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .retain_mut(|a| a.pousser(if a.navigateur { &trame } else { ": battement\n\n" }));
     }
 
-    /// A heartbeat's line: the subject `vie`, the period in ms.
+    /// **The host's frame** (`event: host`, no `id:`): its epoch, its pid and the heartbeat's period in ms. It opens a
+    /// browser's stream and comes again at each beat.
     fn trame_battement(&self) -> String {
-        format!("data: {}\n\n", serde_json::json!({ "sujet": "vie", "evenement": { "kind": "Battement", "periode_ms": self.periode_ms.load(Ordering::SeqCst) } }))
+        format!("event: host\ndata: {}\n\n", serde_json::json!({ "epoch": self.epoch, "pid": std::process::id(), "periode_ms": self.periode_ms.load(Ordering::SeqCst) }))
     }
 
     /// **The heartbeat's period** (a witness shortens it; the next beat after the current wait takes it).
