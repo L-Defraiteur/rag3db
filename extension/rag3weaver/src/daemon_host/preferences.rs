@@ -50,6 +50,6 @@ impl DaemonHost {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "code", feature = "rag3db-native"))]
 #[path = "preferences_tests.rs"]
 mod tests;
