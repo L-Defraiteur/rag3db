@@ -58,11 +58,12 @@ struct alignas(uint64_t) EvictionCandidate {
 
 private:
     // Each index is stored complemented, so that the empty candidate {UINT32_MAX,
-    // INVALID_PAGE_IDX} is all zero bits: the queue's pages then stay the kernel's zero pages until a
-    // candidate is written there. The queue holds one candidate per page of the maximal buffer pool
-    // (8 bytes per 4 KiB), and an empty candidate that was not zero was written into every slot at
-    // construction: 150 MiB of resident memory for an empty database at the default buffer pool
-    // (ticket 2026-12-02-la-file-d-eviction-ecrit-8-octets-par-page-du-tampon-maximal-a-l-ouverture).
+    // INVALID_PAGE_IDX} is all zero bits: the queue's pages then stay the kernel's zero pages until
+    // a candidate is written there. The queue holds one candidate per page of the maximal buffer
+    // pool (8 bytes per 4 KiB), and an empty candidate that was not zero was written into every
+    // slot at construction: 150 MiB of resident memory for an empty database at the default buffer
+    // pool (ticket
+    // 2026-12-02-la-file-d-eviction-ecrit-8-octets-par-page-du-tampon-maximal-a-l-ouverture).
     uint32_t storedFileIdx = 0;
     common::page_idx_t storedPageIdx = 0;
 };
@@ -76,7 +77,8 @@ public:
     explicit EvictionQueue(uint64_t capacity)
         // Capacity needs to be a multiple of the batch size
         : insertCursor{0}, evictionCursor{0}, size{0},
-          capacity{capacity + (BATCH_SIZE - capacity % BATCH_SIZE)}, data{allocateEmpty(this->capacity)} {}
+          capacity{capacity + (BATCH_SIZE - capacity % BATCH_SIZE)},
+          data{allocateEmpty(this->capacity)} {}
 
     bool insert(uint32_t fileIndex, common::page_idx_t pageIndex);
 
@@ -105,8 +107,7 @@ private:
     // Every slot EMPTY without writing it: calloc hands large blocks over as the kernel's zero
     // pages, which EMPTY is, bit for bit. Writing the slots, even with zeros, made all of them
     // resident.
-    static std::unique_ptr<EvictionCandidate[], FreeDeleter> allocateEmpty(
-        uint64_t capacity);
+    static std::unique_ptr<EvictionCandidate[], FreeDeleter> allocateEmpty(uint64_t capacity);
     std::unique_ptr<EvictionCandidate[], FreeDeleter> data;
 };
 

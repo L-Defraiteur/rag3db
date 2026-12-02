@@ -1,7 +1,6 @@
 #include "storage/buffer_manager/buffer_manager.h"
 
 #include <atomic>
-#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -21,6 +20,7 @@
 #include "storage/buffer_manager/spiller.h"
 #include "storage/file_handle.h"
 #include "storage/table/column_chunk_data.h"
+#include <bit>
 #include <span>
 
 #if defined(_WIN32)
@@ -46,13 +46,12 @@ static_assert(std::is_trivially_destructible_v<EvictionCandidate>);
 static_assert(std::bit_cast<uint64_t>(EvictionQueue::EMPTY) == 0,
     "an empty candidate must be all zero bits: the queue is allocated by calloc, never written");
 
-std::unique_ptr<EvictionCandidate[], EvictionQueue::FreeDeleter>
-EvictionQueue::allocateEmpty(uint64_t capacity) {
-    auto* slots =
-        static_cast<EvictionCandidate*>(std::calloc(capacity, sizeof(EvictionCandidate)));
+std::unique_ptr<EvictionCandidate[], EvictionQueue::FreeDeleter> EvictionQueue::allocateEmpty(
+    uint64_t capacity) {
+    auto* slots = static_cast<EvictionCandidate*>(std::calloc(capacity, sizeof(EvictionCandidate)));
     if (slots == nullptr) {
-        throw BufferManagerException(stringFormat(
-            "Cannot allocate the eviction queue of {} candidates.", capacity));
+        throw BufferManagerException(
+            stringFormat("Cannot allocate the eviction queue of {} candidates.", capacity));
     }
     return std::unique_ptr<EvictionCandidate[], FreeDeleter>(slots);
 }
