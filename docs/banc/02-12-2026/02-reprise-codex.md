@@ -17,3 +17,19 @@ Pendant l'attente de CPU, [le comptage des jetons réels a été corrigé](../ti
 Correctif de découverte du chemin : e961863b835df957ee5d0800661544ae85a2bfd7 sur branche neuve banc/02-12-2026-equipe-sonde-depth ; seul le premier args du JSON passe à path_prefix=pieces/ et depth=all, oracle/assertions inchangés. Le rejeu natif est figé sur ceSHA (sans les deuxcommitsPython ultérieurs) et ses preuves auront pour racine PC ~/.cache/rag3weaver-build/banc-reprise-20261202-e961863b83. Aucun résultat avant retour réel.
 
 Premier lot documentaire atterri, et pas seulement déposé : PR1164 MERGED, commit954a02f82cda51df6e4a25867854f0c1d8a28c24 vérifié ancêtre deorigin/master ; son log/landed sont concordants. FilmPR1160 MERGED/5985fe9e57 également confirmé. Les trois autres dépendances restent enfile au relevé ; aucun ménage de leurs ressources.
+
+## Résultat courant — sonde corrigée verte
+
+Le rejeu exact e961863b835df957ee5d0800661544ae85a2bfd7 a terminé :1test réellement joué/1PASS/0FAIL/0ignored/3440filtered,7.27s,features rag3db-native,code,daemon. Retour appelant0, superviseurVERT0/erreurnull/restes[]/nettoyétrue, scopevalidation-ef61peg9 ; aucun processus de validation Banc encore actif. Le verdict rouge précédent ae129 est conservé séparément, nettoyé sans reste également. Pas de test sauté ni code masqué par le lanceur historique.
+
+Grille12appels de fauxmodèle et12outils : list_files1/read_file1/create_backend1/describe_document1/document_range1/run_graph6/step_done1. Les16relevés reliés, cinq vraies réponses et exclusion des pièges sont les assertions du témoin, inchangées. Estimations parcaractères :205926jetonsentrée/10457sortie ; aucun usage facturé/provider ni coût DeepSeek mesuré. Les avertissements d'indexation sansfeaturetoken-count de ce jeu restreint ne sont pas une qualification de l'indexeur ou de la recherche dense.
+
+[Manifeste des preuves](03-preuves-reprise-temoin-1.md) : les quatre fichiers du rouge et les cinq du vert (commande/journal/rc/verdict, plus grilleverte) ont été copiés exclusivement sur tablette et leurSHA correspond aux fichiersPC. Racines sur les deux postes : ~/.cache/rag3weaver-build/banc-reprise-20261202-{ae129bb52b,e961863b83}. Lescapabilités autorite.json ne sont pas copiées ; les fichiers de verdict publics le sont.
+
+### Blocage suivant et reprise
+
+Dernier relevé queue/landed : ed-create-backend-files ce9940370ef4348a37d816e4ab8a678627bbfb00, created-backend-param c519284dccd221554d74df6d488d233b2d961daa, declare-schema be6cc9aace54884d16a6fa60ff867ae8f23e913a restent enfile, aucun de ces trois danslanded. Le vert précédent porte sur la SONDE qui les intègre, pas surmaster. Aucun redépôt ni mutation de leursworktrees/targets.
+
+Après atterrissage vérifié (PRfusionnée etcommitancêtre deorigin/master), préparer unnouveauworktree/branche depuismaster, cherry-pick les8commits témoins de banc/02-12-2026-equipe-temoin-1 (da5343e9..b5ebd1df), puis e961863b835df957ee5d0800661544ae85a2bfd7,878b91083df22451d5d62c207eeb9c2f3ea77bfa,91203956eee3e4873c2b0d08e89bab4fad437da8. Lire les éventuels conflits sans prendre les parents de la sonde ; garder le seultarget session du banc. Rejouer le témoin et les deux testsPython, puis les suites exigées/check_features sur la tête à déposer au pousseur. Aucune passe complète d'auteur redondante : le pousseur la joue. La passe réelle DeepSeek filmée reste après le dépôt du témoin1 et la vérification du plafond10$/jour autorisé ; aucun modèle réel contacté dans cette reprise.
+
+Branchespropres/poussées : banc/02-12-2026-equipe-sonde-depth à91203956eee3e4873c2b0d08e89bab4fad437da8 (preuve native sur son ancêtre e961, Python sur912), et banc/02-12-2026-reprise pour rapport/tickets. Les anciensworktrees, archives et ressources du porteur sont conservés ; pas de ménage. Les gestes de coffre, licences et autres décisions réservées àLucie restent enattente.
