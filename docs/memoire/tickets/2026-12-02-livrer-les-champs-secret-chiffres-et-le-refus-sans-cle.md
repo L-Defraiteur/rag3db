@@ -97,3 +97,18 @@ seul, puis observer le parcours avant toute autre correction. Journaux
 refusée dans son erreur. Corriger le rendu des erreurs des écritures Secret
 et des paramètres déclarés du backend, sans modifier la validation elle-même.
 Le refus de schéma garde le chemin, jamais la valeur. `e2e-v2.log` conservé.
+
+### Contrôle des autres entrées et des projections
+
+`2f1a2707b9` atteint écriture chiffrée, lecture déclarée, refus sans clé,
+déchiffrement indépendant avec AAD et get_many ; le témoin s'arrête sur
+find_by_field, dont les colonnes Cypher sont qualifiées (`n.value`) :
+le harnais attendait seulement `value`, et le projecteur ne traite pas
+encore cette forme. Respecter les noms déjà rendus et projeter toutes les
+colonnes qualifiées du champ ; ne pas changer tout le dialecte pour M1.
+
+L'audit identifie aussi trois entrées à éprouver avant correction :
+validation des Secret dans l'ancien CatalogConfig (identité/default),
+propriétés de relation Secret imbriquées, et fichier de maître dans un
+dépôt Git nu. Ajouter les témoins, les publier, les voir rouges ; les autres
+entrées du catalogue doivent préserver le même refus que le backend déclaré.

@@ -512,4 +512,113 @@ mod tests {
             "a worktree .git file also counts"
         );
     }
+    #[test]
+    fn legacy_catalog_definitions_cannot_bypass_secret_identity_and_default_rules() {
+        let entity: crate::config::EntityDef = serde_json::from_value(serde_json::json!({
+            "fields":{"name":{"type":"string"},"value":{"type":"secret"}},"hashsafe":["name"]
+        }))
+        .unwrap();
+        let mut config = crate::config::CatalogConfig::default();
+        config.entities.insert("Credential".into(), entity.clone());
+        assert!(
+            crate::validator::validate_schema(&config).valid,
+            "positive control"
+        );
+        let mut variants = Vec::new();
+        let mut bad = entity.clone();
+        bad.hashsafe = Some(vec!["value".into()]);
+        variants.push(bad);
+        let mut bad = entity.clone();
+        bad.hashsafe = None;
+        variants.push(bad);
+        let mut bad = entity.clone();
+        bad.fields.get_mut("value").unwrap().default_value =
+            Some(serde_json::json!("synthetic-only"));
+        variants.push(bad);
+        let mut bad = entity;
+        bad.derived_from = Some("Root".into());
+        variants.push(bad);
+        for bad in variants {
+            config.entities.insert("Credential".into(), bad);
+            let result = crate::validator::validate_schema(&config);
+            assert!(
+                !result.valid,
+                "legacy Secret declaration bypassed validation"
+            );
+            assert!(result.errors.join(";").contains("Secret"));
+        }
+    }
+
+    #[test]
+    fn nested_secret_relation_properties_are_explicitly_unsupported() {
+        let mut config = crate::config::CatalogConfig::default();
+        config.entities.insert(
+            "Credential".into(),
+            serde_json::from_value(serde_json::json!({"fields":{}})).unwrap(),
+        );
+        let relation: crate::config::RelationDef = serde_json::from_value(serde_json::json!({
+            "from":"Credential","to":"Credential","properties":{"value":{"type":{"list":"secret"}}}
+        }))
+        .unwrap();
+        assert!(crate::schema::generate_rel_table_ddl("Related", &relation, &config).is_err());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_master_key_inside_a_bare_git_repository_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = key_file(dir.path());
+        assert!(FileKeyWrapper::load(&key).is_ok(), "positive control");
+        std::fs::write(dir.path().join("HEAD"), "ref: refs/heads/synthetic").unwrap();
+        std::fs::create_dir(dir.path().join("objects")).unwrap();
+        std::fs::create_dir(dir.path().join("refs")).unwrap();
+        assert!(
+            FileKeyWrapper::load(&key).is_err(),
+            "a bare Git repository is still Git"
+        );
+    }
+
+    #[test]
+    fn qualified_secret_columns_project_to_handles_and_projection_is_idempotent() {
+        use crate::connection::CypherValue as V;
+        let config: crate::config::EntityConfig = serde_json::from_value(serde_json::json!({
+            "fields":{"name":{"type":"string"},"value":{"type":"secret"}},"hashsafe":["name"]
+        }))
+        .unwrap();
+        let stored = StoredSecret {
+            v: 1,
+            key_id: "synthetic".into(),
+            nonce: [0; 24],
+            dek_wrapped: vec![0; 72],
+            ciphertext: vec![0; 32],
+            address: vec![
+                "org".into(),
+                "project".into(),
+                "Credential".into(),
+                "uuid".into(),
+                "value".into(),
+            ],
+            generation: [0; 16],
+            last4: "abcd".into(),
+        };
+        let serialized = serde_json::to_string(&stored).unwrap();
+        let mut row = std::collections::BTreeMap::from([
+            ("n.value".into(), V::String(serialized.clone())),
+            ("ordinary".into(), V::String(serialized.clone())),
+        ]);
+        project_row(&config, "Credential", &mut row).unwrap();
+        assert!(
+            matches!(row["n.value"], V::Map(_)),
+            "qualified Secret must be a handle"
+        );
+        assert_eq!(row["ordinary"], V::String(serialized));
+        let once = row.clone();
+        project_row(&config, "Credential", &mut row).unwrap();
+        assert_eq!(row, once);
+        row.insert("n.value".into(), V::String("legacy-plaintext".into()));
+        assert!(
+            project_row(&config, "Credential", &mut row).is_err(),
+            "no plaintext legacy read"
+        );
+    }
 }

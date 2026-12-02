@@ -206,7 +206,14 @@ fn a_declared_secret_is_encrypted_and_read_as_a_handle_and_refuses_writes_withou
             )
             .unwrap();
         assert_eq!(
-            serde_json::to_value(&rows[0]["value"]).unwrap(),
+            serde_json::to_value(
+                rows[0]
+                    .iter()
+                    .find(|(k, _)| k.rsplit('.').next() == Some("value"))
+                    .map(|(_, v)| v)
+                    .expect("selected Secret column")
+            )
+            .unwrap(),
             get["result"]["data"]["value"]
         );
     }
