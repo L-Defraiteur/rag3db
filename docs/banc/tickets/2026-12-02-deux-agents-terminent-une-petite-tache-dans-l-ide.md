@@ -1,6 +1,6 @@
 # Deux agents terminent une petite tâche dans le vrai parcours IDE
 
-- **État** : parcours à deux acquis094d72380d et garde capture indépendante qualifiée466e431fc2 ; montage réel/B2/budget restent à qualifier
+- **État** : montage IDE à deux avec fabriques gardées qualifié sur doubles locaux fd06aa1219 ; B2/provider et cumul quotidien restent à prouver avant Vertex
 - **Famille** : produit
 - **Gravité** : planification ; prouver la délégation utile de bout en bout, résultat visible et coût attribué
 - **Atteignable en service** : oui pour les briques IDE/AgentTurnNode ; parcours complet à qualifier
@@ -107,3 +107,11 @@ Suite autorisée : qualifier la capture sans modèle réel, raccorder les modèl
 Contrat retrouvé par lecture des anciens scripts tablette ~/essai-petites-mains : deepseek-ai/deepseek-v4.1-flash-maas, medium, reasoning_effort, request_extras[]. Cinq tests existants de corps de requête jouent hors réseau ; quatre cas synthétiques exercent le classificateur historique. Ancienne garde = surveillance après appel toutes2s, non admission avant paiement ; son autorisation Flash-Lite pour petits rôles ne devient pas automatiquement la nouvelle politique.
 
 Cette preuve indépendante n’enveloppe pas encore toutes les fabriques de l’hôte Vertex : composer la même CaptureGate dans ChatModel et with_modele_nomme (enfant/auxiliaires), puis préparer avant lancement. Ne pas présenter un modèle non enveloppé comme protégé. Archi prépare B2 indépendant9eac0b3feb, annoncé non qualifié ; bornes/coûts enfants et cumul10USD/jour restent requis. Prévol06 historique refusé conservé, ses inconnues capture/identifiant actualisées ici sans effacer ses preuves. Autorisation autonome maintenue ; aucun vrai appel tant que prévol incomplet.
+
+## Montage complet à deux avec fabriques gardées
+
+[Rapport08](../02-12-2026/08-fabriques-gardees-dans-le-parcours-ide.md) : rouge b9ca47df84 (modèle de chat inattendu effectivement appelé1fois), puis6PASS/0FAIL/0ignored surfd06aa1219,17.28s, Common validation-eoiiahzm VERT0/restes[]/nettoyétrue. Même parcours IDE, même oracle A17 ; le parent écrit depuis le retour réel de l’analyste et conclut visiblement. Film338images/10.3s conservé et dernière image relue.
+
+Une CaptureGate partagée compose ChatModel et with_modele_nomme. Sources complètes figées contrôlées avant connexion, nom du client contrôlé avant chaque generate. Prévol des rôles effectivement résolus (large prioritaire puis défaut parent, delivery-analyst, small, vision), aucun repli inattendu ; manifeste/roles/catalog/agents identiques en empreinte avant/après. Six générations locales (parent3, enfant2, auxiliaire1) toutes après reçu ready. Refus conservés : clients inattendus0callback, sources altérées0connexion, capture absente0parent/0HTTPenfant, mauvais rôle vers modèle pourtant autorisé0fabrique.
+
+Preuves PC/tablette : banc-team-factories-final-20261202-fd06aa1219,355fichiers vérifiés taille/SHA ; manifeste6d0c5f4d89bff00211a691d3c19b8ea14fe51b0cfb91dd964677c260e758a298. Qualification ciblée et branche poussée, pas d’atterrissage ni F8 complète revendiqués. Aucun vrai appel, secret consulté, GPU ou service touché. B2 synthétique annoncé vert par Archi n’est pas un provider qualifié ; cumul10USD/jour encore à prouver, ed-daily-cap encore en file au relevé. Ne pas empiler Scope.reserve et la réserve ordinaire du même MeteredLlm lors du futur raccord. Aucun départ Vertex tant que prévol incomplet.

@@ -59,3 +59,7 @@ Chaque SHA porte sur proof-manifest.json. Films, images brutes, reçus et journa
 Worktree et branche : `~/git_workspaces/banc/02-12-2026-equipe-ide-deux-agents`, `banc/02-12-2026-equipe-ide-deux-agents`. Source qualifiée466e431fc2, même target de session PC. Qualifications ciblées seulement : pas de nouvelle F8 complète ni d’atterrissage revendiqué. Aucun service ni GPU utilisé/modifié.
 
 Archi prépare désormais B2 indépendant, contrat publié9eac0b3feb, non qualifié à son annonce ; raccordement réel, délai physique et daily cap restent distincts. Après cette brique : composer les gardes avec toutes les fabriques du montage réel, obtenir les preuves B2 et du cumul10USD/jour, vérifier modèle attendu et prévol complet. Aucun appel réel tant que cela manque ; aucune nouvelle permission de Lucie à demander quand c’est prêt.
+
+## Suite raccordée sur doubles locaux
+
+Le [rapport08](08-fabriques-gardees-dans-le-parcours-ide.md) qualifie surfd06aa1219 le raccord de cette garde aux deux fabriques, avec contrôle des identités résolues et parcours IDE complet A17 filmé. Les réserves de ce rapport sur le raccord restant à faire sont ainsi levées pour ce montage de doubles locaux. B2/provider et cumul quotidien demeurent non qualifiés avant Vertex.
