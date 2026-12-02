@@ -16,3 +16,7 @@ Le target conseillé `target-G/ods-writer` existe sur luciepc mais n'a pas de
 `.arbre-du-target` : la garde refuse ce cache non vide sans provenance.
 Il est conservé sans modification. Un target propre distinct sera utilisé.
 Les nettoyages et opérations réservés à Lucie restent en attente.
+
+La première commande attendait poste ; elle a été annulée avant exécution,
+car `autotests=false` exige la déclaration explicite du témoin dans Cargo.toml.
+Ce correctif de harnais précède toute compilation, ce n'est pas un rouge produit.
