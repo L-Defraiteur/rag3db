@@ -75,6 +75,42 @@ Déplacer le `rev` est une PR à part. Pour développer contre un rag3weaver loc
 - **Fait** : le premier commit de `main` (`80c8a62`, le squelette, la CI, la maquette) ; la **PR 1, le lot 1**, fusionnée
   (`7cf7bee`).
 
+## nect4r sert d'abord à nous-mêmes
+
+Décision de Lucie (2 décembre, par c7) : **la ruche, le site et nos démos sont le premier tenant de nect4r**, et chaque
+client de la ruche est un client de ce tenant. Ses appels de modèles passent par nect4r ; ses crédits, sa recharge et sa
+page de consommation simplifiée dans la ruche viennent des routes de nect4r. C'est le même chemin que celui que nous
+vendons aux revendeurs, sans aucune exception dans le code.
+
+Le modèle de prix de la ruche : (1) la ruche (construire, base persistante incluse, interroger) = abonnement +
+consommation des modèles ; (2) l'accès API externe = un supplément, avec une clé d'essai gratuite très bornée ; (3) la
+revente à ses propres clients = nect4r pour lui, avec la commission.
+
+Ce que cela demande, accepté par c7 :
+1. **L'étage opérateur** : une commande `nect4r tenant create --name …`, qui crée un tenant et rend sa première Admin key
+   une seule fois (plus tard par une clé d'opérateur qu'aucun tenant ne voit). Aucun tenant n'est câblé en dur ; le
+   tenant « Luciform Research » est un tenant comme un autre, sur un plan « interne » à 0 €. `bootstrap_admin` reste
+   pour le serveur local. Un lot à part, avant le premier serveur réel.
+2. **`external_id` sur `Account`**, avec une création idempotente `PUT /v1/accounts/by-external/{external_id}` : un
+   utilisateur de la ruche a un seul compte nect4r, même quand la ruche réessaie (lot 3).
+3. **Une Customer key par client de la ruche**, créée par la ruche avec son Admin key, côté serveur ; et les routes
+   **`GET /v1/me`** (le montant du mois, le solde, la jauge, l'état de la recharge) et **`GET /v1/me/usage`** (le
+   détail), lues par la Customer key sur elle-même (lots 5 et 6). **Une Service key ne lit jamais l'usage des
+   clients** : les deux portées restent séparées.
+4. **`NewKey` gagne `expires_at`, les modèles permis et des limites propres** (crédit plafonné, débit) : la clé d'essai
+   gratuite est une Customer key sur un plan « essai », à petit crédit, qui expire (lots 3 et 5).
+5. **Les plans à abonnement** : un prix mensuel et des crédits inclus, versés par un rendez-vous par compte (lot 6).
+   L'abonnement est encaissé par la ruche (Stripe plus tard) ; nect4r tient les crédits.
+6. **La revente par un client de la ruche** : il devient son propre tenant (une identité à part, la commission de 4 %),
+   relié à son compte de la ruche par `external_id`.
+7. **nect4r devient le chemin critique de la ruche** : un service supervisé et redémarré, son journal d'usage sur
+   disque. **Décision ouverte, posée à Lucie** : la ruche garde-t-elle un repli direct vers le fournisseur quand nect4r
+   ne répond pas ? **Proposition : non**, pour que l'usage ne soit jamais perdu ni payé deux fois.
+
+**L'ordre** qui branche la ruche au plus tôt : le lot 3 (bases, clés stockées, `external_id`, les champs de
+`NewKey`), le lot 5 (journal d'usage, plafonds, `/v1/me`), l'étage opérateur, puis le lot 6 (crédits, plans,
+recharges).
+
 ## Les principes
 
 - **Le chemin chaud n'attend jamais une base.** Recevoir une requête, appeler le fournisseur et rendre son flux ne
@@ -136,6 +172,10 @@ machine, jamais sur les services en place) :
   1 000 tenants), arrêtés au plafond ; au-delà, **extrapolé**, et la page dit jusqu'où c'est mesuré et d'où c'est
   extrapolé.
 
+La sonde est `tests/sonde_bases_par_tenant.rs` (rag3weaver, worktree de mesure à luciepc). **Première passe en
+ordinaire, non exclusive** (décision de c7, le poste étant tenu par une passe lourde sans fin annoncée) : ses
+**durées sont indicatives**. Elle est refaite en exclusif avant qu'un chiffre serve à une décision de capacité.
+
 ## La facturation
 
 - **Un trait `Billing`**, à deux étages : une implémentation locale et déclarée maintenant (crédits, plans, factures en
@@ -147,6 +187,12 @@ machine, jamais sur les services en place) :
 - **La facture d'un compte** est un rendez-vous par compte (session recherche, « graphes planifiés ») : à minuit de son
   jour de facturation, dans son fuseau (`Account.timezone`, hérité du tenant) ; un 31 tombe au dernier jour des mois
   courts ; un seul calcul par tick sur tous les comptes ; la proratisation dans notre graphe.
+- **Les recharges** : la recharge sur seuil est une **réaction** au débit qui franchit le seuil, hors du chemin chaud,
+  pas un rendez-vous ; un balayage de rattrapage horaire (rendez-vous par compte à intervalle, filtré sur les comptes
+  sous leur seuil, par une comparaison champ contre champ) reprend un événement perdu ; la recharge de plan passe par
+  le jour du mois de chaque compte.
+- **La jauge d'un client** (`Credits.granted_micro`) : le solde juste après le dernier ajout de crédits, quel qu'il soit
+  (recharge automatique ou de plan, ajout manuel, achat par l'API du tenant) ; elle ne dépasse jamais 100 %.
 - **La monnaie** : `Money` (session G) : `{"minor":…, "currency":"EUR"}`, une échelle par champ, `Money::rescale`. En
   attendant, des **micro-unités entières avec leur devise**, jamais un flottant pour un montant.
 
@@ -176,20 +222,20 @@ des corps enregistrés ou à un faux modèle local. Le seul essai réel, au lot 
 
 | Lot | Contenu | À qui | État |
 |---|---|---|---|
-| **0. Le serveur** | axum et tokio, port 7960 ; l'authentification qui remplit `Caller` ; `src/i18n.rs` et `locales/` ; `src/product_events.rs` ; la route de la console | arbre principal | en cours |
-| **1. OpenAI entrant** | `wire::openai` : la requête lue, la réponse entière ou en flux, les refus nommés avec leur code ; `Caller` et `KeyKind` | embarquement | **fusionné** (PR 1) |
-| **2. Anthropic entrant** | `POST /v1/messages`, avec ou sans flux | embarquement | |
+| **0. Le serveur** | axum et tokio, port 7960 ; l'authentification qui remplit `Caller` ; `src/i18n.rs` et `locales/` ; `src/product_events.rs` ; la route de la console | arbre principal | **fusionné** (PR 6 ; les clés et l'authentification 3a, PR 8 et 9 ; la session de console 3b) |
+| **1. OpenAI entrant** | `wire::openai` : la requête lue, la réponse entière ou en flux, les refus nommés avec leur code ; `Caller` et `KeyKind` | embarquement | **fusionné** (PR 1 ; la route, PR 11) |
+| **2. Anthropic entrant** | `wire::anthropic` et la route `POST /v1/messages`, avec ou sans flux ; `GET /v1/models` (nect4r-2) | embarquement | **le format fusionné** (PR 23) ; la route en PR |
 | **3. Le backend déclaré, le cache, les clés** | les deux étages de bases, le cache en mémoire, les trois sortes de clés (empreinte, révocation, rotation), les routes du tenant, l'isolement prouvé ; les mesures ci-dessus | embarquement | |
 | **4. Les clés de fournisseur** | la clé du tenant, lue par `ModelSource` à l'appel, chiffrée au repos | embarquement | |
 | **5. L'usage et les plafonds** | le journal local, les deux compteurs, les plafonds par clé et par compte (monnaie par mois, jetons par minute), réservés avant l'appel ; `GET /v1/usage` ; `x-nect4r-cost` | embarquement | |
 | **6. La facturation** | le trait `Billing` local, les crédits, les recharges, les factures par rendez-vous | embarquement | |
-| **7. Les prix de LiteLLM** | la copie du seul fichier (MIT), lue en `rag3weaver::usage_ledger::Tariff` ; l'ordre : la copie de l'utilisatrice, notre table, LiteLLM ; la tâche hebdomadaire (éteinte par défaut) qui ouvre une PR des écarts, jamais de fusion automatique | nect4r-2 | |
-| **8. Les sessions** | `x-nect4r-session`, créée à la volée ; son coût, sa durée, son fil ; un plafond par session | nect4r-2 | après 3 et 5 |
+| **7. Les prix de LiteLLM** | la copie du seul fichier (MIT), lue en `rag3weaver::usage_ledger::Tariff` ; l'ordre : la copie de l'utilisatrice, notre table, LiteLLM ; la tâche hebdomadaire (éteinte par défaut) qui ouvre une PR des écarts, jamais de fusion automatique | nect4r-2 | **fusionné** (PR 10) ; les paliers de contexte long dans rag3weaver, en file |
+| **8. Les sessions** | `x-nect4r-session`, créée à la volée ; son coût, sa durée, son fil ; un plafond par session | nect4r-2 | **la partie pure fusionnée** (PR 21) ; le magasin et la route après 3 et 5 |
 | **9. La trace cherchable** | pour un client qui l'allume, hors du chemin de la réponse, dans la base du tenant, sous sa rétention ; `GET /v1/trace?q=…` | embarquement | |
 | **10. L'essai, la mesure, la page** | un appel réel par fournisseur, au budget de Lucie ; la charge tenue ; le README de vente | embarquement | au budget de Lucie |
 | **La console** | la coque, puis les écrans de la maquette | nect4r-main | en cours |
 
-**Le format de l'événement d'usage** (proposé, figé au lot 5) : `request_id`, `at`, `tenant`, `account`, `key`,
+**Le format de l'événement d'usage** (posé dans `nect4r::usage`, PR 18) : `request_id`, `at`, `tenant`, `account`, `key`,
 `key_kind`, `ledger` (`own` | `customers`), `session`, `task`, `agent`, `provider`, `model`, `upstream_model`, les jetons
 (entrée, sortie, cache, raisonnement), `cost_micro` et `currency`, `price_source`, `status`, `error_code`, `latency_ms`,
 `ttft_ms`.
