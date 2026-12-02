@@ -92,3 +92,8 @@ Le script sauvegardera regression.log et regression.rc à sa sortie ; lire
 avant toute suite, diagnostiquer un rouge avant rejeu. Ne pas doubler cette
 entrée pendant qu’elle attend. CI75 en cours, PR brouillon, aucune fusion.
 Aucun tag, publication, accès clé/service ou nettoyage réservé à Lucie.
+
+Contrôle de livraison : la catégorie validation du ticket CI a été refusée
+par la garde courante (familles moteur/produit) ; corrigée en moteur avant
+dépôt. Les blancs du brut Cargo sont conservés octet pour octet et couverts
+par SHA256SUMS ; contrôle de whitespace appliqué aux docs hors ces bruts.
