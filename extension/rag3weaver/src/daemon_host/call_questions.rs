@@ -28,6 +28,10 @@ impl QuestionBox for ChannelBox {
         let event = CallEvent::Question(json!({ "handle": handle, "question": question, "choices": choices, "default": default }));
         self.0.lock().map_err(|e| e.to_string())?.send(event).map_err(|_| "the caller is gone".to_string())
     }
+    fn ask_within(&self, handle: &str, question: &str, choices: &[String], default: Option<&Value>, within: std::time::Duration) -> Result<(), String> {
+        let event = CallEvent::Question(json!({ "handle": handle, "question": question, "choices": choices, "default": default, "within_s": within.as_secs() }));
+        self.0.lock().map_err(|e| e.to_string())?.send(event).map_err(|_| "the caller is gone".to_string())
+    }
 }
 
 /// A call waiting for the answer to its question: its next events, and the choices the answer is checked against.
@@ -52,6 +56,7 @@ fn next_event(events: mpsc::Receiver<CallEvent>) -> Value {
             waiting().lock().unwrap_or_else(|p| p.into_inner()).insert(handle, Waiting { events, choices });
             json!({ "ok": true, "result": {
                 "status": "question", "question": q["question"], "choices": q["choices"], "default": q["default"], "handle": q["handle"],
+                "within_s": q["within_s"],
                 "answer_with": "POST /questions/answer {handle, answer}, or the tool answer_question",
             } })
         }
