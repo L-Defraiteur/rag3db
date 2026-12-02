@@ -121,3 +121,25 @@ l'ajoutera dans son lot 3, avec les champs de `NewKey`.
   c7 demande de ne nommer ni modèle ni fournisseur dans un message.
 - **`check_features.sh` refuse un target non vide sans provenance** : un target nect4r ne peut pas servir à
   l'attestation d'un lot rag3db.
+
+## Reprise après fusion des dépendances
+
+La PR des paliers 1173 est fusionnée à `364a49362e3ab019ad8336fbcdb1045600192d48` ; Money est intégré.
+Le pin commun est convenu avec Embarquement, sans lot concurrent sur Cargo.toml/Cargo.lock.
+Le raccord privé est la PR nect4r 37, tête `224e4eaaec9ed97dc5c5f01314a9063254e71630` : pin, lecture des
+paliers ordinaires LiteLLM, tables strictes, Tariff::rates, coût Money scale 6 à arrondi supérieur unique et
+diff hebdomadaire des paliers. Aucun déploiement.
+
+La reprise et les preuves sont suivies dans le ticket
+`docs/tickets/closed/2026-12-02-integrer-les-paliers-et-money-dans-nect4r.md`.
+Le worktree du raccord est à luciepc, `~/git_workspaces/nect4r-2/2026-12-02-tiers-money`, branche
+`nect4r-2/02-12-2026-tiers-money`, target `~/.cache/rag3weaver-build/target-nect4r-2-tiers-money`.
+Les journaux hors worktree sont sous `~/.cache/rag3weaver-build/nect4r-2-tiers-money-logs/`.
+Rouge sur les témoins poussés `ac7e7e8`, puis `f9f5887` ; suite complète locale verte (89 tests avant les deux
+assertions complémentaires), puis six témoins paliers/monnaie verts. CI privée run `46970344965`.
+Le reste des sessions attend toujours Embarquement 3/5 ; les décisions réservées à Lucie restent en attente.
+
+PR 37 fusionnée à `729dfeb1132b401a5543b27a5d4d94596011433a`, CI `test` et `console` entièrement verte.
+La tête testée est ancêtre du main fraîchement récupéré ; le pin exact est confirmé dans Cargo.toml et Cargo.lock
+sur main. Embarquement a reçu ce SHA et peut reprendre ses changements de Cargo. Le ticket est clôturé et déplacé
+vers `docs/tickets/closed/2026-12-02-integrer-les-paliers-et-money-dans-nect4r.md`.
