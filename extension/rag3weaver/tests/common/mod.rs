@@ -60,6 +60,8 @@ pub fn wait_for_the_index_end_with(journal: &std::path::Path, bound: std::time::
 /// The stacks of a process, read by gdb: one file shared with the lib's witnesses (`src/host_stacks.rs`).
 #[path = "../../src/host_stacks.rs"]
 mod host_stacks_file;
+// Not every suite that includes this module reads stacks.
+#[allow(unused_imports)]
 pub use host_stacks_file::{host_stacks, stacks_of};
 
 /// Serveur SSE local (std pur) pour les suites `openai_llm_*` : aucun réseau,
