@@ -1,8 +1,10 @@
 """Three « dirty » workbooks, like a real export from a shop, a concierge service and a car dealer, built from the
 extracts. Every flaw is drawn with a fixed seed. The `salissures` sheet is the ground truth that judges a normalisation:
 each kind is **counted on the cell finally written** (not when it is drawn), the gaps already in the source are listed
-apart, and the layout flaws (title row, blank row, TOTAL row) too. Each kind has a stable key (`clé`, in English), which
-`check_dirty_xlsx.py` and a test can hold on to while the French labels stay free to change. The sheets are in French, like the files a French shop
+apart, and the layout flaws (title row, blank row, TOTAL row) too. Each kind has a stable key (`clé`, in English): the
+key the normalisation rules declare (G's `NormalizeTableNode`), one per kind with its own factor (price HT, thousands of
+km…). A date written DD/MM/YYYY or MM/DD/YYYY whose day is at most 12 and differs from its month reads two ways: it is
+`ambiguous`, as the node counts it, not under its format's key. The sheets are in French, like the files a French shop
 would send. Writes `food/store-export-dirty.xlsx`, `rentals/concierge-dirty.xlsx` and `cars/dealer-stock-dirty.xlsx`."""
 import collections
 import csv
@@ -13,8 +15,9 @@ import re
 from common import path
 
 # (label, strftime format, key); only the ISO one is clean.
-DATE_FORMATS = [("jj/mm/aaaa", "%d/%m/%Y", "date_dd_mm_yyyy"), ("jj/mm/aa", "%d/%m/%y", "date_dd_mm_yy"), ("ISO aaaa-mm-jj", None, None),
-                ("jj mois aaaa (anglais)", "%d %b %Y", "date_d_month_yyyy_en"), ("mm/jj/aaaa (américain)", "%m/%d/%Y", "date_mm_dd_yyyy_us")]
+DATE_FORMATS = [("jj/mm/aaaa", "%d/%m/%Y", "date_dmy"), ("jj/mm/aa", "%d/%m/%y", "date_dmy_short"), ("ISO aaaa-mm-jj", None, None),
+                ("jj mois aaaa (anglais)", "%d %b %Y", "date_month_en"), ("mm/jj/aaaa (américain)", "%m/%d/%Y", "date_us")]
+AMBIGUOUS_LABEL = "date lisible de deux façons (jj/mm/aaaa ou mm/jj/aaaa, jour ≤ 12 et différent du mois)"
 # UTF-8 read as Latin-1, as the ADEME source carries it (« CoupÃ© », « SystÃ¨me », « Ã\xa0 »).
 MOJIBAKE = re.compile("Ã[\x80-\xbf]|Â[\xa0-\xbf]|â€")
 MOJIBAKE_FLAW = ("mojibake", "texte mal encodé (UTF-8 relu en Latin-1 : « Ã© », « Ã¨ »…)", "déjà dans la source")
@@ -27,9 +30,22 @@ def fr_number(x, dec=2):
 
 
 def messy_date(d):
-    """(text, format label, key or None for ISO): drawn among five formats; only the ISO one is clean."""
+    """(text, format label, key or None for ISO): drawn among five formats; only the ISO one is clean. A DD/MM/YYYY or
+    MM/DD/YYYY date that reads two ways is `ambiguous`; when day and month are equal both read the same: `date_dmy`."""
     name, fmt, key = random.choice(DATE_FORMATS)
+    if key in ("date_dmy", "date_us"):
+        if d.day <= 12 and d.day != d.month:
+            name, key = None, "ambiguous"
+        elif d.day == d.month:
+            name, key = "jj/mm/aaaa", "date_dmy"
     return (d.isoformat() if fmt is None else d.strftime(fmt)), name, key
+
+
+def date_flaw(flaws, key, name):
+    if key == "ambiguous":
+        flaws["ambiguous", AMBIGUOUS_LABEL, "injectée"] += 1
+    elif key:
+        flaws[key, f"date au format {name}", "injectée"] += 1
 
 
 def count_mojibake(flaws, row):
@@ -94,18 +110,16 @@ def store():
             flaws["ean_number", "EAN en nombre (zéros de tête perdus si l'EAN en avait)", "injectée"] += 1
         if in_name:
             flaws["quantity_in_name", "contenance recopiée dans la désignation, en majuscules", "injectée"] += 1
-        flaws["aisle_renamed", "rayon abrégé ou renommé (« DPH », « F&L », « Petit dej »…)", "injectée"] += 1
+        flaws["aisle_abbreviated", "rayon abrégé ou renommé (« DPH », « F&L », « Petit dej »…)", "injectée"] += 1
         if isinstance(row[5], str):
             if row[5].endswith(" €"):
                 flaws["price_text", "prix en texte, virgule décimale, « € » séparé", "injectée"] += 1
             else:
                 flaws["currency_glued", "prix en texte, virgule décimale, « € » collé", "injectée"] += 1
-        if date_key:
-            flaws[date_key, f"date au format {date_format}", "injectée"] += 1
+        date_flaw(flaws, date_key, date_format)
         source_value = {2: p["brands"], 4: p["quantity_text"], 5: p["price_median"]}
         if blanked is not None and source_value[blanked]:  # a blank drawn on a cell already empty changes nothing: not counted
-            key, label = {2: ("blank_brand", "Marque"), 4: ("blank_quantity", "Contenance"), 5: ("blank_price", "Prix TTC")}[blanked]
-            flaws[key, f"cellule vidée : {label}", "injectée"] += 1
+            flaws["empty", "cellule vidée (Marque, Contenance ou Prix TTC)", "injectée"] += 1
         if not p["name"]:
             flaws["missing_name", "désignation absente", "déjà dans la source"] += 1
         if not p["brands"]:
@@ -116,7 +130,7 @@ def store():
         rows.append(row)
         if random.random() < 0.02:
             rows.append(list(row))
-            flaws["duplicate_row", "ligne en double (copie exacte, juste après)", "injectée"] += 1
+            flaws["duplicate", "ligne en double (copie exacte, juste après)", "injectée"] += 1
     workbook(path("food", "store-export-dirty.xlsx"), "Rayons Magasin Centre",
              ["EAN", "Désignation", "Marque", "Rayon", "Contenance", "Prix TTC", "Nb mag.", "Dernier relevé"], rows, flaws)
 
@@ -138,8 +152,7 @@ def concierge():
         flaws["room_type_translated", "type de logement traduit, en variantes (« T2/T3 entier », « Ch. privée », « Dortoir »…)", "injectée"] += 1
         if upper and area != a["neighbourhood_cleansed"]:
             flaws["neighbourhood_upper", "quartier en majuscules", "injectée"] += 1
-        if date_key:
-            flaws[date_key, f"date au format {date_format}", "injectée"] += 1
+        date_flaw(flaws, date_key, date_format)
         if price:
             flaws["price_dollars_text", "prix en dollars, en texte (« $1,234.00 »)", "déjà dans la source"] += 1
         else:
@@ -154,7 +167,7 @@ def concierge():
         rows.append(row)
         if random.random() < 0.02:
             rows.append(list(row))
-            flaws["duplicate_row", "ligne en double (copie exacte, juste après)", "injectée"] += 1
+            flaws["duplicate", "ligne en double (copie exacte, juste après)", "injectée"] += 1
     workbook(path("rentals", "concierge-dirty.xlsx"), "Suivi logements",
              ["Lien annonce", "Ville", "Quartier", "Type", "Voyageurs", "Chambres", "SdB", "Prix/nuit", "Nuits min", "Note", "N° enregistrement", "Relevé le"], rows, flaws)
 
@@ -186,20 +199,29 @@ def dealer():
         if row[2] != v["model"] or row[5] != v["gearbox"]:
             flaws["model_gearbox_case", "modèle et boîte de vitesses changés de casse", "injectée"] += 1
         if isinstance(km_shown, str):
-            flaws["mileage_text", "kilométrage en texte (« 45 300 km », « 45k km », « 45300 KM »)", "injectée"] += 1
+            if km_shown.endswith("k km"):
+                flaws["km_k", "kilométrage en milliers (« 45k km », ×1 000)", "injectée"] += 1
+            else:
+                flaws["km_text", "kilométrage en texte (« 45 300 km », « 45300 KM »)", "injectée"] += 1
         if net:
-            flaws["price_net", "prix hors taxes (« … HT ») parmi des prix TTC", "injectée"] += 1
+            flaws["price_ht", "prix hors taxes (« … HT », ×1,2) parmi des prix TTC", "injectée"] += 1
         elif isinstance(price_shown, str):
-            flaws["price_text", "prix TTC en texte (« 12 300 € », « 12300€ TTC »)", "injectée"] += 1
+            if price_shown.endswith("TTC"):
+                flaws["price_ttc_text", "prix en texte suivi de « TTC » (« 12300€ TTC »)", "injectée"] += 1
+            else:
+                flaws["price_text", "prix en texte (« 12 300 € »)", "injectée"] += 1
         if version != v["version"]:
             flaws["year_in_version", "année recopiée dans la version", "injectée"] += 1
         if year_shown != v["year"]:
-            flaws["registration_year_text", "année de mise en circulation en texte (« 01/2021 », « MEC 2021 »)", "injectée"] += 1
+            if year_shown.startswith("MEC"):
+                flaws["year_mec", "année de mise en circulation précédée de « MEC » (« MEC 2021 »)", "injectée"] += 1
+            else:
+                flaws["month_year", "mise en circulation en mois/année (« 01/2021 »)", "injectée"] += 1
         count_mojibake(flaws, row)
         rows.append(row)
         if random.random() < 0.02:
             rows.append(list(row))
-            flaws["duplicate_row", "ligne en double (copie exacte, juste après)", "injectée"] += 1
+            flaws["duplicate", "ligne en double (copie exacte, juste après)", "injectée"] += 1
     workbook(path("cars", "dealer-stock-dirty.xlsx"), "Stock VO",
              ["Réf", "Marque", "Modèle", "Version", "Énergie", "BV", "Année/MEC", "Km", "Prix", "État", "Couleur", "Site"], rows, flaws)
 

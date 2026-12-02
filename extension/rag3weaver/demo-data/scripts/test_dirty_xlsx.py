@@ -2,7 +2,9 @@
 taken before the write, and `check_dirty_xlsx.recount` recounts every flaw from the written cells. The `salissures`
 sheet must say exactly that — banc found « rayon abrégé : 0 » beside 2,196 renamed aisles, then a version text broken by
 the source (« Ã\xa0 », UTF-8 read as Latin-1) counted nowhere (2 December 2026). Every kind carries a stable key
-(the `clé` column), which this witness and `check_dirty_xlsx.py` judge by."""
+(the `clé` column), which this witness and `check_dirty_xlsx.py` judge by. The keys are those the normalisation rules
+declare (G's `NormalizeTableNode`): one key per kind with its own factor (price HT, thousands of km…), and a date that
+two declared formats read differently (11/05/2026) is `ambiguous`, not under its format's key."""
 import csv
 import os
 import random
@@ -60,6 +62,11 @@ def main():
             failures += [f"{book}: « {name} » is in the cells but not in the sheet" for name in missing]
         if not any(k[0] == "mojibake" for k in written["cars/dealer-stock-dirty.xlsx"][1]):
             failures.append("cars: the mojibake of the source is not counted")
+        expected_keys = {"food/store-export-dirty.xlsx": {"price_text", "currency_glued", "ean_number", "date_dmy", "date_us", "ambiguous", "empty", "duplicate", "aisle_abbreviated", "quantity_in_name"},
+                         "cars/dealer-stock-dirty.xlsx": {"price_ht", "price_ttc_text", "price_text", "km_k", "km_text", "year_mec", "month_year", "duplicate"}}
+        for book, keys in expected_keys.items():
+            written_keys = {k[0] for k in written[book][1]}
+            failures += [f"{book}: no « {k} » key (the rules' key)" for k in sorted(keys - written_keys)]
     if failures:
         print("\n".join(failures))
         sys.exit(1)
