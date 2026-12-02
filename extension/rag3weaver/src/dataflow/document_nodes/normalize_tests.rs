@@ -92,3 +92,80 @@ fn wrong_rules_are_refused_before_anything_runs() {
 fn the_factory_declares_a_pure_node_for_a_dry_run() {
     assert_eq!(NormalizeTableNodeFactory.dry_run(&json!({})), DryRun::Play);
 }
+
+/// A sheet as ReadDocumentNode reads it (`{name, header, rows}`), for the witnesses of the declared patterns.
+fn dealer() -> Value {
+    json!({"name": "Stock", "header": ["Prix", "Km", "Année/MEC"], "rows": [
+        {"Prix": 12000, "Km": 33600, "Année/MEC": "01/2021"},
+        {"Prix": "11300€ TTC", "Km": "33 600 km", "Année/MEC": "MEC 2021"},
+        {"Prix": "11 100 €", "Km": "45300 KM", "Année/MEC": "2021"},
+        {"Prix": "13 000 HT", "Km": "45k km", "Année/MEC": "MEC 2019"},
+        {"Prix": "10 000 HT", "Km": "12k km", "Année/MEC": "13/2021"}
+    ]})
+}
+
+const DEALER_RULES: &str = r#"{"columns": {
+  "Prix": {"read_as": "number", "strip": ["TTC", "HT"], "kinds": [
+    {"key": "price_ht", "pattern": "(?i)\\bHT\\s*$", "factor": 1.2},
+    {"key": "price_ttc_text", "pattern": "(?i)TTC\\s*$"},
+    {"key": "price_text", "form": "space_then_currency"}]},
+  "Km": {"read_as": "number", "strip": ["km", "k"], "kinds": [
+    {"key": "km_k", "pattern": "(?i)^\\s*[\\d.,]+\\s*k\\s*km\\s*$", "factor": 1000},
+    {"key": "km_text", "pattern": "(?i)km\\s*$"}]},
+  "Année/MEC": {"read_as": "date", "prefixes": ["MEC "], "formats": ["MM/YYYY", "YYYY"], "kinds": [
+    {"key": "year_mec", "pattern": "^MEC "}, {"key": "month_year", "format": "MM/YYYY"}]}
+}}"#;
+
+fn cleaned(rules: &str, sheet: &Value) -> (Value, Value) {
+    let rules = Rules::from(&serde_json::from_str::<Value>(rules).unwrap()).unwrap_or_else(|e| panic!("{e}"));
+    normalize(sheet, &rules, &crate::readers::Readers::shipped())
+}
+
+/// **A dealer's forms, declared and not coded** (2 December 2026, banc's second demo): a price HT made TTC by the
+/// factor its rule declares, « 45k km » by its factor 1000, units and words stripped by the column's rule, a year
+/// behind « MEC ».
+#[test]
+fn declared_patterns_read_a_price_ht_a_km_in_thousands_and_a_prefixed_year() {
+    let (table, report) = cleaned(DEALER_RULES, &dealer());
+    let col = |c: &str| table["sheets"][0]["rows"].as_array().unwrap().iter().map(|r| r[c].clone()).collect::<Vec<_>>();
+    assert_eq!(col("Prix"), [json!(12000.0), json!(11300.0), json!(11100.0), json!(15600.0), json!(12000.0)], "HT × 1.2, as its rule says: {table}");
+    assert_eq!(col("Km"), [json!(33600.0), json!(33600.0), json!(45300.0), json!(45000.0), json!(12000.0)], "{table}");
+    assert_eq!(col("Année/MEC"), [json!("2021-01"), json!("2021"), json!("2021"), json!("2019"), json!("13/2021")], "« 13/2021 » does not read, kept: {table}");
+    assert_eq!(report["counts"]["price_ht"], json!(2), "{report}");
+    assert_eq!(report["counts"]["km_k"], json!(2), "{report}");
+    assert_eq!(report["counts"]["year_mec"], json!(2), "{report}");
+    assert_eq!(report["counts"]["month_year"], json!(1), "{report}");
+}
+
+/// **The report says, for each kind with a pattern, how many cells it converted**: a wrong rate or a wrong pattern shows
+/// in the count.
+#[test]
+fn the_report_counts_the_cells_each_pattern_converted() {
+    let (_, report) = cleaned(DEALER_RULES, &dealer());
+    assert_eq!(report["converted"], json!({"km_k": 2, "km_text": 4, "price_ht": 2, "price_ttc_text": 1, "year_mec": 2}), "{report}");
+}
+
+/// Two factors that both take on a cell never multiply: the cell is ambiguous, kept as written.
+#[test]
+fn two_factors_on_one_cell_make_it_ambiguous_and_keep_it() {
+    let rules = r#"{"columns": {"Prix": {"read_as": "number", "strip": ["HT"], "kinds": [
+        {"key": "ht_a", "pattern": "HT$", "factor": 1.2}, {"key": "ht_b", "pattern": "\\d HT$", "factor": 1.055}]}}}"#;
+    let sheet = json!({"name": "S", "header": ["Prix"], "rows": [{"Prix": "100 HT"}]});
+    let (table, report) = cleaned(rules, &sheet);
+    assert_eq!(table["sheets"][0]["rows"][0]["Prix"], json!("100 HT"), "kept as written: {table}");
+    assert_eq!(report["ambiguous"], json!([{"column": "Prix", "count": 1, "examples": ["100 HT"]}]), "{report}");
+}
+
+/// A pattern that does not compile, a back-reference (the engine is linear: an agent writes these patterns), a factor on
+/// a type that is not a number: refused when the node is made.
+#[test]
+fn wrong_patterns_and_factors_are_refused_when_the_node_is_made() {
+    for (rules, said) in [
+        (r#"{"columns": {"Prix": {"read_as": "number", "kinds": [{"key": "x", "pattern": "(HT"}]}}}"#, "(HT"),
+        (r#"{"columns": {"Prix": {"read_as": "number", "kinds": [{"key": "x", "pattern": "(a)\\1"}]}}}"#, "(a)\\1"),
+        (r#"{"columns": {"Année": {"read_as": "date", "formats": ["YYYY"], "kinds": [{"key": "x", "pattern": "^MEC", "factor": 2}]}}}"#, "factor"),
+    ] {
+        let e = NormalizeTableNodeFactory.create("n", &json!({"rules": serde_json::from_str::<Value>(rules).unwrap()})).err().expect("refused");
+        assert!(e.contains(said), "{e}");
+    }
+}
