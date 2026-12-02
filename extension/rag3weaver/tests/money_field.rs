@@ -6,7 +6,7 @@ use serde_json::json;
 #[test]
 fn money_declarations_keep_their_currency_and_scale_and_refuse_invalid_ones() {
     use rag3weaver::config::EntityConfig;
-    let make = |price| serde_json::from_value::<EntityConfig>(json!({"fields":{"price":price}}));
+    let make = |price| serde_json::from_value::<EntityConfig>(json!({"fields":{"key":{"type":"string","is_content":true},"price":price},"signals":[]}));
     let valid = make(json!({"type":"money","currency":"EUR","scale":6})).unwrap();
     valid.validate().unwrap();
     let encoded = serde_json::to_value(&valid).unwrap();
@@ -69,7 +69,7 @@ fn a_catalog_money_field_roundtrips_and_refuses_implicit_conversion() {
     let mut cat = Catalog::new(Box::new(Rag3dbConnection::in_memory().unwrap()), Box::new(HashEmbedder::new(16)),
         CatalogConfig { embedding_dim:16, allow_mock_embedder:true, ..Default::default() });
     cat.initialize().unwrap();
-    let declaration = json!({"fields":{"key":{"type":"string"},"price":{"type":"money","currency":"EUR","scale":6}},
+    let declaration = json!({"fields":{"key":{"type":"string","is_content":true},"price":{"type":"money","currency":"EUR","scale":6}},
         "signals":[],"hashsafe":["key"]});
     let config: EntityConfig = serde_json::from_value(declaration.clone()).unwrap();
     cat.register_entity("Invoice", config.clone()).unwrap();
