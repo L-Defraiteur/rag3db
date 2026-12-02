@@ -3996,6 +3996,7 @@ impl PreparedBackend {
             worktree_host: Mutex::new(None),
             #[cfg(feature = "code")]
             invocation_host: Mutex::new(None),
+            background: Mutex::new(None),
             llm,
             avertissement_sans_service,
             avertissement_du_creux,
@@ -4895,6 +4896,26 @@ pub fn with_writable_view<T>(racine: Option<PathBuf>, f: impl FnOnce() -> T) -> 
     f()
 }
 
+/// **The cargo target of the view a session writes in** (ticket « sous une vue, cargo écrit le target partagé du
+/// dépôt », 21 November 2026): the host poses it with the writable view; the commands' sandbox under that view takes it
+/// for `{repo_target}`, and a folder beside it for `{task_dir}`, instead of the repository's shared target.
+pub fn with_writable_view_target<T>(cible: Option<PathBuf>, f: impl FnOnce() -> T) -> T {
+    struct Remettre(Option<PathBuf>);
+    impl Drop for Remettre {
+        fn drop(&mut self) {
+            WRITABLE_VIEW_TARGET.with(|c| *c.borrow_mut() = self.0.take());
+        }
+    }
+    let avant = WRITABLE_VIEW_TARGET.with(|c| c.replace(cible));
+    let _remettre = Remettre(avant);
+    f()
+}
+
+thread_local! {
+    /// See [`with_writable_view_target`].
+    static WRITABLE_VIEW_TARGET: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
 thread_local! {
     /// See [`with_writable_view`].
     static WRITABLE_VIEW: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
@@ -5212,6 +5233,10 @@ pub struct Backend {
     worktree_host: Mutex<Option<Arc<dyn crate::dataflow::worktree_nodes::WorktreeHost>>>,
     #[cfg(feature = "code")]
     invocation_host: Mutex<Option<Arc<dyn crate::dataflow::invocation_nodes::InvocationHost>>>,
+    /// **The registry of the runs its graphs launch** (questions, background runs), the host's (2 December 2026): a
+    /// host that stops cancels its own runs, never another host's. Without a host (the command line, node tests), the
+    /// process's registry, as before.
+    background: Mutex<Option<Arc<crate::dataflow::background::Registry>>>,
     /// Le modèle de langage déclaré (`models.llm`), joint à l'ouverture et donné
     /// aux nœuds sous `crate::dataflow::LLM_SERVICE`. Tenu ici comme le decider :
     /// le catalogue le porte aussi, mais les graphes d'outil montent leurs services
@@ -5347,6 +5372,11 @@ impl Backend {
     /// L'intervalle entre deux essais (défaut
     /// [`INTERVALLE_DE_RETENTE_EMBARQUEUR`]) ; les témoins le raccourcissent.
     /// L'hôte des worktrees, posé par l'hôte qui ouvre ce backend (l'atelier).
+    /// The host's registry of runs, given to the graphs this backend plays ([`crate::dataflow::background::BACKGROUND_SERVICE`]).
+    pub fn set_background(&self, registry: Arc<crate::dataflow::background::Registry>) {
+        *self.background.lock().unwrap_or_else(|p| p.into_inner()) = Some(registry);
+    }
+
     #[cfg(feature = "code")]
     pub fn poser_l_hote_des_invocations(&self, hote: Arc<dyn crate::dataflow::invocation_nodes::InvocationHost>) {
         *self.invocation_host.lock().unwrap_or_else(|p| p.into_inner()) = Some(hote);
@@ -6072,12 +6102,13 @@ impl Backend {
     }
 
     /// The entities and relations of the agent's files registered in the catalog, additively, before the new version
-    /// goes into service: a field added by hand is known at once.
+    /// goes into service: a field added by hand is known at once. An entity is registered as the backend loaded it, its
+    /// schema's fields with its config's (2 December 2026: its config alone took away a field only the schema gives).
     fn register_declared(&self, next: &PreparedBackend) -> Result<(), String> {
         let mut cat = self.catalog.lock().unwrap_or_else(|e| e.into_inner());
         for name in next.manifest.entity_files.keys() {
-            if let Some(e) = next.manifest.entities.get(name) {
-                cat.register_entity(name, e.config.clone()).map_err(|e| format!("rechargement refusé : l'entité « {name} » ne s'enregistre pas : {e}"))?;
+            if let Some(config) = next.entities.get(name) {
+                cat.register_entity(name, config.clone()).map_err(|e| format!("rechargement refusé : l'entité « {name} » ne s'enregistre pas : {e}"))?;
             }
         }
         for name in next.manifest.relation_files.keys() {
@@ -7307,6 +7338,9 @@ impl Backend {
         if let Some(hote) = self.worktree_host.lock().unwrap_or_else(|p| p.into_inner()).clone() {
             services.register(crate::dataflow::worktree_nodes::WORKTREE_HOST_SERVICE, hote);
         }
+        if let Some(registry) = self.background.lock().unwrap_or_else(|p| p.into_inner()).clone() {
+            services.register(crate::dataflow::background::BACKGROUND_SERVICE, registry);
+        }
         #[cfg(feature = "code")]
         if let Some(host) = self.invocation_host.lock().unwrap_or_else(|p| p.into_inner()).clone() {
             services.register(crate::dataflow::invocation_nodes::HOST_SERVICE, host);
@@ -7355,11 +7389,20 @@ impl Backend {
                     } else {
                         prepared.directory.join(&w.root)
                     };
-                    let jetons = jetons_du_bac(prepared, &racine_du_backend);
+                    let mut jetons = jetons_du_bac(prepared, &racine_du_backend);
                     // **Under a writable view, the commands run in its worktree** (ticket of 21 November 2026, « sous une
                     // vue, les commandes tournent dans le bac du backend »): the agent compiles and tests the tree it
                     // edits; the git of the shared repository is read from the backend's tree, as for a task.
                     let racine = WRITABLE_VIEW.with(|c| c.borrow().clone()).filter(|r| r.is_dir()).unwrap_or_else(|| racine_du_backend.clone());
+                    // **Under a writable view, its own target** (ticket « sous une vue, cargo écrit le target partagé du
+                    // dépôt »): `{repo_target}` is the target open_view noted for the view, `{task_dir}` a folder beside
+                    // it; two views building at once no longer share the repository's target nor its lock.
+                    if WRITABLE_VIEW.with(|c| c.borrow().is_some()) {
+                        if let Some(cible) = WRITABLE_VIEW_TARGET.with(|c| c.borrow().clone()) {
+                            jetons.task_dir = PathBuf::from(format!("{}-tache", cible.display()));
+                            jetons.repo_target = cible;
+                        }
+                    }
                     if let Some(bac) = crate::backend_code::build_bac_a_sable(&w.sandbox, &racine, &jetons) {
                         // A root granted "read" is mounted read only, "write" read and write.
                         let bac = GRANTED_ROOTS.with(|c| {
@@ -9329,6 +9372,7 @@ mod tests {
             worktree_host: Mutex::new(None),
             #[cfg(feature = "code")]
             invocation_host: Mutex::new(None),
+            background: Mutex::new(None),
             llm: None,
             avertissement_sans_service: None,
             avertissement_du_creux: None,
@@ -9898,6 +9942,7 @@ mod tests {
             worktree_host: Mutex::new(None),
             #[cfg(feature = "code")]
             invocation_host: Mutex::new(None),
+            background: Mutex::new(None),
             llm: None,
             avertissement_sans_service: None,
             avertissement_du_creux: None,
@@ -13370,10 +13415,12 @@ mod tests {
             let mmd = format!("%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"{kind}(name='{name}')\"]\n    v -->|value:declaration| n\n");
             backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"d": declaration}, "dry_run": dry}))
         };
-        let car = |fields: Value| json!({
-            "schema": {"type": "object", "properties": {"key": {"type": "string"}, "fuel": {"type": "string"}}},
-            "config": {"fields": fields, "hashsafe": ["key"]}
-        });
+        // The schema says the fields the config gives: a field the schema keeps is kept (the declared config takes the
+        // schema's fields, as the loading does), so a loss drops it from both.
+        let car = |fields: Value| {
+            let properties: serde_json::Map<String, Value> = fields.as_object().unwrap().keys().map(|k| (k.clone(), json!({"type": "string"}))).collect();
+            json!({"schema": {"type": "object", "properties": properties}, "config": {"fields": fields, "hashsafe": ["key"]}})
+        };
         let full = json!({"key": {"type": "string", "isContent": true}, "fuel": {"type": "string", "values": ["Diesel", "Essence"]}});
         let r = declare("DeclareEntityNode", "Car", car(full.clone()), false).unwrap_or_else(|e| panic!("an entity declared: {e}"));
         assert_eq!(r["result"]["declared"], json!("Car"), "{r}");
@@ -13396,6 +13443,46 @@ mod tests {
         assert!(dir.path().join("relations/same_fuel.json").is_file(), "its file is written");
         let e = declare("DeclareEntityNode", "Note", car(full), false).expect_err("an entity of the manifest");
         assert!(e.contains("Note") && e.contains("manifest"), "{e}");
+    }
+
+    /// **A declared entity has at once every field of its inline schema** (2 December 2026, the agent team demo's
+    /// witness 1: products declared by a graph, then ingested, refused « Cannot find property categories »). A backend
+    /// that loads an entity's file adds to its fields those of its schema; the declaration by a graph registered its
+    /// `config` alone, so a property only the schema gives had no column until the backend reopened. Declared with a
+    /// schema whose `tags` the config does not name, an item is ingested with its tags and found by them.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_declared_entity_has_at_once_every_field_of_its_inline_schema() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "DeclareEntityNode", "IngestEntitiesNode", "SelectRecordsNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let play = |mmd: &str, arguments: Value| backend.call("run_graph", json!({"mermaid": mmd, "arguments": arguments, "dry_run": false}));
+        let declaration = json!({
+            "schema": {"type": "object", "properties": {"key": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}}},
+            "config": {"fields": {"key": {"type": "string", "isContent": true}}, "hashsafe": ["key"]}
+        });
+        let declared = play(
+            "%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"DeclareEntityNode(name='Item')\"]\n    v -->|value:declaration| n\n",
+            json!({"d": declaration}),
+        )
+        .unwrap_or_else(|e| panic!("the entity declared: {e}"));
+        assert_eq!(declared["reloaded"], json!(true), "the backend reads its declarations again: {declared}");
+        let ingested = play(
+            "%% tool: probe\n%% description: ingests\n%% param: rows list! -- Rows\n%% result: i.report\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Item')\"]\n    v -->|value:records| i\n",
+            json!({"rows": [{"key": "a", "tags": ["x", "y"]}, {"key": "b", "tags": ["z"]}]}),
+        )
+        .unwrap_or_else(|e| panic!("the items ingested with their tags: {e}"));
+        assert_eq!(ingested["result"]["processed"], json!(2), "{ingested}");
+        let found = play(
+            "%% tool: probe\n%% description: selects\n%% param: filter json! -- The filter\n%% result: s.results\ngraph LR\n    s[\"SelectRecordsNode(entity='Item', filter=$filter, limit=0)\"]\n",
+            json!({"filter": {"field": {"key": "tags", "value": [{"op": "has_any", "value": ["x"]}]}}}),
+        )
+        .unwrap_or_else(|e| panic!("the items found by their tags: {e}"));
+        let keys: Vec<&str> = found["result"].as_array().unwrap_or_else(|| panic!("{found}")).iter().filter_map(|r| r["data"]["key"].as_str()).collect();
+        assert_eq!(keys, vec!["a"], "the item tagged x, by the field only its schema gives: {found}");
     }
 
     /// **An ingestion links its records by the relation's matching key** (the catalogue's brick 7f, 1 December 2026).

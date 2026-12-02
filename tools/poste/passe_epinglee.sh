@@ -107,6 +107,9 @@ fi
 # première ligne qui ne commence pas par « NON JUG ».
 say_unjudged() { [ "${NJ_SUITES:-0}" -gt 0 ] && sed -i "1i NON JUGÉS : $NON_JUGES — $PREMIER_NJ" $R; return 0; }
 rouge() { say_unjudged; echo "ROUGE $1" >> $R; exit 1; }
+# **A witness the reposed tree does not hold is said so** (2 Dec. 2026, 13:58: a lot whose commits never reached the train
+# was returned on « pas vu ok »): its function, searched in the tree the pass plays.
+witness_in_tree() { grep -rqE "fn[[:space:]]+${1##*::}[[:space:]]*[(<]" src tests tty 2>/dev/null; }
 # La règle 7 : un C++ du lot plus neuf que la lib épinglée se joue sous RAG3WEAVER_MOTEUR_ANCIEN=1, dit ici.
 [ -n "${RAG3WEAVER_MOTEUR_ANCIEN:-}" ] && echo "RAG3WEAVER_MOTEUR_ANCIEN=$RAG3WEAVER_MOTEUR_ANCIEN : le C++ du lot est plus neuf que la lib ${RAG3DB_LIB:13:9}" >> $R
 
@@ -278,6 +281,7 @@ if echo " $EXIGEES_NOMS " | grep -q " tty "; then
   [ $c = 0 ] || rouge "tty (code=$c)"
   [ "$(grep -c "Compiling rag3weaver-tty v.* ($TTY)" $J/tty.log)" -ge 2 ] || rouge "tty : le crate n'a pas été compilé deux fois depuis $TTY"
   if [ "${SUITE_DU_TEMOIN:-}" = tty ]; then
+    witness_in_tree "$FILTRE" || rouge "témoin tty $FILTRE : introuvable dans l'arbre reposé (aucune fonction de ce nom : les commits du lot y sont-ils ?)"
     grep -qE "^test ([^ ]*::)?$FILTRE( - should panic)? \.\.\. ok$" $J/tty.log || rouge "témoin tty $FILTRE : pas vu « ok » à l'étape tty"
     echo "témoin tty $FILTRE : ok" >> $R
   fi
@@ -342,6 +346,7 @@ if [ -x scripts/temoins_navigateur.sh ]; then
   extrait $J/navigateur.log '^test result|panicked at|SAUTÉ|ROUGE' | head -10 >> $R
   [ $c = 0 ] || rouge "témoins navigateur (code=$c)"
   if [ "${SUITE_DU_TEMOIN:-}" = navigateur ]; then
+    witness_in_tree "$FILTRE" || rouge "témoin navigateur $FILTRE : introuvable dans l'arbre reposé (aucune fonction de ce nom : les commits du lot y sont-ils ?)"
     grep -qE "^test ([^ ]*::)?$FILTRE( - should panic)? \.\.\. ok$" $J/navigateur.log || rouge "témoin navigateur $FILTRE : pas vu « ok » à l'étape des témoins navigateur"
     echo "témoin navigateur $FILTRE : ok" >> $R
   fi

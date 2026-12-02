@@ -347,6 +347,8 @@ pub struct DaemonHost {
     watch_window_gate: Mutex<Option<PorteDEcriture>>,
     /// The `gh` program the host reads pull requests with (`None`: `gh` from the `PATH`); the witnesses give a fake one.
     gh_program: Mutex<Option<std::path::PathBuf>>,
+    /// Where the views' cargo targets go (`None`: `~/.cache/rag3weaver-build`); the witnesses give a temporary folder.
+    views_target_root: Mutex<Option<std::path::PathBuf>>,
     /// **Soi, en lien faible** : posé par [`DaemonHost::se_connaitre`] (le service, les
     /// témoins), il permet à l'hôte de donner aux backends qu'il ouvre l'hôte des
     /// worktrees de l'atelier.
@@ -732,6 +734,12 @@ impl DaemonHost {
             #[cfg(test)]
             watch_window_gate: Mutex::new(None),
             gh_program: Mutex::new(None),
+            // Under test, every host's views' targets go under the temporary folder, one root per host: no witness
+            // writes in the user's cache, whether it opens its view through the helper or not.
+            #[cfg(test)]
+            views_target_root: Mutex::new(Some(test_views_target_root())),
+            #[cfg(not(test))]
+            views_target_root: Mutex::new(None),
             opener,
             closed_dead: std::sync::atomic::AtomicUsize::new(0),
             background: crate::dataflow::background::registry(),
@@ -1058,6 +1066,12 @@ impl DaemonHost {
         p
     }
 
+    /// Where the views' cargo targets go, instead of `~/.cache/rag3weaver-build`: the witnesses give a temporary folder,
+    /// so that a test never writes in the user's cache.
+    pub fn set_views_target_root(&self, root: Option<std::path::PathBuf>) {
+        *self.views_target_root.lock().unwrap_or_else(|e| e.into_inner()) = root;
+    }
+
     /// Waits until no view's layer is being written, at most `delai`; `true` when none is.
     pub fn attendre_l_ecriture_des_vues(&self, delai: std::time::Duration) -> bool {
         let fin = std::time::Instant::now() + delai;
@@ -1149,9 +1163,13 @@ impl DaemonHost {
             git(&depot, &["worktree", "add", "-q", "-b", &branche, &chemin.to_string_lossy(), &base_commit])?;
             git(&chemin, &["submodule", "update", "-q", "--init"]).map_err(|e| format!("open_view : {} créé, mais son sous-module : {e}", chemin.display()))?;
             let nom = format!("{dossier}/{date}-{lot}");
-            let target = std::env::var_os("HOME")
-                .map(|h| Path::new(&h).join(format!(".cache/rag3weaver-build/target-{dossier}/{date}-{lot}")))
-                .unwrap_or_default();
+            let racine_des_cibles = self
+                .views_target_root
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
+                .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cache/rag3weaver-build")));
+            let target = racine_des_cibles.map(|r| r.join(format!("target-{dossier}/{date}-{lot}"))).unwrap_or_default();
             // O2: its work layer on its fork (Lucie's rule of 20 November, 18 h 47: no ref followed), then the view
             // active. A layer that cannot be written leaves the worktree opened, and the answer says why.
             let reel = chemin.canonicalize().unwrap_or_else(|_| chemin.clone());
@@ -1850,7 +1868,9 @@ impl DaemonHost {
     /// main tree. Guards: the worktree still exists and is still on the branch `open_view` gave it; otherwise the call
     /// is refused, saying why. `None` without such a view: the call writes as before (the main tree, refused to the agent
     /// under `task_writes`).
-    fn vue_en_ecriture_de(&self, s: &Session) -> Result<Option<std::path::PathBuf>, String> {
+    /// The worktree the session writes in, and the cargo target `open_view` noted for that view (`None` for a view noted
+    /// before the target was).
+    fn vue_en_ecriture_de(&self, s: &Session) -> Result<Option<(std::path::PathBuf, Option<std::path::PathBuf>)>, String> {
         let Some(couche) = s.default_view.as_ref().map(Self::nom_de_vue) else { return Ok(None) };
         let Some(racine) = couche.strip_prefix("worktree:").map(std::path::PathBuf::from) else { return Ok(None) };
         let Some(fichier) = s.claude_session.as_deref().and_then(|c| self.fichier_de_vue(c)) else { return Ok(None) };
@@ -1880,7 +1900,8 @@ impl DaemonHost {
                 if branche.is_empty() { "une tête détachée" } else { branche.as_str() }
             ));
         }
-        Ok(Some(racine))
+        let cible = ouverte["target"].as_str().filter(|t| !t.is_empty()).map(std::path::PathBuf::from);
+        Ok(Some((racine, cible)))
     }
 
     fn noms_des_vues(&self, manifest: &Path) -> Result<Vec<String>, String> {
@@ -2248,6 +2269,10 @@ impl DaemonHost {
                 *hosted.last_opening.lock().unwrap_or_else(|p| p.into_inner()) = Some(OpeningReport { steps, total_ms, alert });
             }
             self.etats_d_index.lock().unwrap_or_else(|p| p.into_inner()).remove(&hosted.manifest.display().to_string());
+            // **Its graphs launch into the host's registry** (2 December 2026): a host that stops cancels its runs only.
+            if let Some(b) = slot.as_ref() {
+                b.set_background(self.background.clone());
+            }
             // L'hôte des worktrees de l'atelier, s'il se connaît.
             #[cfg(feature = "code")]
             if let Some(soi) = self.soi.get() {
@@ -2638,18 +2663,22 @@ impl DaemonHost {
             }
             let vue = s.default_view.clone();
             // The agent writes in a view the host opened for it, on its branch (point 1 of tty's scenario 1).
-            let en_ecriture = self.vue_en_ecriture_de(&s)?;
+            // The view's own target goes with it (ticket « sous une vue, cargo écrit le target partagé du dépôt »).
+            let (en_ecriture, cible_de_la_vue) = match self.vue_en_ecriture_de(&s)? {
+                Some((racine, cible)) => (Some(racine), cible),
+                None => (None, None),
+            };
             // The sandbox of the call: the roots granted to the agent of this backend and to every agent, the v1
             // defaults (the creation root, the caches, the network), the protected folders.
             let bac = self.call_sandbox_for(&hosted.id);
-            crate::backend::with_call_sandbox(bac, || crate::backend::with_writable_view(en_ecriture, || crate::backend::with_session_view(vue, || self.with_backend(&hosted, |b| match (&cell, humain) {
+            crate::backend::with_call_sandbox(bac, || crate::backend::with_writable_view_target(cible_de_la_vue, || crate::backend::with_writable_view(en_ecriture, || crate::backend::with_session_view(vue, || self.with_backend(&hosted, |b| match (&cell, humain) {
                 // La cellule de la session (marche 1 bis) : elle passe par la
                 // requête, jamais par le catalogue.
                 (Some(cell), false) => b.call_in(cell, name, arguments),
                 (Some(cell), true) => b.call_in_humain(cell, name, arguments),
                 (None, false) => b.call(name, arguments),
                 (None, true) => b.call_humain(name, arguments),
-            }))))
+            })))))
             .and_then(|r| r)
             .inspect(|r| self.journaliser_l_appel(&hosted.id, &client, humain, name, &appel, r))
         });
@@ -4056,6 +4085,13 @@ fn lire_les_atterrissages(voie: &VoieDesAtterrissages) -> Result<String, String>
 pub enum VoieDesAtterrissages {
     Fichier(std::path::PathBuf),
     Commande(Vec<String>),
+}
+
+/// A root for the views' targets of a host under test: under the temporary folder, unique to the host.
+#[cfg(test)]
+fn test_views_target_root() -> std::path::PathBuf {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    std::env::temp_dir().join(format!("rag3weaver-views-targets-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)))
 }
 
 /// The gate of the views' background writing (the witnesses): shut until [`PorteDEcriture::relacher`].

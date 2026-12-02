@@ -1482,4 +1482,85 @@ on_master "rg-c : le sien" && ! grep -q "^rouge	rg-c	" "$D/pusher/inbox/author-p
   && ok "une tête atterrie posée sur la forme reposée d'un commit ne cache pas cette forme au filtre par patch : la copie n'est pas rejouée" \
   || ko "rg-c : $(grep -P '\trg-c\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4 | cut -c1-200)"
 : > "$D/outcomes"
+
+# 72. A write that fails during the repose pauses the queue, the lot neither returned nor said landed (2 Dec. 2026, 12:32:
+# luciepc's disk full, tool-output-handles and three lots of tty said « déjà sur master » then « poussé », master
+# unmoved: the repose had failed and the empty lot was taken for landed). « déjà sur master » is said only when proven.
+wf_case() { # <label> <how the write fails: lock|objects>
+  local id=$1 how=$2 h gd common
+  h=$(lot "$id" "extension/rag3weaver/src/$id.rs" "pub fn wf() {}")
+  printf 'VERT\n' > "$D/outcomes"
+  P enqueue "$id" "$id" "$h" rust some_witness e2e_code - - author-p > /dev/null 2>&1
+  gd=$(git -C "$D/ws/wt" rev-parse --absolute-git-dir); common=$(git -C "$D/ws/wt" rev-parse --path-format=absolute --git-common-dir)
+  case $how in
+    lock) : > "$gd/index.lock" ;;
+    objects) find "$common/objects" -type d -exec chmod a-w {} + ;;
+  esac
+  PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+  case $how in
+    lock) rm -f -- "$gd/index.lock" ;;
+    objects) find "$common/objects" -type d -exec chmod u+w {} + ;;
+  esac
+  local said; said=$(grep -P "\t$id\t" "$D/pusher/log.tsv" | cut -f3 | paste -sd'|' -)
+  if [ -e "$D/pusher/paused" ] && grep -qP "^$id\t" "$D/pusher/queue.tsv" && ! echo "$said" | grep -qE 'déjà sur master|poussé' \
+     && ! grep -q "^rouge	$id	" "$D/pusher/inbox/author-p.txt" 2>/dev/null; then
+    ok "une écriture refusée pendant la repose ($how) met la file en pause ($(cut -c1-80 "$D/pusher/paused")) : le lot reste, ni rendu ni dit atterri"
+  else
+    ko "écriture refusée ($how) : pause $([ -e "$D/pusher/paused" ] && echo oui || echo non), journal « $said », file « $(grep -v '^#' "$D/pusher/queue.tsv" | cut -f1 | paste -sd' ' -) »"
+  fi
+  rm -f -- "$D/pusher/paused"
+  printf 'VERT\n' > "$D/outcomes"
+  PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+  on_master "$id" && ok "la pause levée, $id atterrit" || ko "$id n'a pas atterri après la pause levée : $(grep -P "\t$id\t" "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
+  : > "$D/outcomes"
+}
+wf_case wf-lock lock
+# The objects made read-only did not always refuse the cherry-pick (2 Dec. 2026: green 171 times, red twice, at the
+# tablet and at luciepc, a cherry-pick that went through): case 75 holds that path, a cherry-pick refused without a
+# conflict, by the sequencer an interrupted cherry-pick leaves, every time.
+
+# 73. A lot's head written by mistake in landed.tsv neither empties its repose nor lands it (2 Dec. 2026, 12:56: four
+# lots written in landed.tsv on a full disk, redeposited: their own heads read as landed, the repose came out empty,
+# « déjà sur master » then « poussé », master unmoved). Only an ancestry proves a landing; landed.tsv is written only
+# after a push that master holds.
+h=$(lot ld-a extension/rag3weaver/src/ld.rs 'pub fn ld() {}')
+printf 'ld-a\t%s\t%s\tsome_witness\te2e_code\t-\n' "$h" "$h" >> "$D/pusher/landed.tsv"
+lines_before=$(wc -l < "$D/pusher/landed.tsv")
+printf 'VERT\n' > "$D/outcomes"
+P enqueue ld-a ld-a "$h" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+said=$(grep -P "\tld-a\t" "$D/pusher/log.tsv" | cut -f3 | paste -sd'|' -)
+if on_master ld-a; then
+  ok "une tête écrite à tort dans landed.tsv ne vide pas la repose : ld-a atterrit pour de vrai"
+elif [ -e "$D/pusher/paused" ] && ! echo "$said" | grep -qE 'déjà sur master|poussé'; then
+  ok "une tête écrite à tort dans landed.tsv : la file se met en pause, le lot n'est pas dit atterri"
+else
+  ko "ld-a dit « $said », master sans lui, pause $([ -e "$D/pusher/paused" ] && echo oui || echo non)"
+fi
+grep -P "^ld-a\t" "$D/pusher/landed.tsv" | grep -v "^ld-a	$h	$h	" | grep -q . && ! on_master ld-a \
+  && ko "landed.tsv a reçu ld-a sans que master le tienne" || ok "landed.tsv ne reçoit ld-a que si master le tient"
+rm -f -- "$D/pusher/paused"; : > "$D/outcomes"
+
+# 75. A cherry-pick that fails before it starts is not a repose (2 Dec. 2026, 13:41: the queue unpaused, the fix of
+# case 72 taken alone, « déjà sur master » then « poussé », its commits not on master). With a generated-files table on
+# master, rebuild_generated returned 0 when no cherry-pick was in progress, and the failed cherry-pick passed for a repose
+# that changed nothing. Here the state of an interrupted cherry-pick (its sequencer folder), which checkout -f leaves,
+# refuses a cherry-pick of two commits before it starts: the queue pauses on the cherry-pick's own error, the lot stays.
+gd=$(git -C "$D/ws/wt" rev-parse --absolute-git-dir)
+h=$( git -C "$D/author" fetch -q origin && git -C "$D/author" checkout -q -B cpe-a origin/master \
+  && printf 'pub fn c1() {}\n' > "$D/author/extension/rag3weaver/src/cpe1.rs" && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cpe-a : un" \
+  && printf 'pub fn c2() {}\n' > "$D/author/extension/rag3weaver/src/cpe2.rs" && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cpe-a : deux" \
+  && git -C "$D/author" push -q origin HEAD:cpe-a && git -C "$D/author" rev-parse HEAD )
+mkdir -p "$gd/sequencer"
+printf 'VERT\n' > "$D/outcomes"
+P enqueue cpe-a cpe-a "$h" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+said=$(grep -P "\tcpe-a\t" "$D/pusher/log.tsv" | cut -f3 | paste -sd'|' -)
+if [ -e "$D/pusher/paused" ] && grep -q 'cherry-pick' "$D/pusher/paused" && grep -qP '^cpe-a\t' "$D/pusher/queue.tsv" && ! echo "$said" | grep -qE 'déjà sur master|poussé'; then
+  ok "un cherry-pick qui échoue avant de commencer met la file en pause sur sa propre erreur ($(cut -c1-110 "$D/pusher/paused"))"
+else
+  ko "cherry-pick échoué avant de commencer : pause « $(cat "$D/pusher/paused" 2>/dev/null | cut -c1-120) », journal « $said »"
+fi
+rm -rf -- "$gd/sequencer" "$D/pusher/paused"
+PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master "cpe-a : deux" && ok "le séquenceur ôté, cpe-a atterrit" || ko "cpe-a n'a pas atterri après la pause levée"
+: > "$D/outcomes"
 exit $red

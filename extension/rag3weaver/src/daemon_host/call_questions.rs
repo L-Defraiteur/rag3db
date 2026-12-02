@@ -41,19 +41,20 @@ struct Waiting {
 }
 
 /// The calls waiting for an answer, by the handle of their question.
-fn waiting() -> &'static Mutex<HashMap<String, Waiting>> {
-    static WAITING: OnceLock<Mutex<HashMap<String, Waiting>>> = OnceLock::new();
+/// Keyed by the host's registry and the handle: two hosts in one process (tests) each have their `#q`.
+fn waiting() -> &'static Mutex<HashMap<(usize, String), Waiting>> {
+    static WAITING: OnceLock<Mutex<HashMap<(usize, String), Waiting>>> = OnceLock::new();
     WAITING.get_or_init(Default::default)
 }
 
 /// The call's next event: its answer when it ends; its question, kept by its handle, when it asks.
-fn next_event(events: mpsc::Receiver<CallEvent>) -> Value {
+fn next_event(registry: usize, events: mpsc::Receiver<CallEvent>) -> Value {
     match events.recv() {
         Ok(CallEvent::Done(answer)) => answer,
         Ok(CallEvent::Question(q)) => {
             let handle = q["handle"].as_str().unwrap_or_default().to_string();
             let choices = q["choices"].as_array().map(|c| c.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
-            waiting().lock().unwrap_or_else(|p| p.into_inner()).insert(handle, Waiting { events, choices });
+            waiting().lock().unwrap_or_else(|p| p.into_inner()).insert((registry, handle), Waiting { events, choices });
             json!({ "ok": true, "result": {
                 "status": "question", "question": q["question"], "choices": q["choices"], "default": q["default"], "handle": q["handle"],
                 "within_s": q["within_s"],
@@ -65,6 +66,11 @@ fn next_event(events: mpsc::Receiver<CallEvent>) -> Value {
 }
 
 impl DaemonHost {
+    /// The key of this host's registry in the table of the waiting calls.
+    fn registry_key(&self) -> usize {
+        Arc::as_ptr(&self.background) as usize
+    }
+
     /// Whether the tool's graph asks a question (`AskNode`).
     pub(super) fn tool_asks(&self, manifest: &Path, name: &str) -> bool {
         self.hosted(manifest).ok().and_then(|h| self.with_backend(&h, |b| b.prepared().tool_uses_node(name, "AskNode")).ok()).unwrap_or(false)
@@ -86,7 +92,7 @@ impl DaemonHost {
         if let Err(e) = spawned {
             return json!({ "ok": false, "error": format!("the call could not start: {e}") });
         }
-        next_event(rx)
+        next_event(self.registry_key(), rx)
     }
 
     /// `answer_question {handle, answer}`, the tool's arguments, for a teammate as for an MCP caller.
@@ -99,20 +105,20 @@ impl DaemonHost {
 
     /// **An answer to a call's question**: checked against its choices, given to the waiting run; the call's next event.
     pub fn answer_question(&self, handle: &str, answer: Value) -> Value {
-        let Some(w) = waiting().lock().unwrap_or_else(|p| p.into_inner()).remove(handle) else {
+        let Some(w) = waiting().lock().unwrap_or_else(|p| p.into_inner()).remove(&(self.registry_key(), handle.to_string())) else {
             return json!({ "ok": false, "error": format!("no question « {handle} » is waiting: answered already, past its delay, or unknown") });
         };
         if !w.choices.is_empty() {
             let given = answer.as_str().map(str::to_string).unwrap_or_else(|| answer.to_string());
             if !w.choices.contains(&given) {
                 let choices = w.choices.join(", ");
-                waiting().lock().unwrap_or_else(|p| p.into_inner()).insert(handle.to_string(), w);
+                waiting().lock().unwrap_or_else(|p| p.into_inner()).insert((self.registry_key(), handle.to_string()), w);
                 return json!({ "ok": false, "error": format!("« {given} » is not among the choices of « {handle} »: {choices}") });
             }
         }
-        if let Err(e) = crate::dataflow::background::registry().answer(handle, answer) {
+        if let Err(e) = self.background.answer(handle, answer) {
             return json!({ "ok": false, "error": e });
         }
-        next_event(w.events)
+        next_event(self.registry_key(), w.events)
     }
 }

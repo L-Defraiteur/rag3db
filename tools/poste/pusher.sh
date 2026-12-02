@@ -468,6 +468,12 @@ red() { # <id> <author> <reason> <detail> → 1 when the verdict concerns an ent
 }
 pushed() { # <id> <author> <branch>
   local h pr="" tok; h=$(g rev-parse --short HEAD)
+  # **landed.tsv takes a lot only once master holds it** (2 Dec. 2026, 12:32: a full disk, four lots written there that
+  # master never held, and their redeposits reposed empty): the pushed head, an ancestor of origin/master after a fetch.
+  if ! { gfetch -q origin master && g merge-base --is-ancestor HEAD origin/master; } 2>/dev/null; then
+    echo "$1 dit poussé, mais master $(g rev-parse --short origin/master 2>/dev/null) ne tient pas $h — rien n'est écrit dans landed.tsv ; la file est en pause ; la lever par rm $D/paused" > "$D/paused"
+    log "$1" "file en pause" "$(cat "$D/paused")"; return 1
+  fi
   pr=$(awk -F'\t' -v id="$1" '$1 == id {n=$2} END {print n}' "$SD/step-prs.tsv" 2>/dev/null)
   # The lot's original head, kept: a child deposited on it later reposes on its own commits only (19 Nov., c7).
   # id, original head, pushed head, declared witness and its suite (19 Nov., c7: an audit reads what proved each lot).
@@ -772,6 +778,9 @@ rebuild_generated() { # <id>
   local id=$1 list conflicts f cmd cmds path n=0
   list=$(g show HEAD:tools/poste/generated_files.txt 2>/dev/null | grep -v '^#' | grep -P '\t')
   [ -n "$list" ] || return 1
+  # **No cherry-pick in progress, nothing to rebuild** (2 Dec. 2026, 13:41: a cherry-pick that failed before it started
+  # left no CHERRY_PICK_HEAD, this returned 0, and the lot passed for reposed with none of its commits).
+  g rev-parse -q --verify CHERRY_PICK_HEAD > /dev/null || return 1
   # The unit's PATH has no node (fnm puts it in login shells only): its stable alias goes first, when present.
   local gpath=$PATH nb=${PUSHER_NODE_BIN:-$HOME/.local/share/fnm/aliases/default/bin}
   [ -x "$nb/node" ] && gpath=$nb:$PATH
@@ -806,9 +815,28 @@ rebuild_generated() { # <id>
 
 # Repose the given lines on BASE, in the pusher's worktree, under the branch RB. Prints the id of the lot whose
 # cherry-pick conflicts and returns 1; returns 0 when every lot is reposed.
+# **A write refused during a repose pauses the queue** (2 Dec. 2026, 12:32: luciepc's disk full, four lots said
+# « déjà sur master » then « poussé », master unmoved; a refused object write was returned to its author as a conflict).
+# The disk, a lock or a permission is the poste's, never the lot's: the queue stops with the reason, the lot stays.
+# Echoes « #écriture » for the caller, which says the pause and stops the step; returns 2.
+write_refused() { # <lot> <what failed> <log>
+  local why; why=$(grep -m1 -iE 'No space left|Unable to create|could not write|insufficient permission|cannot lock|Read-only file system|unable to write|Permission denied|Disk quota|fatal' "$3" 2>/dev/null)
+  echo "écriture refusée pendant la repose de $1 ($2) : ${why:-$(tail -1 "$3" 2>/dev/null)} — la file est en pause ; la lever par rm $D/paused une fois la cause réglée" > "$D/paused"
+  log "$1" "file en pause" "$(cat "$D/paused")"
+  echo "#écriture"; return 2
+}
+
+# A failed cherry-pick is the lot's (a conflict) only when files are unmerged; otherwise it is the poste's (a lock, the
+# disk, a file of the worktree in its way): never the author's to mend, never a repose that went through.
+write_failure_in() { # <log>
+  [ -z "$(g diff --name-only --diff-filter=U 2>/dev/null)" ]
+}
+
 repose() { # <line>…
   local line id head commits par pex before
-  g checkout -q -f -B "$RB" "$BASE" && g clean -q -fd
+  if ! { g checkout -q -f -B "$RB" "$BASE" && g clean -q -fd; } > "$SD/last-repose.log" 2>&1; then
+    write_refused "$(f_ "$1" 1)" "checkout de $(g rev-parse --short "$BASE" 2>/dev/null)" "$SD/last-repose.log"; return 2
+  fi
   # The lots of this repose, for their pull requests (open_prs): one line each, written after its cherry-pick. The
   # pull requests of an earlier step are not this step's: a docs push that landed left its own here (19 Nov.: the
   # guard stopping parent-cache tried to close PR 47, landed twenty minutes before).
@@ -820,7 +848,9 @@ repose() { # <line>…
     [ "$par" = - ] || pex=$(origin_head "$par")
     # By patch: a commit whose change is already on the reposed head (a parent that landed reposed, under new hashes)
     # is left out (19 Nov.: picking it again conflicted with the parent's later commits).
-    commits=$(g rev-list --reverse --no-merges --cherry-pick --right-only "HEAD...$head" ${pex:+"^$pex"})
+    if ! commits=$(g rev-list --reverse --no-merges --cherry-pick --right-only "HEAD...$head" ${pex:+"^$pex"} 2> "$SD/last-repose.log"); then
+      write_refused "$id" "lecture de ses commits" "$SD/last-repose.log"; return 2
+    fi
     # **Nor the original commits of any lot that already landed** (1 Dec. 2026, 21:11, ticket
     # 2026-12-01-un-lot-empile-rejoue-les-commits-d-origine-de-son-parent-atterri: a lot redeposited with another parent
     # still held its first parent's original commits). They are taken out **after** the patch filter, by intersection:
@@ -830,7 +860,8 @@ repose() { # <line>…
     # (landed.tsv); one missing here is ignored.
     if [ -n "$commits" ]; then
       local own
-      own=$(g rev-list --ignore-missing "$head" $(awk -F'\t' '$2 ~ /^[0-9a-f]{40}$/ {print "^" $2}' "$D/landed.tsv" 2>/dev/null | tail -n "${PUSHER_LANDED_EXCLUDED:-400}"))
+      # Never the lot's own head, which a wrong line could hold (2 Dec. 2026, 12:56).
+      own=$(g rev-list --ignore-missing "$head" $(awk -F'\t' -v h="$head" '$2 ~ /^[0-9a-f]{40}$/ && $2 != h {print "^" $2}' "$D/landed.tsv" 2>/dev/null | tail -n "${PUSHER_LANDED_EXCLUDED:-400}"))
       commits=$(printf '%s\n' $commits | grep -xF -f <(printf '%s\n' $own) | paste -sd' ' -)
     fi
     # **Nor the copies of its parent's commits** (2 Dec. 2026, demo-donnees carried copies by cherry-pick, under other sha,
@@ -846,17 +877,33 @@ repose() { # <line>…
       done
       commits=${keep# }
     fi
-    [ -n "$commits" ] || continue
+    # **A selection that comes out empty is said** (2 Dec. 2026, 13:41: lots reposed with none of their commits, silently):
+    # empty is right only when the lot's head is already on the reposed head.
+    if [ -z "$commits" ]; then
+      g merge-base --is-ancestor "$head" HEAD 2>/dev/null && continue
+      echo "aucun commit de $id n'est choisi pour la repose, mais sa tête $(printf %.10s "$head") n'est pas sur $(g rev-parse --short HEAD)" > "$SD/last-repose.log"
+      write_refused "$id" "sélection vide" "$SD/last-repose.log"; return 2
+    fi
     # docs/nouveautes.md takes every lot's line at its head: the two sides are kept (union), as a session resolves
     # it by hand. Any other collision stays a conflict for the author.
     # --allow-empty keeps a commit empty from its origin (a marker); --empty=drop still drops one that became empty.
     before=$(g rev-parse HEAD)
     if ! g -c core.attributesFile="$D/attributes" -c merge.test-decls.driver="$(decls_driver)" cherry-pick --allow-empty --empty=drop $commits > "$SD/last-repose.log" 2>&1 \
        && ! rebuild_generated "$id"; then
+      if write_failure_in "$SD/last-repose.log"; then
+        g cherry-pick --abort 2>/dev/null
+        write_refused "$id" "cherry-pick" "$SD/last-repose.log"; return 2
+      fi
       # The files in conflict, named for the author (19 Nov., c7: « bute : » said nothing).
       g diff --name-only --diff-filter=U | paste -sd' ' > "$SD/last-conflict.txt"
       g cherry-pick --abort 2>/dev/null
       echo "$id"; return 1
+    fi
+    # **What was chosen is on the reposed head** (2 Dec. 2026): a cherry-pick that went through but left HEAD where it was
+    # (its commits dropped as empty) is not a repose of the lot.
+    if [ "$(g rev-parse HEAD)" = "$before" ]; then
+      echo "le cherry-pick de $id ($(echo $commits | wc -w) commit(s)) n'a rien posé sur $(g rev-parse --short HEAD)" > "$SD/last-repose.log"
+      write_refused "$id" "cherry-pick sans effet" "$SD/last-repose.log"; return 2
     fi
     # id, branch, author, kind, witness, witness suite, extra suites, the patch ids of its reposed commits, subject.
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$(f_ "$line" 2)" "$(f_ "$line" 9)" "$(f_ "$line" 4)" \
@@ -868,6 +915,7 @@ repose() { # <line>…
   # pointer in the index, never the submodule (19 Nov., parent-cache: the pass played the old codeparsers, and the
   # guard saw « M extension/rag3weaver/codeparsers »).
   if ! g submodule update --init --quiet > "$SD/last-repose.log" 2>&1; then
+    write_failure_in "$SD/last-repose.log" && { write_refused "${id:-sous-module}" "sous-module" "$SD/last-repose.log"; return 2; }
     echo "le sous-module ne se met pas au pointeur du lot : $(tail -1 "$SD/last-repose.log")" > "$SD/last-conflict.txt"
     echo "${id:-sous-module}"; return 1
   fi
@@ -1013,6 +1061,23 @@ PEER
   return $rc
 }
 
+# **« déjà sur master » only when proven** (2 Dec. 2026, 12:32: a repose that wrote nothing left HEAD on master, and
+# four lots were said landed): the lot's head is an ancestor of master — the one proof, # never landed.tsv, which a full disk once filled with lots master did not hold (2 Dec. 2026, 12:56). Unproven: the queue
+# pauses, saying so.
+landed_proven() { # <line>
+  g merge-base --is-ancestor "$(f_ "$1" 3)" "$BASE" 2>/dev/null
+}
+nothing_reposed() { # <line>… — every lot proven landed is said so; the first unproven pauses the queue (return 1)
+  local line
+  for line in "$@"; do
+    landed_proven "$line" || {
+      echo "rien à reposer pour $(f_ "$line" 1), mais sa tête $(f_ "$line" 3 | cut -c1-10) n'est pas prouvée sur master $(g rev-parse --short "$BASE") — la file est en pause ; la lever par rm $D/paused" > "$D/paused"
+      log "$(f_ "$line" 1)" "file en pause" "$(cat "$D/paused")"; return 1
+    }
+  done
+  for line in "$@"; do log "$(f_ "$line" 1)" "déjà sur master"; pushed "$(f_ "$line" 1)" "$(f_ "$line" 9)" "$(f_ "$line" 2)"; done
+}
+
 # The replay of the train A, with the bisection, then its push: part is the prefix under test.
 replay_and_push_a() {
   # The replay, with the bisection: part is the prefix under test.
@@ -1022,13 +1087,12 @@ replay_and_push_a() {
     if [ "$reposed" = 1 ]; then
       TRAIN_LABEL=$(f_ "${part[0]}" 1); [ ${#part[@]} -gt 1 ] && TRAIN_LABEL="$TRAIN_LABEL+$(( ${#part[@]} - 1 ))"
       RB="pusher/$STAMP-$TRAIN_LABEL"
-      repose "${part[@]}" > /dev/null || { log "$TRAIN_LABEL" "repose d'une moitié refusée"; return 0; }
+      repose "${part[@]}" > /dev/null || { [ -e "$D/paused" ] || log "$TRAIN_LABEL" "repose d'une moitié refusée"; return 0; }
     fi
     reposed=1
     # Every commit of the part already on master (pushed by another way): nothing to replay or push.
     if [ "$(g rev-parse HEAD)" = "$BASE" ]; then
-      for line in "${part[@]}"; do log "$(f_ "$line" 1)" "déjà sur master"; pushed "$(f_ "$line" 1)" "$(f_ "$line" 9)" "$(f_ "$line" 2)"; done
-      return 0
+      nothing_reposed "${part[@]}"; return 0
     fi
     rank=0; for line in "${part[@]}"; do r=$(kind_rank "$(f_ "$line" 4)"); [ "$r" -gt "$rank" ] && rank=$r; done
     # The tickets' gate for every kind (21 Nov., c7: a Rust lot that carries a ticket is gated like a docs lot).
@@ -1137,7 +1201,7 @@ spec_run() { # <A's head> <line>… — in the background; its result in slot2/r
   for line in "$@"; do
     [ "$(g rev-parse "origin/$(f_ "$line" 2)")" = "$(f_ "$line" 3)" ] || { log "$TRAIN_LABEL" "créneau 2 jeté" "$(f_ "$line" 1) a bougé"; printf '4\t-\t%s\n' "$TRAIN_LABEL" > "$SD/result"; return; }
   done
-  repose "$@" > /dev/null || { log "$TRAIN_LABEL" "créneau 2 jeté" "la repose sur la tête de A bute"; printf '5\t-\t%s\n' "$TRAIN_LABEL" > "$SD/result"; return; }
+  repose "$@" > /dev/null || { log "$TRAIN_LABEL" "créneau 2 jeté" "$([ -e "$D/paused" ] && echo "écriture refusée, file en pause" || echo "la repose sur la tête de A bute")"; printf '5\t-\t%s\n' "$TRAIN_LABEL" > "$SD/result"; return; }
   # The tickets' gate in slot 2 too (21 Nov., c7: garde-repousse-docs landed through slot 2 with a ticket in closed/
   # whose État said « ouvert », and master went red at check_tickets). Red by the lot: a code red with the refusal; master
   # itself red: thrown, the lots wait in the queue.
@@ -1255,9 +1319,10 @@ docs_one() { # <line>
   fi
   BASE=$(g rev-parse origin/master); STAMP=$(date +%Y%m%d-%H%M%S-%3N)-docs; TRAIN_LABEL=$id; RB="pusher/$STAMP-$id"
   if ! repose "$1" > /dev/null; then
+    [ -e "$D/paused" ] && return 0
     red_family "$id" "$author" conflit "la repose sur master $(g rev-parse --short "$BASE") bute sur : $(cat "$SD/last-conflict.txt" 2>/dev/null)"; return 0
   fi
-  [ "$(g rev-parse HEAD)" = "$BASE" ] && { log "$id" "déjà sur master"; pushed "$id" "$author" "$branch"; return 0; }
+  [ "$(g rev-parse HEAD)" = "$BASE" ] && { nothing_reposed "$1"; return 0; }
   tickets_gate; gate=$?
   [ $gate = 4 ] && { log "$id" "voie des docs : master rouge à check_tickets, au pas suivant"; return 0; }
   [ $gate = 0 ] || { red_family "$id" "$author" tickets "$(cat "$SD/last-red.txt" 2>/dev/null)"; return 0; }
@@ -1357,6 +1422,7 @@ step() {
     TRAIN_LABEL=$(f_ "${train[0]}" 1); [ ${#train[@]} -gt 1 ] && TRAIN_LABEL="$TRAIN_LABEL+$(( ${#train[@]} - 1 ))"
     RB="pusher/$STAMP-$TRAIN_LABEL"
     id=$(repose "${train[@]}") && break
+    [ "$id" = "#écriture" ] && return 0
     for line in "${train[@]}"; do [ "$(f_ "$line" 1)" = "$id" ] && author=$(f_ "$line" 9); done
     red_family "$id" "$author" conflit "la repose sur master $(g rev-parse --short "$BASE") bute sur : $(cat "$SD/last-conflict.txt" 2>/dev/null) — $(grep -m1 -E 'CONFLICT|error' "$SD/last-repose.log")"
     kept=("${train[@]}")
