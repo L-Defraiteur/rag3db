@@ -2995,9 +2995,12 @@ impl PreparedBackend {
             tools.contains_key(name)
         }, lecteur)?;
         // ── The declared schedules: refused at load, with their reason ──
-        crate::schedules::validate(&manifest.schedules, manifest.timezone.as_deref(), |name| {
-            tools.contains_key(name) || manifest.tools.contains_key(name)
-        })?;
+        crate::schedules::validate(
+            &manifest.schedules,
+            manifest.timezone.as_deref(),
+            |name| tools.contains_key(name) || manifest.tools.contains_key(name),
+            |entity| manifest.entities.contains_key(entity),
+        )?;
         // ── Les graphes réactifs ─────────────────────────────────────────
         //
         // Lus, construits et liés ici, au même étage que les outils : un
@@ -14112,6 +14115,10 @@ mod instance_version_tests;
 
 #[path = "backend_schema.rs"]
 mod backend_schema;
+
+#[cfg(all(test, feature = "rag3db-native"))]
+#[path = "backend_schedules_accounts_tests.rs"]
+mod backend_schedules_accounts_tests;
 
 #[cfg(all(test, feature = "rag3db-native"))]
 #[path = "backend_schedules_tests.rs"]
