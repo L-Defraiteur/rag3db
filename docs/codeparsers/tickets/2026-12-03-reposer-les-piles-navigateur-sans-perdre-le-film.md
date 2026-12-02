@@ -54,3 +54,19 @@ check_features sur tête exacte. Le pousseur fait la passe complète selon proc�
 Fermer après qualification, redépôt puis intégration réellement confirmée.
 Un rouge inattendu est diagnostiqué avant nouvelle action. witness-hosts-close-2
 reste en file, les poignées attendent : cette résolution n'est pas leur déblocage.
+
+
+## Résolution préparée après conservation du conflit
+
+Application3voies du diff23f308b56f..22b7105cf8 reproduit exactement deux zones :
+champs film/stacks_reader, initialisation film:None/stacks_reader:Box::new.
+Stages Git1=a5f568121d366297c8a610715594c64e0b30e45c,
+2=3282952591676f726a3e54185a743be697299429,
+3=b589c21e3aeaecb5cde7d580c4a99c9a385f371f conservés avec le fichier en conflit.
+Résolution additive des deux zones, aucun choix global ours/theirs.
+Le reste du patch original se compose sans conflit avec les événements et Drop
+du film de master. Le témoin film existant est conservé intégralement.
+Archives tablette : ~/.cache/codeparsers-notes/browser-stacks-repose-20261203/,
+patch, versions base/master/lot, conflit, stages et commit du rouge historique.
+PC : même préfixe/original-refusal (journal du refus et attestations anciennes).
+Ces attestations ne seront pas fournies pour la nouvelle tête.
