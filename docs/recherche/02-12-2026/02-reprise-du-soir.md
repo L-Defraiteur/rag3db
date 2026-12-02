@@ -1,0 +1,60 @@
+# Reprise Recherche du 2 décembre au soir
+
+Départ donné par Lucie : l'arrêt du 17 novembre et la pause décrite par les rapports
+historiques ne valent plus arrêt de cette session. Lecture faite sur origin/master :
+passation orchestration 02-12/03, rapport Recherche 02-12/01 section **Reprendre →
+schedules-per-account**, procédures et tickets ouverts. Les gestes réservés à Lucie
+(retrait du WT lucivy46, activation/PR LiteLLM par son identité) restent en attente.
+
+## Premier travail pris
+
+Ticket créé avant le correctif :
+`docs/recherche/tickets/2026-12-02-le-temoin-des-comptes-avance-son-tick-avant-la-fin-des-executions.md`.
+Branche `schedules-per-account`, WT sur les deux postes :
+`~/git_workspaces/recherche/03-12-2026-schedules-per-account`.
+
+- Base de reprise c51e566a914194c52ecb97c75683e315c701c7fc.
+- Ticket 72a3a785c4 poussé avant correction.
+- Correctif 7363dfc9f920a984214438b9f3aa8c1b85f26b05 poussé, propre sur les deux postes.
+- Seul Rust changé : le témoin attend file ET registre vides, borne 20 s avec assertions,
+  et attend cette fin entre les ticks 11h/12h. Aucun changement de moteur.
+
+Les rouges précédents sont conservés sur PC dans `recherche/pool-green.log`
+(21/1/0) et `pool-lib.log` (3501/1/143 ignorés). Ils montrent l'occurrence de midi
+sautée parce que celle de 11h tourne encore, puis left1/right2. Le ciblé de reprise
+sur c51e566 passe seul 1/0/0 (0,31s) : c'est une course de témoin, pas un rouge
+à rejouer jusqu'à vert. Aucun rejeu supplémentaire de cette base.
+
+## Validation en attente de CPU, aucune preuve verte du correctif
+
+Sur luciepc, logs distincts conservés sans écrasement :
+`~/.cache/rag3weaver-build/recherche/accounts-resume-02dec-{red,green}.log`.
+Le premier contient le ciblé de base (malgré son suffixe red, RC0). Le second
+contient TÊTE7363dfc9/ARBREpropre mais aucun résultat : la validation `schedul`
+est EN FILE dans `poste cpu`, PID contrôleur3381750 au dernier relevé.
+Commande bornée timeout15m, POSTE_MEM_MAX32G, CARGO_BUILD_JOBS8,
+CARGO_INCREMENTAL0, unique target `~/.cache/rag3weaver-build/target-recherche`.
+Lib épinglée actuelle du script de passe :
+`rag3db-build-2589c50f6bcdb556a13d8eb9eb88e19e19235098-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF`.
+Aucun SDK ancien réactivé. Aucun service/GPU/PG ni ressource d'autrui modifié.
+
+La commande attend déjà sa place, ne pas la doubler. Consulter son log et
+`~/.cache/rag3weaver-build/poste --qui` ; après résultat rouge, diagnostiquer
+AVANT toute relance. Après résultat vert : check_features sur le SHA exact
+propre sous poste cpu + timeout50m, même target et plafond. Pas de lib entière
+d'auteur : le pousseur la joue une fois. Le lot ne touche aucun chemin des
+suites additionnelles de tools/poste/required_suites.txt.
+
+## Dépendance et pousseur contrôlés sur luciepc
+
+queue/log/landed.tsv lus : `recherche-declared-schedules`, branche
+`declared-schedules-2`, tête f7b82dde42d01947a0e31ffe80b0f43915fadc19,
+est encore EN QUEUE, aucune ligne landed. Ne pas déposer le lot enfant comme
+indépendant. Après atterrissage : vérifier PR fusionnée et commit ancêtre de
+origin/master, puis poser le lot enfant avec sa véritable attestation de features.
+Le ticket reste ouvert jusqu'à validation et atterrissage, pas de clôture anticipée.
+
+Les autres lots/sources en cours et les anciens logs sont préservés. Le travail
+suivant est le second temps commit_tagged avant commit des fragments, ticket du
+30 novembre ; non commencé dans cette reprise. Les autres tickets ont été lus,
+aucun résultat ni fermeture inventé.
