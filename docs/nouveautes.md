@@ -7,6 +7,7 @@
 - 2 décembre 2026 — **Une question expirée sans réponse ni défaut est dite perdue.** Le minuteur d'`AskNode`
   conserve sa fin et sa raison ; `ListenNode.errors` la rend avec `kind: "lost"`, sans fabriquer de réponse.
   Une réponse tardive reste refusée. Le redémarrage et la reprise durable des runs restent un travail distinct.
+- 2 décembre 2026 — **La Ruche lit des designs interactifs.** Un agent peut préparer les planches et leur canvas, les valider et les exporter dans un HTML. L’onglet Design ouvre ce fichier et permet de le télécharger pour un collègue, qui peut aussi le consulter hors ligne.
 
 - 2 décembre 2026 — **rag3weaver passe à lucivy 4.6.0.** Un fragment qui n'a rien reçu n'écrit plus rien à un commit,
   `.managed.json` est durable une fois par commit, et l'écrivain recréé après un retour hérite du verrou : un retour
