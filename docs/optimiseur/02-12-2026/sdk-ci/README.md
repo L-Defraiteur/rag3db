@@ -71,6 +71,13 @@ Aucun asset publié ni fichier copié dans un magasin installé.
 | librag3db.so préparée | f331f8dd300993d51a7f290ba315ff39b7b2108fa8a3198cc2d82491d0714712 |
 | vector préparée | f06a9498a0e6c595dc1ab93051b66f4dbb9add8599be74bfdb4ba2cd879d6ab8 |
 
+La même archive a ensuite été consommée depuis zéro : SHA256 externe vérifié,
+extraction dans `from-archive/sdk`, manifeste vérifié, même binaire déplacé et
+réexécuté en bwrap sans accès au SDK installé. `from-archive.log` termine par
+`SDK_LOAD_REOPEN VERT` ; SHA256
+`3c10c76253199139ede9095cef70b9e772c941d57e542889ec977432c7215953`.
+Ce vert porte bien sur les octets de l'archive proposée à publication.
+
 ## Compatibilité et contre-témoin
 
 Ce paquet requiert notamment GLIBC_2.43, GLIBCXX_3.4.32 et CXXABI_1.3.15.

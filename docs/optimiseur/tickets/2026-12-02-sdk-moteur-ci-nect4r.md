@@ -61,3 +61,8 @@ assimilation de ces sorties à un chargement réussi ni rejeu sans diagnostic.
 Le besoin de publication/activation CI et d'accès éventuel inter-dépôts reste
 ouvert pour Lucie. Le chargement sur le runner GitHub lui-même reste non joué.
 Aucun SDK installé, courant, service ou secret touché.
+
+Consommation locale de l'archive elle-même qualifiée : digest externe,
+extraction neuve, manifeste, puis BUILD_ID/vector/écriture/réouverture et maps
+en bwrap, `from-archive.log` VERT. Le paquet reste exclusivement privé sur PC.
+Ce résultat ne qualifie ni le runner GitHub, ni le backend privé d'Embar.
