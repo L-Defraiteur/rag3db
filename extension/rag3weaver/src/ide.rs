@@ -186,8 +186,15 @@ impl Flux {
         let flux = Arc::new(Self { prochain: AtomicU64::new(1), periode_ms: AtomicU64::new(BATTEMENT.as_millis() as u64), tampon: Mutex::new(VecDeque::new()), abonnes: Mutex::new(Vec::new()), ecouteur: std::sync::OnceLock::new(), epoch: draw_epoch() });
         let faible: Weak<Self> = Arc::downgrade(&flux);
         let _ = std::thread::Builder::new().name("ide-battement".into()).spawn(move || loop {
-            let periode = faible.upgrade().map(|f| f.periode_ms.load(Ordering::SeqCst)).unwrap_or(BATTEMENT.as_millis() as u64);
-            std::thread::sleep(std::time::Duration::from_millis(periode));
+            // By slices of 100 ms against the current period: a period shortened meanwhile is taken at once.
+            let debut = std::time::Instant::now();
+            loop {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                let Some(f) = faible.upgrade() else { return };
+                if debut.elapsed().as_millis() as u64 >= f.periode_ms.load(Ordering::SeqCst) {
+                    break;
+                }
+            }
             let Some(flux) = faible.upgrade() else { break };
             flux.battre();
         });
@@ -264,7 +271,8 @@ impl Flux {
         let vivant = Arc::new(AtomicBool::new(true));
         let du_fil = vivant.clone();
         // The host's frame goes to the stream's clients over HTTP (`/ide/flux`), not to the host's own subscribers.
-        let host_frame = if navigateur { format!("event: host\ndata: {}\n\n", json!({ "epoch": self.epoch, "pid": std::process::id() })) } else { String::new() };
+        // Then a first heartbeat (2 December 2026): the page learns the period at once, not at the next beat.
+        let host_frame = if navigateur { format!("event: host\ndata: {}\n\n{}", json!({ "epoch": self.epoch, "pid": std::process::id() }), self.trame_battement()) } else { String::new() };
         let lance = std::thread::Builder::new().name("ide-fenetre".into()).spawn(move || {
             let entete = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n\
                 Connection: keep-alive\r\n\r\n: ide\n\n";
@@ -314,8 +322,13 @@ impl Flux {
     fn battre(&self) {
         // A `data:` line without an id (a client's resumption point stays its last event's), on the subject `vie`: a
         // client that does not know it lets it go.
-        let trame = format!("data: {}\n\n", serde_json::json!({ "sujet": "vie", "evenement": { "kind": "Battement", "periode_ms": self.periode_ms.load(Ordering::SeqCst) } }));
+        let trame = self.trame_battement();
         self.abonnes.lock().unwrap_or_else(|p| p.into_inner()).retain_mut(|a| a.pousser(&trame));
+    }
+
+    /// A heartbeat's line: the subject `vie`, the period in ms.
+    fn trame_battement(&self) -> String {
+        format!("data: {}\n\n", serde_json::json!({ "sujet": "vie", "evenement": { "kind": "Battement", "periode_ms": self.periode_ms.load(Ordering::SeqCst) } }))
     }
 
     /// **The heartbeat's period** (a witness shortens it; the next beat after the current wait takes it).
