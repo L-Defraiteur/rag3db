@@ -1,0 +1,59 @@
+{
+ "data_lines": 14,
+ "listings": 13,
+ "models": 13,
+ "salissures": {
+  "price_ht": 2,
+  "price_ttc_text": 4,
+  "price_text": 4,
+  "km_k": 2,
+  "km_text": 9,
+  "year_mec": 3,
+  "month_year": 6,
+  "energy_variant": 12,
+  "brand_variant": 2,
+  "case_changed": 4,
+  "year_in_version": 1,
+  "duplicate": 1
+ },
+ "request": "diesel à moins de 15 000 €",
+ "filter": {
+  "models.energie": "GAZOLE",
+  "listings.prix_ttc_below": 15000
+ },
+ "answers": [
+  {
+   "ref": "VO-00018",
+   "prix_ttc": 1650
+  },
+  {
+   "ref": "VO-00053",
+   "prix_ttc": 7300
+  },
+  {
+   "ref": "VO-00072",
+   "prix_ttc": 9000
+  },
+  {
+   "ref": "VO-00051",
+   "prix_ttc": 9800
+  },
+  {
+   "ref": "VO-00025",
+   "prix_ttc": 13500
+  },
+  {
+   "ref": "VO-00081",
+   "prix_ttc": 14400
+  }
+ ],
+ "traps": {
+  "VO-00068": "piège du prix",
+  "VO-00137": "piège du prix",
+  "VO-00001": "piège de l'énergie",
+  "VO-00022": "piège de l'énergie",
+  "VO-00002": "piège de l'énergie",
+  "VO-00016": "piège de l'énergie",
+  "VO-00021": "piège de l'énergie"
+ }
+}

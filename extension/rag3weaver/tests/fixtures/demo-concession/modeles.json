@@ -1,0 +1,132 @@
+[
+ {
+  "cle": "MINI|MINI|MINI COOPER D COUNTRYMAN (F60)",
+  "marque": "MINI",
+  "modele": "MINI",
+  "version": "MINI Cooper D Countryman (F60)",
+  "energie": "GAZOLE",
+  "carrosserie": "TS TERRAINS/CHEMINS",
+  "gamme": "INFERIEURE",
+  "prix_neuf": 39238.0
+ },
+ {
+  "cle": "MINI|MINI|MINI ONE D COUNTRYMAN (F60)",
+  "marque": "MINI",
+  "modele": "MINI",
+  "version": "MINI One D Countryman (F60)",
+  "energie": "GAZOLE",
+  "carrosserie": "TS TERRAINS/CHEMINS",
+  "gamme": "INFERIEURE",
+  "prix_neuf": 35880.0
+ },
+ {
+  "cle": "ALFA ROMEO|STELVIO|STELVIO 2.2 DIESEL (190CH) AT8 Q4",
+  "marque": "ALFA ROMEO",
+  "modele": "STELVIO",
+  "version": "STELVIO 2.2 Diesel (190ch) AT8 Q4",
+  "energie": "GAZOLE",
+  "carrosserie": "TS TERRAINS/CHEMINS",
+  "gamme": "SUPERIEURE",
+  "prix_neuf": 56350.0
+ },
+ {
+  "cle": "CITROEN|C3|C3 (102CH)",
+  "marque": "CITROEN",
+  "modele": "C3",
+  "version": "C3 (102ch)",
+  "energie": "GAZOLE",
+  "carrosserie": "BERLINE",
+  "gamme": "INFERIEURE",
+  "prix_neuf": 23200.0
+ },
+ {
+  "cle": "CITROEN|C4|C4 (110CH)",
+  "marque": "CITROEN",
+  "modele": "C4",
+  "version": "C4 (110ch)",
+  "energie": "GAZOLE",
+  "carrosserie": "BERLINE",
+  "gamme": "MOYENNE INFERIEURE",
+  "prix_neuf": 29020.0
+ },
+ {
+  "cle": "FORD|TOURNEO CONNECT|TOURNEO CONNECT 2.0 ECOBLUE (122CH) BVA7",
+  "marque": "FORD",
+  "modele": "TOURNEO CONNECT",
+  "version": "TOURNEO CONNECT 2.0 EcoBlue (122ch) BVA7",
+  "energie": "GAZOLE",
+  "carrosserie": "COMBISPACE",
+  "gamme": "INFERIEURE",
+  "prix_neuf": 34427.0
+ },
+ {
+  "cle": "ALFA ROMEO|GIULIA|GIULIA 2.2 DIESEL (190CH) AT8",
+  "marque": "ALFA ROMEO",
+  "modele": "GIULIA",
+  "version": "GIULIA 2.2 Diesel (190ch) AT8",
+  "energie": "GAZOLE",
+  "carrosserie": "BERLINE",
+  "gamme": "SUPERIEURE",
+  "prix_neuf": 50883.0
+ },
+ {
+  "cle": "VOLKSWAGEN|CADDY|CADDY 5 MAXI CADDY/LIFE/STYLE 2.0 TDI (122CH) DSG7",
+  "marque": "VOLKSWAGEN",
+  "modele": "CADDY",
+  "version": "CADDY 5 MAXI Caddy/Life/Style 2.0 TDI (122ch) DSG7",
+  "energie": "GAZOLE",
+  "carrosserie": "COMBISPACE",
+  "gamme": "INFERIEURE",
+  "prix_neuf": 40483.0
+ },
+ {
+  "cle": "B.M.W.|SERIE 4|430D XDRIVE COUPE",
+  "marque": "B.M.W.",
+  "modele": "SERIE 4",
+  "version": "430d xDrive Coupe",
+  "energie": "GAZ+ELEC HNR",
+  "carrosserie": "COUPE",
+  "gamme": "MOYENNE SUPERIEURE",
+  "prix_neuf": 62850.0
+ },
+ {
+  "cle": "B.M.W.|SERIE 4|420D XDRIVE GRAN COUPE",
+  "marque": "B.M.W.",
+  "modele": "SERIE 4",
+  "version": "420d xDrive Gran Coupe",
+  "energie": "GAZ+ELEC HNR",
+  "carrosserie": "BERLINE",
+  "gamme": "MOYENNE SUPERIEURE",
+  "prix_neuf": 58783.0
+ },
+ {
+  "cle": "HYUNDAI|TUCSON|TUCSON T-GDI 150 DCT-7 HYBRID 48V CREA/EXEC",
+  "marque": "HYUNDAI",
+  "modele": "TUCSON",
+  "version": "TUCSON T-GDi 150 DCT-7 Hybrid 48V Crea/Exec",
+  "energie": "ESS+ELEC HNR",
+  "carrosserie": "TS TERRAINS/CHEMINS",
+  "gamme": "MOYENNE SUPERIEURE",
+  "prix_neuf": 40300.0
+ },
+ {
+  "cle": "MITSUBISHI|SPACE STAR|SPACE STAR 1.2 MIVEC (71CH) AS&G INTENSE(MY23/MY24)",
+  "marque": "MITSUBISHI",
+  "modele": "SPACE STAR",
+  "version": "SPACE STAR 1.2 MIVEC (71ch) AS&G INTENSE(MY23/MY24)",
+  "energie": "ESSENCE",
+  "carrosserie": "BERLINE",
+  "gamme": "MOYENNE INFERIEURE",
+  "prix_neuf": 14340.0
+ },
+ {
+  "cle": "NISSAN|TOWNSTAR|TOWNSTAR COMBI 1.3L (130CH) N-CONNECTA",
+  "marque": "NISSAN",
+  "modele": "TOWNSTAR",
+  "version": "TOWNSTAR COMBI 1.3L (130ch) N-CONNECTA",
+  "energie": "ESSENCE",
+  "carrosserie": "COMBISPACE",
+  "gamme": "INFERIEURE",
+  "prix_neuf": 31180.0
+ }
+]

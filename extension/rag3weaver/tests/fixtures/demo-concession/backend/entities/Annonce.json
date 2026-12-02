@@ -1,0 +1,3 @@
+{"schema": "schemas/Annonce.json",
+ "description": "Une annonce du stock d'un concessionnaire, nettoyée : son prix TTC (un prix hors taxes ramené au TTC), son kilométrage, son année, sa version ; l'énergie telle qu'écrite, la vraie étant celle du modèle relié.",
+ "config": {"fields": {"ref": {"type": "string"}, "cle_modele": {"type": "string"}, "marque": {"type": "string"}, "marque_brute": {"type": "string"}, "modele": {"type": "string"}, "version": {"type": "string", "isContent": true}, "version_brute": {"type": "string"}, "energie_ecrite": {"type": "string"}, "boite": {"type": "string"}, "annee": {"type": "string"}, "km": {"type": "double"}, "prix_ttc": {"type": "double"}}, "hashsafe": ["ref"]}}

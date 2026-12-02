@@ -1,0 +1,2 @@
+{"from": "Annonce", "to": "Modele", "cardinality": "many-to-one", "match": {"from": "cle_modele", "to": "cle"},
+ "description": "Le modèle d'une annonce, rapproché par la clé marque|modèle|version, faite des deux côtés par scripts/cle.rhai."}
