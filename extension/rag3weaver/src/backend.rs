@@ -4895,6 +4895,26 @@ pub fn with_writable_view<T>(racine: Option<PathBuf>, f: impl FnOnce() -> T) -> 
     f()
 }
 
+/// **The cargo target of the view a session writes in** (ticket « sous une vue, cargo écrit le target partagé du
+/// dépôt », 21 November 2026): the host poses it with the writable view; the commands' sandbox under that view takes it
+/// for `{repo_target}`, and a folder beside it for `{task_dir}`, instead of the repository's shared target.
+pub fn with_writable_view_target<T>(cible: Option<PathBuf>, f: impl FnOnce() -> T) -> T {
+    struct Remettre(Option<PathBuf>);
+    impl Drop for Remettre {
+        fn drop(&mut self) {
+            WRITABLE_VIEW_TARGET.with(|c| *c.borrow_mut() = self.0.take());
+        }
+    }
+    let avant = WRITABLE_VIEW_TARGET.with(|c| c.replace(cible));
+    let _remettre = Remettre(avant);
+    f()
+}
+
+thread_local! {
+    /// See [`with_writable_view_target`].
+    static WRITABLE_VIEW_TARGET: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
 thread_local! {
     /// See [`with_writable_view`].
     static WRITABLE_VIEW: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
@@ -7355,11 +7375,20 @@ impl Backend {
                     } else {
                         prepared.directory.join(&w.root)
                     };
-                    let jetons = jetons_du_bac(prepared, &racine_du_backend);
+                    let mut jetons = jetons_du_bac(prepared, &racine_du_backend);
                     // **Under a writable view, the commands run in its worktree** (ticket of 21 November 2026, « sous une
                     // vue, les commandes tournent dans le bac du backend »): the agent compiles and tests the tree it
                     // edits; the git of the shared repository is read from the backend's tree, as for a task.
                     let racine = WRITABLE_VIEW.with(|c| c.borrow().clone()).filter(|r| r.is_dir()).unwrap_or_else(|| racine_du_backend.clone());
+                    // **Under a writable view, its own target** (ticket « sous une vue, cargo écrit le target partagé du
+                    // dépôt »): `{repo_target}` is the target open_view noted for the view, `{task_dir}` a folder beside
+                    // it; two views building at once no longer share the repository's target nor its lock.
+                    if WRITABLE_VIEW.with(|c| c.borrow().is_some()) {
+                        if let Some(cible) = WRITABLE_VIEW_TARGET.with(|c| c.borrow().clone()) {
+                            jetons.task_dir = PathBuf::from(format!("{}-tache", cible.display()));
+                            jetons.repo_target = cible;
+                        }
+                    }
                     if let Some(bac) = crate::backend_code::build_bac_a_sable(&w.sandbox, &racine, &jetons) {
                         // A root granted "read" is mounted read only, "write" read and write.
                         let bac = GRANTED_ROOTS.with(|c| {
