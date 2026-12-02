@@ -114,6 +114,14 @@ fn capture_is_durable_before_the_first_model_call() {
                     .unwrap()
         );
     }
+    // The local callback finishes faster than a browser frame. Keep pumping CDP
+    // until the film has also recorded the displayed result, not only "no model called".
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while browser.film.as_ref().unwrap().frame_count() < 2 {
+        assert!(Instant::now() < deadline, "the result was never filmed");
+        browser.evaluer("document.getElementById('result').textContent");
+        std::thread::sleep(Duration::from_millis(10));
+    }
     let webm = browser.end_the_film().unwrap().unwrap();
     assert!(
         invoke(model(&gate, &count).as_ref()).is_err(),
