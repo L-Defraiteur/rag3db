@@ -314,25 +314,18 @@ fn a_failing_light_model_gives_the_cut_and_the_path_without_a_summary() {
     assert!(c.contains("BIG-0001") && c.contains("BIG-2000") && c.contains(lines[0]["path"].as_str().unwrap()) && !c.contains("Résumé léger"), "{}", head_of(&c, 1500));
 }
 
-/// `off`: the plain bound of the chat applies (a head), nothing is set aside, the light model is not asked.
+/// `off`: the plain bound of the chat applies (a head), nothing is summarized, the light model is not asked. Since 2
+/// December 2026 (no tool output is lost), the plain bound keeps the whole output in the task's folder and its cut
+/// names the handle `read_result` reads.
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 #[test]
 fn off_sets_nothing_aside() {
     let light = fake_sse::FakeServer::start_sequence(vec![text_reply(LIGHT_SUMMARY)]);
-    let (bodies, boite, d) = read_the_huge_file(offload_table("off"), Some(light.url.clone()));
+    let (bodies, boite, _d) = read_the_huge_file(offload_table("off"), Some(light.url.clone()));
     assert!(host_lines(&boite, "context_offload").is_empty(), "{boite:#?}");
     let c = tool_content(&bodies[1], "call_big");
-    assert!(c.contains("BIG-0001") && !c.contains("BIG-2000") && c.contains("output truncated"), "the plain bound: {}", tail_of(&c, 400));
+    assert!(c.contains("BIG-0001") && !c.contains("BIG-2000") && c.contains("(output cut)") && c.contains("read_result(handle=\"output:task/"), "the plain bound, with the handle: {}", tail_of(&c, 400));
     assert_eq!(light.request.try_iter().count(), 0, "the light model is not asked");
-    let mut stack = vec![d.path().to_path_buf()];
-    while let Some(p) = stack.pop() {
-        for e in std::fs::read_dir(&p).into_iter().flatten().flatten() {
-            assert!(e.file_name() != "tool-outputs", "no folder of raw outputs: {}", e.path().display());
-            if e.path().is_dir() && e.file_name() != ".git" {
-                stack.push(e.path());
-            }
-        }
-    }
 }
 
 /// The table of the batch with the summaries of the uncommented outputs.
