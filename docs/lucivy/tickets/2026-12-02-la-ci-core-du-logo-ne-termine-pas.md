@@ -1,7 +1,7 @@
 # La CI core de la PR du logo reste en cours plus de cinq heures
 
 - **État** : ouvert ; durée anormale observée, cause non établie, aucun rejeu.
-- **Famille** : validation
+- **Famille** : moteur
 - **Gravité** : moyenne ; empêche la fusion du logo et peut bloquer la qualification du moteur.
 - **Pour** : lucivy
 - **Atteignable en service** : non établi, observation de CI uniquement.
