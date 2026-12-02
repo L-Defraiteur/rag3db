@@ -1,0 +1,226 @@
+{
+ "test": "daemon_host::teammate_tests::a_teammate_builds_a_data_backend_from_a_dirty_export::a_teammate_builds_a_data_backend_from_a_dirty_export_and_answers_by_tools_only",
+ "request": "Voici l'export de mon magasin et nos produits : quelles céréales sans gluten à moins de 3 € ?",
+ "given": {
+  "pieces": [
+   "pieces/magasin-export-sale.xlsx",
+   "pieces/produits.json"
+  ]
+ },
+ "refs": "An argument {\"$json\": p} is the JSON file p, {\"$text\": p} its text, {\"$entity\": p} an entity file whose schema is put inline; p relative to the crate.",
+ "steps": [
+  {
+   "phase": "context",
+   "tool": "list_files",
+   "args": {
+    "path": "pieces"
+   },
+   "why": "the request names an export and products without saying where: one listing of the folder the pieces are dropped in, not the whole tree",
+   "brings": "the two pieces and their sizes"
+  },
+  {
+   "phase": "context",
+   "tool": "read_file",
+   "args": {
+    "path": "pieces/produits.json",
+    "limit": 40
+   },
+   "why": "the products are JSON: the start shows the shape of a record (code, categories, labels) without reading the sixteen",
+   "brings": "the fields a product has, and that categories and labels are lists of tags"
+  },
+  {
+   "phase": "work",
+   "tool": "create_backend",
+   "args": {
+    "template": "donnees",
+    "name": "magasin",
+    "files": [
+     "pieces/magasin-export-sale.xlsx",
+     "pieces/produits.json"
+    ]
+   },
+   "why": "a spreadsheet is read by the document views of a backend, not by read_file: the data template, with the pieces copied in",
+   "brings": "a backend that can read the export and declare, ingest and query"
+  },
+  {
+   "phase": "context",
+   "tool": "describe_document",
+   "args": {
+    "backend": "magasin",
+    "path": "magasin-export-sale.xlsx"
+   },
+   "why": "before reading lines, the sheets, their size and a profile of the columns: one call",
+   "brings": "two sheets, the data's headers not on row 1, the columns' kinds"
+  },
+  {
+   "phase": "context",
+   "tool": "document_range",
+   "args": {
+    "backend": "magasin",
+    "path": "magasin-export-sale.xlsx",
+    "sheet": "Rayons Magasin Centre",
+    "start": 0,
+    "limit": 20
+   },
+   "why": "the profile does not show the dirt itself: twenty raw lines show the title above the headers, prices as text, dates in several forms, the TOTAL line",
+   "brings": "what the cleaning rules must handle"
+  },
+  {
+   "phase": "work",
+   "tool": "run_graph",
+   "args": {
+    "backend": "magasin",
+    "dry_run": false,
+    "arguments": {
+     "d": {
+      "$entity": "tests/fixtures/demo-magasin/backend/entities/Produit.json"
+     }
+    },
+    "mermaid": "%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"DeclareEntityNode(name='Produit')\"]\n    v -->|value:declaration| n\n"
+   },
+   "why": "the products as an entity, keyed by their code",
+   "brings": "the entity Produit"
+  },
+  {
+   "phase": "work",
+   "tool": "run_graph",
+   "args": {
+    "backend": "magasin",
+    "dry_run": false,
+    "arguments": {
+     "d": {
+      "$entity": "tests/fixtures/demo-magasin/backend/entities/Releve.json"
+     }
+    },
+    "mermaid": "%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"DeclareEntityNode(name='Releve')\"]\n    v -->|value:declaration| n\n"
+   },
+   "why": "the shop's lines as an entity, the price a number",
+   "brings": "the entity Releve"
+  },
+  {
+   "phase": "work",
+   "tool": "run_graph",
+   "args": {
+    "backend": "magasin",
+    "dry_run": false,
+    "arguments": {
+     "d": {
+      "$json": "tests/fixtures/demo-magasin/backend/relations/releve_de.json"
+     }
+    },
+    "mermaid": "%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"DeclareRelationNode(name='releve_de')\"]\n    v -->|value:declaration| n\n"
+   },
+   "why": "a line belongs to a product by its EAN: the relation, matched at ingestion",
+   "brings": "the relation releve_de"
+  },
+  {
+   "phase": "work",
+   "tool": "run_graph",
+   "args": {
+    "backend": "magasin",
+    "dry_run": false,
+    "arguments": {
+     "rows": {
+      "$json": "tests/fixtures/demo-magasin/produits.json"
+     }
+    },
+    "mermaid": "%% tool: probe\n%% description: the products ingested\n%% param: rows list! -- The products\n%% result: i.report\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Produit')\"]\n    v -->|value:records| i\n"
+   },
+   "why": "the products first, for the lines to link to them",
+   "brings": "sixteen products"
+  },
+  {
+   "phase": "work",
+   "tool": "run_graph",
+   "args": {
+    "backend": "magasin",
+    "dry_run": false,
+    "mermaid": "%% tool: probe\n%% description: the lines ingested\n%% param: headers json! -- The header row of each sheet\n%% param: skip list! -- The first cells of the footer lines\n%% param: rules json! -- The rules\n%% param: script string! -- The script\n%% param: rayons json! -- The aisles\n%% result: i.report\ngraph LR\n    doc[\"ReadDocumentNode(path='magasin-export-sale.xlsx', header_row=$headers, skip_rows_starting_with=$skip)\"]\n    n[\"NormalizeTableNode(sheet='Rayons Magasin Centre', rules=$rules)\"]\n    s[\"RhaiNode(script=$script, inputs='rayons', rayons=$rayons)\"]\n    i[\"IngestEntitiesNode(entity='Releve')\"]\n    doc -->|document:document| n\n    n -->|table:value| s\n    s -->|result:records| i\n",
+    "arguments": {
+     "headers": {
+      "Rayons Magasin Centre": 2,
+      "salissures": 0
+     },
+     "skip": [
+      "TOTAL"
+     ],
+     "rules": {
+      "$json": "tests/fixtures/demo-magasin/backend/regles-normalisation.json"
+     },
+     "script": {
+      "$text": "tests/fixtures/demo-magasin/backend/scripts/releves.rhai"
+     },
+     "rayons": {
+      "$json": "tests/fixtures/demo-magasin/backend/tables/rayons.json"
+     }
+    }
+   },
+   "why": "read, cleaned by declared rules, turned into records and ingested in one graph: no line passes through the model",
+   "brings": "sixteen lines linked to their products, the duplicate left out"
+  },
+  {
+   "phase": "answer",
+   "tool": "run_graph",
+   "args": {
+    "backend": "magasin",
+    "dry_run": false,
+    "mermaid": "%% tool: probe\n%% description: the request\n%% param: products json! -- The products' filter\n%% param: lines json! -- The lines' filter\n%% result: i.results\ngraph LR\n    p[\"SelectRecordsNode(entity='Produit', filter=$products, limit=0)\"]\n    f[\"FetchRelatedNode(relation='releve_de', direction='Incoming', limit=0, source_entity='Produit')\"]\n    r[\"RelatedResultsNode(signal='releve_de')\"]\n    l[\"SelectRecordsNode(entity='Releve', filter=$lines, limit=0)\"]\n    i[\"IntersectResultsNode\"]\n    p -->|results:results| f\n    p -->|results:parents| r\n    f -->|children:children| r\n    r -->|results:results| i\n    l -->|results:allowed| i\n",
+    "arguments": {
+     "products": {
+      "must": [
+       {
+        "field": {
+         "key": "categories",
+         "value": [
+          {
+           "op": "has_any",
+           "value": [
+            "en:breakfast-cereals"
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "field": {
+         "key": "labels",
+         "value": [
+          {
+           "op": "has_any",
+           "value": [
+            "en:no-gluten"
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "lines": {
+      "field": {
+       "key": "prix_ttc",
+       "value": [
+        {
+         "op": "lt",
+         "value": 3
+        }
+       ]
+      }
+     }
+    }
+   },
+   "why": "a selection never joins: the products that answer, their lines by the relation, kept among the lines under 3 €",
+   "brings": "the five true answers"
+  },
+  {
+   "phase": "answer",
+   "tool": "step_done",
+   "args": {
+    "item": "",
+    "succeeded": true
+   },
+   "why": "the answer said in text, the step closed",
+   "brings": "the answer to the customer"
+  }
+ ]
+}
