@@ -820,17 +820,22 @@ repose() { # <line>…
     [ "$par" = - ] || pex=$(origin_head "$par")
     # By patch: a commit whose change is already on the reposed head (a parent that landed reposed, under new hashes)
     # is left out (19 Nov.: picking it again conflicted with the parent's later commits).
+    commits=$(g rev-list --reverse --no-merges --cherry-pick --right-only "HEAD...$head" ${pex:+"^$pex"})
     # **Nor the original commits of any lot that already landed** (1 Dec. 2026, 21:11, ticket
     # 2026-12-01-un-lot-empile-rejoue-les-commits-d-origine-de-son-parent-atterri: a lot redeposited with another parent
-    # still held its first parent's original commits; that parent had landed reposed with another context, so the
-    # patch filter did not know them, and they were replayed onto a master that had moved on their file). The original
-    # heads of the last landed lots (landed.tsv) are left out; a head that is no ancestor of the lot leaves out nothing
-    # of it, and one missing here is ignored.
-    commits=$(g rev-list --reverse --no-merges --cherry-pick --right-only --ignore-missing "HEAD...$head" ${pex:+"^$pex"} \
-      $(awk -F'\t' '$2 ~ /^[0-9a-f]{40}$/ {print "^" $2}' "$D/landed.tsv" 2>/dev/null | tail -n "${PUSHER_LANDED_EXCLUDED:-400}"))
-    # **Nor the copies of its parent's commits** (2 Dec. 2026, 05:53: demo-donnees carried copies by cherry-pick, under
-    # other sha, of its parent table-cleaning's commits; the parent had landed under another form, so neither ancestry nor
-    # the patch filter against master knew them). A copy keeps the patch of its original: the commits whose patch id is
+    # still held its first parent's original commits). They are taken out **after** the patch filter, by intersection:
+    # passed as `^head` to --cherry-pick, the original heads of landed lots also hid master's side from the patch filter
+    # (2 Dec. 2026, 05:53: demo-donnees returned on a conflict, its copies replayed because a landed head built on the
+    # reposed form of their commits excluded that form from the comparison). The original heads of the last landed lots
+    # (landed.tsv); one missing here is ignored.
+    if [ -n "$commits" ]; then
+      local own
+      own=$(g rev-list --ignore-missing "$head" $(awk -F'\t' '$2 ~ /^[0-9a-f]{40}$/ {print "^" $2}' "$D/landed.tsv" 2>/dev/null | tail -n "${PUSHER_LANDED_EXCLUDED:-400}"))
+      commits=$(printf '%s\n' $commits | grep -xF -f <(printf '%s\n' $own) | paste -sd' ' -)
+    fi
+    # **Nor the copies of its parent's commits** (2 Dec. 2026, demo-donnees carried copies by cherry-pick, under other sha,
+    # of its parent table-cleaning's commits): a copy whose original reached master under another form (another patch id)
+    # is known neither by ancestry nor by the patch filter against master. A copy keeps the patch of its original: the commits whose patch id is
     # that of one of the parent's original commits (from its base to its original head) are left out. A copy retouched
     # by hand (a conflict resolved in its cherry-pick) has another patch id and stays invisible: the deposit says so.
     if [ -n "$pex" ] && [ -n "$commits" ]; then
