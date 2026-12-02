@@ -89,6 +89,8 @@ pub(crate) struct Entry {
     live: Option<Live>,
     /// La cause de l'arrêt demandé, et qui l'a demandé ; la première gagne.
     cause: Mutex<Option<(String, String)>>,
+    /// Unique in the process: tells apart two entries under the same handle, one after the other.
+    id: u64,
 }
 
 impl Entry {
@@ -104,7 +106,9 @@ impl Entry {
         stop: Box<dyn Fn() + Send + Sync>,
         payload: Option<Arc<dyn Any + Send + Sync>>,
     ) -> Self {
-        Self { kind, run, parent, caller, tool, message, started: Instant::now(), is_alive, stop, payload, live: None, cause: Mutex::new(None) }
+        static IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let id = IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Self { kind, run, parent, caller, tool, message, started: Instant::now(), is_alive, stop, payload, live: None, cause: Mutex::new(None), id }
     }
 
     fn with_live(mut self, live: Option<Live>) -> Self {
@@ -256,12 +260,17 @@ impl Registry {
 
     /// Closes the question of `handle` with `end` (`{statut, résultat | erreur, …}`), kept as its end; `false` when it
     /// is not an open question.
-    fn close_question(&self, handle: &str, mut end: Value) -> bool {
+    fn close_question(&self, handle: &str, end: Value) -> bool {
+        self.close_question_if(handle, None, end)
+    }
+
+    /// [`Self::close_question`], only if its entry is the one of `token` when one is given — checked under the lock.
+    fn close_question_if(&self, handle: &str, token: Option<u64>, mut end: Value) -> bool {
         // Its end kept before it leaves the living, the living held meanwhile (30 November 2026): a waiting node never
         // sees it neither living nor kept, which it would say lost. The living, then the ends: the order everywhere.
         let mut entries = self.lock();
         let parent = match entries.get(bare(handle)) {
-            Some(e) if e.kind == Kind::Question => e.parent.clone(),
+            Some(e) if e.kind == Kind::Question && token.is_none_or(|t| e.id == t) => e.parent.clone(),
             _ => return false,
         };
         end["handle"] = json!(format!("#{}", bare(handle)));
@@ -293,6 +302,22 @@ impl Registry {
     /// Past its delay, the question of `handle` takes `default`, said as such; without one, it ends unanswered.
     pub fn close_unanswered(&self, handle: &str, default: Option<Value>) {
         self.close_unanswered_because(handle, default, None);
+    }
+
+    /// **Which question lives under `handle`**: a token of its entry, the same for as long as that question lives, and
+    /// another for a question opened later under the same handle.
+    pub fn question_token(&self, handle: &str) -> Option<u64> {
+        self.lock().get(bare(handle)).filter(|e| e.kind == Kind::Question).map(|e| e.id)
+    }
+
+    /// [`Self::close_unanswered`], only if the question under `handle` is still the one of `token` (its delay's timer
+    /// closes its own question, never one opened since under the same handle).
+    pub fn close_unanswered_own(&self, handle: &str, token: u64, default: Option<Value>) {
+        let end = match default {
+            Some(d) => json!({ "statut": "terminé", "résultat": d, "défaut": true }),
+            None => json!({ "statut": "échoué", "erreur": "no answer within the delay, and no default" }),
+        };
+        self.close_question_if(handle, Some(token), end);
     }
 
     /// [`Self::close_unanswered`], saying why when it is not the delay (`why`, for the report).
