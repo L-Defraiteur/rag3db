@@ -33,7 +33,7 @@ class Spiller;
 // The page state of a candidate is set to be MARKED when it is first enqueued. After enqueued, if
 // the candidate was recently accessed, it is no longer immediately evictable. See the state
 // transition diagram above `BufferManager` class declaration for more details.
-struct EvictionCandidate {
+struct alignas(uint64_t) EvictionCandidate {
     friend class EvictionQueue;
 
     // If the candidate is MARKED, it is evictable.
@@ -85,8 +85,8 @@ public:
     // so it is not guaranteed to be empty.
     // The PageState should be locked, and then the atomic checked against the version used when
     // locking the page state to make sure there wasn't a data race
-    std::span<std::atomic<EvictionCandidate>, BATCH_SIZE> next();
-    void clear(std::atomic<EvictionCandidate>& candidate);
+    std::span<EvictionCandidate, BATCH_SIZE> next();
+    void clear(EvictionCandidate& candidate);
 
     uint64_t getSize() const { return size; }
     uint64_t getEvictionCursor() const { return evictionCursor; }
@@ -98,14 +98,16 @@ private:
     std::atomic<uint64_t> size;
     const uint64_t capacity;
     struct FreeDeleter {
-        void operator()(std::atomic<EvictionCandidate>* slots) const { std::free(slots); }
+        void operator()(EvictionCandidate* slots) const { std::free(slots); }
     };
+    // Store implicit-lifetime candidates; atomic_ref performs every concurrent access.
+    // calloc cannot construct an array of std::atomic objects.
     // Every slot EMPTY without writing it: calloc hands large blocks over as the kernel's zero
     // pages, which EMPTY is, bit for bit. Writing the slots, even with zeros, made all of them
     // resident.
-    static std::unique_ptr<std::atomic<EvictionCandidate>[], FreeDeleter> allocateEmpty(
+    static std::unique_ptr<EvictionCandidate[], FreeDeleter> allocateEmpty(
         uint64_t capacity);
-    std::unique_ptr<std::atomic<EvictionCandidate>[], FreeDeleter> data;
+    std::unique_ptr<EvictionCandidate[], FreeDeleter> data;
 };
 
 /**
@@ -283,7 +285,7 @@ private:
     bool claimAFrame(FileHandle& fileHandle, common::page_idx_t pageIdx,
         PageReadPolicy pageReadPolicy);
     // Return number of bytes freed.
-    uint64_t tryEvictPage(std::atomic<EvictionCandidate>& candidate);
+    uint64_t tryEvictPage(EvictionCandidate& candidate);
 
     void cachePageIntoFrame(FileHandle& fileHandle, common::page_idx_t pageIdx,
         PageReadPolicy pageReadPolicy);
