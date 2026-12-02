@@ -2098,3 +2098,6 @@ fn a_filmed_page_gives_its_film_at_its_real_pace() {
     assert!(!old.exists() && !old.with_extension("webm").exists(), "the film past its keeping is gone");
     assert!(foreign.exists(), "a file that is not one of our films stays");
 }
+
+#[path = "capture_ready_tests.rs"]
+mod capture_ready_tests;
