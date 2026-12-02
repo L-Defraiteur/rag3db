@@ -1,7 +1,9 @@
 //! Local credential injection until the shared HandleSource/coffre capability is available.
 //! Only the host opens the explicitly supplied private file. The configuration carries references, never values.
 use super::SecretSource;
-use std::{collections::BTreeMap, io::Read, path::Path};
+#[cfg(unix)]
+use std::io::Read;
+use std::{collections::BTreeMap, path::Path};
 
 pub const SECRET_FILE_ENV: &str = "RAG3WEAVER_AUTH_SECRET_FILE";
 pub struct FileSecrets(BTreeMap<String, String>);
