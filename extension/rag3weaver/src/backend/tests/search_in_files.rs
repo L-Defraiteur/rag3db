@@ -129,3 +129,24 @@ fn without_a_sparse_signal_the_search_is_lexical_and_says_so() {
     let t = r["result"].as_str().unwrap_or_default();
     assert!(t.contains("no sparse signal") && t.contains("lexical only"), "BM25 alone, said: {t}");
 }
+
+
+#[test]
+fn search_in_files_is_callable_from_the_shipped_code_manifest() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut entry = Value::Null;
+    for name in ["backend.json", "snapshot.json"] {
+        let manifest: Value = serde_json::from_slice(&std::fs::read(root.join("templates/backends/code").join(name)).unwrap()).unwrap();
+        assert!(manifest["tools"]["search_in_files"].is_object(), "the shipped {name} must expose search_in_files, not only its test fixtures");
+        entry = manifest["tools"]["search_in_files"].clone();
+    }
+    // Relocate the shipped declaration and graph into the isolated source fixture.
+    entry["graph"] = json!("search_in_files.mmd");
+    let (dir, _) = fixture_code_avec("working_tree", false, json!({}), &|m| m["tools"]["search_in_files"] = entry.clone());
+    std::fs::copy(root.join("templates/tools/search_in_files.mmd"), dir.path().join("search_in_files.mmd")).unwrap();
+    std::fs::write(dir.path().join("sources/manifest.rs"), "// manifest_exposure_20261202").unwrap();
+    let prepared = PreparedBackend::load(&dir.path().join("backend.json")).expect("the shipped tool declaration loads");
+    let b = backend_de_code(dir.path(), prepared);
+    let result = b.call("search_in_files", json!({"paths": ["manifest.rs"], "query": "manifest_exposure_20261202"})).expect("the shipped tool is callable");
+    assert!(result["result"].as_str().unwrap_or_default().contains("manifest.rs:1-1"), "the actual passage is returned: {result}");
+}

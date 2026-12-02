@@ -69,3 +69,19 @@ Le témoin à porte libère et joint sa fixture avant d'asserter, même au rouge
 Vérifier aussi le raccordement des manifestes réels : la relecture ne trouve
 search_in_files que dans son graphe, pas dans templates/backends. Les fixtures
 ajoutent explicitement l'outil ; cela ne prouve pas sa disponibilité aux agents.
+
+## Deux rouges observés et diagnostic avant correctif
+
+Preuve luciepc counterexamples.rc=101 sur4542cd0be0db0f0da30e63d4355321d34dd104f8 :
+2failed,0passed,0ignored. Assertions exactes : réponse lexicale attendue pendant
+que l'appel creux reste retenu (Timeout), et nouveau modèle à même adresse ne
+calcule aucun vecteur. Pas d'erreur de compilation, pas de rejeu.
+
+Correction prévue : modèle possédé par Arc pendant le travail asynchrone,
+identité de durée de vie attribuée par registre Weak et compteur, cache par cette
+identité ; un seul appel en vol par modèle, plafond global explicite, attente
+par échéance monotone puis rendu lexical. L'appel synchrone d'un fournisseur
+non coopératif n'est pas tuable : il reste compté en vol jusqu'à son vrai retour,
+sans nouvelle vague de threads au prochain appel. Les vecteurs finis après
+l'échéance alimentent le cache et la reprise. L'API possédée requiert un portage
+explicite du témoin d'identité ; conserver l'assertion de séparation des modèles.

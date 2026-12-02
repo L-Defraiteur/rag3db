@@ -543,7 +543,7 @@ impl Node for SparseRankNode {
             offset: self.offset,
             limit: self.limit,
         };
-        let found = crate::search_in_files::search(&blocks, &ask, sparse.as_deref())?;
+        let found = crate::search_in_files::search(&blocks, &ask, sparse)?;
         ctx.metric("indexed", found.indexed as f64);
         ctx.metric("blocks", found.blocks as f64);
         let value = match self.format {
