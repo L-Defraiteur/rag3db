@@ -1,6 +1,6 @@
 # Reposer le paramètre des backends créés sur le parent fichiers
 
-- **État** : en cours, préparation source ; qualification et dépôt suspendus au parent ED
+- **État** : en cours, parent ED qualifié et accepté ; correction du raccord7104dfa2f4 poussée, qualification verte A2 à faire avant dépôt
 - **Famille** : produit
 - **Gravité** : blocage de livraison ; le fils a été rendu après le conflit de son parent
 - **Atteignable en service** : non pour le conflit Git ; oui pour l'accès aux outils d'un backend créé par une tâche
@@ -54,12 +54,13 @@ fixture même en panique, sans changer l'arrêt des hôtes du produit.
 Archives `journaux-tty/2026-12-02-created-backend-param2-red-def1/`, sous
 `~/.cache/rag3weaver-build/`, et portée `validations/validation-dnj2asd7` ;
 log complet/charge copiés avant le correctif. Qualification verte encore à faire.
+SHA witness.log : f40876ecd758974dad38df7f0a7556fb5c6c30cbbd7b11e45d54978e061c3883.
 
 Le correctif ne fait que raccorder call_with au même résolveur ; aucun nouveau
 stockage ni second mécanisme d'autorisation de backend. L'absence de backend
 garde le parcours parent et son invocation. Aucun appel de modèle dans ce témoin.
 
-Attendre le SHA parent qualifié et son nouvel ID ; figer puis jouer les témoins
+Sur le SHA parent qualifié et son ID accepté, figer puis jouer les témoins
 nécessaires sous poste et le target tty existant, diagnostiquer tout rouge avant
 rejeu, attestation F8 sur la tête propre, suite e2e_tty héritée du lot historique.
 Déposer un nouvel ID fils avec le vrai parent accepté, jamais avec l'ancien nom.
