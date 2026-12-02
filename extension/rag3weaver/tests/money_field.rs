@@ -99,6 +99,11 @@ fn a_catalog_money_field_roundtrips_and_refuses_implicit_conversion() {
     assert_eq!(cat.count_links("FEE").unwrap(), 1);
     let changed = serde_json::from_value(json!({"type":"money","currency":"EUR","scale":2})).unwrap();
     assert!(cat.register_relation_with("FEE", "Invoice", "Invoice", std::collections::HashMap::from([("amount".into(),changed)])).is_err());
+    let row = serde_json::from_value(json!({"key":"missing-price"})).unwrap();
+    let uuid = cat.entity_uuid("Invoice", &row).unwrap();
+    let result = cat.ingest_entities("Invoice", vec![row]).unwrap();
+    assert_eq!(result.failed, 0, "{:?}", result.warnings);
+    assert_eq!(cat.get("Invoice", &uuid).unwrap().unwrap()["price"], CypherValue::Null);
 }
 
 #[test]
@@ -109,7 +114,8 @@ fn a_money_field_roundtrips_exact_minor_units_and_sums_by_currency() {
     assert_eq!(ty, "STRUCT(`currency` STRING, `minor` INT64)");
     let conn = Rag3dbConnection::in_memory().unwrap();
     conn.execute(&format!("CREATE NODE TABLE Price(id INT64, amount {ty}, PRIMARY KEY(id))")).unwrap();
-    // Above the exact integer range of IEEE double: a float detour loses a cent.
+    // The physical type is shared across currencies; the catalogue witness above
+    // checks the field's single-currency policy. A float detour loses a cent above 2^53.
     for (id, minor, currency) in [(0,9_007_199_254_740_993_i64,"EUR"),(1,7,"EUR"),(2,23,"USD")] {
         let value = rag3weaver_ir::normalize(&field.field_type, &json!({"minor":minor,"currency":currency})).unwrap();
         conn.execute_with_params("CREATE (:Price {id: $id, amount: $amount})", &[
