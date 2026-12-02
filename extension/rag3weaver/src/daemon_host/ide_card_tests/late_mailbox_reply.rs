@@ -28,21 +28,23 @@ fn a_late_mailbox_reply_never_reopens_a_closed_approval() {
     browser.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     let card = open_card(&files, "run_command", &json!({ "command": "echo fixture" }), "outbound", "once").unwrap();
     browser.aller(&format!("{base}/ide/code/{id}/taches/doc"), "!!document.querySelector('#attente-equipier')");
-    // Hold one actual HTTP response after its body is acquired, before the component receives it.
+    // Hold the actual HTTP replies started before the answer, before any component receives them.
     // All newer requests still reach the host. No fixture clock, polling delay or forged mailbox.
     assert_eq!(browser.evaluer(r#"(() => {
         const real = window.fetch;
-        let hold = true;
+        window.__holdMailboxes = true;
+        window.__heldMailboxes = [];
+        window.__mailboxStarted = 0;
         window.__mailboxReplies = 0;
         window.fetch = async (url, options) => {
             if (!String(url).startsWith('/ide/teammate?')) return real(url, options);
+            const held = window.__holdMailboxes;
+            if (held) window.__mailboxStarted++;
             const response = await real(url, options);
             const data = await response.clone().json();
-            if (hold) {
-                hold = false;
-                window.__heldWaiting = data.result.waiting?.id ?? null;
+            if (held) {
                 return new Promise(resolve => {
-                    window.__releaseMailbox = () => resolve(response);
+                    window.__heldMailboxes.push({ waiting: data.result.waiting?.id ?? null, release: () => resolve(response) });
                 });
             }
             window.__mailboxReplies++;
@@ -51,12 +53,13 @@ fn a_late_mailbox_reply_never_reopens_a_closed_approval() {
         return true;
     })()"#), json!(true));
     files.append("host", "message", None, "read the open card before its answer").unwrap();
-    browser.attendre("typeof window.__releaseMailbox === 'function'", "the old mailbox response is held");
-    assert_eq!(browser.evaluer("window.__heldWaiting"), json!(card), "the held response really says this card awaits an answer");
+    browser.attendre("window.__mailboxStarted > 0 && window.__heldMailboxes.length === window.__mailboxStarted", "all old mailbox responses have their bodies held");
+    assert_eq!(browser.evaluer(&format!("window.__heldMailboxes.every(r => r.waiting === {})", json!(card))), json!(true), "all held responses really say this card awaits an answer");
+    browser.evaluer("window.__holdMailboxes = false; true");
     assert!(close_card(&files, &card, "recall", true, &json!({ "by": { "kind": "host", "client": "fixture" } })).unwrap());
     browser.attendre("window.__mailboxReplies > 0 && !document.querySelector('#attente-equipier')", "the newer response closes the active card");
     assert!(crate::daemon_host::teammate::open_question(&files).is_none(), "the host has no unanswered card");
-    browser.evaluer("window.__releaseMailbox(); true");
+    browser.evaluer("window.__heldMailboxes.forEach(r => r.release()); true");
     let seen = browser.evaluer(r#"new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve({
         active: !!document.querySelector('#attente-equipier'),
         cards: [...document.querySelectorAll('.approval-card')].map(e => ({ id: e.dataset.card, state: e.dataset.state })),
