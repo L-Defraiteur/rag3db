@@ -1,6 +1,6 @@
 # Money : un type de champ exact
 
-- **État** : en cours
+- **État** : en cours — correctif réalisé, atterrissage par pousseur à confirmer
 - **Famille** : produit
 - **Gravité** : planification — montants exacts déclarés dans le catalogue
 - **Atteignable en service** : non pour ce type, refusé à la déclaration avant ce lot
@@ -11,7 +11,7 @@
 Reprise du 2 décembre, après intégration de money-core (PR 1159, a021b3b0).
 Contrat : rapport `01-rapport-de-la-session.md`, « Ce qui n'est pas commencé », premier lot.
 
-Le catalogue ne connaît pas encore `money`. Le lot ajoute le type sémantique,
+Avant ce lot, le catalogue refusait `money`. Le lot ajoute le type sémantique,
 sa représentation Struct currency STRING / minor INT64, la déclaration de
 devise et d'échelle (exposant ISO par défaut, au plus 9), la normalisation,
 le schéma JSON et le défaut NULL. L'échelle ne fait jamais partie de la valeur.
@@ -34,7 +34,7 @@ Ce correctif de harnais précède toute compilation, ce n'est pas un rouge produ
 Tête 1f82dcd478af8d59d713788e44058452e43dbff0, journal luciepc
 `~/.cache/rag3weaver-build/money-field-20261202/red-1f82dcd478.log` :
 0 passed, 3 failed, 0 ignored. Les trois assertions échouent à la
- désérialisation : `unknown variant money`. Aucun accès natif n'a donc été
+désérialisation : `unknown variant money`. Aucun accès natif n'a donc été
 atteint. La cause est l'absence de Money dans FieldType, pas un refus du moteur.
 
 ## Implémentation
@@ -54,3 +54,21 @@ exact et somme par devise verts ; normalisation et ISO verts. Les deux échecs
 restants sont des fixtures incomplètes : signaux par défaut avec aucun champ
 de contenu, puis catalogue sans aucun contenu déclaré. Les fixtures ajoutent
 un champ clé de contenu et déclarent signals vide, sans affaiblir ces gardes.
+
+## Qualification épinglée et fin attendue
+
+Le premier appel à e2e_code_sync a été refusé avant les tests : `courant`
+pointait encore sur fc64aca6f3, trop ancien pour les sources 2589c50f6b.
+Pas de moteur rebâti, pas de changement de courant. Les contrôles ont ensuite
+été rejoués avec le pin exact du pousseur :
+`rag3db-build-2589c50f6bcdb556a13d8eb9eb88e19e19235098-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF`.
+
+Sur 00061726d1 : Money 6/6, Money core 8/8, JSON Schema 8/8,
+évolution 2/2, configuration 38/38, e2e_code_sync 27/27 ; aucun ignoré.
+Sur 476186d658 : Money 6/6, avec prix absent relu NULL et propriété Money de
+relation (écriture, devise refusée, changement d'échelle refusé).
+Journaux et SHA dans le rapport `02-reprise-money-field.md`.
+
+Reste pour l'atterrissage : attestation check_features de la tête exacte
+propre, dépôt au pousseur, puis reçu landed/PR fusionnée et contrôle d'ancêtre.
+La fermeture de ce ticket suivra ces reçus. Aucun service ni base de Lucie touché.

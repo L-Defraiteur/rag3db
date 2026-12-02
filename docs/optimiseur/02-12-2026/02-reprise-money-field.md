@@ -1,75 +1,69 @@
-# Reprise Codex — money-field
+# Money-field : reprise et preuves du 2 décembre
 
-## Lecture et dépendances
+## Périmètre et lectures
 
 Passation origin/master `docs/orchestration/02-12-2026/03-passation-a-codex.md`
 et rapport `01-rapport-de-la-session.md`, sections « Reprendre » et « Ce qui
-n'est pas commencé », lus le 2 décembre. Money-core est intégré par PR 1159,
-commit landed a021b3b0a0d39674aba845ccb9e466327bb3666e, ancêtre du master lu
-5985fe9e577cdfab56912eeca3bb048629c84c37. Premier lot disponible : money-field.
-Ticket de reprise : `../tickets/2026-12-02-money-field.md` (aucun ticket de ce nom trouvé
-dans les docs master ; les issues GitHub du dépôt sont désactivées).
+n'est pas commencé », lus. Money-core intégré par PR 1159, a021b3b0, débloque
+le premier lot Money-field. Ticket : `../tickets/2026-12-02-money-field.md`.
 
-Queue/log/landed et inbox G consultés sur luciepc. Check-features-nect4r,
-source c53230aaa3, repris dans le train 20261202-202114-013 après un rouge
-instable de daemon_host worktrees, passé vert trois fois isolément selon le
-log du pousseur. Aucune intervention sur ce train, aucun rejeu demandé.
-Dernier état consulté vers 20:31, heure PC : pas encore de landed de ce lot.
-605 Gio libres lors du contrôle initial ; les lots présents sont préservés.
+Check-features-nect4r a terminé vert et a été intégré par PR 1169,
+ab3d343133 ; le lot a fusionné master pour reprendre les neuf jeux de features.
+Le pousseur et ses lots en cours sont préservés.
 
-## Travail publié
+## Résultat produit
 
-Branche `money-field`, worktree local et PC :
-`~/git_workspaces/G/02-12-2026-money-field`.
+Money est un type sémantique stocké en Struct `currency STRING, minor INT64`.
+La déclaration porte une seule devise et une échelle 0–9, avec l'exposant ISO
+par défaut depuis la table de Money. La valeur porte seulement minor et currency.
+Aucun flottant, décimal textuel, change, arrondi ou rescaling implicite.
 
-- 25b85494ca : ticket et témoin d'aller-retour exact natif et somme par devise.
-- 1f82dcd478af8d59d713788e44058452e43dbff0 : déclaration explicite du test Cargo
-  (autotests=false), témoins des déclarations et des valeurs invalides.
+Les deux formes de configuration gardent currency/scale. Le catalogue contrôle
+les valeurs avant ingestion, création, mise à jour et lien ; les changements
+de devise/scale sont refusés à la réinscription et à l'évolution. JSON Schema
+accepte un champ `object`/`format: money` avec currency/scale. Les déclarations
+Money imbriquées sont refusées. Lecteurs localisés et conversions explicites
+restent les lots suivants. README et nouveautés mis à jour.
 
-Aucun changement produit. Le premier lancement a été retiré de la file poste
-avant exécution pour corriger l'enregistrement du test ; pas de rouge produit
-inventé. Nouvelle commande en attente poste CPU, PID 3559521 observé à 20:31,
-dix demandes précédentes. Timeout de la commande après admission : 50 minutes,
-mémoire 32G, jobs 8. Journal :
-`~/.cache/rag3weaver-build/money-field-20261202/red-1f82dcd478.log`.
+## Preuves
 
-Target neuf : `~/.cache/rag3weaver-build/target-G/money-field-20261202`.
-Target conseillé ods-writer conservé sans modification : non vide sans
-`.arbre-du-target`, donc non réutilisable par la garde actuelle.
+Worktree local et PC `~/git_workspaces/G/02-12-2026-money-field`, branche
+`money-field`. Target dédié `~/.cache/rag3weaver-build/target-G/money-field-20261202`.
+Le target conseillé ods-writer n'avait pas de provenance et reste intact.
 
-## Reprendre
+Tous les journaux ci-dessous sont sur luciepc dans
+`~/.cache/rag3weaver-build/money-field-20261202/` :
 
-1. Lire le résultat du journal rouge ci-dessus et contrôler la fin du processus
-   avant toute relance. À cet instant il ne contient que le SHA : test pas joué.
-2. Diagnostiquer tout échec de harnais/compilation ; seul un échec du témoin
-   observé autorise le correctif produit. Aucun verdict vert n'est acquis.
-3. Implémenter le contrat du ticket : type sémantique Money, Struct exact,
-   devise de champ et exposant ISO par défaut, normalisation et JSON Schema.
-   Préserver les contrôles d'évolution ; pas de conversion implicite d'échelle.
-4. Témoins verts, suites courtes requises puis check_features exact-head propre,
-   et dépôt au pousseur. Les lecteurs et conversions sont les lots suivants.
+| Source / journal | Résultat et interprétation |
+| --- | --- |
+| 1f82dcd478 / red-1f82dcd478.log | 0 vert, 3 rouges, 0 ignoré : unknown variant money à la désérialisation, avant accès natif |
+| c2eb9aff80 / green-c2eb9aff80.log | 4 verts, 2 rouges de fixtures sans contenu/signaux cohérents ; diagnostiqués et corrigés |
+| 208eeb0b4e / green-208eeb0b4e.log | 6/6 verts, premier passage non épinglé |
+| 208eeb0b4e / suites-208eeb0b4e.log | Suites courtes vertes ; arrêt avant e2e_code_sync car courant fc64 était trop ancien |
+| 00061726d1 / pinned-00061726d1.log | Money 6, core Money 8, JSON Schema 8, évolution 2, configuration 38, e2e_code_sync 27 : tous verts, aucun ignoré |
+| 476186d658 / native-476186d658.log | Money 6/6, aucun ignoré ; témoin étendu au défaut natif NULL et aux propriétés de relation |
 
-Les bases, services, retours 72h et nettoyages réservés à Lucie n'ont pas été
-touchés. La reprise de novembre ne vaut aucune réactivation de ces opérations.
+Le pin des deux derniers journaux est celui du pousseur, sans modification de courant :
+`rag3db-build-2589c50f6bcdb556a13d8eb9eb88e19e19235098-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF`.
+Le moteur et libvector viennent du même dossier. Validation e2e_code_sync :
+`~/.cache/rag3weaver-build/validations/validation-fj63513y`, VERT, 1 suite jouée sur 1.
 
-## Suite après le rouge confirmé
+| Journal immuable | SHA256 |
+| --- | --- |
+| red-1f82dcd478.log | 1acf022800d4b5f06cdbe91c865e525d14501ff8700cb1eca164cac88ae1cb6c |
+| pinned-00061726d1.log | 5887f0283ac551766c6835ee199d55297094523dfb327b72adddff7fa726f044 |
+| native-476186d658.log | 316b56cf2f4dddb0d860502b7354172aa95ebe0ff07dd99557f6830c94f76306 |
 
-Les trois échecs du journal red-1f82dcd478 sont dus à `unknown variant money`
-à la désérialisation. Correctif c2eb9aff80 : 4 verts/2 rouges de fixtures,
-diagnostiquées puis corrigées sans changer les règles du catalogue. Tête
-208eeb0b4e (master fusionné, check-features-nect4r intégré PR 1169) : les six
-témoins Money sont verts, 0 échec/0 ignoré, journal
-`money-field-20261202/green-208eeb0b4e.log` sur luciepc.
+## Dépôt et reprise
 
-Le lot conserve les métadonnées des deux configurations, résout l'exposant
-ISO depuis Money et stocke uniquement l'entier mineur et la devise. Validation
-avant ingestion/création/mise à jour et lien ; le changement de devise/scale
-est refusé sans conversion implicite. La réinscription des propriétés de
-relation a reçu le même refus (7f377fb78d), avec extension du témoin catalogue.
-JSON Schema `object`/`format: money` est pris en charge sur un champ d'entité.
-Le README et les nouveautés décrivent le contrat et ses limites.
+Le dernier commit de ce rapport fige la source pour check_features. L'attestation
+exact-head propre est écrite hors source dans `check-features-final.log` au même
+endroit, puis fournie à l'enqueue `money-field-20261202`, témoin `money`, suite
+`money_field`, supplémentaire obligatoire `e2e_code_sync`, auteur G. Le reçu de
+l'enqueue est conservé dans `enqueue-final.log`. Leur existence seule ne prouve
+pas le vert : lire conclusion/code retour et queue/log/landed du pousseur.
 
-Qualification en cours : suites courtes Money/JSON Schema/config/évolution,
-puis e2e_code_sync imposée par les chemins catalogue/code. Attestation des
-neuf jeux de features et dépôt pousseur encore à acquérir. Aucune opération
-sur les services ou bases de Lucie.
+Après dépôt, ne plus modifier la branche ; diagnostiquer tout retour rouge avant
+rejeu. Le ticket reste ouvert jusqu'au reçu d'atterrissage. La suite fonctionnelle
+est money-reader, puis money-evolution ; aucun de ces lots n'est inclus ici.
+Les bases, services, retours 72h et nettoyages réservés à Lucie sont préservés.
