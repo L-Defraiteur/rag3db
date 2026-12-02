@@ -78,6 +78,7 @@ fn default_limit() -> usize {
 
 /// **The public entry**: its table and the windows of its first bound.
 pub struct PublicEntry {
+    auth: Option<Arc<crate::accounts::AuthEntry>>,
     table: PublicTable,
     windows: Mutex<HashMap<String, (Instant, u32)>>,
     /// The host session of the public calls: one, opened at the first search.
@@ -115,7 +116,7 @@ impl PublicEntry {
     }
 
     pub fn new(table: PublicTable) -> Self {
-        Self { table, windows: Mutex::new(HashMap::new()), session: std::sync::OnceLock::new(), in_flight: Default::default() }
+        Self { auth: None, table, windows: Mutex::new(HashMap::new()), session: std::sync::OnceLock::new(), in_flight: Default::default() }
     }
 
     /// One more public request in flight, or `None` past [`MAX_IN_FLIGHT`].
@@ -129,6 +130,14 @@ impl PublicEntry {
     fn session(&self, host: &DaemonHost) -> String {
         self.session.get_or_init(|| host.open_session("public", None, Vec::new(), None)).clone()
     }
+
+    /// Attach the product account capability; no other host routes become public.
+    pub fn with_auth(mut self, auth: Arc<crate::accounts::AuthEntry>) -> Self {
+        self.auth = Some(auth);
+        self
+    }
+
+    pub fn auth(&self) -> Option<&crate::accounts::AuthEntry> { self.auth.as_deref() }
 
     pub fn table(&self) -> &PublicTable {
         &self.table
