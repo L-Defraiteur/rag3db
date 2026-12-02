@@ -1,6 +1,7 @@
 #include "storage/buffer_manager/buffer_manager.h"
 
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -35,6 +36,22 @@ using namespace rag3db::common;
 
 namespace rag3db {
 namespace storage {
+
+static_assert(sizeof(std::atomic<EvictionCandidate>) == sizeof(uint64_t));
+static_assert(std::atomic<EvictionCandidate>::is_always_lock_free);
+static_assert(std::bit_cast<uint64_t>(EvictionQueue::EMPTY) == 0,
+    "an empty candidate must be all zero bits: the queue is allocated by calloc, never written");
+
+std::unique_ptr<std::atomic<EvictionCandidate>[], EvictionQueue::FreeDeleter>
+EvictionQueue::allocateEmpty(uint64_t capacity) {
+    auto* slots =
+        static_cast<std::atomic<EvictionCandidate>*>(std::calloc(capacity, sizeof(EvictionCandidate)));
+    if (slots == nullptr) {
+        throw BufferManagerException(stringFormat(
+            "Cannot allocate the eviction queue of {} candidates.", capacity));
+    }
+    return std::unique_ptr<std::atomic<EvictionCandidate>[], FreeDeleter>(slots);
+}
 
 bool EvictionQueue::insert(uint32_t fileIndex, page_idx_t pageIndex) {
     EvictionCandidate candidate{fileIndex, pageIndex};
@@ -294,9 +311,9 @@ uint64_t BufferManager::evictPages() {
             if (evictionCandidate == EvictionQueue::EMPTY) {
                 continue;
             }
-            KU_ASSERT(evictionCandidate.fileIdx < fileHandles.size());
+            KU_ASSERT(evictionCandidate.fileIdx() < fileHandles.size());
             auto* pageState =
-                fileHandles[evictionCandidate.fileIdx]->getPageState(evictionCandidate.pageIdx);
+                fileHandles[evictionCandidate.fileIdx()]->getPageState(evictionCandidate.pageIdx());
             auto pageStateAndVersion = pageState->getStateAndVersion();
             if (!evictionCandidate.isEvictable(pageStateAndVersion)) {
                 if (evictionCandidate.isSecondChanceEvictable(pageStateAndVersion)) {
@@ -322,9 +339,9 @@ void BufferManager::removeEvictedCandidates() {
             if (evictionCandidate == EvictionQueue::EMPTY) {
                 continue;
             }
-            KU_ASSERT(evictionCandidate.fileIdx < fileHandles.size());
+            KU_ASSERT(evictionCandidate.fileIdx() < fileHandles.size());
             auto* pageState =
-                fileHandles[evictionCandidate.fileIdx]->getPageState(evictionCandidate.pageIdx);
+                fileHandles[evictionCandidate.fileIdx()]->getPageState(evictionCandidate.pageIdx());
             auto pageStateAndVersion = pageState->getStateAndVersion();
             if (PageState::getState(pageStateAndVersion) == PageState::EVICTED) {
                 evictionQueue.clear(candidate);
@@ -421,10 +438,10 @@ bool BufferManager::reserve(uint64_t sizeToReserve) {
 uint64_t BufferManager::tryEvictPage(std::atomic<EvictionCandidate>& _candidate) {
     auto candidate = _candidate.load();
     // Page must have been evicted by another thread already
-    if (candidate.pageIdx == INVALID_PAGE_IDX) {
+    if (candidate.pageIdx() == INVALID_PAGE_IDX) {
         return 0;
     }
-    auto& pageState = *fileHandles[candidate.fileIdx]->getPageState(candidate.pageIdx);
+    auto& pageState = *fileHandles[candidate.fileIdx()]->getPageState(candidate.pageIdx());
     auto currStateAndVersion = pageState.getStateAndVersion();
     // We check if the page is evictable again. Note that if the page's state or version has
     // changed after the check, `tryLock` will fail, and we will abort the eviction of this page.
@@ -443,17 +460,17 @@ uint64_t BufferManager::tryEvictPage(std::atomic<EvictionCandidate>& _candidate)
         pageState.unlockUnchanged();
         return 0;
     }
-    if (fileHandles[candidate.fileIdx]->isInMemoryMode()) {
+    if (fileHandles[candidate.fileIdx()]->isInMemoryMode()) {
         // Cannot flush pages under in memory mode.
         return 0;
     }
     // At this point, the page is LOCKED, and we have exclusive access to the eviction candidate.
     // Next, flush out the frame into the file page if the frame
     // is dirty. Finally remove the page from the frame and reset the page to EVICTED.
-    auto& fileHandle = *fileHandles[candidate.fileIdx];
-    fileHandle.flushPageIfDirtyWithoutLock(candidate.pageIdx);
+    auto& fileHandle = *fileHandles[candidate.fileIdx()];
+    fileHandle.flushPageIfDirtyWithoutLock(candidate.pageIdx());
     auto numBytesFreed = fileHandle.getPageSize();
-    releaseFrameForPage(fileHandle, candidate.pageIdx);
+    releaseFrameForPage(fileHandle, candidate.pageIdx());
     pageState.resetToEvicted();
     evictionQueue.clear(_candidate);
     return numBytesFreed;
