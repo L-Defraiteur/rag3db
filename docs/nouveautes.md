@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 2 décembre 2026 — **Le délai d'une question dépend de qui y répond, et la question le dit.** Sans délai déclaré, une
+  question attend 15 minutes un agent ou un appelant MCP, et un jour une personne (la carte d'une tâche) : la table
+  `templates/dataflow/questions.json` le déclare (`delay_s_by_recipient`, ta copie à sa place). Un `AskNode` peut donner
+  le sien, `within='2h'` (90s, 15m, 2h, 1d), jamais plus d'un jour. La question rendue à l'appelant dit `within_s`, pour
+  qu'il sache quand le défaut sera pris.
 - 2 décembre 2026 — **La question d'un graphe rend la main à l'appelant.** Un outil dont le graphe pose une question
   (`AskNode`) ne bloque plus son appel jusqu'au délai : l'appel répond aussitôt `{status: "question", question, choices,
   handle}`, et le graphe attend. `POST /questions/answer {handle, answer}` donne la réponse : une réponse hors des choix
