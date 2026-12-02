@@ -1,6 +1,8 @@
 //! **The approval card in the IDE** (page 07 of rag3weaver-archi, 21 November 2026: one card, never hidden, a state that
 //! changes, one closing that says who decided; the `by` of each line). The witnesses in a file of their own.
 
+mod late_mailbox_reply;
+
 use serde_json::json;
 
 use crate::daemon_host::atelier_fichiers::tests::{atelier, attendre_l_index as wait_for_the_index, petit_depot as small_repository};
