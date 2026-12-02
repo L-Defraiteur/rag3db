@@ -128,7 +128,7 @@ class BoardParser(HTMLParser):
             require(compiled.returncode == 0, compiled.stderr.strip())
             self.logic = compiled.stdout
         # Parse only. The component is executed exclusively by the sandboxed preview.
-        check = subprocess.run(["node", "--check", "-"], input=self.logic, text=True,
+        check = subprocess.run(["node", "--input-type=commonjs", "--check", "-"], input=self.logic, text=True,
                                capture_output=True, timeout=15)
         require(check.returncode == 0, check.stderr.strip())
         return {"tree": self.root, "props": self.props, "logic": self.logic, "jsx": self.jsx}
@@ -186,7 +186,7 @@ def read_design(root):
             require(isinstance(board, dict), "invalid board")
             for key in ("x", "y", "w", "h"):
                 n = board.get(key)
-                require(type(n) in (float, int) and math.isfinite(n)
+                require(type(n) in (float, int) and abs(n) <= sys.float_info.max and math.isfinite(n)
                         and (key in ("x", "y") or n > 0), f"invalid {key}")
             parser = BoardParser()
             pages[name] = parser.parse(bundle_assets(path.read_text(encoding="utf-8"), root, name))
