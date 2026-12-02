@@ -59,3 +59,29 @@ features code+rag3db-native ; aucune route ni règle produit modifiée, aucun
 skip du témoin attendu sous son vrai jeu. La prochaine attestation conservera
 CHECK_FEATURES_LOGS par jeu, pas seulement son résumé. Nouveau nom de branche
 ed-ide-preferences-2, sans réécriture de la branche publiée.
+
+## Correctif et qualification acquis
+
+Branche neuve ed-ide-preferences-2, tête publiée
+258df3f81df44ddab35d30bcb7b9a33e6a55a7d9 : seul ajout à2619363d02,
+`cfg(all(test, feature="code", feature="rag3db-native"))` sur le module
+preferences_tests. Aucun corps de route/persistance modifié. Rouge E0433 vu
+avant ce correctif, puis même jeu rag3db-native,daemon VERT dans F8.
+
+Reprise4 : témoin1/0/0 (0.11s), attestation CHECK_FEATURES VERT8/8, rc0,
+HEADexact/arbrepropre. Journaux par jeu conservés sous
+journaux-ed/reprise-langue-20261202-4-green/features. SHAattestation
+3e12a2c2f5df1736512e3d7844fc56dcc57c8e289a502eef8ad026ad44d4b162 ;
+SHAtemoin715df32c2e9319a2e377bfe367b7c5ad0ec57ff82653d40b60109807f317935e.
+Receipt qualification.json fbc4f98b50627270a2780fcca41856354244c7f0db62623b5850f9bd28e80f57.
+Quatre empreintes SHA lib/header/vector finales identiques aux pins initiaux,
+aucun processus attribué au WT/target après fin. Target conservé6.52Go.
+
+Un premier contrôle de lecture final comptait aussi le VERT des tickets parmi
+les jeux ; refus d'assertion de ce contrôle, sans nouvelle invocation produit.
+Lecture corrigée : chaque nom des huit jeux attendu une fois + verdict final ;
+aucun journal ou ancien verdict réécrit, aucun test rejoué pour ce compteur.
+
+Demande de dépôt rust ed-ide-preferences-2, témoin en suite lib, attestation
+exacte passée au pousseur. La fin du dépôt et l'atterrissage seront relevés
+séparément ; aucune présence sur master ou pose hôte de démo anticipée.
