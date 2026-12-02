@@ -101,7 +101,13 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
         reading(&xlsx)
     );
     let truth_read = play(&backend, &sheet, reading_args(json!({})));
-    let truth: std::collections::BTreeMap<String, u64> = serde_json::from_value(truth_read.clone()).unwrap_or_else(|e| panic!("the sheet salissures as a map: {e}: {truth_read}"));
+    // A spreadsheet keeps its counts as floats (6.0): whole numbers, read as such.
+    let truth: std::collections::BTreeMap<String, u64> = truth_read
+        .as_object()
+        .unwrap_or_else(|| panic!("the sheet salissures as a map: {truth_read}"))
+        .iter()
+        .map(|(k, v)| (k.clone(), v.as_f64().filter(|f| f.fract() == 0.0).unwrap_or_else(|| panic!("{k}: a whole count, not {v}")) as u64))
+        .collect();
     assert_eq!(report["rows"], json!(17), "17 lines of data, the title, the empty lines and TOTAL left out: {report}");
     for key in ["price_text", "currency_glued", "ean_number", "date_dmy", "date_dmy_short", "date_month_en", "empty", "duplicate"] {
         assert_eq!(report["counts"][key].as_u64(), truth.get(key).copied(), "{key}: the cleaning's count is the sheet's: {report}");
