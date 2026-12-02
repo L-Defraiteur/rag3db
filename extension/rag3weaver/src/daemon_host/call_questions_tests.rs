@@ -13,23 +13,32 @@ use super::chat_qui_code::{depot_inscrit, hote};
 
 const ASK: &str = "%% tool: ask_price\n%% description: asks how a price is written\n%% result: l.q\ngraph LR\n    q[\"AskNode(question='Le prix est-il TTC ou HT ?', choices=[\"TTC\", \"HT\"], default='TTC', timeout_s=5)\"]\n    l[\"ListenNode(mode='all', timeout_s=30)\"]\n    q -->|run:channels| l\n";
 
+/// A host serving the `tools` (name, graph), its manifest and an MCP session.
 #[cfg(all(feature = "code", feature = "rag3db-native"))]
-#[test]
-fn a_graphs_question_returns_the_call_and_its_answer_resumes_it() {
-    let d = tempfile::tempdir().unwrap();
-    let (_depot, manifeste) = depot_inscrit(d.path(), true);
-    let sheet = d.path().join("ask_price.mmd");
-    std::fs::write(&sheet, ASK).unwrap();
+fn asking_host(d: &std::path::Path, tools: &[(&str, &str)]) -> (Arc<super::DaemonHost>, std::path::PathBuf, String) {
+    let (_depot, manifeste) = depot_inscrit(d, true);
     let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifeste).unwrap()).unwrap();
-    m["tools"]["ask_price"] = json!({ "graph": sheet.display().to_string() });
+    for (name, graph) in tools {
+        let sheet = d.join(format!("{name}.mmd"));
+        std::fs::write(&sheet, graph).unwrap();
+        m["tools"][*name] = json!({ "graph": sheet.display().to_string() });
+    }
     std::fs::write(&manifeste, serde_json::to_string_pretty(&m).unwrap()).unwrap();
     let model: super::chat::ChatModel = Arc::new(|_b: &crate::backend::PreparedBackend| Err("no model in this witness".to_string()));
-    let host = Arc::new(hote(d.path(), model).with_runs_root(d.path().join("runs")));
+    let host = Arc::new(hote(d, model).with_runs_root(d.join("runs")));
     host.se_connaitre();
     let h = host.hosted(&manifeste).unwrap();
     host.with_backend(&h, |_| ()).expect("the backend opens");
     let (_, s) = host.handle("POST", "/session", None, json!({"client": "mcp"}).to_string().as_bytes());
     let s = s["session"].as_str().unwrap().to_string();
+    (host, manifeste, s)
+}
+
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[test]
+fn a_graphs_question_returns_the_call_and_its_answer_resumes_it() {
+    let d = tempfile::tempdir().unwrap();
+    let (host, manifeste, s) = asking_host(d.path(), &[("ask_price", ASK)]);
 
     let started = Instant::now();
     let (_, asked) = host.handle("POST", "/call", Some(&s), json!({"manifest": manifeste, "name": "ask_price", "arguments": {}}).to_string().as_bytes());
@@ -46,4 +55,26 @@ fn a_graphs_question_returns_the_call_and_its_answer_resumes_it() {
     assert!(done.to_string().contains("HT"), "the tool's result carries the answer: {done}");
     let unknown = answer("#nothing-such", "HT");
     assert!(unknown["error"].as_str().is_some_and(|e| e.contains("#nothing-such")), "{unknown}");
+}
+
+/// **A question's delay is by whoever answers it, and said** (Qc, 2 December 2026): without `within`, the delay is the
+/// declared table's for the recipient — an MCP caller is an agent, 15 min (`dataflow/questions.json`) —; a `within`
+/// on the node is its own; and the question says it (`within_s`), so the caller knows when the default is taken.
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[test]
+fn a_questions_delay_is_by_its_recipient_and_said() {
+    let plain = ASK.replace(", timeout_s=5", "").replace("ask_price", "ask_plain");
+    let within = ASK.replace("timeout_s=5", "within='2h'").replace("ask_price", "ask_within");
+    let d = tempfile::tempdir().unwrap();
+    let (host, manifeste, s) = asking_host(d.path(), &[("ask_plain", &plain), ("ask_within", &within)]);
+    let mut said = Vec::new();
+    for tool in ["ask_plain", "ask_within"] {
+        let (_, asked) = host.handle("POST", "/call", Some(&s), json!({"manifest": manifeste, "name": tool, "arguments": {}}).to_string().as_bytes());
+        let q = &asked["result"];
+        said.push((tool, q["within_s"].clone()));
+        if let Some(h) = q["handle"].as_str() {
+            host.handle("POST", "/questions/answer", Some(&s), json!({"handle": h, "answer": "TTC"}).to_string().as_bytes());
+        }
+    }
+    assert_eq!(said, vec![("ask_plain", json!(900)), ("ask_within", json!(7200))], "an agent's delay from the table, a node's own `within`");
 }
