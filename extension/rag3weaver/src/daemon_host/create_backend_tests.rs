@@ -110,3 +110,27 @@ fn a_task_creates_a_backend_with_the_files_it_names_from_its_tree() {
     let def = crate::daemon_host::teammate_tools::create_backend_tool_def();
     assert!(def.parameters["properties"]["files"].is_object(), "offered to a teammate with its files: {:?}", def.parameters);
 }
+
+/// **A request's attached file goes into the task's folder, and on to the backend it creates** (the data demo,
+/// 2 December 2026): the IDE's « Lancer » joins the client's export to the request; the host writes it in the task's
+/// folder under `pieces/` (never in the agent's tree, which lands in the person's folder), says it in the request, and
+/// `create_backend files: ["pieces/<name>"]` copies it, saying it came from the task.
+#[test]
+fn a_requests_attached_file_lands_in_the_tasks_folder_and_goes_to_the_backend() {
+    use base64::Engine;
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let data = base64::engine::general_purpose::STANDARD.encode("client;montant\nA;12\n");
+    let extra = json!({ "by": { "kind": "human", "client": "ide" }, "pieces": [{ "name": "export.csv", "data": data }] });
+    a.host.post_to_teammate(&a.h.id, "t", "lucie", "request", None, "Bâtis un backend de ces données.", &extra).unwrap();
+    let files = a.host.teammate_files(&a.h.id, "t").unwrap();
+    let saved = files.dir.join("pieces/export.csv");
+    assert_eq!(std::fs::read_to_string(&saved).unwrap_or_default(), "client;montant\nA;12\n", "the attached file in the task's folder");
+    let request = files.mailbox().into_iter().find(|l| l["kind"] == "request").expect("the request");
+    assert!(request["text"].as_str().is_some_and(|t| t.contains("[pièce jointe : pieces/export.csv]")), "the request says it: {request}");
+    assert!(request.get("pieces").is_some_and(|p| p.to_string().contains("pieces/export.csv")) && !request.to_string().contains(&data), "its path in the line, never its bytes: {request}");
+    let r = a.host.create_backend_for_task_with(&files, "notebook", "donnees-jointes", None, &["pieces/export.csv".to_string()]).unwrap();
+    let manifest = std::path::PathBuf::from(r["manifest"].as_str().unwrap());
+    assert_eq!(std::fs::read_to_string(manifest.parent().unwrap().join("files/export.csv")).unwrap_or_default(), "client;montant\nA;12\n");
+    assert_eq!(r["sources"], json!([{ "file": "files/export.csv", "from": "task" }]), "where it came from: {r}");
+}
