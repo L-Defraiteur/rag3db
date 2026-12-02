@@ -11,7 +11,7 @@ Pour Codex et toute session qui reprend : où vit chaque interface, comment la l
 - **Servie par** l'hôte rag3weaver sous `/ide` (hôte de démo de Lucie : `http://127.0.0.1:7991/ide`, à ne pas
   utiliser pour des essais : monter un hôte jetable avec des données d'exemple).
 - **Témoins** : navigateur, `src/daemon_host/hive_*_tests.rs` (suite navigateur).
-- **Maquette** : `extension/rag3weaver/visions/maquettes/ruche/` ; idées : `visions/2026-11-22-21h55-idees-de-design-de-l-ide.md`.
+- **Maquette** : `extension/rag3weaver/docs/maquettes/ruche/` ; idées : `visions/2026-11-22-21h55-idees-de-design-de-l-ide.md`.
 - **Session** : ED (everything declarative) ; passage en anglais par défaut, sélecteur à drapeaux (sept lots) ;
   page « mon usage » (nect4r-main, lots `hive-usage-page` puis la vue).
 
@@ -26,14 +26,14 @@ Pour Codex et toute session qui reprend : où vit chaque interface, comment la l
 - **Code** : `console/` (Vite, React, shadcn, Tailwind ; `npm`) ; essai sans serveur : `NECT4R_FAKE_API=1 npm run dev`,
   clé `nk-adm-demo` ; fixtures dans `console/fixtures/`. Langues : `locales/en.json` et `fr.json` (racine, partagés
   avec le serveur). Le serveur Rust est dans `src/` et `api/`.
-- **Maquette** : `design/console/` du dépôt nect4r, et `extension/rag3weaver/visions/maquettes/nect4r/` dans rag3db.
+- **Maquette** : `design/console/` du dépôt nect4r, et `extension/rag3weaver/docs/maquettes/nect4r/` dans rag3db.
 - **Sessions** : nect4r-main (console), arbre principal (serveur, clés), embarquement (plan, lots 3 à 6), nect4r-2 (prix).
 
 ## t0w3r
 
 - **Pas encore de front** : plans dans `docs/t0w3r/02-12-2026/` (phase 0, l'admin et le coffre, la ruche seule et
   l'ensemble) ; module générique `extension/rag3weaver/src/infra/`.
-- **Maquette** : `extension/rag3weaver/visions/maquettes/t0w3r/` (accueil et console : plan joué à blanc, accord,
+- **Maquette** : `extension/rag3weaver/docs/maquettes/t0w3r/` (accueil et console : plan joué à blanc, accord,
   retour en arrière).
 
 ## Le site de Luciform Research
@@ -54,5 +54,5 @@ Pour Codex et toute session qui reprend : où vit chaque interface, comment la l
 
 ## Les artefacts claude.ai
 
-Ceux des produits sont copiés dans `extension/rag3weaver/visions/maquettes/` (voir son README). Les autres
+Ceux des produits sont copiés dans `extension/rag3weaver/docs/maquettes/` (voir son README). Les autres
 artefacts du compte ne concernent pas ces produits.

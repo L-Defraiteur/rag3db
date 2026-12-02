@@ -11,5 +11,5 @@ servi : chaque `*.dc.html` est une page de la maquette (JSX et CSS dans un fichi
 | `t0w3r/` | t0w3r (infrastructure tenue par des agents) | https://claude.ai/artifact/BqRmGojuV5igGmu8EFev7F (v4) | Main, Console |
 
 Les URL `/_blob/<id>` sont des polices (Fontsource 5.3.0, sous OFL) et des logos rangés dans le magasin de l'artefact ;
-hors de claude.ai, elles ne se chargent pas : les logos sont dans `../logos/`, les polices viennent de Fontsource.
+hors de claude.ai, elles ne se chargent pas : les logos sont dans `../../visions/logos/`, les polices viennent de Fontsource.
 La maquette de nect4r existe aussi dans le dépôt nect4r, sous `design/console/`.
