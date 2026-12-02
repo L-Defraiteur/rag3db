@@ -168,4 +168,6 @@ fn a_browser_signs_in_through_the_public_host_and_revokes_only_its_product_sessi
     assert_eq!(raw(&address,"GET","/etat",&[("Cookie",session)]).0,403);
     assert_eq!(raw(&address,"POST","/auth/logout",&[("Cookie",session),("Origin","https://site.example")]).0,204);
     assert_eq!(raw(&address,"GET","/auth/me",&[("Cookie",session)]).0,401);
+    let bearer = format!("Bearer {TOKEN}");
+    assert_eq!(raw(&address,"POST","/arret",&[("Authorization",&bearer)]).0,200);
 }
