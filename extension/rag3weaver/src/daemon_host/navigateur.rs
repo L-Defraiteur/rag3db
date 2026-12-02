@@ -371,6 +371,19 @@ impl Navigateur {
         self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
     }
 
+    /// Pump screencast events until a frame is persisted, then verify the encoder before model admission.
+    pub(crate) fn prepare_model_capture(&mut self, encoder: &std::path::Path) -> Result<film::CaptureGate, String> {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let f = self.film.as_ref().ok_or("capture unavailable: no active film")?;
+            if f.has_frame() { break; }
+            if Instant::now() >= deadline { return Err("capture unavailable: no first image in 5 s".into()); }
+            self.evaluer("document.body && (document.body.style.outline = '1px solid transparent'); true");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        self.film.as_mut().unwrap().prepare_models(encoder)
+    }
+
     /// **The film ends and is assembled**: its webm's path, or what kept it from being made; none if nothing was filmed.
     pub(crate) fn end_the_film(&mut self) -> Option<Result<PathBuf, String>> {
         self.film.as_ref()?;
