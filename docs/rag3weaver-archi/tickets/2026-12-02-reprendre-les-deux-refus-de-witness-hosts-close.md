@@ -67,3 +67,20 @@ ajouté ; le témoin ferme son serveur avant son assertion finale. Ce scénario
 reproduit une course possible de TaskThread ; il n'attribue pas rétroactivement
 la cause du vieux rouge, dont les réponses HTTP n'ont pas été enregistrées.
 Produit UI inchangé. Le témoin est publié avant sa première exécution.
+
+## Première exécution navigateur : recette refusée avant le scénario
+
+Surcc7f97cf0cfadc8c3d3c119a343bfaa6fa4a7123, jeu
+rag3db-native,code,daemon,navigateur : compilation réussie, un test échoue en0.96s
+à l'installation de la fixture (atelier_fichiers.rs:868), avant toute page.
+Cause explicite : token-count absent pour le découpage granite-278m. Code Cargo101,
+confineur1 ; preuve validation-d7bzafbv. Ce résultat n'est PAS le rouge recherché.
+Journal SHA256 0a11d4d938e590d28b8a62f136275790f8e5db9ca935690e5d108a2adb61e53c,
+copié à la tablette avec contexte+rc avant toute correction produit.
+
+Recette corrigée : ajouter token-count, aucune activation d'embarqueur.
+Le harnais est précisé avant la nouvelle tentative : retenir toutes les lectures
+mailbox démarrées dans le même lot de notifications, pas arbitrairement la première
+(TaskReview lit aussi cette route). Attendre que leurs corps soient acquis avant
+la fermeture ; délivrer ensuite toutes ces anciennes réponses. Produit inchangé.
+Le premier refus et les anciennes preuves ne sont pas repeints.
