@@ -1474,8 +1474,8 @@ mod tests {
                 .join("templates/backends").join(nom).join("backend.json");
             let prepared = crate::backend::PreparedBackend::load(&p).unwrap();
             assert_eq!(prepared.needs_embeddings(), requis, "{nom}");
-            assert_eq!(prepared.embed_source().model, "bge-m3");
-            assert_eq!(prepared.embed_source().dimensions, Some(1024));
+            assert_eq!(prepared.embed_source().unwrap().model, "bge-m3");
+            assert_eq!(prepared.embed_source().unwrap().dimensions, Some(1024));
             assert!(!prepared.path(&prepared.manifest.database).exists(), "le chargement déclaratif n'ouvre pas la base");
         }
     }

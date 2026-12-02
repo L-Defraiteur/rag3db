@@ -1855,7 +1855,7 @@ pub struct PreparedBackend {
     routes: crate::routes::Routes,
     pub manifest: BackendManifest,
     /// L'embarquement dense, résolu au chargement (`BackendManifest::embed_source`).
-    embed: crate::model_source::ModelSource,
+    embed: Option<crate::model_source::ModelSource>,
     pub directory: PathBuf,
     entities: HashMap<String, EntityConfig>,
     /// Les définitions nues des relations, sans leur politique d'écriture :
@@ -2230,7 +2230,13 @@ impl PreparedBackend {
         }
         // A pattern that does not parse is refused at load, by its name, not at the first write.
         manifest.secret_patterns()?;
-        let embed = manifest.embed_source()?;
+        let embed = if manifest.models.get(&crate::model_source::Capability::Embed).is_some()
+            || manifest.embeddings.is_some()
+        {
+            Some(manifest.embed_source()?)
+        } else {
+            None
+        };
         for (capability, source) in manifest.models.iter() {
             source.check_log(&format!("models.{}", format!("{capability:?}").to_lowercase()))?;
         }
@@ -3191,7 +3197,7 @@ impl PreparedBackend {
             h.update(crate::builtin_templates::fingerprint().as_bytes());
             h.finalize().to_hex().to_string()
         };
-        Ok(Self {
+        let prepared = Self {
             template_hash,
             lecteurs_du_creux,
             search_tools,
@@ -3224,7 +3230,11 @@ impl PreparedBackend {
             harnesses,
             scripts,
             tool_entities,
-        })
+        };
+        if prepared.needs_embeddings() && prepared.embed.is_none() {
+            return Err("models.embed is required for vector/sparse signals or workspace indexing".into());
+        }
+        Ok(prepared)
     }
     /// Ce backend a-t-il besoin d'un service d'embarquement ? Oui dès
     /// qu'une entité déclare un signal vecteur ou sparse, ou qu'un
@@ -3520,15 +3530,15 @@ impl PreparedBackend {
     }
 
     /// La déclaration de l'embarquement dense de ce backend.
-    pub fn embed_source(&self) -> &crate::model_source::ModelSource {
-        &self.embed
+    pub fn embed_source(&self) -> Option<&crate::model_source::ModelSource> {
+        self.embed.as_ref()
     }
     fn embed_dimensions(&self) -> usize {
-        self.embed.dimensions.unwrap_or(0)
+        self.embed.as_ref().and_then(|source| source.dimensions).unwrap_or(0)
     }
     /// L'embarqueur que la déclaration désigne, et d'où il calcule.
     pub fn connect_embedder(&self) -> Result<(Box<dyn Embedder>, crate::model_source::Origin), String> {
-        crate::model_source::connect_embedder(&self.embed)
+        crate::model_source::connect_embedder(self.embed.as_ref().ok_or("no embedding model configured")?)
     }
     /// **L'embarqueur de toutes les portes** (lignes JSON, `mcp`, `serve`,
     /// l'hôte du démon) : celui de la déclaration s'il répond ; sinon
@@ -3555,23 +3565,27 @@ impl PreparedBackend {
     /// indisponible ou rien de déclaré ne se retentent pas.
     pub(crate) fn service_a_retenter(&self) -> bool {
         use crate::model_source::{Capability, Provider};
-        self.needs_embeddings()
-            && self.embed.provider != Provider::Local
-            && !self.embed.addresses(Capability::Embed, &|k| std::env::var(k).ok()).is_empty()
+        self.needs_embeddings() && self.embed.as_ref().is_some_and(|source| {
+            source.provider != Provider::Local
+                && !source.addresses(Capability::Embed, &|k| std::env::var(k).ok()).is_empty()
+        })
     }
     /// La raison du manque, et quoi faire, d'après la déclaration.
     pub(crate) fn raison_sans_service(&self, erreur: &str) -> String {
         use crate::model_source::{Capability, Provider};
-        let adresses = self.embed.addresses(Capability::Embed, &|k| std::env::var(k).ok());
-        match self.embed.provider {
-            Provider::Local => format!("modèle local {} indisponible : {erreur}", self.embed.model),
+        let Some(source) = self.embed.as_ref() else {
+            return "aucun modèle d'embarquement déclaré".into();
+        };
+        let adresses = source.addresses(Capability::Embed, &|k| std::env::var(k).ok());
+        match source.provider {
+            Provider::Local => format!("modèle local {} indisponible : {erreur}", source.model),
             _ if adresses.is_empty() => format!(
                 "aucun service déclaré — donnez models.embed.address (ou embeddings.address), ou \
                  RAG3WEAVER_SERVICE_EMBED (alias RAG3WEAVER_EMBED_SERVICE)"
             ),
             // A service posed by hand that names its log : its stop cause, said
             // (18 November 2026, entry 7).
-            _ => match self.embed.stop_cause() {
+            _ => match source.stop_cause() {
                 Some(cause) => format!(
                     "service d'embarquement arrêté : {cause} ({}) — il est repris dès qu'il répond, \
                      et l'index suivant rattrape la dette : {erreur}",
@@ -3759,40 +3773,29 @@ impl PreparedBackend {
                 raison: raison.clone().unwrap_or_else(|| Self::QUOI_FAIRE_SANS_SERVICE.to_string()),
             })
         });
-        let embedder = match embedder {
-            Some(e) => {
-                if e.is_mock()
-                    || e.name() != self.embed.model
-                    || e.dim() != self.embed_dimensions()
+        let config = CatalogConfig {
+            name: Some(self.manifest.name.clone()),
+            embedding_dim: self.embed_dimensions(),
+            query_max_chars: self.embed.as_ref().and_then(|source| source.query_max_chars),
+            checkpoint_dir: Some(self.path(&self.manifest.database).with_extension("checkpoints")),
+            ..Default::default()
+        };
+        let mut cat = match (self.embed.as_ref(), embedder) {
+            (None, None) => Catalog::without_embedding_model(conn, config),
+            (None, Some(_)) => return Err("embedding model supplied without a manifest declaration".into()),
+            (Some(source), Some(embedder)) => {
+                if embedder.is_mock() || embedder.name() != source.model
+                    || embedder.dim() != self.embed_dimensions()
                 {
                     return Err("embedding model identity differs from manifest".into());
                 }
-                e
+                Catalog::new(conn, embedder, config)
             }
-            // Sans service : l'embarqueur **absent** (arbre principal,
-            // 10 octobre 2026), jamais un factice — il porte le nom et la
-            // dimension du modèle attendu, n'écrit aucun vecteur, laisse la
-            // dette se poser contre le vrai modèle, et la recherche dense se
-            // replie en le disant.
-            None => Box::new(crate::AbsentEmbedder::new(
-                self.embed.model.clone(),
-                self.embed_dimensions(),
-            )),
+            // A declared but unavailable model retains its identity and debt.
+            (Some(source), None) => Catalog::new(conn, Box::new(crate::AbsentEmbedder::new(
+                source.model.clone(), self.embed_dimensions(),
+            )), config),
         };
-        let mut cat = Catalog::new(
-            conn,
-            embedder,
-            CatalogConfig {
-                name: Some(self.manifest.name.clone()),
-                embedding_dim: self.embed_dimensions(),
-                query_max_chars: self.embed.query_max_chars,
-                checkpoint_dir: Some(
-                    self.path(&self.manifest.database)
-                        .with_extension("checkpoints"),
-                ),
-                ..Default::default()
-            },
-        );
         cat.set_moteur_texte(MoteurTexte::Lucivy);
         cat.set_fts_positions(self.manifest.fts_positions());
         // **Le creux, enfin branché.** Le backend comptait le signal `sparse`
@@ -3866,7 +3869,7 @@ impl PreparedBackend {
                     // requête dense passe alors par une seule passe avant dont la
                     // tête creuse ne coûte presque rien ; l'ingestion ne s'en sert
                     // que sous le signal creux de l'entité (`EmbedNode`).
-                    if let Some(dual) = clients.dual.filter(|_| source.model == self.embed.model) {
+                    if let Some(dual) = clients.dual.filter(|_| self.embed.as_ref().is_some_and(|dense| source.model == dense.model)) {
                         cat.set_dual_embedder(dual);
                     }
                 }
@@ -3952,7 +3955,7 @@ impl PreparedBackend {
             // written (`Catalog` ingestion, `ChunkRecordNode`), naming the feature — never chunks cut by the bytes
             // alone, never a row written without its chunks.
             let mut embarqueurs: Vec<String> = cat.registered_embedding_models().unwrap_or_default().into_iter().map(|e| e.name).collect();
-            embarqueurs.push(self.embed.model.clone());
+            if let Some(source) = &self.embed { embarqueurs.push(source.model.clone()); }
             let decoupage = crate::code::scope_chunking_for(seuil, seuil_variable, embarqueurs.iter().map(String::as_str));
             crate::code::register_code_schema(&mut cat, decoupage).map_err(|e| e.to_string())?;
             // Les fonctions de verrou déclarées pour ce dépôt.
@@ -7377,7 +7380,9 @@ impl Backend {
         services.register(crate::read_view::READ_VIEW_SERVICE, self.read_view.clone());
         // Le modèle d'embarquement déclaré : l'estimation et le reçu de
         // l'index le nomment, c'est celui qu'emploie l'index.
-        services.register(crate::embedding_choice::DECLARED_MODEL_SERVICE, prepared.embed_source().model.clone());
+        if let Some(source) = prepared.embed_source() {
+            services.register(crate::embedding_choice::DECLARED_MODEL_SERVICE, source.model.clone());
+        }
         if let Some(decider) = &self.decider {
             services.register(crate::decider::DECIDER_SERVICE, decider.clone());
         }
@@ -8391,7 +8396,7 @@ impl Backend {
         let mut etats = self.index_states_du_code()?;
         // Le plafond d'une requête embarquée, et d'où il vient.
         if let Some(o) = etats.as_object_mut() {
-            let (valeur, source) = match self.prepared().embed_source().query_max_chars {
+            let (valeur, source) = match self.prepared().embed_source().and_then(|source| source.query_max_chars) {
                 Some(v) => (v, "déclaré"),
                 None => (crate::search::DEFAULT_QUERY_MAX_CHARS, "défaut"),
             };
@@ -9850,7 +9855,7 @@ mod tests {
     /// same model does** (ticket
     /// `2026-11-15-aucun-temoin-qu-un-creux-d-un-autre-modele-que-le-dense-n-attache-pas-de-dual.md`).
     /// At the same dimension, nothing refuses the manifest : only the condition
-    /// `source.model == self.embed.model` in `open_with_reason` keeps a dense
+    /// `self.embed.as_ref().is_some_and(|dense| source.model == dense.model)` in `open_with_reason` keeps a dense
     /// « fixture-dense » from receiving vectors of « fixture-other » by the dual.
     /// The sparse is activated on demand on the fixture provider : opening
     /// launches nothing, and the witness checks it.
