@@ -1995,7 +1995,9 @@ fn a_request_in_flight_past_its_bound_leaves_the_host_stacks_in_the_journal() {
     assert!(reads.len() == 1, "one read of the stacks, past the bound, for the request in flight; read: {reads:#?}");
     assert!(reads[0].contains("/ide/temoin/bloquee"), "the read names the request in flight: {}", reads[0]);
     assert!(reads[0].contains("a_route_blocked_on_purpose"), "the host's stacks show the hung route: {}", reads[0]);
-    assert!(longest < Duration::from_secs(10), "the read stopped this process {} ms: a frozen suite", longest.as_millis());
+    // Never the suite's own process (2 December 2026: under a suite's load, reading this process's stacks stopped it
+    // 20.5 s, and a neighbour's view waited 15 s): a pause of a few scheduling ticks at most.
+    assert!(longest < Duration::from_millis(300), "the read stopped this process {} ms: it froze the suite", longest.as_millis());
     assert!(n.erreurs.is_empty(), "erreurs à la console : {:#?}", n.erreurs);
     drop(n);
     let (statut, _) = super::tests::demander("POST", &format!("{racine}/arret"), Some("j"));
