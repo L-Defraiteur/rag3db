@@ -5372,12 +5372,12 @@ impl Backend {
     /// L'intervalle entre deux essais (défaut
     /// [`INTERVALLE_DE_RETENTE_EMBARQUEUR`]) ; les témoins le raccourcissent.
     /// L'hôte des worktrees, posé par l'hôte qui ouvre ce backend (l'atelier).
-    #[cfg(feature = "code")]
     /// The host's registry of runs, given to the graphs this backend plays ([`crate::dataflow::background::BACKGROUND_SERVICE`]).
     pub fn set_background(&self, registry: Arc<crate::dataflow::background::Registry>) {
         *self.background.lock().unwrap_or_else(|p| p.into_inner()) = Some(registry);
     }
 
+    #[cfg(feature = "code")]
     pub fn poser_l_hote_des_invocations(&self, hote: Arc<dyn crate::dataflow::invocation_nodes::InvocationHost>) {
         *self.invocation_host.lock().unwrap_or_else(|p| p.into_inner()) = Some(hote);
     }
@@ -7337,10 +7337,10 @@ impl Backend {
         if let Some(hote) = self.worktree_host.lock().unwrap_or_else(|p| p.into_inner()).clone() {
             services.register(crate::dataflow::worktree_nodes::WORKTREE_HOST_SERVICE, hote);
         }
-        #[cfg(feature = "code")]
         if let Some(registry) = self.background.lock().unwrap_or_else(|p| p.into_inner()).clone() {
             services.register(crate::dataflow::background::BACKGROUND_SERVICE, registry);
         }
+        #[cfg(feature = "code")]
         if let Some(host) = self.invocation_host.lock().unwrap_or_else(|p| p.into_inner()).clone() {
             services.register(crate::dataflow::invocation_nodes::HOST_SERVICE, host);
         }
