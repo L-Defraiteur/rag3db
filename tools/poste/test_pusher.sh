@@ -1454,4 +1454,32 @@ out=$(P enqueue cp-c2 cp-c2 "$h2" rust some_witness e2e_code - cp-p author-p 2>&
 echo "$out" | grep -q 'possiblement recopiés' && echo "$out" | grep -q 'cp-p : le fichier' \
   && ok "une copie retouchée d'un commit d'un parent atterri : le dépôt le dit" || ko "copie retouchée : le dépôt ne dit rien ($out)"
 P dequeue cp-c2 > /dev/null 2>&1; : > "$D/outcomes"
+
+# 71. The exclusion of landed heads never hides master's side from the patch filter (2 Dec. 2026, 05:53: demo-donnees
+# returned on a conflict; the original head of a landed lot, built on a master that already held the reposed form of
+# commits, excluded that form from master's side of --cherry-pick, and copies of those commits were replayed).
+m0=$(master)
+hx=$( git -C "$D/author" fetch -q origin && git -C "$D/author" checkout -q -B rg-x "$m0" && printf 'x\n' > "$D/author/docs/rg-x.md" \
+  && git -C "$D/author" add -A && git -C "$D/author" commit -qm "rg-x : une page" && git -C "$D/author" push -q origin HEAD:rg-x && git -C "$D/author" rev-parse HEAD )
+ha=$( git -C "$D/author" checkout -q -B rg-a "$m0" && printf 'pub fn ra() {}\n' > "$D/author/extension/rag3weaver/src/ra.rs" \
+  && git -C "$D/author" add -A && git -C "$D/author" commit -qm "rg-a : le fichier" && git -C "$D/author" push -q origin HEAD:rg-a && git -C "$D/author" rev-parse HEAD )
+# C, from the old base: a copy of A under another sha, then its own.
+hc=$( git -C "$D/author" checkout -q -B rg-c "$m0" && git -C "$D/author" cherry-pick -x "$ha" > /dev/null \
+  && printf 'pub fn rc() {}\n' > "$D/author/extension/rag3weaver/src/rc.rs" && git -C "$D/author" add -A && git -C "$D/author" commit -qm "rg-c : le sien" \
+  && git -C "$D/author" push -q origin HEAD:rg-c && git -C "$D/author" rev-parse HEAD )
+printf 'VERT\nVERT\nVERT\nVERT\n' > "$D/outcomes"
+P enqueue rg-x rg-x "$hx" docs - - - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+P enqueue rg-a rg-a "$ha" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+# L, built on the master that holds A reposed (A'), lands: its original head descends from A'.
+hl=$(lot rg-l extension/rag3weaver/src/rl.rs 'pub fn rl() {}')
+P enqueue rg-l rg-l "$hl" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+# Y retouches A's file.
+hy=$(lot rg-y extension/rag3weaver/src/ra.rs 'pub fn ra() -> u32 { 2 }')
+P enqueue rg-y rg-y "$hy" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+for x in "rg-x : une page" "rg-a : le fichier" rg-l rg-y; do on_master "$x" || ko "le décor du cas 71 : « $x » n'a pas atterri"; done
+P enqueue rg-c rg-c "$hc" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master "rg-c : le sien" && ! grep -q "^rouge	rg-c	" "$D/pusher/inbox/author-p.txt" 2>/dev/null \
+  && ok "une tête atterrie posée sur la forme reposée d'un commit ne cache pas cette forme au filtre par patch : la copie n'est pas rejouée" \
+  || ko "rg-c : $(grep -P '\trg-c\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4 | cut -c1-200)"
+: > "$D/outcomes"
 exit $red
