@@ -1,7 +1,7 @@
 # Garder la place d'une requête publique entre réception et fin du traitement
 
 - **État** : ouvert (2 décembre 2026)
-- **Famille** : défaut
+- **Famille** : produit
 - **Gravité** : borne de concurrence contournable par une course
 - **Atteignable en service** : non pour le site, aucune mise en ligne autorisée
 - **Touche rag3weaver** : oui (`DaemonServer`, `PublicEntry::try_enter`)
