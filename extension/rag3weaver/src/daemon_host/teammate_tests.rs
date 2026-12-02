@@ -108,6 +108,7 @@ mod stop_stops;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod task_spending_signed;
 mod teammate_takes_large;
+mod tool_output_handle;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod trial_cap_stops_after_its_step;
 mod text_first;
