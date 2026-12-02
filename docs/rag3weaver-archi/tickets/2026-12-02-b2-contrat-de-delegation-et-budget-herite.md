@@ -52,3 +52,12 @@ implémentation puis verts sur SHA poussé ; lecture/régression du Ledger exist
 configuration sans-feature et daemon qualifiées ; preuves hors WT conservées.
 Interface et limites exactes transmises au banc. Ticket parent et raccordement
 réel restent ouverts ; ce fils ne ferme pas B2 entier.
+
+## Baseline publiée avant témoins
+
+Module initial sans raccordement : le contexte existe en mémoire, reserve passe
+encore au Ledger ordinaire et spending ne compte que le run propre. Ni admission
+héritée ni filiation durable ni bornes de profondeur/échéance ne sont implémentées.
+Quatorze fonctions synthétiques sont écrites et publiées avant exécution ; on
+attend des refus manquants et des coûts parent absents, pas des erreurs de build.
+Aucun provider/adaptateur ne peut accéder à cette baseline non qualifiée.
