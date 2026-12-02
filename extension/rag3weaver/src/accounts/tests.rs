@@ -67,7 +67,7 @@ fn a_different_key_or_an_algorithm_downgrade_never_authenticates() {
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
-use crate::public_entry::Answer;
+use super::service::Answer;
 
 #[derive(Default)]
 struct Memory {
