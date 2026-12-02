@@ -40,6 +40,13 @@ sessions. Court, parce que chaque ligne a coûté un rouge ou un push perdu.
   ```
 - **Identité gmail** (`user.email = luciedefraiteur@gmail.com`), vérifiée avant chaque commit ; pas
   de ligne d'attribution dans les messages.
+  Pour une fusion avec `gh pr merge` depuis luciepc, ajouter explicitement
+  `--author-email luciedefraiteur@gmail.com` : la configuration Git locale et
+  le bon login GitHub ne fixent pas l'adresse auteur choisie par l'API.
+  Vérifier l'auteur du commit retourné ; ne jamais réécrire un commit poussé
+  pour corriger son identité. Incident documenté dans
+  `docs/lucivy/tickets/2026-12-02-la-fusion-github-utilise-ladresse-professionnelle.md`.
+
 - **Chaque commit poussé sur sa branche dans la minute** (`origin/<nom-du-lot>`), rien ne reste en
   local, et aucun travail ne reste sur luciepc.
 - **Après un rebase ou un amend, un nom de branche neuf** (`-2`, `-3`) : jamais de force, jamais
