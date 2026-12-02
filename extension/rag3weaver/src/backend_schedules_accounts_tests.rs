@@ -75,9 +75,11 @@ fn accounts(b: &Backend, rows: &[(&str, &str, &str, i64, &str)]) {
 
 fn settled(b: &Backend, registry: &Registry) -> Vec<Value> {
     let t0 = std::time::Instant::now();
-    while !registry.alive().is_empty() && t0.elapsed() < Duration::from_secs(20) {
+    while (b.schedules_queued() != 0 || !registry.alive().is_empty()) && t0.elapsed() < Duration::from_secs(20) {
         std::thread::sleep(Duration::from_millis(20));
     }
+    assert_eq!(b.schedules_queued(), 0, "[check: the-schedule-queue-drains]");
+    assert!(registry.alive().is_empty(), "[check: the-scheduled-runs-end]");
     b.schedule_history()
 }
 
@@ -145,6 +147,8 @@ fn a_closed_account_does_not_play_and_an_account_added_is_taken_at_the_next_tick
     accounts(&b, &[("newcomer", "active", "UTC", 0, "off")]);
     let said = b.schedules_due(t("2026-11-16T11:00:30Z"));
     assert!(said.iter().any(|l| l.contains("1 compte(s) vu(s) pour la première fois")), "[check: the-newcomer-is-taken] {said:?}");
+    // The next occurrence follows completion; overlapping runs are covered separately.
+    settled(&b, &registry);
     b.schedules_due(t("2026-11-16T12:00:30Z"));
     let h = settled(&b, &registry);
     assert_eq!(of(&h, "open").len(), 2, "[check: the-open-account-plays] {h:?}");
