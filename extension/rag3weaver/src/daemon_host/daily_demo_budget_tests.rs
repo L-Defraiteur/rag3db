@@ -1,6 +1,6 @@
 //! Independent daily demo budget; no provider and no B2 lineage claimed here.
 use super::*;
-use crate::usage_ledger::{Caller, Ledger, Prices, Tokens};
+use crate::usage_ledger::{Caller, Prices, Tokens};
 use std::path::Path;
 
 fn day() -> String {
