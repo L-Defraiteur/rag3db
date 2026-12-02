@@ -36,6 +36,14 @@ class DesignReaderTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('sandbox="allow-scripts"', output.read_text())
 
+    def test_jsx_board_for_authors(self):
+        self.page.write_text("""<script type="text/jsx" data-dc-script>
+class Component extends DCLogic { render() { return <button>Hello JSX</button>; } }
+</script>""")
+        result = self.run_reader("render", self.root, "-o", self.root / "shared.html")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Hello JSX", (self.root / "shared.html").read_text())
+
     def test_order_must_cover_boards_once(self):
         self.canvas["order"] *= 2
         result = self.run_reader("validate", self.root)
