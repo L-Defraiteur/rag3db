@@ -4,7 +4,7 @@ import { ThreadMessage } from "@/components/hive";
 import { MagnetScroll } from "@/components/hive/MagnetScroll";
 import { NoticeCard } from "@/components/NoticeCard";
 import { Activity, ApprovalCards, byLabel, projectGate } from "@/views/TaskReview";
-import { onEtat, onFlux, type FluxEvent } from "@/lib/host";
+import { onEtat, onFlux, onReconnecte, type FluxEvent } from "@/lib/host";
 import { useAnchor } from "@/views/Thread";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
@@ -110,6 +110,18 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend, task]);
+  // **The stream opened again after a silence** (2 December 2026): the task is read again, and the page says it once.
+  const [reconnected, setReconnected] = useState(false);
+  useEffect(
+    () =>
+      onReconnecte(() => {
+        setReconnected(true);
+        void load();
+        setTimeout(() => setReconnected(false), 8_000);
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [backend, task],
+  );
   useEffect(() => {
     if (!manifest) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -185,6 +197,11 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
                 travailler » and nothing else): its live activity, by the stream; once the turn is over, the thread above
                 shows the same calls at their place. */}
             {running && manifest ? <Activity manifest={manifest} /> : null}
+            {reconnected ? (
+              <div data-reconnected className="text-xs text-[var(--hive-text-2)]" role="status">
+                reconnecté : le fil est relu
+              </div>
+            ) : null}
             {running && progress ? (
               <div data-progress={progress.phase} className="flex items-center gap-2 text-xs text-[var(--hive-lavender)]" role="status">
                 <span className="size-1.5 animate-pulse rounded-full bg-[var(--hive-action)]" aria-hidden />
