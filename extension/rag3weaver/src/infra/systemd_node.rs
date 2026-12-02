@@ -465,4 +465,49 @@ mod tests {
             assert!(observe(&config, &mut |_| panic!("invalid configuration executed")).is_err());
         }
     }
+    #[test]
+    fn a_guard_refusal_stops_systemd_observation_before_ssh() {
+        let root = tempfile::tempdir().unwrap();
+        let mut services = crate::dataflow::services::ServiceRegistry::new();
+        services.register(
+            crate::dataflow::run_nodes::GARDE_SERVICE,
+            Arc::new(Garde::new(crate::commande::Mode::Standard)),
+        );
+        let source: Arc<dyn crate::code_tools::FileSource> =
+            Arc::new(crate::code_tools::WorkingTree::new(root.path()));
+        services.register(crate::code_tools::FILE_SOURCE_SERVICE, source);
+        let mut ctx = NodeContext::with_services(Arc::new(services));
+        let mut node = SystemdReadNodeFactory
+            .create(
+                "observe",
+                &json!({"host":"fixture.invalid", "units":["demo.service"]}),
+            )
+            .unwrap();
+        let error = node.execute(&mut ctx).unwrap_err();
+        assert!(error.contains("garde"), "{error}");
+    }
+
+    #[test]
+    fn the_native_library_is_reported_from_process_maps_and_hidden_socket_owners_stay_unknown() {
+        let result = observe(
+            &json!({"host":"fixture", "units":["demo.service"]}),
+            &mut |c| {
+                if c == "ss -ltnpH" {
+                    return Ok("LISTEN 0 128 127.0.0.1:8000 0.0.0.0:*".into());
+                }
+                fixture(c)
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            result["units"][0]["libraries"][0]["path"],
+            "/opt/lib/librag3db.so"
+        );
+        assert_eq!(
+            result["units"][0]["libraries"][0]["file_digest"],
+            "a".repeat(64)
+        );
+        assert_eq!(result["environment_names_source"], "declaration");
+        assert_eq!(result["unattributed_ports"][0]["address"], "127.0.0.1:8000");
+    }
 }
