@@ -160,7 +160,7 @@ EmbeddingHandle OnDiskEmbeddings::getEmbedding(common::offset_t offset,
     }
     const auto value = scanState.outputVectors[0]->getValue<common::list_entry_t>(0);
     KU_ASSERT(value.size == info.typeInfo.getNumElements());
-    const EmbeddingHandle handle{value.offset, &embeddingScanState};
+    EmbeddingHandle handle{value.offset, &embeddingScanState};
     // SONDE (branche embedding-cache-probe, jamais pour master) : le vecteur lu par l'état gardé
     // doit être celui qu'un état neuf lit ; sinon, la ligne et le groupe sur stderr, puis abort.
     static const bool probe = std::getenv("RAG3DB_PROBE_EMBEDDING_CACHE") != nullptr;
