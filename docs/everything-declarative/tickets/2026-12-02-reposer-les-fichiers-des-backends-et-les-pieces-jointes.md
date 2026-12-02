@@ -29,3 +29,27 @@ Fin : témoins copie/refus et donnees verts sans skip ; attestation F8 sur chaqu
 tête déposée, pièces jointes et suite requise de leur diff ; dépôts parents explicites,
 PR fusionnées et contrôle d'ancêtre avant fermeture. Pas de pose de service ni
 modification des budgets, clés ou données de l'hôte vivant.
+
+## Parent reposé et qualification
+
+Branche neuve ed-create-backend-files-2/c5b2c5f86cd1be66be2632517a599f8f8d0c73a7,
+base d3ccdd055bb8f5c5225cdbff2cbb95eebbca308b. Les trois tests du master sont
+conservés octet pour octet, puis le quatrième ED est ajouté ; aucun contrat
+`donnees` supprimé pour résoudre le conflit. Ancienne branche ce994 intacte.
+Quatre tests VERT4/0/0 (1.24s), CHECK_FEATURES VERT9/9 sur tête exacte/arbrepropre,
+lib2589 du pousseur épinglée et empreintes finales inchangées. Logs neufs
+journaux-ed/create-backend-files-r2-20261202 ; target existant marqué conservé.
+
+Le lanceur annexe attendait8/8 : rc1 après attestation réellement verte9/9.
+Ce retour historique n'est pas réécrit. classification-parent.json vérifie
+séparément les neuf entrées du sourceJEUX (alias nect4r compris), rc0 des
+phases et pins. Aucun test rejoué pour ce défaut de lecture. L'ancien contrôle
+d'attente de l'enfant est arrêté sans invocation native ; nouveau contrôle
+lit le nombre déclaré via check_features.sh --jeux. Pas de faux résultat original.
+
+Enfant ed-launch-pieces-2/3d881ab0febae04de7fb360f3bb62fe0260f8b7a surceparent :
+deux modules de témoins conservés, Home et bundle reconstruits ensemble àluciepc,
+source PC exactement égale au commit publié. Qualification six tests ciblés
+(cinq création/fichiers+un navigateur) puis attestation, après vertparent.
+En cours, pas de vert anticipé. TTY prépare cx-created-backend-param-2/b494d852c8
+surc5b2 ; il a identifié sa réserve call_with et garde sa qualification distincte.
