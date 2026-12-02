@@ -134,18 +134,22 @@ fn without_a_sparse_signal_the_search_is_lexical_and_says_so() {
 #[test]
 fn search_in_files_is_callable_from_the_shipped_code_manifest() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut entry = Value::Null;
     for name in ["backend.json", "snapshot.json"] {
         let manifest: Value = serde_json::from_slice(&std::fs::read(root.join("templates/backends/code").join(name)).unwrap()).unwrap();
         assert!(manifest["tools"]["search_in_files"].is_object(), "the shipped {name} must expose search_in_files, not only its test fixtures");
-        entry = manifest["tools"]["search_in_files"].clone();
     }
-    // Relocate the shipped declaration and graph into the isolated source fixture.
-    entry["graph"] = json!("search_in_files.mmd");
-    let (dir, _) = fixture_code_avec("working_tree", false, json!({}), &|m| m["tools"]["search_in_files"] = entry.clone());
-    std::fs::copy(root.join("templates/tools/search_in_files.mmd"), dir.path().join("search_in_files.mmd")).unwrap();
-    std::fs::write(dir.path().join("sources/manifest.rs"), "// manifest_exposure_20261202").unwrap();
-    let prepared = PreparedBackend::load(&dir.path().join("backend.json")).expect("the shipped tool declaration loads");
+    let dir = tempfile::tempdir().unwrap();
+    crate::code_tree::copy(&root.join("templates"), &dir.path().join("templates"), false).unwrap();
+    let source = dir.path().join("sources");
+    std::fs::create_dir(&source).unwrap();
+    std::fs::write(source.join("manifest.rs"), "// manifest_exposure_20261202").unwrap();
+    let path = dir.path().join("templates/backends/code/backend.json");
+    let mut manifest: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    // Only storage roots are isolated: the shipped tools and graphs are unchanged.
+    manifest["workspace"]["root"] = json!(source);
+    manifest["database"] = json!(dir.path().join("manifest.rag3db"));
+    std::fs::write(&path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    let prepared = PreparedBackend::load(&path).expect("the actual shipped manifest loads");
     let b = backend_de_code(dir.path(), prepared);
     let result = b.call("search_in_files", json!({"paths": ["manifest.rs"], "query": "manifest_exposure_20261202"})).expect("the shipped tool is callable");
     assert!(result["result"].as_str().unwrap_or_default().contains("manifest.rs:1-1"), "the actual passage is returned: {result}");

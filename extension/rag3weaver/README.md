@@ -986,3 +986,17 @@ Le contenu déjà cherché sert au contrôle de fraîcheur, sans relecture ni r�
 Le budget de cette option est commun aux sorties JSON/Markdown :96Kio,200nœuds,
 8fichiers ; une coupure conserve les comptes et se signale. Les relations de plages
 à granularité ligne ne garantissent ni parent AST, ni appartenance, ni héritage.
+
+
+`search_in_files` finds passages in one to eight named files using a question.
+It ranks all line blocks with BM25 and adds the configured sparse model's signal
+within `deadline_ms` (default 5000). A slow or unavailable sparse call leaves
+lexical results available and says why; completed vectors remain cached for
+180 seconds by default so another call resumes indexing. Responses give counts,
+coverage, file and line ranges, and the next pagination offset. Use `grep_files`
+for exact patterns and `search_code` for an indexed repository. The code workspace,
+snapshot and atelier manifests expose it; the atelier requires an explicit
+repository context. Sparse work is limited to one call per model and eight calls
+in flight across the process; a provider that never returns retains its slot.
+Search over `output:` handles and a `search` argument on other tools are not yet
+part of this first lot.

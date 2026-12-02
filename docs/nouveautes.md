@@ -2397,3 +2397,12 @@ le reste de la ligne dit en une phrase ce que ça change ; le hash dit où.
 - **11 oct. — Plusieurs écrivains par défaut.** Le moteur accepte plusieurs
   écrivains, avec des verrous nommés ; le second attend au lieu d'échouer.
   0a630b764.
+
+
+## Recherche de passages dans des fichiers nommés (lot en validation)
+
+`search_in_files` compose le découpage en lignes et le classement hybride dans un
+graphe déclaré. Catalogue code/snapshot/atelier, résultats paginés avec lignes,
+cache par durée de vie du modèle et attente creuse bornée ; lexical conservé si
+le creux tarde. Validation ciblée et dépôt restent nécessaires avant livraison.
+Les poignées `output:` restent le lot suivant, dépendant des poignées de sortie.

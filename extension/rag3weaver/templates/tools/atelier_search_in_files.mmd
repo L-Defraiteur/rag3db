@@ -1,0 +1,15 @@
+%% tool: search_in_files
+%% description: Find passages in named files of an explicitly selected repository using a question. BM25 plus deadline-bounded sparse ranking; cached, resumable, counts and file:line first.
+%% param: context json! -- Explicit attached repository context: target {kind: backend, id: identifier}.
+%% param: paths list! -- One to eight files, relative to the selected source root.
+%% param: query string! -- The question in words.
+%% param: deadline_ms int = 5000 -- Sparse waiting budget, 100 to 60000 ms; lexical results remain available.
+%% param: cache_s int = 180 -- Vector cache lifetime after last use, in seconds.
+%% param: offset int = 0 -- Passages to skip; follow next_offset from the result.
+%% param: limit int = 5 -- Passages per page, at most 50.
+%% param: format string = "markdown" -- markdown or structured json.
+%% choices: format = markdown | json
+%% result: invoke.results
+
+graph LR
+    invoke["InvokeToolNode(operation='search_in_files', context=$context, arguments={"paths":"$paths","query":"$query","deadline_ms":"$deadline_ms","cache_s":"$cache_s","offset":"$offset","limit":"$limit","format":"$format"})"]
