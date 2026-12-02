@@ -41,8 +41,8 @@ let source: EventSource | null = null;
 let dernier = "";
 let statut: Statut = "fermé";
 /// **The stream's last sign of life** (2 December 2026: a page counted « en attente du modèle » for minutes after its
-/// task had ended — its stream had gone mute without closing). Any line of the host, its events or its heartbeat (the
-/// subject `vie`, which says its period); silent for two periods, the stream is opened again and the pages are told.
+/// task had ended — its stream had gone mute without closing). Any line of the host, its events or its frame `host` (at
+/// each heartbeat, with the period); silent for two periods, the stream is opened again and the pages are told.
 let dernierSigne = Date.now();
 let periodeMs = 15_000;
 
@@ -62,11 +62,21 @@ function brancher() {
     direLeStatut("ouvert");
   };
   s.onerror = () => direLeStatut("coupé, reprise…");
+  // The host's frame, at the opening and at each heartbeat: its period.
+  s.addEventListener("host", (e) => {
+    dernierSigne = Date.now();
+    try {
+      const p = JSON.parse((e as MessageEvent).data)?.periode_ms;
+      if (typeof p === "number" && p > 0) periodeMs = p;
+    } catch {
+      /* rien */
+    }
+  });
   s.onmessage = (e) => {
     dernierSigne = Date.now();
     if (e.lastEventId) dernier = e.lastEventId;
     let sujet: string | undefined;
-    let ev: { kind?: string; run?: string; text?: string; seq?: number; periode_ms?: number } | undefined;
+    let ev: { kind?: string; run?: string; text?: string; seq?: number } | undefined;
     try {
       const j = JSON.parse(e.data);
       sujet = j?.sujet;
@@ -74,10 +84,7 @@ function brancher() {
     } catch {
       /* une ligne illisible va à tous : la page la jettera */
     }
-    if (sujet === "vie") {
-      if (typeof ev?.periode_ms === "number" && ev.periode_ms > 0) periodeMs = ev.periode_ms;
-      return;
-    }
+
     if (ev?.run && ev.kind === "Token") {
       let t = tours.get(ev.run);
       if (!t) {
