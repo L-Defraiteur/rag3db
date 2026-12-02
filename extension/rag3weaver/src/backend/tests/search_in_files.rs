@@ -40,7 +40,10 @@ fn backend_with(files: &[(&str, String)], sparse: Option<Arc<dyn crate::embedder
     let prepared = PreparedBackend::load(&dir.path().join("backend.json")).expect("le manifeste se charge");
     let backend = backend_de_code(dir.path(), prepared);
     if let Some(s) = sparse {
-        backend.catalog.lock().unwrap().set_sparse_embedder(s);
+        // As the opening does: the embedder set, then the read view published with it.
+        let mut cat = backend.catalog.lock().unwrap();
+        cat.set_sparse_embedder(s);
+        cat.publish_read_view();
     }
     (dir, backend)
 }

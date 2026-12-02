@@ -433,7 +433,7 @@ pub struct ToolPolicy {
 /// **Les nœuds qui lisent le creux** (`models.sparse`) sans signal creux de la
 /// recherche : un outil qui en contient un fait vivre la déclaration, et se
 /// replie si le service manque (7 novembre 2026).
-pub const SPARSE_READER_NODES: &[&str] = &["HighlightNode"];
+pub const SPARSE_READER_NODES: &[&str] = &["HighlightNode", "SparseRankNode"];
 
 /// **Les nœuds qui font d'un outil une recherche** (vue « mes recherches », 8
 /// novembre 2026) : un outil dont le graphe, sous-graphes compris, en porte un
@@ -548,7 +548,7 @@ const BASE_NODES: &[&str] = &[
 
 // Le balayage lit les fichiers de la source : il demande le même droit que
 // `read` et `grep` — c'est pour lui que `search_code` déclare `read_files`.
-const READ_NODES: &[&str] = &["ReadFileNode", "GrepNode", "ListFilesNode", "ScanFilesNode", "LireFichierNode", "SymbolNavigationNode"];
+const READ_NODES: &[&str] = &["ReadFileNode", "GrepNode", "ListFilesNode", "ChunkTextNode", "SparseRankNode", "ScanFilesNode", "LireFichierNode", "SymbolNavigationNode"];
 const WRITE_NODES: &[&str] = &["EditFileNode", "EcrireFichierNode"];
 const RUN_NODES: &[&str] = &["RunCommandNode"];
 /// `AgentTurnNode` (30 Nov 2026): one turn of an agent calls its model; the tools it is offered keep their own policy.

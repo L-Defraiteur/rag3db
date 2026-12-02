@@ -135,6 +135,9 @@ pub mod queries_via;
 /// `read` et `grep` sur une `FileSource`, annotés par le graphe.
 #[cfg(feature = "code")]
 pub mod code_tools;
+/// A full-text search built on the fly over named files: BM25 and the sparse signal under a deadline, cached.
+#[cfg(feature = "code")]
+pub mod search_in_files;
 #[cfg(feature = "code")]
 pub mod symbol_navigation;
 /// Le code sur la synchronisation déclarée : une édition, une source entière.
