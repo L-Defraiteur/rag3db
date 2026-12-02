@@ -23,7 +23,9 @@
 namespace rag3db::testing {
 namespace {
 
-constexpr int64_t NUM_ROWS = 8192; // four node groups of 2 048 rows
+// Two node groups (a node group holds 131 072 rows): the graph searches of an insert walk across
+// both, as on the base of the measured replay (138 494 chunks).
+constexpr int64_t NUM_ROWS = 140000;
 
 std::string vectorOf(int64_t id) {
     return "[" + std::to_string(id % 97) + ".0," + std::to_string(id % 89) + ".0," +
@@ -83,8 +85,8 @@ TEST_F(HnswCommitScanState, ACommitUnderAVectorIndexBuildsFewScanStates) {
     const auto built = common::TestHooks::numNodeGroupScanStateInits();
     std::cerr << "[hnsw-commit-scan-state] " << built
               << " node-group scan states built by one commit of 500 rows\n";
-    // A handful per node group read by the commit (four committed groups, one local), not one per
-    // embedding read by the graph searches of 500 inserts.
+    // A handful per node group read by the commit (two committed groups, one local), not one per
+    // change of group of the graph searches of 500 inserts.
     EXPECT_LE(built, 200u) << "[check: few-scan-states-per-commit] " << built
                            << " node-group scan states built by one commit of 500 rows";
     for (const auto id : {int64_t{0}, NUM_ROWS - 1, NUM_ROWS, NUM_ROWS + 499}) {
@@ -107,7 +109,7 @@ TEST_F(HnswCommitScanState, RowsWrittenTogetherFindEachOtherAfterTheCommit) {
         EXPECT_EQ(nearest(id), id)
             << "[check: a-row-written-in-the-transaction-is-found] row " << id;
     }
-    for (int64_t id = 0; id < NUM_ROWS; id += 509) {
+    for (int64_t id = 0; id < NUM_ROWS; id += 7919) {
         EXPECT_EQ(nearest(id), id) << "[check: an-older-row-is-still-found] row " << id;
     }
 }
