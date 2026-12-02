@@ -71,7 +71,7 @@ impl Scope {
         if run == self.caller.run || self.ancestors.iter().any(|a| a == run) {
             return Err("delegation run identity would form a cycle".into());
         }
-        if self.depth() >= self.limits.max_depth || limits.max_depth > self.limits.max_depth {
+        if self.depth() >= self.limits.max_depth || self.depth() >= limits.max_depth || limits.max_depth > self.limits.max_depth {
             return Err(format!("delegation max_depth {} refuses another level or a wider bound", self.limits.max_depth));
         }
         if limits.max_usd > self.limits.max_usd {
