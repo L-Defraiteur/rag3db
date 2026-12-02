@@ -4678,6 +4678,8 @@ mod ide_ouvrir_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod create_backend_tests;
 #[cfg(all(test, unix, feature = "code"))]
+mod call_questions_tests;
+#[cfg(all(test, unix, feature = "code"))]
 mod projects_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod open_folder_tilde_tests;
