@@ -2987,6 +2987,7 @@ impl DaemonHost {
     /// Lance la boucle de l'équipier d'une tâche, sur son fil, s'il n'y en a
     /// pas déjà une. Rend vrai si elle part.
     pub fn start_teammate(self: &Arc<Self>, parent: &str, task: &str) -> bool {
+        self.watched_by_its_witness();
         let key = format!("{parent}/{task}");
         {
             let mut running = self.teammates.lock().unwrap_or_else(|p| p.into_inner());
@@ -3236,6 +3237,10 @@ impl DaemonHost {
                 }
                 if self.tache(parent, task).is_none() {
                     return Ok(Some("la tâche s'est fermée pendant l'attente".into()));
+                }
+                // **A host shut down ends the wait** (2 Dec 2026): its loop held it, and its bases, forever.
+                if self.shut_down.load(std::sync::atomic::Ordering::SeqCst) {
+                    return Ok(Some("l'hôte s'est arrêté pendant l'attente".into()));
                 }
                 if files.mailbox().len() > depuis {
                     break Some("fichier".to_string());

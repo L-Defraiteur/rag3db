@@ -422,6 +422,11 @@ pub struct DaemonHost {
     board_copy: Mutex<Option<PathBuf>>,
     /// Ce qui donne le modèle d'un backend.
     chat_model: chat::ChatModel,
+    /// Shut down (2 Dec 2026): a teammate's loop that waits for its mailbox ends.
+    shut_down: std::sync::atomic::AtomicBool,
+    /// A witness's host, shut down when its witness's thread ends (2 Dec 2026).
+    #[cfg(test)]
+    closes_with_its_witness: bool,
     /// **The host's usage ledger** (1 Dec 2026): the user's when unset; a witness's host has its own.
     ledger: Option<Arc<crate::usage_ledger::Ledger>>,
     /// The calls to the memory for the session archived as it goes; `None`: the memory of
@@ -760,6 +765,9 @@ impl DaemonHost {
             chats_root: chat::default_chats_root(),
             board_copy: Mutex::new(None),
             chat_model: chat::default_chat_model(),
+            shut_down: std::sync::atomic::AtomicBool::new(false),
+            #[cfg(test)]
+            closes_with_its_witness: false,
             ledger: None,
             rangeur: None,
             rangements_en_vol: Arc::new(Mutex::new(Default::default())),
@@ -789,6 +797,7 @@ impl DaemonHost {
     /// worktrees de l'atelier (`attach_worktree`, `list_worktrees`). Le service le pose
     /// au démarrage ; un témoin l'appelle sur son `Arc`.
     pub fn se_connaitre(self: &Arc<Self>) {
+        self.watched_by_its_witness();
         let _ = self.soi.set(Arc::downgrade(self));
     }
 
@@ -3573,6 +3582,7 @@ impl DaemonHost {
     /// catalogue, qu'un backend fermé sous eux leur retirerait) ; puis leurs
     /// indexations au prochain paquet, leurs réactions, leur catalogue.
     pub fn shutdown(&self) -> Vec<String> {
+        self.shut_down.store(true, std::sync::atomic::Ordering::SeqCst);
         let mut erreurs = Vec::new();
         // **Le juge d'abord** (13 novembre 2026) : il appelle les backends, et ses
         // appels écrivaient encore des runs après l'arrêt.
@@ -4653,6 +4663,55 @@ fn lignes_du_rendu(rendu: &Value) -> &[Value] {
         Value::Array(a) => a,
         Value::Object(o) => o.get("result").or_else(|| o.get("results")).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]),
         _ => &[],
+    }
+}
+
+/// **A witness's host closes its bases when its witness ends** (c7 and codeparsers, 2 Dec 2026: a teammate's loop
+/// holds its host while it waits for its mailbox, so the host was never dropped, and ~20 descriptors stayed open per
+/// witness until « Too many open files »). The hosts a witness's thread started are shut down when that thread ends.
+#[cfg(test)]
+struct WitnessHosts(Vec<std::sync::Weak<DaemonHost>>);
+
+#[cfg(test)]
+impl Drop for WitnessHosts {
+    fn drop(&mut self) {
+        // In a thread of its own: this thread's other locals are being destroyed, and shutting down reads some.
+        let hosts: Vec<Arc<DaemonHost>> = self.0.drain(..).filter_map(|w| w.upgrade()).collect();
+        if !hosts.is_empty() {
+            let _ = std::thread::spawn(move || {
+                for host in hosts {
+                    let _ = host.shutdown();
+                }
+            })
+            .join();
+        }
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static WITNESS_HOSTS: std::cell::RefCell<WitnessHosts> = const { std::cell::RefCell::new(WitnessHosts(Vec::new())) };
+}
+
+impl DaemonHost {
+    /// A witness's host (`chat_qui_code::hote`): shut down when the thread of its witness ends.
+    #[cfg(test)]
+    pub(crate) fn closes_with_its_witness(mut self) -> Self {
+        self.closes_with_its_witness = true;
+        self
+    }
+
+    /// Kept by the thread that starts it, to be shut down when that thread ends, if it is a witness's host.
+    pub(crate) fn watched_by_its_witness(self: &Arc<Self>) {
+        #[cfg(test)]
+        if self.closes_with_its_witness {
+            let _ = WITNESS_HOSTS.try_with(|hosts| {
+                let mut hosts = hosts.borrow_mut();
+                if !hosts.0.iter().any(|w| std::ptr::eq(w.as_ptr(), Arc::as_ptr(self))) {
+                    hosts.0.push(Arc::downgrade(self));
+                }
+            });
+        }
     }
 }
 
