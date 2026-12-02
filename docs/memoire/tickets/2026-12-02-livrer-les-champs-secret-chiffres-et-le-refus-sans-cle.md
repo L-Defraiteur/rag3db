@@ -1,6 +1,6 @@
 # Livrer les champs Secret chiffrés et le refus sans clé
 
-- **État** : ouvert, lot M1 après le dépôt du backfill des tours ; aucun code M1 écrit.
+- **État** : ouvert, M1 autorisé par Lucie après dépôt du backfill à 21 h 18 min 46 s ; témoins en préparation.
 - **Famille** : produit
 - **Gravité** : capacité manquante, préalable au coffre ; ne jamais remplacer le chiffrement par du clair.
 - **Atteignable en service** : non comme champ chiffré livré ; le contrat est convenu, pas l'implémentation.
@@ -43,3 +43,24 @@ refus sans clé et confidentialité des réponses/persistance prouvés ; suites
 des chemins et attestation de tête, lot déposé puis réellement atterri par le
 pousseur. Informer t0w3r-main au dépôt M1. M2–M5, migration des secrets réels,
 rotation/versions/audit complets et commandes réservées à Lucie restent séparés.
+
+## Reprise autorisée du 2 décembre
+
+Branche propre `cx-memoire-secret-fields-m1`, base `f4f3ba741a`. La file,
+`log.tsv` et `landed.tsv` de luciepc confirment le dépôt du backfill ; il n'est
+pas encore atterri. Aucun partage de son worktree pendant le passage du relais.
+
+Le premier témoin passe par `PreparedBackend` et les graphes déclarés
+`EntityRecordNode` put/get. Le schéma JSON reste standard (`string`), la
+déclaration de stockage porte `type: secret`. Il observe la réponse, une
+lecture normale et la colonne physique, puis le refus sans clé sans écriture.
+Les seules clés sont des octets synthétiques dans un dossier temporaire hors
+Git, mode 0600. Publication du témoin avant son premier essai.
+
+Frontières à protéger : identité et texte indexé excluent les secrets ; les
+nœuds communs d'écriture protègent aussi les chemins hors outil ; les lectures
+projettent une poignée et last4. Les miroirs `files` sont refusés explicitement
+pour les entités Secret tant que leur restauration d'enveloppes n'est pas
+qualifiée. Aucun schéma de rotation, résolution hôte M2 ou migration réelle
+n'est déduit de M1. Les journaux, instantanés et erreurs font partie du
+contrôle de non-divulgation, pas uniquement la colonne SQL.
