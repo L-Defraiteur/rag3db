@@ -440,3 +440,64 @@ fn demo_registry_never_reports_corrupt_spending_as_zero_remaining_cost() {
         &json!({"error":error,"remaining":"UNKNOWN","callbacks":0}),
     );
 }
+
+#[test]
+fn abandoned_host_reservations_never_restore_the_demo_budget_to_zero() {
+    let d = tempfile::tempdir().unwrap();
+    let root = proof_root("daily-abandoned-refusal", d.path());
+    let demo = DemoRegistry::open(&root.join("demo-registry")).unwrap();
+    let receipt = demo
+        .ledger()
+        .reserve(
+            "scripted-orchestrator",
+            "synthetic-demo",
+            true,
+            Tokens {
+                output: 18,
+                ..Default::default()
+            },
+            &actor("abandoned", "orchestrator"),
+            false,
+        )
+        .unwrap();
+    let path = demo.ledger().month_path(&day()[..7]);
+    std::fs::copy(&path, root.join("before-simulated-host-exit.jsonl")).unwrap();
+    // Synthetic dead PID only: no process is killed, and the original reservation is preserved above.
+    let mut line = receipt.line;
+    line.pid = Some(u32::MAX);
+    line.started = Some(0);
+    std::fs::write(
+        &path,
+        format!("{}\n", serde_json::to_string(&line).unwrap()),
+    )
+    .unwrap();
+    let before = demo.state();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let source = root_source();
+    let model = demo
+        .meter(
+            &source,
+            actor("new-attempt", "orchestrator"),
+            local_model(&source, calls.clone()),
+        )
+        .unwrap();
+    let result = model.generate(
+        &[Turn::user("must not run after an unknown aborted attempt")],
+        &GenOptions {
+            max_tokens: 3,
+            ..Default::default()
+        },
+        &mut StringSink::default(),
+    );
+    let error = result.err().map(|e| e.to_string());
+    save(
+        &root.join("refusal.json"),
+        &json!({"before_state":before,"callbacks":calls.load(Ordering::SeqCst),"error":error,"synthetic_dead_pid":u32::MAX}),
+    );
+    assert!(
+        error.as_deref().is_some_and(|e| e.contains("UNKNOWN")),
+        "abandoned usage was treated as available budget; callbacks={}",
+        calls.load(Ordering::SeqCst)
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+}
