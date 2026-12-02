@@ -93,3 +93,10 @@ backend_optional_embedding_tests.rs. La capacité dense absente doit rejoindre
 Catalog::without_embedding_model, déjà existant, sans source/signature/dette
 dense inventée ; les déclarations explicites et signaux denses restent contrôlés.
 Cette correction commune précède le pin du backend nect4r.
+
+Le témoin natif du loader lexical, source342b2a11eb/SDK2589, ouvre le
+catalogue sans modèle puis refuse sa première insertion sous buffer_pool16Mio
+(tampon plein, réouverture requise). Ce rouge est conservé dans
+emb-lexical-backend-20261202-native ; il ne qualifie pas la réouverture. Le
+témoin suivant prend128Mio, borne d'essai et non politique par tenant. Le coût
+PK déjà suivi et la file d'éviction restent des dépendances moteur distinctes.
