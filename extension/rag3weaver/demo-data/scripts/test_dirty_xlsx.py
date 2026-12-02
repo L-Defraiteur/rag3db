@@ -1,6 +1,8 @@
 """Witness of `dirty_xlsx.py`, plain Python (no openpyxl): the three workbooks are drawn on small fixtures, their rows are
 taken before the write, and `check_dirty_xlsx.recount` recounts every flaw from the written cells. The `salissures`
-sheet must say exactly that — banc found « rayon abrégé : 0 » beside 2,196 renamed aisles (2 December 2026)."""
+sheet must say exactly that — banc found « rayon abrégé : 0 » beside 2,196 renamed aisles, then a version text broken by
+the source (« Ã\xa0 », UTF-8 read as Latin-1) counted nowhere (2 December 2026). Every kind carries a stable key
+(the `clé` column), which this witness and `check_dirty_xlsx.py` judge by."""
 import csv
 import os
 import random
@@ -32,7 +34,8 @@ def fixtures(d):
         w = csv.writer(f)
         w.writerow(["listing", "make", "model", "version", "energy", "gearbox", "year", "mileage_km", "price", "condition", "colour", "city"])
         for i in range(300):
-            w.writerow([f"VO-{i:05d}", ["B.M.W.", "RENAULT", "CITROEN", "DS"][i % 4], "CLIO" if i % 2 else "C3", "Version", ["GAZOLE", "ESSENCE", "ELECTRIC"][i % 3],
+            version = "M4 Competition CoupÃ©" if i % 10 == 0 else "Version"  # the ADEME source carries such mojibake
+            w.writerow([f"VO-{i:05d}", ["B.M.W.", "RENAULT", "CITROEN", "DS"][i % 4], "CLIO" if i % 2 else "C3", version, ["GAZOLE", "ESSENCE", "ELECTRIC"][i % 3],
                         "AUTOMATIQUE", 2018 + i % 8, 10000 + 997 * i, 5000 + 37 * i, "bon état", "gris", "Lyon"])
 
 
@@ -49,12 +52,14 @@ def main():
         failures = []
         for book, (sheet, clean_csv, key, cell_key, rules) in check_dirty_xlsx.BOOKS.items():
             rows, flaws = written[book]
-            truth = {kind: n for (kind, _origin), n in flaws.items()}
+            truth = {key: n for (key, _label, _origin), n in flaws.items()}
             got = check_dirty_xlsx.recount(rows, list(csv.DictReader(open(os.path.join(d, clean_csv)))), key, cell_key, rules)
             for name, recounted, sheet_count in check_dirty_xlsx.differences(book, got, truth):
                 failures.append(f"{book}: « {name} »: the cells show {recounted}, the sheet says {sheet_count}")
-            missing = [name for name, _ in rules if got[name] and not any(k.startswith(name) for k in truth)]
+            missing = [name for name, _ in rules if got[name] and not any(k == name or k.startswith(name + "_") for k in truth)]
             failures += [f"{book}: « {name} » is in the cells but not in the sheet" for name in missing]
+        if not any(k[0] == "mojibake" for k in written["cars/dealer-stock-dirty.xlsx"][1]):
+            failures.append("cars: the mojibake of the source is not counted")
     if failures:
         print("\n".join(failures))
         sys.exit(1)

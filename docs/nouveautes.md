@@ -1,5 +1,6 @@
 # Nouveautés
 
+- 2 décembre 2026 — **L'onglet `salissures` des classeurs de démo donne une clé stable à chaque sorte, et compte le texte mal encodé de la source.** Une colonne `clé` (`price_text`, `currency_glued`, `date_dd_mm_yy`, `mojibake`…) permet à un test de tenir une sorte quand son libellé français change ; les 143 annonces de voitures dont la version porte « Ã© » ou « Ã\xa0 » (UTF-8 relu en Latin-1, déjà dans le fichier de l'ADEME) sont comptées comme un manque d'origine.
 - 2 décembre 2026 — **L'ouverture d'un backend dit ses étapes.** Le journal de l'hôte écrit chaque étape de l'ouverture
   avec sa durée (la base et la reprise du moteur, l'embarqueur, le schéma, le catalogue, les tables et index, les
   réactions), puis le total ; au-delà de `opening.warn_after_ms` du manifeste (10 000 par défaut), une ligne
