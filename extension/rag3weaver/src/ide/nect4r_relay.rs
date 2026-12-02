@@ -82,8 +82,8 @@ fn configured() -> Option<Relay> {
 }
 
 /// Whether the host relays this path.
-pub fn relays(_path: &str) -> bool {
-    false
+pub fn relays(path: &str) -> bool {
+    ALLOWED.iter().any(|(p, _, _)| *p == path)
 }
 
 /// The answer to the page for `path` with its parameters: `(status, {ok, result} | {ok: false, error, message})`.
@@ -94,9 +94,40 @@ pub fn answer(path: &str, params: &[(String, String)]) -> (u16, Value) {
     }
 }
 
-pub fn answer_with(_relay: &Relay, _path: &str, _params: &[(String, String)]) -> (u16, Value) {
-    let _ = (ALLOWED, Duration::from_secs(0));
-    (501, refused("not_written", "the relay is not written yet"))
+pub fn answer_with(relay: &Relay, path: &str, params: &[(String, String)]) -> (u16, Value) {
+    let Some((_, upstream, kept)) = ALLOWED.iter().find(|(p, _, _)| *p == path) else {
+        return (404, refused("not_relayed", "the host relays only /v1/me and /v1/me/usage"));
+    };
+    let key = match relay.key.key() {
+        Ok(k) => k,
+        Err(why) => return (503, refused("nect4r_key_unreadable", &why)),
+    };
+    let query: Vec<(&str, &str)> = params.iter().filter(|(n, _)| kept.contains(&n.as_str())).map(|(n, v)| (n.as_str(), v.as_str())).collect();
+    let agent = ureq::Agent::new_with_config(ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(10))).build());
+    let mut request = agent.get(&format!("{}{}", relay.base, upstream)).header("Authorization", &format!("Bearer {key}")).header("Accept", "application/json");
+    for (n, v) in &query {
+        request = request.query(*n, *v);
+    }
+    let mut response = match request.call() {
+        Ok(r) => r,
+        // nect4r silent: said, never a zero. The error names no key, nor the request's headers.
+        Err(_) => return (502, refused("nect4r_unavailable", "nect4r did not answer")),
+    };
+    let status = response.status().as_u16();
+    let body: Value = match response.body_mut().read_to_string().map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
+        Ok(v) => v,
+        Err(_) => return (502, refused("nect4r_unavailable", "nect4r answered something that is not JSON")),
+    };
+    if (200..300).contains(&status) {
+        return (200, json!({ "ok": true, "result": body }));
+    }
+    if status >= 500 {
+        return (502, refused("nect4r_unavailable", "nect4r failed"));
+    }
+    // nect4r's own refusal (its stable code and translated message), passed on as it said it.
+    let code = body["error"]["code"].as_str().unwrap_or("nect4r_refused").to_string();
+    let message = body["error"]["message"].as_str().unwrap_or_default().replace(&key, "nk-…");
+    (status, refused(&code, &message))
 }
 
 fn refused(code: &str, message: &str) -> Value {
