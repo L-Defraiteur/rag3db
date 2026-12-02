@@ -38,6 +38,7 @@ knowledge dump et ses tickets ouverts.
 | `docs/arbre-principal/` | l'arbre de travail de Lucie et ses worktrees |
 | `docs/lucivy/` | lucivy, le moteur de plein texte publié (crates.io, npm, PyPI) |
 | `docs/tty/` | l'agent de code en interface terminal, le pont entre agents de code |
+| `docs/t0w3r/` | t0w3r, rag3weaver qui gère l'infrastructure déclarée d'un client : l'étude des outils établis, le plan |
 
 Les dossiers datés (`docs/<date>-…/` et `extension/rag3weaver/docs/<date>-…/`) sont les archives des
 sessions d'avant le 11 novembre : on y lit l'histoire d'un chantier, pas son état.
