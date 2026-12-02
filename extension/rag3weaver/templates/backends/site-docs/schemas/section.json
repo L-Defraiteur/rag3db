@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["key", "title", "page", "lang", "text", "revision", "created_at", "updated_at"],
+  "properties": {
+    "key": {"type": "string", "minLength": 1, "description": "The page and the section, e.g. /fr/hive/#layers"},
+    "title": {"type": "string", "minLength": 1, "description": "The section's title, as the page shows it"},
+    "page": {"type": "string", "pattern": "^/", "description": "The page's path on the site, e.g. /fr/hive/"},
+    "lang": {"type": "string", "enum": ["en", "fr"]},
+    "text": {"type": "string", "minLength": 1, "description": "The section's public text"},
+    "revision": {"type": "integer", "minimum": 1},
+    "created_at": {"type": "integer", "description": "Server UTC epoch milliseconds"},
+    "updated_at": {"type": "integer", "description": "Server UTC epoch milliseconds"}
+  }
+}
