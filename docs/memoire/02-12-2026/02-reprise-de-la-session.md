@@ -70,3 +70,19 @@ Le worktree du présent rapport est distinct :
 `cx-memoire-reprise-02dec-2026-r1`. Il ne modifie pas la tête soumise aux tests.
 Les gestes de sécurité, saisies/imports de clés et décisions listées chez Lucie
 dans le rapport d'orchestration restent à elle.
+
+## Relais de dépôt conditionnel
+
+Le script privé PC `enqueue-after-validation.sh` dans la même racine de preuves
+attend la fin du contrôleur (PID3697323 au démarrage). Il ne rejoue rien. Seuls
+COMPLETED sur la tête583d, toutes les phases PASS, les résumés réels avec tests
+passés et0échec, l'attestation8/8 exacte, l'arbre propre et la tête distante
+inchangée permettent un enqueue. Il refuse un identifiant déjà dans queue ou
+landed. Logs `enqueue.log` et `enqueue.pid`, timeout extérieur151min.
+Le premier STOP rouge arrête aussi le relais, sans dépôt ; diagnostic nécessaire
+avant reprise. Un enqueue réussi n'est pas une fusion et n'est pas annoncé
+comme tel : queue/log/landed et l'ascendance du commit restent à vérifier.
+
+Le premier push de cette documentation a été refusé par GitHub avec « failed »
+sans autre motif ; branche distante absente vérifiée, puis push normal réussi,
+sans force. Aucun rouge de validation produit n'a été rejoué à cette occasion.
