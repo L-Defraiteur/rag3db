@@ -1,8 +1,8 @@
-//! B2's independent delegation contract. Baseline for the published red witnesses:
-//! identity is carried in memory, but inherited admission and durable ancestry are not implemented yet.
+//! B2's independent delegation scopes and inherited resource budgets.
+//! Calls retain their own identity, and their exact ancestors, in the existing ledger.
 //! No host or model adapter installs this contract in this lot.
 
-use super::{Caller, Ledger, Prices, Reservation, Tokens};
+use super::{Call, Caller, Ledger, Line, Prices, Reservation, Tariff, Tokens};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone)]
@@ -18,6 +18,7 @@ pub struct Bound {
     pub max_usd: f64,
 }
 
+/// A controller-issued context. Cloning keeps every bound and the original deadline.
 #[derive(Debug, Clone)]
 pub struct Scope {
     caller: Caller,
@@ -27,12 +28,32 @@ pub struct Scope {
     deadline: Instant,
 }
 
+fn validate_limits(limits: &Limits) -> Result<(), String> {
+    if !limits.max_usd.is_finite() || limits.max_usd < 0.0 {
+        return Err("delegation max_usd must be finite and nonnegative".into());
+    }
+    if limits.timeout.is_zero() { return Err("delegation timeout must be positive".into()); }
+    Ok(())
+}
+
+fn identity(name: &str, value: &str) -> Result<(), String> {
+    if value.trim().is_empty() || value.len() > super::LINE_MAX {
+        return Err(format!("delegation {name} must be nonempty and fit intact in a ledger line"));
+    }
+    Ok(())
+}
+
 impl Scope {
     pub fn root(caller: Caller, limits: Limits) -> Result<Self, String> {
         Self::root_at(caller, limits, Instant::now())
     }
 
     fn root_at(caller: Caller, limits: Limits, now: Instant) -> Result<Self, String> {
+        validate_limits(&limits)?;
+        identity("session", &caller.session)?;
+        identity("run", &caller.run)?;
+        identity("agent", &caller.agent)?;
+        if caller.human { return Err("delegation cannot use a human exemption".into()); }
         let deadline = now.checked_add(limits.timeout).ok_or("delegation timeout overflow")?;
         let bounds = vec![Bound { run: caller.run.clone(), max_usd: limits.max_usd }];
         Ok(Self { caller, ancestors: Vec::new(), bounds, limits, deadline })
@@ -43,12 +64,26 @@ impl Scope {
     }
 
     fn child_at(&self, agent: &str, run: &str, limits: Limits, now: Instant) -> Result<Self, String> {
+        self.check_at(now)?;
+        validate_limits(&limits)?;
+        identity("agent", agent)?;
+        identity("run", run)?;
+        if run == self.caller.run || self.ancestors.iter().any(|a| a == run) {
+            return Err("delegation run identity would form a cycle".into());
+        }
+        if self.depth() >= self.limits.max_depth || limits.max_depth > self.limits.max_depth {
+            return Err(format!("delegation max_depth {} refuses another level or a wider bound", self.limits.max_depth));
+        }
+        if limits.max_usd > self.limits.max_usd {
+            return Err("delegation child cannot widen max_usd".into());
+        }
         let caller = Caller { agent: agent.into(), run: run.into(), ..self.caller.clone() };
         let mut ancestors = self.ancestors.clone();
         ancestors.push(self.caller.run.clone());
         let mut bounds = self.bounds.clone();
         bounds.push(Bound { run: run.into(), max_usd: limits.max_usd });
-        let deadline = now.checked_add(limits.timeout).ok_or("delegation timeout overflow")?;
+        let own_end = now.checked_add(limits.timeout).ok_or("delegation timeout overflow")?;
+        let deadline = self.deadline.min(own_end);
         Ok(Self { caller, ancestors, bounds, limits, deadline })
     }
 
@@ -59,8 +94,11 @@ impl Scope {
     pub fn deadline(&self) -> Instant { self.deadline }
     pub fn depth(&self) -> usize { self.ancestors.len() }
 
+    /// Admission only: the caller still has to propagate cancellation to an executing provider.
     pub fn check(&self) -> Result<(), String> { self.check_at(Instant::now()) }
-    fn check_at(&self, _now: Instant) -> Result<(), String> { Ok(()) }
+    fn check_at(&self, now: Instant) -> Result<(), String> {
+        if now >= self.deadline { Err("delegation timeout reached".into()) } else { Ok(()) }
+    }
 
     pub fn reserve(&self, ledger: &Ledger, slug: &str, provider: &str, private: bool, bound: Tokens, batch: bool) -> Result<Reservation, String> {
         self.reserve_on(ledger, super::utc_day(super::now_secs()), slug, provider, private, bound, batch)
@@ -69,23 +107,110 @@ impl Scope {
     #[allow(clippy::too_many_arguments)]
     fn reserve_on(&self, ledger: &Ledger, day: String, slug: &str, provider: &str, private: bool, bound: Tokens, batch: bool) -> Result<Reservation, String> {
         self.check()?;
-        ledger.reserve_on(day, slug, provider, private, bound, &self.caller, batch)
+        let month = month_of(&day)?.to_string();
+        // A stable lock across months, then the ordinary month lock: no read/append gap between siblings.
+        let _delegation_lock = ledger.lock("delegation-budget")?;
+        let _month_lock = ledger.lock(&month)?;
+        self.check()?;
+        let prices = usd_prices(ledger)?;
+        let tariff = prices.tariff(slug, &day).ok_or_else(|| format!("delegation budget: no price for `{slug}` on {day}"))?;
+        let at_most = cost(bound, tariff, batch)?;
+        for budget in &self.bounds {
+            let spent = spending_for(ledger, &prices, &self.caller.session, &budget.run, Some(&month))?;
+            if spent + at_most > budget.max_usd {
+                return Err(format!("delegation max_usd reached for {}: {spent:.6} spent, {at_most:.6} reserved, cap {:.6} USD", budget.run, budget.max_usd));
+            }
+        }
+        // Keep the normal monthly check, including its policy for free private hosts, unchanged.
+        let free = ledger.check_locked(&day, slug, private, bound, &self.caller, batch)?;
+        let line = Line {
+            t: crate::host_log::now_iso(), day, id: super::new_id(), kind: "reserve".into(),
+            slug: slug.into(), provider: provider.into(), tokens: Some(bound), free, batch,
+            caller: self.caller.clone(), ancestor_runs: self.ancestors.clone(),
+            pid: Some(std::process::id()), started: super::process_start(std::process::id()),
+        };
+        // The ordinary append may shorten oversized caller fields; a delegation must keep its identity exact.
+        if serde_json::to_string(&line).map_err(|e| e.to_string())?.len() > super::LINE_MAX {
+            return Err("delegation ledger line is too long to preserve its identity".into());
+        }
+        self.check()?;
+        ledger.append(&month, &line)?;
+        Ok(Reservation { line })
     }
 
+    /// Resource cost, not the user's invoice: private calls count at their tariff too.
     pub fn spending(&self, ledger: &Ledger) -> Result<f64, String> {
-        let prices = Prices::in_force(&ledger.prices_path)?;
-        if !ledger.dir.exists() { return Ok(0.0); }
-        let mut spent = 0.0;
-        for entry in std::fs::read_dir(&ledger.dir).map_err(|e| e.to_string())? {
-            let path = entry.map_err(|e| e.to_string())?.path();
-            if path.extension().and_then(|s| s.to_str()) != Some("jsonl") { continue; }
-            let month = path.file_stem().and_then(|s| s.to_str()).ok_or("invalid month")?;
-            spent += ledger.calls(&prices, month).0.iter()
-                .filter(|c| c.line.caller.session == self.caller.session && c.line.caller.run == self.caller.run)
-                .map(|c| c.cost.unwrap_or(0.0)).sum::<f64>();
-        }
-        Ok(spent)
+        let _delegation_lock = ledger.lock("delegation-budget")?;
+        let prices = usd_prices(ledger)?;
+        spending_for(ledger, &prices, &self.caller.session, &self.caller.run, None)
     }
+}
+
+fn usd_prices(ledger: &Ledger) -> Result<Prices, String> {
+    let prices = Prices::in_force(&ledger.prices_path)?;
+    if prices.currency != "USD" { return Err("delegation max_usd requires prices in USD; no implicit conversion".into()); }
+    Ok(prices)
+}
+
+fn month_of(day: &str) -> Result<&str, String> {
+    let b = day.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' || !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()) {
+        return Err("delegation requires a YYYY-MM-DD day".into());
+    }
+    let month: u8 = day[5..7].parse().map_err(|_| "invalid month")?;
+    let date: u8 = day[8..].parse().map_err(|_| "invalid day")?;
+    if !(1..=12).contains(&month) || !(1..=31).contains(&date) { return Err("invalid delegation month or day".into()); }
+    Ok(&day[..7])
+}
+
+fn cost(tokens: Tokens, tariff: &Tariff, batch: bool) -> Result<f64, String> {
+    tokens.input.checked_add(tokens.cache_write).and_then(|n| n.checked_add(tokens.cache_read))
+        .and_then(|n| n.checked_add(tokens.output)).ok_or("delegation token bound overflow")?;
+    let amount = tokens.cost(tariff, batch);
+    if !amount.is_finite() || amount < 0.0 { return Err("delegation resource cost is unknown or invalid".into()); }
+    Ok(amount)
+}
+
+/// Read once and fail closed. Reports retain their ordinary tolerant reader; both share materialization.
+fn checked_calls(ledger: &Ledger, prices: &Prices, month: &str) -> Result<Vec<Call>, String> {
+    let path = ledger.month_path(month);
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("delegation ledger {}: {e}", path.display()))?;
+    let mut lines = Vec::new();
+    for (n, text) in text.lines().enumerate().filter(|(_, s)| !s.trim().is_empty()) {
+        let line: Line = serde_json::from_str(text).map_err(|e| format!("delegation ledger {} line {}: {e}", path.display(), n+1))?;
+        if !matches!(line.kind.as_str(), "reserve" | "settle") || line.id.is_empty() || line.day.get(..7) != Some(month) {
+            return Err(format!("delegation ledger {} line {} has invalid identity, kind or month", path.display(), n+1));
+        }
+        lines.push(line);
+    }
+    Ok(Ledger::materialize_calls(prices, lines))
+}
+
+fn spending_for(ledger: &Ledger, prices: &Prices, session: &str, run: &str, held_month: Option<&str>) -> Result<f64, String> {
+    let mut months = Vec::new();
+    for entry in std::fs::read_dir(&ledger.dir).map_err(|e| format!("delegation ledger directory: {e}"))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if path.extension().and_then(|s| s.to_str()) != Some("jsonl") { continue; }
+        let month = path.file_stem().and_then(|s| s.to_str()).ok_or("invalid ledger month name")?.to_string();
+        month_of(&format!("{month}-01"))?;
+        months.push(month);
+    }
+    months.sort();
+    let mut spent = 0.0;
+    for month in months {
+        let _month_lock = if held_month == Some(month.as_str()) { None } else { Some(ledger.lock(&month)?) };
+        for call in checked_calls(ledger, prices, &month)? {
+            if call.line.caller.session != session || !(call.line.caller.run == run || call.line.ancestor_runs.iter().any(|a| a == run)) { continue; }
+            // Even an orphaned or old open reservation keeps its bound for this controller's resource budget.
+            let tokens = if call.line.kind == "reserve" { call.line.tokens } else { call.tokens }
+                .ok_or("delegation call has neither usage nor a reservation bound")?;
+            let tariff = prices.tariff(&call.line.slug, &call.line.day)
+                .ok_or_else(|| format!("delegation budget: no price for `{}` on {}", call.line.slug, call.line.day))?;
+            spent += cost(tokens, tariff, call.line.batch)?;
+            if !spent.is_finite() { return Err("delegation total is not finite".into()); }
+        }
+    }
+    Ok(spent)
 }
 
 #[cfg(test)]
