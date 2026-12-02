@@ -425,7 +425,7 @@ pub struct DaemonHost {
     /// Shut down (2 Dec 2026): a teammate's loop that waits for its mailbox ends.
     shut_down: std::sync::atomic::AtomicBool,
     /// A witness's host, shut down when its witness's thread ends (2 Dec 2026).
-    #[cfg(test)]
+    #[cfg(all(test, unix, feature = "code"))]
     closes_with_its_witness: bool,
     /// **The host's usage ledger** (1 Dec 2026): the user's when unset; a witness's host has its own.
     ledger: Option<Arc<crate::usage_ledger::Ledger>>,
@@ -766,7 +766,7 @@ impl DaemonHost {
             board_copy: Mutex::new(None),
             chat_model: chat::default_chat_model(),
             shut_down: std::sync::atomic::AtomicBool::new(false),
-            #[cfg(test)]
+            #[cfg(all(test, unix, feature = "code"))]
             closes_with_its_witness: false,
             ledger: None,
             rangeur: None,
@@ -4669,10 +4669,10 @@ fn lignes_du_rendu(rendu: &Value) -> &[Value] {
 /// **A witness's host closes its bases when its witness ends** (c7 and codeparsers, 2 Dec 2026: a teammate's loop
 /// holds its host while it waits for its mailbox, so the host was never dropped, and ~20 descriptors stayed open per
 /// witness until « Too many open files »). The hosts a witness's thread started are shut down when that thread ends.
-#[cfg(test)]
+#[cfg(all(test, unix, feature = "code"))]
 struct WitnessHosts(Vec<std::sync::Weak<DaemonHost>>);
 
-#[cfg(test)]
+#[cfg(all(test, unix, feature = "code"))]
 impl Drop for WitnessHosts {
     fn drop(&mut self) {
         // In a thread of its own: this thread's other locals are being destroyed, and shutting down reads some.
@@ -4688,14 +4688,14 @@ impl Drop for WitnessHosts {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix, feature = "code"))]
 thread_local! {
     static WITNESS_HOSTS: std::cell::RefCell<WitnessHosts> = const { std::cell::RefCell::new(WitnessHosts(Vec::new())) };
 }
 
 impl DaemonHost {
     /// A witness's host (`chat_qui_code::hote`): shut down when the thread of its witness ends.
-    #[cfg(test)]
+    #[cfg(all(test, unix, feature = "code"))]
     pub(crate) fn closes_with_its_witness(mut self) -> Self {
         self.closes_with_its_witness = true;
         self
@@ -4703,7 +4703,7 @@ impl DaemonHost {
 
     /// Kept by the thread that starts it, to be shut down when that thread ends, if it is a witness's host.
     pub(crate) fn watched_by_its_witness(self: &Arc<Self>) {
-        #[cfg(test)]
+        #[cfg(all(test, unix, feature = "code"))]
         if self.closes_with_its_witness {
             let _ = WITNESS_HOSTS.try_with(|hosts| {
                 let mut hosts = hosts.borrow_mut();
