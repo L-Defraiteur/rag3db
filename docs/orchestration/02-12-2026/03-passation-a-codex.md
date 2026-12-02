@@ -64,7 +64,7 @@ chemins sont dans rag3db (master une fois atterris ; sinon sur la branche du lot
 | cœur c++ | lot `coeur-rapport-02-12` | moteur pour beaucoup de bases (étude PR 1131, prototype `multibase-proto`), rejeu accéléré |
 | cœur c++/hotfixs | lot `hotfixs-report-02-12` | file d'éviction (témoin rouge, correctif inachevé poussé) |
 | lucivy | `docs/lucivy/02-12-2026/01-rapport-de-la-session.md` | `red-then-green`, écrivain paresseux, logo du README (PR lucivy #74) |
-| mémoire | (rapport attendu) | champs `Secret` chiffrés |
+| mémoire | lot `memoire-rapport-02-12-2026` | champs `Secret` chiffrés ; ticket du tour sans vecteur vert mais non déposé (`cx-memoire-turn-backfill-r2`) |
 | arbre principal | lot `arbre-rapport-02-12` | serveur et clés de nect4r |
 | embarquement | lot `emb-rapport-02-12` | nect4r lot 3, les ~60 Mio par base ouverts par le backend, vitesse du service creux bge-m3 |
 | nect4r-main | `docs/nect4r-main/02-12-2026/01-rapport-de-la-session.md` | console nect4r, page « mon usage » de la ruche, i18n de l'IDE |
