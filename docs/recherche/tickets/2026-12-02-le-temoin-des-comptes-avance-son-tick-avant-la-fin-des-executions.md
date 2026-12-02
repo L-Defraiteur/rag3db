@@ -2,7 +2,9 @@
 
 - **État** : ouvert, repris le 2 décembre 2026
 - **Pour** : recherche
-- **Famille** : témoin
+- **Famille** : produit
+- **Gravité** : témoin intermittent, occurrence attendue sautée par chevauchement
+- **Touche rag3weaver** : oui (`src/backend_schedules_accounts_tests.rs`, témoin uniquement)
 - **Atteignable en service** : non ; le produit refuse volontairement deux occurrences simultanées du même compte.
 - **Signalé par** : passation Recherche du 2 décembre, section Reprendre, branche schedules-per-account.
 
@@ -34,3 +36,18 @@ la première exécution finit cette fois avant le tick. Ce résultat ne remplace
 pas les deux rouges conservés ; il confirme une course dans le témoin. Aucun
 rejeu aveugle. Correctif du témoin seul : attente file+registre et assertions
 de fin dans settled, appel entre 11h et 12h. Validation du SHA corrigé à faire.
+
+## Qualification de la reprise
+
+Les journaux PC accounts-resume-02dec-{red,green}.log sont terminés RC0/RC0 :
+le ciblé suffixé red a PASSÉ cette fois (1/0/0), le corrigé schedul passe
+22/0/0 sur 7363dfc9f920a984214438b9f3aa8c1b85f26b05. Les anciens rouges
+pool-green/pool-lib restent les preuves de la course, jamais remplacés par ce rc0.
+
+check_features sur cette tête propre a refusé AVANT Cargo l'en-tête du présent
+ticket : Gravité/Touche manquants et famille témoin non admise. Journal distinct
+accounts-resume-02dec-features-7363.log conservé (RC1/CHECK_FEATURES ROUGE tickets).
+Correction bornée aux trois champs ; famille produit selon la nomenclature du
+contrôle, sans changement Rust. Qualification à reprendre sur la nouvelle tête
+exacte propre, sans doublon. Le dépôt enfant attend toujours la fusion effective
+du parent recherche-declared-schedules.
