@@ -190,3 +190,73 @@ fn a_declared_theme_colours_the_pages_and_a_wrong_colour_is_said_at_its_line() {
     let e = render_book(&data, d.path()).expect_err("not a colour");
     assert!(e.starts_with("book.typ:"), "said at its line: {e}");
 }
+
+fn shipped(name: &str) -> String {
+    String::from_utf8(crate::builtin_templates::get(name).unwrap_or_else(|| panic!("{name} is shipped")).to_vec()).unwrap()
+}
+
+/// A report in blocks, every kind once, a page break before its annex.
+fn report() -> Value {
+    json!({"title": "Rapport du catalogue", "author": "Un témoin", "language": "fr", "blocks": [
+        {"type": "heading", "level": 1, "text": "Synthèse"},
+        {"type": "paragraph", "text": "Dix véhicules, dont trois électriques.\n\nUn second paragraphe."},
+        {"type": "list", "numbered": true, "items": ["Renault", "Kia"]},
+        {"type": "table", "columns": [{"key": "brand", "label": "Marque"}, {"key": "price", "label": "Prix"}, {"key": "new", "label": "Neuf"}],
+         "rows": [{"brand": "Clio", "price": 12500, "new": true}, {"brand": "Ceed"}]},
+        {"type": "image", "path": "img/one.png", "caption": "Un pixel", "width": "20%"},
+        {"type": "page_break"},
+        {"type": "heading", "level": 2, "text": "Annexe"},
+        {"type": "paragraph", "text": "La fin."}
+    ]})
+}
+
+fn render_document(data: &Value, d: &Path) -> Result<Rendered, String> {
+    let t = shipped("pdf/document.typ");
+    render(&PdfRequest { template_name: "document.typ", template: &t, data, root: d, fonts: d, max_pages: 100 })
+}
+
+/// **The document in blocks, rendered to PDF** (2 December 2026, the office formats, lot 5): the same blocks as
+/// WriteDocumentNode writes in docx and ODT — headings, paragraphs, a list, a table, an image, a page break — each set
+/// on its page and read back from the PDF's bytes.
+#[test]
+fn the_document_template_renders_every_block_and_its_text_reads_back() {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::create_dir(d.path().join("img")).unwrap();
+    std::fs::write(d.path().join("img/one.png"), PIXEL_PNG).unwrap();
+    let r = render_document(&report(), d.path()).expect("the document renders");
+    assert_eq!(r.pages, 2, "the page break makes a second page");
+    let squeeze = |s: &str| s.split_whitespace().collect::<String>();
+    let pages: Vec<String> = text_of(&r.pdf).iter().map(|p| squeeze(p)).collect();
+    for words in ["Rapportducatalogue", "Untémoin", "Synthèse", "Dixvéhicules,donttroisélectriques.", "Unsecondparagraphe.",
+                  "Renault", "Kia", "Marque", "Prix", "Neuf", "Clio", "12500", "true", "Ceed", "Unpixel"] {
+        assert!(pages[0].contains(words), "« {words} » on the first page: {}", pages[0]);
+    }
+    assert!(!pages[0].contains("Annexe"), "the annex after the break");
+    assert!(pages[1].contains("Annexe") && pages[1].contains("Lafin."), "the second page: {}", pages[1]);
+}
+
+#[test]
+fn an_unknown_block_is_said_at_its_template_line_with_its_type() {
+    let d = tempfile::tempdir().unwrap();
+    let data = json!({"title": "T", "blocks": [{"type": "chart", "text": "?"}]});
+    let e = render_document(&data, d.path()).expect_err("no such block");
+    assert!(e.starts_with("document.typ:") && e.contains("chart"), "said at its line, with its type: {e}");
+}
+
+/// The schema of the blocks takes the report and the notice's example, refuses an unknown block, and the notice's
+/// example renders.
+#[test]
+fn the_document_schema_takes_the_report_and_the_notice_example_which_renders() {
+    let schema: Value = serde_json::from_str(&shipped("documents/document.schema.json")).expect("the schema is JSON");
+    let v = jsonschema::validator_for(&schema).expect("a JSON Schema");
+    assert!(v.is_valid(&report()), "{:?}", v.iter_errors(&report()).map(|e| e.to_string()).collect::<Vec<_>>());
+    let mut bad = report();
+    bad["blocks"][0] = json!({"type": "chart", "text": "?"});
+    assert!(!v.is_valid(&bad), "an unknown block");
+    let notice = shipped("pdf/document.md");
+    let block = notice.split("```json\n").nth(1).and_then(|b| b.split("\n```").next()).expect("the notice has a JSON example");
+    let example: Value = serde_json::from_str(block).expect("the example is JSON");
+    assert!(v.is_valid(&example), "{:?}", v.iter_errors(&example).map(|e| e.to_string()).collect::<Vec<_>>());
+    let d = tempfile::tempdir().unwrap();
+    render_document(&example, d.path()).expect("the notice's example renders");
+}
