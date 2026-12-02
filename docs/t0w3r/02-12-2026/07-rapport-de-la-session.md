@@ -112,3 +112,10 @@ Journaux : `~/.cache/rag3weaver-build/journaux-t0w3r/`.
 - **t0w3r-2** : l'étude, pages 00 et 03.
 - **mémoire** : la brique de chiffrement, ses lots M1 à M5.
 - **embarquement** : la relecture de la partie nect4r de la section commune.
+
+
+## Suite après le départ de Lucie
+
+La reprise de `SystemdReadNode`, ses preuves rouge/vert et son dépôt au pousseur sont dans
+[`09-preuves-et-depot-systemdreadnode.md`](09-preuves-et-depot-systemdreadnode.md).
+Le lot est en file ; les opérations réservées à Lucie ci-dessus restent en attente.

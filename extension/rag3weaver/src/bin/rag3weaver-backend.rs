@@ -668,7 +668,22 @@ fn servir_le_demon(args: &[String]) -> Result<(), String> {
     if let Some(d) = inactivite {
         eprintln!("[démon] s'arrête seul après {} min sans appel ni travail en cours", d.as_secs() / 60);
     }
-    let serveur = rag3weaver::daemon_host::DaemonServer::new(server, fils).with_idle(inactivite);
+    // **The public entry** (2 December 2026): only when its table is named; refused at start if the table is wrong,
+    // rather than a public door half open.
+    let public = match std::env::var_os(rag3weaver::public_entry::TABLE_ENV) {
+        Some(chemin) => {
+            let entree = rag3weaver::public_entry::PublicEntry::load(std::path::Path::new(&chemin))?;
+            eprintln!(
+                "[démon] entrée publique : /public/… sans jeton, {} requêtes par minute et par adresse, origines {:?} ({})",
+                entree.table().rate_per_minute,
+                entree.table().cors_origins,
+                std::path::Path::new(&chemin).display()
+            );
+            Some(std::sync::Arc::new(entree))
+        }
+        None => None,
+    };
+    let serveur = rag3weaver::daemon_host::DaemonServer::new(server, fils).with_idle(inactivite).with_public(public);
     let arret = serveur.stopper();
     std::thread::spawn(move || {
         let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return };

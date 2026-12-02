@@ -1,0 +1,34 @@
+# Qualifier le chemin idéal du premier équipier
+
+- **État** : en cours, reprise le 2 décembre 2026 après le départ donné par Lucie
+- **Famille** : produit
+- **Gravité** : planification ; prouver le parcours d'outils avant sa comparaison au vrai modèle
+- **Atteignable en service** : oui, création déclarative d'un backend par un équipier
+- **Touche rag3weaver** : oui, témoin teammate, chemin agent déclaré et outil d'alignement
+- **Pour** : banc
+- **Signalé par** : reprise de docs/banc/02-12-2026/01-rapport-de-la-session.md, sections Reprendre et chemin idéal
+
+## Reprise et preuves antérieures
+
+Le témoin est déjà poussé sur banc/02-12-2026-equipe-temoin-1, b5ebd1df4903c75c8ad72237656d27da121fa663. La sonde intègre les dépendances non atterries : banc/02-12-2026-equipe-sonde, ae129bb52bb25d625f922feb4ac73597b770ed13.
+Dernier rouge relu sur luciepc : temoin-equipe-c0cb19d51b-185410.log, unknown argument path sur list_files. Le correctif déjà poussé remplace path par path_prefix dans le chemin déclaré ; aucun rejeu depuis la pause.
+
+## Travail attendu
+
+Rejouer le témoin exact sur la sonde figée, avec grille et journal propres, sous poste cpu/32G et borne globale. Ce résultat qualifiera la sonde seulement. Après atterrissage effectif de template-donnees, ed-create-backend-files, created-backend-param et declare-schema, reposer le témoin sans ses parents sur master dans une branche neuve ; jouer le témoin et les suites requises/check_features puis déposer au pousseur. Ne pas redéposer les dépendances en file.
+
+Au relevé initial de reprise : template-donnees est atterri (a021b3b0a0), film-2 aussi (5985fe9e57, PR1160) ; ED/files, A2 et declare-schema restent en file. La passe réelle DeepSeek filmée ne commence qu'après dépôt du témoin1 et vérification du budget autorisé ; aucun secret ou service modifié pour cette reprise. Les décisions de licence et autres gestes réservés à Lucie restent en attente.
+
+## Fin
+
+Témoin idéal vert sur tête reposée sans parent, grille conservée, dépôt fusionné vérifié ancêtre de master, puis comparaison réelle suivie avec preuves et limites. Le ticket archi sur la négation reste chez archi ; ne pas le fermer par cette qualification.
+
+## Rouge acquis après reprise
+
+Sonde figée ae129bb52bb25d625f922feb4ac73597b770ed13, vrai témoin1joué/1FAIL/0ignored/3440filtered,1.98s ; Cargo101 et superviseurROUGE/codeappelant1. Preuves PC ~/.cache/rag3weaver-build/banc-reprise-20261202-ae129bb52b/{run.log,exit-code.txt,validation/validation-oala1o2v}. Le premier appel accepte path_prefix mais rend depth1/dossierpieces/0fichier ; assertion the pieces listed échoue. Le contrat déclaré de list_files documente depth1 et all, et les exemples de préfixe de dossier terminent par /. Classement(c) : chemin idéal incomplet, demander pieces/ et depthall pour découvrir les deux pièces, sans modifier l'oracle ou le produit. Pas de rejeu identique sans cette correction ; le témoin garde ses cinq réponses et tous ses pièges.
+
+## Vert acquis sur la sonde corrigée
+
+e961863b835df957ee5d0800661544ae85a2bfd7 :1PASS/0FAIL/0ignored/3440filtered,7.27s ; rcappelant0 et validation-ef61peg9 VERT0/restes[]/nettoyé. Grille12modèle/12outils,205926/10457jetons estimés parcaractères, sansmodèleréel. Oracle16liens/cinqréponses/pièges inchangé. Lespreuves rouges et vertes sont conservées sur deuxpostes et manifestées dans docs/banc/02-12-2026/03-preuves-reprise-temoin-1.md.
+
+La comparaison de trace a aussi été réparée, rougepuisvert, pour les champs réels prompt_tokens/completion_tokens : ticket voisin 2026-12-02-l-aligneur-ignore-les-jetons-du-journal-reel.md. Le lot complet n'est pas atterri : les trois dépendances ED/files,A2,declare-schema restent enfile, donc reposé/master/dépôt/DeepSeek restent à faire. Aucune nouvelle attente de permission Lucie n'est inventée, le blocage est l'atterrissage réel.

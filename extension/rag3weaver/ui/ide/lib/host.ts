@@ -183,6 +183,7 @@ function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s:
     const d = m.data ?? {};
     if (d.type === "evenement") vue.onmessage({ data: d.data });
     else if (d.type === "statut") statut(d.statut);
+    else if (d.type === "reconnecte") direReconnecte();
     else if (d.type === "etat") etatRecu(d.cle, d.valeur);
     else if (d.type === "etat-complet") for (const [cle, valeur] of Object.entries(d.etat ?? {})) etatRecu(cle, valeur);
     else if (d.type === "moi") moi = Number(d.id);
@@ -235,21 +236,63 @@ function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s:
   };
 }
 
+/// **A mute stream opened again** (2 December 2026): the shared worker, or the page's own stream, heard nothing for two
+/// heartbeat periods and opened the stream again. What a page shows from the stream may have missed lines: it reads
+/// them again (`onReconnecte`).
+const reconnectes = new Set<() => void>();
+function direReconnecte() {
+  for (const f of reconnectes) f();
+}
+/// Called each time the stream is opened again after a silence; gives back the unsubscription.
+export function onReconnecte(f: () => void): () => void {
+  reconnectes.add(f);
+  return () => reconnectes.delete(f);
+}
+
 /// Le flux de la page seule, quand le `SharedWorker` manque.
 function fluxDeLaPage(vue: { onmessage: (e: { data: string }) => void }, statut: (s: FluxStatus) => void): () => void {
   const adresse = "/ide/flux?sujets=files,dataflow,catalog,reactions,declarations,agent,tokens,repos,accords,etat,index,mailbox";
   let source: EventSource | null = null;
   let dernier = "";
+  // The same watchdog as the shared worker's: two heartbeat periods without a line, the stream is opened again.
+  let dernierSigne = Date.now();
+  let periodeMs = 15_000;
+  let ouvert = false;
   const brancher = () => {
     const s = new EventSource(dernier ? `${adresse}&depuis=${encodeURIComponent(dernier)}` : adresse);
-    s.onopen = () => statut("ouvert");
-    s.onerror = () => statut("coupé, reprise…");
+    s.onopen = () => {
+      dernierSigne = Date.now();
+      ouvert = true;
+      statut("ouvert");
+    };
+    s.onerror = () => {
+      ouvert = false;
+      statut("coupé, reprise…");
+    };
+    s.addEventListener("host", (e) => {
+      dernierSigne = Date.now();
+      try {
+        const p = JSON.parse((e as MessageEvent).data)?.periode_ms;
+        if (typeof p === "number" && p > 0) periodeMs = p;
+      } catch {
+        /* rien */
+      }
+    });
     s.onmessage = (e) => {
+      dernierSigne = Date.now();
       if (e.lastEventId) dernier = e.lastEventId;
       vue.onmessage({ data: e.data });
     };
     source = s;
   };
+  const garde = setInterval(() => {
+    if (!source || !ouvert || Date.now() - dernierSigne <= 2 * periodeMs) return;
+    source.close();
+    ouvert = false;
+    statut("coupé, reprise…");
+    brancher();
+    direReconnecte();
+  }, 1_000);
   const partir = () => {
     source?.close();
     source = null;
@@ -265,6 +308,7 @@ function fluxDeLaPage(vue: { onmessage: (e: { data: string }) => void }, statut:
   window.addEventListener("pagehide", partir);
   window.addEventListener("pageshow", revenir);
   return () => {
+    clearInterval(garde);
     window.removeEventListener("pagehide", partir);
     window.removeEventListener("pageshow", revenir);
     partir();

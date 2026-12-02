@@ -271,6 +271,10 @@ pub mod login_path;
 /// flux du bus (`/ide/flux`).
 #[cfg(all(feature = "daemon", feature = "rag3db-native"))]
 pub mod ide;
+/// **The public entry of the host** (2 December 2026): `/public/…` for the visitors of a public site, without the
+/// local token, under its declared table and its bounds.
+#[cfg(all(feature = "daemon", feature = "rag3db-native"))]
+pub mod public_entry;
 /// Read by the browser witnesses' wait, under `daemon_host` (its features).
 #[cfg(all(test, feature = "daemon", feature = "rag3db-native"))]
 pub(crate) mod host_stacks;
