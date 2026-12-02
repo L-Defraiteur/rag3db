@@ -7,9 +7,9 @@ knowledge dump et ses tickets ouverts.
 
 ## Par où commencer
 
-0. **Depuis le 16 novembre 2026** : `docs/orchestration/16-11-2026/02-passation-pour-codex.md`, la passation
-   du lundi : les règles apprises depuis le 11, ce qui attend Lucie, et la page de chaque session avec les
-   tickets à traiter, dans l'ordre.
+0. **Dernière reprise (2 décembre 2026)** : `docs/orchestration/02-12-2026/03-passation-a-codex.md` pour le
+   contexte complet, puis `04-amorces-quatre-sessions-neuves.md` pour les quatre sessions ouvertes vides. La
+   passation du 16 novembre reste l'archive de son tour ; elle n'est pas le point d'entrée courant.
 1. `docs/orchestration/11-11-2026/02-knowledge-dump.md` : les règles du jeu (dépôts, postes, lib
    épinglée, passes, push, verrous, identité git, ce qu'on ne fait jamais).
 2. `docs/orchestration/11-11-2026/01-rapport-de-session.md` : l'état du projet ce jour-là, session par
