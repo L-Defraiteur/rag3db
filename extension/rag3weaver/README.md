@@ -740,6 +740,11 @@ The memory and the mailbox reach agents that do not run in rag3weaver.
 
 ## The IDE and the terminal
 
+In the hive navigation, **Design** opens a local HTML design export. Choose
+**Ouvrir un export HTML** to browse its interactive boards in an isolated frame.
+**Télécharger** saves the original file for a colleague, who can open it in the
+same view. The file stays in the browser.
+
 The host serves an IDE in React (`ui/ide/`, built into `templates/ide/app/` and
 embedded, never loaded from elsewhere): the chat, files with in-page editing,
 search, tasks and their review with the teammate, session verdicts, the tree,

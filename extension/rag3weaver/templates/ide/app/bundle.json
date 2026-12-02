@@ -1,7 +1,7 @@
 {
   "sha256": {
-    "app.js": "23229856fc14867759ec5e7a9155d1c57e87f26422b9e6b1821ce24d5ce2c3b3",
-    "app.css": "981c7362d77ab91ab9bcd5017a582758b5a4319654b38748d1a1936f882a9ed9",
+    "app.js": "981c1f7497ce462c9fc70744def1c443a0e3c6d951be233d00f79bad1f9b562b",
+    "app.css": "114fe9908384140f1536c9c35bf84a68c55a473cddac4a5c6e4a9395ef80f18d",
     "flux-worker.js": "fa929d6e626fb13b4d22f1815156a9222da1afdbeff243021d429482c7f42dbf"
   },
   "versions": {
@@ -32,6 +32,7 @@
     "@types/react": "19.2.0",
     "@types/react-dom": "19.2.0",
     "esbuild": "0.28.2",
+    "playwright-core": "1.61.0",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
   },
