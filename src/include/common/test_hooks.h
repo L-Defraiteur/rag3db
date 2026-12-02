@@ -69,6 +69,13 @@ struct TestHooks {
     RAG3DB_API static uint64_t numNodeGroupScanStateInits();
     RAG3DB_API static void resetNodeGroupScanStateInits();
     static void countNodeGroupScanStateInit();
+    // The chunked groups a lookup of a local relationship row passed over before the one that
+    // holds it (LocalRelTable::getChunkedGroupAndRow), counted for the witness of the commit of
+    // many relationships: a walk from the first group for each row made the commit, and the
+    // replay of its WAL, quadratic in the rows of the transaction.
+    RAG3DB_API static uint64_t numChunkedGroupsSkippedToFindARow();
+    RAG3DB_API static void resetChunkedGroupsSkippedToFindARow();
+    static void countChunkedGroupsSkippedToFindARow(uint64_t skipped);
     // Lève une RuntimeException si `point` est armé, et le désarme.
     static void failOnceIfArmed(TestFailPoint point);
 };

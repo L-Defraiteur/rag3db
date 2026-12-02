@@ -39,6 +39,7 @@ namespace {
 std::atomic<uint8_t> armedFailPoint{static_cast<uint8_t>(TestFailPoint::NONE)};
 std::atomic<uint32_t> armedFailDelayMs{0};
 std::atomic<uint64_t> nodeGroupScanStateInits{0};
+std::atomic<uint64_t> chunkedGroupsSkippedToFindARow{0};
 } // namespace
 
 uint64_t TestHooks::numNodeGroupScanStateInits() {
@@ -51,6 +52,18 @@ void TestHooks::resetNodeGroupScanStateInits() {
 
 void TestHooks::countNodeGroupScanStateInit() {
     nodeGroupScanStateInits.fetch_add(1, std::memory_order_relaxed);
+}
+
+uint64_t TestHooks::numChunkedGroupsSkippedToFindARow() {
+    return chunkedGroupsSkippedToFindARow.load(std::memory_order_relaxed);
+}
+
+void TestHooks::resetChunkedGroupsSkippedToFindARow() {
+    chunkedGroupsSkippedToFindARow.store(0, std::memory_order_relaxed);
+}
+
+void TestHooks::countChunkedGroupsSkippedToFindARow(uint64_t skipped) {
+    chunkedGroupsSkippedToFindARow.fetch_add(skipped, std::memory_order_relaxed);
 }
 
 void TestHooks::armFailPointFromEnvironment() {

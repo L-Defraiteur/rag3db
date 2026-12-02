@@ -8,6 +8,7 @@
 #include "common/exception/runtime.h"
 #include "common/string_format.h"
 #include "common/system_config.h"
+#include "common/test_hooks.h"
 #include "storage/table/rel_table.h"
 #include "storage/wal/local_wal.h"
 #include "transaction/transaction.h"
@@ -203,12 +204,12 @@ static bool remapNodeIDColumn(NodeGroup& nodeGroup, column_id_t columnID, table_
     auto remapped = false;
     row_idx_t numRowsSeen = 0;
     for (auto chunkedGroupIdx = 0u;
-         chunkedGroupIdx < nodeGroup.getNumChunkedGroups() && numRowsSeen < numRows;
-         chunkedGroupIdx++) {
+        chunkedGroupIdx < nodeGroup.getNumChunkedGroups() && numRowsSeen < numRows;
+        chunkedGroupIdx++) {
         auto* chunkedGroup = nodeGroup.getChunkedNodeGroup(chunkedGroupIdx);
         auto& nodeIDChunk = chunkedGroup->getColumnChunk(columnID);
         for (auto rowIdx = 0u; rowIdx < chunkedGroup->getNumRows() && numRowsSeen < numRows;
-             rowIdx++, numRowsSeen++) {
+            rowIdx++, numRowsSeen++) {
             auto offset = nodeIDChunk.getValue<offset_t>(rowIdx);
             if (remapNodeOffset(tableID, offset, offsetMap)) {
                 nodeIDChunk.setValue<offset_t>(offset, rowIdx);
@@ -262,9 +263,10 @@ row_idx_vec_t LocalRelTable::getActiveRows() const {
 std::pair<ChunkedNodeGroup*, row_idx_t> LocalRelTable::getChunkedGroupAndRow(
     row_idx_t rowIdx) const {
     for (auto chunkedGroupIdx = 0u; chunkedGroupIdx < localNodeGroup->getNumChunkedGroups();
-         chunkedGroupIdx++) {
+        chunkedGroupIdx++) {
         auto* chunkedGroup = localNodeGroup->getChunkedNodeGroup(chunkedGroupIdx);
         if (rowIdx < chunkedGroup->getNumRows()) {
+            TestHooks::countChunkedGroupsSkippedToFindARow(chunkedGroupIdx);
             return {chunkedGroup, rowIdx};
         }
         rowIdx -= chunkedGroup->getNumRows();
@@ -275,7 +277,7 @@ std::pair<ChunkedNodeGroup*, row_idx_t> LocalRelTable::getChunkedGroupAndRow(
 void LocalRelTable::logInsertionsToWAL(LocalWAL& wal, MemoryManager& mm) const {
     const auto rowsToLog = getActiveRows();
     for (size_t batchStart = 0; batchStart < rowsToLog.size();
-         batchStart += DEFAULT_VECTOR_CAPACITY) {
+        batchStart += DEFAULT_VECTOR_CAPACITY) {
         const auto numRows =
             std::min<row_idx_t>(DEFAULT_VECTOR_CAPACITY, rowsToLog.size() - batchStart);
         auto state = std::make_shared<DataChunkState>();
