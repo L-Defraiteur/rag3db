@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A document to write",
+  "description": "A document as a sequence of blocks (rag3weaver, 2 December 2026): what builtin:pdf/document.typ renders to PDF, and WriteDocumentNode writes as docx and ODT. Text is plain text; a blank line in a paragraph starts a new one. A table takes the columns of the spreadsheet format ({key, label}) and its rows by key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "blocks"],
+  "properties": {
+    "title": {"type": "string", "minLength": 1},
+    "author": {"type": "string"},
+    "language": {"type": "string", "description": "A language code, \"en\" by default: hyphenation and quotes."},
+    "paper": {"type": "string", "description": "\"a4\" by default, \"us-letter\", \"a5\"…"},
+    "blocks": {"type": "array", "items": {"oneOf": [
+      {"$ref": "#/$defs/heading"}, {"$ref": "#/$defs/paragraph"}, {"$ref": "#/$defs/list"},
+      {"$ref": "#/$defs/table"}, {"$ref": "#/$defs/image"}, {"$ref": "#/$defs/page_break"}
+    ]}}
+  },
+  "$defs": {
+    "value": {"type": ["string", "number", "boolean", "null"]},
+    "heading": {"type": "object", "additionalProperties": false, "required": ["type", "text"], "properties": {
+      "type": {"const": "heading"}, "level": {"type": "integer", "minimum": 1, "maximum": 6, "default": 1}, "text": {"type": "string"}}},
+    "paragraph": {"type": "object", "additionalProperties": false, "required": ["type", "text"], "properties": {
+      "type": {"const": "paragraph"}, "text": {"type": "string"}}},
+    "list": {"type": "object", "additionalProperties": false, "required": ["type", "items"], "properties": {
+      "type": {"const": "list"}, "numbered": {"type": "boolean", "default": false}, "items": {"type": "array", "items": {"$ref": "#/$defs/value"}}}},
+    "table": {"type": "object", "additionalProperties": false, "required": ["type", "columns", "rows"], "properties": {
+      "type": {"const": "table"},
+      "columns": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": true, "required": ["key"], "properties": {
+        "key": {"type": "string", "minLength": 1}, "label": {"type": "string", "description": "The header (default: the key)."}}}},
+      "rows": {"type": "array", "items": {"type": "object", "additionalProperties": {"$ref": "#/$defs/value"}}}}},
+    "image": {"type": "object", "additionalProperties": false, "required": ["type", "path"], "properties": {
+      "type": {"const": "image"}, "path": {"type": "string", "description": "A file under the render's root, already on disk."},
+      "caption": {"type": "string"}, "width": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?%$", "default": "100%"}}},
+    "page_break": {"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"const": "page_break"}}}
+  }
+}
