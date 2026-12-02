@@ -56,3 +56,14 @@ entrée sans effet ailleurs ; fermeture production inchangée, aucun allow(dead_
 Témoin de compilation : la même commande native/daemon ; témoin de comportement :
 a_witness_host_closes_its_bases_when_its_witness_ends, déjà vu rouge avant8deb.
 Le refus navigateur reste ouvert et distinct, aucune qualification anticipée.
+
+## Témoin discriminant navigateur préparé
+
+Nouveau témoin séparé a_late_mailbox_reply_never_reopens_a_closed_approval :
+retenir une vraie réponse HTTP mailbox acquise avec la carte ouverte ; laisser
+une réponse plus récente fermer la carte après sa réponse ; délivrer l'ancienne
+et vérifier qu'elle ne réouvre pas la carte. Pas de mailbox inventée, aucun sleep
+ajouté ; le témoin ferme son serveur avant son assertion finale. Ce scénario
+reproduit une course possible de TaskThread ; il n'attribue pas rétroactivement
+la cause du vieux rouge, dont les réponses HTTP n'ont pas été enregistrées.
+Produit UI inchangé. Le témoin est publié avant sa première exécution.
