@@ -26,3 +26,9 @@ Témoin idéal vert sur tête reposée sans parent, grille conservée, dépôt f
 ## Rouge acquis après reprise
 
 Sonde figée ae129bb52bb25d625f922feb4ac73597b770ed13, vrai témoin1joué/1FAIL/0ignored/3440filtered,1.98s ; Cargo101 et superviseurROUGE/codeappelant1. Preuves PC ~/.cache/rag3weaver-build/banc-reprise-20261202-ae129bb52b/{run.log,exit-code.txt,validation/validation-oala1o2v}. Le premier appel accepte path_prefix mais rend depth1/dossierpieces/0fichier ; assertion the pieces listed échoue. Le contrat déclaré de list_files documente depth1 et all, et les exemples de préfixe de dossier terminent par /. Classement(c) : chemin idéal incomplet, demander pieces/ et depthall pour découvrir les deux pièces, sans modifier l'oracle ou le produit. Pas de rejeu identique sans cette correction ; le témoin garde ses cinq réponses et tous ses pièges.
+
+## Vert acquis sur la sonde corrigée
+
+e961863b835df957ee5d0800661544ae85a2bfd7 :1PASS/0FAIL/0ignored/3440filtered,7.27s ; rcappelant0 et validation-ef61peg9 VERT0/restes[]/nettoyé. Grille12modèle/12outils,205926/10457jetons estimés parcaractères, sansmodèleréel. Oracle16liens/cinqréponses/pièges inchangé. Lespreuves rouges et vertes sont conservées sur deuxpostes et manifestées dans docs/banc/02-12-2026/03-preuves-reprise-temoin-1.md.
+
+La comparaison de trace a aussi été réparée, rougepuisvert, pour les champs réels prompt_tokens/completion_tokens : ticket voisin 2026-12-02-l-aligneur-ignore-les-jetons-du-journal-reel.md. Le lot complet n'est pas atterri : les trois dépendances ED/files,A2,declare-schema restent enfile, donc reposé/master/dépôt/DeepSeek restent à faire. Aucune nouvelle attente de permission Lucie n'est inventée, le blocage est l'atterrissage réel.
