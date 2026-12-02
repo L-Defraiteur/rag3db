@@ -96,6 +96,13 @@
 //!   answer. The model calls of the run are attributed to `schedule:<name>` in the spending ledger, never as a
 //!   human's, on the run's thread (a node a graph runs on a thread of its own does not carry the attribution: the
 //!   ledger's caller is a thread-local).
+//! - **A bounded pool**: the executions due go into the backend's queue, and at most `schedule_concurrency` of them
+//!   (at the root of the manifest, for the whole backend; 4 by default) play at once, the others waiting their turn.
+//!   A thousand accounts due at the same midnight are a queue of a thousand, not a thousand threads. An execution
+//!   queued is never lost by a later tick: its declination counts as running from the moment it is queued, so it is
+//!   neither queued twice nor relaunched. When the backend shuts down, what has not started is not played: its end
+//!   says `not_played`, and the journal says how many were dropped; what plays ends on its own. Its last occurrence
+//!   has moved already, so a dropped execution is not caught up.
 //! - **No one's rights**: an execution's caller is `by: {kind: "schedule", client: "schedule:<name>", name}`, never
 //!   `human`. Every guard treats it as an agent: a writing tool on a backend whose agent does not write the main tree
 //!   (`workspace.task_writes`) is refused to it. What a schedule may do is said by the backend's declaration (its
@@ -495,6 +502,8 @@ pub struct ScheduleState {
     pub(crate) ticker: Mutex<Option<Ticker>>,
     /// How many reads of accounts the ticks made (one per schedule per account and per tick).
     pub(crate) account_reads: std::sync::atomic::AtomicU64,
+    /// The pool its executions play in.
+    pub(crate) pool: Arc<RunPool>,
     /// A gate the witnesses hold closed to keep an execution alive: every execution's, or one account's.
     #[cfg(all(test, feature = "rag3db-native"))]
     pub(crate) gate: Mutex<Option<(Arc<Gate>, Option<String>)>>,
@@ -678,6 +687,41 @@ impl ScheduledRun {
         }
     }
 
+    /// **Not played**: its turn will not come (`why`). Its end says so, in the registry, the history and the journal;
+    /// nothing is published on the bus, nothing failed.
+    pub(crate) fn abandon(self, why: &str) {
+        let end = json!({
+            "schedule": self.name,
+            "account": self.account,
+            "backend": self.backend,
+            "by": self.by,
+            "graph": self.graph,
+            "handle": format!("#{}", self.handle),
+            "scheduled_for": self.scheduled_for.to_string(),
+            "timezone": self.timezone,
+            "folded": self.folded,
+            "outcome": "not_played",
+            "error": format!("pas joué : {why}"),
+        });
+        eprintln!(
+            "[rendez-vous] {} · « {} »{} · occurrence {} : pas jouée, {why}",
+            self.backend,
+            self.name,
+            self.account.as_deref().map(|a| format!(" · compte {a}")).unwrap_or_default(),
+            self.scheduled_for
+        );
+        {
+            let mut h = self.history.lock().unwrap_or_else(|p| p.into_inner());
+            h.push_back(end.clone());
+            while h.len() > HISTORY_KEPT {
+                h.pop_front();
+            }
+        }
+        self.registry.keep_end(&self.handle, None, end);
+        self.registry.remove(&self.handle);
+        self.running.store(false, Ordering::SeqCst);
+    }
+
     /// **Plays it** by `play` (the tool call on its backend), then writes its end: in the registry (kept, read by
     /// `end_of`), in the backend's history, in the journal; a failure is also published as `ScheduleFailed`.
     pub fn execute(self, play: impl FnOnce(&ScheduledRun) -> Result<Value, String>) {
@@ -776,20 +820,87 @@ impl ScheduledRun {
     }
 }
 
-/// **Plays `run` on a thread of its own** by `play`; a thread that does not start ends the run as failed.
-pub(crate) fn spawn(run: ScheduledRun, play: impl FnOnce(&ScheduledRun) -> Result<Value, String> + Send + 'static) {
-    let slot = Arc::new(Mutex::new(Some((run, play))));
-    let taken = slot.clone();
-    let started = std::thread::Builder::new().name("rendez-vous-run".into()).spawn(move || {
-        if let Some((run, play)) = taken.lock().unwrap_or_else(|p| p.into_inner()).take() {
+/// The default bound of a backend's pool (`schedule_concurrency`).
+pub const DEFAULT_CONCURRENCY: usize = 4;
+
+/// What plays an execution once its turn comes.
+type Play = Box<dyn FnOnce(&ScheduledRun) -> Result<Value, String> + Send>;
+
+/// **The pool of a backend's executions** (3 December 2026): the executions due go into its queue, and at most
+/// `schedule_concurrency` workers empty it, each playing one execution after the other. An execution queued is never
+/// lost by a later tick: its declination stays « running » (never queued twice) until it has played. Closed when the
+/// backend shuts down: what has not started is not played, and its end says so.
+#[derive(Default)]
+pub struct RunPool {
+    inner: Mutex<PoolInner>,
+}
+
+#[derive(Default)]
+struct PoolInner {
+    queue: VecDeque<(ScheduledRun, Play)>,
+    workers: usize,
+    closed: bool,
+}
+
+impl RunPool {
+    /// Queues `run`, and starts a worker when fewer than `bound` work.
+    pub(crate) fn submit(self: &Arc<Self>, bound: usize, run: ScheduledRun, play: impl FnOnce(&ScheduledRun) -> Result<Value, String> + Send + 'static) {
+        let mut inner = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+        if inner.closed {
+            drop(inner);
+            run.abandon("le backend s'arrête");
+            return;
+        }
+        inner.queue.push_back((run, Box::new(play)));
+        if inner.workers >= bound.max(1) {
+            return;
+        }
+        inner.workers += 1;
+        drop(inner);
+        let pool = self.clone();
+        if let Err(e) = std::thread::Builder::new().name("rendez-vous".into()).spawn(move || pool.work()) {
+            // The queue keeps the execution: the next worker started takes it.
+            self.inner.lock().unwrap_or_else(|p| p.into_inner()).workers -= 1;
+            eprintln!("[rendez-vous] un fil du pool ne démarre pas ({e}) : l'exécution attend en file");
+        }
+    }
+
+    /// A worker: the queue's executions one after the other, until it is empty.
+    fn work(&self) {
+        loop {
+            let job = {
+                let mut inner = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+                match inner.queue.pop_front() {
+                    Some(job) => job,
+                    None => {
+                        inner.workers -= 1;
+                        return;
+                    }
+                }
+            };
+            let (run, play) = job;
             run.execute(play);
         }
-    });
-    if let Err(e) = started {
-        if let Some((run, _)) = slot.lock().unwrap_or_else(|p| p.into_inner()).take() {
-            let why = format!("le fil de l'exécution ne démarre pas : {e}");
-            run.execute(move |_| Err(why));
+    }
+
+    /// How many executions wait their turn.
+    pub fn queued(&self) -> usize {
+        self.inner.lock().unwrap_or_else(|p| p.into_inner()).queue.len()
+    }
+
+    /// **Closes the pool**: the executions not started are not played (their end says so, in the journal too); those
+    /// playing end on their own. Returns how many were dropped.
+    pub(crate) fn close(&self) -> usize {
+        let dropped: Vec<(ScheduledRun, Play)> = {
+            let mut inner = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+            inner.closed = true;
+            inner.queue.drain(..).collect()
+        };
+        let n = dropped.len();
+        for (run, _) in dropped {
+            run.abandon("le backend s'arrête");
         }
+        n
     }
 }
 

@@ -68,15 +68,40 @@ impl Backend {
     }
 
     /// **Plays what is due at `now`** ([`crate::schedules`]): for each schedule enabled, its last occurrence due
-    /// against the last played, the catch-up, « never two at once »; each execution launched is a background run on a
-    /// thread of its own, holding this backend until it ends. Returns a line per thing done or skipped, also said in
+    /// against the last played, the catch-up, « never two at once »; each execution launched is a background run, put
+    /// in the backend's bounded pool ([`Self::submit_scheduled`]). Returns a line per thing done or skipped, also said in
     /// the journal.
     pub fn schedules_due(self: &Arc<Self>, now: Timestamp) -> Vec<String> {
-        let me = self.clone();
+        // The queue holds the backend weakly: a backend dropped closes its pool, and its queue is not played.
+        let me = Arc::downgrade(self);
         self.schedules_tick(now, &mut |run: ScheduledRun| {
             let b = me.clone();
-            schedules::spawn(run, move |r| b.play_scheduled(r));
+            self.submit_scheduled(run, move |r| match b.upgrade() {
+                Some(b) => b.play_scheduled(r),
+                None => Err("le backend est fermé".to_string()),
+            });
         })
+    }
+
+    /// **Puts an execution in the backend's pool** (bounded by `schedule_concurrency`, 4 by default); `play` plays it
+    /// when its turn comes.
+    pub(crate) fn submit_scheduled(&self, run: ScheduledRun, play: impl FnOnce(&ScheduledRun) -> Result<Value, String> + Send + 'static) {
+        let bound = self.prepared().manifest.schedule_concurrency.unwrap_or(schedules::DEFAULT_CONCURRENCY);
+        self.schedules.pool.submit(bound, run, play);
+    }
+
+    /// How many executions wait their turn in its pool.
+    pub fn schedules_queued(&self) -> usize {
+        self.schedules.pool.queued()
+    }
+
+    /// **Closes its pool** (the backend shuts down): the executions queued and not started are not played, and the
+    /// journal says how many.
+    pub(crate) fn close_schedules(&self) {
+        let dropped = self.schedules.pool.close();
+        if dropped > 0 {
+            eprintln!("[rendez-vous] {} : {dropped} exécution(s) en file non jouée(s), le backend s'arrête", self.prepared().manifest.name);
+        }
     }
 
     /// The tick of [`Self::schedules_due`], each execution given to `launch` (the host plays it under its slot).

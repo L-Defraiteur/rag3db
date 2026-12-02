@@ -51,7 +51,7 @@ impl DaemonHost {
                 b.set_schedule_registry(registry);
                 let said = b.schedules_tick(now, &mut |run: crate::schedules::ScheduledRun| {
                     let h = h.clone();
-                    schedules::spawn(run, move |r| {
+                    b.submit_scheduled(run, move |r| {
                         let slot = h.backend.read().unwrap_or_else(|p| p.into_inner());
                         match slot.as_ref() {
                             Some(b) => b.play_scheduled(r),
