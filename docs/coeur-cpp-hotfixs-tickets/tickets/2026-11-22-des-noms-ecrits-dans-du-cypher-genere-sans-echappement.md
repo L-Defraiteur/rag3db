@@ -36,6 +36,17 @@
 4. **Des noms écrits entre apostrophes**, qu'une apostrophe dans le nom casserait : `nextval('{}')`
    (`sequence_catalog_entry.cpp`), les options from et to de l'EXPORT de relations (`export_db.cpp:109-110`),
    `CREATE_VECTOR_INDEX('{}', …)` (`hnsw_index_catalog_entry.cpp:41`).
+   **Réglé le 2 décembre 2026** (branche `apostrophe-names`) : `StringUtils::quoteStringLiteral` écrit un nom en
+   littéral de chaîne, l'apostrophe et la barre oblique inverse échappées, comme `transformStringLiteral` les relit.
+   Il sert à `nextval`, aux options from et to à l'EXPORT et à l'IMPORT, à l'EXPORT d'un index vectoriel, et aux
+   appels internes de `CREATE_VECTOR_INDEX` et `DROP_VECTOR_INDEX` (`_CREATE_HNSW_NOTE`, `_WAIT_HNSW_WRITERS`,
+   `_CACHE_ARRAY_COLUMN_LOCALLY`, `_CREATE_HNSW_INDEX`, `_DROP_HNSW_INDEX`, et le message « Index … has been
+   created. »). Témoins `ApostropheNamesTest` (une séquence « s'q », des tables « a'b » et « c'd », une relation
+   « l'm », relues après EXPORT et IMPORT, la séquence reprise à 2) et
+   `VectorIndexSpecialNames.AnIndexOnATableWithAnApostropheIsCreatedQueriedAndDropped`, rouges sur a446ef7d37,
+   verts avec le correctif. Reste hors de ce lot : le nom d'un fichier d'EXPORT est fait des noms des tables
+   (`export_db.cpp:102`) et écrit entre guillemets (`FROM "<fichier>"`). Un guillemet ou une barre oblique dans
+   un nom n'y est pas traité.
 
 ## Pour le fermer
 
