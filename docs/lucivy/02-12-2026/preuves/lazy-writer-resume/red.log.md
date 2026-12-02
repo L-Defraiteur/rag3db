@@ -1,3 +1,10 @@
+# Raw record: red.log
+
+Original SHA256: `f71a741e615444509e86f1a212cb069ecf9b954941da79905bfdf532959741a8`. Original length: 3441 bytes.
+
+Copied verbatim from the archived file; the fence is documentation only.
+
+```text
 d03a99694b777edc139d479ebb11549b481fb4d0
 warning: profiles for the non root package will be ignored, specify profiles at the workspace root:
 package:   /home/lucied/git_workspaces/lucivy-session/02-12-2026-lazy-writer-resume/lucivy-fst/Cargo.toml
@@ -45,3 +52,4 @@ failures:
 test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
 
 error: test failed, to rerun pass `-p lucivy-core --test test_lazy_writer`
+```
