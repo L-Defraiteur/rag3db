@@ -24,3 +24,5 @@ pub fn verify_id_token(_token: &str, _keys: &Value, _provider: &Provider, _nonce
 
 #[cfg(test)]
 mod tests;
+mod service;
+pub use service::*;

@@ -64,3 +64,145 @@ fn a_different_key_or_an_algorithm_downgrade_never_authenticates() {
     let unsigned = format!("{}.{}.", B64.encode(br#"{"alg":"none","kid":"test-key"}"#), B64.encode(serde_json::to_vec(&claims()).unwrap()));
     assert!(verify_id_token(&unsigned, &keys, &provider(), "the-request-nonce", 1000).is_err());
 }
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+use crate::public_entry::Answer;
+
+#[derive(Default)]
+struct Memory {
+    people: BTreeMap<String, Account>,
+    identities: BTreeMap<(String, String), String>,
+    sessions: BTreeMap<String, Session>,
+}
+struct MemoryRepository(Arc<Mutex<Memory>>);
+impl AccountRepository for MemoryRepository {
+    fn login(&mut self, provider: &str, identity: &Value, session: &mut Session, now: u64) -> Result<Account, &'static str> {
+        let mut db = self.0.lock().unwrap();
+        let key = (provider.to_string(), identity["sub"].as_str().unwrap().into());
+        let id = db.identities.get(&key).cloned().unwrap_or_else(|| format!("acc_person{}", db.people.len()));
+        let account = db.people.entry(id.clone()).or_insert_with(|| Account { id: id.clone(), email: identity["email"].as_str().unwrap().to_lowercase(),
+            display_name: "Person".into(), locale: "en".into(), timezone: "UTC".into(), state: "active".into(), created_at: now, last_seen_at: now }).clone();
+        if account.state != "active" { return Err("account_disabled"); }
+        db.identities.insert(key, id.clone());
+        session.account_id = id;
+        db.sessions.insert(session.id.clone(), session.clone());
+        Ok(account)
+    }
+    fn authenticate(&mut self, hash: &str, now: u64, idle: u64) -> Result<Option<(Account, Session)>, &'static str> {
+        let mut db = self.0.lock().unwrap();
+        let account_id = {
+            let Some(s) = db.sessions.values_mut().find(|s| s.token_hash == hash) else { return Ok(None) };
+            if s.revoked_at.is_some() || now >= s.expires_at || now >= s.idle_expires_at { return Ok(None); }
+            s.last_seen_at = now; s.idle_expires_at = s.expires_at.min(now + idle);
+            s.account_id.clone()
+        };
+        let a = db.people[&account_id].clone();
+        if a.state != "active" { return Ok(None); }
+        Ok(Some((a, db.sessions.values().find(|s| s.token_hash == hash).unwrap().clone())))
+    }
+    fn sessions(&mut self, account: &str, now: u64) -> Result<Vec<Session>, &'static str> {
+        Ok(self.0.lock().unwrap().sessions.values().filter(|s| s.account_id == account && s.revoked_at.is_none() && s.expires_at > now && s.idle_expires_at > now).cloned().collect())
+    }
+    fn revoke(&mut self, account: &str, session: Option<&str>, now: u64) -> Result<(), &'static str> {
+        for s in self.0.lock().unwrap().sessions.values_mut().filter(|s| s.account_id == account && session.is_none_or(|id| id == s.id)) { s.revoked_at = Some(now); }
+        Ok(())
+    }
+}
+struct TestSecrets;
+impl SecretSource for TestSecrets {
+    fn resolve(&self, reference: &str) -> Result<Vec<u8>, &'static str> {
+        match reference { "secret://test/oauth/client" => Ok(b"synthetic-client-secret".to_vec()), "secret://test/auth/signing" => Ok(vec![42; 32]), _ => Err("secret_unavailable") }
+    }
+}
+struct FakeOidc;
+impl OidcTransport for FakeOidc {
+    fn exchange(&self, _p: &Provider, code: &str, verifier: &str, secret: &[u8]) -> Result<String, &'static str> {
+        assert_eq!(secret, b"synthetic-client-secret");
+        assert!(verifier.len() >= 43);
+        Ok(code.to_string()) // the fixture hands the signed token in place of its single-use code
+    }
+    fn keys(&self, _p: &Provider) -> Result<Value, &'static str> { unreachable!("replaced per witness") }
+}
+struct SignedOidc(Value);
+impl OidcTransport for SignedOidc {
+    fn exchange(&self, p: &Provider, code: &str, v: &str, s: &[u8]) -> Result<String, &'static str> { FakeOidc.exchange(p, code, v, s) }
+    fn keys(&self, _p: &Provider) -> Result<Value, &'static str> { Ok(self.0.clone()) }
+}
+fn config() -> AuthConfig {
+    serde_json::from_value(json!({"accounts_manifest":"accounts/backend.json", "providers":{"google": provider()},
+        "return_to_origins":["https://site.example"], "cors_origins":["https://site.example"], "cookie":"__Host-site_session",
+        "absolute_seconds":3600, "idle_seconds":600, "same_site":"Lax", "signing_key":"secret://test/auth/signing"})).unwrap()
+}
+fn fixture(keys: Value) -> (AuthEntry, Arc<Mutex<Memory>>) {
+    let db = Arc::new(Mutex::new(Memory::default()));
+    let entry = AuthEntry::new(config(), Box::new(MemoryRepository(db.clone())), Box::new(SignedOidc(keys)), Box::new(TestSecrets)).unwrap();
+    (entry, db)
+}
+fn header<'a>(answer: &'a Answer, name: &str) -> &'a str {
+    answer.headers.iter().find(|(k,_)| k == name).map(|(_,v)|v.as_str()).unwrap_or_else(|| panic!("missing {name}: {}", answer.body))
+}
+fn start(entry: &AuthEntry) -> (String, String, String) {
+    let a = entry.answer("GET", "/auth/google/start?return_to=https%3A%2F%2Fsite.example%2Fwelcome", None, None, "test-browser", 1_000_000);
+    assert_eq!(a.status, 302, "{}", a.body);
+    let url = url::Url::parse(header(&a,"Location")).unwrap();
+    let params: BTreeMap<String,String> = url.query_pairs().into_owned().collect();
+    assert_eq!(params["code_challenge_method"], "S256");
+    assert_eq!(params["scope"], "openid email profile");
+    let cookie = header(&a, "Set-Cookie");
+    assert!(cookie.contains("Secure") && cookie.contains("HttpOnly") && cookie.contains("SameSite=Lax") && !cookie.contains("Domain="));
+    (cookie.split(';').next().unwrap().to_string(), params["state"].clone(), params["nonce"].clone())
+}
+fn callback(entry: &AuthEntry, cookie: &str, state: &str, token: &str) -> Answer {
+    let mut url = url::Url::parse("https://api.example/auth/google/callback").unwrap();
+    url.query_pairs_mut().append_pair("state",state).append_pair("code", token);
+    entry.answer("GET", &format!("{}?{}",url.path(),url.query().unwrap()), Some(cookie), None, "test-browser", 1_000_001)
+}
+
+#[test]
+fn a_foreign_return_to_is_refused_before_any_oidc_request() {
+    let (entry,_) = fixture(json!({}));
+    for target in ["https://evil.example/", "https://site.example.evil.test", "https://site.example@evil.test", "//evil.example", "/welcome"] {
+        let url = format!("/auth/google/start?return_to={target}");
+        assert_eq!(entry.answer("GET", &url, None, None, "", 1_000_000).status, 400, "{target}");
+    }
+}
+
+#[test]
+fn the_oidc_cookie_binds_state_and_pkce_and_cannot_be_forged_or_replayed() {
+    let (entry,_) = fixture(json!({}));
+    let (cookie,state,_) = start(&entry);
+    assert_eq!(callback(&entry,&cookie,"other-state","unused").status,400);
+    let forged = format!("{}x",cookie);
+    assert_eq!(callback(&entry,&forged,&state,"unused").status,400);
+    assert_eq!(callback(&entry,"",&state,"unused").status,400);
+    assert_eq!(entry.answer("GET", &format!("/auth/google/callback?state={state}&code=unused"), Some(&cookie), None, "", 1_600_001).status,400);
+}
+
+#[test]
+fn the_session_cookie_is_opaque_only_its_hash_is_stored_and_logout_revokes_it() {
+    // Start first, then supply the signed response with precisely that request's nonce.
+    let (mut entry,db) = fixture(json!({}));
+    let (pending,state,nonce) = start(&entry);
+    let mut c = claims(); c["nonce"] = json!(nonce);
+    let (token,keys) = signed(c); entry.transport = Box::new(SignedOidc(keys));
+    let a = callback(&entry,&pending,&state,&token);
+    assert_eq!(a.status,302,"{}",a.body);
+    assert_eq!(header(&a,"Location"),"https://site.example/welcome");
+    let cookie = a.headers.iter().find(|(k,v)| k == "Set-Cookie" && v.starts_with("__Host-site_session=")).unwrap().1.clone();
+    let cookie = cookie.split(';').next().unwrap();
+    let raw = cookie.split_once('=').unwrap().1;
+    assert_eq!(B64.decode(raw).unwrap().len(),32);
+    let snapshot = serde_json::to_string(&db.lock().unwrap().sessions).unwrap();
+    assert!(!snapshot.contains(raw),"raw session credential stored");
+    assert_eq!(db.lock().unwrap().sessions.values().next().unwrap().token_hash.len(),64);
+    let me = entry.answer("GET","/auth/me",Some(cookie),None,"",1_000_002);
+    assert_eq!(me.status,200,"{}",me.body);
+    assert_eq!(me.body["account"]["email"],"person@example.test");
+    assert!(!me.body.to_string().contains("token_hash"));
+    assert_eq!(callback(&entry,&pending,&state,&token).status,400,"callback replay");
+    assert_eq!(entry.answer("POST","/auth/logout",Some(cookie),Some("https://evil.example"),"",1_000_003).status,403);
+    assert_eq!(entry.answer("POST","/auth/logout",Some(cookie),None,"",1_000_003).status,403);
+    assert_eq!(entry.answer("POST","/auth/logout",Some(cookie),Some("https://site.example"),"",1_000_003).status,204);
+    assert_eq!(entry.answer("GET","/auth/me",Some(cookie),None,"",1_000_004).status,401);
+}
