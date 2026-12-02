@@ -22,3 +22,7 @@ Au relevé initial de reprise : template-donnees est atterri (a021b3b0a0), film-
 ## Fin
 
 Témoin idéal vert sur tête reposée sans parent, grille conservée, dépôt fusionné vérifié ancêtre de master, puis comparaison réelle suivie avec preuves et limites. Le ticket archi sur la négation reste chez archi ; ne pas le fermer par cette qualification.
+
+## Rouge acquis après reprise
+
+Sonde figée ae129bb52bb25d625f922feb4ac73597b770ed13, vrai témoin1joué/1FAIL/0ignored/3440filtered,1.98s ; Cargo101 et superviseurROUGE/codeappelant1. Preuves PC ~/.cache/rag3weaver-build/banc-reprise-20261202-ae129bb52b/{run.log,exit-code.txt,validation/validation-oala1o2v}. Le premier appel accepte path_prefix mais rend depth1/dossierpieces/0fichier ; assertion the pieces listed échoue. Le contrat déclaré de list_files documente depth1 et all, et les exemples de préfixe de dossier terminent par /. Classement(c) : chemin idéal incomplet, demander pieces/ et depthall pour découvrir les deux pièces, sans modifier l'oracle ou le produit. Pas de rejeu identique sans cette correction ; le témoin garde ses cinq réponses et tous ses pièges.
