@@ -2002,3 +2002,46 @@ fn a_request_in_flight_past_its_bound_leaves_the_host_stacks_in_the_journal() {
     assert_eq!(statut, 200);
     fil.join().unwrap();
 }
+
+/// **A filmed page gives its film, at its real pace** (2 December 2026, Lucie: every attempt at a demo is filmed). A page
+/// that changes fifteen times in a second and a half is filmed by the browser (`Page.startScreencast`); the film, assembled
+/// by ffmpeg, lasts that long, sits in the films' folder with its sheet (the frames, the head, the keeping), and a film
+/// of the folder past its keeping goes when a new one is made — a file that is not a film of ours stays.
+#[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
+#[test]
+fn a_filmed_page_gives_its_film_at_its_real_pace() {
+    let Some(binaire) = navigateur_ou_saut("a_filmed_page_gives_its_film_at_its_real_pace") else { return };
+    let out = tempfile::tempdir().unwrap();
+    let old = out.path().join("2026-10-01-000000-ancien-tete.json");
+    std::fs::write(&old, json!({ "rag3weaver_film": true }).to_string()).unwrap();
+    std::fs::write(old.with_extension("webm"), b"old").unwrap();
+    let foreign = out.path().join("notes.json");
+    std::fs::write(&foreign, "{}").unwrap();
+    for f in [&old, &foreign] {
+        let back = std::time::SystemTime::now() - Duration::from_secs(40 * 86_400);
+        std::fs::File::options().write(true).open(f).unwrap().set_modified(back).unwrap();
+    }
+
+    let mut n = Navigateur::lancer(&binaire);
+    n.filmer(film::Film::new(out.path(), "le témoin du film"));
+    n.aller("data:text/html,<body><h1 id=t>0</h1></body>", "document.getElementById('t')");
+    n.evaluer(
+        "new Promise(r => { let i = 0; const t = setInterval(() => { document.getElementById('t').textContent = ++i; \
+         document.body.style.background = i % 2 ? '#fa0' : '#08f'; if (i >= 15) { clearInterval(t); r(true); } }, 100); })",
+    );
+    let webm = n.finir_le_film().expect("a film").unwrap_or_else(|e| panic!("the film is made: {e}"));
+    assert!(webm.is_file() && webm.starts_with(out.path()) && webm.to_string_lossy().contains("le_t"), "{}", webm.display());
+    let probe = std::process::Command::new("ffprobe")
+        .args(["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0"])
+        .arg(&webm)
+        .output()
+        .expect("ffprobe, beside ffmpeg");
+    let lasts: f64 = String::from_utf8_lossy(&probe.stdout).trim().parse().unwrap_or_else(|_| panic!("a duration: {probe:?}"));
+    assert!((1.4..6.0).contains(&lasts), "the film lasts the page's second and a half, and its last frame: {lasts} s");
+    let sheet: Value = serde_json::from_slice(&std::fs::read(webm.with_extension("json")).unwrap()).unwrap();
+    assert!(sheet["frames"].as_u64().is_some_and(|f| f >= 5), "the frames of a changing page: {sheet}");
+    assert_eq!((sheet["rag3weaver_film"].clone(), sheet["keeping_days"].clone()), (json!(true), json!(film::KEEPING_DAYS)), "{sheet}");
+    assert!(sheet["head"].as_str().is_some_and(|h| !h.is_empty()), "the head: {sheet}");
+    assert!(!old.exists() && !old.with_extension("webm").exists(), "the film past its keeping is gone");
+    assert!(foreign.exists(), "a file that is not one of our films stays");
+}
