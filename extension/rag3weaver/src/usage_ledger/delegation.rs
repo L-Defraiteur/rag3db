@@ -176,10 +176,24 @@ fn checked_calls(ledger: &Ledger, prices: &Prices, month: &str) -> Result<Vec<Ca
     let path = ledger.month_path(month);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("delegation ledger {}: {e}", path.display()))?;
     let mut lines = Vec::new();
+    let mut reservations: std::collections::BTreeMap<String, Line> = std::collections::BTreeMap::new();
     for (n, text) in text.lines().enumerate().filter(|(_, s)| !s.trim().is_empty()) {
         let line: Line = serde_json::from_str(text).map_err(|e| format!("delegation ledger {} line {}: {e}", path.display(), n+1))?;
         if !matches!(line.kind.as_str(), "reserve" | "settle") || line.id.is_empty() || line.day.get(..7) != Some(month) {
             return Err(format!("delegation ledger {} line {} has invalid identity, kind or month", path.display(), n+1));
+        }
+        if line.kind == "reserve" {
+            if reservations.insert(line.id.clone(), line.clone()).is_some() {
+                return Err(format!("delegation ledger {} line {} repeats a reservation id", path.display(), n+1));
+            }
+        } else {
+            let reserved = reservations.get(&line.id).ok_or_else(|| format!("delegation ledger {} line {} has no matching reservation", path.display(), n+1))?;
+            if reserved.caller != line.caller || reserved.ancestor_runs != line.ancestor_runs
+                || reserved.slug != line.slug || reserved.provider != line.provider || reserved.day != line.day
+                || reserved.free != line.free || reserved.batch != line.batch
+                || reserved.pid != line.pid || reserved.started != line.started {
+                return Err(format!("delegation ledger {} line {} changes the reservation identity", path.display(), n+1));
+            }
         }
         lines.push(line);
     }

@@ -102,3 +102,12 @@ le lecteur ne transforme pas ces incohérences en budget disponible.
 Deux témoins supplémentaires sont publiés avant essai contre le codeb19d inchangé.
 Aucun provider ni adaptateur réel ; ces lignes sont fabriquées dans le seul
 registre synthétique du test. Le 40/40 précédent reste acquis et borné à ses cas.
+
+Contre-exemples vus rouges surca4a652b6ce6c27155477511f75de83949583333 :
+2 échecs exacts/0 succès/0 ignoré,0.00s ; journal SHA256
+06e8ec299887453fe104943bcac8ff333f74492f66e0b48e9cbe028d46072d35
+copié/réhashé PC+tablette avant correction. Portée validation-cazonw7c.
+Correctif : le lecteur de budget exige une réserve unique antérieure et un
+règlement de même identité (caller/ancêtres/modèle/provider/jour/free/batch/PID
+et début). Usage et instant de règlement peuvent changer ; la filiation non.
+Les18 témoins restent inchangés. La matérialisation ordinaire ne change pas.
