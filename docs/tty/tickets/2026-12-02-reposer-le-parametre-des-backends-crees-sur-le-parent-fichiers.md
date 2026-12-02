@@ -39,6 +39,26 @@ le raccord des outils déclarés et le README, sans mélanger dailycap ni FD.
 
 ## Fin
 
+Parent désormais qualifié par ED :4contrats4/0/0 et CHECK_FEATURES VERT9/9,
+ID accepté `ed-create-backend-files-2`, SHA c5b2c5f86cd1be66be2632517a599f8f8d0c73a7,
+ligne du pousseur vérifiée avant tout CPU du fils. L'ancien contrôle annexe ED
+qui attendait8/8 est distingué de l'attestation9/9 réelle, sans rejeu emprunté.
+
+Témoin nouveau prépublié def1ac46de31e61fef0cc7ddbb66b28f2bf213e6 :
+`daemon_host::teammate_tools::created_backend_call_tests::a_teammates_invocation_reaches_only_the_backend_its_task_created`.
+Rouge observé à luciepc0PASS/1FAIL/0ignored en0,43s : résultat null avec
+`unexposed tool run_graph` sur le parent au lieu de4242 sur magasin. Le nouveau
+témoin appelle ToolBox::call_with ; il n'appelle pas le helper directement.
+Les assertions du témoin historique sont conservées. Fermeture de l'hôte de
+fixture même en panique, sans changer l'arrêt des hôtes du produit.
+Archives `journaux-tty/2026-12-02-created-backend-param2-red-def1/`, sous
+`~/.cache/rag3weaver-build/`, et portée `validations/validation-dnj2asd7` ;
+log complet/charge copiés avant le correctif. Qualification verte encore à faire.
+
+Le correctif ne fait que raccorder call_with au même résolveur ; aucun nouveau
+stockage ni second mécanisme d'autorisation de backend. L'absence de backend
+garde le parcours parent et son invocation. Aucun appel de modèle dans ce témoin.
+
 Attendre le SHA parent qualifié et son nouvel ID ; figer puis jouer les témoins
 nécessaires sous poste et le target tty existant, diagnostiquer tout rouge avant
 rejeu, attestation F8 sur la tête propre, suite e2e_tty héritée du lot historique.

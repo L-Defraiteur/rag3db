@@ -596,6 +596,10 @@ weight and age with pinned runs. Since then:
 - **A question waits for its answer.** An unanswered question or approval
   suspends the teammate without calling the model; the mailbox says since when,
   and the step counts neither as done nor as failed.
+- **A teammate can work on backends it creates.** The graph, document and
+  declaration tools take a `backend` naming one created by this task; another
+  task's backend is refused. Without that argument, the task's own backend
+  serves the call as before.
 - **Commands go through the gate.** In a task whose workspace declares a command
   gate, a command the gate holds becomes an approval in the mailbox; the
   workspace's declared scripts are pre-approved. The Landlock sandbox can run
