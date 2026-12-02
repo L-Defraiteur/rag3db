@@ -6,6 +6,18 @@
 //! and to the host's stream (state `teammate_progress`), and the IDE and the terminal show it as it is.
 use serde_json::{json, Value};
 
+impl super::DaemonHost {
+    /// **A thread table of the witness's own** (2 December 2026): the host's steps read it in place of the person's.
+    pub fn with_thread_table(mut self, table: Value) -> Self {
+        self.thread_table = Some(table);
+        self
+    }
+    /// The thread table the host's steps read.
+    pub(crate) fn thread_table(&self) -> Value {
+        self.thread_table.clone().unwrap_or_else(table)
+    }
+}
+
 /// The table: the person's copy in its place, else the shipped one.
 pub fn table() -> Value {
     let config = crate::code_tree::Roots::of_user().ok().map(|r| r.config);
