@@ -90,6 +90,10 @@ impl Film {
     pub(crate) fn gate(&self) -> CaptureGate {
         self.gate.clone()
     }
+    pub(crate) fn frame_count(&self) -> usize {
+        self.frames.len()
+    }
+
     pub(crate) fn has_frame(&self) -> bool {
         !self.frames.is_empty()
     }
