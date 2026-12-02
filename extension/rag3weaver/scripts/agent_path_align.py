@@ -135,8 +135,9 @@ def report(ideal, calls, models):
     missing = sum(1 for r in rows if r[0] == "missing")
     lines += ["", f"Extra calls: {extra}. Missing steps: {missing}. Failed calls: {failed}. Repeated calls: {len(repeats)}."]
     if models:
-        tin = sum((m.get("usage") or {}).get("input_tokens", 0) or m.get("input_tokens", 0) or 0 for m in models)
-        tout = sum((m.get("usage") or {}).get("output_tokens", 0) or m.get("output_tokens", 0) or 0 for m in models)
+        # Event::LlmCall journals use prompt/completion; older imported traces use input/output.
+        tin = sum(m.get("prompt_tokens", (m.get("usage") or {}).get("input_tokens", 0) or m.get("input_tokens", 0) or 0) or 0 for m in models)
+        tout = sum(m.get("completion_tokens", (m.get("usage") or {}).get("output_tokens", 0) or m.get("output_tokens", 0) or 0) or 0 for m in models)
         lines.append(f"Model calls: {len(models)}; tokens in {tin}, out {tout}.")
     lines += ["", "Verdicts: (a) our descriptions or results are at fault → fix on our side; (b) the model is at fault, the "
               "information was there → noted; (c) the ideal path was wrong, the agent found better → correct the path.", ""]
