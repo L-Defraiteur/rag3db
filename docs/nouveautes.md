@@ -1,5 +1,6 @@
 # Nouveautés
 
+- 2 décembre 2026 — **Les clés de l'onglet `salissures` sont celles des règles de normalisation.** Le magasin et la conciergerie comptent `date_dmy`, `date_dmy_short`, `date_month_en`, `date_us`, et `ambiguous` pour une date lisible de deux façons (11/05/2026), comme `NormalizeTableNode` la compte ; le concessionnaire sépare `price_ht` (×1,2), `price_ttc_text` et `price_text`, `km_k` (×1 000) et `km_text`, `year_mec` et `month_year`. Plus de table de correspondance entre les classeurs et les règles.
 - 2 décembre 2026 — **L'onglet `salissures` des classeurs de démo donne une clé stable à chaque sorte, et compte le texte mal encodé de la source.** Une colonne `clé` (`price_text`, `currency_glued`, `date_dd_mm_yy`, `mojibake`…) permet à un test de tenir une sorte quand son libellé français change ; les 143 annonces de voitures dont la version porte « Ã© » ou « Ã\xa0 » (UTF-8 relu en Latin-1, déjà dans le fichier de l'ADEME) sont comptées comme un manque d'origine.
 - 2 décembre 2026 — **L'ouverture d'un backend dit ses étapes.** Le journal de l'hôte écrit chaque étape de l'ouverture
   avec sa durée (la base et la reprise du moteur, l'embarqueur, le schéma, le catalogue, les tables et index, les
