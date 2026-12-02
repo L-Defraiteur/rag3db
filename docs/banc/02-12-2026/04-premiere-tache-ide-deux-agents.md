@@ -27,3 +27,7 @@ Après ce premier parcours qualifié, reprendre la vraie tâche magasin déjà e
 ### Deuxième essai conservé
 
 Avec token-count, la page s'ouvre et le refus apparaît dans son vrai fil : run_graph est un outil non exposé. L'analyste reçoit zéro requête et le rapport est absent ;1FAIL/0ignored/3618filtered,3.58s, cleanup sans reste. Échec filmé et traceJSON conservés dans le dossier -token-count ; pas un succès de deuxagents. Le chemin est corrigé pour appeler l'outil déclaré du scénario ask_delivery_analyst, composé d'AgentTurnNode, sans élargir les permissions globales. La configuration locale est une fixture explicite, pas la livraison des rôles B4.
+
+### Troisième essai : fermeture sans session refusée
+
+Source `7f33c7e0de`, répertoire de preuves PC `~/.cache/rag3weaver-build/banc-team-ide-20261202-7f33c7e0de`. Le témoin échoue avant navigateur et appels : `close(None, manifest)` est refusé. Le contrat `check_session` impose une session enregistrée. Correction du témoin : utiliser la session IDE de son hôte privé et afficher la réponse entière en cas de refus. Aucun changement de contrôle d’accès produit.

@@ -147,7 +147,9 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     let roots = workshop.host.racines_de_code().unwrap();
     let name = crate::code_tree::name_of_tree(&repository.canonicalize().unwrap()).unwrap();
     let manifest = roots.manifest(&name).canonicalize().unwrap();
-    assert_eq!(workshop.host.close(None, &manifest)["ok"], json!(true));
+    let session = workshop.host.ide_session();
+    let closed = workshop.host.close(Some(&session), &manifest);
+    assert_eq!(closed["ok"], json!(true), "private backend close: {closed}");
     let mut declared: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
     declared["tools"]["ask_delivery_analyst"] = json!({
         "graph": "ask_delivery_analyst.mmd", "description": "Ask the read-only delivery analyst to check Wednesday's source.",
