@@ -26,6 +26,8 @@ pub struct Settings {
     root: Option<String>,
     fonts: Option<String>,
     max_pages: usize,
+    /// The text of each page on the port `pdf` (2 December 2026).
+    with_text: bool,
 }
 
 impl Settings {
@@ -40,6 +42,7 @@ impl Settings {
                 None | Some(Value::Null) => 500,
                 Some(v) => v.as_u64().filter(|n| *n > 0).ok_or_else(|| format!("RenderPdfNode: `max_pages` is a count above 0, not {v}"))? as usize,
             },
+            with_text: config.get("with_text").and_then(Value::as_bool).unwrap_or(false),
         })
     }
 }
@@ -123,7 +126,11 @@ impl Node for RenderPdfNode {
         let (rendered, output) = render_with(&access, &self.settings, &data)?;
         std::fs::write(&output, &rendered.pdf).map_err(|e| format!("RenderPdfNode: {}: {e}", output.display()))?;
         ctx.info(&format!("RenderPdfNode: {} pages, {} bytes in {}", rendered.pages, rendered.pdf.len(), output.display()));
-        ctx.set_output("pdf", PortValue::new(json!({"path": output.display().to_string(), "bytes": rendered.pdf.len(), "pages": rendered.pages})));
+        let mut said = json!({"path": output.display().to_string(), "bytes": rendered.pdf.len(), "pages": rendered.pages});
+        if self.settings.with_text {
+            said["pages_text"] = json!(rendered.pages_text);
+        }
+        ctx.set_output("pdf", PortValue::new(said));
         Ok(())
     }
 }
@@ -159,6 +166,7 @@ impl NodeFactory for RenderPdfNodeFactory {
                 p("root", ConfigParamType::String, false, "the folder the template's images are read under; by default the output's folder"),
                 p("fonts", ConfigParamType::String, false, "the folder of the fonts; by default none"),
                 p("max_pages", ConfigParamType::Int, false, "a bound on the pages, 500 by default"),
+                p("with_text", ConfigParamType::Bool, false, "true: the text of each page on the port `pdf` (pages_text), as the layout set it"),
             ],
         }
     }

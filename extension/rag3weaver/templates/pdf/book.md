@@ -25,6 +25,7 @@ paragraph.
 | `cover_image` | an image on the cover |
 | `language` | `"en"` (default) or `"fr"`: hyphenation and the words « Contents » / « Sources » |
 | `paper` | `"a4"` (default), `"us-letter"`, `"a5"`… |
+| `theme` | colours in hex, each optional: `paper` (the pages' background), `ink` (the text), `heading` (the titles), `accent` (the cover's title). Halloween: `{"paper": "#1b1b1b", "ink": "#f5f0e6", "heading": "#ff7518", "accent": "#ff7518"}`. A colour that is not one is said at its line of `book.typ`. |
 | `intro` | text on its own page, after the contents |
 | `entries` | **required**, a list of chapters, each below |
 | `attributions` | a list of texts added to the sources page (licences, credits that belong to no entry) |
