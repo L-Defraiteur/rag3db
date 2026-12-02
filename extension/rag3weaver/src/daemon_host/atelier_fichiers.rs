@@ -1385,6 +1385,49 @@ pub(super) mod tests {
         assert!(!t.contains("cible/x.rs"), "pas ce que .gitignore écarte : {t}");
     }
 
+    /// **`glob` has a glob's sense, says its counts first, and pages** (2 December 2026, decided with Lucie: the tool is
+    /// called glob, and models learned the shell's sense). `*.rs` is the root only, `**/*.rs` every depth, `src/*.rs`
+    /// anchored; `!motif` excludes as gitignore does (any depth when it has no « / »); several patterns; `offset` pages;
+    /// `sort: mtime` the newest first; `path` the folder it starts from; `case_insensitive`. A pattern without `**` that
+    /// finds nothing at the root says what `**/` would find.
+    #[test]
+    fn the_workshop_glob_has_the_shell_s_sense_pages_and_says_its_counts_first() {
+        let d = tempfile::tempdir().unwrap();
+        let a = atelier(d.path());
+        for (p, t) in [("a.rs", "a"), ("src/b.rs", "b"), ("src/deep/c.rs", "c"), ("src/deep/gen.rs", "g"), ("docs/README.MD", "r"), ("src/conf.toml", "t")] {
+            std::fs::create_dir_all(a.racine.join(p).parent().unwrap()).unwrap();
+            std::fs::write(a.racine.join(p), t).unwrap();
+        }
+        let glob = |args: Value| -> String { Atelier::texte(&a.appeler("glob", args.clone()).unwrap_or_else(|e| panic!("glob {args}: {e}"))) };
+        let first = |t: &str| t.lines().next().unwrap_or("").to_string();
+        let lines = |t: &str| t.lines().skip(1).filter(|l| l.starts_with("- ")).map(|l| l[2..].trim_matches('`').to_string()).collect::<Vec<_>>();
+
+        let racine = glob(json!({ "pattern": "*.rs" }));
+        assert_eq!(lines(&racine), vec!["a.rs"], "`*.rs` is the root only: {racine}");
+        assert_eq!(first(&racine), "1 path for `*.rs` · showing 1–1 of 1", "{racine}");
+        let tout = glob(json!({ "pattern": "**/*.rs" }));
+        assert_eq!(lines(&tout), vec!["a.rs", "src/b.rs", "src/deep/c.rs", "src/deep/gen.rs"], "{tout}");
+        assert_eq!(lines(&glob(json!({ "pattern": "src/*.rs" }))), vec!["src/b.rs"], "anchored, one level");
+        assert_eq!(lines(&glob(json!({ "patterns": ["**/*.rs", "!gen.rs"] }))), vec!["a.rs", "src/b.rs", "src/deep/c.rs"], "`!gen.rs` excludes at any depth");
+        assert_eq!(lines(&glob(json!({ "patterns": ["**/*.rs", "**/*.toml"] }))).len(), 5, "several patterns");
+
+        let page = glob(json!({ "pattern": "**/*.rs", "limit": 2, "offset": 1 }));
+        assert_eq!(first(&page), "4 paths for `**/*.rs` · showing 2–3 of 4 · truncated — next: offset=3", "{page}");
+        assert_eq!(lines(&page), vec!["src/b.rs", "src/deep/c.rs"], "{page}");
+
+        let vide = glob(json!({ "pattern": "*.toml" }));
+        assert_eq!(first(&vide), "0 paths for `*.toml` at the root · 1 with `**/*.toml`", "{vide}");
+
+        assert_eq!(lines(&glob(json!({ "pattern": "*.rs", "path": "src/deep" }))), vec!["src/deep/c.rs", "src/deep/gen.rs"], "from a folder");
+        assert_eq!(lines(&glob(json!({ "pattern": "**/*.md", "case_insensitive": true }))), vec!["docs/README.MD"], "case insensitive");
+
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::write(a.racine.join("src/b.rs"), "b2").unwrap();
+        let recent = glob(json!({ "pattern": "**/*.rs", "sort": "mtime" }));
+        assert_eq!(lines(&recent).first().map(String::as_str), Some("src/b.rs"), "the newest first: {recent}");
+        assert!(first(&recent).contains("newest first"), "{recent}");
+    }
+
     #[test]
     fn the_workshop_replaces_a_unique_text_and_says_the_diff() {
         let d = tempfile::tempdir().unwrap();
