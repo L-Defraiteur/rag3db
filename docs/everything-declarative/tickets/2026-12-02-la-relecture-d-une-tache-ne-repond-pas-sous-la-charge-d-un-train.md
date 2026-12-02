@@ -53,6 +53,27 @@ Le panic de l'attente dit combien de relevés ont été faits. La prochaine occu
   2)`). Une requête bloquée en tient un sur deux. Le 1er décembre, les autres requêtes répondaient, donc un seul fil
   était pris.
 
+## Ce que la relecture attend (2 décembre 2026)
+
+**Écarté** : un hôte affamé par ses flux. Chaque requête `/ide/*` est servie sur un fil à elle (« ide-requete »,
+depuis le 29 novembre) ; les deux fils de `hote_garde_avec` ne font que recevoir, et ne traitent que les routes hors
+IDE. La page n'ouvre qu'un flux par contexte de navigateur (l'`EventSource` du `SharedWorker` « rag3weaver-flux »), et
+chaque témoin a son hôte sur un port à lui : la limite de connexions par hôte de Chrome ne joue pas.
+
+`DaemonHost::relecture` (`daemon_host/taches.rs`) fait, dans l'ordre :
+- `self.hosted(&tache.manifest)`, qui ouvre ou retrouve le backend de la tâche ;
+- deux `with_backend`, sur le principal puis sur la tâche ;
+- `apres.recharger(&Disque)` ;
+- un `git rev-parse HEAD` par volet.
+
+Deux candidats sous la charge d'un train :
+
+- **l'ouverture du backend de la tâche**, de la même famille que les ouvertures lentes de `code-principal` (ticket
+  `docs/optimiseur/tickets/2026-11-21-un-arret-laisse-le-catalogue-ouvert-et-l-ouverture-rejoue-seize-minutes.md`) ;
+- **un `with_backend` qui attend le créneau d'un backend tenu en écriture** (un index, une réaction de la montre).
+
+Les piles relevées à la prochaine occurrence diront lequel.
+
 Restent ouverts les points 1, 2 et 4 : la cause, une route qui réponde ou dise qu'elle attend, et un témoin sous une
 charge reproduite.
 
