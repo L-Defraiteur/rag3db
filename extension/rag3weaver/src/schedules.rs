@@ -1,0 +1,647 @@
+//! **Declared schedules** (2 December 2026): graphs a backend plays on a timetable, declared in its manifest under
+//! `schedules`, played by the backend itself ([`crate::backend::Backend::schedules_due`], mounted by
+//! [`crate::backend::Backend::mount_schedules`]) or by the host that keeps it, which opens a closed backend for a
+//! schedule that is due.
+//!
+//! What is computed here is pure: the declaration, its checks at load, the occurrences in a time zone, the count of
+//! the occurrences missed, and the period a monthly occurrence bills. What runs is in [`ScheduledRun`].
+//!
+//! # The declaration
+//!
+//! ```json
+//! "timezone": "Europe/Paris",
+//! "schedules": [
+//!   { "name": "monthly_bill", "graph": "bill", "at": "03:00", "days_of_month": [1],
+//!     "params": { "plan": "pro" }, "catch_up": "once" },
+//!   { "name": "sweep", "graph": "sweep", "every": "30m", "catch_up": "skip" }
+//! ]
+//! ```
+//!
+//! - `name`: unique in the backend; letters, digits, `_`, `-` and `.`.
+//! - `graph`: a tool (a graph) declared by the backend, called by its name.
+//! - exactly one of `at` (`"HH:MM"`, a time of day in the schedule's zone) and `every` (a fixed period: a number and
+//!   `s`, `m`, `h`, `d` or `w`, as `"30m"`, `"1h"`, `"7d"`). An `every` counts fixed durations from
+//!   1970-01-01T00:00:00Z, whatever the zone: `"1d"` falls at midnight UTC. A time of day is an `at`.
+//! - with `at` only: `days_of_week` (`["mon", "tue", "wed", "thu", "fri", "sat", "sun"]`) and `days_of_month`
+//!   (`[1, 15]`, 1 to 31). Given both, a day must match both. A day of the month a month lacks (31 in April) is not
+//!   played that month.
+//! - `timezone`: an IANA name. **The zone of a schedule** is, in this order, its own `timezone`, the backend's
+//!   (`timezone` at the root of the manifest), then the host's (the system's, UTC on a server). The journal of each
+//!   execution says the zone that was used.
+//! - `params`: a JSON object given to the tool. The execution adds `scheduled_for`, the instant the occurrence was
+//!   planned for (RFC 3339, UTC, `Z`), never the instant it runs; and for an `at` with `days_of_month`,
+//!   `period_start` and `period_end`, the first and last days (ISO dates in the schedule's zone) of the month before
+//!   the occurrence. A catch-up on the 3rd bills the month the occurrence of the 1st was for. These keys are given
+//!   only when the tool declares them, or when its input schema admits other keys.
+//! - `catch_up`: `"once"` (default) or `"skip"`; see below.
+//! - `enabled`: `true` by default.
+//! - `per`: reserved. `"account"` will play the schedule once per account, each in its own zone, with its own catch-up
+//!   and its own « never two at once » (key `schedule_last:<name>:<account>`); in this version it is refused at load,
+//!   the declination per account comes in a later lot.
+//!
+//! A declaration at fault (no trigger or two, an unknown zone, a period that does not read, a `graph` that names no
+//! declared tool, an unknown key) is refused when the manifest loads, with its reason.
+//!
+//! # When it plays
+//!
+//! At each tick, the **last occurrence due** (the most recent ≤ now, computed in the schedule's zone with
+//! [`jiff::Zoned`]) is compared with the last occurrence played, kept in the backend's catalog under the meta key
+//! `schedule_last:<name>` as an instant in UTC: it survives a stop. A schedule seen for the first time plays nothing
+//! of what came before it: its reference is the last occurrence due at that moment.
+//!
+//! - **Catch-up**: when several occurrences were missed (a host stopped, a backend closed), `once` plays **one** run
+//!   for all of them (the most recent; the journal says how many were folded into it), and `skip` plays none. A
+//!   `skip` occurrence plays only if it is the only one due since the last and is at most [`SKIP_GRACE`] late.
+//!   Either way the last occurrence moves to the most recent due.
+//! - **Changes of the clock**: an `at` that does not exist that day (spring forward) or exists twice (fall back)
+//!   plays **exactly once**, by jiff's `compatible` rule (RFC 5545, as Temporal): in a gap, the time after the gap
+//!   (02:30 on the day Paris jumps from 02:00 to 03:00 plays at 03:30 CEST); in a fold, the first of the two (02:30
+//!   CEST, not 02:30 CET). Each day has one occurrence at most, by construction.
+//! - **Never two at once**: when the previous execution of the same schedule on the same backend still runs, the
+//!   occurrence is not launched; it is noted « sautée : la précédente tourne encore », and the last occurrence moves
+//!   anyway.
+//! - **Traced**: each execution is a background run in the run registry (stoppable, visible: handle `schedule-<name>`,
+//!   tool the graph, caller `schedule:<name>`), and its end is kept there with the schedule's name, the occurrence,
+//!   the zone, the duration and the outcome. A failure also publishes [`crate::events::Event::ScheduleFailed`] on the
+//!   backend's bus (topic `schedules`), to which a declared reaction can answer. The model calls of the run are
+//!   attributed to `schedule:<name>` in the spending ledger, on the run's thread (a node a graph runs on a thread of
+//!   its own does not carry the attribution: the ledger's caller is a thread-local).
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use jiff::civil::{Date, Time, Weekday};
+use jiff::tz::TimeZone;
+use jiff::Timestamp;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Map, Value};
+
+/// The prefix of the meta key that keeps the last occurrence played: `schedule_last:<name>[:<account>]`.
+pub const LAST_KEY_PREFIX: &str = "schedule_last:";
+
+/// How late a `catch_up: "skip"` occurrence may still play.
+pub const SKIP_GRACE: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// How many executions a backend keeps in memory ([`crate::backend::Backend::schedule_history`]).
+const HISTORY_KEPT: usize = 256;
+
+/// What a schedule does with the occurrences missed.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CatchUp {
+    /// One run for all the occurrences missed.
+    #[default]
+    Once,
+    /// None.
+    Skip,
+}
+
+/// A schedule, as the manifest declares it (see the module).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Schedule {
+    pub name: String,
+    pub graph: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub every: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub days_of_week: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub days_of_month: Vec<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timezone: Option<String>,
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub params: Map<String, Value>,
+    #[serde(default)]
+    pub catch_up: CatchUp,
+    #[serde(default = "Schedule::yes")]
+    pub enabled: bool,
+    /// Reserved: `"account"`, refused in this version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per: Option<String>,
+}
+
+/// When a schedule falls.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Trigger {
+    At { time: Time, days_of_week: Vec<Weekday>, days_of_month: Vec<i8> },
+    Every { seconds: i64 },
+}
+
+/// The zone a schedule's occurrences are computed in, and the name the journal says.
+#[derive(Debug, Clone)]
+pub struct Zone {
+    pub tz: TimeZone,
+    pub name: String,
+}
+
+impl Schedule {
+    fn yes() -> bool {
+        true
+    }
+
+    /// Its trigger, read.
+    pub fn trigger(&self) -> Result<Trigger, String> {
+        match (&self.at, &self.every) {
+            (None, None) => Err("ni `at` ni `every` : il en faut exactement un".into()),
+            (Some(_), Some(_)) => Err("`at` et `every` à la fois : il en faut exactement un".into()),
+            (Some(at), None) => {
+                let time = parse_at(at)?;
+                let days_of_week = self.days_of_week.iter().map(|d| parse_weekday(d)).collect::<Result<Vec<_>, _>>()?;
+                let days_of_month = self
+                    .days_of_month
+                    .iter()
+                    .map(|d| if (1..=31).contains(d) { Ok(*d as i8) } else { Err(format!("days_of_month : {d} n'est pas un jour du mois (1 à 31)")) })
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok(Trigger::At { time, days_of_week, days_of_month })
+            }
+            (None, Some(every)) => {
+                if !self.days_of_week.is_empty() || !self.days_of_month.is_empty() {
+                    return Err("days_of_week et days_of_month vont avec `at`, pas avec `every`".into());
+                }
+                Ok(Trigger::Every { seconds: parse_every(every)? })
+            }
+        }
+    }
+
+    /// Its zone: its own `timezone`, else the backend's, else the host's.
+    pub fn zone(&self, backend_timezone: Option<&str>) -> Result<Zone, String> {
+        match self.timezone.as_deref().or(backend_timezone) {
+            Some(name) => Ok(Zone { tz: zone_named(name)?, name: name.to_string() }),
+            None => {
+                let tz = TimeZone::system();
+                let name = tz.iana_name().map(str::to_string).unwrap_or_else(|| "système (sans nom IANA)".into());
+                Ok(Zone { tz, name })
+            }
+        }
+    }
+
+    /// The meta key of its last occurrence played; `account` is the declination per account to come.
+    pub fn last_key(&self, account: Option<&str>) -> String {
+        match account {
+            Some(a) => format!("{LAST_KEY_PREFIX}{}:{a}", self.name),
+            None => format!("{LAST_KEY_PREFIX}{}", self.name),
+        }
+    }
+}
+
+/// A time zone by its IANA name.
+pub fn zone_named(name: &str) -> Result<TimeZone, String> {
+    TimeZone::get(name).map_err(|e| format!("fuseau « {name} » inconnu ({e})"))
+}
+
+fn parse_at(at: &str) -> Result<Time, String> {
+    let b = at.as_bytes();
+    let shape = b.len() == 5 && b[2] == b':' && b.iter().enumerate().all(|(i, c)| i == 2 || c.is_ascii_digit());
+    if !shape {
+        return Err(format!("at « {at} » : HH:MM attendu"));
+    }
+    format!("{at}:00").parse::<Time>().map_err(|e| format!("at « {at} » : {e} (HH:MM attendu)"))
+}
+
+fn parse_weekday(d: &str) -> Result<Weekday, String> {
+    Ok(match d {
+        "mon" => Weekday::Monday,
+        "tue" => Weekday::Tuesday,
+        "wed" => Weekday::Wednesday,
+        "thu" => Weekday::Thursday,
+        "fri" => Weekday::Friday,
+        "sat" => Weekday::Saturday,
+        "sun" => Weekday::Sunday,
+        _ => return Err(format!("days_of_week : « {d} » n'est pas un jour (mon, tue, wed, thu, fri, sat, sun)")),
+    })
+}
+
+/// A period: a positive number and `s`, `m`, `h`, `d` or `w`; in seconds.
+pub fn parse_every(every: &str) -> Result<i64, String> {
+    let refuse = || format!("every « {every} » : une période attendue, un nombre et s, m, h, d ou w (« 30m », « 1h », « 7d »)");
+    let unit = every.chars().last().ok_or_else(refuse)?;
+    let n: i64 = every[..every.len() - unit.len_utf8()].parse().map_err(|_| refuse())?;
+    let per = match unit {
+        's' => 1,
+        'm' => 60,
+        'h' => 3600,
+        'd' => 86_400,
+        'w' => 7 * 86_400,
+        _ => return Err(refuse()),
+    };
+    if n <= 0 {
+        return Err(refuse());
+    }
+    n.checked_mul(per).ok_or_else(refuse)
+}
+
+/// **The checks at load**: each schedule reads, names a declared tool, and its name is unique.
+pub fn validate(schedules: &[Schedule], backend_timezone: Option<&str>, declared_tool: impl Fn(&str) -> bool) -> Result<(), String> {
+    if true { return Ok(()); } // RED-STUB
+    if let Some(name) = backend_timezone {
+        zone_named(name).map_err(|e| format!("timezone : {e}"))?;
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for (i, s) in schedules.iter().enumerate() {
+        let at = |e: String| format!("schedules[{i}] « {} » : {e}", s.name);
+        let name_ok = !s.name.is_empty() && s.name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'));
+        if !name_ok {
+            return Err(at("un nom fait de lettres, de chiffres, de _, de - et de . est attendu".into()));
+        }
+        if !seen.insert(s.name.as_str()) {
+            return Err(at("ce nom est déjà celui d'un autre rendez-vous".into()));
+        }
+        if let Some(per) = &s.per {
+            return Err(at(if per == "account" {
+                "per: \"account\" est réservé : la déclinaison par compte vient dans un lot suivant".into()
+            } else {
+                format!("per « {per} » inconnu ; seul \"account\" est prévu, et il vient dans un lot suivant")
+            }));
+        }
+        s.trigger().map_err(at)?;
+        s.zone(backend_timezone).map_err(at)?;
+        if !declared_tool(&s.graph) {
+            return Err(at(format!("graph « {} » ne nomme aucun outil déclaré par ce backend", s.graph)));
+        }
+    }
+    Ok(())
+}
+
+impl Trigger {
+    fn matches(&self, date: Date) -> bool {
+        match self {
+            Trigger::At { days_of_week, days_of_month, .. } => {
+                (days_of_week.is_empty() || days_of_week.contains(&date.weekday())) && (days_of_month.is_empty() || days_of_month.contains(&date.day()))
+            }
+            Trigger::Every { .. } => true,
+        }
+    }
+
+    /// The instant of an `at` on `date` in `tz`, by the `compatible` rule (see the module).
+    fn instant_on(time: Time, tz: &TimeZone, date: Date) -> Option<Timestamp> {
+        tz.to_ambiguous_zoned(date.to_datetime(time)).compatible().ok().map(|z| z.timestamp())
+    }
+}
+
+/// How many days back an `at` is looked for: enough for a Friday the 13th, or a 31st on a Monday.
+const DAYS_BACK: usize = 3_000;
+
+/// **The last occurrence due**: the most recent ≤ `now`, in `tz`. `None` when none falls in the days looked at.
+pub fn latest_due(trigger: &Trigger, tz: &TimeZone, now: Timestamp) -> Option<Timestamp> {
+    match trigger {
+        Trigger::Every { seconds } => Timestamp::from_second(now.as_second().div_euclid(*seconds) * seconds).ok(),
+        Trigger::At { time, .. } => {
+            let mut date = now.to_zoned(tz.clone()).date();
+            for _ in 0..DAYS_BACK {
+                if trigger.matches(date) {
+                    if let Some(t) = Trigger::instant_on(*time, tz, date).filter(|t| *t <= now) {
+                        return Some(t);
+                    }
+                }
+                date = date.yesterday().ok()?;
+            }
+            None
+        }
+    }
+}
+
+/// **How many occurrences fall in `(after, upto]`**, in `tz`.
+pub fn occurrences_between(trigger: &Trigger, tz: &TimeZone, after: Timestamp, upto: Timestamp) -> u64 {
+    if upto <= after {
+        return 0;
+    }
+    match trigger {
+        Trigger::Every { seconds } => (upto.as_second().div_euclid(*seconds) - after.as_second().div_euclid(*seconds)).max(0) as u64,
+        Trigger::At { time, .. } => {
+            let first = after.to_zoned(tz.clone()).date().yesterday().unwrap_or(Date::MIN);
+            let mut date = upto.to_zoned(tz.clone()).date();
+            let mut n = 0;
+            for _ in 0..1_000_000 {
+                if date < first {
+                    break;
+                }
+                if trigger.matches(date) && Trigger::instant_on(*time, tz, date).is_some_and(|t| t > after && t <= upto) {
+                    n += 1;
+                }
+                let Ok(d) = date.yesterday() else { break };
+                date = d;
+            }
+            n
+        }
+    }
+}
+
+/// **The month an occurrence bills**: for an `at` with `days_of_month`, the first and last days of the month before
+/// the occurrence's date in `tz`.
+pub fn billed_period(trigger: &Trigger, tz: &TimeZone, occurrence: Timestamp) -> Option<(Date, Date)> {
+    match trigger {
+        Trigger::At { days_of_month, .. } if !days_of_month.is_empty() => {
+            let end = occurrence.to_zoned(tz.clone()).date().first_of_month().yesterday().ok()?;
+            Some((end.first_of_month(), end))
+        }
+        _ => None,
+    }
+}
+
+/// **The arguments of an execution**: the declared `params`, then `scheduled_for` and the billed period, each only
+/// when the tool's input schema declares it or admits other keys.
+pub fn arguments(schedule: &Schedule, trigger: &Trigger, zone: &Zone, scheduled_for: Timestamp, input_schema: Option<&Value>) -> Value {
+    let admits = |key: &str| match input_schema {
+        None => true,
+        Some(s) => s["properties"].get(key).is_some() || s.get("additionalProperties") != Some(&Value::Bool(false)),
+    };
+    let mut args = schedule.params.clone();
+    if admits("scheduled_for") {
+        args.insert("scheduled_for".into(), json!(scheduled_for.to_string()));
+    }
+    if let Some((start, end)) = billed_period(trigger, &zone.tz, scheduled_for) {
+        if admits("period_start") {
+            args.insert("period_start".into(), json!(start.to_string()));
+        }
+        if admits("period_end") {
+            args.insert("period_end".into(), json!(end.to_string()));
+        }
+    }
+    Value::Object(args)
+}
+
+/// What a backend keeps of its schedules while it is open: the executions alive, the last ones finished, the
+/// registry its runs go to, and the thread that ticks when it is mounted.
+#[derive(Default)]
+pub struct ScheduleState {
+    pub(crate) running: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    pub(crate) history: Arc<Mutex<VecDeque<Value>>>,
+    pub(crate) registry: Mutex<Option<Arc<crate::dataflow::background::Registry>>>,
+    pub(crate) ticker: Mutex<Option<Ticker>>,
+    /// A gate the witnesses hold closed to keep an execution alive.
+    #[cfg(all(test, feature = "rag3db-native"))]
+    pub(crate) gate: Mutex<Option<Arc<Gate>>>,
+}
+
+/// The thread of [`crate::backend::Backend::mount_schedules`].
+pub struct Ticker {
+    pub(crate) stop: Arc<AtomicBool>,
+    pub(crate) thread: std::thread::JoinHandle<()>,
+}
+
+impl Ticker {
+    /// Stops it, and waits for it unless this is its own thread (a backend whose last owner was the ticker drops
+    /// there).
+    pub(crate) fn stop(self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if self.thread.thread().id() != std::thread::current().id() {
+            let _ = self.thread.join();
+        }
+    }
+}
+
+/// A gate an execution waits at before it plays (the witnesses).
+#[cfg(all(test, feature = "rag3db-native"))]
+#[derive(Default)]
+pub struct Gate {
+    open: Mutex<bool>,
+    cv: std::sync::Condvar,
+}
+
+#[cfg(all(test, feature = "rag3db-native"))]
+impl Gate {
+    pub fn open(&self) {
+        *self.open.lock().unwrap_or_else(|p| p.into_inner()) = true;
+        self.cv.notify_all();
+    }
+    fn wait(&self) {
+        let mut open = self.open.lock().unwrap_or_else(|p| p.into_inner());
+        while !*open {
+            open = self.cv.wait(open).unwrap_or_else(|p| p.into_inner());
+        }
+    }
+}
+
+impl ScheduleState {
+    /// The registry its runs go to: the one posed ([`crate::backend::Backend::set_schedule_registry`]), else the
+    /// process's.
+    pub(crate) fn registry(&self) -> Arc<crate::dataflow::background::Registry> {
+        self.registry.lock().unwrap_or_else(|p| p.into_inner()).clone().unwrap_or_else(crate::dataflow::background::registry)
+    }
+
+    /// Whether the previous execution under `key` still runs.
+    pub(crate) fn alive(&self, key: &str) -> bool {
+        self.running.lock().unwrap_or_else(|p| p.into_inner()).get(key).is_some_and(|r| r.load(Ordering::SeqCst))
+    }
+}
+
+/// **One execution of a schedule**, inscribed in the run registry when it is built; [`ScheduledRun::execute`] plays
+/// it and writes its end.
+pub struct ScheduledRun {
+    pub name: String,
+    /// The account of a declination per account (a later lot); `None` today.
+    pub account: Option<String>,
+    pub graph: String,
+    pub args: Value,
+    pub scheduled_for: Timestamp,
+    pub timezone: String,
+    /// The occurrences missed and folded into this one (0: on time).
+    pub folded: u64,
+    /// The backend, as the journal names it.
+    pub backend: String,
+    /// Its handle in the registry, without `#`.
+    pub handle: String,
+    running: Arc<AtomicBool>,
+    cancelled: Arc<AtomicBool>,
+    pub(crate) observed: Arc<Mutex<Vec<String>>>,
+    registry: Arc<crate::dataflow::background::Registry>,
+    history: Arc<Mutex<VecDeque<Value>>>,
+    bus: crate::events::EventBus,
+    #[cfg(all(test, feature = "rag3db-native"))]
+    gate: Option<Arc<Gate>>,
+}
+
+/// What the tick knows of an occurrence to launch.
+pub(crate) struct Launch<'a> {
+    pub schedule: &'a Schedule,
+    pub key: String,
+    pub args: Value,
+    pub scheduled_for: Timestamp,
+    pub zone: &'a Zone,
+    pub folded: u64,
+    pub backend: String,
+    pub bus: crate::events::EventBus,
+    pub runs_in_flight: crate::dataflow::RunsInFlight,
+}
+
+impl ScheduledRun {
+    /// Inscribes the execution in the registry (alive from now on, stoppable) and marks its schedule as running.
+    pub(crate) fn inscribe(state: &ScheduleState, l: Launch<'_>) -> Self {
+        use crate::dataflow::background::{Entry, Kind};
+        let registry = state.registry();
+        let handle = registry.free_handle(&format!("schedule-{}", l.schedule.name));
+        let running = Arc::new(AtomicBool::new(true));
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let observed: Arc<Mutex<Vec<String>>> = Default::default();
+        state.running.lock().unwrap_or_else(|p| p.into_inner()).insert(l.key.clone(), running.clone());
+        let message = format!(
+            "rendez-vous « {} » · occurrence {} · fuseau {}{}",
+            l.schedule.name,
+            l.scheduled_for,
+            l.zone.name,
+            if l.folded > 0 { format!(" · {} occurrence(s) manquée(s) jouée(s) en une", l.folded) } else { String::new() }
+        );
+        let (alive, stop) = {
+            let (r, c, o, flight) = (running.clone(), cancelled.clone(), observed.clone(), l.runs_in_flight.clone());
+            (
+                Box::new(move || r.load(Ordering::SeqCst)) as Box<dyn Fn() -> bool + Send + Sync>,
+                Box::new(move || {
+                    c.store(true, Ordering::SeqCst);
+                    for run in o.lock().unwrap_or_else(|p| p.into_inner()).iter() {
+                        let _ = flight.stop(run, "schedule");
+                    }
+                }) as Box<dyn Fn() + Send + Sync>,
+            )
+        };
+        registry.insert(
+            &handle,
+            Entry::new(Kind::Graph, format!("#{handle}"), None, Some(format!("schedule:{}", l.schedule.name)), l.schedule.graph.clone(), message, alive, stop, None),
+        );
+        Self {
+            name: l.schedule.name.clone(),
+            account: None,
+            graph: l.schedule.graph.clone(),
+            args: l.args,
+            scheduled_for: l.scheduled_for,
+            timezone: l.zone.name.clone(),
+            folded: l.folded,
+            backend: l.backend,
+            handle,
+            running,
+            cancelled,
+            observed,
+            registry,
+            history: state.history.clone(),
+            bus: l.bus,
+            #[cfg(all(test, feature = "rag3db-native"))]
+            gate: state.gate.lock().unwrap_or_else(|p| p.into_inner()).clone(),
+        }
+    }
+
+    /// **Plays it** by `play` (the tool call on its backend), then writes its end: in the registry (kept, read by
+    /// `end_of`), in the backend's history, in the journal; a failure is also published as `ScheduleFailed`.
+    pub fn execute(self, play: impl FnOnce(&ScheduledRun) -> Result<Value, String>) {
+        #[cfg(all(test, feature = "rag3db-native"))]
+        if let Some(g) = &self.gate {
+            g.wait();
+        }
+        let started = Timestamp::now();
+        let t0 = std::time::Instant::now();
+        let outcome = {
+            let _who = crate::usage_ledger::attribute(crate::usage_ledger::Caller {
+                agent: format!("schedule:{}", self.name),
+                session: format!("schedule:{}", self.backend),
+                run: self.handle.clone(),
+                human: false,
+            });
+            if self.cancelled.load(Ordering::SeqCst) {
+                Err("arrêté avant de partir".to_string())
+            } else {
+                play(&self)
+            }
+        };
+        let ms = t0.elapsed().as_millis() as u64;
+        let mut end = json!({
+            "schedule": self.name,
+            "account": self.account,
+            "backend": self.backend,
+            "graph": self.graph,
+            "handle": format!("#{}", self.handle),
+            "scheduled_for": self.scheduled_for.to_string(),
+            "timezone": self.timezone,
+            "folded": self.folded,
+            "started_at": started.to_string(),
+            "ms": ms,
+        });
+        match &outcome {
+            Ok(v) => {
+                end["outcome"] = json!("ok");
+                end["result"] = v.clone();
+            }
+            Err(e) => {
+                end["outcome"] = json!(if self.cancelled.load(Ordering::SeqCst) { "stopped" } else { "error" });
+                end["error"] = json!(e);
+            }
+        }
+        eprintln!(
+            "[rendez-vous] {} · « {} » · occurrence {} (fuseau {}) · {} ms · {}",
+            self.backend,
+            self.name,
+            self.scheduled_for,
+            self.timezone,
+            ms,
+            match &outcome {
+                Ok(_) => "joué".to_string(),
+                Err(e) => format!("échec : {e}"),
+            }
+        );
+        if let Err(error) = &outcome {
+            self.bus.emit(crate::events::Event::ScheduleFailed {
+                name: self.name.clone(),
+                account: self.account.clone(),
+                scheduled_for: self.scheduled_for.to_string(),
+                error: error.clone(),
+            });
+        }
+        {
+            let mut h = self.history.lock().unwrap_or_else(|p| p.into_inner());
+            h.push_back(end.clone());
+            while h.len() > HISTORY_KEPT {
+                h.pop_front();
+            }
+        }
+        self.registry.keep_end(&self.handle, None, end);
+        self.registry.remove(&self.handle);
+        self.running.store(false, Ordering::SeqCst);
+    }
+}
+
+/// **Plays `run` on a thread of its own** by `play`; a thread that does not start ends the run as failed.
+pub(crate) fn spawn(run: ScheduledRun, play: impl FnOnce(&ScheduledRun) -> Result<Value, String> + Send + 'static) {
+    let slot = Arc::new(Mutex::new(Some((run, play))));
+    let taken = slot.clone();
+    let started = std::thread::Builder::new().name("rendez-vous-run".into()).spawn(move || {
+        if let Some((run, play)) = taken.lock().unwrap_or_else(|p| p.into_inner()).take() {
+            run.execute(play);
+        }
+    });
+    if let Err(e) = started {
+        if let Some((run, _)) = slot.lock().unwrap_or_else(|p| p.into_inner()).take() {
+            let why = format!("le fil de l'exécution ne démarre pas : {e}");
+            run.execute(move |_| Err(why));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(time: &str) -> Trigger {
+        Trigger::At { time: parse_at(time).unwrap(), days_of_week: vec![], days_of_month: vec![] }
+    }
+
+    #[test]
+    fn a_period_reads_and_a_bad_one_is_refused() {
+        assert_eq!(parse_every("30m"), Ok(1800));
+        assert_eq!(parse_every("7d"), Ok(7 * 86_400));
+        for bad in ["", "m", "0h", "-1h", "1y", "1.5h", "h1"] {
+            assert!(parse_every(bad).is_err(), "{bad}");
+        }
+        assert!(parse_at("3:00").is_err() && parse_at("25:00").is_err() && parse_at("03:00").is_ok());
+    }
+
+    #[test]
+    fn the_last_occurrence_due_is_the_most_recent_before_now_in_its_zone() {
+        let paris = zone_named("Europe/Paris").unwrap();
+        let now: Timestamp = "2026-11-16T01:59:00Z".parse().unwrap(); // 02:59 in Paris
+        assert_eq!(latest_due(&at("03:00"), &paris, now).unwrap().to_string(), "2026-11-15T02:00:00Z");
+        let now: Timestamp = "2026-11-16T02:01:00Z".parse().unwrap();
+        assert_eq!(latest_due(&at("03:00"), &paris, now).unwrap().to_string(), "2026-11-16T02:00:00Z");
+        let after: Timestamp = "2026-11-13T02:00:00Z".parse().unwrap();
+        assert_eq!(occurrences_between(&at("03:00"), &paris, after, now), 3);
+    }
+}

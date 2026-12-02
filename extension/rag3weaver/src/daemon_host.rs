@@ -476,10 +476,15 @@ pub struct DaemonHost {
     juge_model: chat::ChatModel,
     /// Les équipiers qui tournent, par `<parent>/<tâche>` ([`teammate`]).
     teammates: Mutex<std::collections::HashSet<String>>,
+    /// **The last occurrence of each declared schedule, as the host last saw it** (2 December 2026), by manifest and
+    /// name: a closed backend is opened only when one of its schedules is due past it.
+    schedules_seen: Mutex<HashMap<String, jiff::Timestamp>>,
 }
 
 /// Les tâches de l'agent : une branche, un worktree, une base à soi.
 pub mod taches;
+/// The declared schedules, played by the host on every backend it knows.
+mod rendez_vous;
 
 /// Le chat de l'atelier dans l'IDE : l'agent des gabarits, par backend.
 pub mod chat;
@@ -775,6 +780,7 @@ impl DaemonHost {
             bilans: juge::FileDesBilans::default(),
             juge_model: chat::default_chat_model(),
             teammates: Mutex::new(std::collections::HashSet::new()),
+            schedules_seen: Mutex::new(HashMap::new()),
         }
     }
 
@@ -4440,7 +4446,7 @@ impl DaemonServer {
                 .expect("le fil du relevé")
         };
         // **La maintenance nocturne du plein texte**, dans un fil à elle : une compaction de grande
-        // table ne retarde pas le relevé des sessions.
+        // table ne retarde pas le relevé des sessions. The declared schedules tick there too, every minute.
         let _entretien = {
             let (host, stopping) = (host.clone(), self.stopping.clone());
             std::thread::Builder::new()
@@ -4453,6 +4459,7 @@ impl DaemonServer {
                         if ecoule >= std::time::Duration::from_secs(60) {
                             ecoule = std::time::Duration::ZERO;
                             host.maintenance_periodique(jiff::Zoned::now().datetime());
+                            host.scheduled_rendezvous_due(jiff::Timestamp::now());
                         }
                     }
                 })
@@ -6044,3 +6051,7 @@ mod tests {
 #[cfg(test)]
 #[path = "daemon_host/busy_slot_tests.rs"]
 mod busy_slot_tests;
+
+#[cfg(test)]
+#[path = "daemon_host/rendez_vous_tests.rs"]
+mod rendez_vous_tests;

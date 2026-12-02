@@ -459,6 +459,15 @@ pub enum Event {
         uuid: String,
         chunks_deleted: usize,
     },
+    /// **A declared schedule's execution failed** (2 December 2026, [`crate::schedules`]): its name, the account of a
+    /// declination per account (none today), the instant the occurrence was planned for (RFC 3339, UTC) and the error.
+    /// Published on `schedules`, where a declared reaction can answer it.
+    ScheduleFailed {
+        name: String,
+        account: Option<String>,
+        scheduled_for: String,
+        error: String,
+    },
 }
 
 impl Event {
@@ -691,6 +700,7 @@ impl Event {
             Self::FileChanged { .. } => topic::FILES,
             Self::ComponentsChanged { .. } => topic::COMPONENTS,
             Self::PropositionChanged { .. } => topic::DECLARATIONS,
+            Self::ScheduleFailed { .. } => topic::SCHEDULES,
             Self::Token { .. } | Self::Thinking { .. } | Self::ThinkingEnd { .. } => topic::TOKENS,
             _ => topic::CATALOG,
         }
@@ -853,6 +863,9 @@ impl Event {
             Self::PropositionChanged { id, change, paths, accepted, at_ms } => json!({
                 "kind": "PropositionChanged", "id": id, "change": change, "paths": paths, "accepted": accepted, "at_ms": at_ms,
             }),
+            Self::ScheduleFailed { name, account, scheduled_for, error } => json!({
+                "kind": "ScheduleFailed", "name": name, "account": account, "scheduled_for": scheduled_for, "error": error,
+            }),
             Self::ComponentsChanged { paths, declarations, at_ms } => json!({
                 "kind": "ComponentsChanged", "paths": paths, "declarations": declarations, "at_ms": at_ms,
             }),
@@ -893,6 +906,8 @@ pub mod topic {
     pub const REACTIONS: &str = "reactions";
     /// Les propositions de déclarations : proposées, appliquées, rejetées.
     pub const DECLARATIONS: &str = "declarations";
+    /// The failures of the declared schedules (`ScheduleFailed`).
+    pub const SCHEDULES: &str = "schedules";
 }
 
 /// The teammate's step a run is the turn of: its task and its number.
