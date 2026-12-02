@@ -116,19 +116,15 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
     assert_eq!((report["counts"]["date_us"].clone(), report["counts"]["ambiguous"].clone()), (json!(0), json!(truth["date_us"])), "{report}");
 
     // 2. The products, then the shop's lines, ingested; each line linked to its product by its EAN as written.
-    let ingest = |entity: &str, upstream: &str, edge: &str| {
-        format!("%% tool: probe\n%% description: ingests\n{READING_PARAMS}%% param: rows list! -- Rows\n%% param: rules json! -- The rules\n%% param: rayons json! -- The aisles\n%% result: i.report\ngraph LR\n{upstream}    i[\"IngestEntitiesNode(entity='{entity}')\"]\n{edge}")
-    };
-    let products = ingest("Produit", "    v[\"ValueNode(type='Any', value=$rows)\"]\n", "    v -->|value:records| i\n");
-    let r = play(&backend, &products, reading_args(json!({"rows": read("produits.json"), "rules": {}, "rayons": {}})));
+    let products = "%% tool: probe\n%% description: the products ingested\n%% param: rows list! -- The products\n%% result: i.report\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Produit')\"]\n    v -->|value:records| i\n";
+    let r = play(&backend, products, json!({"rows": read("produits.json")}));
     assert_eq!(r["processed"], json!(16), "the sixteen products: {r}");
-    let lines = ingest(
-        "Releve",
-        &format!("{}    n[\"NormalizeTableNode(sheet='Rayons Magasin Centre', rules=$rules)\"]\n    s[\"RhaiNode(script_id='releves', inputs='rayons', rayons=$rayons)\"]\n", reading(&xlsx)),
-        "    doc -->|document:document| n\n    n -->|table:value| s\n    s -->|result:records| i\n",
+    let lines = format!(
+        "%% tool: probe\n%% description: the shop's lines ingested\n{READING_PARAMS}%% param: rules json! -- The rules\n%% param: rayons json! -- The aisles\n%% result: i.report\ngraph LR\n{}    n[\"NormalizeTableNode(sheet='Rayons Magasin Centre', rules=$rules)\"]\n    s[\"RhaiNode(script_id='releves', inputs='rayons', rayons=$rayons)\"]\n    i[\"IngestEntitiesNode(entity='Releve')\"]\n    doc -->|document:document| n\n    n -->|table:value| s\n    s -->|result:records| i\n",
+        reading(&xlsx)
     );
     let rayons = read("backend/tables/rayons.json");
-    let r = play(&backend, &lines, reading_args(json!({"rows": [], "rules": rules, "rayons": rayons})));
+    let r = play(&backend, &lines, reading_args(json!({"rules": rules, "rayons": rayons})));
     assert_eq!(r["processed"], json!(16), "sixteen lines, the duplicate left out: {r}");
     let link = &r["links"]["releve_de"];
     assert_eq!((link["created"].clone(), link["unmatched"].clone()), (json!(16), json!(0)), "every line linked to its product, the EAN-8 too: {r}");
