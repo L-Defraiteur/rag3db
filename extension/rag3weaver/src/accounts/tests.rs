@@ -459,9 +459,21 @@ fn sessions_are_scoped_to_the_person_and_disabled_expired_or_revoked_sessions_ca
         .to_string();
     db.lock().unwrap().people.get_mut(&other_account).unwrap().state = "disabled".into();
     assert_eq!(entry.answer("GET", "/auth/me", Some(&other), None, "", 1_000_010).status, 401);
-    for expiry in [1_600_001, 4_600_001] {
-        let (mut entry, _) = fixture(json!({}));
+    for absolute in [false, true] {
+        let (mut entry, db) = fixture(json!({}));
+        if absolute {
+            entry.config.idle_seconds = entry.config.absolute_seconds;
+        }
         let cookie = login_cookie(&mut entry, "person-1");
+        let expiry = {
+            let db = db.lock().unwrap();
+            let s = db.sessions.values().next().unwrap();
+            if absolute {
+                s.expires_at
+            } else {
+                s.idle_expires_at
+            }
+        };
         assert_eq!(entry.answer("GET", "/auth/me", Some(&cookie), None, "", expiry).status, 401);
     }
 }
