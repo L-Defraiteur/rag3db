@@ -130,7 +130,8 @@ fn a_teammate_builds_a_data_backend_from_a_dirty_export_and_answers_by_tools_onl
     let h = host.hosted(&manifeste).unwrap();
     host.with_backend(&h, |_| ()).expect("the repository opens");
     let t = host.ouvrir_une_tache(&h.id, "donnees").expect("the task opens");
-    let pieces = t.arbre.join("pieces");
+    // The task's tree, as its file tools see it: its workspace's root.
+    let pieces = t.workspace.as_ref().map(|w| w.racine.join("pieces")).unwrap_or_else(|| panic!("the task has a workspace: {t:?}"));
     std::fs::create_dir_all(&pieces).unwrap();
     std::fs::copy(fixture().join(EXPORT), pieces.join(EXPORT)).unwrap();
     std::fs::copy(fixture().join("produits.json"), pieces.join("produits.json")).unwrap();
