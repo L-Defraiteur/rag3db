@@ -160,7 +160,7 @@ pub fn kuzu_default_value(ft: &FieldType) -> &'static str {
         FieldType::Double | FieldType::Number => "0.0",
         FieldType::Boolean => "false",
         FieldType::Timestamp => "'1970-01-01 00:00:00'",
-        FieldType::List(_) | FieldType::Struct(_) => "NULL",
+        FieldType::Money | FieldType::List(_) | FieldType::Struct(_) => "NULL",
     }
 }
 
@@ -651,7 +651,7 @@ mod tests {
     use crate::config::*;
 
     fn make_field(ft: FieldType) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: ft,
             title_for: None,
             content_for: None,
@@ -661,7 +661,7 @@ mod tests {
     }
 
     fn make_text_field(title_for: Option<&str>, content_for: Option<Vec<&str>>) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: FieldType::Text,
             title_for: title_for.map(|s| s.to_string()),
             content_for: content_for
@@ -672,7 +672,7 @@ mod tests {
     }
 
     fn make_chunked_field(content_for: &str) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: FieldType::Text,
             title_for: None,
             content_for: Some(vec![content_for.to_string()]),

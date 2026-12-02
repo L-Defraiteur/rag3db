@@ -259,7 +259,7 @@ pub fn register_trace_schema(catalog: &mut Catalog) -> Result<(), crate::catalog
         let mut props = HashMap::new();
         props.insert(
             "nature".to_string(),
-            crate::config::FieldDef {
+            crate::config::FieldDef { currency: None, scale: None,
                 field_type: FieldType::String,
                 title_for: None,
                 content_for: None,

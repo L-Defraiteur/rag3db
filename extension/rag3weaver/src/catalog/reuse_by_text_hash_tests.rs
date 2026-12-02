@@ -35,7 +35,7 @@ impl Embedder for Noting {
 }
 
 fn config() -> CatalogConfig {
-    let text = |title_for: Option<&str>, content_for: Option<&str>| FieldDef {
+    let text = |title_for: Option<&str>, content_for: Option<&str>| FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: title_for.map(String::from),
         content_for: content_for.map(|kb| vec![kb.to_string()]),

@@ -476,7 +476,7 @@ fn simple_highlight_detailed_multi_field_multi_chunk() {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 fn field_plain(ft: FieldType) -> FieldDef {
-    FieldDef {
+    FieldDef { currency: None, scale: None,
         field_type: ft,
         title_for: None,
         content_for: None,
@@ -486,7 +486,7 @@ fn field_plain(ft: FieldType) -> FieldDef {
 }
 
 fn text_title_for(kb: &str) -> FieldDef {
-    FieldDef {
+    FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: Some(kb.to_string()),
         content_for: None,
@@ -496,7 +496,7 @@ fn text_title_for(kb: &str) -> FieldDef {
 }
 
 fn text_content_for(kb: &str) -> FieldDef {
-    FieldDef {
+    FieldDef { currency: None, scale: None,
         field_type: FieldType::Text,
         title_for: None,
         content_for: Some(vec![kb.to_string()]),

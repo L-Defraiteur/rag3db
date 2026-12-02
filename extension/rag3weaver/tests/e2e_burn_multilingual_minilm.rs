@@ -54,10 +54,10 @@ fn load_extensions(conn: &dyn rag3weaver::connection::DbConnection) {
 }
 
 fn text_title_for(kb: &str) -> FieldDef {
-    FieldDef { field_type: FieldType::Text, title_for: Some(kb.into()), content_for: None, boost: None, default_value: None }
+    FieldDef { currency: None, scale: None, field_type: FieldType::Text, title_for: Some(kb.into()), content_for: None, boost: None, default_value: None }
 }
 fn text_content_for(kb: &str) -> FieldDef {
-    FieldDef { field_type: FieldType::Text, title_for: None, content_for: Some(vec![kb.into()]), boost: None, default_value: None }
+    FieldDef { currency: None, scale: None, field_type: FieldType::Text, title_for: None, content_for: Some(vec![kb.into()]), boost: None, default_value: None }
 }
 
 fn make_config() -> CatalogConfig {

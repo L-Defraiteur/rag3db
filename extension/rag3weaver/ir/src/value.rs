@@ -168,6 +168,9 @@ pub enum FieldType {
     Tags,
     #[serde(alias = "Choice")]
     Choice,
+    /// Exact minor units and currency; the field declares the scale separately.
+    #[serde(alias = "Money")]
+    Money,
     /// Native typed array. Legacy `Tags` remains text for compatibility.
     List(Box<FieldType>),
     /// Fixed, named object fields; deterministic ordering is part of its type.
@@ -177,6 +180,16 @@ pub enum FieldType {
 impl Default for FieldType {
     fn default() -> Self {
         Self::String
+    }
+}
+
+impl FieldType {
+    /// The physical fields of money, shared by storage and structured paths.
+    pub fn money_fields() -> &'static BTreeMap<String, FieldType> {
+        static FIELDS: std::sync::LazyLock<BTreeMap<String, FieldType>> = std::sync::LazyLock::new(|| BTreeMap::from([
+            ("currency".into(), FieldType::String), ("minor".into(), FieldType::Int64),
+        ]));
+        &FIELDS
     }
 }
 
@@ -201,6 +214,19 @@ pub fn validate_payload_type(ty: &FieldType, depth: usize) -> Result<(), String>
 pub fn normalize(ty: &FieldType, v: &Json) -> Result<Value, String> {
     if v.is_null() { return Ok(Value::Null); }
     Ok(match ty {
+        FieldType::Money => {
+            let obj = v.as_object().ok_or("money requires {minor, currency}")?;
+            if obj.len() != 2 || !obj.contains_key("minor") || !obj.contains_key("currency") {
+                return Err("money requires exactly minor and currency; scale belongs to the field".into());
+            }
+            let minor = obj["minor"].as_i64().ok_or("money minor must be a signed INT64")?;
+            let currency = obj["currency"].as_str().filter(|s| s.len() == 3 && s.bytes().all(|b| b.is_ascii_uppercase()))
+                .ok_or("money currency must be three capital letters")?;
+            Value::Map(BTreeMap::from([
+                ("currency".into(), Value::String(currency.into())),
+                ("minor".into(), Value::Int(minor)),
+            ]))
+        }
         FieldType::Struct(fields) => {
             let obj = v.as_object().ok_or("expected object")?;
             if let Some(k) = obj.keys().find(|k| !fields.contains_key(*k)) { return Err(format!("undeclared field {k}")); }
