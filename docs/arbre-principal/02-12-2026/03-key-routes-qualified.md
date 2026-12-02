@@ -70,3 +70,13 @@ ni opération réservée à Lucie déduit du raccord.
 Le lot0b précédent a bien atterri dans rag3db via PR1178, fusion
 ed1b976bf5de998c281855e9638f54bbc6f12101, selon log/landed relus sur luciepc.
 Aucun redépôt de ce lot.
+
+
+## Correction du dépôt documentaire
+
+Le dépôt arbre-key-routes-qualified-02dec a été rendu rouge le 2 décembre à
+23:44:14 : en-tête du ticket d’identité écrit en prose, non reconnu par la garde
+(État/Famille/Gravité manquants). Le ticket reçoit tous les champs du format
+canonique de docs/tickets/README.md, pas seulement les trois diagnostics.
+Qualification de check_tickets sur arbre Git exporté avant redépôt ; aucun
+rejeu de nect4r ni changement de la PR39 déjà fusionnée.

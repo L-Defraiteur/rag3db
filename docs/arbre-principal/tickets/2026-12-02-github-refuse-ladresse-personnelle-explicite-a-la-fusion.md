@@ -1,7 +1,15 @@
 # GitHub refuse l'adresse personnelle explicite à la fusion
 
-État : ouvert.
-Porteur : orchestration / compte GitHub personnel de Lucie.
+- **État** : ouvert — refus de l’API ; fusion Git personnelle réalisée sans résoudre le compte.
+- **Famille** : produit
+- **Gravité** : blocage de la fusion par API avec l’adresse personnelle imposée.
+- **Atteignable en service** : non — opération de maintenance GitHub, hors runtime.
+- **Touche rag3weaver** : non — compte GitHub et procédure de fusion de nect4r.
+- **Pour** : orchestration pour la procédure ; Lucie pour les opérations sur son compte personnel.
+- **Signalé par** : arbre principal, [qualification 3d](../02-12-2026/03-key-routes-qualified.md).
+- **Ouvert le** : 2 décembre 2026.
+
+## Constat et demande
 
 PR privée nect4r39, tête f29fc5df60bcbf8866900dedfa75202ac47135fe,
 CI46986830712 deux jobs verts. `gh pr merge --merge --match-head-commit ...
