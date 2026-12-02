@@ -36,13 +36,9 @@
     },
     {
       "agent": "orchestrator",
-      "tool": "run_graph",
-      "args": {
-        "mermaid": "%% tool: ask_delivery_analyst\n%% description: ask the read-only analyst about Wednesday\n%% result: analyst.turn\ngraph LR\n    analyst[\"AgentTurnNode(agent='analyste', prompt='Read notes/deliveries.csv and return only the order identifiers ready on Wednesday, with the source path.', tools=[\"read_file\"], limits={\"max_steps\": 4, \"max_depth\": 1, \"timeout_s\": 30, \"max_usd\": 0.05})\"]\n",
-        "arguments": {},
-        "dry_run": false
-      },
-      "why": "delegate through the declared role",
+      "tool": "ask_delivery_analyst",
+      "args": {},
+      "why": "call the declared role graph offered by this backend; no generic run_graph is assumed",
       "brings": "analyst report, trace, usage and status"
     },
     {
@@ -72,5 +68,8 @@
       "why": "conclude in the IDE",
       "brings": "finished task and answer"
     }
-  ]
+  ],
+  "delegation_graph": {
+    "$text": "tests/fixtures/team-dispatch/ask_delivery_analyst.mmd"
+  }
 }
