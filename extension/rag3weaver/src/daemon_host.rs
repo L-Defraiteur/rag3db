@@ -454,6 +454,9 @@ pub struct DaemonHost {
     browser_listen: std::sync::OnceLock<Result<Arc<crate::pont_navigateur::ecoute::Ecoute>, String>>,
     /// The registry to use instead of the environment's (the witnesses).
     pair_registre: Option<pair::Registre>,
+    /// **The thread table the host's steps read** (2 December 2026): `None` is the person's copy over the shipped one
+    /// ([`thread_progress::table`]); a witness gives its own (a short slow threshold).
+    thread_table: Option<Value>,
     /// Le modèle de langage nommé qu'une tâche a choisi, connecté (lot tty-14).
     modele_nomme: chat::ModeleNomme,
     /// Ce que les chats ont consommé, par run et par slug.
@@ -756,6 +759,7 @@ impl DaemonHost {
             browser_socket: None,
             browser_listen: std::sync::OnceLock::new(),
             pair_registre: None,
+            thread_table: None,
             modele_nomme: chat::default_modele_nomme(),
             chat_meter: Arc::new(crate::meter::Meter::new()),
             journal: journal_des_runs::JournalDesRuns::par_defaut(),
@@ -4660,6 +4664,9 @@ mod hive_projects_tests;
 /// The demo's path end to end, on a fake model by a real host (1 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_demo_path_tests;
+/// The task page counts the wait for the model (2 December 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_waiting_model_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;

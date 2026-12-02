@@ -609,6 +609,8 @@ pub struct Step {
     tools_called: std::sync::Mutex<Vec<String>>,
     /// The step's calls so far, for its progress line (D3b, 30 November 2026).
     progress_calls: Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+    /// The thread table the progress reads (`None`: the person's, [`super::thread_progress::table`]).
+    pub progress_table: Option<Value>,
     answered_nothing: std::sync::atomic::AtomicBool,
     reply_first: String,
     /// Ce que `step_done` a déclaré.
@@ -860,6 +862,7 @@ impl Step {
             wrote_any: std::sync::atomic::AtomicBool::new(false),
             tools_called: std::sync::Mutex::new(Vec::new()),
             progress_calls: Arc::new(std::sync::Mutex::new(Vec::new())),
+            progress_table: None,
             answered_nothing: std::sync::atomic::AtomicBool::new(false),
             reply_first: crate::backend::TeammatePolicy::default().reply_first,
             done: Mutex::new(None),
@@ -1120,18 +1123,19 @@ pub fn record_context(meter: &ContextMeter, ev: &Value) {
 pub struct ProgressHandle {
     files: TeammateFiles,
     calls: Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+    table: Value,
 }
 
 impl ProgressHandle {
     /// A call to `model` started and has not answered yet.
     pub fn waiting_for(&self, model: &str) {
-        self.files.say_progress(&super::thread_progress::waiting(&super::thread_progress::table(), model, crate::events::maintenant_ms()));
+        self.files.say_progress(&super::thread_progress::waiting(&self.table, model, crate::events::maintenant_ms()));
     }
     /// The call answered: the step's line again, as its calls compose it.
     pub fn answered(&self) {
         let line = {
             let calls = self.calls.lock().unwrap_or_else(|p| p.into_inner());
-            super::thread_progress::compose(&super::thread_progress::table(), &calls, false)
+            super::thread_progress::compose(&self.table, &calls, false)
         };
         self.files.say_progress(&line);
     }
@@ -1149,7 +1153,7 @@ impl Step {
     /// **The step's progress, held by the chat turn's events** (2 December 2026): it says « waiting for the model » while a
     /// call has not answered, and the step's line again once it has.
     pub fn progress_handle(&self) -> ProgressHandle {
-        ProgressHandle { files: self.files.clone(), calls: self.progress_calls.clone() }
+        ProgressHandle { files: self.files.clone(), calls: self.progress_calls.clone(), table: self.progress_table.clone().unwrap_or_else(super::thread_progress::table) }
     }
 
     /// **The progress line at each call** (D3b, 30 November 2026): the step's calls so far, composed by the shared
@@ -3412,6 +3416,7 @@ impl DaemonHost {
             }));
             step = step.with_images(news.iter().flat_map(|l| l["images"].as_array().cloned().unwrap_or_default()).filter_map(|p| p.as_str().map(PathBuf::from)).collect());
             // `read_image` (24 Nov 2026): the model of the role vision, resolved at its call; the prompt; the tree.
+            step.progress_table = Some(self.thread_table());
             step.image_root = Some(t.workspace.as_ref().map(|w| w.racine.clone()).unwrap_or_else(|| t.arbre.clone()));
             step.describe_prompt = self.user_prompt("describe_image").unwrap_or_else(|| include_str!("../../templates/teammate/prompts/describe_image.md").to_string());
             step.vision = self.soi.get().and_then(std::sync::Weak::upgrade).map(|host| {
