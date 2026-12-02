@@ -1,9 +1,12 @@
 """A free image for each pumpkin or squash recipe: the recipe's page image when it is free, else a Commons search on the
-title. Each image keeps its licence (CC BY-SA kept but flagged: share-alike) and a verdict: `sure` (the page image),
+title. Each image keeps its licence (CC BY-SA kept but flagged: share-alike) and a guess: `sure` (the page image),
 `likely` (the file name repeats the recipe), `to check by eye` (nothing in common: many such matches are wrong).
-Writes `recipes/pumpkin-images.json` and `recipes/pumpkin-images/`."""
+**No image is usable until it has been looked at**: `../pumpkin-images-reviewed.json` holds the review of each Commons
+file (kept or set aside, with its reason); a kept image used by a second recipe is a duplicate, and an image nobody
+reviewed is never usable. Writes `recipes/pumpkin-images.json` (with `review` and `usable`) and `recipes/pumpkin-images/`."""
 import collections
 import json
+import os
 import re
 import unicodedata
 
@@ -16,6 +19,28 @@ STOPWORDS = {"de", "du", "la", "le", "les", "au", "aux", "a", "et", "with", "and
 
 def fold(s):
     return "".join(c for c in unicodedata.normalize("NFD", s.lower().replace("œ", "oe")) if unicodedata.category(c) != "Mn")
+
+
+REVIEWS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pumpkin-images-reviewed.json")
+
+
+def apply_reviews(found, reviews):
+    """Each image gets `review` (kept, set aside, duplicate, not reviewed) and `usable`: kept, and its first use only."""
+    used = set()
+    for key, choice in found.items():
+        if not choice:
+            continue
+        name = choice["file"].removeprefix("File:")
+        review = reviews.get(name)
+        if review is None:
+            choice.update(review="not reviewed", reason="nobody has looked at it yet", usable=False)
+        elif review["review"] == "kept" and name in used:
+            choice.update(review="duplicate", reason="the same image already shows another recipe", usable=False)
+        else:
+            choice.update(review=review["review"], reason=review["reason"], usable=review["review"] == "kept")
+            if review["review"] == "kept":
+                used.add(name)
+    return found
 
 
 def image_info(titles):
@@ -62,6 +87,7 @@ if __name__ == "__main__":
         if choice:
             choice["verdict"] = verdict(r["title"], choice)
         found[f"{r['source']}|{r['title']}"] = choice
+    apply_reviews(found, json.load(open(REVIEWS))["images"])
     json.dump(found, open(path("recipes", "pumpkin-images.json"), "w"), ensure_ascii=False, indent=1)
     ok = {k: v for k, v in found.items() if v}
     print(len(found), "squash recipes;", dict(collections.Counter(v["verdict"] for v in ok.values())), "; without a free image:", len(found) - len(ok))
@@ -70,4 +96,5 @@ if __name__ == "__main__":
     for k, v in ok.items():
         if v["verdict"] == "to check by eye":
             print("  to check:", k.split("|", 1)[1], "→", v["file"][5:])
+    print("after review:", dict(collections.Counter(v["review"] for v in ok.values())), "; usable:", sum(1 for v in ok.values() if v["usable"]))
     print("saved", download_images([(re.sub(r"[^a-z0-9]+", "-", fold(k)).strip("-")[:80], v["image"]) for k, v in ok.items()], path("recipes", "pumpkin-images"), pause=2))

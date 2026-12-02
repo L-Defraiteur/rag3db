@@ -1,0 +1,17 @@
+{
+  "about": "Hand-written synonyms of recipe ingredients, mapped to an Open Food Facts category: they fill what Wikidata misses (its items for these foods carry no Open Food Facts category ID, P1821). Written on 2 December 2026; the category tags were checked in Open Prices. Ours, no licence of a third party.",
+  "entries": [
+    {"off_category": "en:sugars",
+     "fr": ["sucre", "sucre en poudre", "sucre semoule", "sucre blanc", "sucre roux", "cassonade", "sucre glace", "sucre de canne"],
+     "en": ["sugar", "granulated sugar", "caster sugar", "white sugar", "brown sugar", "icing sugar", "powdered sugar", "cane sugar"]},
+    {"off_category": "en:cremes-fraiches",
+     "fr": ["crème fraîche", "crème fraîche épaisse", "crème épaisse", "crème fraîche liquide"],
+     "en": ["crème fraîche", "creme fraiche"]},
+    {"off_category": "en:beef",
+     "fr": ["bœuf", "viande de bœuf", "bœuf haché", "bœuf à braiser", "paleron", "macreuse", "gîte de bœuf"],
+     "en": ["beef", "ground beef", "minced beef", "stewing beef", "beef chuck", "beef brisket"]},
+    {"off_category": "en:lardons",
+     "fr": ["lardons", "lardons fumés", "lardons nature", "allumettes de lardons"],
+     "en": ["lardons", "bacon lardons"]}
+  ]
+}

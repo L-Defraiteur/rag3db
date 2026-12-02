@@ -36,8 +36,9 @@ URL and SHA-256.
 - **Wikibooks Cookbook** (en.wikibooks.org) and **Wikilivres, Livre de cuisine** (fr.wikibooks.org), through the
   MediaWiki API. Texts under **CC BY-SA 4.0**: the `attribution` column of `recipes/recipes.csv` credits each recipe
   (title, URL, revision, licence). An adapted recipe is shared under the same licence.
+- **Hand-written synonyms** (`ingredient-synonyms.json`): ours, written on 2 December 2026; the Open Food Facts category tags they point to were checked in Open Prices.
 - **Wikidata**: one SPARQL query on query.wikidata.org (the foods with an Open Food Facts category ID, P1821). **CC0**.
-- **Recipe images**: Wikimedia Commons files under their own licences (CC BY-SA, CC BY, CC0, public domain), each one
+- **Recipe images**: each one looked at before use (`pumpkin-images-reviewed.json`); Wikimedia Commons files under their own licences (CC BY-SA, CC BY, CC0, public domain), each one
   with its author, licence, page and verdict in `recipes/pumpkin-images.json`. **Most free food photos on Commons are
   CC BY-SA**: share-alike, to state and credit (for instance at the end of a generated recipe book).
 - **Set aside**, licence checked on their own page: OpenStove (CC BY-NC-SA 4.0: no commercial use; photos not covered),
