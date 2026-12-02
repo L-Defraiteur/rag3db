@@ -1,5 +1,10 @@
 # Rapport de la session t0w3r-2, le 2 décembre 2026
 
+**Reprise du soir :** S3 est implémenté et déposé au pousseur, lot `site-accounts-s3`, tête
+`309d514db4` ; il n'est pas encore fusionné au relevé. Lire d'abord
+[le relevé de validation et de dépôt](06-s3-valide-et-depose.md), avec la nouvelle section « Reprendre ».
+Le présent rapport garde l'état historique de 18 h 52.
+
 Session ouverte le 2 décembre pour l'étude des outils de t0w3r, puis chargée du site de Luciform Research. Arrêtée à
 18 h 52 par la pause générale de Lucie, jusqu'au vendredi 4 décembre au soir. Ce qui concerne t0w3r est ici aussi
 (section 1) : les pages de t0w3r appartiennent au dossier de t0w3r-main.
