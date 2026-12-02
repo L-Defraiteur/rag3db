@@ -24,3 +24,14 @@ redeviendra vert par la seule réussite du parent. Dailycap est laissé au pouss
 Suivi détaillé : ticket2026-12-02-reposer-les-fichiers-des-backends-et-les-pieces-jointes.
 Qualification/passage file/fusion sont trois états distincts ; pas de clôture
 avant vraiePRfusionnée/ancêtre de master.
+
+## Qualifications observées
+
+Parent : quatre tests et neuf jeuxfeatures verts, dépôt accepté23:27:21.
+Enfant : six tests (dont navigateur)6/0/0, neuf jeuxfeatures9/9, bundlecheck
+VERT, Commonvalidation-3_tby56z VERT0/nettoyé/restes[]/busabsent, pinslib et
+source inchangés, owned[] à la fin. Dépôt enfant demandé avecparentIDexplicite.
+TTY informé du vrai parentqualifié/accepté, A2 reste sa propre qualification.
+Pas de clôture ni de fusion anticipées. Suivi séparé du lien répertoire statique
+non couvert par ces juges : ticket2026-12-02-un-repertoire-lie-peut-faire-sortir-la-copie-des-fichiers-de-l-arbre,
+aucune garantie supplémentaire sur ce cas n'est déduite des verts.
