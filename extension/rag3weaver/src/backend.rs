@@ -2237,7 +2237,7 @@ impl PreparedBackend {
         // du catalogue (garde de c7, 14 novembre 2026). Dit au chargement, pas à
         // la première recherche.
         if let Some(creux) = manifest.models.get(&crate::model_source::Capability::Sparse) {
-            if let (Some(d), Some(e)) = (creux.dimensions, embed.dimensions) {
+            if let (Some(d), Some(e)) = (creux.dimensions, embed.as_ref().and_then(|source| source.dimensions)) {
                 if d != e {
                     return Err(format!(
                         "models.sparse.dimensions ({d}) diffère de la dimension du dense ({e}) : le dual du creux rendrait des vecteurs d'une autre taille que ceux du catalogue"
@@ -2250,11 +2250,11 @@ impl PreparedBackend {
         // un jeton par caractère (accents, emojis, CJK, hexadécimal), plus les deux
         // jetons spéciaux. Le 15 novembre, la borne supposait trois caractères par
         // jeton : vraie pour la prose et le code, fausse d'un facteur 3 au pire.
-        if let Some(q) = embed.query_max_chars {
+        if let Some(q) = embed.as_ref().and_then(|source| source.query_max_chars) {
             if q == 0 {
                 return Err("models.embed.query_max_chars doit être positif".into());
             }
-            if let Some(haut) = embed.context_tokens.map(|c| c.saturating_sub(2)) {
+            if let Some(haut) = embed.as_ref().and_then(|source| source.context_tokens).map(|c| c.saturating_sub(2)) {
                 if q > haut {
                     return Err(format!(
                         "models.embed.query_max_chars ({q}) dépasse context_tokens − 2 ({haut}) : au pire, un caractère vaut un jeton (accents, emojis, CJK), et le modèle couperait la requête"
@@ -3496,7 +3496,7 @@ impl PreparedBackend {
         policy
     }
 
-    /// La déclaration de l'embarquement dense de ce backend.
+    /// La déclaration dense, absente pour un backend lexical sans modèle.
     pub fn embed_source(&self) -> Option<&crate::model_source::ModelSource> {
         self.embed.as_ref()
     }
@@ -5361,7 +5361,7 @@ impl Backend {
         r.dernier_essai = std::time::Instant::now();
         let prepared = self.prepared();
         match prepared.connect_embedder() {
-            Ok((e, _)) if !e.is_mock() && e.name() == prepared.embed.model && e.dim() == prepared.embed_dimensions() => {
+            Ok((e, _)) if !e.is_mock() && prepared.embed.as_ref().is_some_and(|source| e.name() == source.model) && e.dim() == prepared.embed_dimensions() => {
                 eprintln!("[backend] le service d'embarquement répond de nouveau ({}) : le backend se rouvre pour le reprendre", e.name());
                 r.revenu = true;
             }
