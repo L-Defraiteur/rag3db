@@ -45,3 +45,19 @@ Critère observable dans l’IDE : relier chaque ticket à son auteur et à son 
 Scénario candidat déjà envisagé : petit catalogue de véhicules depuis le XLSX sale de `tests/fixtures/demo-concession`, avec filtre de prix et fiche véhicule. Les résultats du filtre et les valeurs des fiches se vérifient contre les données et `attendu.json`. Donner le classeur, les pièces associées et cet objectif ; laisser le modèle décider qui fait quoi. Si une découverte appelle du travail supplémentaire, sa création de ticket, son attribution, son retour et sa clôture vérifiée doivent se voir dans l’IDE, sans injecter à l’avance leur séquence au modèle réel.
 
 Les étapes sont d’abord éprouvées avec déclarations et modèles scriptés ; ces témoins servent à vérifier les capacités et l’oracle, pas à imposer leur répartition au modèle réel. Pour **toute tentative réelle**, capture prête et première image conservée avant le premier appel de tout agent ou auxiliaire ; pas de départ si indisponible. Garder également les échecs, traces et coûts, sous le budget existant10$/jour cumulé et après qualification des dépendances réelles. Aucun appel réel ni opération réservée à Lucie n’est autorisé par le seul ajout de ce critère.
+
+## Référence locale de Lucie et ordre des jalons
+
+Page relue dans son arbre local : `/home/lucied/git_workspaces/rag3db/docs/orchestration/02-12-2026/05-la-demo-d-equipe-pour-codex.md`, notamment §4. Ordre conservé :
+
+1. Dépôt du témoin1 magasin (un équipier, modèle scripté, chemin déclaré).
+2. Petite tâche à deux agents : scriptée, puis même tâche DeepSeek via Vertex, chaque tentative réelle filmée avant le premier appel. La preuve scriptée094d72380d ne dispense pas de la passe réelle et de ses prérequis.
+3. Ensuite seulement concessionnaire en équipe, depuis la fixture `demo-concession` existante.
+
+Pour le concessionnaire, les agents **construisent eux-mêmes le backend** : schéma, ingestion et requêtes depuis les pièces et une consigne courte ; pas de backend/graphe de solution fourni à jouer. Entrée agent : XLSX sale et pièces de données associées, notamment modeles.csv ; objectif observable : catalogue filtrable par prix et fiches vérifiables. **attendu.json reste exclusivement côté juge**, hors workspace, pièces jointes, prompts et outils accessibles aux agents. Le backend de référence de la fixture reste également côté qualification. Les contrôles comparent filtre et fiches aux données et à l’oracle sans dicter une répartition au modèle réel.
+
+Pièges déjà présents : conversion HT/TTC et hybrides essence/diesel distingués par le modèle ADEME lié. Un prix « sur demande » est seulement une hypothèse d’extension, pas une donnée existante ni une découverte à forcer. Le critère de découverte devenue ticket porte sur un constat réel, puis affectation, retour et clôture vérifiée visibles dans l’IDE.
+
+Hôte jetable isolé avec fixtures uniquement, propre configuration/bases/registre et port libre **hors7991** et hors services existants. Budget cumulé **10USD/jour**, tous agents et tentatives compris ; conserver aussi échecs, traces et coûts. Film prêt avant tout appel réel, auxiliaires compris ; aucun départ sans capture disponible. Les garde-fous B2 et capture stricte restent à qualifier.
+
+Contrôle queue.tsv/landed.tsv effectué sur luciepc pour cette mise à jour : B1 `b1-team-roles` atterri40349ae6e695e0ff10b091af70c97faf25060839 ; A1 `template-donnees` atterri a021b3b0a0d39674aba845ccb9e466327bb3666e ; `film-2` atterri5985fe9e577cdfab56912eeca3bb048629c84c37. Les trois autres dépendances restent en file : `ed-create-backend-files` ce9940370ef4348a37d816e4ab8a678627bbfb00 ; A2 `created-backend-param` c519284dccd221554d74df6d488d233b2d961daa ; `declare-schema` be6cc9aace54884d16a6fa60ff867ae8f23e913a. Ce relevé actualise la mention historique « B1 en file » de la page ; revérifier avant les scénarios concernés, sans modifier ni redéposer ces lots.
