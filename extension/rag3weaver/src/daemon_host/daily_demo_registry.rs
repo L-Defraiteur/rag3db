@@ -75,6 +75,9 @@ impl DemoRegistry {
             return Err("demo spending UNKNOWN: unreadable or unpriced ledger".into());
         }
         let (calls, bad) = ledger.calls(&prices, &today[..7]);
+        if calls.iter().any(|c| c.line.kind == "reserve" && !c.open) {
+            return Err("demo spending UNKNOWN: abandoned reservation without settlement".into());
+        }
         if !bad.is_empty()
             || calls
                 .iter()
