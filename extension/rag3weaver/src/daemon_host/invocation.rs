@@ -95,6 +95,7 @@ mod tests {
     mod view_diff_tests;
     mod view_follows;
     mod view_freshness;
+    mod view_target;
 
     use super::*;
     use crate::daemon_host::atelier_fichiers::tests::{atelier, attendre_l_index, petit_depot};
@@ -312,6 +313,8 @@ mod tests {
         nom: String,
         chemin: std::path::PathBuf,
         couche: String,
+        /// The view's own cargo target, as `open_view` noted it.
+        cible: std::path::PathBuf,
         _d: tempfile::TempDir,
     }
 
@@ -341,7 +344,8 @@ mod tests {
         assert!(a.host.attendre_l_ecriture_des_vues(std::time::Duration::from_secs(120)), "the view's layer is not written");
         let (nom, chemin) = (r["name"].as_str().unwrap().to_string(), std::path::PathBuf::from(r["path"].as_str().unwrap()));
         let couche = r["layer"].as_str().expect("the view's layer").to_string();
-        OpenedView { a, manifeste, s, nom, chemin, couche, _d: d }
+        let cible = std::path::PathBuf::from(r["target"].as_str().expect("the view's target"));
+        OpenedView { a, manifeste, s, nom, chemin, couche, cible, _d: d }
     }
 
     /// **`close_view` refuses a view the host did not open for the session** (O3, page 03 of 20 November 2026), Lucie's
