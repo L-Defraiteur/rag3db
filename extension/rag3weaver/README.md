@@ -870,6 +870,16 @@ inline view cannot start (a terminal that does not report its cursor position). 
 both ways between two machines: about 47 ms from the host to the screen, 11 to 20 ms for a
 keystroke's echo, 3 KB/s during a step (`tty/mesures/`, a scripted fake host and a pty harness).
 
+## Product accounts
+
+The public host can serve OIDC sign-in with PKCE and revocable product sessions. Declare `auth.json` from the
+public table and give each product its own `accounts` backend. Person identity is `(provider, subject)`;
+only a SHA-256 digest of the random session credential is stored. Private host routes retain their own door.
+Without an authentication declaration, account routes stay absent.
+
+See the [configuration and routes](docs/product-accounts.md), including exact-origin checks, local development,
+credential injection and the distinction between persisted records (`signals: []`) and indexed content.
+
 ## Embeddings and rerankers
 
 All production models run on burn (wgpu/Vulkan — AMD, NVIDIA, Apple with one
