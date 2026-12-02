@@ -1,7 +1,7 @@
 # Sous une garde expirée, le cas Crash compare la base rejouée à un instantané vide
 
 - **État** : ouvert (2 décembre 2026)
-- **Famille** : banc
+- **Famille** : moteur (son banc de concurrence)
 - **Gravité** : faux rouge d'intégrité ; il cache le vrai constat, une garde expirée sous la charge
 - **Atteignable en service** : non (le banc seul)
 - **Touche rag3weaver** : non
