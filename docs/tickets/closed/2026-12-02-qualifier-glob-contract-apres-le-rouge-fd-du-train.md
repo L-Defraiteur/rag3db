@@ -141,3 +141,13 @@ nouveau calcul ni changement de file par cette session. Les branches glob,
 ED, Archi et poignées restent inchangées. Ce dossier documentaire est seulement
 poussé sur sa branche, sans enqueue, conformément à la consigne de ne pas toucher
 la file. Aucun correctif FD dupliqué ou injecté dans un lot déjà déposé.
+
+### Disposition ED publiée après l'atterrissage de glob
+
+À23:10:42, le pousseur inscrit pour ed-daily-cap : « reste en file — rouge
+instable dans le train glob-contract+1, vert seul ×3 », avec les quatre noms
+worktrees ci-dessus. À23:10:49, il reprend ED dans un train de deux.
+C'est la classification de son automate, pas la preuve que le défaut FD a
+cessé d'exister. Aucun verdict exclusif de culpabilité ED n'est retenu ici.
+La première cause errno24 et les bruts du train rouge sont conservés ; la
+nouvelle passe ED reste son traitement automatique, sans intervention de CP.
