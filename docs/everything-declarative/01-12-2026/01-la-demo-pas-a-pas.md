@@ -1,18 +1,19 @@
 # La démo pas à pas (5 minutes)
 
-Pour Lucie, le 2 décembre 2026 au matin. Écrit le 1er décembre au soir, après avoir joué le parcours une fois sur l'hôte
-de démo.
+Pour Lucie, le 2 décembre 2026 au matin. Écrit le 1er décembre au soir, mis à jour le 2 décembre à 5 h après le second
+rebâti de l'hôte : le parcours rejoué avec une tâche de deux pas et un rapport.
 
 ## L'hôte de démo
 
-- **Il tourne à luciepc**, sur l'adresse `127.0.0.1:7991`, bâti sur master **e57fc00f83** : les thèmes, les projets, « Depuis
-  ta dernière visite » et le témoin de bout en bout y sont.
-- **Le modèle** est DeepSeek V4.1 Flash par Vertex. **Le plafond** est de 0,40 USD par mois. Le 1er décembre au soir,
-  décembre en était à **0,05 USD** : deux tâches et deux rapports.
-- **Le correctif du fil** (`ed-thread-keeps-steps-3`) n'était pas encore sur master à l'écriture de cette page. Sans lui,
-  pendant qu'une tâche travaille, son fil ne garde que la demande, la ligne de progression et l'activité en direct ; à la
-  fin, tout revient. **S'il n'a pas atterri quand tu lis ceci, donne une tâche d'un seul pas** (une question sur le dépôt,
-  sans écriture). S'il a atterri, l'hôte aura été rebâti dessus et une tâche de plusieurs pas aura été rejouée.
+- **Il tourne à luciepc**, sur l'adresse `127.0.0.1:7991`, bâti sur master **f9027a46ee** : les thèmes, les projets,
+  « Depuis ta dernière visite », le témoin de bout en bout, **le fil qui garde chaque pas** pendant que la tâche travaille,
+  et le rapport qui trouve son modèle tout seul.
+- **Le modèle** est DeepSeek V4.1 Flash par Vertex. **Le plafond** est de 0,40 USD par mois. Le 2 décembre à 5 h,
+  décembre en était à **0,15 USD**. Une tâche de deux pas coûte environ 0,09 USD, une question d'un pas 0,01 à 0,03, un
+  rapport 0,01 : il reste de quoi faire **deux tâches de plusieurs pas**, ou plusieurs questions courtes.
+- **Le premier appel au modèle après un redémarrage de l'hôte peut prendre plusieurs minutes** (3 min 30 s le 2 décembre
+  à 4 h 47) : la ligne de progression reste vide, puis tout part. Lance la tâche de la démo avant de commencer à parler, ou
+  fais une première question courte pour « chauffer ».
 
 ## Avant de commencer (1 minute)
 
@@ -36,10 +37,10 @@ de démo.
 | 1. L'accueil | Rien : l'entrée y mène. | « Projets » à gauche, le projet **tickets-de-rag3db** et son dépôt ; le board au centre, en « Vue globale ». |
 | 2. Le projet | Clique **tickets-de-rag3db**. | Au-dessus du board : « tickets-de-rag3db · tous ses dépôts ». |
 | 3. La demande | Dans **« Dis ce que tu veux »**, tape par exemple : *Quel est le ticket le plus ancien sous docs/tickets, par la date de son nom ? Donne son titre. Ne modifie aucun fichier.* Puis **Lancer**. | Sous le champ : « lancé sur tickets-de-rag3db : la tâche s'ouvre ». La carte paraît dans **En cours**. |
-| 4. Le fil | Clique l'icône de fil de la carte. | La page de la tâche : ta demande en tête, la ligne de progression (« équipier · parcourt … »), l'activité en direct. Après 20 à 60 secondes : les phrases de l'agent, ses appels d'outils, puis **la conclusion**, son résumé en tête et son compte rendu rendu en markdown. |
+| 4. Le fil | Clique l'icône de fil de la carte. | La page de la tâche : ta demande en tête, la ligne de progression (« équipier · parcourt … »), l'activité en direct. Les phrases de l'agent et ses appels d'outils paraissent à la fin de chaque pas, et **restent pendant les pas suivants** ; puis **la conclusion**, son résumé en tête et son compte rendu rendu en markdown. Compte 1 à 2 minutes par pas. |
 | 5. La relecture | Reviens à l'accueil. | La carte est passée dans **À relire**. |
 | 6. Depuis ta visite | Ouvre **Depuis ta dernière visite** (`/ide/depuis`). | « demande : … » (ta demande, liée au fil), la ligne du pas fait, la fin, et la **dépense** de la tâche (de l'ordre d'un à trois centimes). |
-| 7. Le rapport | **Générer un rapport**. | Après 30 à 60 secondes : quatre sections, dans l'ordre : « Ce qui avance », « Ce qui bloque », « Les décisions à prendre », « Les chiffres ». |
+| 7. Le rapport | **Générer un rapport**. | Après 30 à 90 secondes (« Le rapporteur écrit… ») : quatre sections, dans l'ordre : « Ce qui avance », « Ce qui bloque », « Les décisions à prendre », « Les chiffres ». |
 
 ## Si une étape cale
 
@@ -48,22 +49,20 @@ de démo.
 - **La page ne charge pas du tout** : le tunnel est tombé. Relance la commande du tunnel.
 - **« l'hôte redémarre » ou plus rien ne répond** : l'hôte s'est arrêté. Relance-le à luciepc :
   ```
-  ssh lucied@luciepc bash ~/.cache/rag3weaver-build/ed-hote-jetable/hote-demo-2.sh
+  ssh lucied@luciepc bash ~/.cache/rag3weaver-build/ed-hote-jetable/hote-demo-4.sh
   ```
   Il ne rebâtit rien si la tête n'a pas changé. Il redémarre l'hôte et imprime « entrée : 303 » puis son pid. Puis reprends
-  l'entrée.
+  l'entrée. S'il imprime « entrée : 000 » sans pid, l'ancien hôte n'avait pas fini de s'arrêter et tenait encore le port
+  (il lui faut jusqu'à 20 s) : relance la même commande une fois.
 - **La carte reste dans « En cours » plus de deux minutes** : ouvre son fil. La ligne de progression dit ce que l'agent
   fait ; une demande d'accord paraît en tête du fil, avec ses boutons.
 - **Le rapport dit une erreur** : elle est dite en clair sous le bouton. Un second essai suffit le plus souvent.
 
-## Ce que l'hôte de démo a de plus que le produit
+## Ce qui a changé depuis la première version de cette page
 
-Trois réglages posés pour ce soir, **seulement dans la configuration de l'hôte de démo** (son HOME à
-`~/.cache/rag3weaver-build/ed-hote-jetable/home`), en attendant le produit :
-
-- `templates/models/roles.json` et `templates/models/catalog.json` : le rôle `large` (celui du rapport) joue DeepSeek. Le
-  rôle `large` livré est vide, et le rapport disait « le rôle large ne se résout pas ».
-- `templates/ide/report.mmd` : la copie du graphe du rapport, avec `max_tokens=16384` au lieu de 4096. DeepSeek coupait
-  sa réponse à 4096 sur un journal de 30 lignes.
-
-Ces deux défauts du produit ont leur ticket sous `docs/everything-declarative/tickets/`.
+- Le correctif du fil a atterri : une tâche de plusieurs pas se montre entière. Le conseil d'une tâche d'un seul pas
+  ne tient plus.
+- Les deux défauts du rapport (le rôle `large` livré vide, la coupe à 4096 jetons) sont corrigés dans le produit par
+  archi. Les trois fichiers qui les contournaient sur l'hôte de démo sont mis de côté (suffixe `.ecarte` dans sa
+  configuration), et le rapport s'écrit sans eux.
+- L'hôte se relance par `hote-demo-4.sh` (même lanceur, la lib du moteur épinglée par master).
