@@ -690,31 +690,20 @@ pub(super) fn texte_apres(avant: &str, edition: &Edition) -> Result<String, Stri
 /// **Les chemins d'un motif sous la racine de l'atelier** (`glob`, le socle d'agent de code) : triés,
 /// relatifs à la racine, sans ce que les règles d'exclusion écartent (`.gitignore`, fichiers cachés),
 /// `limit` au plus, le total dit.
-pub(super) fn glob_sous(racine: Option<&Path>, pattern: &str, limit: usize) -> Result<String, String> {
+pub(super) fn glob_sous(racine: Option<&Path>, ask: &Value) -> Result<String, String> {
     let racine = racine.ok_or("glob : l'atelier n'a pas de racine")?;
-    let mut motif = ignore::overrides::OverrideBuilder::new(racine);
-    motif.add(pattern).map_err(|e| format!("glob : motif « {pattern} » illisible : {e}"))?;
-    let motif = motif.build().map_err(|e| format!("glob : motif « {pattern} » illisible : {e}"))?;
-    let mut chemins: Vec<String> = ignore::WalkBuilder::new(racine)
+    let ask = crate::glob_listing::GlobAsk::from_args(ask)?;
+    // The paths under the root, without what the exclusion rules set aside (.gitignore, hidden files); a glob's sense
+    // and the page are `glob_listing`'s, shared with the code backends' `glob`.
+    let chemins: Vec<String> = ignore::WalkBuilder::new(racine)
         .require_git(false)
         .build()
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_some_and(|t| t.is_file()))
-        .filter_map(|e| e.path().strip_prefix(racine).ok().map(|p| p.to_path_buf()))
-        .filter(|p| motif.matched(p, false).is_whitelist())
-        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .filter_map(|e| e.path().strip_prefix(racine).ok().map(|p| p.to_string_lossy().replace('\\', "/")))
         .collect();
-    chemins.sort();
-    let total = chemins.len();
-    let mut out = format!("{total} chemin(s) pour « {pattern} »");
-    if total > limit {
-        out.push_str(&format!(" ({limit} rendus ; resserrez le motif)"));
-    }
-    out.push('\n');
-    for c in chemins.into_iter().take(limit) {
-        out.push_str(&format!("- {c}\n"));
-    }
-    Ok(out)
+    let page = crate::glob_listing::glob_page(chemins, &ask, &|p| std::fs::metadata(racine.join(p)).and_then(|m| m.modified()).ok())?;
+    Ok(page.to_markdown())
 }
 
 /// **Écrire un fichier d'un coup** : un voisin au nom unique, écrit et rendu durable

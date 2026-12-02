@@ -60,6 +60,14 @@
         "read_files": true
       }
     },
+    "glob": {
+      "graph": "../../tools/glob.mmd",
+      "description": "Les chemins d'un motif, avec le sens d'un glob (`*.rs` la racine, `**/*.rs` toute profondeur, `src/*.toml` ancré ; `!motif` exclut). Paginé, ses comptes en première ligne. Lit sous une vue, comme list_files.",
+      "policy": {
+        "read_files": true
+      },
+      "freshness": true
+    },
     "schema": {
       "graph": "../../tools/schema.mmd",
       "description": "La carte du catalogue : les entités, leurs champs, leurs relations. À prendre pour savoir ce que search_code peut cibler."

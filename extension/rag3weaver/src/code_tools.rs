@@ -61,6 +61,11 @@ pub trait FileSource: Send + Sync {
     fn write(&self, _path: &str, _content: &str) -> Result<(), String> {
         Err(format!("{} is read-only", self.cursor()))
     }
+    /// When the file was last modified, for a source on disk (`glob`'s `sort: mtime`, 2 December 2026); `None` for a
+    /// source that has no such time (a snapshot, a commit).
+    fn modified(&self, _path: &str) -> Option<std::time::SystemTime> {
+        None
+    }
 }
 
 fn check_relative(path: &str) -> Result<(), String> {
@@ -261,6 +266,9 @@ impl WorkingTree {
 }
 
 impl FileSource for WorkingTree {
+    fn modified(&self, path: &str) -> Option<std::time::SystemTime> {
+        full_path_within(&self.root, path).ok().and_then(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+    }
     fn cursor(&self) -> String {
         match &self.source_name {
             Some(nom) => format!("worktree@{nom}:{}", self.root.display()),
