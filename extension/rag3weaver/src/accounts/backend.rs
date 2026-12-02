@@ -8,11 +8,100 @@ impl BackendAccounts {
         Ok(Self { backend: crate::backend::PreparedBackend::load(manifest)?.open_on_disk()? })
     }
 }
+use crate::{catalog::Catalog, connection::{CypherValue, QueryParam}};
+use serde::{de::DeserializeOwned, Serialize};
+use serde_json::json;
+use std::collections::BTreeMap;
+
+#[derive(Serialize,Deserialize)]
+struct Identity { id:String, account_id:String, provider:String, subject:String, email:String, email_verified:bool, hd:Option<String> }
+
+fn find<T: DeserializeOwned>(catalog: &Catalog, entity: &str, field: &str, value: &str) -> Result<Option<T>, &'static str> {
+    let rows = catalog.conn().execute_with_params(&format!("MATCH (n:{entity}) WHERE n.{field} = $value RETURN n LIMIT 2"),&[QueryParam::new("value",value)]).map_err(|_| "accounts_unavailable")?;
+    if rows.rows.len() > 1 { return Err("ambiguous_account_record"); }
+    rows.rows.first().map(|r| serde_json::from_value(serde_json::to_value(&r[0]).map_err(|_| "invalid_account_record")?).map_err(|_| "invalid_account_record")).transpose()
+}
+fn save(catalog:&Catalog,entity:&str,record:&impl Serialize) -> Result<(), &'static str> {
+    let data: BTreeMap<String,CypherValue> = serde_json::from_value(serde_json::to_value(record).map_err(|_| "invalid_account_record")?).map_err(|_| "invalid_account_record")?;
+    let uuid = catalog.entity_uuid(entity,&data).map_err(|_| "invalid_account_record")?;
+    let mut params = vec![QueryParam::new("uuid",uuid)];
+    let mut fields = Vec::new();
+    for (name,value) in data {
+        // Struct fields only, never an HTTP parameter or a provider claim as an identifier.
+        if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { return Err("invalid_account_record"); }
+        fields.push(format!("n.{name} = ${name}")); params.push(QueryParam::new(name,value));
+    }
+    catalog.conn().execute_with_params(&format!("MERGE (n:{entity} {{_uuid: $uuid}}) SET {}",fields.join(", ")),&params).map_err(|_| "accounts_unavailable")?;
+    Ok(())
+}
+impl BackendAccounts {
+    fn transaction<T>(&mut self, work:impl FnOnce(&Catalog)->Result<T,&'static str>) -> Result<T,&'static str> {
+        let catalog = self.backend.catalog.lock().map_err(|_| "accounts_unavailable")?;
+        let conn = catalog.conn();
+        conn.execute("BEGIN TRANSACTION").map_err(|_| "accounts_unavailable")?;
+        let result = work(&catalog);
+        match result {
+            Ok(value) => match conn.execute("COMMIT") {
+                Ok(_) => Ok(value),
+                Err(_) => { let _ = conn.execute("ROLLBACK"); Err("account_commit_failed") }
+            },
+            Err(error) => { if conn.execute("ROLLBACK").is_err() { return Err("account_rollback_failed"); } Err(error) }
+        }
+    }
+}
 impl AccountRepository for BackendAccounts {
-    fn login(&mut self, _provider: &str, _identity: &Value, _session: &mut Session, _now_ms: u64) -> Result<Account, &'static str> { Err("accounts_unavailable") }
-    fn authenticate(&mut self, _hash: &str, _now: u64, _idle: u64) -> Result<Option<(Account,Session)>, &'static str> { Err("accounts_unavailable") }
-    fn sessions(&mut self, _account: &str, _now: u64) -> Result<Vec<Session>, &'static str> { Err("accounts_unavailable") }
-    fn revoke(&mut self, _account: &str, _session: Option<&str>, _now: u64) -> Result<(), &'static str> { Err("accounts_unavailable") }
+    fn login(&mut self, provider:&str, identity:&Value, session:&mut Session, now:u64) -> Result<Account,&'static str> {
+        self.transaction(|catalog| {
+            let subject = identity["sub"].as_str().filter(|s| !s.is_empty()).ok_or("invalid_identity")?;
+            let email = identity["email"].as_str().filter(|s| !s.is_empty()).ok_or("invalid_identity")?.to_lowercase();
+            if identity["email_verified"] != true { return Err("unverified_identity"); }
+            let key = service::digest(&json!([provider,subject]).to_string());
+            let previous: Option<Identity> = find(catalog,"Identity","id",&key)?;
+            let mut account = match previous {
+                Some(previous) => find(catalog,"Account","id",&previous.account_id)?.ok_or("missing_identity_account")?,
+                None => Account { id:service::identifier("acc",now)?,email:email.clone(),display_name:String::new(),locale:"en".into(),timezone:"UTC".into(),state:"active".into(),created_at:now,last_seen_at:now },
+            };
+            if account.state != "active" { return Err("account_disabled"); }
+            account.email = email.clone(); account.last_seen_at = now;
+            if let Some(name) = identity["name"].as_str() { account.display_name = name.chars().take(256).collect(); }
+            if let Some(locale) = identity["locale"].as_str() { account.locale = locale.chars().take(32).collect(); }
+            let identity = Identity { id:key,account_id:account.id.clone(),provider:provider.into(),subject:subject.into(),email,email_verified:true,hd:identity["hd"].as_str().map(str::to_string) };
+            session.account_id = account.id.clone();
+            if find::<Session>(catalog,"Session","token_hash",&session.token_hash)?.is_some() { return Err("duplicate_session_credential"); }
+            save(catalog,"Account",&account)?; save(catalog,"Identity",&identity)?; save(catalog,"Session",session)?;
+            Ok(account)
+        })
+    }
+    fn authenticate(&mut self, hash:&str,now:u64,idle:u64) -> Result<Option<(Account,Session)>,&'static str> {
+        self.transaction(|catalog| {
+            let Some(mut session) = find::<Session>(catalog,"Session","token_hash",hash)? else {return Ok(None)};
+            if session.revoked_at.is_some() || now >= session.expires_at || now >= session.idle_expires_at { return Ok(None); }
+            let Some(mut account) = find::<Account>(catalog,"Account","id",&session.account_id)? else {return Err("missing_session_account")};
+            if account.state != "active" { return Ok(None); }
+            session.last_seen_at = now; session.idle_expires_at = session.expires_at.min(now.saturating_add(idle)); account.last_seen_at = now;
+            save(catalog,"Session",&session)?; save(catalog,"Account",&account)?;
+            Ok(Some((account,session)))
+        })
+    }
+    fn sessions(&mut self,account:&str,now:u64) -> Result<Vec<Session>,&'static str> {
+        self.transaction(|catalog| {
+            let rows = catalog.conn().execute_with_params("MATCH (n:Session) WHERE n.account_id = $account RETURN n",&[QueryParam::new("account",account)]).map_err(|_| "accounts_unavailable")?;
+            let mut sessions = Vec::new();
+            for row in rows.rows {
+                let session:Session = serde_json::from_value(serde_json::to_value(&row[0]).map_err(|_| "invalid_account_record")?).map_err(|_| "invalid_account_record")?;
+                if session.revoked_at.is_none() && session.expires_at > now && session.idle_expires_at > now { sessions.push(session); }
+            }
+            Ok(sessions)
+        })
+    }
+    fn revoke(&mut self,account:&str,session:Option<&str>,now:u64) -> Result<(),&'static str> {
+        self.transaction(|catalog| {
+            let (query,mut params) = (format!("MATCH (n:Session) WHERE n.account_id = $account{} SET n.revoked_at = $now", if session.is_some() {" AND n.id = $session"} else {""}),vec![QueryParam::new("account",account),QueryParam::new("now",now as i64)]);
+            if let Some(id) = session { params.push(QueryParam::new("session",id)); }
+            catalog.conn().execute_with_params(&query,&params).map_err(|_| "accounts_unavailable")?;
+            Ok(())
+        })
+    }
 }
 
 #[cfg(test)]
@@ -31,7 +120,7 @@ mod tests {
         let account = repo.login("google", &identity, &mut s, 1000).expect("the declared backend must persist the signed identity and session atomically");
         assert_eq!(account.email,"person@example.test");
         assert!(account.id.starts_with("acc_"));
-        let mut second = s.clone(); second.id = service::identifier("ses",1001).unwrap();
+        let mut second = s.clone(); second.id = service::identifier("ses",1001).unwrap(); second.token_hash = service::digest("second-browser");
         assert_eq!(repo.login("google",&identity,&mut second,1001).unwrap().id, account.id);
         let mut other_identity = identity; other_identity["sub"] = json!("subject-2");
         let mut third = s.clone(); third.id = service::identifier("ses",1002).unwrap(); third.token_hash = service::digest("other-browser");
