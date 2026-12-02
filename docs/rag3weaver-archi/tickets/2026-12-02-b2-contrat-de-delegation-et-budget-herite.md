@@ -61,3 +61,7 @@ héritée ni filiation durable ni bornes de profondeur/échéance ne sont implé
 Quatorze fonctions synthétiques sont écrites et publiées avant exécution ; on
 attend des refus manquants et des coûts parent absents, pas des erreurs de build.
 Aucun provider/adaptateur ne peut accéder à cette baseline non qualifiée.
+
+Deux discriminants ajoutés avant toute exécution : monnaie autre que USD sans
+conversion implicite ; ligne longue qui serait tronquée par append ordinaire.
+Total16 fonctions publiées, aucune jouée à cette étape.
