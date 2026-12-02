@@ -283,15 +283,11 @@ pub fn generation_on_disk(base_path: &Path) -> Option<u64> {
     std::fs::read_to_string(base_path.join(GENERATION_FILE)).ok().and_then(|s| s.trim().parse().ok())
 }
 
-/// **The generation lucivy last committed** in an index folder (`_generations.json` of the root, `current`), if it is
-/// tagged. Above [`generation_on_disk`] after a death between the synchronisation of a generation and its mark.
-/// **To replace** by lucivy's public `lucivy_core::tagged::tagged_generations_at` once a published lucivy carries it
-/// (it reads the same root file without opening the index; ticket of 30 November 2026).
+/// **The generation lucivy last committed** in an index folder, if it is tagged: lucivy's public
+/// `tagged_generations_at` (lucivy 4.6), which reads it without opening the index. Above [`generation_on_disk`] after a
+/// death between the synchronisation of a generation and its mark.
 pub fn tagged_generation(base_path: &Path) -> Option<u64> {
-    std::fs::read(base_path.join("_generations.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-        .and_then(|v| v["current"].as_u64())
+    lucivy_core::tagged::tagged_generations_at(&base_path.to_string_lossy()).ok().map(|(_, current)| current).filter(|g| *g > 0)
 }
 
 impl FtsShardStorage {

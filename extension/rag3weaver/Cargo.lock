@@ -5669,9 +5669,9 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 
 [[package]]
 name = "ld-lucivy"
-version = "4.5.1"
+version = "4.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72c93b3ef773e5979f6a5699e1c8c7190635ec244e3e7375450c1af6f1799bac"
+checksum = "a890aa2985dcd983a89afedfbc26134c41e2bb7385b561710a7b3d3be0d5ad13"
 dependencies = [
  "aho-corasick",
  "arc-swap",
@@ -6089,18 +6089,18 @@ checksum = "112b39cec0b298b6c1999fee3e31427f74f676e4cb9879ed1a121b43661a4154"
 
 [[package]]
 name = "luciole"
-version = "4.5.1"
+version = "4.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b489576356632a9bdc732cb82296d975fae0c6dc4b4c43ef9d118f070786142"
+checksum = "dd578305ff567555433bdd0f9487cf305339468382241f2c1a6e86fc84413b7b"
 dependencies = [
  "flume",
 ]
 
 [[package]]
 name = "lucistore"
-version = "4.5.1"
+version = "4.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "56c12487959618daa364607d66f037b97732625d2351d234ff6e7913ec654948"
+checksum = "e145716ba9fe932b36e7046349c31d884a730745b2aaf945d23694687a9b37ae"
 dependencies = [
  "serde",
  "serde_json",
@@ -6108,9 +6108,9 @@ dependencies = [
 
 [[package]]
 name = "lucivy-core"
-version = "4.5.1"
+version = "4.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "13ebc7d455216bfedfb60329511e14e8c39d3dc38348db8175b199467e032ca8"
+checksum = "cb62a83944118f1a05d1f014dc2b5c72635d6c44ed89216a7ab6e54d23db87ec"
 dependencies = [
  "ld-lucivy",
  "luciole",
@@ -8960,9 +8960,9 @@ dependencies = [
 
 [[package]]
 name = "sparse-vector"
-version = "4.5.1"
+version = "4.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b68b567195d4cbbe64efef09e86375a0ca3c3149e3d71ddc32de0fe7937a013"
+checksum = "c2c47b56bcdb3f8afd912d88f5e46a9fa427f1cf09dd09555d14f50316024d57"
 dependencies = [
  "bincode",
  "crc32fast",
