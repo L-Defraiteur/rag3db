@@ -36,47 +36,14 @@ Témoin de course terminé normalement dans cette passe, pas une preuve
 d’absence générale de blocage. Total119tests locaux verts avec les3ciblés.
 CI et fusion encore attendues, ticket maintenu ouvert jusqu’à intégration.
 
-## Diagnostic de fin CI de la PR75
+## Clôture et fin CI
 
-Tête593928a97c66de45436036741c676784daf6ef7c inchangée. Dernier run CI
-46953994320 terminé success (core inclus, fin2026-12-02T20:00:38Z).
-Run build pertinent46953994330, tentative1, terminé failure :10SUCCESS et
-2CANCELLED, node darwin-x64/job143723039074 et node darwin-arm64/143723038848.
-Tous deux runner_id0, runner_name vide, steps[], attente19:37:18→19:52:19Z.
-Annotations GitHub : job non acquis par un runner hébergé malgré plusieurs
-tentatives et capacité macOS arm64 insuffisante. Aucun code ni test exécuté
-par ces deux jobs. Les anciens runs88b6f40 annulés au changement de tête
-ne sont pas le verdict de593928a ; aucun run plus récent pour cette tête
-au diagnostic. PR ouverte/mergeable mais UNSTABLE,20SUCCESS/2CANCELLED.
-
-Suite autorisée : relancer uniquement les jobs non réussis de ce run après
-ce diagnostic documenté, conserver les10succès build et le run CI vert.
-Pas de changement de code ni de version ; contrôler tentative et résultats
-réels des deux jobs avant fusion, jamais assimiler CANCELLED à SUCCESS.
-
-Relance ciblée après diagnostic : gh run rerun46953994330 --failed ; tentative2
-sur la même tête593928a. Seuls node darwin-arm64/143819589805 et node
-darwin-x64/143819590432 sont réexécutés. Les10autres jobs de build restent
-success avec started_at/completed_at identiques à tentative1 (IDs de
-check renouvelés par GitHub). Arm64 runner alloué/étapes réelles ; x64 en
-file au relevé initial. Aucun run CI/Linux ni test local relancé.
-Métadonnées/annotations/demande préservées deuxhôtes, relevés sous
-docs/lucivy/02-12-2026/preuves/ci-finish-75/. Pas encore un feu vert de fusion.
-
-## Intégration vérifiée
-
-Run build46953994330 tentative2 terminé success : les deux jobs Node macOS
-ont compilé et envoyé leurs artefacts ; smoke arm64 réellement success,
-smoke x64 exclu par la condition matrix.cross du workflow (compilation
-croisée sur hôte ARM), non compté comme test exécuté. Les dix autres succès
-build sont conservés sans nouvelle exécution. Run CI46953994320 success,
-aucun recours aux anciens runs88b6f40 annulés au changement de tête.
-
-Avant fusion : tête593928a97c66de45436036741c676784daf6ef7c, base d14215e,
-22/22SUCCESS terminés, MERGEABLE/CLEAN. Fusion avec match-head-commit,
-aucune suppression de branche. Après fetch,593928a ancêtre de origin/main
-75ab32e, arbre identique à la tête validée et worktree source propre ;
-branche distante593928a conservée. Tagv4.6.0 reste d14215e, ni version ni
-tag/publication nouveaux. Incidence d’identité de la fusion suivie séparément
-par le ticket2026-12-02-la-fusion-github-utilise-ladresse-professionnelle.md,
-non effacée par la clôture du défaut moteur.
+Les jobs node darwin-x64/143723039074 et darwin-arm64/143723038848 étaient
+annulés sans runner ni étape, faute de capacité hébergée. Diagnostic avant
+relance ciblée : build46953994330 tentative2 SUCCESS,10anciens succès conservés ;
+CI46953994320 SUCCESS,22/22contrôles avant fusion sur la tête593928a.
+Smokearm64 exécuté/vert ; x64 compilation croisée, smoke exclu par workflow,
+pas compté comme exécuté. Arbre fusionné identique, source ancêtre de main,
+branche conservée ; aucun tag ni version publiés. Détails et pièces :
+docs/lucivy/02-12-2026/03-fin-ci-et-integration-pr75.md. L’incident d’identité
+du merge est suivi séparément, ticket2026-12-02-la-fusion-github-utilise-ladresse-professionnelle.md.
