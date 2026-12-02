@@ -249,3 +249,18 @@ impl AuthEntry {
     }
     fn transient_cookie(&self) -> String { format!("{}_oidc", self.config.cookie) }
 }
+
+#[cfg(feature = "rag3db-native")]
+impl AuthEntry {
+    /// Open the backend declared by auth.json, after validating policy and resolving only supplied capabilities.
+    pub fn load(path: &std::path::Path, secrets: Box<dyn SecretSource>) -> Result<Self,String> {
+        let raw = std::fs::read(path).map_err(|_| "authentication policy is unavailable")?;
+        let mut config:AuthConfig = serde_json::from_slice(&raw).map_err(|_| "invalid authentication policy")?;
+        config.validate().map_err(str::to_string)?;
+        if config.accounts_manifest.is_relative() {
+            config.accounts_manifest = path.parent().unwrap_or(std::path::Path::new(".")).join(&config.accounts_manifest);
+        }
+        let repository = super::BackendAccounts::open(&config.accounts_manifest)?;
+        Self::new(config,Box::new(repository),Box::new(super::HttpsOidc::default()),secrets).map_err(str::to_string)
+    }
+}
