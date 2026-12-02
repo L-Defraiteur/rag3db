@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 2 décembre 2026 — **Un champ `money` conserve ses unités mineures exactes.** Il déclare une devise et une échelle
+  (exposant ISO par défaut, au plus 9) ; sa valeur `{minor, currency}` se stocke en Struct avec un entier signé 64 bits.
+  Une autre devise, un flottant ou une échelle dans la valeur sont refusés. Aucun change, arrondi ou changement
+  d'échelle implicite ; les lecteurs de montants localisés restent une étape séparée.
+
 - 2 décembre 2026 — **rag3weaver passe à lucivy 4.6.0.** Un fragment qui n'a rien reçu n'écrit plus rien à un commit,
   `.managed.json` est durable une fois par commit, et l'écrivain recréé après un retour hérite du verrou : un retour
   après un commit en erreur ne bute plus sur un verrou hérité par un sous-processus. La garde d'ouverture lit la

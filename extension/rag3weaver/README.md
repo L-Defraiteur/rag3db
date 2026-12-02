@@ -285,6 +285,24 @@ only the active cell, which the next drain can write. The catalogue-wide
 `index_progress.writes_pending` includes parked cells; changing cells preserves
 their accepted work. Cumulative drain counters describe the catalogue's history.
 
+## Exact money fields
+
+An entity field can declare `{"type":"money","currency":"EUR","scale":6}`.
+`currency` is one currency from the shipped ISO table; `scale` is an integer
+from 0 to 9 and defaults to that currency's exponent (EUR: 2, JPY: 0).
+The stored value is exactly `{"minor":123,"currency":"EUR"}`, or null.
+`minor` is a signed 64-bit integer, including values above 2^53; no float or
+decimal string is accepted. `scale` belongs to the field, never to the value.
+
+Native storage uses `STRUCT(currency STRING, minor INT64)`. A different
+currency is refused before a catalogue write. Changing a field's currency or
+scale requires an explicit conversion; this release performs none. A price
+at scale 6 stays at scale 6: no automatic rounding, exchange or rescaling.
+Sum `amount.minor` grouped by `amount.currency` only for fields at the same
+scale. JSON Schema mapping uses `{"type":"object","format":"money",
+"currency":"EUR","scale":6}` on an entity property; nested money
+declarations are currently refused. Localized text readers are a separate step.
+
 ## Template planning from supplied contents
 
 The Rust library exposes `template_plan::plan(bases, local, target, manifest_name)`.
