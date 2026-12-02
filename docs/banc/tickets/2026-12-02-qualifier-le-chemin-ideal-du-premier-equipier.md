@@ -1,0 +1,24 @@
+# Qualifier le chemin idéal du premier équipier
+
+- **État** : en cours, reprise le 2 décembre 2026 après le départ donné par Lucie
+- **Famille** : produit
+- **Gravité** : planification ; prouver le parcours d'outils avant sa comparaison au vrai modèle
+- **Atteignable en service** : oui, création déclarative d'un backend par un équipier
+- **Touche rag3weaver** : oui, témoin teammate, chemin agent déclaré et outil d'alignement
+- **Pour** : banc
+- **Signalé par** : reprise de docs/banc/02-12-2026/01-rapport-de-la-session.md, sections Reprendre et chemin idéal
+
+## Reprise et preuves antérieures
+
+Le témoin est déjà poussé sur banc/02-12-2026-equipe-temoin-1, b5ebd1df4903c75c8ad72237656d27da121fa663. La sonde intègre les dépendances non atterries : banc/02-12-2026-equipe-sonde, ae129bb52bb25d625f922feb4ac73597b770ed13.
+Dernier rouge relu sur luciepc : temoin-equipe-c0cb19d51b-185410.log, unknown argument path sur list_files. Le correctif déjà poussé remplace path par path_prefix dans le chemin déclaré ; aucun rejeu depuis la pause.
+
+## Travail attendu
+
+Rejouer le témoin exact sur la sonde figée, avec grille et journal propres, sous poste cpu/32G et borne globale. Ce résultat qualifiera la sonde seulement. Après atterrissage effectif de template-donnees, ed-create-backend-files, created-backend-param et declare-schema, reposer le témoin sans ses parents sur master dans une branche neuve ; jouer le témoin et les suites requises/check_features puis déposer au pousseur. Ne pas redéposer les dépendances en file.
+
+Au relevé initial de reprise : template-donnees est atterri (a021b3b0a0), film-2 aussi (5985fe9e57, PR1160) ; ED/files, A2 et declare-schema restent en file. La passe réelle DeepSeek filmée ne commence qu'après dépôt du témoin1 et vérification du budget autorisé ; aucun secret ou service modifié pour cette reprise. Les décisions de licence et autres gestes réservés à Lucie restent en attente.
+
+## Fin
+
+Témoin idéal vert sur tête reposée sans parent, grille conservée, dépôt fusionné vérifié ancêtre de master, puis comparaison réelle suivie avec preuves et limites. Le ticket archi sur la négation reste chez archi ; ne pas le fermer par cette qualification.
