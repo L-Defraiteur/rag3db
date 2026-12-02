@@ -27,3 +27,9 @@ plafond, plus `e2e_demon_hote`.
 3 jours, en trois lots (préalables ; outils et boîte ; fusion et bornes). Après S1 et S2 : un
 sous-agent qui s'épuise en lecture n'apporte rien.
 
+
+## Priorité du 2 décembre : une petite tâche IDE terminée par deux agents
+
+Lucie demande maintenant une preuve minimale dans le vrai parcours IDE, d'abord modèles scriptés puis DeepSeek Vertex, coopération et résultat visibles. Le banc porte scénario/oracle/trace/film sous docs/banc/tickets/2026-12-02-deux-agents-terminent-une-petite-tache-dans-l-ide.md ; la brique à un équipier est déjà verte sur sonde, elle ne vaut pas preuve de deux agents.
+
+B1 atterri40349ae6/PR1152 : réutiliser les rôles déclarés et AgentTurnNode avant de fabriquer un nouvel outil de délégation. Archi garde rôles/bornes B2 et rattachement des tours ; confirmer le contrat disponible et les sorties trace/coût. Scénario proposé : analyste read_file seul lit trois lignesCSV, rend A17 pour mercredi ; orchestrateur écrit le rapport et répond dans l'IDE. Pas d'autre backend nécessaire au minimum. La capture doit être prête avant tout appel réel, tous les échecs/traces/coûts conservés ; pas de départ si capture indisponible. Le parent reste ouvert jusqu'à la preuve du parcours, pas clos sur seule présence des primitives.
