@@ -5,7 +5,7 @@
 - **Famille** : produit
 - **Gravité** : moyenne : la mémoire seule ne restaure pas l'identité ni les politiques après arrêt, et ne suffit pas aux réponses de clés complètes
 - **Atteignable en service** : oui, le serveur utilise MemoryDirectory par défaut ; aucune persistance de tenant n'est qualifiée
-- **Touche rag3weaver** : son usage en bibliothèque par nect4r ; ne pas ajouter de logique métier nect4r dans son runtime
+- **Touche rag3weaver** : oui, son usage en bibliothèque par nect4r ; ne pas ajouter de logique métier nect4r dans son runtime
 
 ## Acquis et manque
 
