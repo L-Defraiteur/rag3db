@@ -85,3 +85,11 @@ CI74/logo reste son ticket distinct : aucun diagnostic de sa cause ni fusion
 Docs dans le worktree /home/lucied/git_workspaces/cx-lucivy-resume-docs-20261202,
 branche cx-lucivy-ci-finish-20261202, pour atterrissage par le pousseur.
 Aucun nouveau calcul/target/service, aucun nettoyage ou branche supprimée.
+
+Dépôt documentaire : premier refus du garde anti-retrait (37lignes du lot
+lucivy-resume-20261202) dû à un déplacement dont la similarité était descendue
+à41% après ajout du diagnostic. Le ticket clos est condensé et son diagnostic
+complet conservé dans preuves/ci-finish-75/ticket-diagnostic-complet.md ;
+le déplacement redevient un renommage reconnu. Aucun contenu tiers retiré,
+aucun RETIRE ni affaiblissement du garde partagé. Vérifier la file/landed
+avant de dire ce lot documentaire atterri.
