@@ -216,6 +216,10 @@ pub(crate) struct Navigateur {
     pub(crate) stacks_read: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
     /// The requests whose stacks were read (the document's address and the request's rank): once each.
     stacks_reported: std::collections::HashSet<String>,
+    /// **Who reads the stacks**: the host's, this process (the witnesses' host runs in it). A witness of the reading
+    /// gives a child's, so that its own suite is never stopped (2 December 2026: under a suite's load, reading this
+    /// process stopped it 20.5 s, and a neighbour's view waited 15 s).
+    pub(crate) stacks_reader: Box<dyn Fn() -> String + Send>,
 }
 
 /// The bound past which a request of the page in flight has the host's stacks read: 30 s, where every other request of
@@ -305,6 +309,7 @@ impl Navigateur {
             stacks_bound: STACKS_BOUND,
             stacks_read: Default::default(),
             stacks_reported: Default::default(),
+            stacks_reader: Box::new(crate::host_stacks::host_stacks),
         };
         let context = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
         n.context = context["browserContextId"].as_str().expect("un contexte").to_string();
@@ -577,7 +582,10 @@ impl Navigateur {
                 .unwrap_or(Value::Null);
             if en_vol.as_u64().unwrap_or(0) > 0 {
                 calme_depuis = Instant::now();
-                self.read_stacks_past_the_bound();
+                // The time the reading took is not calm: the wait goes on from its end.
+                if self.read_stacks_past_the_bound() {
+                    calme_depuis = Instant::now();
+                }
             }
             if calme_depuis.elapsed() > CALME || depart.elapsed() > TOUT {
                 let vue = self.evaluer("document.getElementById('vue')?.innerText ?? document.body?.innerText ?? ''");
@@ -617,7 +625,7 @@ impl Navigateur {
     /// in this process: its stacks are this process's, read by gdb, which stops it for the time of the read (said in
     /// the journal). Read once per request; written to the pass's journal on stderr, outside the test's capture (a wait
     /// that ends green still leaves them), and kept in `stacks_read`, which the wait's panic names.
-    fn read_stacks_past_the_bound(&mut self) {
+    fn read_stacks_past_the_bound(&mut self) -> bool {
         let bound = self.stacks_bound.as_millis() as u64;
         let expression = format!(
             "JSON.stringify([...(window.__temoin_en_vol ?? new Map()).entries()].map(([k, v]) => \
@@ -625,18 +633,18 @@ impl Navigateur {
              .filter(e => e[2] > {bound}))"
         );
         let Ok(r) = self.commande_ou_navigation("Runtime.evaluate", json!({ "expression": expression, "returnByValue": true })) else {
-            return;
+            return false;
         };
         let overdue: Vec<(String, String, u64)> = r["result"]["value"].as_str().and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default();
         let new: Vec<(String, String, u64)> = overdue.into_iter().filter(|(k, _, _)| !self.stacks_reported.contains(k)).collect();
         if new.is_empty() {
-            return;
+            return false;
         }
         let requests = new.iter().map(|(_, v, ms)| format!("{} (en vol depuis {} s)", v.trim(), ms / 1000)).collect::<Vec<_>>().join(" ; ");
         let started = Instant::now();
-        let stacks = crate::host_stacks::host_stacks();
+        let stacks = (self.stacks_reader)();
         let text = format!(
-            "[navigateur] {} : requête(s) en vol au-delà de {} s : {requests} — piles de l'hôte (ce processus, arrêté {} ms pour la lecture) :\n{stacks}\n",
+            "[navigateur] {} : requête(s) en vol au-delà de {} s : {requests} — piles de l'hôte (lues en {} ms) :\n{stacks}\n",
             time_of_day(),
             self.stacks_bound.as_secs(),
             started.elapsed().as_millis()
@@ -644,6 +652,7 @@ impl Navigateur {
         let _ = std::io::stderr().write_all(text.as_bytes());
         self.stacks_reported.extend(new.into_iter().map(|(k, _, _)| k));
         self.stacks_read.lock().unwrap_or_else(|p| p.into_inner()).push(text);
+        true
     }
 }
 
@@ -1938,10 +1947,10 @@ mod tests {
 /// **A request of the page in flight past its bound leaves the host's stacks in the pass's journal** (2 December 2026,
 /// ticket `2026-12-02-la-relecture-d-une-tache-ne-repond-pas-sous-la-charge-d-un-train`: `GET /ide/taches` stayed 120 s
 /// in flight under a train's load, and nothing said what the host was doing). The page asks `GET /ide/temoin/bloquee`,
-/// a route of the host that hangs on purpose; past the bound (2 s here), the wait reads the stacks of the host's
-/// process once, writes them to the journal with the request, and keeps waiting. The stacks show the hung route's
-/// function. The route is released once they are read; the page's request answers and the wait ends. A ticker of this
-/// process says how long the read stopped it: a pause, never a frozen suite.
+/// a route of the host that hangs on purpose; past the bound (2 s here), the wait reads the stacks once, writes them to
+/// the journal with the request, and keeps waiting. In service they are the host's, this process's; here a child's,
+/// which a tracer may read without stopping the suite. The route is released once they are read; the page's request
+/// answers and the wait ends. A ticker of this process says it was never stopped.
 #[cfg(all(feature = "code", feature = "rag3db-native"))]
 #[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : une étape de passe à part, --features navigateur (scripts/temoins_navigateur.sh)")]
 #[test]
@@ -1955,6 +1964,20 @@ fn a_request_in_flight_past_its_bound_leaves_the_host_stacks_in_the_journal() {
     let racine = format!("http://{adresse}");
     let mut n = Navigateur::lancer(&binaire);
     n.stacks_bound = Duration::from_secs(2);
+    // The stacks of a child, a stand-in for a host suspended on purpose, which lets any tracer read it: never this
+    // process, whose reading would stop the suite.
+    let mut child = std::process::Command::new("python3")
+        .args(["-c", "import ctypes, time\nctypes.CDLL(None).prctl(0x59616d61, ctypes.c_ulong(-1), 0, 0, 0)\nprint('pret', flush=True)\ntime.sleep(300)\n"])
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .expect("a child for the stacks");
+    {
+        use std::io::BufRead;
+        let mut line = String::new();
+        let _ = std::io::BufReader::new(child.stdout.take().unwrap()).read_line(&mut line);
+    }
+    let pid = child.id();
+    n.stacks_reader = Box::new(move || crate::host_stacks::stacks_of(pid));
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     // The route is released once the stacks are read, or after 60 s without them (the red: the wait then ends green,
     // and the read is missing).
@@ -1994,7 +2017,9 @@ fn a_request_in_flight_past_its_bound_leaves_the_host_stacks_in_the_journal() {
     eprintln!("[piles] lectures : {} ; la plus longue pause du processus : {} ms", reads.len(), longest.as_millis());
     assert!(reads.len() == 1, "one read of the stacks, past the bound, for the request in flight; read: {reads:#?}");
     assert!(reads[0].contains("/ide/temoin/bloquee"), "the read names the request in flight: {}", reads[0]);
-    assert!(reads[0].contains("a_route_blocked_on_purpose"), "the host's stacks show the hung route: {}", reads[0]);
+    assert!(reads[0].contains("Thread ") && !reads[0].contains("piles non relevées"), "the stacks are read: {}", reads[0]);
+    let _ = child.kill();
+    let _ = child.wait();
     // Never the suite's own process (2 December 2026: under a suite's load, reading this process's stacks stopped it
     // 20.5 s, and a neighbour's view waited 15 s): a pause of a few scheduling ticks at most.
     assert!(longest < Duration::from_millis(300), "the read stopped this process {} ms: it froze the suite", longest.as_millis());
