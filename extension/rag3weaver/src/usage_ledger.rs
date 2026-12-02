@@ -95,7 +95,14 @@ impl Tariff {
     /// The rates of a call whose prompt (the input, the cache written and the cache read) is `prompt_tokens`: those of
     /// the tier with the highest threshold below it, or the tariff's own; a cache price absent is the input price.
     pub fn rates(&self, prompt_tokens: u64) -> Rates {
-        let _ = prompt_tokens; // red: the tiers are not read yet
+        if let Some(t) = self.tiers.iter().filter(|t| prompt_tokens > t.above_tokens).max_by_key(|t| t.above_tokens) {
+            return Rates {
+                input: t.input,
+                cache_write: t.cache_write.unwrap_or(t.input),
+                cache_read: t.cache_read.unwrap_or(t.input),
+                output: t.output,
+            };
+        }
         Rates {
             input: self.input,
             cache_write: self.cache_write.unwrap_or(self.input),
@@ -223,6 +230,21 @@ impl Prices {
                 if all.iter().flatten().any(|v| !v.is_finite() || *v < 0.0) {
                     return Err(format!("{slug}: a price is negative or not a number"));
                 }
+                let mut below = 0;
+                for tier in &t.tiers {
+                    let at = tier.above_tokens;
+                    if at == 0 {
+                        return Err(format!("{slug}: a tier above 0 tokens is the tariff itself: its prices go in the tariff"));
+                    }
+                    let all = [Some(tier.input), tier.cache_write, tier.cache_read, Some(tier.output)];
+                    if all.iter().flatten().any(|v| !v.is_finite() || *v < 0.0) {
+                        return Err(format!("{slug}: a tier above {at} tokens has a price that is negative or not a number"));
+                    }
+                    if at <= below {
+                        return Err(format!("{slug}: the tiers' thresholds go up, each above the one before ({below}, then {at})"));
+                    }
+                    below = at;
+                }
             }
         }
         Ok(())
@@ -259,12 +281,14 @@ impl Tokens {
         })
     }
 
-    /// The cost under `t`, in the prices' currency.
+    /// The cost under `t`, in the prices' currency, at the rates of the tier the call's prompt passes, if any
+    /// ([`Tariff::rates`]).
     pub fn cost(&self, t: &Tariff, batch: bool) -> f64 {
-        let c = self.input as f64 * t.input
-            + self.cache_write as f64 * t.cache_write.unwrap_or(t.input)
-            + self.cache_read as f64 * t.cache_read.unwrap_or(t.input)
-            + self.output as f64 * t.output;
+        let r = t.rates(self.input + self.cache_write + self.cache_read);
+        let c = self.input as f64 * r.input
+            + self.cache_write as f64 * r.cache_write
+            + self.cache_read as f64 * r.cache_read
+            + self.output as f64 * r.output;
         c / 1e6 * if batch { t.batch.unwrap_or(1.0) } else { 1.0 }
     }
 }
