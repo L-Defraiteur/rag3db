@@ -371,3 +371,49 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     );
     thread.join().unwrap();
 }
+
+#[test]
+fn a_chat_factory_with_an_unexpected_model_never_generates() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let d = tempfile::tempdir().unwrap();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let factory: ChatModel = Arc::new(move |_| {
+        let count = count.clone();
+        Ok(Arc::new(CallbackLlm::new(
+            "unexpected-scripted-model",
+            4096,
+            move |turns, opts, sink| {
+                count.fetch_add(1, Ordering::SeqCst);
+                MockLlm::new("must never be generated").generate(turns, opts, sink)
+            },
+        )))
+    });
+    let workshop = crate::daemon_host::atelier_fichiers::tests::atelier_avec_configuration(
+        d.path(),
+        factory,
+        |m| {
+            m["models"]["llm"] = json!({"access":"compatible","provider":"openai","name":"scripted-orchestrator","model":"scripted-orchestrator","address":"http://127.0.0.1:1"});
+        },
+    );
+    let llm = workshop
+        .host
+        .with_backend(&workshop.h, |b| {
+            workshop
+                .host
+                .llm_du_chat(&workshop.h.manifest, &b.prepared())
+        })
+        .unwrap()
+        .unwrap();
+    let result = llm.generate(
+        &[crate::llm::Turn::user("identity refusal witness")],
+        &crate::llm::GenOptions::default(),
+        &mut crate::llm::StringSink::default(),
+    );
+    assert!(
+        result.is_err(),
+        "unexpected model reached generate; actual callbacks={}",
+        calls.load(Ordering::SeqCst)
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+}
