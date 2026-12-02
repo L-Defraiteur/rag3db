@@ -1,0 +1,60 @@
+# La file d'éviction écrit 8 octets par page du tampon maximal dès l'ouverture d'une base
+
+- **État** : ouvert (2 décembre 2026)
+- **Famille** : moteur
+- **Gravité** : mémoire ; une base vide prend 1/512 de son tampon maximal en mémoire résidente, soit 150 Mio par base au défaut du moteur sur un poste de 96 Go
+- **Atteignable en service** : oui. Chaque base ouverte, surtout au défaut du moteur (80 % de la mémoire), ce que rag3weaver garde pour les bases en mémoire (`in_memory_choice`)
+- **Touche rag3weaver** : oui, à chaque base ouverte, et d'autant plus qu'il en ouvre beaucoup
+- **Signalé par** : la mesure des 87 Mio par base ouverte (2 décembre 2026)
+- **Pour** : le moteur, son gestionnaire de tampon
+
+## Le constat
+
+Un programme qui n'appelle que l'API C (`rag3db_database_init`, puis `rag3db_connection_init`, rien d'autre) ouvre des
+bases vides dans un même processus, et lit son `/proc/self/smaps`. Lib épinglée 2589c50f6b, luciepc (93 Gio, 24 cœurs).
+
+| tampon maximal | RSS d'une base | pente par base (1 à 20 bases) |
+|---|---|---|
+| défaut (80 %, 76,6 Gio) | 161,6 Mio | 150,6 Mio |
+| 16 Gio | 43,9 Mio | |
+| 8 Gio (la règle de rag3weaver) | 27,3 Mio | 16,9 Mio |
+| 4 Gio | 19,9 Mio | |
+| 1 Gio | 13,9 Mio | |
+| 256 Mio | 12,0 Mio | 1,4 Mio |
+| 16 Mio | 11,5 Mio | 1,0 Mio |
+
+Au défaut, tout l'écart tient en **un seul mapping anonyme de 153 296 kio, entièrement touché** (`Private_Dirty`).
+Il disparaît à 16 Mio de tampon. La pente est de 2 Mio par Gio de tampon maximal, soit 8 octets par page de 4 Kio.
+
+Le reste est à sa place :
+
+- **les fils** : 24 par base (`max_num_threads` suit les cœurs), soit 481 fils pour 20 bases. Leurs piles sont
+  réservées mais non touchées : un fil (`max_num_threads = 1`) ou 24 donnent le même RSS ;
+- **la région virtuelle** de `max_db_size` (8 Tio) : de l'espace d'adresses, pas de RSS ;
+- **l'extension vector** : 6 Mio au premier chargement (la lib), puis 1 à 2,3 Mio par base.
+
+## La cause
+
+`BufferManager` construit `evictionQueue{bufferPoolSize / RAG3DB_PAGE_SIZE}` (`buffer_manager.cpp:70`).
+`EvictionQueue` alloue `std::make_unique<std::atomic<EvictionCandidate>[]>(capacity)` (`buffer_manager.h:64-68`). Un
+`EvictionCandidate` fait 8 octets, et sa valeur par défaut est `EMPTY = {UINT32_MAX, INVALID_PAGE_IDX}` : elle
+n'est pas nulle. Chaque case est donc écrite à la construction, et toutes les pages du tableau sont touchées, une
+case par page que le tampon **pourrait** un jour tenir. Le coût est compté dans `usedMemory` (`buffer_manager.cpp:71`),
+mais il est payé d'avance, même pour une base vide qui ne tiendra jamais une page.
+
+## Une piste
+
+Coder la case vide par zéro (par exemple, l'indice du fichier plus un), et allouer le tableau à zéro sans l'écrire
+(`calloc`, ou `mmap` anonyme) : le noyau ne donne une page qu'au premier remplissage de la file. Le RSS suit alors les
+pages réellement en mémoire, et non le tampon maximal. Une autre voie est un tampon partagé entre bases ; c'est la
+conception en cours du moteur multi-bases.
+
+## Ce que la mesure ne couvre pas
+
+- **les 87 Mio d'embarquement** : sous la règle de rag3weaver (8 Gio), une base vide sur disque prend 17 Mio, et
+  19 Mio avec l'extension vector. Le reste vient de rag3weaver, ou de bases en mémoire au défaut du moteur
+  (150 Mio à luciepc, 194 Mio à la tablette) ;
+- **l'extension fts**, absente du magasin de libs ;
+- **la file de pages du WAL**, que l'API C ne règle pas.
+
+Programme et relevés : `~/.cache/rag3weaver-build/mesures-hotfixs/memoire-87/` à luciepc (`memoire.c`).
