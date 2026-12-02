@@ -1,6 +1,6 @@
 # La recopie du pousseur perd la table de rangement du décor
 
-- **État** : en cours, diagnostic établi, pause conservée et aucun retrait opérationnel autorisé
+- **État** : corrigé 42111bc1841ef957816c3b2a80d9633fc93816a7 (PR1176 fusionnée, recopie et reprise vérifiées le2décembre)
 - **Famille** : produit
 - **Gravité** : blocage, pousseur en pause après PR1175
 - **Atteignable en service** : oui, qualification de la copie cache après atterrissage d'un lot
@@ -88,3 +88,36 @@ ouvert tant que la réparation n'est pas atterrie/déployée et la récupératio
 la file vérifiée par son porteur. Aucun step/run de production, retrait réel,
 recopie active, changement d'ordre de file ou levée de pause par cette session.
 Les step/rangements de la qualification concernent seulement ses décors jetables.
+
+
+## Clôture vérifiée — 2 décembre, après reprise par orchestration
+
+Cette section remplace les états opérationnels d'attente ci-dessus, conservés
+comme historique. PR1176 **MERGED**, mergeCommit
+42111bc1841ef957816c3b2a80d9633fc93816a7, mergedAt2026-12-02T21:27:57Z ;
+ascendance de ce commit dans origin/master vérifiée après fetch (master relevé
+6f6bb0c93ff1f960b5427b43c69680dc99d02bbc).
+
+Le journal du pousseur atteste : témoin source vert22:27:25, témoin ciblé
+vert22:27:26, lot poussé22:28:01, **recopie pusher.sh verte22:36:55**, puis
+recopie chez lucie-tablette au même instant. Le journal de recopie intégral
+compte175verts,0rouge. Son SHA256 après cette reprise est
+c14ff06c947cc55b66297e076edb6c69b7bc9ffebdadd30f4432a4a1d9fe8879.
+
+Trois mesures concordantes sur le SHA256 complet qualifié :
+**e3e0c3aa70d54ab682e37e3e9a520d126499ae857e93e3f123f5dd8cce2c5b26** :
+cache PC, script ouvert FD255 du PID2234721 (pread sans déplacer sa position),
+et cache tablette. Le FD désigne désormais le chemin pusher.sh actif.
+Pause absente au contrôle2026-12-02T21:39:43Z. Des lots suivants ont été poussés,
+dont search-in-files-verdict-02dec et arbre-console-qualified-02dec à22:37,
+puis ed-preferences-recipe-02dec et nect4r-2-integration-status-02-12 à22:38.
+La reprise opérationnelle a été pilotée par orchestration, pas par ce lot de clôture.
+
+Preuves PC conservées dans
+~/.cache/codeparsers-notes/pusher-recopy-1175-20261202/closure-pr1176/ :
+pr.json (sortie gh), events.tsv, last-recopy.log et runtime.json. Les preuves
+initiales et la qualification isolée restent dans leurs dossiers précédents.
+
+**Ce seul ticket est clos.** witness-hosts-close-2 est encore en file au relevé ;
+aucun déblocage de tool-output-handles-2 ou du lot2 output: n'est déduit de cette
+réparation. Le ticket search_in_files et les autres tickets restent ouverts.
