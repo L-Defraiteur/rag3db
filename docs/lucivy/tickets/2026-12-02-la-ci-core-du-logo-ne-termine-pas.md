@@ -12,7 +12,7 @@ lucivy-core and lucivy-cpp IN_PROGRESS depuis2026-12-02T14:23:51Z,
 toujours en cours au relevé après19:40UTC. Ce contrôle est Ubuntu,
 étape lucivy-core en cours ; ce n’est pas un job macOS sans runner.
 Job143534137557, run46902081514. Métadonnées dans
-../02-12-2026/preuves/lazy-writer-resume/logo-core-job.json.
+../02-12-2026/preuves/lazy-writer-resume/logo-core-job.json.md.
 Téléchargement de son journal par API essayé une fois : HTTP404, codeCLI1,
 aucun journal exploitable. Aucun cancel/rerun ni fusion.
 

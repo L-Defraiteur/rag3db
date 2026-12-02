@@ -1,6 +1,6 @@
 # La réouverture perd le budget et l’écrivain paresseux
 
-- **État** : ouvert ; correctif88b6f40, trois témoins verts après rouge épinglé, PR75/CI et non-régression en cours.
+- **État** : ouvert ; correctif88b6f40, 119tests locaux verts après rouge épinglé, PR75 attend sa CI complète avant fusion.
 - **Famille** : moteur
 - **Gravité** : moyenne ; l’index rouvert prend un verrou et un budget non demandés.
 - **Pour** : lucivy
@@ -28,3 +28,10 @@ Bruts../02-12-2026/preuves/lazy-writer-resume. PR75 brouillon ouverte.
 README seul ajouté ensuite593928a pour documenter les options non publiées ;
 les sources Rust restent identiques. Régressions lib/générations/planchers/
 verrou programmées sousposteCPU, CI du nouveauHEAD en cours. Aucun tag/version.
+
+Régressions sur593928a97c66de45436036741c676784daf6ef7c : lib99PASS,
+planchers6PASS, générations10PASS, verrou1PASS,0FAIL/0ignored/rc0.
+Sans ABSENT_OK ni overrides budgets, posteCPU32G/4jobs/timeout1200.
+Témoin de course terminé normalement dans cette passe, pas une preuve
+d’absence générale de blocage. Total119tests locaux verts avec les3ciblés.
+CI et fusion encore attendues, ticket maintenu ouvert jusqu’à intégration.
