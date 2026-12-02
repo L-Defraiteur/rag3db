@@ -12,7 +12,10 @@
 #include "extension/transformer_extension.h"
 #include "main/client_context.h"
 #include "main/database_manager.h"
+#include "main/engine.h"
 #include "storage/buffer_manager/buffer_manager.h"
+#include "storage/file_handle.h"
+#include "storage/shadow_file.h"
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -115,6 +118,15 @@ SystemConfig::SystemConfig(uint64_t bufferPoolSize_, uint64_t maxNumThreads, boo
 Database::Database(std::string_view databasePath, SystemConfig systemConfig)
     : Database(databasePath, systemConfig, initBufferManager) {}
 
+Database::Database(std::string_view databasePath, SystemConfig systemConfig, Engine& engine)
+    : dbConfig(systemConfig), engine{&engine} {
+    dbConfig.bufferPoolSize = engine.getConfig().bufferPoolSize;
+    dbConfig.maxNumThreads = engine.getConfig().maxNumThreads;
+    dbConfig.testDiePoint = TestHooks::readFromEnvironment();
+    TestHooks::armFailPointFromEnvironment();
+    initMembers(databasePath, initBufferManager);
+}
+
 Database::Database(std::string_view databasePath, SystemConfig systemConfig,
     construct_bm_func_t constructBMFunc)
     : dbConfig(systemConfig) {
@@ -190,14 +202,21 @@ void Database::initMembers(std::string_view dbPath, construct_bm_func_t initBmFu
         }
     }
 
-    bufferManager = initBmFunc(*this);
-    memoryManager = std::make_unique<MemoryManager>(bufferManager.get(), vfs.get());
+    if (engine != nullptr) {
+        bufferManagerRef = engine->getBufferManager();
+        queryProcessorRef = engine->getQueryProcessor();
+    } else {
+        bufferManager = initBmFunc(*this);
 #if defined(__APPLE__)
-    queryProcessor =
-        std::make_unique<processor::QueryProcessor>(dbConfig.maxNumThreads, dbConfig.threadQos);
+        queryProcessor =
+            std::make_unique<processor::QueryProcessor>(dbConfig.maxNumThreads, dbConfig.threadQos);
 #else
-    queryProcessor = std::make_unique<processor::QueryProcessor>(dbConfig.maxNumThreads);
+        queryProcessor = std::make_unique<processor::QueryProcessor>(dbConfig.maxNumThreads);
 #endif
+        bufferManagerRef = bufferManager.get();
+        queryProcessorRef = queryProcessor.get();
+    }
+    memoryManager = std::make_unique<MemoryManager>(bufferManagerRef, vfs.get());
 
     catalog = std::make_unique<Catalog>();
     storageManager = std::make_unique<StorageManager>(databasePath, dbConfig.readOnly,
@@ -224,6 +243,25 @@ Database::~Database() {
         } catch (...) {} // NOLINT
     }
     dbLifeCycleManager->isDatabaseClosed = true;
+    if (engine != nullptr) {
+        // multibase-proto : les fichiers de cette base sont rendus au tampon de l'Engine, après la
+        // destruction de ce qui les lit ; ses cadres reviennent aux autres bases.
+        std::vector<storage::FileHandle*> files;
+        if (storageManager) {
+            files.push_back(storageManager->getDataFH());
+            files.push_back(storageManager->getShadowFile().getShadowingFHIfAny());
+        }
+        if (memoryManager) {
+            files.push_back(memoryManager->getTempFileHandle());
+        }
+        transactionManager.reset();
+        storageManager.reset();
+        catalog.reset();
+        memoryManager.reset();
+        for (auto* file : files) {
+            bufferManagerRef->releaseFileHandle(file);
+        }
+    }
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): Semantically non-const function.

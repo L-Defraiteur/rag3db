@@ -187,6 +187,9 @@ void ShadowFile::clear(BufferManager& bm) {
 
 void ShadowFile::reset() {
     shadowingFH->resetFileInfo();
+    // multibase-proto : le fichier est rendu au tampon ; chaque point de reprise en enregistrait un
+    // neuf, et le tampon gardait les anciens pour toute la vie du processus.
+    bm.releaseFileHandle(shadowingFH);
     shadowingFH = nullptr;
     vfs->removeFileIfExists(shadowFilePath);
 }

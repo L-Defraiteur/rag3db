@@ -14,6 +14,9 @@
 #include "rag3db_fwd.h"
 
 namespace rag3db {
+namespace main {
+class Engine;
+} // namespace main
 namespace common {
 struct FileInfo;
 } // namespace common
@@ -132,6 +135,9 @@ public:
      */
     RAG3DB_API explicit Database(std::string_view databasePath,
         SystemConfig systemConfig = SystemConfig());
+    // multibase-proto : une base ouverte dans un Engine, dont elle partage le tampon et les fils.
+    // bufferPoolSize et maxNumThreads de systemConfig sont alors ceux de l'Engine.
+    RAG3DB_API Database(std::string_view databasePath, SystemConfig systemConfig, Engine& engine);
     /**
      * @brief Destructs the database object.
      */
@@ -188,7 +194,7 @@ public:
 
     storage::MemoryManager* getMemoryManager() { return memoryManager.get(); }
 
-    processor::QueryProcessor* getQueryProcessor() { return queryProcessor.get(); }
+    processor::QueryProcessor* getQueryProcessor() { return queryProcessorRef; }
 
     extension::ExtensionManager* getExtensionManager() { return extensionManager.get(); }
 
@@ -225,7 +231,11 @@ private:
     std::string databasePath;
     DBConfig dbConfig;
     std::unique_ptr<common::VirtualFileSystem> vfs;
+    // L'Engine qui porte cette base, ou null pour une base seule.
+    Engine* engine = nullptr;
     std::unique_ptr<storage::BufferManager> bufferManager;
+    storage::BufferManager* bufferManagerRef = nullptr;
+    processor::QueryProcessor* queryProcessorRef = nullptr;
     std::unique_ptr<storage::MemoryManager> memoryManager;
     std::unique_ptr<processor::QueryProcessor> queryProcessor;
     std::unique_ptr<catalog::Catalog> catalog;

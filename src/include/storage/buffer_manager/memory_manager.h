@@ -90,6 +90,8 @@ public:
     common::page_offset_t getPageSize() const { return pageSize; }
 
     BufferManager* getBufferManager() const { return bm; }
+    // Le fichier temporaire en mémoire de ce gestionnaire, enregistré dans le tampon.
+    FileHandle* getTempFileHandle() const { return fh; }
 
     static MemoryManager* Get(const main::ClientContext& context);
 

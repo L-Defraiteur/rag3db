@@ -2,8 +2,11 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <memory>
+#include <mutex>
+#include <shared_mutex>
 #include <vector>
 
 #include "common/types/types.h"
@@ -207,11 +210,15 @@ public:
         common::page_idx_t pageIdx);
 
     // For files that are managed by BM, their FileHandles should be created through this function.
+    // multibase-proto : les fichiers enregistrés ont un emplacement stable, jamais réemployé ;
+    // une base qui se ferme rend ses fichiers par releaseFileHandle.
     FileHandle* getFileHandle(const std::string& filePath, uint8_t flags,
-        common::VirtualFileSystem* vfs, main::ClientContext* context) {
-        fileHandles.emplace_back(
-            std::make_unique<FileHandle>(filePath, flags, this, fileHandles.size(), vfs, context));
-        return fileHandles.back().get();
+        common::VirtualFileSystem* vfs, main::ClientContext* context);
+    // Rend les cadres d'un fichier puis vide son emplacement, et détruit le fichier. Pour une base
+    // qui se ferme dans un tampon partagé.
+    void releaseFileHandle(FileHandle* fileHandle);
+    FileHandle* fileHandleAt(common::file_idx_t fileIdx) const {
+        return fileIdx < MAX_FILE_HANDLES ? fileHandleSlots.get()[fileIdx].load() : nullptr;
     }
 
     uint64_t getMemoryLimit() const { return bufferPoolSize; }
@@ -293,7 +300,15 @@ private:
     // Each VMRegion corresponds to a virtual memory region of a specific page size. Currently, we
     // hold two sizes of REGULAR_PAGE and TEMP_PAGE.
     std::array<std::unique_ptr<VMRegion>, 2> vmRegions;
-    std::vector<std::unique_ptr<FileHandle>> fileHandles;
+    static constexpr uint32_t MAX_FILE_HANDLES = 1u << 20;
+    struct FreeSlots {
+        void operator()(std::atomic<FileHandle*>* slots) const { std::free(slots); }
+    };
+    std::unique_ptr<std::atomic<FileHandle*>, FreeSlots> fileHandleSlots;
+    std::mutex fileHandlesMtx;
+    // Tenu en partagé par l'éviction, en exclusif par releaseFileHandle.
+    std::shared_mutex fileHandlesRelease;
+    std::vector<std::unique_ptr<FileHandle>> ownedFileHandles;
     std::unique_ptr<Spiller> spiller;
     common::VirtualFileSystem* vfs;
 };

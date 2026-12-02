@@ -22,7 +22,7 @@ class CopyTestHelper {
 public:
     static std::vector<std::unique_ptr<storage::FileHandle>>& getBMFileHandles(
         storage::BufferManager* bm) {
-        return bm->fileHandles;
+        return bm->ownedFileHandles;
     }
 };
 
@@ -343,7 +343,9 @@ void CopyTest::relCopyBMExceptionRecovery(bool journaled) {
             [this](main::QueryResult*) {
                 // clear the BM so that the failure frequency isn't messed with by cached pages
                 for (auto& fh : CopyTestHelper::getBMFileHandles(currentBM)) {
-                    currentBM->removeFilePagesFromFrames(*fh);
+                    if (fh) { // un fichier rendu (le fichier d'ombre d'un point de reprise)
+                        currentBM->removeFilePagesFromFrames(*fh);
+                    }
                 }
                 currentBM->removeEvictedCandidates();
                 return false;

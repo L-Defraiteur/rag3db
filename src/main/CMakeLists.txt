@@ -7,6 +7,7 @@ add_library(rag3db_main
         connection.cpp
         database.cpp
         database_manager.cpp
+        engine.cpp
         plan_printer.cpp
         prepared_statement.cpp
         query_result.cpp
