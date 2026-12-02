@@ -83,3 +83,26 @@ Verdict du lot glob et atterrissage réellement vérifiés, ou retour rouge
 classifié sur ses traces avec suivi restant explicite. Le classement du défaut
 FD et la fermeture du ticket Archi restent conditionnés par leur propre
 qualification/intégration. Un vert isolé de glob ne ferme ni le défaut FD ni ED.
+
+## Apport de la lecture de source et premier résultat de bissection
+
+Le propre témoin glob sous vue utilise aussi le chemin de fixture concerné :
+view_glob_tests::glob_reads_the_worktree_of_a_view_uncommitted_files_included
+→ atelier_fichiers::tests::atelier/atelier_avec_configuration → chat_qui_code::hote.
+Atelier n'a pas de Drop de fermeture dans ce train ; le témoin ferme sa vue,
+pas son hôte. Le correctif commun Archi dans hote couvre donc aussi cette fixture.
+Aucun solde net de FD de ce test n'a été mesuré ici : ne pas attribuer un nombre
+de fuites au seul glob, ni l'exonérer sur le vert de son assertion fonctionnelle.
+Le nouveau témoin daily_cap lu en source ne construit pas de DaemonHost ; il
+exerce Ledger sur ses répertoires temporaires.
+
+Bissection automatique e957a6a2948f132a6e074eca54dc557ef10056b3 : lib terminée
+3521PASS/0FAIL/146ignored en235.23s. Check_features9/9 terminé ; étape navigateur
+encore en cours au relevé. C'est un résultat de lib, PAS encore le verdict final
+du lot, ni une correction du FD historique. ED a accusé réception du premier
+apport et conserve la distinction témoin daily_cap vert / train non qualifié.
+
+Le classement d'un retour rouge ne ferme pas ce suivi : si le lot reste en file
+ou attend le correctif commun, conserver son action ouverte jusqu'à intégration
+ou transfert explicitement accepté. Aucun dépôt documentaire dans la file n'a
+été effectué dans cette intervention, conformément à la consigne de ne pas la modifier.
