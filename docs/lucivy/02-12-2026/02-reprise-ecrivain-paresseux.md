@@ -65,3 +65,14 @@ changé depuis ce vert. CI relancée automatiquement par cette doc nécessaire,
 pas un rejeu de rouge ; aucune fusion sur l’ancienne tête. Régressions lib/
 tagged_generations/tagged_floors/writer_keeps_its_lock en file posteCPU sous
 timeout1200, sans ABSENT_OK,4jobs ; pas de résultat encore attribué.
+
+Observation CI74 : dernier job core commencé14:23:51UTC toujoursen cours
+après19:40UTC, étape core Ubuntu. APIjournal404 ; aucun cancel/rerun.
+Ticket2026-12-02-la-ci-core-du-logo-ne-termine-pas.md ouvert ; ne pas appeler
+cela attenteMac ni attribuer un test sans son journal. PR75 reste aussi
+nonfusionnée/CI en cours. Les runnersMac de75 sont séparément en file.
+
+ClôtureLockBusy : un chemin retiré dans git add a laissé d’abord le déplacement
+seul dans e99f33a2a1 ; état et preuves ajoutés immédiatement98db2caa27 sans amend
+ni force. Arbre final contrôlé par check_tickets :924en-têtesVERT, ticket clos
+au bon emplacement et nouveau ticket de configuration ouvert.
