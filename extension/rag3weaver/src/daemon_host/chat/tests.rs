@@ -320,7 +320,7 @@ fn an_instruction_sent_during_a_turn_stays_in_the_thread_after_it() {
         assert!(Instant::now() < fin, "the turn did not start");
         std::thread::sleep(Duration::from_millis(20));
     };
-    let note = host.chat_turn(&id, "une consigne en cours de tour").unwrap();
+    let note = host.chat_turn_by(&id, "une consigne en cours de tour", &json!({ "kind": "human", "client": "ide" })).unwrap();
     assert_eq!(note["received_during_turn"], true, "{note}");
     host.stop_run(&id, &r1, "ide").unwrap();
     // The turn of the notes it left, if any: stopped too, its message is the instruction.
@@ -343,8 +343,9 @@ fn an_instruction_sent_during_a_turn_stays_in_the_thread_after_it() {
         assert!(Instant::now() < fin, "a turn still runs");
         std::thread::sleep(Duration::from_millis(20));
     }
-    let texts: Vec<String> = host.chat_state(&id).unwrap()["turns"].as_array().unwrap().iter().filter_map(|t| t["content"].as_str().map(str::to_string)).collect();
-    assert!(texts.iter().any(|t| t.contains("une consigne en cours de tour")), "the instruction, in the thread after the turn: {texts:?}");
+    // In a turn's message (the turn of the notes) or in its notes received during the turn (its metadata).
+    let turns = host.chat_state(&id).unwrap()["turns"].clone();
+    assert!(turns.to_string().contains("une consigne en cours de tour"), "the instruction, in the thread after the turn: {turns:#}");
 }
 
 /// **Une session survit à l'hôte ; une orpheline est dite.** Un second hôte
