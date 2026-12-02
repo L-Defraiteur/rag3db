@@ -69,3 +69,13 @@ fn the_dry_detail_shows_the_columns_and_first_rows_and_writes_nothing() {
     assert_eq!(detail["sheets"][0]["mixed"], json!(["Prix"]), "a dry run says the heterogeneous columns: {detail}");
     assert!(!output.exists(), "a dry run writes nothing");
 }
+
+#[test]
+fn a_graph_writes_an_ods() {
+    let d = tempfile::tempdir().unwrap();
+    let output = d.path().join("catalogue.ods");
+    let out = run(&graph(TABLE, &output), "w.file", Some(d.path())).expect("the graph runs");
+    assert_eq!(out["rows"], json!(2), "{out}");
+    let book = crate::documents::read_workbook(&output).expect("an ods");
+    assert_eq!(serde_json::to_value(&book.sheets[0].cell(2, 1).unwrap().value).unwrap(), json!({"type": "float", "value": 9990.0}));
+}
