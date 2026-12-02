@@ -1,0 +1,62 @@
+{
+ "data_lines": 17,
+ "products": 16,
+ "distinct_lines": 16,
+ "salissures": {
+  "price_text": 4,
+  "currency_glued": 5,
+  "ean_number": 5,
+  "date_mixed": 13,
+  "date_dmy": 3,
+  "date_dmy_short": 4,
+  "date_month_en": 3,
+  "date_us": 3,
+  "aisle_abbreviated": 6,
+  "quantity_in_name": 3,
+  "empty": 1,
+  "duplicate": 1
+ },
+ "dates_ambiguous_when_both_declared": 3,
+ "request": "céréales sans gluten à moins de 3 €",
+ "filter": {
+  "categories": "en:breakfast-cereals",
+  "labels": "en:no-gluten",
+  "price_below": 3
+ },
+ "answers": [
+  {
+   "code": "2000000000001",
+   "nom": "Galettes soufflées maïs et riz",
+   "prix": 1.79
+  },
+  {
+   "code": "2000000000002",
+   "nom": "Muesli floconneux aux fruits secs",
+   "prix": 2.2
+  },
+  {
+   "code": "2000000000003",
+   "nom": "Riz soufflé au cacao",
+   "prix": 2.62
+  },
+  {
+   "code": "2000000000004",
+   "nom": "Porridge express aux graines",
+   "prix": 2.87
+  },
+  {
+   "code": "2000000000005",
+   "nom": "Flocons d'avoine sans gluten",
+   "prix": 2.89
+  }
+ ],
+ "traps": {
+  "2000000000006": "piège du rayon",
+  "20000007": "piège du rayon",
+  "2000000000008": "piège du rayon",
+  "2000000000009": "piège du prix",
+  "2000000000010": "piège du prix",
+  "2000000000011": "piège du label",
+  "2000000000012": "piège du label"
+ }
+}
