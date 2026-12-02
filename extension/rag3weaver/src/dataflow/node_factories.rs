@@ -1778,6 +1778,9 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     // A spreadsheet written from the intermediate format (1 December 2026).
     #[cfg(all(feature = "documents", feature = "code"))]
     registry.register(Box::new(super::document_nodes::WriteSpreadsheetNodeFactory));
+    // A table cleaned by declared rules, its dirt counted (2 December 2026).
+    #[cfg(all(feature = "documents", feature = "code"))]
+    registry.register(Box::new(super::document_nodes::NormalizeTableNodeFactory));
     // Les sections d'un Markdown, pour l'archiviste (M4).
     registry.register(Box::new(super::split_sections::SplitSectionsNodeFactory));
     registry.register(Box::new(super::token_nodes::TokenEventsFactory));
@@ -1815,7 +1818,7 @@ pub const BUILTIN_NODE_COUNT: usize =
     84 + if cfg!(feature = "code") { 20 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
 /// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
-const DOCUMENT_NODE_COUNT: usize = 3 + if cfg!(feature = "pdf") { 1 } else { 0 };
+const DOCUMENT_NODE_COUNT: usize = 4 + if cfg!(feature = "pdf") { 1 } else { 0 };
 
 // ─── Tests ──────────────────────────────────────────────────────────────────
 
@@ -2106,6 +2109,7 @@ mod tests {
                 "ProfileColumnsNode" => serde_json::json!({}),
                 "RenderPdfNode" => serde_json::json!({ "template": "builtin:pdf/book.typ", "output": "book.pdf" }),
                 "WriteSpreadsheetNode" => serde_json::json!({ "output": "catalogue.xlsx" }),
+                "NormalizeTableNode" => serde_json::json!({ "rules": { "columns": {} } }),
                 "ReadTableNode" => serde_json::json!({ "name": "models/roles.json" }),
                 "WriteTableNode" => serde_json::json!({ "name": "catalog/synonyms.json", "reason": "le témoin" }),
                 "ListenNode" => serde_json::json!({}),

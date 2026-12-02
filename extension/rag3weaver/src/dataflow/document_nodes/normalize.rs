@@ -1,24 +1,385 @@
-//! `NormalizeTableNode` (2 December 2026): not built yet.
+//! **`NormalizeTableNode`: a table cleaned by declared rules, and its dirt counted** (2 December 2026, for the demo of
+//! banc; Lucie: « nous fournissons les briques, l'agent compose le graphe qui normalise »).
+//!
+//! Its port `document` takes what `ReadDocumentNode` reads (each sheet's `header` and `rows`, the values as written:
+//! a number stays a number), its `sheet` picks one (the first by default). Its `rules`, declared in the graph and
+//! checked when the node is made, say for each column how it reads (`read_as`: the types of `documents/readers.json`
+//! and `ean`), a date's `formats`, and the **kinds** of dirt to count, each by its key: a written `form` (`number`, `text`,
+//! `space_then_currency`, `digit_then_currency`) or a date `format`; and `empty` (columns that must not be blank) and
+//! `duplicate` (a row repeated as written). What reads is rewritten (a number, an ISO date, an EAN of 8 or 13 digits);
+//! what does not is kept as written and counted by column; a date that two declared formats read differently
+//! (`11/05/2026` as `DD/MM/YYYY` and `MM/DD/YYYY`) is `ambiguous`, kept, never turned; a duplicate is marked
+//! `duplicate_of`, never removed. Each kind counts once per row that carries it. No model.
 
-use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::dataflow::node::Node;
-use crate::dataflow::node_registry::{DryRun, NodeFactory, NodeSchema};
+use serde_json::{json, Map, Value};
+
+use crate::dataflow::node::{Node, NodeContext};
+use crate::dataflow::node_registry::{ConfigParam, ConfigParamType, DryRun, NodeFactory, NodeSchema};
+use crate::dataflow::port::{PortDef, PortType, PortValue};
+use crate::readers::{by_format, known_format, Readers};
+
+pub const NODE_TYPE: &str = "NormalizeTableNode";
+
+/// The types a column reads as here: those of `documents/readers.json`, and `ean`.
+const READ_AS: [&str; 9] = ["integer", "number", "boolean", "date", "datetime", "link", "enum", "range", "ean"];
+/// The written forms a kind can name.
+const FORMS: [&str; 4] = ["number", "text", "space_then_currency", "digit_then_currency"];
+/// The currency signs the forms look at.
+const CURRENCIES: [char; 4] = ['€', '$', '£', '¥'];
+
+#[derive(Clone, Debug)]
+struct KindRule {
+    key: String,
+    form: Option<String>,
+    format: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+struct ColumnRule {
+    column: String,
+    read_as: String,
+    formats: Vec<String>,
+    values: Vec<String>,
+    kinds: Vec<KindRule>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Rules {
+    columns: Vec<ColumnRule>,
+    empty: Option<(String, Vec<String>)>,
+    duplicate: Option<String>,
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+}
+
+impl Rules {
+    /// **Reads and checks the rules**, naming what is wrong: an unknown type, a date format this reader does not know,
+    /// an unknown form, a kind's format not among its column's.
+    pub fn from(v: &Value) -> Result<Self, String> {
+        let o = v.as_object().ok_or("NormalizeTableNode: `rules` is an object {columns, empty, duplicate}")?;
+        let mut columns = Vec::new();
+        for (column, r) in o.get("columns").and_then(Value::as_object).into_iter().flatten() {
+            let at = format!("NormalizeTableNode: rules of « {column} »");
+            let read_as = r.get("read_as").and_then(Value::as_str).ok_or_else(|| format!("{at}: `read_as` is one of {}", READ_AS.join(", ")))?.to_string();
+            if !READ_AS.contains(&read_as.as_str()) {
+                return Err(format!("{at}: `read_as` « {read_as} » is not one of {}", READ_AS.join(", ")));
+            }
+            let formats = strings(&r["formats"]);
+            if let Some(f) = formats.iter().find(|f| !known_format(f)) {
+                return Err(format!("{at}: the date format « {f} » is not one this reader knows (YYYY, YY, MM, M, DD, D, Mon, hh, mm, ss and - / . : T space)"));
+            }
+            let mut kinds = Vec::new();
+            for k in r.get("kinds").and_then(Value::as_array).into_iter().flatten() {
+                let key = k.get("key").and_then(Value::as_str).ok_or_else(|| format!("{at}: a kind has its `key`"))?.to_string();
+                let form = k.get("form").and_then(Value::as_str).map(String::from);
+                let format = k.get("format").and_then(Value::as_str).map(String::from);
+                if let Some(f) = form.as_deref().filter(|f| !FORMS.contains(f)) {
+                    return Err(format!("{at}: the form « {f} » of the kind « {key} » is not one of {}", FORMS.join(", ")));
+                }
+                if let Some(f) = format.as_deref().filter(|f| !formats.iter().any(|x| x == f)) {
+                    return Err(format!("{at}: the format « {f} » of the kind « {key} » is not among the column's formats ({})", formats.join(", ")));
+                }
+                if form.is_none() && format.is_none() {
+                    return Err(format!("{at}: the kind « {key} » names a `form` or a `format`"));
+                }
+                kinds.push(KindRule { key, form, format });
+            }
+            columns.push(ColumnRule { column: column.clone(), read_as, formats, values: strings(&r["values"]), kinds });
+        }
+        let empty = o.get("empty").map(|e| (e.get("key").and_then(Value::as_str).unwrap_or("empty").to_string(), strings(&e["columns"])));
+        let duplicate = o.get("duplicate").map(|d| d.get("key").and_then(Value::as_str).unwrap_or("duplicate").to_string());
+        Ok(Rules { columns, empty, duplicate })
+    }
+
+    fn keys(&self) -> Vec<String> {
+        let mut keys: Vec<String> = self.columns.iter().flat_map(|c| c.kinds.iter().map(|k| k.key.clone())).collect();
+        keys.push("ambiguous".into());
+        keys.extend(self.empty.as_ref().map(|(k, _)| k.clone()));
+        keys.extend(self.duplicate.clone());
+        keys
+    }
+}
+
+fn blank(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => true,
+        Some(Value::String(s)) => s.trim().is_empty(),
+        _ => false,
+    }
+}
+
+fn written(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        Value::Number(n) => n.as_f64().map_or_else(|| n.to_string(), |f| if f.fract() == 0.0 && f.abs() < 1e15 { format!("{}", f as i64) } else { f.to_string() }),
+        other => other.to_string(),
+    }
+}
+
+fn has_form(v: &Value, form: &str) -> bool {
+    let s = v.as_str().map(str::trim_end).unwrap_or_default();
+    let ends_currency = s.chars().last().is_some_and(|c| CURRENCIES.contains(&c));
+    let before: Vec<char> = s.chars().rev().skip(1).take(1).collect();
+    match form {
+        "number" => v.is_number(),
+        "text" => v.is_string(),
+        "digit_then_currency" => ends_currency && before.first().is_some_and(char::is_ascii_digit),
+        "space_then_currency" => ends_currency && before.first().is_some_and(|c| c.is_whitespace()) && s.trim_end_matches(CURRENCIES).trim_end().chars().last().is_some_and(|c| c.is_ascii_digit()),
+        _ => false,
+    }
+}
+
+/// An EAN: 8 or 13 digits kept; a number that lost its leading zeros completed to 8 or 13; anything else does not read.
+fn ean(v: &Value) -> Option<String> {
+    let digits = match v {
+        Value::Number(n) => {
+            let f = n.as_f64()?;
+            (f.fract() == 0.0 && f >= 0.0 && f < 1e13).then(|| format!("{}", f as u64))?
+        }
+        Value::String(s) => {
+            let d: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+            d.chars().all(|c| c.is_ascii_digit()).then_some(d)?
+        }
+        _ => return None,
+    };
+    match digits.len() {
+        8 | 13 => Some(digits),
+        1..=7 if v.is_number() => Some(format!("{digits:0>8}")),
+        9..=12 if v.is_number() => Some(format!("{digits:0>13}")),
+        _ => None,
+    }
+}
+
+/// What a cell became: rewritten, kept as written because it did not read, or kept because it read two ways.
+enum Outcome {
+    Read(Value, Vec<String>),
+    Unreadable,
+    Ambiguous,
+}
+
+fn read_cell(rule: &ColumnRule, v: &Value, readers: &Readers) -> Outcome {
+    if rule.read_as == "date" || rule.read_as == "datetime" {
+        if let Some(serial) = v.get("datetime").and_then(Value::as_f64) {
+            return Outcome::Read(json!(crate::spreadsheet::serial_iso(serial).0), Vec::new());
+        }
+        let Some(s) = v.as_str().map(str::trim) else { return Outcome::Unreadable };
+        let readings: Vec<(&String, String)> = rule.formats.iter().filter_map(|f| by_format(s, f).map(|iso| (f, iso))).collect();
+        let isos: BTreeSet<&String> = readings.iter().map(|(_, iso)| iso).collect();
+        return match isos.len() {
+            0 => match readers.read(&rule.read_as, v, &rule.values) {
+                Some(crate::readers::Read::Date(iso)) if rule.formats.is_empty() => Outcome::Read(json!(iso), Vec::new()),
+                _ => Outcome::Unreadable,
+            },
+            1 => Outcome::Read(json!(readings[0].1), readings.iter().map(|(f, _)| (*f).clone()).collect()),
+            _ => Outcome::Ambiguous,
+        };
+    }
+    if rule.read_as == "ean" {
+        return ean(v).map_or(Outcome::Unreadable, |d| Outcome::Read(json!(d), Vec::new()));
+    }
+    match readers.read(&rule.read_as, v, &rule.values) {
+        Some(crate::readers::Read::Number(n)) => Outcome::Read(json!(n), Vec::new()),
+        Some(crate::readers::Read::Boolean(b)) => Outcome::Read(json!(b), Vec::new()),
+        Some(crate::readers::Read::Date(d)) | Some(crate::readers::Read::Text(d)) => Outcome::Read(json!(d), Vec::new()),
+        Some(crate::readers::Read::Range(a, b)) => Outcome::Read(json!({"min": a, "max": b}), Vec::new()),
+        None => Outcome::Unreadable,
+    }
+}
+
+/// **Cleans one sheet** (`{name, header, rows}`) by the rules: the table in the intermediate format, and the report.
+pub fn normalize(sheet: &Value, rules: &Rules, readers: &Readers) -> (Value, Value) {
+    let header: Vec<String> = sheet["header"].as_array().into_iter().flatten().filter_map(|h| h.as_str().map(String::from)).collect();
+    let rows: Vec<Map<String, Value>> = sheet["rows"].as_array().into_iter().flatten().filter_map(|r| r.as_object().cloned()).collect();
+    let mut counts: BTreeMap<String, usize> = rules.keys().into_iter().map(|k| (k, 0)).collect();
+    let mut unreadable: Vec<(usize, Vec<String>)> = vec![(0, Vec::new()); rules.columns.len()];
+    let mut ambiguous: Vec<(usize, Vec<String>)> = vec![(0, Vec::new()); rules.columns.len()];
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    let mut out_rows = Vec::with_capacity(rows.len());
+    let note = |slot: &mut (usize, Vec<String>), v: &Value| {
+        slot.0 += 1;
+        let w = written(v);
+        if slot.1.len() < 3 && !slot.1.contains(&w) {
+            slot.1.push(w);
+        }
+    };
+    for (r, row) in rows.iter().enumerate() {
+        let mut hit: BTreeSet<String> = BTreeSet::new();
+        let mut out = row.clone();
+        for (c, rule) in rules.columns.iter().enumerate() {
+            let Some(v) = row.get(&rule.column).filter(|v| !blank(Some(v))) else { continue };
+            for k in rule.kinds.iter().filter(|k| k.form.as_deref().is_some_and(|f| has_form(v, f))) {
+                hit.insert(k.key.clone());
+            }
+            match read_cell(rule, v, readers) {
+                Outcome::Read(value, formats) => {
+                    for k in rule.kinds.iter().filter(|k| k.format.as_ref().is_some_and(|f| formats.contains(f))) {
+                        hit.insert(k.key.clone());
+                    }
+                    out.insert(rule.column.clone(), value);
+                }
+                Outcome::Unreadable => note(&mut unreadable[c], v),
+                Outcome::Ambiguous => {
+                    note(&mut ambiguous[c], v);
+                    hit.insert("ambiguous".into());
+                }
+            }
+        }
+        if let Some((key, cols)) = &rules.empty {
+            if cols.iter().any(|c| blank(row.get(c))) {
+                hit.insert(key.clone());
+            }
+        }
+        if let Some(key) = &rules.duplicate {
+            let as_written = serde_json::to_string(row).unwrap_or_default();
+            match seen.get(&as_written) {
+                Some(first) => {
+                    out.insert("duplicate_of".into(), json!(first));
+                    hit.insert(key.clone());
+                }
+                None => {
+                    seen.insert(as_written, r + 1);
+                }
+            }
+        }
+        for k in hit {
+            *counts.entry(k).or_default() += 1;
+        }
+        out_rows.push(Value::Object(out));
+    }
+    let mut names = header.clone();
+    if out_rows.iter().any(|r| r.get("duplicate_of").is_some()) {
+        names.push("duplicate_of".into());
+    }
+    let columns: Vec<Value> = names
+        .iter()
+        .map(|h| {
+            let values: Vec<&Value> = out_rows.iter().filter_map(|r| r.get(h)).filter(|v| !v.is_null()).collect();
+            let all = |f: &dyn Fn(&Value) -> bool| !values.is_empty() && values.iter().all(|v| f(v));
+            let date_of = |n: usize| move |v: &Value| v.as_str().is_some_and(|s| s.len() == n && by_format(s, ["YYYY", "YYYY-MM", "YYYY-MM-DD"][[4, 7, 10].iter().position(|x| *x == n).unwrap_or(0)]).is_some());
+            let (kind, format) = if h == "duplicate_of" || all(&|v| v.is_i64() || v.is_u64()) {
+                ("integer", None)
+            } else if all(&Value::is_number) {
+                ("number", None)
+            } else if all(&Value::is_boolean) {
+                ("boolean", None)
+            } else if all(&date_of(10)) {
+                ("date", Some("day"))
+            } else if all(&date_of(7)) {
+                ("date", Some("month"))
+            } else if values.is_empty() || all(&Value::is_string) {
+                ("text", None)
+            } else {
+                ("mixed", None)
+            };
+            let mut c = json!({"key": h, "label": h, "type": kind});
+            if let Some(f) = format {
+                c["format"] = json!(f);
+            }
+            c
+        })
+        .collect();
+    let said = |slots: &[(usize, Vec<String>)], with_type: bool| -> Vec<Value> {
+        rules
+            .columns
+            .iter()
+            .zip(slots)
+            .filter(|(_, (n, _))| *n > 0)
+            .map(|(r, (n, ex))| if with_type { json!({"column": r.column, "read_as": r.read_as, "count": n, "examples": ex}) } else { json!({"column": r.column, "count": n, "examples": ex}) })
+            .collect()
+    };
+    let table = json!({"sheets": [{"name": sheet["name"], "columns": columns, "rows": out_rows}]});
+    let report = json!({"rows": rows.len(), "counts": counts, "unreadable": said(&unreadable, true), "ambiguous": said(&ambiguous, false)});
+    (table, report)
+}
+
+pub struct NormalizeTableNode {
+    name: String,
+    config: Value,
+    rules: Rules,
+    sheet: Option<String>,
+}
+
+fn inputs() -> Vec<PortDef> {
+    vec![PortDef::value("document", PortType::Map, true)]
+}
+
+fn outputs() -> Vec<PortDef> {
+    vec![PortDef::value("table", PortType::Map, false), PortDef::value("report", PortType::Map, false)]
+}
+
+impl Node for NormalizeTableNode {
+    fn node_type(&self) -> &'static str {
+        NODE_TYPE
+    }
+    fn name(&self) -> &str {
+        &self.name
+    }
+    fn inputs(&self) -> Vec<PortDef> {
+        inputs()
+    }
+    fn outputs(&self) -> Vec<PortDef> {
+        outputs()
+    }
+    fn node_config(&self) -> Option<Box<dyn std::any::Any + Send>> {
+        Some(Box::new(self.config.clone()))
+    }
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        let doc = ctx.input("document").and_then(|v| v.downcast::<Value>().cloned()).ok_or("NormalizeTableNode: the input `document` is missing")?;
+        let sheets = doc["sheets"].as_array().cloned().unwrap_or_default();
+        let sheet = match &self.sheet {
+            Some(n) => sheets.iter().find(|s| s["name"] == n.as_str()).cloned().ok_or_else(|| {
+                format!("NormalizeTableNode: no sheet « {n} » (the sheets: {})", sheets.iter().filter_map(|s| s["name"].as_str()).collect::<Vec<_>>().join(", "))
+            })?,
+            None => sheets.first().cloned().ok_or("NormalizeTableNode: the document has no sheet")?,
+        };
+        if sheet.get("header").is_none() {
+            return Err("NormalizeTableNode: the sheet has no `header` — give it what ReadDocumentNode reads (its cells shape), not shape table".into());
+        }
+        let readers = Readers::load()?;
+        let (table, report) = normalize(&sheet, &self.rules, &readers);
+        ctx.info(&format!("NormalizeTableNode: {} row(s) of « {} », counts {}", report["rows"], sheet["name"].as_str().unwrap_or_default(), report["counts"]));
+        ctx.set_output("table", PortValue::new(table));
+        ctx.set_output("report", PortValue::new(report));
+        Ok(())
+    }
+}
 
 pub struct NormalizeTableNodeFactory;
 
 impl NodeFactory for NormalizeTableNodeFactory {
+    // It writes nothing: a dry run plays it as it is.
     fn dry_run(&self, _config: &Value) -> DryRun {
-        DryRun::Undeclared
+        DryRun::Play
     }
-    fn create(&self, _name: &str, _config: &Value) -> Result<Box<dyn Node>, String> {
-        Err("NormalizeTableNode: not built yet".into())
+    fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
+        let rules = Rules::from(config.get("rules").unwrap_or(&Value::Null))?;
+        Ok(Box::new(NormalizeTableNode { name: name.to_string(), config: config.clone(), rules, sheet: config.get("sheet").and_then(Value::as_str).map(String::from) }))
     }
     fn node_type(&self) -> &str {
-        "NormalizeTableNode"
+        NODE_TYPE
     }
     fn schema(&self) -> NodeSchema {
-        NodeSchema { node_type: "NormalizeTableNode".into(), description: "not built yet".into(), inputs: vec![], outputs: vec![], config_params: vec![] }
+        NodeSchema {
+            node_type: NODE_TYPE.into(),
+            description: "Cleans a sheet that ReadDocumentNode read, by declared rules: for each column its read_as (integer, \
+                          number, boolean, date, datetime, link, enum, range, ean), a date's formats (YYYY-MM-DD, DD/MM/YYYY, \
+                          DD/MM/YY, D Mon YYYY, MM/DD/YYYY…), the kinds of dirt to count by key (a form: number, text, \
+                          space_then_currency, digit_then_currency; or a date format), and empty / duplicate. What reads is \
+                          rewritten, what does not is kept and counted by column, a date read two ways is ambiguous and kept, a \
+                          duplicate is marked duplicate_of, never removed; each kind counts once per row. Gives `table` (the \
+                          intermediate format of a spreadsheet) and `report` {rows, counts, unreadable, ambiguous}. No model."
+                .into(),
+            inputs: inputs(),
+            outputs: outputs(),
+            config_params: vec![
+                ConfigParam { name: "rules".into(), param_type: ConfigParamType::Json, required: true, default: None, description: "{columns: {<column>: {read_as, formats, values, kinds: [{key, form | format}]}}, empty: {key, columns}, duplicate: {key}}".into(), choices: None, json_schema: None },
+                ConfigParam { name: "sheet".into(), param_type: ConfigParamType::String, required: false, default: None, description: "the sheet to clean (default: the first)".into(), choices: None, json_schema: None },
+            ],
+        }
     }
 }
 
