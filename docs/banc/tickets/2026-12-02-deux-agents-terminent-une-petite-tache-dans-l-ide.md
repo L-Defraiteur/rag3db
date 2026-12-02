@@ -29,3 +29,9 @@ Le module film actuellement livré est optionnel : from_env peut ne rien capture
 ## Fin et suite
 
 Preuve scriptée du parcours IDE à deux agents avec oracle visible, trace corrélée délégation/retour, arrêt/cleanup ; prérequis réels vérifiés sur les SHA réellement exécutés. Puis même tâche DeepSeek Vertex filmée dès avant appel, coût et comparaison du chemin, y compris les échecs. Ensuite tâche magasin déjà envisagée sur fixture synthétique après ses dépendances et qualification à deux. Licences/données réelles et gestes réservés à Lucie restent en attente.
+
+## Préparation scriptée et contrats relus
+
+Worktree/branche banc/02-12-2026-equipe-ide-deux-agents depuis origin/master93c2de439c. Fixture tests/fixtures/team-dispatch ; chemin tests/agent-paths/two_agents_finish_a_delivery_summary_in_the_ide.json ; témoin navigateur src/daemon_host/two_agent_ide_tests.rs via hive_demo_path_tests. Le parcours ouvre réellement le projet dans le navigateur, lance la demande, ouvre le fil et exige le résultat visible. Le parent scripté appelle le vrai AgentTurnNode ; l'analyste utilise un serveurSSElocal distinct et le vrai read_file. Aucun adaptateur de délégation simulé. Le rapport est construit à partir du retour reçu, pas injecté directement dans le fichier par le harnais.
+
+Archi confirme B2 absent et nonqualifié, B1 intégré, B3 nonrequis pour le backend courant de tâche. Dans agent_adapters.rs la boucle enfant est créée avec Agent::new sans with_events/with_run_id/with_meter ; seuls max_steps et les sorties locales trace/usage sont branchés. Le rattachement et la prise en compte réelle dans registre/plafond ne se déduisent pas des seuls jetons rendus ; à prouver avec Archi avant Vertex. Aucun appel réel lancé dans cette préparation.

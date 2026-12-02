@@ -1,0 +1,76 @@
+{
+  "test": "two_agents_finish_a_delivery_summary_in_the_ide",
+  "scenario": "team-dispatch",
+  "request": "Which deliveries are ready on Wednesday? Ask the analyst to check the source, write reports/dispatch.md and conclude with the result.",
+  "acceptance": {
+    "two_distinct_agents": true,
+    "delegation_and_return": true,
+    "ready": [
+      "A17"
+    ],
+    "excluded": [
+      "B04",
+      "C21"
+    ],
+    "visible_output": "reports/dispatch.md",
+    "shorter_correct_variant": "accepted when cooperation, source and outcome invariants hold; alignment differences are diagnostic, not rejection"
+  },
+  "real_attempt_preconditions": {
+    "capture_ready_before_first_call": true,
+    "preserve_failed_attempts": true,
+    "daily_budget_usd": 10,
+    "child_timeout_and_cost_enforced": true,
+    "child_usage_attributed_to_task": true
+  },
+  "steps": [
+    {
+      "agent": "orchestrator",
+      "tool": "list_files",
+      "args": {
+        "path_prefix": "notes/",
+        "depth": "all"
+      },
+      "why": "optional source discovery",
+      "brings": "source path",
+      "optional": true
+    },
+    {
+      "agent": "orchestrator",
+      "tool": "run_graph",
+      "args": {
+        "mermaid": "%% tool: ask_delivery_analyst\n%% description: ask the read-only analyst about Wednesday\n%% result: analyst.turn\ngraph LR\n    analyst[\"AgentTurnNode(agent='analyste', prompt='Read notes/deliveries.csv and return only the order identifiers ready on Wednesday, with the source path.', tools=[\"read_file\"], limits={\"max_steps\": 4, \"max_depth\": 1, \"timeout_s\": 30, \"max_usd\": 0.05})\"]\n",
+        "arguments": {},
+        "dry_run": false
+      },
+      "why": "delegate through the declared role",
+      "brings": "analyst report, trace, usage and status"
+    },
+    {
+      "agent": "analyste",
+      "tool": "read_file",
+      "args": {
+        "path": "notes/deliveries.csv"
+      },
+      "why": "read the actual source",
+      "brings": "three rows including two traps"
+    },
+    {
+      "agent": "orchestrator",
+      "tool": "edit_file",
+      "args": {
+        "path": "reports/dispatch.md"
+      },
+      "why": "persist the returned result",
+      "brings": "visible report with A17 and source"
+    },
+    {
+      "agent": "orchestrator",
+      "tool": "step_done",
+      "args": {
+        "succeeded": true
+      },
+      "why": "conclude in the IDE",
+      "brings": "finished task and answer"
+    }
+  ]
+}
