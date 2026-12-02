@@ -62,7 +62,6 @@ impl Backend {
 
     /// The tick of [`Self::schedules_due`], each execution given to `launch` (the host plays it under its slot).
     pub(crate) fn schedules_tick(&self, now: Timestamp, launch: &mut dyn FnMut(ScheduledRun)) -> Vec<String> {
-        if true { return Vec::new(); } // RED-STUB
         let prepared = self.prepared();
         let manifest = &prepared.manifest;
         let backend = manifest.name.clone();
@@ -167,7 +166,6 @@ impl Backend {
 
     /// [`Self::mount_schedules`] at another interval.
     pub fn mount_schedules_every(self: &Arc<Self>, every: std::time::Duration) -> bool {
-        if true { return false; } // RED-STUB
         if self.prepared().manifest.schedules.is_empty() {
             return false;
         }

@@ -16,7 +16,6 @@ impl DaemonHost {
     /// its runs in the host's run registry, each one under the backend's slot while it plays). Called by the upkeep
     /// thread with the clock; a witness gives it its own. Returns a line per thing done or skipped.
     pub fn scheduled_rendezvous_due(&self, now: Timestamp) -> Vec<String> {
-        if true { return Vec::new(); } // RED-STUB
         let mut lines = Vec::new();
         let hosted: Vec<Arc<Hosted>> = self.backends.lock().unwrap_or_else(|p| p.into_inner()).values().cloned().collect();
         for h in hosted {
