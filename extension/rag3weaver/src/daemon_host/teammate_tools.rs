@@ -36,7 +36,8 @@ pub(crate) fn create_backend_tool_def() -> ToolDef {
             .into(),
         parameters: json!({ "type": "object", "properties": {
             "template": { "type": "string", "description": "The shipped template (a folder of templates/backends)." },
-            "name": { "type": "string", "description": "The new backend's name: lower case letters, digits, - and _." } },
+            "name": { "type": "string", "description": "The new backend's name: lower case letters, digits, - and _." },
+            "files": { "type": "array", "items": { "type": "string" }, "description": "Files of your tree (paths relative to it, e.g. pieces/export.xlsx) copied under the new backend's files/ — the client's data it is built for." } },
             "required": ["template", "name"], "additionalProperties": false }),
     }
 }
@@ -252,7 +253,10 @@ impl Etanche<'_> {
         }
         let args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
         let rendu = match (args["template"].as_str(), args["name"].as_str()) {
-            (Some(t), Some(n)) => match self.host.create_backend_for_task(&self.boite, t, n) {
+            (Some(t), Some(n)) => match {
+                let pieces: Vec<String> = args["files"].as_array().into_iter().flatten().filter_map(|f| f.as_str().map(str::to_string)).collect();
+                self.host.create_backend_for_task_with(&self.boite, t, n, self.files.as_ref().map(|f| f.root.as_path()), &pieces)
+            } {
                 Ok(v) => json!({ "ok": true, "result": v }),
                 Err(e) => json!({ "ok": false, "error": e }),
             },
