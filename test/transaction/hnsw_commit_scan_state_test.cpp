@@ -81,7 +81,10 @@ protected:
             asked++;
             found += nearest(id) == id;
         }
-        return asked == 0 ? 0 : found * 100 / asked;
+        const auto percent = asked == 0 ? 0 : found * 100 / asked;
+        std::cerr << "[hnsw-recall] rows " << first << ".." << end << " by " << step << ": "
+                  << found << "/" << asked << " (" << percent << " %)\n";
+        return percent;
     }
 
     int64_t nearest(int64_t id) {
