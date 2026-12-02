@@ -1,6 +1,6 @@
 # La réouverture perd le budget et l’écrivain paresseux
 
-- **État** : ouvert ; diagnostic du rouge54a7cf4, témoin ciblé publié avant correction.
+- **État** : ouvert ; correctif88b6f40, trois témoins verts après rouge épinglé, PR75/CI et non-régression en cours.
 - **Famille** : moteur
 - **Gravité** : moyenne ; l’index rouvert prend un verrou et un budget non demandés.
 - **Pour** : lucivy
@@ -20,3 +20,11 @@ sur SHA poussé, puis correction du whitelist et mêmes témoins verts.
 Fin : trois paramètres préservés, options utilisateur inconnues toujours
 refusées, suite lazy writer et contrôles core/clippy verts, CI avant fusion.
 Aucun tag/version/publish sans le mot de Lucie.
+
+Rouge d03a99694b777edc139d479ebb11549b481fb4d0 :1PASS/2FAIL/0ignored.
+Vert88b6f40f9d8c48e32082c0f5f1c0279c61b8a017 :3PASS/0FAIL/0ignored,rc0,
+1.13s de tests ; src/query.rs seul correctif, trois clés ajoutées au filtre.
+Bruts../02-12-2026/preuves/lazy-writer-resume. PR75 brouillon ouverte.
+README seul ajouté ensuite593928a pour documenter les options non publiées ;
+les sources Rust restent identiques. Régressions lib/générations/planchers/
+verrou programmées sousposteCPU, CI du nouveauHEAD en cours. Aucun tag/version.

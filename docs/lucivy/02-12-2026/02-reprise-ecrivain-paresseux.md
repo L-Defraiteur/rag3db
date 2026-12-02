@@ -53,3 +53,15 @@ Suivi indépendant pendant attente CPU : ticket LockBusy déplacé vers
 ../../tickets/closed/2026-12-02-lockbusy-au-revert-par-un-enfant-forke.md ;
 PR73 ancêtre de v4.6.0/main d14215e, release GitHub publiée vérifiée,
 rag3weaver4.6.0 effectivement atterri1133. Pas de rejeu/publication.
+
+
+## Résultat après correction
+
+Même suite test_lazy_writer réellement verte sur
+88b6f40f9d8c48e32082c0f5f1c0279c61b8a017 :3PASS/0FAIL/0ignored,rc0,1.13s.
+Budget/persistance des trois clés/réouverture sans verrou confirmés. Target27G.
+HEAD source593928a ajoute uniquement README (options Unreleased), aucun Rust
+changé depuis ce vert. CI relancée automatiquement par cette doc nécessaire,
+pas un rejeu de rouge ; aucune fusion sur l’ancienne tête. Régressions lib/
+tagged_generations/tagged_floors/writer_keeps_its_lock en file posteCPU sous
+timeout1200, sans ABSENT_OK,4jobs ; pas de résultat encore attribué.
