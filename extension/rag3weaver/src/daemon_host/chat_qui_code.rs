@@ -108,6 +108,7 @@ pub(super) fn hote(d: &Path, model: ChatModel) -> DaemonHost {
         .with_racine_des_taches(d.join("taches"))
         .with_chats_root(d.join("chats"))
         .with_chat_model(model)
+        .closes_with_its_witness()
         .with_ledger(crate::usage_ledger::Ledger::new(d.join("usage"), d.join("prices.json")))
 }
 
