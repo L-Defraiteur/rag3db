@@ -90,8 +90,11 @@ impl DaemonHost {
     }
 
     /// `answer_question {handle, answer}`, the tool's arguments, for a teammate as for an MCP caller.
-    pub fn answer_question_call(&self, _arguments: &Value) -> Value {
-        json!({ "ok": false, "error": "answer_question: not served yet" })
+    pub fn answer_question_call(&self, arguments: &Value) -> Value {
+        match arguments["handle"].as_str().filter(|h| !h.is_empty()) {
+            Some(h) => self.answer_question(h, arguments["answer"].clone()),
+            None => json!({ "ok": false, "error": "answer_question: « handle » is expected, the one the call gave back with its question" }),
+        }
     }
 
     /// **An answer to a call's question**: checked against its choices, given to the waiting run; the call's next event.

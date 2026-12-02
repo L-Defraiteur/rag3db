@@ -46,8 +46,21 @@ pub(crate) const CREATE_BACKEND: &str = "create_backend";
 
 /// **The tool a graph's question is answered with** (Qc, 2 December 2026), offered to every step.
 pub(crate) fn answer_question_tool_def() -> ToolDef {
-    ToolDef { name: String::new(), description: String::new(), parameters: json!({}) }
+    ToolDef {
+        name: ANSWER_QUESTION.into(),
+        description: "Answer a graph's question: `handle` is the one its call gave back with status question, `answer` one of \
+                      its choices. The call resumes and gives its result, or its next question. An answer outside the \
+                      choices is refused with their list."
+            .into(),
+        parameters: json!({ "type": "object", "properties": {
+            "handle": { "type": "string", "description": "The question's handle." },
+            "answer": { "description": "The answer, one of the question's choices when it has some." } },
+            "required": ["handle", "answer"], "additionalProperties": false }),
+    }
 }
+
+/// Its name.
+pub(crate) const ANSWER_QUESTION: &str = "answer_question";
 
 /// Les outils qui ont un repli sur les fichiers ; les autres disent « indisponible ».
 pub(super) const FILE_TOOLS: [&str; 5] = ["read_file", "list_files", "grep_files", "edit_file", "search_code"];
@@ -88,6 +101,10 @@ impl DaemonHost {
         // Every step may create a backend, bounded per task (lot 10d2b).
         if !defs.iter().any(|d| d.name == CREATE_BACKEND) {
             defs.push(create_backend_tool_def());
+        }
+        // Every step may answer a graph's question (Qc).
+        if !defs.iter().any(|d| d.name == ANSWER_QUESTION) {
+            defs.push(answer_question_tool_def());
         }
         let notice = prepared.manifest.teammate.clone().unwrap_or_default().tool_wait_notice_s;
         let etanche = Etanche {
@@ -226,6 +243,10 @@ impl Etanche<'_> {
 impl Etanche<'_> {
     /// `create_backend`, served by the host for this task: bounded, and said in its mailbox.
     fn create_a_backend(&self, call: &ToolCall) -> Option<Turn> {
+        if call.name == ANSWER_QUESTION {
+            let args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+            return Some(Turn::tool_result(&call.id, &call.name, self.host.answer_question_call(&args).to_string()));
+        }
         if call.name != CREATE_BACKEND {
             return None;
         }

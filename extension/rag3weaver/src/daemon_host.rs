@@ -3804,7 +3804,7 @@ impl DaemonHost {
                 if let Err(e) = self.check_session(session) {
                     return (401, json!({ "ok": false, "error": e }));
                 }
-                let answered = self.answer_question(v["handle"].as_str().unwrap_or_default(), v["answer"].clone());
+                let answered = self.answer_question_call(&v);
                 (if answered["ok"] == json!(true) { 200 } else { 400 }, answered)
             }
             // **A backend created from a shipped template** (the catalogue's lot 10d2a, 30 November 2026): posed under the
