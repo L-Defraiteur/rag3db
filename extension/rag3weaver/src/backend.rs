@@ -2062,6 +2062,11 @@ impl PreparedBackend {
     /// liaisons de leur attachement (`manifest.reactions[nom].bindings`), que
     /// `run_tool` ne sait pas encore porter. Vide tant qu'aucun gabarit ne
     /// déclare de section `"reactions"`, ce qui est le cas aujourd'hui.
+    /// Whether the tool's graph has a node of `node_type`.
+    pub fn tool_uses_node(&self, tool: &str, node_type: &str) -> bool {
+        self.tools.get(tool).is_some_and(|t| t.template().nodes.iter().any(|n| n.node_type == node_type))
+    }
+
     pub fn reaction_graphs(&self) -> &BTreeMap<String, GraphTool> {
         &self.reactions
     }

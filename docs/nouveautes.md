@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 2 décembre 2026 — **La question d'un graphe rend la main à l'appelant.** Un outil dont le graphe pose une question
+  (`AskNode`) ne bloque plus son appel jusqu'au délai : l'appel répond aussitôt `{status: "question", question, choices,
+  handle}`, et le graphe attend. `POST /questions/answer {handle, answer}` donne la réponse : une réponse hors des choix
+  est refusée avec leur liste, une poignée inconnue est refusée en la nommant, sinon le graphe reprend et l'appel rend
+  son résultat, ou la question suivante.
 - 2 décembre 2026 — **Une colonne hétéroclite est dite `mixed`, jamais forcée.** Le profil d'une colonne
   (`ProfileColumnsNode`) dit désormais son `type` et ses parts (`shares` : nombres, textes, vides…) sur toutes ses lignes ;
   le type est le genre qui couvre au moins 90 % des valeurs remplies (`templates/dataflow/profile_rules.json`, ta copie à

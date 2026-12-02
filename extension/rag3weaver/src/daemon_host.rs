@@ -544,6 +544,7 @@ pub mod card;
 /// d'outil, le repli sur les fichiers du worktree quand il manque.
 mod teammate_tools;
 mod projects;
+mod call_questions;
 
 /// La livraison des lignes de boîte adressées à `codex:<nom>`, par `codex queue`.
 pub mod livraison_codex;
@@ -2454,7 +2455,14 @@ impl DaemonHost {
         });
         let frappe = echeance.as_ref().map(|d| d.fired.clone());
         let attente = echeance.as_ref().map(|d| d.waiting.clone());
-        let mut reponse = crate::backend::with_call_deadline(echeance, || self.call_sans_delai(session, manifest, name, arguments));
+        // A tool whose graph asks gives the hand back at its question (the MCP path of a graph's questions).
+        let mut reponse = crate::backend::with_call_deadline(echeance, || {
+            if self.tool_asks(manifest, name) {
+                self.call_with_questions(session, manifest, name, arguments)
+            } else {
+                self.call_sans_delai(session, manifest, name, arguments)
+            }
+        });
         if let (Some(ms), Some(frappe)) = (deadline_ms, frappe) {
             if frappe.load(std::sync::atomic::Ordering::SeqCst) {
                 // Ce que l'appel attendait à l'échéance, s'il le sait.
@@ -3786,6 +3794,18 @@ impl DaemonHost {
                 };
                 let reponse = if reponse["ok"] == json!(true) { json!({ "ok": true, "result": reponse }) } else { reponse };
                 (statut(&reponse), reponse)
+            }
+            // **An answer to a call's question** (the MCP path of a graph's questions, 1 December 2026).
+            ("POST", "/questions/answer") => {
+                let v = match corps() {
+                    Ok(v) => v,
+                    Err(e) => return (400, json!({ "ok": false, "error": e })),
+                };
+                if let Err(e) = self.check_session(session) {
+                    return (401, json!({ "ok": false, "error": e }));
+                }
+                let answered = self.answer_question(v["handle"].as_str().unwrap_or_default(), v["answer"].clone());
+                (if answered["ok"] == json!(true) { 200 } else { 400 }, answered)
             }
             // **A backend created from a shipped template** (the catalogue's lot 10d2a, 30 November 2026): posed under the
             // host's code roots and opened at once; a name already taken is refused, never overwritten.
