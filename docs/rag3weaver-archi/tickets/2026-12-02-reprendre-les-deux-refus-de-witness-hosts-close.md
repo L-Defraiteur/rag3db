@@ -1,0 +1,42 @@
+# Reprendre les deux refus de witness-hosts-close-2
+
+- **État** : en cours, diagnostic des preuves avant tout rejeu
+- **Famille** : produit
+- **Gravité** : blocage de la qualification de la fermeture des bases des témoins
+- **Atteignable en service** : non pour la fuite de fixtures ; la carte d'accord concerne l'IDE
+- **Touche rag3weaver** : oui, daemon_host et sa qualification
+- **Pour** : archi
+- **Signalé par** : Lucie à la reprise du 2 décembre ; rapport archi du même jour, sections Reprendre et Tickets
+
+## Preuves lues
+
+Source 8deb1083db7e65d65fb5b5f5cbb5e8043a2a526b, non déposée au pousseur.
+Sur luciepc, sous ~/.cache/rag3weaver-build/ :
+
+- archi-whcp-run.out SHA256 834d98d5a866a552bec58173c28fafb4e4c982c024f5f9f080dc21d5380031d5 ;
+- witness-hosts-close-2-nav.log SHA256 46ed8546414a0060b109fbb69b141d76df3a8e44fec96a7ed34f4d794adc753d ;
+- cf-witness-hosts-close-2.log SHA256 71fa041ff8988d9f5a0c24b8652c0c17d963e99cbe81630a8f6c3649e5f84b84.
+
+La lib compte 3484 réussites, 143 ignorés (ces derniers ne valent pas verts).
+Les quatre suites e2e comptent 27/7/36/30 réussites. Le navigateur compte
+111 réussites et un échec : the_page_of_a_task_follows_its_teammate_and_answers_its_approval,
+assertion « the card goes once answered », true au lieu de false, ligne2948.
+La commande a été exécutée et sa conclusion affichée avant cette assertion ;
+l'absence de carte n'a pas été observée. Cause non attribuée : ordre des publications,
+état UI ou défaut du contrat restent à distinguer. Ne pas convertir cela en flake sans preuve.
+
+check_features passe sans-feature puis daemon, refuse rag3db-native,daemon.
+Le lanceur ne fixe pas CHECK_FEATURES_LOGS ; check_features redirige alors Cargo
+vers /dev/null. L'erreur détaillée n'est donc pas dans ce journal. Aucun diagnostic
+certain de compilation ne peut se déduire du seul nom du jeu refusé.
+
+## Reprise et critères de fin
+
+Préserver ces journaux ; obtenir une erreur détaillée sur la source exacte avec
+le seul check Cargo du jeu refusé, sous poste cpu, -j8 maximum, lib épinglée et
+target privé. Ce diagnostic n'est pas un rejeu complet de qualification.
+Ensuite témoin rouge poussé avant correction, vert sur SHA fixé ; pour la carte,
+étudier le flux et les états avant de modifier attente ou assertion.
+Garder la fermeture des bases et ses anciens rouges ; ne pas fermer ce ticket
+avant les deux refus expliqués et corrigés/qualifiés, puis l'atterrissage vérifié.
+Le lot tool-output-handles-2 attend ce correctif. Les opérations de Lucie restent en attente.
