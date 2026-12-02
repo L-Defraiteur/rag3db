@@ -50,3 +50,22 @@ ne vaut pas reproduction. Vérifier également l'absence de doublons en vol.
 La passe check_features démarrée sur `8a41523818` à luciepc reste attachée à CE
 SHA ; son éventuel vert ne pourra attester une tête ultérieure. Aucun dépôt du
 lot n'est fait tant que ces points et la documentation visible restent ouverts.
+
+## Validation de reprise
+
+`check_features` VERT 8/8 sur `8a41523818`, à luciepc, sous poste cpu,
+timeout 50m, plafond32G et8jobs ; journal brut et huit sous-journaux dans
+`~/.cache/rag3weaver-build/archives/codeparsers-search-in-files-resume-20261202/`.
+Ce vert n'atteste aucune tête suivante.
+
+Deux contre-exemples sont publiés sur `4542cd0be0`, aucun correctif :
+`a_sparse_call_held_at_its_gate_does_not_hold_the_lexical_answer` et
+`a_new_embedder_at_the_same_address_never_inherits_the_previous_models_vectors`.
+La commande de test est soumise au poste à luciepc ; au relevé de20h35 elle
+attend sa place (pid poste3836941), sans verdict. Lire counterexamples.log et
+counterexamples.rc avant toute action ; absence de rc = passe non terminée.
+Le témoin à porte libère et joint sa fixture avant d'asserter, même au rouge.
+
+Vérifier aussi le raccordement des manifestes réels : la relecture ne trouve
+search_in_files que dans son graphe, pas dans templates/backends. Les fixtures
+ajoutent explicitement l'outil ; cela ne prouve pas sa disponibilité aux agents.
