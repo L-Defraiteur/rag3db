@@ -8,7 +8,9 @@
     target_os = "linux"
 ))]
 
-use crate::daemon_host::atelier_fichiers::tests::{atelier_avec, attendre_l_index, petit_depot};
+use crate::daemon_host::atelier_fichiers::tests::{
+    atelier_avec_hote, attendre_l_index, petit_depot,
+};
 use crate::daemon_host::chat::ChatModel;
 use crate::llm::{CallbackLlm, Llm, MockLlm};
 use serde_json::{json, Value};
@@ -16,6 +18,65 @@ use std::sync::{Arc, Mutex};
 
 #[path = "../../tests/common/fake_sse.rs"]
 mod fake_sse;
+
+#[path = "team_model_factories.rs"]
+mod factories;
+use crate::daemon_host::navigateur::film::{CaptureGate, Film};
+use crate::model_source::{Capability, ModelSource};
+use factories::Factories;
+use std::collections::BTreeMap;
+
+fn root_source() -> ModelSource {
+    serde_json::from_value(json!({"access":"compatible","provider":"openai","name":"scripted-orchestrator","model":"scripted-orchestrator","address":"http://127.0.0.1:1","default":true,"context_tokens":32768})).unwrap()
+}
+
+fn analyst_source(address: &str) -> ModelSource {
+    serde_json::from_value(json!({"name":"scripted-analyst","access":"compatible","provider":"openai","model":"scripted-analyst","address":address})).unwrap()
+}
+
+fn auxiliary_source() -> ModelSource {
+    serde_json::from_value(json!({"name":"scripted-auxiliary","access":"compatible","provider":"openai","model":"scripted-auxiliary","address":"http://127.0.0.1:1"})).unwrap()
+}
+
+fn policy(gate: CaptureGate, address: &str) -> Factories {
+    Factories::new(
+        gate,
+        BTreeMap::from([
+            ("orchestrator".into(), root_source()),
+            ("analyste".into(), analyst_source(address)),
+            ("auxiliary".into(), auxiliary_source()),
+        ]),
+    )
+}
+
+fn named_double() -> crate::daemon_host::chat::ModeleNomme {
+    Arc::new(|source| {
+        if source.model == "scripted-auxiliary" {
+            return Ok(Arc::new(CallbackLlm::new(
+                "scripted-auxiliary",
+                4096,
+                |turns, opts, sink| MockLlm::new("{}").generate(turns, opts, sink),
+            )));
+        }
+        // Identity/source validation outside this factory ensures it cannot connect to another address.
+        Ok(Arc::new(crate::openai_llm::OpenAiLlm::new(
+            &source.address.0[0],
+            source.model.clone(),
+        )))
+    })
+}
+
+fn write_refusal(name: &str, evidence: Value) {
+    eprintln!("[team-refusal] {evidence}");
+    if let Some(root) = std::env::var_os("RAG3WEAVER_TEAM_PROOF") {
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(std::path::Path::new(&root).join(format!("{name}.json")))
+            .unwrap();
+        serde_json::to_writer_pretty(file, &evidence).unwrap();
+    }
+}
 
 const CSV: &str = include_str!("../../tests/fixtures/team-dispatch/deliveries.csv");
 const REQUEST: &str = "Which deliveries are ready on Wednesday? Ask the analyst to check the source, write reports/dispatch.md and conclude with the result.";
@@ -122,7 +183,25 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         .expect("a browser is required; absence is not a successful attempt");
     let d = tempfile::tempdir().unwrap();
     let seen = Arc::new(Mutex::new(Vec::new()));
-    let workshop = atelier_avec(d.path(), orchestrator(seen.clone()));
+    let proof_dir = std::env::var_os("RAG3WEAVER_TEAM_PROOF")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| d.path().join("proof"));
+    let film = Film::new(
+        &proof_dir.join("guarded-film"),
+        "IDE two agents with guarded model factories",
+    );
+    let gate = film.gate();
+    let analyst = fake_sse::FakeServer::start_sequence(analyst_replies());
+    let gates = policy(gate, &analyst.url);
+    let host_gates = gates.clone();
+    let workshop = atelier_avec_hote(
+        d.path(),
+        gates.chat(orchestrator(seen.clone())),
+        |m| {
+            m["models"]["llm"] = serde_json::to_value(root_source()).unwrap();
+        },
+        move |host| host.with_modele_nomme(host_gates.named(named_double())),
+    );
     let repository = petit_depot(&d.path().join("project"));
     std::fs::create_dir_all(repository.join("notes")).unwrap();
     std::fs::write(repository.join("notes/deliveries.csv"), CSV).unwrap();
@@ -151,6 +230,7 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     let closed = workshop.host.close(Some(&session), &manifest);
     assert_eq!(closed["ok"], json!(true), "private backend close: {closed}");
     let mut declared: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    declared["models"]["llm"] = serde_json::to_value(root_source()).unwrap();
     declared["tools"]["ask_delivery_analyst"] = json!({
         "graph": "ask_delivery_analyst.mmd", "description": "Ask the read-only delivery analyst to check Wednesday's source.",
         "policy": {"call_models": true, "read_files": true}
@@ -183,7 +263,6 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
             .unwrap()
             .success());
     }
-    let analyst = fake_sse::FakeServer::start_sequence(analyst_replies());
     let config = workshop
         .host
         .racines_de_code()
@@ -194,10 +273,14 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     std::fs::create_dir_all(config.join("dataflow")).unwrap();
     std::fs::write(
         config.join("models/roles.json"),
-        json!({"roles": {"delivery-analyst": ["scripted-analyst"]}}).to_string(),
+        json!({"roles": {"large": [], "delivery-analyst": ["scripted-analyst"], "small":["scripted-auxiliary"], "vision":["scripted-auxiliary"]}}).to_string(),
     )
     .unwrap();
-    std::fs::write(config.join("models/catalog.json"), json!({"models": [{"name": "scripted-analyst", "access": "compatible", "provider": "openai", "model": "scripted-analyst", "address": analyst.url}]}).to_string()).unwrap();
+    std::fs::write(
+        config.join("models/catalog.json"),
+        json!({"models": [analyst_source(&analyst.url), auxiliary_source()]}).to_string(),
+    )
+    .unwrap();
     let mut agents: Value =
         serde_json::from_str(include_str!("../../templates/dataflow/agents.json")).unwrap();
     agents["agents"]["analyste"] = json!({"adapter": "teammate", "role": "delivery-analyst", "instruction": ANALYST,
@@ -212,6 +295,8 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string()))
     });
     let mut n = Navigateur::lancer(&binary);
+    let _ = n.end_the_film();
+    n.start_filming(film);
     let set = |n: &mut Navigateur, selector: &str, value: &str| {
         n.evaluer(&format!("(() => {{ const e = document.querySelector({}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, {}); e.dispatchEvent(new Event('input', {{bubbles:true}})); return true; }})()", serde_json::to_string(selector).unwrap(), serde_json::to_string(value).unwrap()));
     };
@@ -248,6 +333,32 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     // Reopening the declared backend can schedule vector-debt indexing. A task
     // snapshot must wait for that owned index to become quiescent.
     attendre_l_index(&workshop, &repository);
+    let hosted = workshop.host.hosted(&manifest).unwrap();
+    let resolved = workshop.host.with_backend(&hosted, |b| -> Result<Vec<Value>, String> {
+        let p = b.prepared();
+        let root = p.manifest.models.get(&Capability::Llm).ok_or("root model absent")?;
+        gates.verify("orchestrator", root)?;
+        let mut out = vec![json!({"role":"orchestrator","resolution":"declared default / ChatModel","source":root})];
+        for (role, expected) in [("delivery-analyst","analyste"),("small","auxiliary"),("vision","auxiliary")] {
+            let selected = workshop.host.resolve_model(&p.manifest.models, &p.manifest.roles, &[role.to_string()]);
+            if selected.said.is_some() { return Err(format!("unexpected role fallback: {role}")); }
+            let source = selected.source.ok_or_else(|| format!("role {role} unresolved"))?;
+            gates.verify(expected, &source)?;
+            out.push(json!({"role":role,"policy_role":expected,"source":source}));
+        }
+        Ok(out)
+    }).unwrap().unwrap();
+    n.prepare_model_capture(std::path::Path::new("ffmpeg"))
+        .expect("capture ready before launching any agent");
+    let capture_dir = std::fs::read_dir(proof_dir.join("guarded-film"))
+        .unwrap()
+        .flatten()
+        .find(|e| e.path().is_dir())
+        .unwrap()
+        .path();
+    let capture_ready: Value =
+        serde_json::from_slice(&std::fs::read(capture_dir.join("capture-ready.json")).unwrap())
+            .unwrap();
     set(&mut n, "[data-ask]", REQUEST);
     n.cliquer("[data-launch]");
     let card = "[...document.querySelectorAll('#board [data-card-kind=\"task\"]')].find(c => (c.querySelector('[data-card-title]')?.textContent ?? '').includes('Which deliveries'))";
@@ -309,7 +420,9 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     };
     let evidence = json!({"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
-        "ui":visible, "output":output, "orchestrator":seen.lock().unwrap().clone(), "analyst_requests":requests});
+        "ui":visible, "output":output, "orchestrator":seen.lock().unwrap().clone(), "analyst_requests":requests,
+        "resolved_roles":resolved,"factory_events":gates.events.lock().unwrap().clone(),"capture_ready":capture_ready,
+        "model_admissions":std::fs::read_to_string(capture_dir.join("model-admissions.jsonl")).unwrap()});
     eprintln!("[team-proof] {evidence}");
     if let Some(folder) = std::env::var_os("RAG3WEAVER_TEAM_PROOF") {
         let file = std::fs::OpenOptions::new()
@@ -363,7 +476,44 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
             .all(|v| requests[1].to_string().contains(v)),
         "the analyst read the source: {evidence}"
     );
+    let factory_events = gates.events.lock().unwrap().clone();
+    assert!(
+        factory_events.iter().all(|e| e["ok"] == true),
+        "unexpected role/client identity: {factory_events:?}"
+    );
+    for role in ["orchestrator", "analyste"] {
+        assert!(factory_events
+            .iter()
+            .any(|e| e["role"] == role && e["phase"] == "identity_before_generate"));
+    }
+    let before = capture_ready["ready_at_ns"]
+        .as_str()
+        .unwrap()
+        .parse::<u128>()
+        .unwrap();
+    let admissions = std::fs::read_to_string(capture_dir.join("model-admissions.jsonl")).unwrap();
+    let calls: Vec<Value> = admissions
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert!(calls.iter().all(|e| e["before_provider_ns"]
+        .as_str()
+        .unwrap()
+        .parse::<u128>()
+        .unwrap()
+        > before));
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|e| e["model"] == "scripted-analyst")
+            .count(),
+        requests.len()
+    );
     assert!(n.erreurs.is_empty(), "IDE errors: {:?}", n.erreurs);
+    n.film_checkpoint()
+        .expect("final rendered A17 result is persisted in the film");
+    let movie = n.end_the_film().unwrap().unwrap();
+    eprintln!("[guarded-film] {}", movie.display());
     drop(n);
     assert_eq!(
         crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j")).0,
@@ -391,9 +541,9 @@ fn a_chat_factory_with_an_unexpected_model_never_generates() {
     });
     let workshop = crate::daemon_host::atelier_fichiers::tests::atelier_avec_configuration(
         d.path(),
-        factory,
+        policy(CaptureGate::default(), "http://127.0.0.1:1").chat(factory),
         |m| {
-            m["models"]["llm"] = json!({"access":"compatible","provider":"openai","name":"scripted-orchestrator","model":"scripted-orchestrator","address":"http://127.0.0.1:1"});
+            m["models"]["llm"] = serde_json::to_value(root_source()).unwrap();
         },
     );
     let llm = workshop
@@ -410,10 +560,144 @@ fn a_chat_factory_with_an_unexpected_model_never_generates() {
         &crate::llm::GenOptions::default(),
         &mut crate::llm::StringSink::default(),
     );
+    let error = result
+        .err()
+        .expect("model identity must be refused")
+        .to_string();
     assert!(
-        result.is_err(),
-        "unexpected model reached generate; actual callbacks={}",
-        calls.load(Ordering::SeqCst)
+        error.contains("model identity refused"),
+        "not a capture-only refusal: {error}"
     );
     assert_eq!(calls.load(Ordering::SeqCst), 0);
+    write_refusal(
+        "chat-identity-refusal",
+        json!({"error":error,"callbacks":0}),
+    );
+}
+
+#[test]
+fn changed_named_sources_are_refused_before_any_connection() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let gate = policy(CaptureGate::default(), "http://127.0.0.1:1");
+    let connections = Arc::new(AtomicUsize::new(0));
+    let count = connections.clone();
+    let inner: crate::daemon_host::chat::ModeleNomme = Arc::new(move |_| {
+        count.fetch_add(1, Ordering::SeqCst);
+        Ok(Arc::new(MockLlm::new("unreachable")))
+    });
+    let factory = gate.named(inner);
+    let original = serde_json::to_value(analyst_source("http://127.0.0.1:1")).unwrap();
+    let mut refusals = Vec::new();
+    for (field, value) in [
+        ("model", json!("other-model")),
+        ("provider", json!("vertex")),
+        ("address", json!("http://127.0.0.1:2")),
+        ("name", json!("other-role")),
+    ] {
+        let mut entry = original.clone();
+        entry[field] = value;
+        let source: ModelSource = serde_json::from_value(entry).unwrap();
+        let error = factory(&source)
+            .err()
+            .expect("changed identity cannot reach connection factory");
+        refusals.push(json!({"changed":field,"error":error}));
+    }
+    assert_eq!(connections.load(Ordering::SeqCst), 0);
+    write_refusal(
+        "resolved-source-refusals",
+        json!({"connections":0,"cases":refusals,"events":gate.events.lock().unwrap().clone()}),
+    );
+}
+
+#[test]
+fn a_named_factory_with_an_unexpected_client_never_generates() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let gate = policy(CaptureGate::default(), "http://127.0.0.1:1");
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let factory = gate.named(Arc::new(move |_| {
+        let count = count.clone();
+        Ok(Arc::new(CallbackLlm::new(
+            "wrong-client",
+            4096,
+            move |turns, opts, sink| {
+                count.fetch_add(1, Ordering::SeqCst);
+                MockLlm::new("unreachable").generate(turns, opts, sink)
+            },
+        )))
+    }));
+    let llm = factory(&analyst_source("http://127.0.0.1:1")).unwrap();
+    let error = llm
+        .generate(
+            &[crate::llm::Turn::user("must not run")],
+            &crate::llm::GenOptions::default(),
+            &mut crate::llm::StringSink::default(),
+        )
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(error.contains("model identity refused"), "{error}");
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    write_refusal(
+        "named-client-refusal",
+        json!({"callbacks":0,"error":error,"events":gate.events.lock().unwrap().clone()}),
+    );
+}
+
+#[test]
+fn both_host_factories_refuse_generation_without_ready_capture() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let d = tempfile::tempdir().unwrap();
+    let analyst = fake_sse::FakeServer::start_sequence(analyst_replies());
+    let gates = policy(CaptureGate::default(), &analyst.url);
+    let count = Arc::new(AtomicUsize::new(0));
+    let called = count.clone();
+    let root: ChatModel = Arc::new(move |_| {
+        let called = called.clone();
+        Ok(Arc::new(CallbackLlm::new(
+            "scripted-orchestrator",
+            32768,
+            move |turns, opts, sink| {
+                called.fetch_add(1, Ordering::SeqCst);
+                MockLlm::new("unreachable").generate(turns, opts, sink)
+            },
+        )))
+    });
+    let config = gates.clone();
+    let workshop = atelier_avec_hote(
+        d.path(),
+        gates.chat(root),
+        |m| m["models"]["llm"] = serde_json::to_value(root_source()).unwrap(),
+        move |h| h.with_modele_nomme(config.named(named_double())),
+    );
+    let root = workshop
+        .host
+        .with_backend(&workshop.h, |b| {
+            workshop
+                .host
+                .llm_du_chat(&workshop.h.manifest, &b.prepared())
+        })
+        .unwrap()
+        .unwrap();
+    let child = (workshop.host.modele_nomme)(&analyst_source(&analyst.url)).unwrap();
+    let mut errors = Vec::new();
+    for llm in [root, child] {
+        let error = llm
+            .generate(
+                &[crate::llm::Turn::user("no capture")],
+                &crate::llm::GenOptions::default(),
+                &mut crate::llm::StringSink::default(),
+            )
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(error.contains("capture not ready"), "{error}");
+        errors.push(error);
+    }
+    assert_eq!(count.load(Ordering::SeqCst), 0);
+    assert!(analyst.request.try_iter().next().is_none());
+    write_refusal(
+        "both-factories-without-capture",
+        json!({"chat_callbacks":0,"analyst_requests":0,"errors":errors,"events":gates.events.lock().unwrap().clone()}),
+    );
 }
