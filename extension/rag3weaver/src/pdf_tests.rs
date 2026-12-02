@@ -142,3 +142,51 @@ fn the_example_of_the_book_notice_renders() {
         .expect("the notice's example renders");
     assert!(r.pages >= 4, "a cover, the contents, an intro and the entries: {}", r.pages);
 }
+
+/// A book whose title holds the ligatures fi and ffl, two chapters.
+fn ligature_book() -> Value {
+    json!({"title": "Les fines herbes du souffle", "subtitle": "Un soufflé au fromage", "language": "fr",
+           "entries": [{"title": "Potiron rôti", "sections": [{"heading": "Ingredients", "items": ["un potiron", "du sel"]}]},
+                       {"title": "Velouté de courge", "sections": [{"heading": "Ingredients", "items": ["une courge", "du lait"]}]}]})
+}
+
+fn render_book(data: &Value, d: &Path) -> Result<Rendered, String> {
+    let t = String::from_utf8(crate::builtin_templates::get("pdf/book.typ").unwrap().to_vec()).unwrap();
+    render(&PdfRequest { template_name: "book.typ", template: &t, data, root: d, fonts: d, max_pages: 100 })
+}
+
+/// **The text of each page, as the layout set it and as the PDF's bytes give it back** (2 December 2026, the third demo
+/// of banc): the title page holds the book's title, a chapter its recipe and ingredients; read back from the bytes by
+/// `text_of`, the same words, ligatures included (« fines », « soufflé »).
+#[test]
+fn the_text_of_each_page_is_said_and_read_back_from_the_pdf() {
+    let d = tempfile::tempdir().unwrap();
+    let r = render_book(&ligature_book(), d.path()).expect("rendered");
+    assert_eq!(r.pages_text.len(), r.pages, "one text per page");
+    assert!(r.pages_text[0].contains("Les fines herbes du souffle"), "the title page: {:?}", r.pages_text.first());
+    let chapter = r.pages_text.iter().find(|p| p.contains("Velouté de courge") && p.contains("du lait")).expect("a chapter with its recipe and ingredients");
+    assert!(!chapter.contains("Potiron rôti") || chapter.contains("Sommaire"), "a chapter of its own");
+    let bytes_text = text_of(&r.pdf);
+    assert_eq!(bytes_text.len(), r.pages, "the PDF's pages");
+    let squeeze = |s: &str| s.split_whitespace().collect::<String>();
+    for word in ["Lesfinesherbesdusouffle", "Unsoufflé"] {
+        assert!(squeeze(&bytes_text[0]).contains(word), "« {word} » read back from the bytes, ligatures included: {:?}", bytes_text[0]);
+    }
+}
+
+/// **A theme is data** (2 December 2026): `theme: {paper, ink, accent, heading}` colours the pages; without it the book
+/// is as it was; a colour that is not one is said at its template line.
+#[test]
+fn a_declared_theme_colours_the_pages_and_a_wrong_colour_is_said_at_its_line() {
+    let d = tempfile::tempdir().unwrap();
+    let t = String::from_utf8(crate::builtin_templates::get("pdf/book.typ").unwrap().to_vec()).unwrap();
+    let mut data = ligature_book();
+    let plain = page_fills(&PdfRequest { template_name: "book.typ", template: &t, data: &data, root: d.path(), fonts: d.path(), max_pages: 100 });
+    assert!(plain.iter().all(Option::is_none), "no theme, no fill: {plain:?}");
+    data["theme"] = json!({"paper": "#1b1b1b", "ink": "#f5f0e6", "accent": "#ff7518", "heading": "#ff7518"});
+    let fills = page_fills(&PdfRequest { template_name: "book.typ", template: &t, data: &data, root: d.path(), fonts: d.path(), max_pages: 100 });
+    assert!(!fills.is_empty() && fills.iter().all(|f| f.as_deref() == Some("#1b1b1b")), "every page on the paper: {fills:?}");
+    data["theme"]["paper"] = json!("#citrouille");
+    let e = render_book(&data, d.path()).expect_err("not a colour");
+    assert!(e.starts_with("book.typ:"), "said at its line: {e}");
+}
