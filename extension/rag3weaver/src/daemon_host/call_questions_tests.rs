@@ -97,3 +97,20 @@ fn a_question_is_answered_by_the_tool_answer_question() {
     let missing = host.answer_question_call(&json!({"answer": "HT"}));
     assert!(missing["error"].as_str().is_some_and(|e| e.contains("handle")), "{missing}");
 }
+
+/// **A host's question lives in the host's own registry: another host's stop leaves it alone** (2 December 2026, the
+/// pusher's mixed witness « output l.q absent »): a host plays its graphs with its registry, so a host that stops
+/// (`shutdown`, which cancels everything in its registry) — here one on the process's registry, as every host built
+/// without its own — cancels nothing of another's; the question still waits, and its answer resumes the call.
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+#[test]
+fn another_hosts_stop_leaves_a_hosts_question_waiting() {
+    let d = tempfile::tempdir().unwrap();
+    let (host, manifeste, s) = asking_host(d.path(), &[("ask_price", ASK)]);
+    let (_, asked) = host.handle("POST", "/call", Some(&s), json!({"manifest": manifeste, "name": "ask_price", "arguments": {}}).to_string().as_bytes());
+    let handle = asked["result"]["handle"].as_str().unwrap_or_else(|| panic!("a handle: {asked}")).to_string();
+    let other = super::DaemonHost::new();
+    let _ = other.shutdown();
+    let done = host.answer_question_call(&json!({"handle": handle, "answer": "HT"}));
+    assert!(done["ok"] == json!(true) && done.to_string().contains("HT"), "the call resumes with the answer, another host's stop notwithstanding: {done}");
+}
