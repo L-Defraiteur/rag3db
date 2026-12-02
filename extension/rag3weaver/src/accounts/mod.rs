@@ -76,7 +76,6 @@ mod service;
 pub use service::*;
 
 #[cfg(feature = "rag3db-native")]
-#[allow(dead_code)] // Repository witnesses precede persistence.
 mod backend;
 #[cfg(feature = "rag3db-native")]
 pub use backend::BackendAccounts;
