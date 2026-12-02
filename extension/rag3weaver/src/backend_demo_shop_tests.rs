@@ -59,7 +59,7 @@ fn reading(path: &Path) -> String {
 }
 
 /// The parameters of the reading, declared by every graph that reads the export.
-const READING_PARAMS: &str = "%% param: headers json! -- The header row of each sheet\n%% param: skip json! -- The first cells of the footer lines\n";
+const READING_PARAMS: &str = "%% param: headers json! -- The header row of each sheet\n%% param: skip list! -- The first cells of the footer lines\n";
 
 /// Their values: the headers on row 3 of the data's sheet, on row 1 of `salissures`; the line TOTAL left out.
 fn reading_args(mut args: Value) -> Value {
