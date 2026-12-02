@@ -78,6 +78,29 @@ fn write_refusal(name: &str, evidence: Value) {
     }
 }
 
+fn verify_role_bindings(
+    workshop: &crate::daemon_host::atelier_fichiers::tests::Atelier,
+    manifest: &std::path::Path,
+    gates: &Factories,
+) -> Result<Vec<Value>, String> {
+    let hosted = workshop.host.hosted(manifest)?;
+    workshop.host.with_backend(&hosted, |b| -> Result<Vec<Value>, String> {
+        let p = b.prepared();
+        let large = workshop.host.large_model(&p);
+        let root = large.as_ref().or_else(|| p.manifest.models.get(&Capability::Llm)).ok_or("root model absent")?;
+        gates.verify("orchestrator", root)?;
+        let mut out = vec![json!({"role":"orchestrator","resolution":if large.is_some() {"large / named factory"} else {"declared default / ChatModel"},"source":root})];
+        for (role, expected) in [("delivery-analyst","analyste"),("small","auxiliary"),("vision","auxiliary")] {
+            let selected = workshop.host.resolve_model(&p.manifest.models, &p.manifest.roles, &[role.to_string()]);
+            if selected.said.is_some() { return Err(format!("unexpected role fallback: {role}")); }
+            let source = selected.source.ok_or_else(|| format!("role {role} unresolved"))?;
+            gates.verify(expected, &source)?;
+            out.push(json!({"role":role,"policy_role":expected,"source":source}));
+        }
+        Ok(out)
+    })?
+}
+
 const CSV: &str = include_str!("../../tests/fixtures/team-dispatch/deliveries.csv");
 const REQUEST: &str = "Which deliveries are ready on Wednesday? Ask the analyst to check the source, write reports/dispatch.md and conclude with the result.";
 const ANALYST: &str = "You are the delivery analyst. Read the actual source with read_file. You cannot write. Return only orders ready on Wednesday, and cite the source path.";
@@ -333,21 +356,21 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     // Reopening the declared backend can schedule vector-debt indexing. A task
     // snapshot must wait for that owned index to become quiescent.
     attendre_l_index(&workshop, &repository);
-    let hosted = workshop.host.hosted(&manifest).unwrap();
-    let resolved = workshop.host.with_backend(&hosted, |b| -> Result<Vec<Value>, String> {
-        let p = b.prepared();
-        let root = p.manifest.models.get(&Capability::Llm).ok_or("root model absent")?;
-        gates.verify("orchestrator", root)?;
-        let mut out = vec![json!({"role":"orchestrator","resolution":"declared default / ChatModel","source":root})];
-        for (role, expected) in [("delivery-analyst","analyste"),("small","auxiliary"),("vision","auxiliary")] {
-            let selected = workshop.host.resolve_model(&p.manifest.models, &p.manifest.roles, &[role.to_string()]);
-            if selected.said.is_some() { return Err(format!("unexpected role fallback: {role}")); }
-            let source = selected.source.ok_or_else(|| format!("role {role} unresolved"))?;
-            gates.verify(expected, &source)?;
-            out.push(json!({"role":role,"policy_role":expected,"source":source}));
-        }
-        Ok(out)
-    }).unwrap().unwrap();
+    let resolved = verify_role_bindings(&workshop, &manifest, &gates).unwrap();
+    let binding_paths = [
+        manifest.clone(),
+        config.join("models/roles.json"),
+        config.join("models/catalog.json"),
+        config.join("dataflow/agents.json"),
+    ];
+    let bindings_before: Vec<_> = binding_paths
+        .iter()
+        .map(|p| {
+            blake3::hash(&std::fs::read(p).unwrap())
+                .to_hex()
+                .to_string()
+        })
+        .collect();
     n.prepare_model_capture(std::path::Path::new("ffmpeg"))
         .expect("capture ready before launching any agent");
     let capture_dir = std::fs::read_dir(proof_dir.join("guarded-film"))
@@ -419,10 +442,19 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     };
+    let bindings_after: Vec<_> = binding_paths
+        .iter()
+        .map(|p| {
+            blake3::hash(&std::fs::read(p).unwrap())
+                .to_hex()
+                .to_string()
+        })
+        .collect();
     let evidence = json!({"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
         "ui":visible, "output":output, "orchestrator":seen.lock().unwrap().clone(), "analyst_requests":requests,
         "resolved_roles":resolved,"factory_events":gates.events.lock().unwrap().clone(),"capture_ready":capture_ready,
-        "model_admissions":std::fs::read_to_string(capture_dir.join("model-admissions.jsonl")).unwrap()});
+        "model_admissions":std::fs::read_to_string(capture_dir.join("model-admissions.jsonl")).unwrap(),
+        "role_bindings":{"before":bindings_before,"after":bindings_after,"unchanged":bindings_before == bindings_after}});
     eprintln!("[team-proof] {evidence}");
     if let Some(folder) = std::env::var_os("RAG3WEAVER_TEAM_PROOF") {
         let file = std::fs::OpenOptions::new()
@@ -475,6 +507,10 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
             .iter()
             .all(|v| requests[1].to_string().contains(v)),
         "the analyst read the source: {evidence}"
+    );
+    assert_eq!(
+        bindings_before, bindings_after,
+        "role binding configuration changed during the proof"
     );
     let factory_events = gates.events.lock().unwrap().clone();
     assert!(
@@ -699,5 +735,59 @@ fn both_host_factories_refuse_generation_without_ready_capture() {
     write_refusal(
         "both-factories-without-capture",
         json!({"chat_callbacks":0,"analyst_requests":0,"errors":errors,"events":gates.events.lock().unwrap().clone()}),
+    );
+}
+
+#[test]
+fn a_role_resolving_to_another_approved_role_is_refused_before_launch() {
+    let d = tempfile::tempdir().unwrap();
+    let gates = policy(CaptureGate::default(), "http://127.0.0.1:1");
+    let factory_calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = factory_calls.clone();
+    let chat: ChatModel = Arc::new(move |_| {
+        count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(Arc::new(MockLlm::new("unreachable")))
+    });
+    let workshop = crate::daemon_host::atelier_fichiers::tests::atelier_avec_configuration(
+        d.path(),
+        gates.chat(chat),
+        |m| m["models"]["llm"] = serde_json::to_value(root_source()).unwrap(),
+    );
+    let config = workshop
+        .host
+        .racines_de_code()
+        .unwrap()
+        .config
+        .join("templates/models");
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(
+        config.join("catalog.json"),
+        json!({"models":[analyst_source("http://127.0.0.1:1"),auxiliary_source()]}).to_string(),
+    )
+    .unwrap();
+    let mut cases = Vec::new();
+    for (name, large, analyst) in [
+        (
+            "analyst-redirected",
+            Vec::<&str>::new(),
+            vec!["scripted-auxiliary"],
+        ),
+        (
+            "root-redirected",
+            vec!["scripted-auxiliary"],
+            vec!["scripted-analyst"],
+        ),
+    ] {
+        std::fs::write(config.join("roles.json"),json!({"roles":{"large":large,"delivery-analyst":analyst,"small":["scripted-auxiliary"],"vision":["scripted-auxiliary"]}}).to_string()).unwrap();
+        let error = verify_role_bindings(&workshop, &workshop.h.manifest, &gates)
+            .err()
+            .expect("approved model under wrong role must be rejected");
+        assert!(error.contains("model identity refused"), "{error}");
+        cases.push(json!({"case":name,"error":error}));
+    }
+    assert_eq!(factory_calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    write_refusal(
+        "role-binding-refusals",
+        json!({"factory_calls":0,"cases":cases,"events":gates.events.lock().unwrap().clone()}),
     );
 }
