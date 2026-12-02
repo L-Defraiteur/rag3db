@@ -1,9 +1,9 @@
 # Terminer le relais et construire la page « mon usage » de la ruche
 
-- **État** : ouvert, relais à attester puis page bloquée sur deux atterrissages
+- **État** : ouvert, relais propre déposé ; page bloquée sur deux atterrissages
 - **Famille** : produit
 - **Gravité** : capacité manquante — le client de la ruche ne voit pas encore son usage nect4r dans l'IDE
-- **Atteignable en service** : non, le relais n'est pas encore déposé et la vue n'existe pas
+- **Atteignable en service** : non, le relais est en file et la vue n'existe pas
 - **Touche rag3weaver** : oui (`extension/rag3weaver/src/ide/nect4r_relay.rs` et la vue IDE)
 - **Pour** : nect4r-main
 - **Signalé par** : rapport `docs/nect4r-main/02-12-2026/01-rapport-de-la-session.md`, suite du lot « mon usage » décidé le 2 décembre
@@ -30,3 +30,30 @@ navigateur ; le push passe par le pousseur.
 
 Le relais et la page sont chacun atterris avec leur preuve ; les dépendances sont citées et les URL commerciales
 restent configurables.
+
+## Reprise du 2 décembre, après le redépôt propre
+
+Lecture de la passation `03-passation-a-codex.md`, de l'amorce nect4r-main dans
+`04-amorces-quatre-sessions-neuves.md` et du rapport du 2 décembre, section « Reprendre ».
+
+Contrôle sur luciepc après l'événement du pousseur du 2 décembre à 20:21:18 :
+
+- `ide-i18n-base`, tête `b527f1e894ef6e260a4574a5c4898b939cd77649`, est encore en file.
+- Le relais est désormais `hive-usage-page-clean`, tête
+  `d85fd1219e1fc5688c9d0f063129cafbb0715e0d`, déposé à 19:44:52. Les deux refus de
+  l'ancien dépôt à 19:35 concernaient le message de commit. Le diff du code du relais
+  entre l'ancienne branche et la tête propre est vide.
+- Les deux worktrees du rapport (le relais sous `02-12-2026-hive-usage-clean`) sont
+  propres et aux têtes distantes attendues. Les attestations conservées par le pousseur
+  commencent par ces SHA et `ARBRE propre`, et finissent par `CHECK_FEATURES VERT 8/8`.
+- Aucune entrée pour ces lots dans `landed.tsv` ; ni tête ancêtre de `origin/master`,
+  ni équivalence complète par `git cherry`. Aucun rouge de ces lots dans le journal.
+  La boîte `pusher/inbox/nect4r-main.txt` ne contient que le rapport déjà poussé (PR 1147).
+- Le pousseur n'est pas en pause et traite encore les lots précédents. Aucun rejeu,
+  redépôt ou changement des lots en file n'est nécessaire.
+
+Prochaine action : relire queue/log/landed et la boîte, puis confirmer les fusions et
+leurs commits réellement présents sur master. La dépendance « hive-usage-page » de la
+consigne initiale désigne maintenant le redépôt propre ci-dessus. `Usage.tsx` reste à
+commencer seulement après les deux atterrissages, dans un nouveau worktree depuis le
+master courant. Les décisions de domaine et de recharge réservées à Lucie restent en attente.
