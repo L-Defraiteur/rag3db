@@ -75,3 +75,12 @@ Aucune ne bloque. Ont été tranchés avec les sessions de nect4r, et validés p
 ## Tickets ouverts
 
 Deux tickets fermés dans ce lot. Aucun ticket ouvert par la session aujourd'hui. Embarquement en a ouvert un, dans nect4r : une déconnexion en plein flux n'arrête pas l'appel au fournisseur, à traiter avec son lot 5.
+
+## Reprise du 2 décembre après la passation
+
+Le lot0b est livré et qualifié dans nect4r, PR36 fusionnée en
+e6516eeee6fd4590091c07a8c7686ed08aa645aa. Voir le
+[rapport de qualification](02-console-embedded-qualified.md) : rouges conservés,
+85/86Rust et102frontend verts, binaire éprouvé sans dist, CI verte avant fusion.
+Le lot3d reste dépendant des extensions Directory d'embarquement ; aucune
+modification concurrente du trait ni opération réservée à Lucie.
