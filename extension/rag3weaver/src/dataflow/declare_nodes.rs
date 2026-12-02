@@ -50,14 +50,43 @@ impl Kind {
     }
 }
 
+/// **An entity's config as the backend will load it**: its `config`, with every field of its schema the config does not
+/// name — the schema inline, or the path of a schema under the backend's folder — as a backend that loads an entity's
+/// file adds them (2 December 2026: declared with its config alone, a property only the schema gives had no column until
+/// the backend reopened). A field typed one way by the config and another by the schema is refused, as at loading.
+pub fn entity_config(dir: &Path, name: &str, declaration: &Value) -> Result<crate::config::EntityConfig, String> {
+    let mut config: crate::config::EntityConfig =
+        serde_json::from_value(declaration["config"].clone()).map_err(|e| format!("{}: its config: {e}", Kind::Entity.node_type()))?;
+    let schema = match &declaration["schema"] {
+        Value::Object(_) => declaration["schema"].clone(),
+        Value::String(path) => {
+            let at = dir.join(path);
+            let text = std::fs::read_to_string(&at).map_err(|e| format!("{name}: its schema {}: {e}", at.display()))?;
+            serde_json::from_str(&text).map_err(|e| format!("{name}: its schema {}: {e}", at.display()))?
+        }
+        _ => return Ok(config),
+    };
+    let mapping = crate::json_schema::JsonSchemaMapping::from_schema(&schema).map_err(|e| format!("{name}: its schema: {e}"))?;
+    for (field, declared) in &config.fields {
+        if let Some(mapped) = mapping.fields.get(field) {
+            if mapped.field_type != declared.field_type {
+                return Err(format!("{name}.{field}: typed one way by its config, another by its schema"));
+            }
+        }
+    }
+    for (field, definition) in mapping.fields {
+        config.fields.entry(field).or_insert(definition);
+    }
+    Ok(config)
+}
+
 /// **What a declaration would do**, writing nothing: the changes it says, or its refusal.
 pub fn plan(kind: Kind, dir: &Path, catalog: &Catalog, name: &str, declaration: &Value) -> Result<Vec<String>, String> {
     crate::schema::validate_identifier(name, kind.what()).map_err(|e| e.to_string())?;
     let own_file = dir.join(kind.folder()).join(format!("{name}.json")).is_file();
     match kind {
         Kind::Entity => {
-            let config: crate::config::EntityConfig =
-                serde_json::from_value(declaration["config"].clone()).map_err(|e| format!("{}: its config: {e}", kind.node_type()))?;
+            let config = entity_config(dir, name, declaration)?;
             config.validate()?;
             match catalog.entity_config(name).cloned() {
                 None => Ok(vec![format!("the entity « {name} » is created")]),
@@ -118,8 +147,7 @@ pub fn declare(kind: Kind, dir: &Path, catalog: &mut Catalog, name: &str, declar
     std::fs::write(&file, serde_json::to_string_pretty(&written).map_err(|e| e.to_string())? + "\n").map_err(|e| format!("{}: {e}", file.display()))?;
     match kind {
         Kind::Entity => {
-            let config: crate::config::EntityConfig = serde_json::from_value(declaration["config"].clone()).map_err(|e| e.to_string())?;
-            catalog.register_entity(name, config).map_err(|e| e.to_string())?;
+            catalog.register_entity(name, entity_config(dir, name, declaration)?).map_err(|e| e.to_string())?;
         }
         Kind::Relation => {
             let r: crate::backend::BackendRelation = serde_json::from_value(declaration.clone()).map_err(|e| e.to_string())?;
