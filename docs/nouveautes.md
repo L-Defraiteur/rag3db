@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
+  tours ont été écrits quand `Turn` ne déclarait que bm25, rouverte sous le gabarit qui déclare `vector`, retrouve ces
+  tours par leur sens : leur dette d'embarquement est vue à l'enregistrement de l'entité, et la première recherche qui
+  exige le dense la solde. Avant, elle restait en base sans que rien ne le dise.
 - 2 décembre 2026 — **rag3weaver passe à lucivy 4.6.0.** Un fragment qui n'a rien reçu n'écrit plus rien à un commit,
   `.managed.json` est durable une fois par commit, et l'écrivain recréé après un retour hérite du verrou : un retour
   après un commit en erreur ne bute plus sur un verrou hérité par un sous-processus. La garde d'ouverture lit la

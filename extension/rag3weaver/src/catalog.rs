@@ -2608,6 +2608,8 @@ fn read_threads() -> u64 {
             let kb_config = self.config.knowledge_bases.get(&kb).cloned().unwrap_or_default();
             self.traduire_une_kb(&kb, &kb_config)?;
         }
+        // Its chunks may already owe their vectors (a vector signal gained since they were written).
+        self.note_the_debt_of_the_entity(entity_name);
 
         Ok(())
     }
@@ -4717,6 +4719,29 @@ fn read_threads() -> u64 {
                 self.peut_devoir_un_embarquement = true;
                 return;
             }
+        }
+    }
+
+    /// **An entity registered after the opening owes its vectors too** (ticket
+    /// `2026-11-23-un-tour-ecrit-avant-le-signal-dense-n-a-pas-de-vecteur`, 2 December 2026): the check of
+    /// [`Self::noter_la_dette_du_modele_courant`] runs once, at the opening, before the entities are registered — an
+    /// entity that gains the vector signal (a memory whose `Turn` was bm25 only, reopened under the template that
+    /// declares `vector`) had its chunks in debt in the base and nothing to say so: the catch-up gate never opened, and
+    /// even a strict search found nothing by meaning. The same `COUNT`, on this entity's chunks, at its registration.
+    fn note_the_debt_of_the_entity(&mut self, entity_name: &str) {
+        if self.lecture_seule || self.peut_devoir_un_embarquement {
+            return;
+        }
+        let table = format!("{entity_name}_Chunk");
+        if !self.vector_tables().contains(&table) {
+            return;
+        }
+        let Some(slug) = self.current_embedding_slug() else { return };
+        let Ok(models) = self.registered_embedding_models() else { return };
+        let Some(entry) = models.into_iter().find(|e| e.slug() == slug) else { return };
+        let s = crate::embedding_storage::VectorStorage::resolve(&table, &entry);
+        if self.count_marqueur_manquant(&table, &s.marker) > 0 {
+            self.peut_devoir_un_embarquement = true;
         }
     }
 
