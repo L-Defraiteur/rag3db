@@ -195,6 +195,16 @@ def read_design(root):
     return {"canvas": canvas, "pages": pages}
 
 
+def write_preview(design, output):
+    data = json.dumps(design, ensure_ascii=True).replace("<", "\\u003c")
+    viewer = (HERE / "viewer.html").read_text(encoding="utf-8")
+    library = (HERE / "vendor/preact.umd.js").read_text(encoding="utf-8")
+    license_text = (HERE / "vendor/LICENSE.preact").read_text(encoding="utf-8")
+    viewer = viewer.replace("/*PREACT*/", "/* Preact 10.29.2\n" + license_text + "*/\n" + library)
+    output.write_text(viewer.replace("<!--DESIGN-->", '<script type="application/json" id="design">'
+                                     + data + '</script>'), encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -210,13 +220,7 @@ def main():
             output = args.output.resolve()
             sources = [args.directory / name for name in ["canvas.json", *design["pages"]]]
             require(all(output != path.resolve() for path in sources), "output would overwrite an input")
-            data = json.dumps(design, ensure_ascii=True).replace("<", "\\u003c")
-            viewer = (HERE / "viewer.html").read_text(encoding="utf-8")
-            library = (HERE / "vendor/preact.umd.js").read_text(encoding="utf-8")
-            license_text = (HERE / "vendor/LICENSE.preact").read_text(encoding="utf-8")
-            viewer = viewer.replace("/*PREACT*/", "/* Preact 10.29.2\n" + license_text + "*/\n" + library)
-            output.write_text(viewer.replace("<!--DESIGN-->", '<script type="application/json" id="design">'
-                                             + data + '</script>'), encoding="utf-8")
+            write_preview(design, output)
         print(f'{len(design["pages"])} board(s) validated')
         return 0
     except (ValueError, OSError, subprocess.SubprocessError) as err:
