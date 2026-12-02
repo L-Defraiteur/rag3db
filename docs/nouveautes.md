@@ -11,6 +11,7 @@
 - 1er décembre 2026 — **Le rapport marche sur une installation neuve, et sur une longue journée.** Sans rôle `large`
   déclaré, il prend le modèle d'un dépôt ouvert et le dit ; sa réponse est bornée à 16 384 jetons, et il ne lit que les
   200 dernières lignes du journal (`max_lines` dans `ide/report.mmd`), les plus anciennes comptées.
+- 2 décembre 2026 — **Une apostrophe dans le nom d'une table, d'une séquence ou d'un index vectoriel ne casse plus l'EXPORT, l'IMPORT ni l'index.** `CREATE_VECTOR_INDEX` sur une table nommée `it's` échouait, et une base dont une relation ou une séquence portait une apostrophe ne se réimportait pas.
 - 1er décembre 2026 — **Chaque hôte a son registre de dépense.** L'hôte porte son registre (`with_ledger`), que ses
   tours rendent courant pour leurs appels de modèle ; le journal, le rapport, le plafond d'essai et la dépense d'une
   tâche le lisent. En service, c'est celui de l'utilisatrice ; deux hôtes de témoin ne voient plus leurs dépenses.
