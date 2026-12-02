@@ -546,6 +546,32 @@ impl Default for Highlights {
     }
 }
 
+/// **The opening of the backend, said** ([`BackendManifest::opening`], 2 December 2026, ticket
+/// 2026-11-21-un-arret-laisse-le-catalogue-ouvert-et-l-ouverture-rejoue-seize-minutes: a reopening of 15 s said nothing).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Opening {
+    /// Beyond this many milliseconds, the host's journal says the opening was slow, with its longest step. 10 000 by
+    /// default.
+    #[serde(default = "Opening::default_warn_after_ms")]
+    pub warn_after_ms: u64,
+}
+
+impl Opening {
+    fn default_warn_after_ms() -> u64 {
+        10_000
+    }
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl Default for Opening {
+    fn default() -> Self {
+        Self { warn_after_ms: Self::default_warn_after_ms() }
+    }
+}
+
 /// What a free graph may use ([`BackendManifest::graph_runs`]).
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -613,6 +639,9 @@ pub struct BackendManifest {
     /// **The highlighting at display time**: the sparse service's budget ([`Highlights`]).
     #[serde(default, skip_serializing_if = "Highlights::is_default")]
     pub highlights: Highlights,
+    /// **The opening, said**: the threshold beyond which a slow opening is said ([`Opening`]).
+    #[serde(default, skip_serializing_if = "Opening::is_default")]
+    pub opening: Opening,
     /// Only these attachments become tools. Bindings cannot be overridden by callers.
     pub tools: BTreeMap<String, ToolAttachment>,
     /// **L'agent du backend** : son nom, que la boucle de l'équipier dit (« Algareth »). Absent : « équipier ».

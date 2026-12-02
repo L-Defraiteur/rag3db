@@ -267,6 +267,18 @@ struct Hosted {
     /// **Depuis quand une ouverture tient le slot**, pour qu'un appel qui
     /// l'attend au-delà de [`SLOT_READ_WAIT`] dise depuis quand le backend s'ouvre.
     opening: Mutex<Option<std::time::Instant>>,
+    /// **The steps of the last opening, with their durations** (2 December 2026): said in the journal, kept here.
+    last_opening: Mutex<Option<OpeningReport>>,
+}
+
+/// **The steps of an opening of a backend, and their durations** (2 December 2026, ticket
+/// 2026-11-21-un-arret-laisse-le-catalogue-ouvert-et-l-ouverture-rejoue-seize-minutes): each step in milliseconds, the
+/// total, and the alert when the total passes `opening.warn_after_ms` of the manifest.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct OpeningReport {
+    pub steps: Vec<(String, u64)>,
+    pub total_ms: u64,
+    pub alert: Option<String>,
 }
 
 /// L'empreinte d'un manifeste : son contenu, pas sa date (un `touch` ne
@@ -468,6 +480,9 @@ pub mod taches;
 pub mod chat;
 /// Tools of another backend, offered to a backend's agent (23 Nov 2026).
 mod imported_tools;
+#[cfg(all(test, feature = "code"))]
+#[path = "daemon_host/opening_tests.rs"]
+mod opening_tests;
 mod prompts;
 /// The teammate's decisions as declared graphs: at each step_done, and after the step (23 Nov 2026).
 pub(crate) mod step_graphs;
@@ -1901,6 +1916,11 @@ impl DaemonHost {
     }
 
     /// Le backend hébergé de ce manifeste, créé vide au premier nom.
+    /// The steps of the last opening of this backend ([`OpeningReport`]), if it was opened.
+    pub fn last_opening(&self, manifest: &Path) -> Option<OpeningReport> {
+        self.hosted(manifest).ok()?.last_opening.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
     fn hosted(&self, manifest: &Path) -> Result<Arc<Hosted>, String> {
         let canonical = std::fs::canonicalize(manifest).map_err(|e| format!("manifeste {} : {e}", manifest.display()))?;
         let mut backends = self.backends.lock().unwrap_or_else(|p| p.into_inner());
@@ -1931,6 +1951,7 @@ impl DaemonHost {
                     print: Mutex::new(None),
                     refused: Mutex::new(None),
                     opening: Mutex::new(None),
+                    last_opening: Mutex::new(None),
                 })
             })
             .clone())
