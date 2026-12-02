@@ -282,11 +282,12 @@ pub fn normalize(sheet: &Value, rules: &Rules, readers: &Readers) -> (Value, Val
             c
         })
         .collect();
+    // Said in the sheet's order of columns (the rules' map is sorted by name).
+    let at = |c: &str| header.iter().position(|h| h == c).unwrap_or(usize::MAX);
     let said = |slots: &[(usize, Vec<String>)], with_type: bool| -> Vec<Value> {
-        rules
-            .columns
-            .iter()
-            .zip(slots)
+        let mut by: Vec<(&ColumnRule, &(usize, Vec<String>))> = rules.columns.iter().zip(slots).collect();
+        by.sort_by_key(|(r, _)| at(&r.column));
+        by.into_iter()
             .filter(|(_, (n, _))| *n > 0)
             .map(|(r, (n, ex))| if with_type { json!({"column": r.column, "read_as": r.read_as, "count": n, "examples": ex}) } else { json!({"column": r.column, "count": n, "examples": ex}) })
             .collect()
