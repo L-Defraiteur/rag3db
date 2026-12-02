@@ -321,3 +321,65 @@ fn keep(h: &str, v: &SparseVector) {
     let bytes = v.indices.len() * 8 + h.len() + 64;
     cache().lock().unwrap_or_else(|p| p.into_inner()).insert(h.to_string(), Kept { vector: v.clone(), used: Instant::now(), bytes });
 }
+
+#[cfg(test)]
+mod lifetime_and_deadline_tests {
+    use super::*;
+    use crate::embedder::CallbackSparseEmbedder;
+    use std::sync::{atomic::{AtomicUsize, Ordering}, Arc, mpsc};
+
+    fn ask(query: &str) -> Ask {
+        Ask { query: query.into(), deadline: Duration::from_millis(10), cache: Duration::from_secs(180), offset: 0, limit: 5 }
+    }
+
+    #[test]
+    fn a_sparse_call_held_at_its_gate_does_not_hold_the_lexical_answer() {
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let release_rx = Mutex::new(release_rx);
+        let calls = AtomicUsize::new(0);
+        let sparse = CallbackSparseEmbedder::new(move |texts| {
+            if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                let _ = entered_tx.send(());
+                release_rx.lock().unwrap().recv_timeout(Duration::from_secs(5)).expect("the test releases its sparse call");
+            }
+            Ok(texts.iter().map(|_| SparseVector::new(vec![1], vec![1.0])).collect())
+        });
+        let (answer_tx, answer_rx) = mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            let result = search(&blocks_of("gate.rs", "deadline_gate_20261202"), &ask("deadline_gate_20261202"), Some(&sparse));
+            let _ = answer_tx.send(result);
+        });
+        let entered = entered_rx.recv_timeout(Duration::from_secs(2));
+        let answer = answer_rx.recv_timeout(Duration::from_secs(1));
+        // Always release and join the fixture before asserting, including the red path.
+        let _ = release_tx.send(());
+        worker.join().expect("the fixture worker joins");
+        assert!(entered.is_ok(), "the sparse call reached its gate");
+        let found = answer.expect("the lexical answer must arrive while the sparse call remains held").expect("lexical fallback");
+        assert!(!found.passages.is_empty(), "the BM25 passage is kept");
+        assert_eq!(found.indexed, 0, "no vector has crossed the held gate");
+    }
+
+    #[test]
+    fn a_new_embedder_at_the_same_address_never_inherits_the_previous_models_vectors() {
+        fn embedder(calls: Arc<AtomicUsize>, token: u32) -> CallbackSparseEmbedder {
+            CallbackSparseEmbedder::new(move |texts| {
+                calls.fetch_add(texts.len(), Ordering::SeqCst);
+                Ok(texts.iter().map(|_| SparseVector::new(vec![token], vec![1.0])).collect())
+            })
+        }
+        let first = Arc::new(AtomicUsize::new(0));
+        let second = Arc::new(AtomicUsize::new(0));
+        let mut slot = Box::new(embedder(first.clone(), 1));
+        let blocks = blocks_of("identity.rs", "model_lifetime_20261202");
+        let query = ask("model_lifetime_20261202");
+        search(&blocks, &query, Some(slot.as_ref())).unwrap();
+        assert!(first.load(Ordering::SeqCst) > 0);
+        // Replace the object in the same allocation: no allocator luck, no unsafe code.
+        *slot = embedder(second.clone(), 2);
+        let found = search(&blocks, &query, Some(slot.as_ref())).unwrap();
+        assert!(second.load(Ordering::SeqCst) > 0, "a different embedder must compute its own vectors even at the same address");
+        assert!(!found.from_cache, "no previous model's cache may be reported as this model's");
+    }
+}
