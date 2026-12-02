@@ -35,12 +35,31 @@ réindexent tous deux `b.rs`.
 - La montre d'abord, puis l'index explicite (le compteur de la réaction attendu avant l'index) : vert ×3.
 - La montre seule (la réaction attendue, le graphe lu aussitôt puis 3 s après) : vert ×3.
 
-## La piste restante
+## Le chevauchement provoqué, sans rouge (2 décembre 2026, 07 h 45)
 
-Un **chevauchement** de l'index explicite et de la réaction de la montre sur le même fichier : la réaction qui commence
-pendant l'index (ou l'inverse), l'une déliant les arêtes de `b.rs` pendant que l'autre les repose. `ReindexFileNode`
-renvoie un fichier à l'index quand une indexation entière tient la source (`note_change`), mais ne couvre pas une
-réaction déjà commencée. À provoquer par une porte de test qui tient la réaction au milieu de son lot pendant que
-l'index arrive (la porte de `ReindexFileNode` du 1er décembre, gardée à part, s'y prête).
+Une porte de test dans `ReindexFileNode` (`reindex_nodes::reindex_gate`, sous `cfg(test)` seulement) retient la
+réaction de la montre, soit après son regard sur `indexing_in_progress` et avant le verrou du catalogue, soit en tenant
+le catalogue, son premier lot sur le point d'être écrit. Le décor du rouge (index complet, `src/b.rs` édité, montre
+retenue, index explicite, relâche, graphe comparé) est joué dans quatre ordres :
+
+- la montre relâchée après la fin de l'index explicite ;
+- relâchée au début de l'index ;
+- relâchée 150 ms après l'index demandé ;
+- tenant le catalogue pendant que l'index est demandé (relâchée à 300 ms).
+
+Chaque passe vérifie que la montre a réindexé `src/b.rs` elle-même, sans reprise : le chevauchement a eu lieu. Vert
+5 fois sur 5 pour chacun des quatre ordres (20 sur 20) ; le graphe reste celui de l'index complet. Ces quatre ordres
+sont gardés comme **gardes sans rouge** (`worktrees_batch_independence_tests.rs`, `the_watch_released_*`), pas comme
+témoins d'un correctif.
+
+## Les pistes restantes
+
+- **L'écrivain des générations** : deux écrivains de `src/b.rs` (l'index et la réaction) au même rang en attente, le
+  second retirant ce que le premier vient de poser (`write_batch_by_generations`, `code_sync.rs`). Non essayé.
+- **La charge seule, sans la montre** : un rouge de l'index explicite lui-même sous charge, la montre n'y étant pour
+  rien. Non essayé.
+
+La chasse s'arrête ici : la prochaine occurrence sera lisible par le relevé de l'ouverture et les piles d'une attente
+d'index au-delà de sa borne.
 
 Lié : un écart de 4 MENTIONS observé un jour entre deux passes identiques, jamais vérifié.
