@@ -122,7 +122,6 @@ impl Backend {
         accounts: &crate::schedules::Accounts,
         backend_timezone: Option<&str>,
     ) -> Result<(Vec<Declination>, Vec<String>), String> {
-        if true { return Ok((Vec::new(), Vec::new())); } // RED-STUB
         let rows = {
             let cat = self.catalog_for_schedules().ok_or("le catalogue est tenu : les comptes au pas suivant")?;
             self.schedules.account_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
