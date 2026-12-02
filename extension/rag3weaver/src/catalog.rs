@@ -2498,7 +2498,7 @@ fn read_threads() -> u64 {
             )));
         }
 
-        if !config.has_simple_pipeline() && !config.has_kb_participation() {
+        if !config.signals.is_empty() && !config.has_simple_pipeline() && !config.has_kb_participation() {
             return Err(CatalogError::SchemaError(
                 format!("Entity '{}' has no content fields — need at least is_content=true (simple pipeline) or content_for/title_for (KB participation)", entity_name),
             ));
