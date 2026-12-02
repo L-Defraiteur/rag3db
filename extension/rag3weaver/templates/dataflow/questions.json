@@ -1,5 +1,9 @@
 {
-  "about": "The bounds of the questions a graph puts (AskNode, 29 November 2026): at most `open_per_run` open at once for one execution — past it, the question is not put and takes its default, said in the listening node's errors —, and a question's text cut at `text_chars` characters, since it may come from the data (a spreadsheet's cell). Your own file of this name under your configuration (templates/dataflow/questions.json) takes this one's place.",
+  "about": "The bounds of the questions a graph puts (AskNode, 29 November 2026): at most `open_per_run` open at once for one execution — past it, the question is not put and takes its default, said in the listening node's errors —, and a question's text cut at `text_chars` characters, since it may come from the data (a spreadsheet's cell). Your own file of this name under your configuration (templates/dataflow/questions.json) takes this one's place. A question's delay, when its node declares none (`within` or `timeout_s`), is `delay_s_by_recipient`'s for whoever answers it: an agent or an MCP caller, 15 min; a person (a task's card), a day — at most a day in any case.",
   "open_per_run": 8,
-  "text_chars": 600
+  "text_chars": 600,
+  "delay_s_by_recipient": {
+    "agent": 900,
+    "person": 86400
+  }
 }
