@@ -12,13 +12,18 @@
 #set par(justify: true)
 #show heading: set text(font: "Noto Sans")
 #show raw: set text(font: "Noto Sans Mono")
-#set page(paper: data.at("paper", default: "a4"), margin: (x: 2.2cm, y: 2.5cm))
+// A theme is data (2 December 2026): `theme: {paper, ink, accent, heading}`, colours in hex; none, the book as it was.
+#let theme = data.at("theme", default: (:))
+#let colour(key, fallback) = { let v = theme.at(key, default: none); if v == none { fallback } else { rgb(v) } }
+#set page(paper: data.at("paper", default: "a4"), margin: (x: 2.2cm, y: 2.5cm), fill: colour("paper", none))
+#set text(fill: colour("ink", black))
+#show heading: set text(fill: colour("heading", black))
 
 // The cover.
 #page(numbering: none)[
   #set align(center)
   #v(1fr)
-  #text(font: "Noto Sans", size: 28pt, weight: "bold", data.title)
+  #text(font: "Noto Sans", size: 28pt, weight: "bold", fill: colour("accent", colour("ink", black)), data.title)
   #if opt(data, "subtitle") != none [
     #v(0.6em)
     #text(size: 16pt, style: "italic", data.subtitle)

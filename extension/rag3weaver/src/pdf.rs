@@ -53,7 +53,30 @@ pub fn render(request: &PdfRequest) -> Result<Rendered, String> {
     let pdf = typst_pdf::pdf(&doc, &typst_pdf::PdfOptions::default()).map_err(|errors| {
         errors.iter().map(|d| world.locate(&d.span, &d.message)).collect::<Vec<_>>().join("\n")
     })?;
-    Ok(Rendered { pdf, pages, pages_text: Vec::new() })
+    let pages_text = doc.pages().iter().map(|p| frame_text(&p.frame)).collect();
+    Ok(Rendered { pdf, pages, pages_text })
+}
+
+/// The text runs of a frame and its groups, in their order, a space between runs.
+fn frame_text(frame: &typst::layout::Frame) -> String {
+    let mut out = String::new();
+    for (_, item) in frame.items() {
+        match item {
+            typst::layout::FrameItem::Group(g) => {
+                let inner = frame_text(&g.frame);
+                if !inner.is_empty() {
+                    out.push_str(&inner);
+                    out.push(' ');
+                }
+            }
+            typst::layout::FrameItem::Text(t) => {
+                out.push_str(&t.text);
+                out.push(' ');
+            }
+            _ => {}
+        }
+    }
+    out.trim_end().to_string()
 }
 
 /// **The text of each page, read back from the bytes of a PDF** (witnesses only): what a reader copies, by the fonts'
