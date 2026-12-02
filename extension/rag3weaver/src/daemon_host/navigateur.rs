@@ -25,7 +25,7 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 /// The film of a page (`RAG3WEAVER_FILMER`), in a file of its own.
-#[path = "navigateur_film.rs"]
+#[path = "browser_film.rs"]
 pub(crate) mod film;
 
 const CANDIDATS: &[&str] = &[
@@ -220,7 +220,7 @@ pub(crate) struct Navigateur {
     pub(crate) stacks_read: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
     /// The requests whose stacks were read (the document's address and the request's rank): once each.
     stacks_reported: std::collections::HashSet<String>,
-    /// **The film of the witness's pages**, while it is filmed ([`Navigateur::filmer`]).
+    /// **The film of the witness's pages**, while it is filmed ([`Navigateur::start_filming`]).
     film: Option<film::Film>,
 }
 
@@ -318,7 +318,7 @@ impl Navigateur {
         let cree = n.commande("Target.createTarget", json!({ "url": "about:blank", "browserContextId": n.context }));
         n.attacher(cree["targetId"].clone());
         if let Some(f) = film::Film::from_env(std::thread::current().name().unwrap_or("page")) {
-            n.filmer(f);
+            n.start_filming(f);
         }
         n
     }
@@ -360,14 +360,14 @@ impl Navigateur {
     }
 
     /// **Films the witness's pages** from now on: the current tab, and every tab opened after it; the film is
-    /// assembled by [`Navigateur::finir_le_film`], or when the witness ends, even red.
-    pub(crate) fn filmer(&mut self, f: film::Film) {
+    /// assembled by [`Navigateur::end_the_film`], or when the witness ends, even red.
+    pub(crate) fn start_filming(&mut self, f: film::Film) {
         self.film = Some(f);
         self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
     }
 
     /// **The film ends and is assembled**: its webm's path, or what kept it from being made; none if nothing was filmed.
-    pub(crate) fn finir_le_film(&mut self) -> Option<Result<PathBuf, String>> {
+    pub(crate) fn end_the_film(&mut self) -> Option<Result<PathBuf, String>> {
         self.film.as_ref()?;
         let _ = self.commande_ou_navigation("Page.stopScreencast", json!({}));
         let f = self.film.take()?;
@@ -2076,13 +2076,13 @@ fn a_filmed_page_gives_its_film_at_its_real_pace() {
     }
 
     let mut n = Navigateur::lancer(&binaire);
-    n.filmer(film::Film::new(out.path(), "le témoin du film"));
+    n.start_filming(film::Film::new(out.path(), "le témoin du film"));
     n.aller("data:text/html,<body><h1 id=t>0</h1></body>", "document.getElementById('t')");
     n.evaluer(
         "new Promise(r => { let i = 0; const t = setInterval(() => { document.getElementById('t').textContent = ++i; \
          document.body.style.background = i % 2 ? '#fa0' : '#08f'; if (i >= 15) { clearInterval(t); r(true); } }, 100); })",
     );
-    let webm = n.finir_le_film().expect("a film").unwrap_or_else(|e| panic!("the film is made: {e}"));
+    let webm = n.end_the_film().expect("a film").unwrap_or_else(|e| panic!("the film is made: {e}"));
     assert!(webm.is_file() && webm.starts_with(out.path()) && webm.to_string_lossy().contains("le_t"), "{}", webm.display());
     let probe = std::process::Command::new("ffprobe")
         .args(["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0"])
