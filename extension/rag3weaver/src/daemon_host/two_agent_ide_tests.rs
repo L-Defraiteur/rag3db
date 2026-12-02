@@ -791,3 +791,6 @@ fn a_role_resolving_to_another_approved_role_is_refused_before_launch() {
         json!({"factory_calls":0,"cases":cases,"events":gates.events.lock().unwrap().clone()}),
     );
 }
+
+#[path = "daily_demo_budget_tests.rs"]
+mod daily_budget;
