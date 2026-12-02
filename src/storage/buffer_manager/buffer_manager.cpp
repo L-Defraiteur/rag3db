@@ -7,6 +7,7 @@
 #include <cstring>
 #include <memory>
 #include <thread>
+#include <type_traits>
 
 #include "common/assert.h"
 #include "common/constants.h"
@@ -37,20 +38,23 @@ using namespace rag3db::common;
 namespace rag3db {
 namespace storage {
 
-static_assert(sizeof(std::atomic<EvictionCandidate>) == sizeof(uint64_t));
-static_assert(std::atomic<EvictionCandidate>::is_always_lock_free);
+static_assert(sizeof(EvictionCandidate) == sizeof(uint64_t));
+static_assert(std::atomic_ref<EvictionCandidate>::is_always_lock_free);
+static_assert(alignof(EvictionCandidate) >= std::atomic_ref<EvictionCandidate>::required_alignment);
+static_assert(std::is_trivially_copy_constructible_v<EvictionCandidate>);
+static_assert(std::is_trivially_destructible_v<EvictionCandidate>);
 static_assert(std::bit_cast<uint64_t>(EvictionQueue::EMPTY) == 0,
     "an empty candidate must be all zero bits: the queue is allocated by calloc, never written");
 
-std::unique_ptr<std::atomic<EvictionCandidate>[], EvictionQueue::FreeDeleter>
+std::unique_ptr<EvictionCandidate[], EvictionQueue::FreeDeleter>
 EvictionQueue::allocateEmpty(uint64_t capacity) {
     auto* slots =
-        static_cast<std::atomic<EvictionCandidate>*>(std::calloc(capacity, sizeof(EvictionCandidate)));
+        static_cast<EvictionCandidate*>(std::calloc(capacity, sizeof(EvictionCandidate)));
     if (slots == nullptr) {
         throw BufferManagerException(stringFormat(
             "Cannot allocate the eviction queue of {} candidates.", capacity));
     }
-    return std::unique_ptr<std::atomic<EvictionCandidate>[], FreeDeleter>(slots);
+    return std::unique_ptr<EvictionCandidate[], FreeDeleter>(slots);
 }
 
 bool EvictionQueue::insert(uint32_t fileIndex, page_idx_t pageIndex) {
@@ -59,8 +63,8 @@ bool EvictionQueue::insert(uint32_t fileIndex, page_idx_t pageIndex) {
         // Weak is fine since spurious failure is acceptable.
         // The slot can always be filled later.
         auto emptyCandidate = EMPTY;
-        if (data[insertCursor.fetch_add(1, std::memory_order_relaxed) % capacity]
-                .compare_exchange_weak(emptyCandidate, candidate)) {
+        auto& slot = data[insertCursor.fetch_add(1, std::memory_order_relaxed) % capacity];
+        if (std::atomic_ref{slot}.compare_exchange_weak(emptyCandidate, candidate)) {
             size++;
             return true;
         }
@@ -68,14 +72,15 @@ bool EvictionQueue::insert(uint32_t fileIndex, page_idx_t pageIndex) {
     return false;
 }
 
-std::span<std::atomic<EvictionCandidate>, EvictionQueue::BATCH_SIZE> EvictionQueue::next() {
-    return std::span<std::atomic<EvictionCandidate>, BATCH_SIZE>(
+std::span<EvictionCandidate, EvictionQueue::BATCH_SIZE> EvictionQueue::next() {
+    return std::span<EvictionCandidate, BATCH_SIZE>(
         data.get() + ((evictionCursor += BATCH_SIZE) % capacity), BATCH_SIZE);
 }
 
-void EvictionQueue::clear(std::atomic<EvictionCandidate>& candidate) {
-    auto nonEmpty = candidate.load();
-    if (nonEmpty != EMPTY && candidate.compare_exchange_strong(nonEmpty, EMPTY)) {
+void EvictionQueue::clear(EvictionCandidate& candidate) {
+    auto slot = std::atomic_ref{candidate};
+    auto nonEmpty = slot.load();
+    if (nonEmpty != EMPTY && slot.compare_exchange_strong(nonEmpty, EMPTY)) {
         size--;
         return;
     }
@@ -293,7 +298,7 @@ void BufferManager::unpin(FileHandle& fileHandle, page_idx_t pageIdx) {
 
 // evicts up to 64 pages and returns the space reclaimed
 uint64_t BufferManager::evictPages() {
-    std::array<std::atomic<EvictionCandidate>*, EvictionQueue::BATCH_SIZE> evictionCandidates{};
+    std::array<EvictionCandidate*, EvictionQueue::BATCH_SIZE> evictionCandidates{};
     size_t evictablePages = 0;
     uint64_t claimedMemory = 0;
 
@@ -307,7 +312,7 @@ uint64_t BufferManager::evictPages() {
     auto failureLimit = evictionQueue.getCapacity() * 2;
     while (evictablePages == 0 && evictionQueue.getEvictionCursor() - startCursor < failureLimit) {
         for (auto& candidate : evictionQueue.next()) {
-            auto evictionCandidate = candidate.load();
+            auto evictionCandidate = std::atomic_ref{candidate}.load();
             if (evictionCandidate == EvictionQueue::EMPTY) {
                 continue;
             }
@@ -335,7 +340,7 @@ void BufferManager::removeEvictedCandidates() {
     auto startCursor = evictionQueue.getEvictionCursor();
     while (evictionQueue.getEvictionCursor() - startCursor < evictionQueue.getCapacity()) {
         for (auto& candidate : evictionQueue.next()) {
-            auto evictionCandidate = candidate.load();
+            auto evictionCandidate = std::atomic_ref{candidate}.load();
             if (evictionCandidate == EvictionQueue::EMPTY) {
                 continue;
             }
@@ -435,8 +440,8 @@ bool BufferManager::reserve(uint64_t sizeToReserve) {
     return true;
 }
 
-uint64_t BufferManager::tryEvictPage(std::atomic<EvictionCandidate>& _candidate) {
-    auto candidate = _candidate.load();
+uint64_t BufferManager::tryEvictPage(EvictionCandidate& _candidate) {
+    auto candidate = std::atomic_ref{_candidate}.load();
     // Page must have been evicted by another thread already
     if (candidate.pageIdx() == INVALID_PAGE_IDX) {
         return 0;
