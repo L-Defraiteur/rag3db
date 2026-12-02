@@ -25,6 +25,8 @@ import { Workflows } from "@/views/Workflows";
 import { Memory, Settings, Since } from "@/views/Pages";
 import { Thread } from "@/views/Thread";
 import { AppShell, SpecimenLegend, type Tab } from "@/components/hive";
+import { LanguageFlags } from "@/components/hive/LanguageFlags";
+import { I18nProvider } from "@/lib/i18n";
 
 /// The hive's tabs (the mock-up's header): Ruche, Workflows, Mémoire, Paramètres; the pages not there yet say « bientôt ».
 const HIVE_TABS: Tab[] = [
@@ -281,6 +283,7 @@ function App() {
                 </select>
               </>
             )}
+            <LanguageFlags />
           </>
         }
       />
@@ -353,6 +356,8 @@ function View({ state, reload }: { state: HostState; reload: () => Promise<unkno
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <I18nProvider>
+      <App />
+    </I18nProvider>
   </StrictMode>,
 );

@@ -35,10 +35,11 @@ assert.equal(translate(cats, "fr", "x.only_en", {}, log), "Only in English");
 assert.ok(said.some((l) => l.includes("x.only_en") && l.includes("fr")), "the fallback is said in the log");
 assert.equal(translate(cats, "en", "x.nowhere", {}, log), "x.nowhere");
 
-// The language: the person's choice kept by the host, then the browser's, then English.
-assert.equal(pickLanguage({ person: "fr", accepted: ["en-GB"] }), "fr");
-assert.equal(pickLanguage({ person: null, accepted: ["de-DE", "fr-CA"] }), "fr");
-assert.equal(pickLanguage({ person: "xx", accepted: ["de"] }), "en");
+// The language: the person's choice kept by the host, else English — never the browser's (a French machine would
+// turn the default French; Lucie: English by default, French by a flag).
+assert.equal(pickLanguage({ person: "fr" }), "fr");
+assert.equal(pickLanguage({ person: null }), "en");
+assert.equal(pickLanguage({ person: "xx" }), "en");
 
 // Amounts and percentages the way each language writes them (the defects most often met on nect4r's console).
 assert.equal(formatMoney(315_500_000, "EUR", "en"), "€315.50");
