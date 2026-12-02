@@ -43,7 +43,7 @@ fn the_shop(dir: &Path) -> Backend {
     let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     m["tools"]["search_notes"]["graph"] = json!("search_structured.mmd");
     m["graph_runs"] = json!({"nodes": ["ValueNode", "ReadDocumentNode", "NormalizeTableNode", "RhaiNode", "IngestEntitiesNode", "SelectRecordsNode"]});
-    m["scripts"] = json!({"releves": "scripts/releves.rhai"});
+    m["scripts"] = json!({"releves": "scripts/releves.rhai", "salissures": "scripts/salissures.rhai"});
     std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
     PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap()
 }
@@ -95,17 +95,13 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
         reading(&xlsx)
     );
     let report = play(&backend, &cleaning, reading_args(json!({"rules": rules})));
-    let sheet = format!("%% tool: probe\n%% description: the export read\n{READING_PARAMS}%% result: doc.document\ngraph LR\n{}", reading(&xlsx));
-    let document = play(&backend, &sheet, reading_args(json!({})));
-    let truth: std::collections::BTreeMap<String, u64> = document["sheets"]
-        .as_array()
-        .and_then(|s| s.iter().find(|s| s["name"] == "salissures"))
-        .unwrap_or_else(|| panic!("the sheet salissures: {document}"))["rows"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|r| (r["clé"].as_str().unwrap().to_string(), r["lignes touchées"].as_u64().unwrap()))
-        .collect();
+    // The sheet `salissures`, read by a declared script: a whole document comes back bounded, as a handle.
+    let sheet = format!(
+        "%% tool: probe\n%% description: the truth read\n{READING_PARAMS}%% result: t.result\ngraph LR\n{}    t[\"RhaiNode(script_id='salissures')\"]\n    doc -->|document:value| t\n",
+        reading(&xlsx)
+    );
+    let truth_read = play(&backend, &sheet, reading_args(json!({})));
+    let truth: std::collections::BTreeMap<String, u64> = serde_json::from_value(truth_read.clone()).unwrap_or_else(|e| panic!("the sheet salissures as a map: {e}: {truth_read}"));
     assert_eq!(report["rows"], json!(17), "17 lines of data, the title, the empty lines and TOTAL left out: {report}");
     for key in ["price_text", "currency_glued", "ean_number", "date_dmy", "date_dmy_short", "date_month_en", "empty", "duplicate"] {
         assert_eq!(report["counts"][key].as_u64(), truth.get(key).copied(), "{key}: the cleaning's count is the sheet's: {report}");
