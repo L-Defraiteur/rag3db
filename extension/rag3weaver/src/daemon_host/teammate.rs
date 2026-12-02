@@ -2785,7 +2785,7 @@ impl DaemonHost {
                     return Err(format!("réponse hors des choix de la question du graphe : {value} ; choix permis : {}", allowed.join(", ")));
                 }
                 let handle = q["handle"].as_str().unwrap_or_default();
-                crate::dataflow::background::registry().answer(handle, value)?;
+                self.background.answer(handle, value)?;
                 if let Some(o) = extra.as_object_mut() {
                     o.remove("approved");
                 }

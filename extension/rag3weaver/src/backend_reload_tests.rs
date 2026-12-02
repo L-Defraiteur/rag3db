@@ -70,6 +70,7 @@ pub(super) fn toy_from(dir: &Path) -> Backend {
         worktree_host: std::sync::Mutex::new(None),
         #[cfg(feature = "code")]
         invocation_host: std::sync::Mutex::new(None),
+        background: std::sync::Mutex::new(None),
         llm: None,
         prepared: std::sync::RwLock::new(Arc::new(prepared)),
         version: std::sync::atomic::AtomicU64::new(0),

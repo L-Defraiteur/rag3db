@@ -3996,6 +3996,7 @@ impl PreparedBackend {
             worktree_host: Mutex::new(None),
             #[cfg(feature = "code")]
             invocation_host: Mutex::new(None),
+            background: Mutex::new(None),
             llm,
             avertissement_sans_service,
             avertissement_du_creux,
@@ -5212,6 +5213,10 @@ pub struct Backend {
     worktree_host: Mutex<Option<Arc<dyn crate::dataflow::worktree_nodes::WorktreeHost>>>,
     #[cfg(feature = "code")]
     invocation_host: Mutex<Option<Arc<dyn crate::dataflow::invocation_nodes::InvocationHost>>>,
+    /// **The registry of the runs its graphs launch** (questions, background runs), the host's (2 December 2026): a
+    /// host that stops cancels its own runs, never another host's. Without a host (the command line, node tests), the
+    /// process's registry, as before.
+    background: Mutex<Option<Arc<crate::dataflow::background::Registry>>>,
     /// Le modèle de langage déclaré (`models.llm`), joint à l'ouverture et donné
     /// aux nœuds sous `crate::dataflow::LLM_SERVICE`. Tenu ici comme le decider :
     /// le catalogue le porte aussi, mais les graphes d'outil montent leurs services
@@ -5348,6 +5353,11 @@ impl Backend {
     /// [`INTERVALLE_DE_RETENTE_EMBARQUEUR`]) ; les témoins le raccourcissent.
     /// L'hôte des worktrees, posé par l'hôte qui ouvre ce backend (l'atelier).
     #[cfg(feature = "code")]
+    /// The host's registry of runs, given to the graphs this backend plays ([`crate::dataflow::background::BACKGROUND_SERVICE`]).
+    pub fn set_background(&self, registry: Arc<crate::dataflow::background::Registry>) {
+        *self.background.lock().unwrap_or_else(|p| p.into_inner()) = Some(registry);
+    }
+
     pub fn poser_l_hote_des_invocations(&self, hote: Arc<dyn crate::dataflow::invocation_nodes::InvocationHost>) {
         *self.invocation_host.lock().unwrap_or_else(|p| p.into_inner()) = Some(hote);
     }
@@ -7304,6 +7314,9 @@ impl Backend {
             services.register(crate::dataflow::worktree_nodes::WORKTREE_HOST_SERVICE, hote);
         }
         #[cfg(feature = "code")]
+        if let Some(registry) = self.background.lock().unwrap_or_else(|p| p.into_inner()).clone() {
+            services.register(crate::dataflow::background::BACKGROUND_SERVICE, registry);
+        }
         if let Some(host) = self.invocation_host.lock().unwrap_or_else(|p| p.into_inner()).clone() {
             services.register(crate::dataflow::invocation_nodes::HOST_SERVICE, host);
         }
@@ -9325,6 +9338,7 @@ mod tests {
             worktree_host: Mutex::new(None),
             #[cfg(feature = "code")]
             invocation_host: Mutex::new(None),
+            background: Mutex::new(None),
             llm: None,
             avertissement_sans_service: None,
             avertissement_du_creux: None,
@@ -9894,6 +9908,7 @@ mod tests {
             worktree_host: Mutex::new(None),
             #[cfg(feature = "code")]
             invocation_host: Mutex::new(None),
+            background: Mutex::new(None),
             llm: None,
             avertissement_sans_service: None,
             avertissement_du_creux: None,
