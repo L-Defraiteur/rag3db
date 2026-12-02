@@ -1380,6 +1380,12 @@ impl DaemonHost {
             let dir = s.files.dir.join(&t.folder).join(super::context_rewrite::run_folder(run_id));
             Some(super::context_rewrite::ToolOutputOffload::new(t, self.prompt_texts(), dir, light.clone(), Box::new(move |d: &super::context_rewrite::Said| s.say_context(d))))
         });
+        // **No tool output is lost** (2 December 2026): a cut output is kept whole in the task's folder (a step) or the
+        // chat's, under a handle `read_result` reads, after a restart too.
+        let keep = match step {
+            Some(s) => crate::tool_outputs::OutputKeep::new(s.files.dir.join("tool-outputs"), format!("task/{backend_id}")),
+            None => crate::tool_outputs::OutputKeep::new(self.chats_root.join("tool-outputs").join(backend_id), format!("chat/{backend_id}")),
+        };
         let rewriting = step.zip(policy.clone()).filter(|(_, p)| p.rewrites()).map(|(s, p)| super::context_rewrite::RewritingLlm {
             inner: llm.as_ref(),
             rewrite: super::context_rewrite::ContextRewrite::new(p, self.prompt_texts(), light.clone()),
@@ -1411,6 +1417,7 @@ impl DaemonHost {
                 // fournisseur en le disant dans la boîte.
                 retry_budget: Some(if step.is_some() { crate::llm::BUDGET_DES_RECULS_DE_L_EQUIPIER } else { crate::llm::BUDGET_DES_RECULS_DU_CHAT }),
                 tool_output_spill: offload.as_ref().map(|o| o as &(dyn crate::agent::ToolOutputSpill + Sync)),
+                tool_output_keep: Some(&keep),
                 // A teammate's step: the message is the host's instruction, never a person's (D3b, 30 Nov 2026).
                 user_metadata: step.map(|_| serde_json::json!({ "origin": "host_instruction" })),
             },
