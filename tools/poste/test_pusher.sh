@@ -1537,4 +1537,24 @@ fi
 grep -P "^ld-a\t" "$D/pusher/landed.tsv" | grep -v "^ld-a	$h	$h	" | grep -q . && ! on_master ld-a \
   && ko "landed.tsv a reçu ld-a sans que master le tienne" || ok "landed.tsv ne reçoit ld-a que si master le tient"
 rm -f -- "$D/pusher/paused"; : > "$D/outcomes"
+
+# 75. A cherry-pick that fails before it starts is not a repose (2 Dec. 2026, 13:41: the queue unpaused, the fix of
+# case 72 taken alone, « déjà sur master » then « poussé », its commits not on master). With a generated-files table on
+# master, rebuild_generated returned 0 when no cherry-pick was in progress, and the failed cherry-pick passed for a repose
+# that changed nothing. Here an ignored file of the worktree, which clean -fd keeps, stands in the lot's way: the queue
+# pauses on the cherry-pick's own error, the lot stays.
+common=$(git -C "$D/ws/wt" rev-parse --path-format=absolute --git-common-dir)
+mkdir -p "$common/info"; cp "$common/info/exclude" "$D/exclude.avant" 2>/dev/null || : > "$D/exclude.avant"
+echo 'cpe/' >> "$common/info/exclude"; mkdir -p "$D/ws/wt/cpe"; echo 'dans le worktree' > "$D/ws/wt/cpe/f.txt"
+h=$(lot cpe-a cpe/f.txt 'du lot')
+printf 'VERT\n' > "$D/outcomes"
+P enqueue cpe-a cpe-a "$h" scripts - - - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+said=$(grep -P "\tcpe-a\t" "$D/pusher/log.tsv" | cut -f3 | paste -sd'|' -)
+if [ -e "$D/pusher/paused" ] && grep -q 'cherry-pick' "$D/pusher/paused" && grep -qP '^cpe-a\t' "$D/pusher/queue.tsv" && ! echo "$said" | grep -qE 'déjà sur master|poussé'; then
+  ok "un cherry-pick qui échoue avant de commencer met la file en pause sur sa propre erreur ($(cut -c1-90 "$D/pusher/paused"))"
+else
+  ko "cherry-pick échoué avant de commencer : pause « $(cat "$D/pusher/paused" 2>/dev/null | cut -c1-120) », journal « $said »"
+fi
+cp "$D/exclude.avant" "$common/info/exclude"; rm -rf -- "$D/ws/wt/cpe" "$D/pusher/paused"
+P dequeue cpe-a > /dev/null 2>&1; : > "$D/outcomes"
 exit $red

@@ -12,6 +12,8 @@ echo 'fn f() {}' > $W/src/lib.rs
 # cache n'a pas de voisin (16 novembre 2026, ticket de G). Absente, le témoin s'arrête au lieu de rougir plus loin.
 ICI_TEMOIN=$(dirname "$(realpath "$0")")
 mkdir -p $H/git_workspaces/wt/tools/poste && cp "$ICI_TEMOIN/required_suites.sh" "$ICI_TEMOIN/required_suites.txt" $H/git_workspaces/wt/tools/poste/ || { echo "ROUGE  la table des suites exigées manque à côté du témoin ($ICI_TEMOIN)"; exit 1; }
+# The witness the passes name, a function of the tree (« introuvable » otherwise).
+printf '#[test]\nfn filtre() {}\n' > $W/src/temoins.rs
 git -C $H/git_workspaces/wt -c user.email=t@t -c user.name=t add -A > /dev/null && git -C $H/git_workspaces/wt -c user.email=t@t -c user.name=t commit -qm base
 # master sous la tête : la base, puis un commit du lot par-dessus
 git -C $H/git_workspaces/wt update-ref refs/remotes/origin/master HEAD; BASE_JOUET=$(git -C $H/git_workspaces/wt rev-parse HEAD)
@@ -174,6 +176,12 @@ passe VERT "SUITE_DU_TEMOIN=navigateur : le témoin se juge à l'étape navigate
 grep -q 'témoin navigateur filtre : ok' $R && [ "$(cut -d' ' -f1 $D/trace | tr '\n' ' ')" = "e2e_lectures e2e_code " ] \
   && echo "vert   le témoin navigateur est dit ok, et l'étape lib ne le joue pas" || { echo "ROUGE  témoin navigateur : $(grep -i 'navigateur' $R | head -2 | tr '\n' ' ') ; suites : $(cut -d' ' -f1 $D/trace | tr '\n' ' ')"; rouge=1; }
 passe "ROUGE témoin navigateur" "SUITE_DU_TEMOIN=navigateur : un témoin qui ne sort pas ok rougit" SUITE_DU_TEMOIN=navigateur FAUX_NAV_OK=autre
+# **A witness the reposed tree does not hold** (2 Dec. 2026, 13:58: ed-flux-battement-2 returned on « pas vu ok », its
+# commits missing from the train): the pass says it cannot find it, never « pas vu ok ».
+: > $D/trace; rm -rf $H/.cache/rag3weaver-build/j
+env SUITE_DU_TEMOIN=navigateur FAUX_NAV_OK=autre HOME=$H PATH=$D/bin:$PATH FAUX_TRACE=$D/trace bash "$X" wt j absent_du_lot > /dev/null 2>&1
+fin=$(tail -1 $H/.cache/rag3weaver-build/j/resume.log 2>/dev/null)
+case "$fin" in *"absent_du_lot"*introuvable*) echo "vert   un témoin absent de l'arbre reposé est dit introuvable ($fin)" ;; *) echo "ROUGE  témoin absent de l'arbre : « $fin »"; rouge=1 ;; esac
 # Un témoin #[should_panic] (20 novembre 2026, recherche-diagnostic-page-2 rendu rouge à tort) : libtest écrit
 # « test <nom> - should panic ... ok » ; la passe le lit vert, à chaque étape.
 passe VERT "un témoin should_panic de la lib se lit ok" FAUX_SP=1
