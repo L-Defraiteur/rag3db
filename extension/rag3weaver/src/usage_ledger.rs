@@ -67,6 +67,9 @@ pub struct Tariff {
 pub struct Prices {
     pub currency: String,
     pub monthly_cap: f64,
+    /// **A daily cap beside the monthly one** (Lucie, 2 December 2026), when the file says one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub daily_cap: Option<f64>,
     #[serde(default = "default_alerts")]
     pub alerts: Vec<f64>,
     /// A model served at a loopback or private address (a llama-server on this machine or the next) costs nothing:
@@ -1126,6 +1129,11 @@ mod observed_output_tests;
 #[cfg(test)]
 #[path = "usage_ledger/totals_across_machines_tests.rs"]
 mod totals_across_machines_tests;
+
+/// A daily cap beside the monthly one (2 December 2026), its witness in its file.
+#[cfg(test)]
+#[path = "usage_ledger/daily_cap_tests.rs"]
+mod daily_cap_tests;
 
 /// The prices read from the shipped template, the user's file over it (28 November 2026), their witnesses in their file.
 #[cfg(test)]
