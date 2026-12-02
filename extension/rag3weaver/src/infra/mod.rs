@@ -3,3 +3,6 @@
 //! pieces. This first piece reads systemd `--user` units (`systemd_read`).
 
 pub mod systemd_read;
+
+#[cfg(feature = "code")]
+pub mod systemd_node;
