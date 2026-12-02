@@ -481,3 +481,6 @@ mod le_tls_ne_tire_pas_openssl {
 mod lot_judge_tests;
 #[cfg(test)]
 mod lot_judge_rules_tests;
+
+#[cfg(feature = "daemon")]
+pub mod accounts;
