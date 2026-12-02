@@ -778,6 +778,9 @@ rebuild_generated() { # <id>
   local id=$1 list conflicts f cmd cmds path n=0
   list=$(g show HEAD:tools/poste/generated_files.txt 2>/dev/null | grep -v '^#' | grep -P '\t')
   [ -n "$list" ] || return 1
+  # **No cherry-pick in progress, nothing to rebuild** (2 Dec. 2026, 13:41: a cherry-pick that failed before it started
+  # left no CHERRY_PICK_HEAD, this returned 0, and the lot passed for reposed with none of its commits).
+  g rev-parse -q --verify CHERRY_PICK_HEAD > /dev/null || return 1
   # The unit's PATH has no node (fnm puts it in login shells only): its stable alias goes first, when present.
   local gpath=$PATH nb=${PUSHER_NODE_BIN:-$HOME/.local/share/fnm/aliases/default/bin}
   [ -x "$nb/node" ] && gpath=$nb:$PATH
@@ -823,10 +826,10 @@ write_refused() { # <lot> <what failed> <log>
   echo "#écriture"; return 2
 }
 
-# A failed cherry-pick is the lot's (a conflict) only when files are unmerged; otherwise it is the poste's.
+# A failed cherry-pick is the lot's (a conflict) only when files are unmerged; otherwise it is the poste's (a lock, the
+# disk, a file of the worktree in its way): never the author's to mend, never a repose that went through.
 write_failure_in() { # <log>
-  [ -z "$(g diff --name-only --diff-filter=U 2>/dev/null)" ] || return 1
-  grep -qiE 'No space left|Unable to create|could not write|insufficient permission|cannot lock|Read-only file system|unable to write|Permission denied|Disk quota' "$1" 2>/dev/null
+  [ -z "$(g diff --name-only --diff-filter=U 2>/dev/null)" ]
 }
 
 repose() { # <line>…
@@ -874,7 +877,13 @@ repose() { # <line>…
       done
       commits=${keep# }
     fi
-    [ -n "$commits" ] || continue
+    # **A selection that comes out empty is said** (2 Dec. 2026, 13:41: lots reposed with none of their commits, silently):
+    # empty is right only when the lot's head is already on the reposed head.
+    if [ -z "$commits" ]; then
+      g merge-base --is-ancestor "$head" HEAD 2>/dev/null && continue
+      echo "aucun commit de $id n'est choisi pour la repose, mais sa tête $(printf %.10s "$head") n'est pas sur $(g rev-parse --short HEAD)" > "$SD/last-repose.log"
+      write_refused "$id" "sélection vide" "$SD/last-repose.log"; return 2
+    fi
     # docs/nouveautes.md takes every lot's line at its head: the two sides are kept (union), as a session resolves
     # it by hand. Any other collision stays a conflict for the author.
     # --allow-empty keeps a commit empty from its origin (a marker); --empty=drop still drops one that became empty.
@@ -889,6 +898,12 @@ repose() { # <line>…
       g diff --name-only --diff-filter=U | paste -sd' ' > "$SD/last-conflict.txt"
       g cherry-pick --abort 2>/dev/null
       echo "$id"; return 1
+    fi
+    # **What was chosen is on the reposed head** (2 Dec. 2026): a cherry-pick that went through but left HEAD where it was
+    # (its commits dropped as empty) is not a repose of the lot.
+    if [ "$(g rev-parse HEAD)" = "$before" ]; then
+      echo "le cherry-pick de $id ($(echo $commits | wc -w) commit(s)) n'a rien posé sur $(g rev-parse --short HEAD)" > "$SD/last-repose.log"
+      write_refused "$id" "cherry-pick sans effet" "$SD/last-repose.log"; return 2
     fi
     # id, branch, author, kind, witness, witness suite, extra suites, the patch ids of its reposed commits, subject.
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$(f_ "$line" 2)" "$(f_ "$line" 9)" "$(f_ "$line" 4)" \
