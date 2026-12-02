@@ -12,7 +12,7 @@ const TICK: &str = "%% tool: tick\n%% description: says the occurrence it was pl
 /// Returns the occurrence and the month it bills.
 const BILL: &str = "%% tool: bill\n%% description: says the month it bills\n%% param: scheduled_for any! -- the occurrence\n%% param: period_start any! -- the first day\n%% param: period_end any! -- the last day\n%% result: r.result\ngraph LR\n    r[\"RhaiNode(script='input', inputs='s,start,end', s=$scheduled_for, start=$period_start, end=$period_end)\"]\n";
 /// Fails.
-const FAIL: &str = "%% tool: fail\n%% description: fails\n%% result: boom.result\ngraph LR\n    boom[\"RhaiNode(script='throw \"boom\"')\"]\n";
+const FAIL: &str = "%% tool: fail\n%% description: fails\n%% result: boom.result\ngraph LR\n    boom[\"RhaiNode(script='throw \"boom\"', inputs='x', x=1)\"]\n";
 
 fn t(s: &str) -> Timestamp {
     s.parse().unwrap_or_else(|e| panic!("{s}: {e}"))
