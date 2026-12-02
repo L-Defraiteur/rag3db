@@ -8,7 +8,7 @@ use crate::daemon_host::atelier_fichiers::tests::atelier;
 use crate::daemon_host::teammate::TeammateFiles;
 use crate::llm::ToolCall;
 
-const VALUE: &str = "%% tool: answer\n%% description: gives a value\n%% result: v.value\ngraph LR\n    v[\"ValueNode(value=4242)\"]\n";
+pub(super) const VALUE: &str = "%% tool: answer\n%% description: gives a value\n%% result: v.value\ngraph LR\n    v[\"ValueNode(value=4242)\"]\n";
 
 fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
     std::fs::create_dir_all(dst).unwrap();
@@ -21,7 +21,7 @@ fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
 
 /// A backend of the task, as `create_backend` leaves it: its folder, a manifest that allows `ValueNode` to its graphs,
 /// and the host's line in the task's mailbox.
-fn a_created_backend(d: &std::path::Path, files: &TeammateFiles, name: &str) -> std::path::PathBuf {
+pub(super) fn a_created_backend(d: &std::path::Path, files: &TeammateFiles, name: &str) -> std::path::PathBuf {
     // Beside the shipped tools its manifest names (`../../tools/…`), as `create_backend` lays it.
     let templates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates");
     let dir = d.join("created/backends").join(name);

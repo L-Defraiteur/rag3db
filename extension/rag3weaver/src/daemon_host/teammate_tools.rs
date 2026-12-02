@@ -580,3 +580,7 @@ mod list_files_fallback_tests {
         assert!(zero.contains("`all`"), "{zero}");
     }
 }
+
+#[cfg(all(test, unix, feature = "code"))]
+#[path = "created_backend_call_tests.rs"]
+mod created_backend_call_tests;
