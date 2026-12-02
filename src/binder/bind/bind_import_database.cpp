@@ -112,9 +112,9 @@ std::unique_ptr<BoundStatement> Binder::bindImportDatabaseClause(const Statement
             std::unordered_map<std::string, std::string> copyFromOptions;
             if (parsingOptions.contains(CopyConstants::FROM_OPTION_NAME)) {
                 KU_ASSERT(parsingOptions.contains(CopyConstants::TO_OPTION_NAME));
-                copyFromOptions[CopyConstants::FROM_OPTION_NAME] = stringFormat("'{}'",
+                copyFromOptions[CopyConstants::FROM_OPTION_NAME] = StringUtils::quoteStringLiteral(
                     parsingOptions.at(CopyConstants::FROM_OPTION_NAME).getValue<std::string>());
-                copyFromOptions[CopyConstants::TO_OPTION_NAME] = stringFormat("'{}'",
+                copyFromOptions[CopyConstants::TO_OPTION_NAME] = StringUtils::quoteStringLiteral(
                     parsingOptions.at(CopyConstants::TO_OPTION_NAME).getValue<std::string>());
                 parsingOptions.erase(CopyConstants::FROM_OPTION_NAME);
                 parsingOptions.erase(CopyConstants::TO_OPTION_NAME);

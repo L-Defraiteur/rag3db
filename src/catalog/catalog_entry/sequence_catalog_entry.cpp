@@ -159,9 +159,10 @@ std::string SequenceCatalogEntry::toCypher(const ToCypherInfo& /* info */) const
     return stringFormat("DROP SEQUENCE IF EXISTS {};\n"
                         "CREATE SEQUENCE IF NOT EXISTS {} START {} INCREMENT {} MINVALUE {} "
                         "MAXVALUE {} {} CYCLE;\n"
-                        "RETURN nextval('{}');",
+                        "RETURN nextval({});",
         common::StringUtils::quoteIdentifier(getName()), common::StringUtils::quoteIdentifier(getName()), sequenceData.currVal, sequenceData.increment, sequenceData.minValue,
-        sequenceData.maxValue, sequenceData.cycle ? "" : "NO", getName());
+        sequenceData.maxValue, sequenceData.cycle ? "" : "NO",
+        common::StringUtils::quoteStringLiteral(getName()));
 }
 
 BoundCreateSequenceInfo SequenceCatalogEntry::getBoundCreateSequenceInfo(bool isInternal) const {

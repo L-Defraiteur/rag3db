@@ -498,18 +498,24 @@ static std::string rewriteCreateHNSWQuery(main::ClientContext& context,
     params +=
         stringFormat("cache_embeddings := {}", config.cacheEmbeddingsColumn ? "true" : "false");
     auto columnName = hnswBindData->tableEntry->getProperty(hnswBindData->propertyID).getName();
-    query += stringFormat("CALL _CREATE_HNSW_NOTE('{}', '{}', '{}', {});", tableName, indexName,
-        columnName, params);
+    // The names as string literals, an apostrophe escaped (ticket 2026-11-22-des-noms-ecrits-dans-du-
+    // cypher-genere-sans-echappement, famille 4).
+    const auto tableLiteral = common::StringUtils::quoteStringLiteral(tableName);
+    const auto indexLiteral = common::StringUtils::quoteStringLiteral(indexName);
+    const auto columnLiteral = common::StringUtils::quoteStringLiteral(columnName);
+    query += stringFormat("CALL _CREATE_HNSW_NOTE({}, {}, {}, {});", tableLiteral, indexLiteral,
+        columnLiteral, params);
     query += "COMMIT;";
-    query += stringFormat("CALL _WAIT_HNSW_WRITERS('{}', '{}');", tableName, indexName);
+    query += stringFormat("CALL _WAIT_HNSW_WRITERS({}, {});", tableLiteral, indexLiteral);
     query += "BEGIN TRANSACTION;";
     if (config.cacheEmbeddingsColumn) {
         query +=
-            stringFormat("CALL _CACHE_ARRAY_COLUMN_LOCALLY('{}', '{}');", tableName, columnName);
+            stringFormat("CALL _CACHE_ARRAY_COLUMN_LOCALLY({}, {});", tableLiteral, columnLiteral);
     }
-    query += stringFormat("CALL _CREATE_HNSW_INDEX('{}', '{}', '{}', {});", tableName, indexName,
-        columnName, params);
-    query += stringFormat("RETURN 'Index {} has been created.' as result;", indexName);
+    query += stringFormat("CALL _CREATE_HNSW_INDEX({}, {}, {}, {});", tableLiteral, indexLiteral,
+        columnLiteral, params);
+    query += stringFormat("RETURN {} as result;",
+        common::StringUtils::quoteStringLiteral("Index " + indexName + " has been created."));
     query += "COMMIT;";
     return query;
 }
