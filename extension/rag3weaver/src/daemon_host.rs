@@ -4667,6 +4667,9 @@ mod hive_demo_path_tests;
 /// The task page counts the wait for the model (2 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_waiting_model_tests;
+/// A task's page hears its stream again after a silence (2 December 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_mute_stream_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
