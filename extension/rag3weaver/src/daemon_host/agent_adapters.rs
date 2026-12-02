@@ -18,12 +18,15 @@ impl DaemonHost {
         let config = self.racines_de_code().ok().map(|r| r.config);
         Arc::new(move |name: &str| -> Option<Arc<dyn AgentAdapter>> {
             let table = crate::dataflow::agent_turn_node::agents_table(config.as_deref());
-            let declared = table["agents"].get(name)?;
-            match name {
+            let declared = table["agents"].get(name)?.clone();
+            // **A role of the team is an agent of the table** (B1, 2 Dec 2026): its adapter (`teammate` by its name or
+            // by `adapter`), its role of model, its instruction, its tools, the nodes its graphs may play.
+            match declared["adapter"].as_str().unwrap_or(name) {
                 "teammate" => Some(Arc::new(TeammateAdapter {
                     host: host.clone(),
                     backend_id: backend_id.clone(),
                     role: declared["role"].as_str().unwrap_or("small").to_string(),
+                    declared,
                 })),
                 _ => None,
             }
@@ -31,11 +34,17 @@ impl DaemonHost {
     }
 }
 
-/// Our own teammate, on a role.
+/// Our own teammate, on a role; `declared`: its entry of the table.
 struct TeammateAdapter {
     host: Weak<DaemonHost>,
     backend_id: String,
     role: String,
+    declared: Value,
+}
+
+/// A list of names of the table.
+fn names(v: &Value) -> Option<Vec<String>> {
+    v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
 }
 
 fn failed(why: impl Into<String>) -> TurnOutput {
@@ -46,7 +55,29 @@ fn failed(why: impl Into<String>) -> TurnOutput {
 struct Offered<'a> {
     inner: crate::backend_tools::BackendTools<'a>,
     allowed: Vec<String>,
+    /// The node types the role's `run_graph` may play; `None`: those of the backend.
+    graph_nodes: Option<Vec<String>>,
     trace: Mutex<Vec<Value>>,
+}
+
+impl Offered<'_> {
+    /// **A graph outside the role's nodes**: the node types it plays that `graph_nodes` does not name, or why it
+    /// cannot be read.
+    fn outside_the_role(&self, call: &ToolCall) -> Option<String> {
+        let allowed = self.graph_nodes.as_ref().filter(|_| call.name == "run_graph")?;
+        let args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+        let Some(text) = args["mermaid"].as_str() else {
+            return Some(format!("this role plays only graphs given whole (`mermaid`), its nodes checked against its graph_nodes {allowed:?}"));
+        };
+        let graph = match crate::dataflow::graph_tool::GraphTool::from_mermaid(text) {
+            Ok(g) => g,
+            Err(e) => return Some(format!("the graph does not read: {e}")),
+        };
+        let mut outside: Vec<String> = graph.template().nodes.iter().map(|n| n.node_type.clone()).filter(|t| !allowed.contains(t)).collect();
+        outside.sort();
+        outside.dedup();
+        (!outside.is_empty()).then(|| format!("the node type(s) {} are not this role's: its graph_nodes are {allowed:?}", outside.join(", ")))
+    }
 }
 
 impl crate::agent::ToolBox for Offered<'_> {
@@ -59,6 +90,10 @@ impl crate::agent::ToolBox for Offered<'_> {
             self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": "refused" }));
             return Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": format!("`{}` is not offered to this turn", call.name) }).to_string());
         }
+        if let Some(why) = self.outside_the_role(call) {
+            self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": "refused" }));
+            return Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": why }).to_string());
+        }
         let turn = crate::agent::ToolBox::call(&self.inner, call);
         let failed = turn.content.starts_with("Error") || turn.content.contains("\"ok\":false");
         self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": if failed { "error" } else { "ok" } }));
@@ -67,6 +102,10 @@ impl crate::agent::ToolBox for Offered<'_> {
 }
 
 impl AgentAdapter for TeammateAdapter {
+    fn capabilities(&self) -> Value {
+        self.declared.clone()
+    }
+
     fn turn(&self, input: &TurnInput) -> TurnOutput {
         let Some(host) = self.host.upgrade() else { return failed("the host is gone") };
         let outcome = host.with_backend_id(&self.backend_id, |b| {
@@ -79,7 +118,12 @@ impl AgentAdapter for TeammateAdapter {
                 Ok(l) => l,
                 Err(e) => return failed(format!("the model of the role « {} » does not connect: {e}", self.role)),
             };
-            let tools = Offered { inner: crate::backend_tools::BackendTools { backend: b }, allowed: input.tools.clone(), trace: Mutex::new(Vec::new()) };
+            // The role's tools bound what the graph asks; without a list of its own, the graph's.
+            let allowed = match names(&self.declared["tools"]) {
+                Some(own) => own.into_iter().filter(|t| input.tools.is_empty() || input.tools.contains(t)).collect(),
+                None => input.tools.clone(),
+            };
+            let tools = Offered { inner: crate::backend_tools::BackendTools { backend: b }, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()) };
             let max_steps = input.limits["max_steps"].as_u64().unwrap_or(8).clamp(1, 100) as usize;
             let limits = crate::agent::AgentLimits { max_iterations: max_steps, ..Default::default() };
             let mut request = input.prompt.clone();
@@ -87,7 +131,11 @@ impl AgentAdapter for TeammateAdapter {
                 request.push_str("\n\n");
                 request.push_str(c);
             }
-            let mut turns = vec![Turn::user(request)];
+            let mut turns = Vec::new();
+            if let Some(instruction) = self.declared["instruction"].as_str().filter(|i| !i.trim().is_empty()) {
+                turns.push(Turn::system(instruction));
+            }
+            turns.push(Turn::user(request));
             let mut sink = crate::llm::StringSink::default();
             let run = crate::agent::Agent::new(llm.as_ref(), &tools).with_limits(limits).run(&mut turns, &mut sink);
             let trace = tools.trace.into_inner().unwrap_or_else(|p| p.into_inner());
