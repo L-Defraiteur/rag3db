@@ -312,9 +312,12 @@ impl FileTools {
             ),
             def(
                 "list_files",
-                "Lister les fichiers du worktree sous un préfixe (index indisponible : parcours direct).",
+                "Lister le worktree sous un préfixe, comme ls (index indisponible : parcours direct) : par défaut les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers. La première ligne résume : fichiers et dossiers comptés, plage montrée, et la suite à demander.",
                 json!({ "type": "object", "properties": {
-                    "path_prefix": { "type": "string" }, "limit": { "type": "integer" } } }),
+                    "path_prefix": { "type": "string" },
+                    "depth": { "type": "string", "description": "Niveaux listés : 1 (le défaut) le dossier et ses sous-dossiers, un entier n, ou `all` pour tous les fichiers." },
+                    "offset": { "type": "integer", "description": "Lignes sautées : la page suivante commence à l'offset que donne la première ligne." },
+                    "limit": { "type": "integer", "description": "Lignes par page, dossiers puis fichiers (plafond 2000)." } } }),
             ),
             def(
                 "grep_files",
@@ -397,15 +400,24 @@ impl FileTools {
                 }
                 Ok(sortie)
             }
+            // The same contract as the `list` graph (2 December 2026): depth, offset, and the same first line.
             "list_files" => {
-                let tous = self.fichiers(&s("path_prefix"));
-                let limite = n("limit", 200, 2000);
-                let mut sortie = format!("{} fichier(s)\n", tous.len());
-                for f in tous.iter().take(limite) {
-                    let lignes = std::fs::read_to_string(self.root.join(f)).map(|t| t.lines().count()).unwrap_or(0);
-                    sortie.push_str(&format!("- {f} ({lignes} lignes)\n"));
+                let depth = match a.get("depth").filter(|v| !v.is_null()) {
+                    Some(d) => crate::code_tools::parse_list_depth(d)?,
+                    None => crate::code_tools::DEFAULT_LIST_DEPTH,
+                };
+                let page = crate::code_tools::ListPage { offset: n("offset", 0, u64::MAX), limit: n("limit", 200, 2000), depth };
+                let prefixe = s("path_prefix");
+                let mut liste = crate::code_tools::list_page_of(
+                    self.fichiers(""),
+                    Some(prefixe.as_str()).filter(|p| !p.is_empty()),
+                    page,
+                    self.root.display().to_string(),
+                );
+                for e in &mut liste.entries {
+                    e.lines = Some(std::fs::read_to_string(self.root.join(&e.path)).map(|t| t.lines().count()).unwrap_or(0));
                 }
-                Ok(sortie)
+                Ok(liste.to_markdown())
             }
             "grep_files" => self.grep(&s("pattern"), &s("path_prefix"), &s("extension"), n("max_results", 50, 500), n("context_lines", 0, 5)),
             "edit_file" => self.edit(&s("path"), &s("old"), &s("new"), a.get("content").and_then(Value::as_str), &s("expected_hash")),
@@ -526,4 +538,33 @@ pub(crate) fn the_waiting_line(tool: &str, secs: u64) -> String {
         _ => "an index is probably holding the write",
     };
     format!("\"{tool}\" has been waiting for {secs} s ({cause}); the call goes on, nothing is abandoned")
+}
+
+/// **The fallback without an index follows `list_files`'s contract** (2 December 2026): the same tool name, so the same
+/// depth (1 by default, an integer, `all`; 0 refused), the same `offset`, and the same first line.
+#[cfg(test)]
+mod list_files_fallback_tests {
+    use super::FileTools;
+    use serde_json::json;
+
+    #[test]
+    fn the_fallback_list_files_lists_like_ls_and_pages_with_the_same_first_line() {
+        let d = tempfile::tempdir().unwrap();
+        for i in 1..=3 {
+            let dir = d.path().join(format!("docs/d{i}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("a.md"), "# a\n").unwrap();
+            std::fs::write(dir.join("b.md"), "# b\nsecond\n").unwrap();
+        }
+        let tools = FileTools { root: d.path().to_path_buf() };
+        let first = |t: &str| t.lines().next().unwrap_or("").to_string();
+        let docs = tools.call("list_files", &json!({"path_prefix": "docs/"})).unwrap();
+        assert_eq!(first(&docs), "6 files in 3 folders under `docs/` · depth 1: 3 folders and 0 files · showing 1–3 of 3", "{docs}");
+        assert!(docs.contains("- `docs/d1/` — 2 files"), "{docs}");
+        let page = tools.call("list_files", &json!({"path_prefix": "docs/", "depth": "all", "limit": 2, "offset": 2})).unwrap();
+        assert_eq!(first(&page), "6 files in 3 folders under `docs/` · depth all: 6 files · showing 3–4 of 6 · truncated — next: offset=4", "{page}");
+        assert!(page.contains("- `docs/d2/a.md` (1 lines)") && page.contains("- `docs/d2/b.md` (2 lines)"), "{page}");
+        let zero = tools.call("list_files", &json!({"depth": 0})).unwrap_err();
+        assert!(zero.contains("`all`"), "{zero}");
+    }
 }

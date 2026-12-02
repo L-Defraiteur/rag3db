@@ -1,10 +1,12 @@
 %% tool: list
-%% description: Liste les fichiers du projet sous un préfixe de chemin, avec leur nombre de lignes et leur état d'indexation (indexé, périmé, non indexé). Pour s'orienter avant grep ou read.
+%% description: Liste le projet sous un préfixe de chemin, comme ls : par défaut les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; `depth` descend plus bas, `offset` donne la page suivante. La première ligne résume : fichiers et dossiers comptés, plage montrée, et la suite à demander. Chaque fichier dit ses lignes et son état d'indexation (indexé, périmé, non indexé). Pour s'orienter avant grep ou read.
 %% param: path_prefix string = "" -- Ne lister que sous ce préfixe (ex. 'src/').
-%% param: limit int = 200 -- Fichiers rendus (plafond 2000) ; tous sont comptés.
+%% param: depth any = 1 -- Niveaux listés, comme ls : 1 (le défaut) donne les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; un entier n descend de n niveaux ; `all` donne tous les fichiers, à toute profondeur.
+%% param: offset int = 0 -- Lignes sautées : la page suivante commence à l'offset que donne la première ligne (« next: offset=N »).
+%% param: limit int = 200 -- Lignes rendues par page, dossiers puis fichiers (plafond 2000) ; tous les fichiers et dossiers sont comptés.
 %% param: format string = "markdown" -- markdown (pour le modèle, le défaut) ou json (structuré : chemins, lignes, uuid — pour une interface).
 %% choices: format = markdown | json
 %% result: list.result
 
 graph LR
-    list["ListFilesNode(path_prefix=$path_prefix, limit=$limit, format=$format)"]
+    list["ListFilesNode(path_prefix=$path_prefix, depth=$depth, offset=$offset, limit=$limit, format=$format)"]

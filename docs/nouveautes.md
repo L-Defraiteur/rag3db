@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 2 décembre 2026 — **`list_files` liste comme `ls`, dit ses comptes d'abord, et pagine.** Par défaut (`depth: 1`),
+  les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; `depth: n` descend de n niveaux,
+  `depth: 0` donne tous les fichiers ; `offset` donne la page suivante. La première ligne résume, courte et stable :
+  `30 files in 15 folders under `docs/` · depth 1: 15 folders and 0 files · showing 1–15 of 15`, et
+  `· truncated — next: offset=N` quand la page ne va pas au bout ; en JSON, le même résumé est la première clé
+  (`about`), avec `total`, `total_dirs`, `dirs` et `next_offset`. L'arbre de l'IDE lit les dossiers qu'elle rend.
 - 2 décembre 2026 — **« Qu'est-ce que je cuisine avec mon frigo ? » ne dit plus « il ne manque rien » à tort.** Les règles du frigo de la démo lisent l'expression la plus longue d'abord (« pommes de terre » n'est plus aussi « pomme »), comptent un ingrédient une fois (« ail » et « gousse d'ail »), distinguent les pâtes de la pâte à pizza, et disent manquante une ligne qu'elles ne reconnaissent pas (« 500 g d'épinards en branches ») au lieu de l'ignorer. Une seule table de synonymes, `demo-data/ingredient-synonyms.json`, sert au frigo comme au lien vers Open Food Facts ; le classement va du moins manquant au plus.
 - 2 décembre 2026 — **Les clés de l'onglet `salissures` sont celles des règles de normalisation.** Le magasin et la conciergerie comptent `date_dmy`, `date_dmy_short`, `date_month_en`, `date_us`, et `ambiguous` pour une date lisible de deux façons (11/05/2026), comme `NormalizeTableNode` la compte ; le concessionnaire sépare `price_ht` (×1,2), `price_ttc_text` et `price_text`, `km_k` (×1 000) et `km_text`, `year_mec` et `month_year`. Plus de table de correspondance entre les classeurs et les règles.
 - 2 décembre 2026 — **L'onglet `salissures` des classeurs de démo donne une clé stable à chaque sorte, et compte le texte mal encodé de la source.** Une colonne `clé` (`price_text`, `currency_glued`, `date_dd_mm_yy`, `mojibake`…) permet à un test de tenir une sorte quand son libellé français change ; les 143 annonces de voitures dont la version porte « Ã© » ou « Ã\xa0 » (UTF-8 relu en Latin-1, déjà dans le fichier de l'ADEME) sont comptées comme un manque d'origine.

@@ -122,7 +122,7 @@ fn une_base_copiee_et_ouverte_sur_un_autre_arbre_garde_ses_identites_et_ne_repre
     let branche = WorkingTree::new(&arbre_b);
 
     // 5. Le delta, par l'état de chaque fichier contre l'index.
-    let etat = list_files(&branche, Some(&catalog), None, 0, true).unwrap();
+    let etat = list_files(&branche, Some(&catalog), None, rag3weaver::code_tools::ListPage::all(0), true).unwrap();
     let de = |p: &str| etat.entries.iter().find(|e| e.path == p).unwrap_or_else(|| panic!("{p} absent : {etat:?}")).clone();
     eprintln!("[état] {:?}", etat.entries.iter().map(|e| (&e.path, e.indexed, e.stale)).collect::<Vec<_>>());
     assert_eq!((de("src/a.rs").indexed, de("src/a.rs").stale), (Some(true), Some(false)), "inchangé, reconnu");
@@ -146,7 +146,7 @@ fn une_base_copiee_et_ouverte_sur_un_autre_arbre_garde_ses_identites_et_ne_repre
     eprintln!("[branche] {apres:?}");
     assert_eq!(apres.len(), 4, "trois reconnus, un ajouté, aucun doublon : {apres:?}");
     assert!(apres.contains(&("file".to_string(), "src/d.rs".to_string())));
-    let etat = list_files(&branche, Some(&catalog), None, 0, true).unwrap();
+    let etat = list_files(&branche, Some(&catalog), None, rag3weaver::code_tools::ListPage::all(0), true).unwrap();
     assert!(etat.entries.iter().all(|e| e.indexed == Some(true) && e.stale == Some(false)), "{etat:?}");
 }
 
