@@ -1,6 +1,6 @@
 # Deux agents terminent une petite tâche dans le vrai parcours IDE
 
-- **État** : parcours scripté qualifié sur094d72380d ; réel bloqué B2 et capture stricte, objectif prioritaire de Lucie
+- **État** : parcours à deux acquis094d72380d et garde capture indépendante qualifiée466e431fc2 ; montage réel/B2/budget restent à qualifier
 - **Famille** : produit
 - **Gravité** : planification ; prouver la délégation utile de bout en bout, résultat visible et coût attribué
 - **Atteignable en service** : oui pour les briques IDE/AgentTurnNode ; parcours complet à qualifier
@@ -99,3 +99,11 @@ Lucie confirme les appels DeepSeek/Vertex autonomes lorsqu’ils portent une que
 Rapport [06-prévol](../02-12-2026/06-prevol-de-la-premiere-passe-reelle-a-deux.md) : artefacts scriptés094d72380d réhachés7/7, résultat visible confirmé, pas de rejeu redondant. Capture préappel toujours non qualifiée ; Archi confirme à nouveau aucune source B2 qualifiée pour bornes/coût enfant→parent ; ed-daily-cap encore en file et aucun reste journalier supposé. Le Markdown de renvoi donne le libellé DeepSeek mais pas d’identifiant Vertex exact : ne pas substituer le défaut Gemini. Prévol JSON horsGit avec SHA sources ;0appel payé commencé. Le témoin reste explicitement scripté, une variable d’environnement seule ne remplace pas ses deux modèles.
 
 Suite autorisée : qualifier la capture sans modèle réel, raccorder les modèles au même parcours avec source B2/coûts qualifiée, identifier le modèle exact et vérifier le cumul10USD/jour avant la tentative utile ; alors partir sans solliciter un nouveau feu vert. Tout montage cassé se diagnostique avant nouveau paiement ; conserver échecs, film, traces et coûts. Aucun accès au JSON d’identifiants.
+
+## Capture indépendante qualifiée ; contrat modèle retrouvé
+
+[Rapport07](../02-12-2026/07-capture-prete-avant-appel.md) : rouge29133c1edb puis garde466e431fc2,5PASS/0FAIL/0ignored. Première image persistée, véritable sonde encodeur bornée, reçu ready haché/synchronisé puis admission avant generate. Capture absente, stockage refusé, pas d’image, encodeur manquant/en échec/sans fichier :0invocationCallbackLlm ; reçu perdu et capture arrêtée refusent les nouveaux appels. Film final montre avant appel puis le retour réel du faux modèle. Frames/échecs/traces copiés PC/tablette avec manifestes SHA. Compatibilité film et parcours IDE à deux verte sur4a6309e890. Aucun appel payé.
+
+Contrat retrouvé par lecture des anciens scripts tablette ~/essai-petites-mains : deepseek-ai/deepseek-v4.1-flash-maas, medium, reasoning_effort, request_extras[]. Cinq tests existants de corps de requête jouent hors réseau ; quatre cas synthétiques exercent le classificateur historique. Ancienne garde = surveillance après appel toutes2s, non admission avant paiement ; son autorisation Flash-Lite pour petits rôles ne devient pas automatiquement la nouvelle politique.
+
+Cette preuve indépendante n’enveloppe pas encore toutes les fabriques de l’hôte Vertex : composer la même CaptureGate dans ChatModel et with_modele_nomme (enfant/auxiliaires), puis préparer avant lancement. Ne pas présenter un modèle non enveloppé comme protégé. Archi prépare B2 indépendant9eac0b3feb, annoncé non qualifié ; bornes/coûts enfants et cumul10USD/jour restent requis. Prévol06 historique refusé conservé, ses inconnues capture/identifiant actualisées ici sans effacer ses preuves. Autorisation autonome maintenue ; aucun vrai appel tant que prévol incomplet.
