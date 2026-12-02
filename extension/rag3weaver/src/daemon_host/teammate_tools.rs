@@ -403,12 +403,12 @@ impl FileTools {
             // The same contract as the `list` graph (2 December 2026): depth, offset, and the same first line.
             "list_files" => {
                 let depth = match a.get("depth").filter(|v| !v.is_null()) {
-                    Some(d) => crate::code_tools::parse_list_depth(d)?,
-                    None => crate::code_tools::DEFAULT_LIST_DEPTH,
+                    Some(d) => crate::listing::parse_list_depth(d)?,
+                    None => crate::listing::DEFAULT_LIST_DEPTH,
                 };
-                let page = crate::code_tools::ListPage { offset: n("offset", 0, u64::MAX), limit: n("limit", 200, 2000), depth };
+                let page = crate::listing::ListPage { offset: n("offset", 0, u64::MAX), limit: n("limit", 200, 2000), depth };
                 let prefixe = s("path_prefix");
-                let mut liste = crate::code_tools::list_page_of(
+                let mut liste = crate::listing::list_page_of(
                     self.fichiers(""),
                     Some(prefixe.as_str()).filter(|p| !p.is_empty()),
                     page,

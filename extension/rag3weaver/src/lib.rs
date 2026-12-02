@@ -207,6 +207,8 @@ pub mod filter;
 pub mod exclusion;
 pub mod generated;
 pub mod workspace_path;
+/// A listing like `ls`: its summary, its depth, its page (`list_files` and the teammate's fallback).
+pub mod listing;
 pub mod workspace_snapshot;
 pub mod change_checks;
 pub mod fts_handle;
