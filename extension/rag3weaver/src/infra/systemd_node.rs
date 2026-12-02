@@ -97,6 +97,10 @@ fn quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
+fn ssh_line(host: &str, remote: &str) -> String {
+    format!("ssh -T -oBatchMode=yes -oConnectTimeout=10 -oStrictHostKeyChecking=yes -oUpdateHostKeys=no -oClearAllForwardings=yes -- {} {}", quote(host), quote(remote))
+}
+
 fn checked_digest(
     run: &mut impl FnMut(&str) -> Result<String, String>,
     path: &str,
@@ -266,7 +270,7 @@ impl Node for SystemdReadNode {
                 .filter(|d| !d.is_zero())
                 .ok_or("SystemdReadNode: observation deadline exceeded")?;
             atelier.delai = remaining.min(Duration::from_secs(15));
-            let line = format!("ssh -T -oBatchMode=yes -oConnectTimeout=10 -oStrictHostKeyChecking=yes -oUpdateHostKeys=no -oClearAllForwardings=yes -- {} {}", quote(&c.host), quote(remote));
+            let line = ssh_line(&c.host, remote);
             let permits = guard
                 .autoriser_ligne(&line, &context)
                 .map_err(|e| format!("SystemdReadNode garde: {e}"))?;
@@ -526,5 +530,15 @@ mod tests {
             },
         );
         assert!(result.unwrap_err().contains("process units unavailable"));
+    }
+    #[test]
+    fn remote_quotes_reach_ssh_as_one_argument_without_local_expansion() {
+        observe(&json!({"host":"fixture", "units":["demo.service"], "health_url":"http://127.0.0.1:7991/sante"}), &mut |remote| {
+            let commands = codeparsers::shell::decomposer(&ssh_line("fixture", remote)).unwrap();
+            assert_eq!(commands.len(), 1);
+            assert_eq!(commands[0].programme, "ssh");
+            assert_eq!(commands[0].args.last().unwrap(), remote);
+            fixture(remote)
+        }).unwrap();
     }
 }
