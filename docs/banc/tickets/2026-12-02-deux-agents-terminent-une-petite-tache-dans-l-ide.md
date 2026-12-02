@@ -1,0 +1,31 @@
+# Deux agents terminent une petite tâche dans le vrai parcours IDE
+
+- **État** : en cours, objectif prioritaire précisé par Lucie le 2 décembre 2026
+- **Famille** : produit
+- **Gravité** : planification ; prouver la délégation utile de bout en bout, résultat visible et coût attribué
+- **Atteignable en service** : oui pour les briques IDE/AgentTurnNode ; parcours complet à qualifier
+- **Touche rag3weaver** : oui, parcours IDE, rôles déclarés, trace des tours et capture du banc
+- **Pour** : banc pour scénario/oracle/témoins ; archi pour rôles, bornes et rattachement des tours
+- **Signalé par** : Lucie, priorité du 2 décembre ; parent docs/rag3weaver-archi/tickets/2026-11-16-delegate-l-equipier-delegue.md
+
+## Premier objectif, avant le scénario magasin
+
+Depuis l'IDE : ouvrir le petit projet, saisir une demande, lancer une tâche. L'orchestrateur demande à l'analyste de lire notes/deliveries.csv et identifier les commandes prêtes pour mercredi. L'analyste ne dispose que de read_file ; il rend sa sélection sourcée. L'orchestrateur écrit reports/dispatch.md et conclut dans le fil. Deux agents distincts, pas deux appels du même agent ; identités/rôles et demande/réponse liés à la tâche visibles et archivés.
+
+Fixture synthétique : A17,ready,Wednesday ; B04,cancelled,Wednesday ; C21,ready,Thursday. Oracle visible : seul A17, B04/C21 exclus, rapport de l'analyste utilisé, fichier résultant ouvrable dans l'IDE et conclusion rendue. Aucune base ni donnée utilisateur. Le témoin à un équipier existant est une brique, pas l'oracle de ce parcours à deux.
+
+## Méthode et frontières
+
+Chemin déclaré de référence, comparaison par outils/étapes ; une variante correcte plus courte est acceptée. La coopération, les données consultées, le résultat visible et les bornes restent des invariants, pas un nombre imposé d'appels. Premiers essais scriptés via les vrais hôte/routes/page IDE, sans mock de la délégation ; même fixture/demande/oracle ensuite sur DeepSeek via Vertex.
+
+B1 est atterri40349ae6e695e0ff10b091af70c97faf25060839/PR1152. B2/bornes et rôle livré analyste/B4 sont à coordonner avec Archi ; B3 ne devient préalable que si le scénario exige un autre backend. Le scénario minimal doit lire le backend de sa tâche et ne doit pas attendre artificiellement les trois dépendances du magasin encore en file. Aucun correctif moteur/rôles en parallèle sur les fichiers d'Archi sans coordination.
+
+## Avant toute tentative réelle : filmer ou ne pas partir
+
+Chaque tentative réelle, échec compris : capture active et première image conservée AVANT le premier appel de l'un ou l'autre agent ; dossier neuf durable hors dépôt, test d'écriture/encodage, preuve ready liée à la tentative et lancement interdit si indisponible. Garder film/images récupérables, journaux/runs/outils/retours/erreurs/coûts, première cause et code final ; ne pas jeter l'échec ni le remplacer par le succès suivant. Aucun nettoyage automatique des preuves de ces tentatives. Plafond existant10$/jour cumulé tous agents et tentatives ; réserver avant l'appel, conserver le coût de chaque sous-tour, pas de dépense UNKNOWN transformée en0.
+
+Le module film actuellement livré est optionnel : from_env peut ne rien capturer, start_filming ne valide pas de première image et une erreur d'assemblage à Drop est seulement affichée. Cela ne satisfait PAS à lui seul la garde de départ demandée. Utiliser/qualifier un raccord strict avant tout modèle réel ; pas de simple variable RAG3WEAVER_FILMER comme preuve de capture prête.
+
+## Fin et suite
+
+Preuve scriptée du parcours IDE à deux agents avec oracle visible, trace corrélée délégation/retour, arrêt/cleanup ; prérequis réels vérifiés sur les SHA réellement exécutés. Puis même tâche DeepSeek Vertex filmée dès avant appel, coût et comparaison du chemin, y compris les échecs. Ensuite tâche magasin déjà envisagée sur fixture synthétique après ses dépendances et qualification à deux. Licences/données réelles et gestes réservés à Lucie restent en attente.
