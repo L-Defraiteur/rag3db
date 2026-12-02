@@ -88,6 +88,12 @@ fn a_dirty_dealer_export_answers_a_customer_through_the_ademe_models() {
         assert_eq!(report["counts"][key].as_u64(), truth.get(key).copied(), "{key}: the cleaning's count is the sheet's: {report}");
     }
     assert_eq!(report["counts"]["ambiguous"], json!(0), "no cell read two ways: {report}");
+    // The cells a factor converted: the two prices before tax (×1.2), the two mileages in thousands (×1000).
+    assert_eq!(
+        (report["converted"]["price_ht"].clone(), report["converted"]["km_k"].clone()),
+        (json!(truth["price_ht"]), json!(truth["km_k"])),
+        "every cell of a kind with a factor converted: {report}"
+    );
 
     // 2. The ADEME versions, then the listings, ingested; their key made by one declared script and one table of brands.
     let models = "%% tool: probe\n%% description: the models ingested\n%% param: rows list! -- The models\n%% param: marques json! -- The brands\n%% result: i.report\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    k[\"RhaiNode(script_id='cle', inputs='marques,champ', marques=$marques, champ='cle')\"]\n    i[\"IngestEntitiesNode(entity='Modele')\"]\n    v -->|value:value| k\n    k -->|result:records| i\n";
