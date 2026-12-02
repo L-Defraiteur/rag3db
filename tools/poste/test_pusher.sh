@@ -1515,7 +1515,9 @@ wf_case() { # <label> <how the write fails: lock|objects>
   : > "$D/outcomes"
 }
 wf_case wf-lock lock
-wf_case wf-objects objects
+# The objects made read-only did not always refuse the cherry-pick (2 Dec. 2026: green 171 times, red twice, at the
+# tablet and at luciepc, a cherry-pick that went through): case 75 holds that path, a cherry-pick refused without a
+# conflict, by the sequencer an interrupted cherry-pick leaves, every time.
 
 # 73. A lot's head written by mistake in landed.tsv neither empties its repose nor lands it (2 Dec. 2026, 12:56: four
 # lots written in landed.tsv on a full disk, redeposited: their own heads read as landed, the repose came out empty,
