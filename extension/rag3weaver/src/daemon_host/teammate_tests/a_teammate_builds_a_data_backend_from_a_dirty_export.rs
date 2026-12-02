@@ -98,7 +98,8 @@ fn the_path() -> Vec<(&'static str, Value)> {
 
 /// The scripted teammate: the path, one call a turn, each result kept; then `step_done` with the last result as its
 /// answer. It stops at the first refusal, which it keeps, and closes its step all the same: the witness judges what it
-/// saw, and a step closed as failed would be relaunched by the host until its bound of stalled steps.
+/// saw, and a step closed as failed would be relaunched by the host until its bound of stalled steps. Its answer is
+/// said in text, as the request asks.
 fn scripted(seen: Arc<Mutex<Vec<String>>>) -> ChatModel {
     Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
         let seen = seen.clone();
@@ -113,7 +114,8 @@ fn scripted(seen: Arc<Mutex<Vec<String>>>) -> ChatModel {
             let refused = results.iter().any(|r| r.contains("\"ok\":false") || r.starts_with("Error") || r.contains("unknown tool"));
             match results.len() {
                 n if n < path.len() && !refused => answer(turns, opts, sink, "", calls(&[path[n].clone()])),
-                _ => answer(turns, opts, sink, "", calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": results.last().cloned().unwrap_or_default(), "remaining": "" }))])),
+                // The answer said in text too: a step closed without the requested deliverable waits for the supervisor.
+                _ => answer(turns, opts, sink, &format!("Ce que la requête rend : {}", results.last().cloned().unwrap_or_default()), calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": results.last().cloned().unwrap_or_default(), "remaining": "" }))])),
             }
         })))
     })
