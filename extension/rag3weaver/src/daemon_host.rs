@@ -4243,6 +4243,9 @@ pub struct DaemonServer {
     /// jamais. Sous l'unité systemd à socket, l'appel suivant le relance.
     idle: Option<std::time::Duration>,
     activity: Arc<Activite>,
+    /// **The public entry** (2 December 2026): `/public/…` without the local token, under its declared table; `None`,
+    /// nothing is public.
+    public: Option<Arc<crate::public_entry::PublicEntry>>,
 }
 
 /// L'activité de l'hôte : l'instant de la dernière requête, et les requêtes en vol
@@ -4336,7 +4339,14 @@ impl DaemonServer {
             threads: threads.max(1),
             idle: None,
             activity: Arc::new(Activite::new()),
+            public: None,
         }
+    }
+
+    /// Serve the public entry declared by `entry` (`None`: every public path answers 404).
+    pub fn with_public(mut self, entry: Option<Arc<crate::public_entry::PublicEntry>>) -> Self {
+        self.public = entry;
+        self
     }
 
     /// S'arrêter seul après `idle` sans requête ni travail en cours (`None` : jamais).
@@ -4499,6 +4509,7 @@ impl DaemonServer {
                 let (server, host, stopping, stopper, activite) =
                     (self.server.clone(), host.clone(), self.stopping.clone(), stopper.clone(), self.activity.clone());
                 let attendu = token.as_ref().map(|t| format!("Bearer {t}"));
+                let public = self.public.clone();
                 std::thread::Builder::new()
                     .name(format!("demon-{i}"))
                     .spawn(move || {
@@ -4522,6 +4533,25 @@ impl DaemonServer {
                             let en_vol = (!(method == "GET" && path == "/sante")).then(|| activite.entrer());
                             if trace {
                                 eprintln!("[trace] {} fil {i} reçoit {method} {path} de {:?}", ms(), request.remote_addr());
+                            }
+                            // **The public entry has its own door** (2 December 2026): no local token, its declared table
+                            // and its bounds; a thread of its own per request, at most `MAX_IN_FLIGHT` at once.
+                            if crate::public_entry::is_public(&path) {
+                                // A place is tried here, freed at once: the full door answers 503 without a thread.
+                                if public.as_ref().is_some_and(|p| p.try_enter().is_none()) {
+                                    crate::public_entry::refuse_busy(request);
+                                    continue;
+                                }
+                                let (host, public) = (host.clone(), public.clone());
+                                let servie = std::thread::Builder::new().name("public-requete".into()).spawn(move || {
+                                    let _en_vol = en_vol;
+                                    let _place = public.as_ref().and_then(|p| p.try_enter());
+                                    crate::public_entry::serve(public.as_deref(), &host, request);
+                                });
+                                if let Err(e) = servie {
+                                    eprintln!("[démon] une requête publique sans fil : {e}");
+                                }
+                                continue;
                             }
                             // L'IDE a sa propre porte : le jeton par le cookie de
                             // l'entrée, ou l'en-tête (`crate::ide`).
@@ -4807,6 +4837,9 @@ mod open_folder_chat_tests;
 /// The orphan tasks out of the chat (22 November 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod orphans_out_of_chat_tests;
+/// The public entry through a real host (2 December 2026), its witnesses in their file.
+#[cfg(all(test, unix))]
+mod public_entry_tests;
 /// La page « Poste » (21 novembre 2026), ses témoins dans leur fichier.
 #[cfg(all(test, unix, feature = "code"))]
 mod ide_poste_tests;

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "name": "site-docs",
+  "database": "data/site-docs.rag3db",
+  "embeddings": {
+    "model": "bge-m3",
+    "dimensions": 1024
+  },
+  "vector_extension": "vector",
+  "entities": {
+    "Section": {
+      "schema": "schemas/section.json",
+      "config": {
+        "fields": {
+          "key": { "type": "string", "isTitle": true },
+          "text": { "type": "string", "isContent": true }
+        },
+        "hashsafe": ["key"],
+        "returnFields": ["key", "title", "page", "lang", "text"],
+        "signals": ["bm25", "vector"]
+      },
+      "writes": {
+        "created_at": "created_at",
+        "updated_at": "updated_at",
+        "revision": "revision"
+      }
+    }
+  },
+  "tools": {
+    "put_section": {
+      "graph": "../notebook/graphs/put.mmd",
+      "bindings": { "entity": "Section" },
+      "input_payloads": { "record": { "entity": "Section", "view": "editable" } }
+    },
+    "get_section": {
+      "graph": "../notebook/graphs/get.mmd",
+      "bindings": { "entity": "Section" },
+      "input_payloads": { "record": { "entity": "Section", "view": "identity" } }
+    },
+    "search_sections": {
+      "graph": "../../tools/search_structured.mmd",
+      "bindings": { "target": "Section" },
+      "metadata": [{ "node": "render", "port": "meta" }]
+    }
+  }
+}
