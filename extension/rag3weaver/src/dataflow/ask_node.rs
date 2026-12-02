@@ -119,13 +119,19 @@ impl Node for AskNode {
             }
         }
         // The delay: past it, unanswered, the default (or the end unanswered). An agent never blocks on a human.
+        // Its own question only: a handle is free again once its end is gone, and the question opened since under it
+        // is another's (2 December 2026).
+        let Some(token) = registry.question_token(&handle) else {
+            ctx.set_output("run", PortValue::new(json!({ "handle": handle, "run": run, "statut": "lancé" })));
+            return Ok(());
+        };
         let (timer, h, default, delay) = (registry.clone(), handle.clone(), self.default.clone(), self.timeout);
         let _ = std::thread::Builder::new().name(format!("question-{h}")).spawn(move || {
             let t0 = Instant::now();
-            while t0.elapsed() < delay && timer.contains(&h) {
+            while t0.elapsed() < delay && timer.question_token(&h) == Some(token) {
                 std::thread::sleep(Duration::from_millis(100));
             }
-            timer.close_unanswered(&h, default);
+            timer.close_unanswered_own(&h, token, default);
         });
         ctx.set_output("run", PortValue::new(json!({ "handle": handle, "run": run, "statut": "lancé" })));
         Ok(())
