@@ -1,7 +1,11 @@
 #include "index/hnsw_graph.h"
 
+#include <algorithm>
+
 #include "index/hnsw_index_utils.h"
 #include "storage/local_cached_column.h"
+#include "storage/local_storage/local_node_table.h"
+#include "storage/local_storage/local_storage.h"
 #include "storage/table/list_chunk_data.h"
 #include "storage/table/node_table.h"
 #include "storage/table/rel_table.h"
@@ -138,21 +142,14 @@ EmbeddingHandle OnDiskEmbeddings::getEmbedding(common::offset_t offset,
     }
     scanState.nodeIDVector->setValue(0, common::internalID_t{offset, nodeTable.getTableID()});
     scanState.nodeIDVector->state->getSelVectorUnsafe().setToUnfiltered(1);
-    const auto source = scanState.source;
-    const auto nodeGroupIdx = scanState.nodeGroupIdx;
     if (transaction->isUnCommitted(nodeTable.getTableID(), offset)) {
-        scanState.source = TableScanSource::UNCOMMITTED;
-        scanState.nodeGroupIdx = StorageUtils::getNodeGroupIdx(
-            transaction->getLocalRowIdx(nodeTable.getTableID(), offset));
+        embeddingScanState.cast<OnDiskEmbeddingScanState>().moveTo(transaction, nodeTable,
+            TableScanSource::UNCOMMITTED,
+            StorageUtils::getNodeGroupIdx(
+                transaction->getLocalRowIdx(nodeTable.getTableID(), offset)));
     } else {
-        scanState.source = TableScanSource::COMMITTED;
-        scanState.nodeGroupIdx = StorageUtils::getNodeGroupIdx(offset);
-    }
-    if (source == scanState.source && nodeGroupIdx == scanState.nodeGroupIdx) {
-        // If the scan state is already initialized for the same source and node group, we can skip
-        // re-initialization.
-    } else {
-        nodeTable.initScanState(transaction, scanState);
+        embeddingScanState.cast<OnDiskEmbeddingScanState>().moveTo(transaction, nodeTable,
+            TableScanSource::COMMITTED, StorageUtils::getNodeGroupIdx(offset));
     }
     const auto result = nodeTable.lookup<false>(transaction, scanState);
     KU_ASSERT(scanState.outputVectors.size() == 1 &&
@@ -229,6 +226,76 @@ OnDiskEmbeddingScanState::OnDiskEmbeddingScanState(const transaction::Transactio
     scanState = std::make_unique<NodeTableScanState>(&scanChunk.getValueVectorMutable(0),
         outVectors, scanChunk.state);
     scanState->setToTable(transaction, &nodeTable, std::move(columnIDs));
+}
+
+OnDiskEmbeddingScanState::GroupFingerprint OnDiskEmbeddingScanState::fingerprintOf(
+    const transaction::Transaction* transaction, const NodeTable& nodeTable, TableScanSource source,
+    common::node_group_idx_t nodeGroupIdx) {
+    const NodeGroup* nodeGroup = nullptr;
+    if (source == TableScanSource::COMMITTED) {
+        nodeGroup = nodeTable.getNodeGroup(nodeGroupIdx);
+    } else if (source == TableScanSource::UNCOMMITTED) {
+        const auto localTable =
+            transaction->getLocalStorage()->getLocalTable(nodeTable.getTableID());
+        nodeGroup = localTable == nullptr ?
+                        nullptr :
+                        localTable->cast<LocalNodeTable>().getNodeGroup(nodeGroupIdx);
+    }
+    if (nodeGroup == nullptr) {
+        return {};
+    }
+    return {nodeGroup, nodeGroup->getNumRows(), nodeGroup->getNumChunkedGroups()};
+}
+
+void OnDiskEmbeddingScanState::keepCurrentState() {
+    if (scanState->source == TableScanSource::NONE || currentFingerprint.nodeGroup == nullptr) {
+        return;
+    }
+    std::erase_if(keptStates, [&](const KeptGroupState& kept) {
+        return kept.source == scanState->source && kept.nodeGroupIdx == scanState->nodeGroupIdx;
+    });
+    keptStates.push_back(KeptGroupState{scanState->source, scanState->nodeGroupIdx,
+        currentFingerprint, scanState->nodeGroup, std::move(scanState->nodeGroupKeepAlive),
+        std::move(scanState->nodeGroupScanState), scanState->columnIDs});
+}
+
+void OnDiskEmbeddingScanState::moveTo(transaction::Transaction* transaction, NodeTable& nodeTable,
+    TableScanSource source, common::node_group_idx_t nodeGroupIdx) {
+    const auto fingerprint = fingerprintOf(transaction, nodeTable, source, nodeGroupIdx);
+    if (source == scanState->source && nodeGroupIdx == scanState->nodeGroupIdx &&
+        fingerprint == currentFingerprint && fingerprint.nodeGroup != nullptr) {
+        return;
+    }
+    const bool keep = transaction->isWriteTransaction();
+    if (keep) {
+        keepCurrentState();
+        const auto kept = std::ranges::find_if(keptStates, [&](const KeptGroupState& state) {
+            return state.source == source && state.nodeGroupIdx == nodeGroupIdx;
+        });
+        if (kept != keptStates.end()) {
+            if (kept->fingerprint == fingerprint && fingerprint.nodeGroup != nullptr) {
+                scanState->source = source;
+                scanState->nodeGroupIdx = nodeGroupIdx;
+                scanState->nodeGroup = kept->nodeGroup;
+                scanState->nodeGroupKeepAlive = std::move(kept->nodeGroupKeepAlive);
+                scanState->nodeGroupScanState = std::move(kept->nodeGroupScanState);
+                scanState->columnIDs = std::move(kept->columnIDs);
+                currentFingerprint = fingerprint;
+                keptStates.erase(kept);
+                return;
+            }
+            // The group changed since its state was built: rebuild it.
+            keptStates.erase(kept);
+        }
+    }
+    if (scanState->nodeGroupScanState == nullptr) {
+        scanState->nodeGroupScanState =
+            std::make_unique<NodeGroupScanState>(scanState->columnIDs.size());
+    }
+    scanState->source = source;
+    scanState->nodeGroupIdx = nodeGroupIdx;
+    nodeTable.initScanState(transaction, *scanState);
+    currentFingerprint = fingerprintOf(transaction, nodeTable, source, nodeGroupIdx);
 }
 
 void* OnDiskEmbeddingScanState::getEmbeddingPtr(const EmbeddingHandle& handle) {
