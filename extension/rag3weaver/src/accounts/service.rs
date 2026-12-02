@@ -194,7 +194,13 @@ pub(crate) fn identifier(prefix: &str, now_ms: u64) -> Result<String, &'static s
 }
 fn origin_of(raw: &str) -> Option<String> {
     let u = Url::parse(raw).ok()?;
-    if u.scheme() != "https" || u.host_str().is_none() || !u.username().is_empty() || u.password().is_some() { return None; }
+    let loopback = match u.host() {
+        Some(url::Host::Domain("localhost")) => true,
+        Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+        Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+        _ => false,
+    };
+    if !(u.scheme() == "https" || (u.scheme() == "http" && loopback)) || u.host_str().is_none() || !u.username().is_empty() || u.password().is_some() { return None; }
     Some(u.origin().ascii_serialization())
 }
 impl AuthConfig {
