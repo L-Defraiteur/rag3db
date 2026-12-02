@@ -1,19 +1,22 @@
 # La démo pas à pas (5 minutes)
 
-Pour Lucie, le 2 décembre 2026 au matin. Écrit le 1er décembre au soir, mis à jour le 2 décembre à 5 h après le second
-rebâti de l'hôte : le parcours rejoué avec une tâche de deux pas et un rapport.
+Pour Lucie, le 2 décembre 2026 au matin. Écrit le 1er décembre au soir, mis à jour le 2 décembre au matin après le
+troisième rebâti de l'hôte : le parcours rejoué, et le compteur d'attente du modèle vu à l'écran.
 
 ## L'hôte de démo
 
-- **Il tourne à luciepc**, sur l'adresse `127.0.0.1:7991`, bâti sur master **f9027a46ee** : les thèmes, les projets,
+- **Il tourne à luciepc**, sur l'adresse `127.0.0.1:7991`, bâti sur master **321abd921c** : les thèmes, les projets,
   « Depuis ta dernière visite », le témoin de bout en bout, **le fil qui garde chaque pas** pendant que la tâche travaille,
-  et le rapport qui trouve son modèle tout seul.
-- **Le modèle** est DeepSeek V4.1 Flash par Vertex. **Le plafond** est de 0,40 USD par mois. Le 2 décembre à 5 h,
-  décembre en était à **0,15 USD**. Une tâche de deux pas coûte environ 0,09 USD, une question d'un pas 0,01 à 0,03, un
+  le rapport qui trouve son modèle tout seul, et **la ligne qui dit l'attente du modèle**.
+- **Le modèle** est DeepSeek V4.1 Flash par Vertex. **Le plafond** est de 0,40 USD par mois. Le 2 décembre au matin,
+  décembre en était à **0,18 USD**. Une tâche de deux pas coûte environ 0,09 USD, une question d'un pas 0,01 à 0,03, un
   rapport 0,01 : il reste de quoi faire **deux tâches de plusieurs pas**, ou plusieurs questions courtes.
 - **Le premier appel au modèle après un redémarrage de l'hôte peut prendre plusieurs minutes** (3 min 30 s le 2 décembre
-  à 4 h 47) : la ligne de progression reste vide, puis tout part. Lance la tâche de la démo avant de commencer à parler, ou
-  fais une première question courte pour « chauffer ».
+  à 4 h 47). La page le dit désormais : « en attente du modèle … depuis 12 s », les secondes qui avancent, puis « réponse
+  lente du fournisseur » passé 30 s. C'est le moment d'expliquer ce que l'agent va faire.
+- **Si la page de la tâche semble figée** (le compteur avance mais rien d'autre ne bouge, ou la carte est finie à
+  l'accueil alors que la page dit encore « en attente »), **recharge la page** (F5) : le fil revient entier. Vu une fois le
+  2 décembre au matin ; ticket posé.
 
 ## Avant de commencer (1 minute)
 
