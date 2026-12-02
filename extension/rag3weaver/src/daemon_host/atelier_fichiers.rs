@@ -826,6 +826,11 @@ pub(super) mod tests {
 
     /// La déclaration du témoin est complète avant l'ouverture du backend.
     pub(crate) fn atelier_avec_configuration(d: &Path, model: ChatModel, configurer: impl FnOnce(&mut Value)) -> Atelier {
+        atelier_avec_hote(d, model, configurer, |host| host)
+    }
+
+    /// Configure model factories before the host is shared and lends its weak references.
+    pub(crate) fn atelier_avec_hote(d: &Path, model: ChatModel, configurer: impl FnOnce(&mut Value), configurer_hote: impl FnOnce(super::super::DaemonHost) -> super::super::DaemonHost) -> Atelier {
         let racine = d.join("rw");
         std::fs::create_dir_all(&racine).unwrap();
         let gabarits = d.join("atelier/templates");
@@ -838,7 +843,7 @@ pub(super) mod tests {
         std::fs::write(&manifeste, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
         let racines = crate::code_tree::Roots { config: d.join("config"), data: d.join("data") };
         // The witnesses' person: the host's token is her title too (human-yes-only, 22 Nov 2026).
-        let host = Arc::new(hote(d, model).with_racines_de_code(racines).with_runs_root(d.join("runs")).with_user_token("j".to_string()));
+        let host = Arc::new(configurer_hote(hote(d, model).with_racines_de_code(racines).with_runs_root(d.join("runs")).with_user_token("j".to_string())));
         host.se_connaitre();
         let h = host.hosted(&manifeste).unwrap();
         host.with_backend(&h, |_| ()).expect("l'atelier s'ouvre");
