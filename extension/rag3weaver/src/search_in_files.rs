@@ -616,6 +616,55 @@ mod lifetime_and_deadline_tests {
     }
 
     #[test]
+    fn searches_join_one_held_call_and_resume_from_its_late_vectors() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let count = calls.clone();
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let release_rx = Mutex::new(release_rx);
+        let model: Arc<dyn crate::embedder::SparseEmbedder> =
+            Arc::new(CallbackSparseEmbedder::new(move |texts| {
+                if count.fetch_add(1, Ordering::SeqCst) == 0 {
+                    let _ = entered_tx.send(());
+                    release_rx
+                        .lock()
+                        .unwrap()
+                        .recv_timeout(Duration::from_secs(5))
+                        .expect("the fixture releases its call");
+                }
+                Ok(texts
+                    .iter()
+                    .map(|_| SparseVector::new(vec![71], vec![1.0]))
+                    .collect())
+            }));
+        let blocks = blocks_of("resume.rs", "single_flight_late_vectors_20261202");
+        let mut query = ask("single_flight_late_vectors_20261202");
+        let first = search(&blocks, &query, Some(model.clone()));
+        let entered = entered_rx.recv_timeout(Duration::from_secs(2));
+        let second = search(&blocks, &query, Some(model.clone()));
+        let pending_calls = calls.load(Ordering::SeqCst);
+        let _ = release_tx.send(());
+        // Joining the late query and subsequent batch also drains this fixture's work.
+        query.deadline = Duration::from_secs(2);
+        let resumed = search(&blocks, &query, Some(model.clone())).unwrap();
+        assert!(entered.is_ok(), "the provider reached the gate");
+        assert!(!first.unwrap().passages.is_empty());
+        assert!(!second.unwrap().passages.is_empty());
+        assert_eq!(
+            pending_calls, 1,
+            "timeouts do not submit duplicate provider work"
+        );
+        assert_eq!(
+            resumed.indexed,
+            blocks.len(),
+            "the late vectors are reused and the remaining work completes"
+        );
+        let before = calls.load(Ordering::SeqCst);
+        assert!(search(&blocks, &query, Some(model)).unwrap().from_cache);
+        assert_eq!(before, calls.load(Ordering::SeqCst));
+    }
+
+    #[test]
     fn a_new_embedder_at_the_same_address_never_inherits_the_previous_models_vectors() {
         fn embedder(calls: Arc<AtomicUsize>, token: u32) -> CallbackSparseEmbedder {
             CallbackSparseEmbedder::new(move |texts| {
