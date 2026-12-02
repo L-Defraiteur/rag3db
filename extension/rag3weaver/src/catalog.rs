@@ -3347,6 +3347,13 @@ fn read_threads() -> u64 {
             // Les propriétés manquantes arrivent par ALTER : une relation
             // déclarée hier sans `kind` ne doit pas empêcher d'ouvrir la base.
             let known = existing.properties.clone().unwrap_or_default();
+            for (name, field) in &properties {
+                if let Some(before) = known.get(name) {
+                    if before.money_spec().map_err(CatalogError::SchemaError)? != field.money_spec().map_err(CatalogError::SchemaError)? {
+                        return Err(CatalogError::SchemaError(format!("{rel_name}.{name}: changing money currency, scale or type requires an explicit conversion")));
+                    }
+                }
+            }
             // Par ordre de nom : le chemin COPY des liens écrit les colonnes
             // de propriétés triées par nom, sans liste de colonnes. Ajoutées
             // dans l'ordre d'une HashMap, deux colonnes texte pouvaient

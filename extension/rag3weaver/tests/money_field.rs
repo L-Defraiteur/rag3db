@@ -91,6 +91,14 @@ fn a_catalog_money_field_roundtrips_and_refuses_implicit_conversion() {
         assert!(cat.register_entity("Invoice", next).is_err());
     }
     assert_eq!(serde_json::to_value(&cat.get("Invoice", &uuid).unwrap().unwrap()["price"]).unwrap(), record["price"]);
+    let fee = || serde_json::from_value(json!({"type":"money","currency":"EUR","scale":6})).unwrap();
+    cat.register_relation_with("FEE", "Invoice", "Invoice", std::collections::HashMap::from([("amount".into(),fee())])).unwrap();
+    let props = |currency| serde_json::from_value(json!({"amount":{"minor":7,"currency":currency}})).unwrap();
+    cat.link("FEE", uuid.clone(), uuid.clone(), props("EUR")).unwrap();
+    assert!(cat.link("FEE", uuid.clone(), uuid.clone(), props("USD")).is_err());
+    assert_eq!(cat.count_links("FEE").unwrap(), 1);
+    let changed = serde_json::from_value(json!({"type":"money","currency":"EUR","scale":2})).unwrap();
+    assert!(cat.register_relation_with("FEE", "Invoice", "Invoice", std::collections::HashMap::from([("amount".into(),changed)])).is_err());
 }
 
 #[test]
