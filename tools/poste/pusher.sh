@@ -308,6 +308,20 @@ enqueue() {
   fi
   [ "$computed" = cpp ] && { echo "refusé : le lot touche le moteur (cpp), il passe par la voie transférable ou une fenêtre" >&2; return 1; }
   [ "$kind" = rust ] && { witness_check "$remote" "$5" "$6" || return 1; }
+  # **Commits of a landed parent possibly copied** (2 Dec. 2026): a commit of the lot that carries the subject of one of
+  # its parent's original commits, under another patch (a copy retouched by hand), would be replayed and meet a conflict
+  # an hour later; the deposit says it now, without refusing.
+  if [ "$parent" != - ] && ! in_queue "$parent"; then
+    local pexd pbase psub lsub
+    pexd=$(origin_head "$parent" 2>/dev/null)
+    if [ -n "$pexd" ] && g cat-file -e "$pexd^{commit}" 2>/dev/null; then
+      pbase=$(g merge-base "$pexd" origin/master)
+      psub=$(g log --no-merges --format=%s "$pbase..$pexd" | sort -u)
+      lsub=$(g log --no-merges --cherry-pick --right-only --format=%s "$pexd...$remote" | sort -u)
+      common=$(comm -12 <(printf '%s\n' "$psub") <(printf '%s\n' "$lsub") | grep -v '^$' | paste -sd'|' -)
+      [ -n "$common" ] && echo "attention : commits d'un parent atterri possiblement recopiés ($parent) : $common — une copie retouchée serait rejouée ; un lot refait sur master avec ses seuls commits l'évite" >&2
+    fi
+  fi
   erased_check "$remote" "$parent" || return 1
   [ "$computed" = "$kind" ] || { echo "refusé : le lot est $computed, pas $kind" >&2; return 1; }
   # The check_features attestation of a Rust lot (20 Nov., c7: three lots red at check_features in one night, seen by
@@ -814,6 +828,19 @@ repose() { # <line>…
     # of it, and one missing here is ignored.
     commits=$(g rev-list --reverse --no-merges --cherry-pick --right-only --ignore-missing "HEAD...$head" ${pex:+"^$pex"} \
       $(awk -F'\t' '$2 ~ /^[0-9a-f]{40}$/ {print "^" $2}' "$D/landed.tsv" 2>/dev/null | tail -n "${PUSHER_LANDED_EXCLUDED:-400}"))
+    # **Nor the copies of its parent's commits** (2 Dec. 2026, 05:53: demo-donnees carried copies by cherry-pick, under
+    # other sha, of its parent table-cleaning's commits; the parent had landed under another form, so neither ancestry nor
+    # the patch filter against master knew them). A copy keeps the patch of its original: the commits whose patch id is
+    # that of one of the parent's original commits (from its base to its original head) are left out. A copy retouched
+    # by hand (a conflict resolved in its cherry-pick) has another patch id and stays invisible: the deposit says so.
+    if [ -n "$pex" ] && [ -n "$commits" ]; then
+      local pids keep="" c
+      pids=$(g log -p --no-merges --format='commit %H' "$(g merge-base "$pex" HEAD)..$pex" 2>/dev/null | g patch-id --stable | awk '{print $1}')
+      for c in $commits; do
+        printf '%s\n' "$pids" | grep -qx "$(g show "$c" | g patch-id --stable | awk '{print $1}')" || keep="$keep $c"
+      done
+      commits=${keep# }
+    fi
     [ -n "$commits" ] || continue
     # docs/nouveautes.md takes every lot's line at its head: the two sides are kept (union), as a session resolves
     # it by hand. Any other collision stays a conflict for the author.
