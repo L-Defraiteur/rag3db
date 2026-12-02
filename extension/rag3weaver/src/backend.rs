@@ -13469,6 +13469,45 @@ mod tests {
         assert!(e.contains("Note") && e.contains("manifest"), "{e}");
     }
 
+    /// **A declared entity has at once every field of its inline schema** (2 December 2026, the agent team demo's
+    /// witness 1: products declared by a graph, then ingested, refused « Cannot find property categories »). A backend
+    /// that loads an entity's file adds to its fields those of its schema; the declaration by a graph registered its
+    /// `config` alone, so a property only the schema gives had no column until the backend reopened. Declared with a
+    /// schema whose `tags` the config does not name, an item is ingested with its tags and found by them.
+    #[cfg(feature = "rag3db-native")]
+    #[test]
+    fn a_declared_entity_has_at_once_every_field_of_its_inline_schema() {
+        let (dir, _) = fixture_avec_descriptions();
+        let path = dir.path().join("backend.json");
+        let mut m: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        m["graph_runs"] = json!({"nodes": ["ValueNode", "DeclareEntityNode", "IngestEntitiesNode", "SelectRecordsNode"]});
+        std::fs::write(&path, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+        let backend = PreparedBackend::load(&path).unwrap().open(Box::new(crate::Rag3dbConnection::in_memory().unwrap()), None).unwrap();
+        let play = |mmd: &str, arguments: Value| backend.call("run_graph", json!({"mermaid": mmd, "arguments": arguments, "dry_run": false}));
+        let declaration = json!({
+            "schema": {"type": "object", "properties": {"key": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}}},
+            "config": {"fields": {"key": {"type": "string", "isContent": true}}, "hashsafe": ["key"]}
+        });
+        play(
+            "%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"DeclareEntityNode(name='Item')\"]\n    v -->|value:declaration| n\n",
+            json!({"d": declaration}),
+        )
+        .unwrap_or_else(|e| panic!("the entity declared: {e}"));
+        let ingested = play(
+            "%% tool: probe\n%% description: ingests\n%% param: rows list! -- Rows\n%% result: i.report\ngraph LR\n    v[\"ValueNode(type='Any', value=$rows)\"]\n    i[\"IngestEntitiesNode(entity='Item')\"]\n    v -->|value:records| i\n",
+            json!({"rows": [{"key": "a", "tags": ["x", "y"]}, {"key": "b", "tags": ["z"]}]}),
+        )
+        .unwrap_or_else(|e| panic!("the items ingested with their tags: {e}"));
+        assert_eq!(ingested["result"]["processed"], json!(2), "{ingested}");
+        let found = play(
+            "%% tool: probe\n%% description: selects\n%% param: filter json! -- The filter\n%% result: s.results\ngraph LR\n    s[\"SelectRecordsNode(entity='Item', filter=$filter, limit=0)\"]\n",
+            json!({"filter": {"field": {"key": "tags", "value": [{"op": "has_any", "value": ["x"]}]}}}),
+        )
+        .unwrap_or_else(|e| panic!("the items found by their tags: {e}"));
+        let keys: Vec<&str> = found["result"].as_array().unwrap_or_else(|| panic!("{found}")).iter().filter_map(|r| r["key"].as_str()).collect();
+        assert_eq!(keys, vec!["a"], "the item tagged x, by the field only its schema gives: {found}");
+    }
+
     /// **An ingestion links its records by the relation's matching key** (the catalogue's brick 7f, 1 December 2026).
     /// Vehicles ingested after their models are linked to them by `model` → `name`; a vehicle whose model is not there
     /// is not linked — never a link invented — and the report says how many were not matched, with their keys. A model
