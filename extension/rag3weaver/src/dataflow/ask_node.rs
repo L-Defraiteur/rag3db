@@ -162,20 +162,21 @@ impl Node for AskNode {
                 return Ok(());
             }
         };
+        // Its own question only: a handle is free again once its end is gone, and the question opened since under it
+        // is another's (2 December 2026). Whoever answers is given the handle with its question's number
+        // (`#q@17`): a late answer, once a later question took the handle, is refused.
+        let Some(token) = registry.question_token(&handle) else {
+            ctx.set_output("run", PortValue::new(json!({ "handle": handle, "run": run, "statut": "lancé" })));
+            return Ok(());
+        };
         let delay = self.timeout.unwrap_or_else(|| delay_for(asked.as_ref().map_or("agent", |b| b.recipient())));
         if let Some(b) = &asked {
-            if let Err(e) = b.ask_within(&handle, &question, &self.choices, self.default.as_ref(), delay) {
+            if let Err(e) = b.ask_within(&format!("{handle}@{token}"), &question, &self.choices, self.default.as_ref(), delay) {
                 registry.close_unanswered(&handle, self.default.clone());
                 return Err(format!("AskNode « {} »: the question could not be put: {e}", self.name));
             }
         }
         // The delay: past it, unanswered, the default (or the end unanswered). An agent never blocks on a human.
-        // Its own question only: a handle is free again once its end is gone, and the question opened since under it
-        // is another's (2 December 2026).
-        let Some(token) = registry.question_token(&handle) else {
-            ctx.set_output("run", PortValue::new(json!({ "handle": handle, "run": run, "statut": "lancé" })));
-            return Ok(());
-        };
         let (timer, h, default) = (registry.clone(), handle.clone(), self.default.clone());
         let _ = std::thread::Builder::new().name(format!("question-{h}")).spawn(move || {
             let t0 = Instant::now();
