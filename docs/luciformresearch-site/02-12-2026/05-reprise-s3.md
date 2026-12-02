@@ -35,6 +35,13 @@ Les tests appellent un faux fournisseur local, avec des clés synthétiques (la 
 comprise). Aucune requête Google, aucun secret réel créé, lu ou migré. L'adaptateur d'injection locale ne sera
 utilisé avec des valeurs réelles que par Lucie ; le raccordement au coffre a son ticket.
 
+Le dépôt initial `site-accounts-s3` (`d942f5c657`) a été retiré avant sa prise : la relecture a révélé que le
+callback validait les temps du jeton à l'arrivée de la requête, avant l'échange réseau. Le témoin retardé,
+`oidc_claim_times_are_checked_when_the_response_arrives_not_before_the_exchange`, est rouge sur `bef0e35c45`
+(401 au lieu de 302 pour un jeton émis pendant l'échange). L'horloge ancrée en UTC inclut désormais le temps
+monotone écoulé ; validation après réception, dates de session et accès au dépôt après acquisition du verrou.
+Le même témoin refuse un jeton expiré pendant l'échange. Aucun relâchement des contrôles `iat` et `exp`.
+
 ## Suites et limites
 
 - `docs/luciformresearch-site/tickets/2026-12-02-remplacer-l-injection-locale-auth-par-handlesource.md` :
