@@ -272,3 +272,13 @@ fn the_local_secret_source_refuses_links_public_permissions_and_value_bearing_er
     std::fs::write(&path,b"synthetic-sensitive-text-this-error-must-not-repeat").unwrap();
     let error = FileSecrets::load(&path).err().unwrap(); assert!(!error.contains("synthetic-sensitive-text"));
 }
+
+#[test]
+fn development_loopback_endpoints_are_explicitly_configurable_but_remote_http_is_refused() {
+    let mut c = config();
+    let p = c.providers.get_mut("google").unwrap();
+    p.redirect_uri = "http://localhost:7970/auth/google/callback".into();
+    assert!(c.validate().is_ok(),"Google's declared local development callback must be usable");
+    c.providers.get_mut("google").unwrap().redirect_uri = "http://remote.example/auth/google/callback".into();
+    assert!(c.validate().is_err());
+}
