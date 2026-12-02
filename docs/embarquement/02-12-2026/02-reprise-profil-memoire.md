@@ -133,7 +133,8 @@ La suite consiste à coordonner les témoins primitifs et le correctif avec
 hotfixs/cœur, puis fixer un budget backend après profil corrigé.
 
 
-La branche MemoryManager de540599576octets inclut457488octets sous le seuil
+Les cinq branches sélectionnées totalisent540599576octets ; MemoryManager
+inclut457488octets sous le seuil
 Massif dont l'origine PK n'est pas résolue ; en les excluant, la borne basse
 explicitement attribuée aux PK est540142088octets (515.12Mio). Ne pas compter
 les frames imbriquées plusieurs fois et ne pas attribuer ce reliquat par supposition.
