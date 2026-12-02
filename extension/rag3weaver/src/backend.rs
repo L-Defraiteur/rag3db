@@ -13972,6 +13972,10 @@ mod demo_shop_tests;
 #[cfg(test)]
 #[path = "backend_demo_dealer_tests.rs"]
 mod demo_dealer_tests;
+/// Witness: a third data demo end to end — a fridge's list matched against recipes, ranked by what they miss (2 Dec 2026).
+#[cfg(test)]
+#[path = "backend_demo_recipes_tests.rs"]
+mod demo_recipes_tests;
 /// Witnesses: list_declarations says its paths are the backend's declarations, not the project's files (22 Nov 2026).
 #[cfg(test)]
 #[path = "declarations_not_project_tests.rs"]

@@ -1,0 +1,62 @@
+{
+ "about": "Le classement attendu sous les règles des frigos : manquants croissants, puis utilisés décroissants, puis titre croissant ; au moins 3 ingrédients reconnus, au moins 2 utilisés. Le placard n'est jamais manquant. Les manquants sont donnés sous leur forme normalisée (pliée, au singulier, la forme de tête de la table).",
+ "ranking": [
+  {
+   "title": "Soupe de citrouille",
+   "missing": [],
+   "used": 3
+  },
+  {
+   "title": "Gratin de citrouille aux lardons",
+   "missing": [
+    "gruyere"
+   ],
+   "used": 3
+  },
+  {
+   "title": "Crème brûlée",
+   "missing": [
+    "vanille"
+   ],
+   "used": 2
+  },
+  {
+   "title": "Omelette à la citrouille",
+   "missing": [
+    "ciboulette"
+   ],
+   "used": 2
+  },
+  {
+   "title": "Tarte aux pommes d'Halloween",
+   "missing": [
+    "pate brisee"
+   ],
+   "used": 2
+  },
+  {
+   "title": "Pommes de terre farcies",
+   "missing": [
+    "fromage",
+    "pomme de terre"
+   ],
+   "used": 2
+  },
+  {
+   "title": "Velouté de potiron",
+   "missing": [
+    "carotte",
+    "potiron"
+   ],
+   "used": 2
+  }
+ ],
+ "book": {
+  "title": "Le livre d'Halloween",
+  "recipes": 3
+ },
+ "traps": {
+  "Pommes de terre farcies": "« pommes » du frigo ne couvre pas « pommes de terre » : l'expression la plus longue est lue d'abord",
+  "Velouté de potiron": "le potiron n'est pas la citrouille : aucune entrée ne les relie"
+ }
+}
