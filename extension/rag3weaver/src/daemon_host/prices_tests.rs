@@ -74,6 +74,7 @@ fn the_default_prices_are_written_whole_under_concurrent_first_calls() {
                             source: None,
                             read_on: None,
                             note: None,
+                            tiers: Vec::new(),
                         };
                         l.add_tariff(&format!("given-{i}"), &t).err()
                     } else {
