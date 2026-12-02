@@ -1,0 +1,8 @@
+%% tool: create_design
+%% description: Publish the current worktree's design.draft.json prepared by save_design_draft. Creates a new folder named by the draft; the receipt gives the canvas and the self-contained HTML preview to open.
+%% result: receipt.result
+
+graph LR
+    create["RunCommandNode(command='python3 -B tools/design/create.py')"]
+    receipt["RhaiNode(script_id=design_receipt)"]
+    create -->|result:value| receipt

@@ -1,0 +1,10 @@
+%% tool: save_design_draft
+%% description: Save the current task's design.draft.json. Supply the output folder name, an optional canvas title and the ordered pages with their filenames, positions, sizes and DC template or JSX component. Then call create_design to publish the draft.
+%% param: draft json! -- The design, with name and pages.
+%% result: save.result
+
+%% A string containing $draft serializes the object as JSON for the text writer.
+%% The leading space is valid JSON whitespace; a bare variable would pass a map.
+
+graph LR
+    save["EditFileNode(path='design.draft.json', content=' $draft')"]
