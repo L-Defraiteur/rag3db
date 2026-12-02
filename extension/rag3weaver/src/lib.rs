@@ -431,6 +431,8 @@ pub mod json_schema;
 
 pub mod harness;
 pub mod backend;
+/// Declared schedules: graphs a backend plays on a timetable.
+pub mod schedules;
 pub mod bounded_results;
 pub mod entity_evolution;
 pub mod storage_inspection;
