@@ -58,3 +58,21 @@ conception en cours du moteur multi-bases.
 - **la file de pages du WAL**, que l'API C ne règle pas.
 
 Programme et relevés : `~/.cache/rag3weaver-build/mesures-hotfixs/memoire-87/` à luciepc (`memoire.c`).
+
+## Reprise du 2 décembre après départ de Lucie
+
+Rapport01/sectionReprendre relu ; queue/log/landed LuciePC contrôlés : ticket
+PR1130 et rapportPR1140 fusionnés, aucun lot moteur de cette session en file.
+HEAD1757540d64 propre/origin identique. Les trois rouges efc017 acquis restent
+intacts (65752Kio ajoutés). Validation tête1757540 : build23étapes réussi,
+3exacts verts/0skip sous poste cpu32G dans dossier NEUF
+~/.cache/rag3weaver-build/mesures-hotfixs/file-d-eviction-reprise-02dec-01.
+
+Réserve source avant livraison : calloc ne construit pas les std::atomic de
+la représentation inachevée. Remplacer le stockage par candidats implicit-lifetime
+et accès std::atomic_ref C++20, alignement/taille/lockfree vérifiés, sans boucle
+écrivant la queue à l'ouverture. Garder les8octets et codagecomplémenté. Références
+primaires : https://eel.is/c++draft/intro.object et atomics.types.generic.
+Le vert mémoire n'est pas à lui seul une qualification de durée de vie/concurrence.
+Correctif à compléter puis témoins ciblés et passe C++ de tête ; rien encore
+intégré, aucune lib magasin modifiée. ChampsSTRUCT attendent toujours Lucie.
