@@ -21,7 +21,10 @@ pub struct ReadDocumentNode {
     name: String,
     config: Value,
     path: String,
-    header_row: Option<u32>,
+    /// The row of the header, from 0: one for every sheet, or one by sheet's name (2 December 2026).
+    header_row: Option<Value>,
+    /// Rows whose first cell starts with one of these are left out of the table (a `TOTAL` at the foot).
+    skip_rows_starting_with: Vec<String>,
     /// `cells` (the sheets as read: table, typed cells, merges) or `table` (the intermediate format of a spreadsheet).
     table_shape: bool,
 }
@@ -51,7 +54,12 @@ impl Node for ReadDocumentNode {
         let resolved = access.resolve(&self.path).map_err(|e| format!("ReadDocumentNode: {e}"))?;
         let bytes = std::fs::read(&resolved).map_err(|e| format!("ReadDocumentNode: {}: {e}", self.path))?;
         let book = crate::documents::read_workbook(&resolved).map_err(|e| format!("ReadDocumentNode: {e}"))?;
-        let mut sheets: Vec<Value> = book.sheets.iter().map(|s| sheet_value(s, self.header_row)).collect();
+        let header_of = |name: &str| match &self.header_row {
+            Some(Value::Number(n)) => n.as_u64().map(|n| n as u32),
+            Some(Value::Object(by)) => by.get(name).and_then(Value::as_u64).map(|n| n as u32),
+            _ => None,
+        };
+        let mut sheets: Vec<Value> = book.sheets.iter().map(|s| sheet_value(s, header_of(&s.name), &self.skip_rows_starting_with)).collect();
         if self.table_shape {
             sheets = sheets.iter().map(crate::spreadsheet::from_read_sheet).collect();
         }
@@ -99,7 +107,7 @@ fn name_column(names: &mut BTreeMap<u32, String>, order: &mut Vec<u32>, col: u32
 
 /// A sheet as a value: its name, its table (header, rows keyed by it, links of each row by column), its typed cells
 /// and merged regions. A column without a header is named `column N` (from 1); two equal headers are numbered.
-pub(crate) fn sheet_value(s: &Sheet, header_row: Option<u32>) -> Value {
+pub(crate) fn sheet_value(s: &Sheet, header_row: Option<u32>, skip_rows_starting_with: &[String]) -> Value {
     let header_at = header_row.or_else(|| s.cells.first().map(|c| c.row));
     let mut names: BTreeMap<u32, String> = BTreeMap::new();
     let mut order: Vec<u32> = Vec::new();
@@ -119,6 +127,17 @@ pub(crate) fn sheet_value(s: &Sheet, header_row: Option<u32>) -> Value {
         }
     }
     let header: Vec<&String> = order.iter().map(|c| &names[c]).collect();
+    // A row whose first cell starts with a declared prefix (a `TOTAL` at the foot) is not a row of the table.
+    if !skip_rows_starting_with.is_empty() {
+        let mut first: BTreeMap<u32, (u32, String)> = BTreeMap::new();
+        for c in &s.cells {
+            let e = first.entry(c.row).or_insert((c.col, cell_text(&c.value)));
+            if c.col < e.0 {
+                *e = (c.col, cell_text(&c.value));
+            }
+        }
+        rows.retain(|r, _| first.get(r).is_none_or(|(_, t)| !skip_rows_starting_with.iter().any(|p| t.trim_start().starts_with(p.as_str()))));
+    }
     let (values, links): (Vec<Value>, Vec<Value>) = rows.into_values().map(|(v, l)| (Value::Object(v), Value::Object(l))).unzip();
     json!({
         "name": s.name,
@@ -144,14 +163,17 @@ impl NodeFactory for ReadDocumentNodeFactory {
         };
         let header_row = match config.get("header_row") {
             None | Some(Value::Null) => None,
-            Some(v) => Some(v.as_u64().ok_or_else(|| format!("ReadDocumentNode: `header_row` is a row number from 0, not {v}"))? as u32),
+            Some(v @ Value::Number(n)) if n.as_u64().is_some() => Some(v.clone()),
+            Some(v @ Value::Object(by)) if by.values().all(|n| n.as_u64().is_some()) => Some(v.clone()),
+            Some(v) => return Err(format!("ReadDocumentNode: `header_row` is a row number from 0, or one by sheet ({{\"Rayons\": 2}}), not {v}")),
         };
+        let skip_rows_starting_with: Vec<String> = config.get("skip_rows_starting_with").and_then(Value::as_array).map(|a| a.iter().filter_map(|p| p.as_str().map(String::from)).collect()).unwrap_or_default();
         let table_shape = match config.get("shape").and_then(Value::as_str) {
             None | Some("cells") => false,
             Some("table") => true,
             Some(other) => return Err(format!("ReadDocumentNode: `shape` is cells or table, not {other}")),
         };
-        Ok(Box::new(ReadDocumentNode { name: name.to_string(), config: config.clone(), path, header_row, table_shape }))
+        Ok(Box::new(ReadDocumentNode { name: name.to_string(), config: config.clone(), path, header_row, skip_rows_starting_with, table_shape }))
     }
     fn node_type(&self) -> &str {
         "ReadDocumentNode"
@@ -170,10 +192,19 @@ impl NodeFactory for ReadDocumentNodeFactory {
                 ConfigParam { name: "path".into(), param_type: ConfigParamType::String, required: true, default: None, description: "the document's path".into(), choices: None, json_schema: None },
                 ConfigParam {
                     name: "header_row".into(),
-                    param_type: ConfigParamType::Int,
+                    param_type: ConfigParamType::Json,
                     required: false,
                     default: None,
-                    description: "the row of the header, from 0; by default the first non-empty row".into(),
+                    description: "the row of the header, from 0, for every sheet, or by sheet ({\"Rayons\": 2, \"salissures\": 0}); by default the first non-empty row".into(),
+                    choices: None,
+                    json_schema: None,
+                },
+                ConfigParam {
+                    name: "skip_rows_starting_with".into(),
+                    param_type: ConfigParamType::Json,
+                    required: false,
+                    default: None,
+                    description: "rows whose first cell starts with one of these texts are left out of the table ([\"TOTAL\"])".into(),
                     choices: None,
                     json_schema: None,
                 },
@@ -197,6 +228,7 @@ pub use profile::{ProfileColumnsNode, ProfileColumnsNodeFactory};
 pub mod render_pdf;
 pub mod write_spreadsheet;
 pub mod normalize;
+pub use normalize::{NormalizeTableNode, NormalizeTableNodeFactory};
 pub use write_spreadsheet::{WriteSpreadsheetNode, WriteSpreadsheetNodeFactory};
 
 /// **The path a document node writes at** (1 December 2026): its folder resolved under the boundary (the backend's

@@ -33,21 +33,68 @@ fn words(v: &Value, key: &str) -> Vec<String> {
     v.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(|w| w.as_str().map(str::to_lowercase)).collect()).unwrap_or_default()
 }
 
-/// A text against a format of `YYYY MM DD hh mm ss` and literal characters: the ISO text it means, or `None`.
-fn by_format(s: &str, format: &str) -> Option<String> {
+/// The English months a `Mon` reads, by their first three letters.
+const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/// **Whether a date format is one this reader knows**: `YYYY`, `YY` (2000 + it), `MM`, `M`, `DD`, `D` (one or two
+/// digits), `Mon` (an English month by its three letters), `hh`, `mm`, `ss`, and the separators `-`, `/`, `.`, `:`, `T`
+/// and space.
+pub fn known_format(format: &str) -> bool {
+    let f = format.as_bytes();
+    let mut j = 0;
+    while j < f.len() {
+        if f[j..].starts_with(b"Mon") {
+            j += 3;
+            continue;
+        }
+        match f[j] {
+            b'Y' | b'M' | b'D' | b'h' | b'm' | b's' => {
+                let t = f[j];
+                let n = f[j..].iter().take_while(|c| **c == t).count();
+                let ok = match t {
+                    b'Y' => n == 2 || n == 4,
+                    b'M' | b'D' => n == 1 || n == 2,
+                    _ => n == 2,
+                };
+                if !ok {
+                    return false;
+                }
+                j += n;
+            }
+            b'-' | b'/' | b'.' | b':' | b'T' | b' ' => j += 1,
+            _ => return false,
+        }
+    }
+    !f.is_empty()
+}
+
+/// A text against a date format (see [`known_format`]): the ISO text it means, at the format's precision, or `None`.
+pub fn by_format(s: &str, format: &str) -> Option<String> {
     let (s, f) = (s.as_bytes(), format.as_bytes());
-    let mut parts: std::collections::HashMap<u8, String> = std::collections::HashMap::new();
+    let mut parts: std::collections::HashMap<u8, u32> = std::collections::HashMap::new();
     let (mut i, mut j) = (0, 0);
     while j < f.len() {
-        let token = [b'Y', b'M', b'D', b'h', b'm', b's'].iter().find(|t| f[j] == **t).copied();
-        match token {
+        if f[j..].starts_with(b"Mon") {
+            let name = s.get(i..i + 3)?;
+            let m = MONTHS.iter().position(|x| x.as_bytes().eq_ignore_ascii_case(name))?;
+            parts.insert(b'M', m as u32 + 1);
+            i += 3;
+            j += 3;
+            continue;
+        }
+        match [b'Y', b'M', b'D', b'h', b'm', b's'].iter().find(|t| f[j] == **t).copied() {
             Some(t) => {
                 let n = f[j..].iter().take_while(|c| **c == t).count();
-                if i + n > s.len() || !s[i..i + n].iter().all(u8::is_ascii_digit) {
+                let width = if n == 1 { s.get(i..)?.iter().take(2).take_while(|c| c.is_ascii_digit()).count() } else { n };
+                if width == 0 || i + width > s.len() || !s[i..i + width].iter().all(u8::is_ascii_digit) {
                     return None;
                 }
-                parts.insert(t, String::from_utf8_lossy(&s[i..i + n]).into_owned());
-                i += n;
+                let mut v: u32 = std::str::from_utf8(&s[i..i + width]).ok()?.parse().ok()?;
+                if t == b'Y' && n == 2 {
+                    v += 2000;
+                }
+                parts.insert(t, v);
+                i += width;
                 j += n;
             }
             None => {
@@ -62,17 +109,14 @@ fn by_format(s: &str, format: &str) -> Option<String> {
     if i != s.len() {
         return None;
     }
-    let num = |t: u8| parts.get(&t).and_then(|p| p.parse::<u32>().ok());
-    if num(b'M').is_some_and(|m| !(1..=12).contains(&m)) || num(b'D').is_some_and(|d| !(1..=31).contains(&d)) || num(b'h').is_some_and(|h| h > 23) || num(b'm').is_some_and(|m| m > 59) {
+    let get = |t: u8| parts.get(&t).copied();
+    if get(b'M').is_some_and(|m| !(1..=12).contains(&m)) || get(b'D').is_some_and(|d| !(1..=31).contains(&d)) || get(b'h').is_some_and(|h| h > 23) || get(b'm').is_some_and(|m| m > 59) || get(b's').is_some_and(|s| s > 59) {
         return None;
     }
-    let mut iso = parts.get(&b'Y')?.clone();
+    let mut iso = format!("{:04}", get(b'Y')?);
     for (t, sep) in [(b'M', "-"), (b'D', "-"), (b'h', "T"), (b'm', ":"), (b's', ":")] {
-        match parts.get(&t) {
-            Some(p) => {
-                iso.push_str(sep);
-                iso.push_str(p);
-            }
+        match get(t) {
+            Some(v) => iso.push_str(&format!("{sep}{v:02}")),
             None => break,
         }
     }
