@@ -1541,20 +1541,24 @@ rm -f -- "$D/pusher/paused"; : > "$D/outcomes"
 # 75. A cherry-pick that fails before it starts is not a repose (2 Dec. 2026, 13:41: the queue unpaused, the fix of
 # case 72 taken alone, « déjà sur master » then « poussé », its commits not on master). With a generated-files table on
 # master, rebuild_generated returned 0 when no cherry-pick was in progress, and the failed cherry-pick passed for a repose
-# that changed nothing. Here an ignored file of the worktree, which clean -fd keeps, stands in the lot's way: the queue
-# pauses on the cherry-pick's own error, the lot stays.
-common=$(git -C "$D/ws/wt" rev-parse --path-format=absolute --git-common-dir)
-mkdir -p "$common/info"; cp "$common/info/exclude" "$D/exclude.avant" 2>/dev/null || : > "$D/exclude.avant"
-echo 'cpe/' >> "$common/info/exclude"; mkdir -p "$D/ws/wt/cpe"; echo 'dans le worktree' > "$D/ws/wt/cpe/f.txt"
-h=$(lot cpe-a cpe/f.txt 'du lot')
+# that changed nothing. Here the state of an interrupted cherry-pick (its sequencer folder), which checkout -f leaves,
+# refuses a cherry-pick of two commits before it starts: the queue pauses on the cherry-pick's own error, the lot stays.
+gd=$(git -C "$D/ws/wt" rev-parse --absolute-git-dir)
+h=$( git -C "$D/author" fetch -q origin && git -C "$D/author" checkout -q -B cpe-a origin/master \
+  && printf 'pub fn c1() {}\n' > "$D/author/extension/rag3weaver/src/cpe1.rs" && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cpe-a : un" \
+  && printf 'pub fn c2() {}\n' > "$D/author/extension/rag3weaver/src/cpe2.rs" && git -C "$D/author" add -A && git -C "$D/author" commit -qm "cpe-a : deux" \
+  && git -C "$D/author" push -q origin HEAD:cpe-a && git -C "$D/author" rev-parse HEAD )
+mkdir -p "$gd/sequencer"
 printf 'VERT\n' > "$D/outcomes"
-P enqueue cpe-a cpe-a "$h" scripts - - - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+P enqueue cpe-a cpe-a "$h" rust some_witness e2e_code - - author-p > /dev/null 2>&1; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
 said=$(grep -P "\tcpe-a\t" "$D/pusher/log.tsv" | cut -f3 | paste -sd'|' -)
 if [ -e "$D/pusher/paused" ] && grep -q 'cherry-pick' "$D/pusher/paused" && grep -qP '^cpe-a\t' "$D/pusher/queue.tsv" && ! echo "$said" | grep -qE 'déjà sur master|poussé'; then
-  ok "un cherry-pick qui échoue avant de commencer met la file en pause sur sa propre erreur ($(cut -c1-90 "$D/pusher/paused"))"
+  ok "un cherry-pick qui échoue avant de commencer met la file en pause sur sa propre erreur ($(cut -c1-110 "$D/pusher/paused"))"
 else
   ko "cherry-pick échoué avant de commencer : pause « $(cat "$D/pusher/paused" 2>/dev/null | cut -c1-120) », journal « $said »"
 fi
-cp "$D/exclude.avant" "$common/info/exclude"; rm -rf -- "$D/ws/wt/cpe" "$D/pusher/paused"
-P dequeue cpe-a > /dev/null 2>&1; : > "$D/outcomes"
+rm -rf -- "$gd/sequencer" "$D/pusher/paused"
+PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master "cpe-a : deux" && ok "le séquenceur ôté, cpe-a atterrit" || ko "cpe-a n'a pas atterri après la pause levée"
+: > "$D/outcomes"
 exit $red
