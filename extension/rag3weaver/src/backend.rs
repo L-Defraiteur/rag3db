@@ -762,6 +762,10 @@ pub struct BackendManifest {
     /// backend opened by the host for a schedule due) is in [`crate::schedules`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub schedules: Vec<crate::schedules::Schedule>,
+    /// **How many executions of its schedules play at once** (3 December 2026): the bound of the backend's pool; the
+    /// executions due beyond it wait in its queue. 4 by default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schedule_concurrency: Option<usize>,
     /// La surface de code (3 octobre 2026) : quelle source de fichiers, sous
     /// quelle racine, avec quelle porte de commandes. Absente : aucun outil
     /// de code ne peut lire ni écrire — le défaut sûr.
