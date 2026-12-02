@@ -6102,12 +6102,13 @@ impl Backend {
     }
 
     /// The entities and relations of the agent's files registered in the catalog, additively, before the new version
-    /// goes into service: a field added by hand is known at once.
+    /// goes into service: a field added by hand is known at once. An entity is registered as the backend loaded it, its
+    /// schema's fields with its config's (2 December 2026: its config alone took away a field only the schema gives).
     fn register_declared(&self, next: &PreparedBackend) -> Result<(), String> {
         let mut cat = self.catalog.lock().unwrap_or_else(|e| e.into_inner());
         for name in next.manifest.entity_files.keys() {
-            if let Some(e) = next.manifest.entities.get(name) {
-                cat.register_entity(name, e.config.clone()).map_err(|e| format!("rechargement refusé : l'entité « {name} » ne s'enregistre pas : {e}"))?;
+            if let Some(config) = next.entities.get(name) {
+                cat.register_entity(name, config.clone()).map_err(|e| format!("rechargement refusé : l'entité « {name} » ne s'enregistre pas : {e}"))?;
             }
         }
         for name in next.manifest.relation_files.keys() {
