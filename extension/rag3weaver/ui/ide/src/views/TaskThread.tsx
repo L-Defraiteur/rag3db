@@ -43,8 +43,8 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
   const [images, setImages] = useState<Attached[]>([]);
   const [sending, setSending] = useState(false);
   // **The progress line** (D3b): composed by the host, shown as it is — the last one at load, then the stream's.
-  const [progress, setProgress] = useState<{ line: string; phase: string } | null>(null);
-  useEffect(() => onEtat<{ line: string; phase: string }>("teammate_progress", `${backend}/${task}`, (e) => setProgress(e)), [backend, task]);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  useEffect(() => onEtat<Progress>("teammate_progress", `${backend}/${task}`, (e) => setProgress(e)), [backend, task]);
   // The verbosity: the table's default, the person's choice in this browser over it.
   // The verbosity: the page's address (?verbosite=tout), else the person's choice in this browser, else the table's.
   const [verbosity, setVerbosityState] = useState<string>(() => {
@@ -188,7 +188,7 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
             {running && progress ? (
               <div data-progress={progress.phase} className="flex items-center gap-2 text-xs text-[var(--hive-lavender)]" role="status">
                 <span className="size-1.5 animate-pulse rounded-full bg-[var(--hive-action)]" aria-hidden />
-                <span>équipier · {progress.line}</span>
+                <span>équipier · {progress.line}{progress.phase === "waiting" ? <WaitedFor progress={progress} /> : null}</span>
               </div>
             ) : null}
           </div>
@@ -333,5 +333,26 @@ function Conclusion({ it }: { it: ThreadItem }) {
         ) : null}
       </div>
     </div>
+  );
+}
+
+/// **The progress line, as the host composes it** (D3b); `waiting` while a call to the model has not answered (2 December
+/// 2026), with the instant it started, the threshold past which the provider is slow and the words that say it.
+type Progress = { line: string; phase: string; since_ms?: number; slow_after_s?: number; slow?: string };
+
+/// « depuis n s », counted every second from the call's start; past the declared threshold, the slow provider's words.
+function WaitedFor({ progress }: { progress: Progress }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const s = progress.since_ms ? Math.max(0, Math.floor((now - progress.since_ms) / 1000)) : 0;
+  const slow = progress.slow_after_s != null && s >= progress.slow_after_s;
+  return (
+    <span data-waited={s}>
+      {` depuis ${s} s`}
+      {slow && progress.slow ? <span data-slow> · {progress.slow}</span> : null}
+    </span>
   );
 }

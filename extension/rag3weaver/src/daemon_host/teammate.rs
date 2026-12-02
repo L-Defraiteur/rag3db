@@ -608,7 +608,7 @@ pub struct Step {
     /// The work tools the step called, in order, for the declared rules (`tools` in the step's facts).
     tools_called: std::sync::Mutex<Vec<String>>,
     /// The step's calls so far, for its progress line (D3b, 30 November 2026).
-    progress_calls: std::sync::Mutex<Vec<(String, Value)>>,
+    progress_calls: Arc<std::sync::Mutex<Vec<(String, Value)>>>,
     answered_nothing: std::sync::atomic::AtomicBool,
     reply_first: String,
     /// Ce que `step_done` a déclaré.
@@ -859,7 +859,7 @@ impl Step {
             used_tools: std::sync::atomic::AtomicBool::new(false),
             wrote_any: std::sync::atomic::AtomicBool::new(false),
             tools_called: std::sync::Mutex::new(Vec::new()),
-            progress_calls: std::sync::Mutex::new(Vec::new()),
+            progress_calls: Arc::new(std::sync::Mutex::new(Vec::new())),
             answered_nothing: std::sync::atomic::AtomicBool::new(false),
             reply_first: crate::backend::TeammatePolicy::default().reply_first,
             done: Mutex::new(None),
@@ -1114,6 +1114,29 @@ pub fn record_context(meter: &ContextMeter, ev: &Value) {
     }
 }
 
+/// **A step's progress, from outside the step** (2 December 2026): the chat turn's events say a call to the model waits,
+/// then that it answered.
+#[derive(Clone)]
+pub struct ProgressHandle {
+    files: TeammateFiles,
+    calls: Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+}
+
+impl ProgressHandle {
+    /// A call to `model` started and has not answered yet.
+    pub fn waiting_for(&self, model: &str) {
+        self.files.say_progress(&super::thread_progress::waiting(&super::thread_progress::table(), model, crate::events::maintenant_ms()));
+    }
+    /// The call answered: the step's line again, as its calls compose it.
+    pub fn answered(&self) {
+        let line = {
+            let calls = self.calls.lock().unwrap_or_else(|p| p.into_inner());
+            super::thread_progress::compose(&super::thread_progress::table(), &calls, false)
+        };
+        self.files.say_progress(&line);
+    }
+}
+
 /// **What a step's model calls tell of its context** (24 Nov 2026): the tokens of the last call, and the model's window.
 #[derive(Clone)]
 pub struct ContextMeter {
@@ -1122,6 +1145,12 @@ pub struct ContextMeter {
 }
 
 impl Step {
+
+    /// **The step's progress, held by the chat turn's events** (2 December 2026): it says « waiting for the model » while a
+    /// call has not answered, and the step's line again once it has.
+    pub fn progress_handle(&self) -> ProgressHandle {
+        ProgressHandle { files: self.files.clone(), calls: self.progress_calls.clone() }
+    }
 
     /// **The progress line at each call** (D3b, 30 November 2026): the step's calls so far, composed by the shared
     /// table; closing the step (step_done, report) says it writes its report.
