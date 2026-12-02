@@ -1,0 +1,28 @@
+# Le témoin des comptes avance son tick avant la fin des exécutions
+
+- **État** : ouvert, repris le 2 décembre 2026
+- **Pour** : recherche
+- **Famille** : témoin
+- **Atteignable en service** : non ; le produit refuse volontairement deux occurrences simultanées du même compte.
+- **Signalé par** : passation Recherche du 2 décembre, section Reprendre, branche schedules-per-account.
+
+## Constat et rouge conservé
+
+Sur 8b6b7e0f25 puis c51e566a914194c52ecb97c75683e315c701c7fc (commit documentaire vide),
+le témoin `a_closed_account_does_not_play_and_an_account_added_is_taken_at_the_next_tick`
+enchaîne les ticks 11h et 12h sans attendre la première exécution de `open`.
+Le moteur saute donc légitimement la deuxième occurrence : 1 exécution au lieu des 2 attendues.
+Les journaux PC `~/.cache/rag3weaver-build/recherche/pool-green.log` et `pool-lib.log`
+conservent ce rouge, avec la ligne « la précédente tourne encore » et le contrôle
+`[check: the-open-account-plays]` (left 1, right 2).
+Le journal de reprise distinct `accounts-resume-02dec-red.log` vise le SHA c51e566 exact,
+sous poste cpu/timeout15m, sans écrasement des anciens logs.
+
+## Correction attendue
+
+Faire de `settled` une attente bornée explicite de la file vide ET du registre vide,
+avec échec explicite à expiration. Attendre cette fin entre les deux ticks du témoin.
+Ne pas changer le moteur, ses dates, la règle de non-chevauchement ni les assertions
+comptes ouvert/fermé/nouveau. Vérifier le témoin puis les suites schedul et check_features
+sur un SHA poussé propre. Le parent declared-schedules-2 est encore en queue : aucun dépôt
+indépendant du lot avant son atterrissage. Aucun retrait de worktree ni tâche LiteLLM.
