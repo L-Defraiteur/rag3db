@@ -117,7 +117,7 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
 
     // 2. The products, then the shop's lines, ingested; each line linked to its product by its EAN as written.
     let ingest = |entity: &str, upstream: &str, edge: &str| {
-        format!("%% tool: probe\n%% description: ingests\n{READING_PARAMS}%% param: rows list -- Rows\n%% param: rules json -- The rules\n%% param: rayons json -- The aisles\n%% result: i.report\ngraph LR\n{upstream}    i[\"IngestEntitiesNode(entity='{entity}')\"]\n{edge}")
+        format!("%% tool: probe\n%% description: ingests\n{READING_PARAMS}%% param: rows list! -- Rows\n%% param: rules json! -- The rules\n%% param: rayons json! -- The aisles\n%% result: i.report\ngraph LR\n{upstream}    i[\"IngestEntitiesNode(entity='{entity}')\"]\n{edge}")
     };
     let products = ingest("Produit", "    v[\"ValueNode(type='Any', value=$rows)\"]\n", "    v -->|value:records| i\n");
     let r = play(&backend, &products, reading_args(json!({"rows": read("produits.json"), "rules": {}, "rayons": {}})));
