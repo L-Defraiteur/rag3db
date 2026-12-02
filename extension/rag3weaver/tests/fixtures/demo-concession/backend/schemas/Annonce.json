@@ -1,0 +1,4 @@
+{"type": "object", "properties": {
+  "ref": {"type": "string"}, "cle_modele": {"type": "string"}, "marque": {"type": "string"}, "marque_brute": {"type": "string"},
+  "modele": {"type": "string"}, "version": {"type": "string"}, "version_brute": {"type": "string"}, "energie_ecrite": {"type": "string"},
+  "boite": {"type": "string"}, "annee": {"type": "string"}, "km": {"type": "number"}, "prix_ttc": {"type": "number"}}}
