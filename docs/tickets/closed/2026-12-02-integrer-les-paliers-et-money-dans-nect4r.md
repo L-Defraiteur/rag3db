@@ -1,6 +1,6 @@
 # Intégrer les paliers de tarif et `Money` dans nect4r
 
-- **État** : ouvert, Money intégré ; attend l’atterrissage des paliers
+- **État** : fait, nect4r 729dfeb1132b401a5543b27a5d4d94596011433a (PR 37, CI verte)
 - **Famille** : produit
 - **Gravité** : réponse de facturation incomplète — nect4r n'applique pas encore les paliers de contexte long
 - **Atteignable en service** : oui, le calcul du coût d'un appel utilise encore son contrat actuel
@@ -62,3 +62,42 @@ Prochain geste : relire queue/log/landed et la boîte ; si les paliers deviennen
 journal précis avant tout rejeu. Si leur fusion est confirmée, ouvrir le worktree neuf nect4r
 prescrit, puis témoins rouge/vert du raccord privé. Jusque-là, aucune modification du dépôt privé.
 La tâche hebdomadaire des prix reste une décision de Lucie ; les sessions attendent Embarquement 3/5.
+
+## Raccord privé après levée de dépendance
+
+La PR des paliers 1173 est réellement MERGED à `364a49362e3ab019ad8336fbcdb1045600192d48`,
+ancêtre du master relu sur luciepc. Ce pin comprend Money ; Embarquement l’a confirmé et réserve les
+fichiers Cargo à ce lot (pas de changement concurrent de pin/lock).
+
+PR unique : https://github.com/L-Defraiteur/nect4r/pull/37 ; tête initiale du correctif
+`224e4eaaec9ed97dc5c5f01314a9063254e71630`. Le worktree neuf est à luciepc,
+`~/git_workspaces/nect4r-2/2026-12-02-tiers-money`, branche `nect4r-2/02-12-2026-tiers-money`,
+base nect4r `e6516ee`. Target propre : `~/.cache/rag3weaver-build/target-nect4r-2-tiers-money`.
+
+- Rouge constaté après push : `ac7e7e8` (trois témoins), puis `f9f5887` (quatre, dont le diff de paliers).
+- Correctif : pin Cargo et lock (seuls rag3weaver et rag3weaver-ir changent), paliers ordinaires LiteLLM,
+  tables strictes, Tariff::rates sur le prompt complet, Money scale 6, un arrondi supérieur du total,
+  refus des débordements. Le diff hebdomadaire montre les changements de paliers.
+- Suite complète `cargo test --locked` verte sous poste cpu ; six témoins paliers/monnaie verts,
+  aucun ignoré, dont devise, bornes, cache, batch, décimales et débordements.
+- Journaux hors worktree : `~/.cache/rag3weaver-build/nect4r-2-tiers-money-logs/`
+  (`red.log`, `red-diff.log`, `pin.log`, `green.log`, `money.log`).
+- CI privée en cours : run `46970344965`, jobs `test` et `console` (ce dernier joue aussi Rust avec console).
+  Le ticket reste ouvert jusqu’au verdict et à la preuve finale du pin.
+
+Le contrat autonome est décrit dans nect4r, `docs/02-12-2026-tiered-prices-and-money.md` et `prices/README.md`.
+Aucun déploiement, secret, appel fournisseur ou activation de tâche hebdomadaire. Le raccord des sessions et du
+journal reste chez Embarquement (lots 3/5).
+
+## Clôture et preuve finale
+
+PR nect4r 37 réellement MERGED à `729dfeb1132b401a5543b27a5d4d94596011433a`.
+La tête testée `224e4eaaec9ed97dc5c5f01314a9063254e71630` est ancêtre de `origin/main` fraîchement
+récupéré. Cargo.toml et Cargo.lock lus sur main épinglent tous deux exactement
+`364a49362e3ab019ad8336fbcdb1045600192d48`.
+
+CI privée https://github.com/L-Defraiteur/nect4r/actions/runs/46970344965 entièrement verte :
+`test` (3 min 33 s) et `console` (2 min 56 s), dont les tests Rust avec console embarquée.
+Journal complet conservé dans `nect4r-2-tiers-money-logs/ci.log` à luciepc.
+Le SHA fusionné et la libération des fichiers Cargo ont été transmis à Embarquement pour ses futurs lots.
+Aucun déploiement effectué. Les décisions de Lucie et les sessions Embarquement 3/5 restent hors de ce ticket clos.
