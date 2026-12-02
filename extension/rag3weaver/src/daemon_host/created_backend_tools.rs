@@ -5,6 +5,8 @@
 
 use std::path::PathBuf;
 
+use serde_json::{json, Value};
+
 use super::teammate::TeammateFiles;
 use super::DaemonHost;
 use crate::llm::{ToolCall, Turn};
@@ -29,10 +31,70 @@ impl DaemonHost {
         if !ON_A_CREATED_BACKEND.contains(&call.name.as_str()) {
             return None;
         }
-        let _ = Self::backends_created_by(files);
-        None
+        let mut args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
+        let name = args.get("backend").and_then(Value::as_str)?.to_string();
+        let refuse = |why: String| Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": why }).to_string());
+        let created = Self::backends_created_by(files);
+        let Some((_, manifest)) = created.iter().find(|(n, _)| *n == name) else {
+            let names: Vec<&str> = created.iter().map(|(n, _)| n.as_str()).collect();
+            return Some(refuse(if names.is_empty() {
+                format!("backend « {name} »: this task created no backend — create_backend makes one")
+            } else {
+                format!("backend « {name} » is not one this task created; it created: {}", names.join(", "))
+            }));
+        };
+        if let Some(o) = args.as_object_mut() {
+            o.remove("backend");
+        }
+        let inner = ToolCall::new(call.id.clone(), call.name.clone(), args.to_string());
+        let played = self.hosted(manifest).and_then(|h| {
+            self.with_backend(&h, |b| {
+                let outils = crate::backend_tools::BackendTools { backend: b };
+                let declares = crate::declare::DeclarationTools { backend: b, inner: &outils };
+                crate::agent::ToolBox::call(&declares, &inner)
+            })
+        });
+        Some(played.unwrap_or_else(refuse))
     }
 
-    /// The tools a step sees, with `backend` once the task has created one.
-    pub(crate) fn defs_with_created_backends(&self, _files: &TeammateFiles, _defs: &mut Vec<ToolDef>) {}
+    /// The tools a step sees, with `backend` once the task has created one: the task's own take it as an option (absent,
+    /// the task's backend); those its backend does not serve are taken from a created one, the name required.
+    pub(crate) fn defs_with_created_backends(&self, files: &TeammateFiles, defs: &mut Vec<ToolDef>) {
+        let created = Self::backends_created_by(files);
+        if created.is_empty() {
+            return;
+        }
+        let names: Vec<&str> = created.iter().map(|(n, _)| n.as_str()).collect();
+        let property = json!({ "type": "string", "enum": names, "description": "A backend this task created (create_backend): the call is played there." });
+        let mut theirs: Vec<ToolDef> = Vec::new();
+        for (_, manifest) in &created {
+            let found = self.hosted(manifest).and_then(|h| {
+                self.with_backend(&h, |b| {
+                    let outils = crate::backend_tools::BackendTools { backend: b };
+                    crate::agent::ToolBox::tool_defs(&crate::declare::DeclarationTools { backend: b, inner: &outils })
+                })
+            });
+            if let Err(e) = &found {
+                eprintln!("[équipier] les outils du backend créé {} ne sont pas offerts : {e}", manifest.display());
+            }
+            for d in found.unwrap_or_default() {
+                if ON_A_CREATED_BACKEND.contains(&d.name.as_str()) && !theirs.iter().any(|t| t.name == d.name) {
+                    theirs.push(d);
+                }
+            }
+        }
+        for d in defs.iter_mut().filter(|d| ON_A_CREATED_BACKEND.contains(&d.name.as_str())) {
+            d.parameters["properties"]["backend"] = property.clone();
+        }
+        for mut d in theirs {
+            if defs.iter().any(|t| t.name == d.name) {
+                continue;
+            }
+            d.parameters["properties"]["backend"] = property.clone();
+            let mut required: Vec<Value> = d.parameters["required"].as_array().cloned().unwrap_or_default();
+            required.push(json!("backend"));
+            d.parameters["required"] = Value::Array(required);
+            defs.push(d);
+        }
+    }
 }

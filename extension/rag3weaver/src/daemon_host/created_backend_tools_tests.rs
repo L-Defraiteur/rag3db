@@ -22,9 +22,11 @@ fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
 /// A backend of the task, as `create_backend` leaves it: its folder, a manifest that allows `ValueNode` to its graphs,
 /// and the host's line in the task's mailbox.
 fn a_created_backend(d: &std::path::Path, files: &TeammateFiles, name: &str) -> std::path::PathBuf {
-    let dir = d.join("created").join(name);
-    let shipped = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/notebook");
-    copy_dir(&shipped, &dir);
+    // Beside the shipped tools its manifest names (`../../tools/…`), as `create_backend` lays it.
+    let templates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates");
+    let dir = d.join("created/backends").join(name);
+    copy_dir(&templates.join("backends/notebook"), &dir);
+    copy_dir(&templates.join("tools"), &d.join("created/tools"));
     let path = dir.join("backend.json");
     let mut m: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     m["name"] = json!(name);
