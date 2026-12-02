@@ -103,3 +103,54 @@ Avant dépôt futur : fetch frais et preuve de fusion effective du parent
 (PR fusionnée ET commit ancêtre origin/master), vérification de la tête enfant
 et de son attestation. Si repose nécessaire : branche neuve, aucun force-push ;
 la nouvelle tête demandera sa propre attestation selon la procédure.
+
+## Dépôt effectif du 3 décembre, 00 h 02
+
+Parent recherche-declared-schedules vérifié après fetch frais : entrée landed
+f7b82dde42d01947a0e31ffe80b0f43915fadc19 → d076b4f28040cb43281b79e712d0a7f8e148ba4a,
+PR1188 MERGED (mergeCommit df46fa0996eb3459379b74b5c6b9642d3754bf1f).
+Les deux commits d076/df46 sont ancêtres de origin/master. Les originaux du
+parent f7b82 sont bien ancêtres de la tête enfant 1b5c : le pousseur sait les
+exclure via le parent explicite, sans rebase ni changement de tête qualifiée.
+
+Prévisualisation RO merge-tree, base f7b82, enfant 1b5c contre master fraîchement
+fetché : aucun conflit de source ; seul docs/nouveautes.md est en conflit.
+Le pousseur courant déclare ce chemin merge=union. Sa repose réelle et sa passe
+restent les juges finaux, cette prévisualisation ne prétend pas les remplacer.
+Arbres enfant propres local/PC, sous-module exact, HEAD==origin à 1b5c.
+
+**Correction du rapport précédent** : le correctif de reprise ne touche que
+le témoin, mais le lot enfant COMPLET par rapport à f7b82 touche catalog.rs
+(rows_where), donc required_suites.txt exige e2e_code_sync. L'affirmation
+initiale « aucune suite additionnelle » était incomplète. Aucun dépôt n'a été
+fait sans cette preuve : suite jouée une fois sur 1b5c, sous poste cpu/timeout35m,
+confineur délai1800, même target/j8/32G/lib2589 ; 27PASS/0FAIL/0ignored/rc0,
+1suite sur1 demandée, 13,68s de tests ; validation-ztq24w_1 VERT.
+Pas de rejeu des 22 tests ni de check_features, tête inchangée depuis qualification.
+
+Dépôt accepté **recherche-schedules-per-account**, le 2026-12-03T00:02:26, RC0 :
+
+- branche schedules-per-account, tête 1b5c2830ab6326f5ed9ed58d5a9c74a58cc53fd9 ;
+- rust ; témoin a_closed_account_does_not_play_and_an_account_added_is_taken_at_the_next_tick, suite lib ;
+- extra_suites e2e_code_sync ; parent recherche-declared-schedules ; auteur recherche ;
+- VUE luciepc:recherche/03-12-2026-schedules-per-account ; RANGER vide, preuves et ressources conservées.
+
+Lecture après retour : une UNIQUE ligne queue.tsv exactement conforme, dernier
+log « déposé », attestation copiée par le pousseur :
+`pusher/attestations/recherche-schedules-per-account-20261203-000225.log`,
+SHA194ede1e7f750bc33164e87afaaa424c6e0e3ce288663d420667e4934b100fa1, identique au journal source8/8.
+
+Nouvelles preuves PC sous ~/.cache/rag3weaver-build/recherche/ :
+
+| Journal | SHA256 |
+|---|---|
+| accounts-resume-02dec-code-sync-1b5c.log | 30926010fabcd6b3bc211b1af590d4e6cb45cf55d87bbbb7fecf19c18034ad11 |
+| accounts-resume-03dec-enqueue-1b5c.log | bae0124b88511b09626b9dcaa37c9f98f8d38e24e1740b666aa5a5e94557d67a |
+
+Les journaux suffixés red/green restent RC0/RC0 : **le ciblé appelé red a passé
+cette fois**, jamais relabellisé comme un rouge acquis ; les anciens rouges
+pool restent conservés. Le ticket de tick reste ouvert jusqu'à l'atterrissage.
+Le dépôt n'est PAS une fusion : attendre le verdict du pousseur, diagnostiquer
+un éventuel rouge avant toute relance, puis vérifier PR/landed/ascendance avant
+clôture et tout rangement. Aucun master poussé directement, aucun force-push,
+aucun retrait de ressources ni autre lot touché. Place de validation libérée.
