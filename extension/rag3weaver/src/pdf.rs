@@ -35,6 +35,8 @@ pub struct PdfRequest<'a> {
 pub struct Rendered {
     pub pdf: Vec<u8>,
     pub pages: usize,
+    /// The text of each page as the layout set it (2 December 2026): the text runs of its frames, in their order.
+    pub pages_text: Vec<String>,
 }
 
 /// Renders the template with the data into a PDF.
@@ -51,7 +53,31 @@ pub fn render(request: &PdfRequest) -> Result<Rendered, String> {
     let pdf = typst_pdf::pdf(&doc, &typst_pdf::PdfOptions::default()).map_err(|errors| {
         errors.iter().map(|d| world.locate(&d.span, &d.message)).collect::<Vec<_>>().join("\n")
     })?;
-    Ok(Rendered { pdf, pages })
+    Ok(Rendered { pdf, pages, pages_text: Vec::new() })
+}
+
+/// **The text of each page, read back from the bytes of a PDF** (witnesses only): what a reader copies, by the fonts'
+/// `ToUnicode` maps. One string per page.
+#[cfg(test)]
+pub(crate) fn text_of(bytes: &[u8]) -> Vec<String> {
+    let doc = lopdf::Document::load_mem(bytes).expect("a PDF lopdf reads");
+    doc.get_pages().keys().map(|n| doc.extract_text(&[*n]).unwrap_or_default()).collect()
+}
+
+/// The fill of each page, as a hex colour (`None`: none declared), for the witnesses of a theme.
+#[cfg(test)]
+pub(crate) fn page_fills(request: &PdfRequest) -> Vec<Option<String>> {
+    use typst::foundations::Smart;
+    use typst::visualize::Paint;
+    let world = PdfWorld::new(request).expect("a world");
+    let doc = typst::compile::<PagedDocument>(&world).output.expect("it compiles");
+    doc.pages()
+        .iter()
+        .map(|p| match &p.fill {
+            Smart::Custom(Some(Paint::Solid(c))) => Some(c.to_hex().to_string()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The fonts shipped with the crate (`fonts/pdf`, under the SIL Open Font License, named in NOTICE.md).

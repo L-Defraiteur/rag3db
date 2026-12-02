@@ -79,3 +79,17 @@ fn a_dry_detail_says_a_template_error_as_a_refusal() {
     let detail = dry_detail(&RootPolicy::under([d.path().to_path_buf()]), &config, Some(&data));
     assert!(detail["refusals"].to_string().contains("book.typ:5:"), "{detail}");
 }
+
+/// `with_text: true` gives the text of each page on the port `pdf`; without it, no text.
+#[test]
+fn with_text_gives_the_text_of_each_page() {
+    let d = tempfile::tempdir().unwrap();
+    let template = d.path().join("book.typ");
+    std::fs::write(&template, BOOK).unwrap();
+    let output = d.path().join("book.pdf");
+    let g = format!("    {DATA}\n    p[\"RenderPdfNode(template='{}', output='{}', with_text=true)\"]\n    d -->|value:data| p\n", template.display(), output.display());
+    let out = run(&g, "p.pdf", Some(d.path())).expect("the graph runs");
+    assert!(out["pages_text"][0].as_str().is_some_and(|p| p.contains("A book")), "{out}");
+    let out = run(&graph(&template, &output), "p.pdf", Some(d.path())).expect("the graph runs");
+    assert!(out.get("pages_text").is_none(), "{out}");
+}

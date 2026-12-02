@@ -379,6 +379,8 @@ lto = "fat"
 codegen-units = 1
 
 [dev-dependencies]
+# Reads the text back from the bytes of a rendered PDF, in the witnesses only (2 December 2026; MIT, its tree permissive).
+lopdf = "0.38"
 # The spreadsheet of the documents' witnesses, made in the test (zip: the version calamine already pulls).
 zip = { version = "9.9", default-features = false }
 # Le client du terminal (son crate à part, sans le moteur) : le témoin e2e_tty.
