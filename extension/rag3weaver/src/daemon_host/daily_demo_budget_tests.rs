@@ -104,7 +104,7 @@ fn local_model(source: &ModelSource, calls: Arc<AtomicUsize>) -> Arc<dyn Llm> {
             Ok((
                 Finish::eos(),
                 Usage {
-                    completion_tokens: opts.max_tokens.min(3) as u64,
+                    completion_tokens: opts.max_tokens.min(3),
                     ..Default::default()
                 },
             ))
