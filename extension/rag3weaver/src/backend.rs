@@ -14328,3 +14328,6 @@ impl Backend {
         { None }
     }
 }
+#[cfg(test)]
+#[path = "backend_optional_embedding_tests.rs"]
+mod optional_embedding_tests;
