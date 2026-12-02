@@ -1,6 +1,6 @@
 # Terminer le relais et construire la page « mon usage » de la ruche
 
-- **État** : ouvert, relais propre déposé ; page bloquée sur deux atterrissages
+- **État** : ouvert, deux dépendances fusionnées ; page Ruche reprise depuis master
 - **Famille** : produit
 - **Gravité** : capacité manquante — le client de la ruche ne voit pas encore son usage nect4r dans l'IDE
 - **Atteignable en service** : non, le relais est en file et la vue n'existe pas
@@ -57,3 +57,20 @@ leurs commits réellement présents sur master. La dépendance « hive-usage-pag
 consigne initiale désigne maintenant le redépôt propre ci-dessus. `Usage.tsx` reste à
 commencer seulement après les deux atterrissages, dans un nouveau worktree depuis le
 master courant. Les décisions de domaine et de recharge réservées à Lucie restent en attente.
+
+
+## Déblocage réel du lot B, 3 décembre
+
+Queue/log/landed relus sur luciepc : train ide-i18n-base+1 VERT à00:51:31,
+PR1201 et1202 MERGED vérifiées. I18n posé b3b8d64c7622cf1ef5349643551d32edc5587aca ;
+relais posé c4f1da484aaff08ff23d6310ba44850144aa57c8. Ce dernier et son parent
+sont ancêtres de origin/master ; les deux lignes landed relient les têtes
+publiées b527f1e894 et d85fd1219e au train posé. Les fichiers i18n/nect4r_relay
+ont été relus sur master. Aucune reprise d'une tête en file.
+
+Nouveau worktree luciepc `~/git_workspaces/nect4r-main/03-12-2026-hive-usage-view`,
+branche `hive-usage-view-03-12` depuis origin/master. Construire Usage.tsx et
+les liens configurables de l'hôte ; témoins navigateur séparés contre faux
+nect4r tiny_http et clé synthétique uniquement. Ne pas lire de clé réelle.
+Les décisions commerciales de Lucie restent en attente ; liens absents sans
+adresse inventée. Le privé nect4r Services a ses propres preuves/CI, indépendantes.
