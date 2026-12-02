@@ -12,6 +12,9 @@
 - 1er décembre 2026 — **« Rien n'a été modifié » ne relance plus l'agent.** Un compte rendu qui nie un changement
   (« rien », « aucun », « pas », « no », « nothing »… dans la même proposition, mots déclarés dans
   `teammate/claims.json`) s'accorde avec un tour sans fichier changé ; seule une affirmation démentie relance.
+- 2 décembre 2026 — **Une question se répond par l'outil `answer_question`.** Un appelant MCP l'a parmi les outils de
+  l'hôte, et un coéquipier à chaque pas : `{handle, answer}` reprend l'appel et rend son résultat, ou sa question
+  suivante, comme `POST /questions/answer`. Une poignée manquante est refusée en le disant.
 - 2 décembre 2026 — **Le délai d'une question dépend de qui y répond, et la question le dit.** Sans délai déclaré, une
   question attend 15 minutes un agent ou un appelant MCP, et un jour une personne (la carte d'une tâche) : la table
   `templates/dataflow/questions.json` le déclare (`delay_s_by_recipient`, ta copie à sa place). Un `AskNode` peut donner
