@@ -210,6 +210,8 @@ pub mod workspace_path;
 /// A listing like `ls`: its summary, its depth, its page (`list_files` and the teammate's fallback).
 pub mod listing;
 pub mod workspace_snapshot;
+/// Infrastructure read, planned and applied by declared nodes (systemd units first).
+pub mod infra;
 pub mod change_checks;
 pub mod fts_handle;
 pub mod fts_maintenance;
