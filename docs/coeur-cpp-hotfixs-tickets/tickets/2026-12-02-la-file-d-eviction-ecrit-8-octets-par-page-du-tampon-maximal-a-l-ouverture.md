@@ -76,3 +76,10 @@ primaires : https://eel.is/c++draft/intro.object et atomics.types.generic.
 Le vert mémoire n'est pas à lui seul une qualification de durée de vie/concurrence.
 Correctif à compléter puis témoins ciblés et passe C++ de tête ; rien encore
 intégré, aucune lib magasin modifiée. ChampsSTRUCT attendent toujours Lucie.
+
+Validation0fba9119c7 : compilation ROUGE avant tout cas, un deuxième accès
+_candidate.load() oublié dans tryEvictPage:458. Cause source identifiée,
+remplacée par atomic_ref comme les autres accès ; aucun vert natif transféré.
+Bruts préservés dans file-d-eviction-reprise-02dec-02/build.log ; pas de rejeu
+sans correction. clang-format18.1.8 obtenu via uvtool isolé ; écarts de format
+diagnostiqués/diff conservé dans ce même dossier avant format pur.
