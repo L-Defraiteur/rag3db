@@ -177,6 +177,7 @@ impl Node for ListenNode {
                             ended.push((port.clone().unwrap_or_else(|| name.clone()), result_of(&end["résultat"])))
                         }
                         Some("annulé") => errors.push(json!({ "channel": name, "kind": "cancelled", "message": end.get("cause").cloned().unwrap_or(json!("cancelled")) })),
+                        Some("perdu") => errors.push(json!({ "channel": name, "kind": "lost", "message": end.get("erreur").cloned().unwrap_or(json!("lost")) })),
                         _ => errors.push(json!({ "channel": name, "kind": "failed", "message": end.get("erreur").cloned().unwrap_or(json!("failed")) })),
                     }
                     false

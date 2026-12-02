@@ -26,6 +26,18 @@ Témoin commité/poussé puis rouge sur SHA figé avant tout correctif, vert ens
 
 ## Frontières
 
+Rouge observé sur05f95a9efbb3e77f419b009ab76fb4c102b68076 à luciepc :
+0PASS/1FAIL/0ignored, assertion statut « échoué » au lieu de « perdu »,1,08s.
+Journal exclusif `~/.cache/rag3weaver-build/journaux-tty/2026-12-02-question-expiry-lost-red-05f95/witness.log`,
+SHA a432851375d5aa404184da9d6f449a448446503a2fcda7bd8004769df55f55fd.
+Portée de validation `validation-w6hl901p` ; log complet et charge copiés dans
+ce même dossier avant la correction. Aucun rejeu du rouge.
+
+Le correctif ne change que la fin du minuteur propre à la question et la lecture
+du statut perdu par l'écoute. Une impossibilité de poser la question ou un refus
+pour dépassement du nombre de questions restent des échecs explicites, distincts
+de l'expiration.
+
 Ni persistance ni reprise après redémarrage dans ce lot ; ce travail nécessite
 son ticket propre au prochain point Qc. Ni carte « Depuis ta dernière visite »
 ni décision SelectRecordsNode/relations. A2 reste en file derrière ED ; ce lot

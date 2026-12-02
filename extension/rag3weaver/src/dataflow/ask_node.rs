@@ -4,7 +4,8 @@
 //! `run` at once, as a `SpawnNode` does: a `ListenNode` waits on it like on any launch. An answer comes back through
 //! [`super::background::Registry::answer`], kept as the handle's end. Past `timeout_s` unanswered, the `default` is the
 //! end, said as such — an agent never blocks on a human. With no one to ask, the delay and the default apply all the
-//! same; only a question with neither is refused.
+//! same; only a question with neither is refused. With someone to ask but no answer or default at the deadline,
+//! the question ends as lost, with its reason in the listening node's `errors`.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -235,7 +236,7 @@ impl NodeFactory for AskNodeFactory {
         NodeSchema {
             node_type: "AskNode".into(),
             description: "Puts a question to whoever the graph runs for and gives its handle on `run` at once; a ListenNode \
-                          awaits the answer. Past its delay (within; else the declared table's for whoever answers) unanswered, the default is the answer, said as such."
+                          awaits the answer. Past its delay (within; else the declared table's for whoever answers) unanswered, the default is the answer, said as such; without a default the question is lost (ListenNode.errors: kind=lost)."
                 .into(),
             inputs: vec![],
             outputs: outputs(),

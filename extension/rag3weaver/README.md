@@ -622,6 +622,10 @@ weight and age with pinned runs. Since then:
 - **A question waits for its answer.** An unanswered question or approval
   suspends the teammate without calling the model; the mailbox says since when,
   and the step counts neither as done nor as failed.
+- **Graph questions have a declared deadline.** `AskNode(within='2h')` waits
+  for its answer until that deadline, then takes its declared default. Without
+  an answer or a default, the question is kept as lost and `ListenNode.errors`
+  reports `kind: "lost"` with the reason; a late answer is refused.
 - **Commands go through the gate.** In a task whose workspace declares a command
   gate, a command the gate holds becomes an approval in the mailbox; the
   workspace's declared scripts are pre-approved. The Landlock sandbox can run

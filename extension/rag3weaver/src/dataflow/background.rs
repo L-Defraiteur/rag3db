@@ -339,11 +339,12 @@ impl Registry {
     }
 
     /// [`Self::close_unanswered`], only if the question under `handle` is still the one of `token` (its delay's timer
-    /// closes its own question, never one opened since under the same handle).
+    /// closes its own question, never one opened since under the same handle). Without a default, the question is
+    /// lost at its deadline, not an execution failure; its explicit end is kept for the listener.
     pub fn close_unanswered_own(&self, handle: &str, token: u64, default: Option<Value>) {
         let end = match default {
             Some(d) => json!({ "statut": "terminé", "résultat": d, "défaut": true }),
-            None => json!({ "statut": "échoué", "erreur": "no answer within the delay, and no default" }),
+            None => json!({ "statut": "perdu", "erreur": "no answer within the delay, and no default" }),
         };
         self.close_question_if(handle, Some(token), end);
     }
