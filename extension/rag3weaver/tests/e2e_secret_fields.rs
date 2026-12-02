@@ -167,6 +167,109 @@ fn a_declared_secret_is_encrypted_and_read_as_a_handle_and_refuses_writes_withou
         raw.rows, raw_after.rows,
         "a refused update preserves the envelope"
     );
+    // Decode the physical envelope independently of the field projection.
+    let core = serde_json::from_value::<rag3weaver::secret_fields::Envelope>(json!({
+        "v":envelope["v"],"key_id":envelope["key_id"],"nonce":envelope["nonce"],
+        "dek_wrapped":envelope["dek_wrapped"],"ciphertext":envelope["ciphertext"]
+    }))
+    .unwrap();
+    let aad = serde_json::to_vec(&json!([
+        "rag3weaver.Secret.field",
+        envelope["v"],
+        envelope["address"],
+        envelope["generation"],
+        envelope["last4"]
+    ]))
+    .unwrap();
+    let wrapper = rag3weaver::secret_fields::FileKeyWrapper::load(&key).unwrap();
+    assert_eq!(
+        core.open_wrapped(&aad, &wrapper).unwrap(),
+        secret.as_bytes()
+    );
+    let mut wrong_aad = aad;
+    wrong_aad.push(1);
+    assert!(core.open_wrapped(&wrong_aad, &wrapper).is_err());
+    {
+        let cat = backend.catalog.lock().unwrap();
+        let uuid = put["result"]["uuid"].as_str().unwrap().to_string();
+        assert_eq!(
+            serde_json::to_value(&cat.get_many("Credential", &[uuid]).unwrap()[0]["value"])
+                .unwrap(),
+            get["result"]["data"]["value"]
+        );
+        let rows = cat
+            .find_by_field(
+                "Credential",
+                "name",
+                rag3weaver::connection::CypherValue::String("example".into()),
+                &["value"],
+            )
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(&rows[0]["value"]).unwrap(),
+            get["result"]["data"]["value"]
+        );
+    }
+    std::env::set_var("RAG3WEAVER_MASTER_KEY_FILE", &key);
+    {
+        use rag3weaver::connection::CypherValue as V;
+        let mut cat = backend.catalog.lock().unwrap();
+        let entity = cat
+            .create(
+                "Credential",
+                std::collections::BTreeMap::from([
+                    ("name".into(), V::String("direct".into())),
+                    (
+                        "value".into(),
+                        V::String("synthetic-catalog-create-44fe".into()),
+                    ),
+                ]),
+            )
+            .unwrap();
+        let uuid = entity.uuid().expect("resolved create");
+        cat.update(
+            "Credential",
+            &uuid,
+            std::collections::BTreeMap::from([(
+                "value".into(),
+                V::String("synthetic-catalog-update-55ac".into()),
+            )]),
+        )
+        .unwrap();
+        let row = cat.get("Credential", &uuid).unwrap().unwrap();
+        assert_eq!(
+            serde_json::to_value(&row["value"]).unwrap()["last4"],
+            "55ac"
+        );
+        let short = cat
+            .create(
+                "Credential",
+                std::collections::BTreeMap::from([
+                    ("name".into(), V::String("short".into())),
+                    ("value".into(), V::String("ƛ⚡".into())),
+                ]),
+            )
+            .unwrap();
+        let row = cat
+            .get("Credential", &short.uuid().unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(&row["value"]).unwrap()["last4"],
+            "",
+            "short secrets are never fully disclosed"
+        );
+    }
+    drop(backend);
+    assert_no_plaintext(
+        dir.path(),
+        &[
+            secret,
+            "synthetic-catalog-create-44fe",
+            "synthetic-catalog-update-55ac",
+            "ƛ⚡",
+        ],
+    );
 }
 
 #[test]
@@ -210,4 +313,23 @@ fn a_secret_cannot_be_an_identity_indexed_text_an_original_copy_or_a_file_mirror
         !dir.path().join("mirror").exists(),
         "rejected before writing any file"
     );
+}
+
+fn assert_no_plaintext(root: &Path, values: &[&str]) {
+    for entry in std::fs::read_dir(root).unwrap() {
+        let entry = entry.unwrap();
+        let kind = entry.file_type().unwrap();
+        if kind.is_dir() {
+            assert_no_plaintext(&entry.path(), values);
+        } else if kind.is_file() {
+            let bytes = std::fs::read(entry.path()).unwrap();
+            for value in values {
+                assert!(
+                    !bytes.windows(value.len()).any(|w| w == value.as_bytes()),
+                    "plaintext in persisted file {:?}",
+                    entry.file_name()
+                );
+            }
+        }
+    }
 }

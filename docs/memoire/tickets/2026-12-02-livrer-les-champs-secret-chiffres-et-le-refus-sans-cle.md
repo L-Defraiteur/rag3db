@@ -89,3 +89,11 @@ a omis le séparateur obligatoire ` -- ` de `%% param: record json!`.
 C'est un défaut de harnais, non une qualification du produit. Le corriger
 seul, puis observer le parcours avant toute autre correction. Journaux
 `crypto-v1.log` et `e2e-v1.log`, ancien rouge conservé.
+
+### Diagnostic de l'erreur de validation
+
+`d54b938438` : 1/2 e2e, déclarations dangereuses refusées ; le témoin
+`qZ9` montre que le validateur d'EntityRecord recopie une valeur Secret
+refusée dans son erreur. Corriger le rendu des erreurs des écritures Secret
+et des paramètres déclarés du backend, sans modifier la validation elle-même.
+Le refus de schéma garde le chemin, jamais la valeur. `e2e-v2.log` conservé.

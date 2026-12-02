@@ -10971,6 +10971,10 @@ fn read_threads() -> u64 {
             crate::dataflow::services::ConnService(self.conn_arc()),
         );
         services.register("dialect", self.dialect_arc());
+        let secret_configs:HashMap<String,crate::config::EntityConfig>=self.entity_configs.iter()
+            .filter(|(_,c)|c.fields.values().any(|f|f.field_type==crate::config::FieldType::Secret))
+            .map(|(name,c)|(name.clone(),c.clone())).collect();
+        services.register("secret_field_configs",secret_configs);
         services.register(crate::fautes_de_test::SERVICE, self.fautes_de_test.clone());
         services.register("scope", self.scope.clone());
         // Les nœuds BM25 et sparse cherchent dans les index Rust ouverts par le
