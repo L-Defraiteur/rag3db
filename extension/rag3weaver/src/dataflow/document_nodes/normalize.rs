@@ -6,7 +6,9 @@
 //! checked when the node is made, say for each column how it reads (`read_as`: the types of `documents/readers.json`
 //! and `ean`), a date's `formats`, and the **kinds** of dirt to count, each by its key: a written `form` (`number`, `text`,
 //! `space_then_currency`, `digit_then_currency`) or a date `format`; and `empty` (columns that must not be blank) and
-//! `duplicate` (a row repeated as written). What reads is rewritten (a number, an ISO date, an EAN of 8 or 13 digits);
+//! `duplicate` (a row repeated as written); a kind may also declare a `pattern` on the written text (a linear regex) and
+//! a `factor` the number read is multiplied by (a rate the rules declare: HT made TTC), and a column the `strip` words and
+//! `prefixes` taken off before reading (`km`, `MEC `); the report says how many cells each pattern converted. What reads is rewritten (a number, an ISO date, an EAN of 8 or 13 digits);
 //! what does not is kept as written and counted by column; a date that two declared formats read differently
 //! (`11/05/2026` as `DD/MM/YYYY` and `MM/DD/YYYY`) is `ambiguous`, kept, never turned; a duplicate is marked
 //! `duplicate_of`, never removed. Each kind counts once per row that carries it. No model.
@@ -34,6 +36,10 @@ struct KindRule {
     key: String,
     form: Option<String>,
     format: Option<String>,
+    /// A declared pattern on the written text (2 December 2026): Rust's `regex`, linear, no back-reference.
+    pattern: Option<regex::Regex>,
+    /// What a number read from a cell the pattern takes is multiplied by (a rate the rules declare, never the code).
+    factor: Option<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -43,6 +49,10 @@ struct ColumnRule {
     formats: Vec<String>,
     values: Vec<String>,
     kinds: Vec<KindRule>,
+    /// Words stripped from a text before it is read (units: `km`, `HT`…), the longest first, without case.
+    strip: Vec<String>,
+    /// Heads stripped from a text before it is read (`MEC `), without case.
+    prefixes: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -83,16 +93,39 @@ impl Rules {
                 if let Some(f) = format.as_deref().filter(|f| !formats.iter().any(|x| x == f)) {
                     return Err(format!("{at}: the format « {f} » of the kind « {key} » is not among the column's formats ({})", formats.join(", ")));
                 }
-                if form.is_none() && format.is_none() {
-                    return Err(format!("{at}: the kind « {key} » names a `form` or a `format`"));
+                let pattern = match k.get("pattern").and_then(Value::as_str) {
+                    None => None,
+                    Some(p) => Some(regex::Regex::new(p).map_err(|e| format!("{at}: the pattern « {p} » of the kind « {key} » does not compile (a linear regex, no back-reference): {e}"))?),
+                };
+                let factor = match k.get("factor") {
+                    None | Some(Value::Null) => None,
+                    Some(f) => {
+                        let f = f.as_f64().filter(|f| f.is_finite() && *f > 0.0).ok_or_else(|| format!("{at}: the factor of the kind « {key} » is a number above 0, not {f}"))?;
+                        if !matches!(read_as.as_str(), "number" | "integer") {
+                            return Err(format!("{at}: the kind « {key} » has a factor, and only a number or an integer is multiplied (read_as is {read_as})"));
+                        }
+                        if pattern.is_none() {
+                            return Err(format!("{at}: the factor of the kind « {key} » applies where its `pattern` takes: give it one"));
+                        }
+                        Some(f)
+                    }
+                };
+                if form.is_none() && format.is_none() && pattern.is_none() {
+                    return Err(format!("{at}: the kind « {key} » names a `form`, a `format` or a `pattern`"));
                 }
-                kinds.push(KindRule { key, form, format });
+                kinds.push(KindRule { key, form, format, pattern, factor });
             }
-            columns.push(ColumnRule { column: column.clone(), read_as, formats, values: strings(&r["values"]), kinds });
+            let mut strip = strings(&r["strip"]);
+            strip.sort_by_key(|w| std::cmp::Reverse(w.chars().count()));
+            columns.push(ColumnRule { column: column.clone(), read_as, formats, values: strings(&r["values"]), kinds, strip, prefixes: strings(&r["prefixes"]) });
         }
         let empty = o.get("empty").map(|e| (e.get("key").and_then(Value::as_str).unwrap_or("empty").to_string(), strings(&e["columns"])));
         let duplicate = o.get("duplicate").map(|d| d.get("key").and_then(Value::as_str).unwrap_or("duplicate").to_string());
         Ok(Rules { columns, empty, duplicate })
+    }
+
+    fn pattern_keys(&self) -> Vec<String> {
+        self.columns.iter().flat_map(|c| c.kinds.iter().filter(|k| k.pattern.is_some()).map(|k| k.key.clone())).collect()
     }
 
     fn keys(&self) -> Vec<String> {
@@ -161,7 +194,32 @@ enum Outcome {
     Ambiguous,
 }
 
+/// A text with its column's declared heads and words stripped, before it is read; any other value as it is.
+fn prepared(rule: &ColumnRule, v: &Value) -> Value {
+    let Some(s) = v.as_str() else { return v.clone() };
+    let mut s = s.trim().to_string();
+    for p in &rule.prefixes {
+        if s.to_lowercase().starts_with(&p.to_lowercase()) {
+            s = s[p.len()..].trim_start().to_string();
+            break;
+        }
+    }
+    for w in &rule.strip {
+        let (lower, word) = (s.to_lowercase(), w.to_lowercase());
+        let mut out = String::new();
+        let mut rest = 0;
+        for (at, _) in lower.match_indices(word.as_str()) {
+            out.push_str(&s[rest..at]);
+            rest = at + word.len();
+        }
+        out.push_str(&s[rest..]);
+        s = out;
+    }
+    Value::String(s.trim().to_string())
+}
+
 fn read_cell(rule: &ColumnRule, v: &Value, readers: &Readers) -> Outcome {
+    let v = &prepared(rule, v);
     if rule.read_as == "date" || rule.read_as == "datetime" {
         if let Some(serial) = v.get("datetime").and_then(Value::as_f64) {
             return Outcome::Read(json!(crate::spreadsheet::serial_iso(serial).0), Vec::new());
@@ -198,6 +256,8 @@ pub fn normalize(sheet: &Value, rules: &Rules, readers: &Readers) -> (Value, Val
     let mut unreadable: Vec<(usize, Vec<String>)> = vec![(0, Vec::new()); rules.columns.len()];
     let mut ambiguous: Vec<(usize, Vec<String>)> = vec![(0, Vec::new()); rules.columns.len()];
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    // Cells converted by each kind with a pattern (2 December 2026: a wrong rate or pattern shows in this count).
+    let mut converted: BTreeMap<String, usize> = rules.pattern_keys().into_iter().map(|k| (k, 0)).collect();
     let mut out_rows = Vec::with_capacity(rows.len());
     let note = |slot: &mut (usize, Vec<String>), v: &Value| {
         slot.0 += 1;
@@ -208,17 +268,32 @@ pub fn normalize(sheet: &Value, rules: &Rules, readers: &Readers) -> (Value, Val
     };
     for (r, row) in rows.iter().enumerate() {
         let mut hit: BTreeSet<String> = BTreeSet::new();
+        // The kinds whose pattern takes on each cell, and the factor that applies (one at most: two are ambiguous).
         let mut out = row.clone();
         for (c, rule) in rules.columns.iter().enumerate() {
             let Some(v) = row.get(&rule.column).filter(|v| !blank(Some(v))) else { continue };
             for k in rule.kinds.iter().filter(|k| k.form.as_deref().is_some_and(|f| has_form(v, f))) {
                 hit.insert(k.key.clone());
             }
-            match read_cell(rule, v, readers) {
+            let text = written(v);
+            let taken: Vec<&KindRule> = rule.kinds.iter().filter(|k| k.pattern.as_ref().is_some_and(|p| p.is_match(&text))).collect();
+            for k in &taken {
+                hit.insert(k.key.clone());
+            }
+            let factors: Vec<f64> = taken.iter().filter_map(|k| k.factor).collect();
+            let outcome = if factors.len() > 1 { Outcome::Ambiguous } else { read_cell(rule, v, readers) };
+            match outcome {
                 Outcome::Read(value, formats) => {
                     for k in rule.kinds.iter().filter(|k| k.format.as_ref().is_some_and(|f| formats.contains(f))) {
                         hit.insert(k.key.clone());
                     }
+                    for k in &taken {
+                        *converted.entry(k.key.clone()).or_default() += 1;
+                    }
+                    let value = match (factors.first(), value.as_f64()) {
+                        (Some(f), Some(n)) => json!(((n * f) * 1e6).round() / 1e6),
+                        _ => value,
+                    };
                     out.insert(rule.column.clone(), value);
                 }
                 Outcome::Unreadable => note(&mut unreadable[c], v),
@@ -293,7 +368,7 @@ pub fn normalize(sheet: &Value, rules: &Rules, readers: &Readers) -> (Value, Val
             .collect()
     };
     let table = json!({"sheets": [{"name": sheet["name"], "columns": columns, "rows": out_rows}]});
-    let report = json!({"rows": rows.len(), "counts": counts, "unreadable": said(&unreadable, true), "ambiguous": said(&ambiguous, false)});
+    let report = json!({"rows": rows.len(), "counts": counts, "converted": converted, "unreadable": said(&unreadable, true), "ambiguous": said(&ambiguous, false)});
     (table, report)
 }
 
