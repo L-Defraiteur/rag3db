@@ -1,0 +1,335 @@
+{
+ "about": "Each Commons image chosen by recipes_pumpkin_images.py, looked at one by one on 2 December 2026: kept only when it clearly shows the recipe's dish. An image absent from this table has not been looked at and is never used.",
+ "images": {
+  "Beignets de citrouille au sucre glace.jpg": {
+   "review": "kept",
+   "reason": "a glazed fritter: the dish",
+   "recipe": "Beignets de citrouille",
+   "reviewed": "2026-12-02"
+  },
+  "Bougna, New-Caledonia.jpg": {
+   "review": "set aside",
+   "reason": "a festival scene with recognisable people, not a plate",
+   "recipe": "Bougna",
+   "reviewed": "2026-12-02"
+  },
+  "Crème Budwig.jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Crème Budwig",
+   "reviewed": "2026-12-02"
+  },
+  "Etiquette de caisse contenant quatre Panzerfaust 60, recette de cuisine au revers, 2007.24.180.jpg": {
+   "review": "set aside",
+   "reason": "a handwritten recipe (the label of a Panzerfaust crate), not a dish",
+   "recipe": "Gâteau de citrouille",
+   "reviewed": "2026-12-02"
+  },
+  "Poulet sauce arachide - Chicken on peanut sauce.jpg": {
+   "review": "kept",
+   "reason": "the dish; a beer bottle beside it",
+   "recipe": "Sauce arachide poulet",
+   "reviewed": "2026-12-02"
+  },
+  "Le Carreau des Halles, G.38571.jpg": {
+   "review": "set aside",
+   "reason": "an engraving of Les Halles, not a dish",
+   "recipe": "Soupe au potiron",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin soup with seeds and croutons in Bosnia and Herzegovina-bs.jpg": {
+   "review": "kept",
+   "reason": "pumpkin soup",
+   "recipe": "Soupe de potiron",
+   "reviewed": "2026-12-02"
+  },
+  "20240929 Komemade Thai Soup Pumpkin anagoria.jpg": {
+   "review": "kept",
+   "reason": "squash soup",
+   "recipe": "Soupe à la citrouille",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin Pie.jpg": {
+   "review": "kept",
+   "reason": "pumpkin pie; a branded can (Libby's) in view",
+   "recipe": "Tarte à la citrouille",
+   "reviewed": "2026-12-02"
+  },
+  "Recette Tarte citrouille etape 3.jpg": {
+   "review": "kept",
+   "reason": "a slice of pumpkin pie",
+   "recipe": "Tarte à la citrouille et aux épices",
+   "reviewed": "2026-12-02"
+  },
+  "8-desserts-1-pan-layout.png": {
+   "review": "set aside",
+   "reason": "a grid diagram, not a dish",
+   "recipe": "8 Desserts in 1 Pan",
+   "reviewed": "2026-12-02"
+  },
+  "Couscous (Algérie, lieu exact non précisé).jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Algerian Couscous with Meat and Vegetables",
+   "reviewed": "2026-12-02"
+  },
+  "Asaro ( Yam Porridge).jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Asaro",
+   "reviewed": "2026-12-02"
+  },
+  "Poha, a snack made of flattened rice.jpg": {
+   "review": "set aside",
+   "reason": "poha, not the recipe's dish",
+   "recipe": "Brown Rice Breakfast Bowl",
+   "reviewed": "2026-12-02"
+  },
+  "Liat Portal for Foodie Disorder - Roasted chicken with cauliflower broccoli potatoes rice and salad.jpg": {
+   "review": "set aside",
+   "reason": "a roast chicken, not the recipe's dish",
+   "recipe": "Brown Rice with Other Starches and Vegetables (Pandora's Feast)",
+   "reviewed": "2026-12-02"
+  },
+  "Butternut Squash Soup.jpg": {
+   "review": "kept",
+   "reason": "butternut soup",
+   "recipe": "Butternut Squash Soup",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin Chocolate Chip Cookies with Chocolate Drizzle.jpg": {
+   "review": "kept",
+   "reason": "the cookies",
+   "recipe": "Chocolate Chip Pumpkin Cookies",
+   "reviewed": "2026-12-02"
+  },
+  "DOLMA-5-1.jpg": {
+   "review": "kept",
+   "reason": "the dish (squash is only one ingredient)",
+   "recipe": "Dolma (Stuffed Grape Leaves)",
+   "reviewed": "2026-12-02"
+  },
+  "Efo Riro - Veggies.jpg": {
+   "review": "kept",
+   "reason": "the dish (squash is only one ingredient)",
+   "recipe": "Efo Riro",
+   "reviewed": "2026-12-02"
+  },
+  "Entula.jpg": {
+   "review": "set aside",
+   "reason": "raw eggplants: an ingredient, not a dish",
+   "recipe": "Entula (Ugandan Eggplant Stew)",
+   "reviewed": "2026-12-02"
+  },
+  "Groundnut Soup.JPG": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Groundnut Soup",
+   "reviewed": "2026-12-02"
+  },
+  "Kawlata with veggies and pork 02.jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Kawlata (Maltese Vegetable and Pork Soup)",
+   "reviewed": "2026-12-02"
+  },
+  "Braised Mushroom Lo Mein with Soup - CK Bistro.jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Lo Mein",
+   "reviewed": "2026-12-02"
+  },
+  "Maple Butter Tart.png": {
+   "review": "kept",
+   "reason": "the dish (squash is only one ingredient)",
+   "recipe": "Maple Butter Tart",
+   "reviewed": "2026-12-02"
+  },
+  "Steak with mashed potato and grilled pumpkin (3318328145).jpg": {
+   "review": "set aside",
+   "reason": "a steak with mashed potatoes, not mashed pumpkin",
+   "recipe": "Mashed Pumpkin",
+   "reviewed": "2026-12-02"
+  },
+  "Asparagus soup (spargelsuppe).jpg": {
+   "review": "set aside",
+   "reason": "an asparagus soup, not a minestra",
+   "recipe": "Minestra",
+   "reviewed": "2026-12-02"
+  },
+  "Miyan taushe 03.jpg": {
+   "review": "kept",
+   "reason": "pumpkin soup",
+   "recipe": "Miyan Taushe (Hausa Pumpkin Soup)",
+   "reviewed": "2026-12-02"
+  },
+  "Chicken moambe with French fries (14792587921).jpg": {
+   "review": "kept",
+   "reason": "the dish (chicken moambe)",
+   "recipe": "Moambe (Palm Nut Soup)",
+   "reviewed": "2026-12-02"
+  },
+  "Muboora.jpg": {
+   "review": "set aside",
+   "reason": "raw tomatoes and leaves, not a dish",
+   "recipe": "Muboora (Zimbabwean Pumpkin Leaves Stew)",
+   "reviewed": "2026-12-02"
+  },
+  "Doho Rice Scheme farmers.jpg": {
+   "review": "set aside",
+   "reason": "farmers on bicycles, not a dish",
+   "recipe": "Muceere (Ugandan Pumpkin Stew)",
+   "reviewed": "2026-12-02"
+  },
+  "Mukimo & Beef Stew.jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Mukimo",
+   "reviewed": "2026-12-02"
+  },
+  "Muesli.jpg": {
+   "review": "kept",
+   "reason": "the muesli",
+   "recipe": "Müsli",
+   "reviewed": "2026-12-02"
+  },
+  "Nigerian food (Ofe Ǹsàlà).jpg": {
+   "review": "set aside",
+   "reason": "another dish (ofe nsala)",
+   "recipe": "Ofe Owerri",
+   "reviewed": "2026-12-02"
+  },
+  "Moamba traditional dish in Luanda.JPG": {
+   "review": "set aside",
+   "reason": "another dish (moamba)",
+   "recipe": "Okra Plantain Porridge",
+   "reviewed": "2026-12-02"
+  },
+  "The DC Eagle Gay Leather Bar.jpg": {
+   "review": "set aside",
+   "reason": "the front of a bar, not a dish",
+   "recipe": "One-Hour Thanksgiving Dinner",
+   "reviewed": "2026-12-02"
+  },
+  "Otong soup.jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Otong Soup",
+   "reviewed": "2026-12-02"
+  },
+  "Restaurante Panorâmico da Amieira - Portugal (5794380022).jpg": {
+   "review": "set aside",
+   "reason": "a landscape with a restaurant, not a dish",
+   "recipe": "Pasta Soup for Kids",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin bread.jpg": {
+   "review": "kept",
+   "reason": "the bread",
+   "recipe": "Pumpkin Bread I",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin bread 3.jpg": {
+   "review": "kept",
+   "reason": "the bread",
+   "recipe": "Pumpkin Bread II",
+   "reviewed": "2026-12-02"
+  },
+  "Oatmeal pumpkin chocolate chip.jpg": {
+   "review": "set aside",
+   "reason": "cookies: the dish of « Pumpkin Chips » is not certain",
+   "recipe": "Pumpkin Chips",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin Muffins - October 2019.jpg": {
+   "review": "kept",
+   "reason": "the muffins",
+   "recipe": "Pumpkin Muffins",
+   "reviewed": "2026-12-02"
+  },
+  "Chicken and Pumpkin Risotto- Air, David Jones, Chadstone (1238453950).jpg": {
+   "review": "kept",
+   "reason": "chicken and pumpkin risotto",
+   "recipe": "Pumpkin Risotto",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin five spice sweet roll with cream cheese sweet roll icing.jpg": {
+   "review": "set aside",
+   "reason": "a rolled bun, not the recipe's rolled cake",
+   "recipe": "Pumpkin Roll",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin Curry Soup (20161021-AMS-LSC-9001).jpg": {
+   "review": "kept",
+   "reason": "squash and curry soup",
+   "recipe": "Pumpkin Soup with Curry",
+   "reviewed": "2026-12-02"
+  },
+  "Tawau Sabah Pumpkin-01.jpg": {
+   "review": "set aside",
+   "reason": "a yellow fruit on its stem: neither a dish nor clearly a pumpkin",
+   "recipe": "Pumpkin Substitute",
+   "reviewed": "2026-12-02"
+  },
+  "Roast Butternut, Brown Rice and Biltong Salad.jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Roast Butternut, Biltong and Brown Rice Salad",
+   "reviewed": "2026-12-02"
+  },
+  "Sayur asem vegetable soup.jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Sayur Asem (Indonesian Tamarind Vegetable Soup)",
+   "reviewed": "2026-12-02"
+  },
+  "Soup joumou.jpg": {
+   "review": "kept",
+   "reason": "the dish",
+   "recipe": "Soup Joumou (Haitian Beef and Squash Soup)",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin soup with groundnuts and nutritious spices served in a clay pot.jpg": {
+   "review": "kept",
+   "reason": "squash soup in a jar",
+   "recipe": "Spiced Pumpkin Soup",
+   "reviewed": "2026-12-02"
+  },
+  "Acorn squash stuffed with pilaf and topped with cheese.jpg": {
+   "review": "kept",
+   "reason": "stuffed squash",
+   "recipe": "Stuffed Squash",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin Scones.jpg": {
+   "review": "kept",
+   "reason": "the scones",
+   "recipe": "Sweet Pumpkin Scones",
+   "reviewed": "2026-12-02"
+  },
+  "MyPlate gov Cultural Food (20241025-USDA-FNS-UNK-0091).jpg": {
+   "review": "kept",
+   "reason": "the dish; a MyPlate logo inlaid",
+   "recipe": "Three Sisters Soup",
+   "reviewed": "2026-12-02"
+  },
+  "Thomas Butler Gunn Diaries- Volume 18, page 175, January 16, 1862 - DPLA - 781c616bd58502f7b8235035b46c5035.jpg": {
+   "review": "set aside",
+   "reason": "a handwritten diary page, not a dish",
+   "recipe": "Three Sisters Stew",
+   "reviewed": "2026-12-02"
+  },
+  "ZucchiniPie250px.jpg": {
+   "review": "kept",
+   "reason": "a courgette pie: a dish, but off the pumpkin theme",
+   "recipe": "Zucchini Pie",
+   "reviewed": "2026-12-02"
+  },
+  "Pumpkin bread 2.jpg": {
+   "review": "kept",
+   "reason": "the bread (a newer Commons search result, looked at on 2 December 2026)",
+   "recipe": "Pumpkin Bread III",
+   "reviewed": "2026-12-02"
+  }
+ }
+}
