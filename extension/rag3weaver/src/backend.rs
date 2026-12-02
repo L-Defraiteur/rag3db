@@ -13415,10 +13415,12 @@ mod tests {
             let mmd = format!("%% tool: probe\n%% description: declares\n%% param: d any! -- The declaration\n%% result: n.result\ngraph LR\n    v[\"ValueNode(type='Any', value=$d)\"]\n    n[\"{kind}(name='{name}')\"]\n    v -->|value:declaration| n\n");
             backend.call("run_graph", json!({"mermaid": mmd, "arguments": {"d": declaration}, "dry_run": dry}))
         };
-        let car = |fields: Value| json!({
-            "schema": {"type": "object", "properties": {"key": {"type": "string"}, "fuel": {"type": "string"}}},
-            "config": {"fields": fields, "hashsafe": ["key"]}
-        });
+        // The schema says the fields the config gives: a field the schema keeps is kept (the declared config takes the
+        // schema's fields, as the loading does), so a loss drops it from both.
+        let car = |fields: Value| {
+            let properties: serde_json::Map<String, Value> = fields.as_object().unwrap().keys().map(|k| (k.clone(), json!({"type": "string"}))).collect();
+            json!({"schema": {"type": "object", "properties": properties}, "config": {"fields": fields, "hashsafe": ["key"]}})
+        };
         let full = json!({"key": {"type": "string", "isContent": true}, "fuel": {"type": "string", "values": ["Diesel", "Essence"]}});
         let r = declare("DeclareEntityNode", "Car", car(full.clone()), false).unwrap_or_else(|e| panic!("an entity declared: {e}"));
         assert_eq!(r["result"]["declared"], json!("Car"), "{r}");
@@ -13479,7 +13481,7 @@ mod tests {
             json!({"filter": {"field": {"key": "tags", "value": [{"op": "has_any", "value": ["x"]}]}}}),
         )
         .unwrap_or_else(|e| panic!("the items found by their tags: {e}"));
-        let keys: Vec<&str> = found["result"].as_array().unwrap_or_else(|| panic!("{found}")).iter().filter_map(|r| r["key"].as_str()).collect();
+        let keys: Vec<&str> = found["result"].as_array().unwrap_or_else(|| panic!("{found}")).iter().filter_map(|r| r["data"]["key"].as_str()).collect();
         assert_eq!(keys, vec!["a"], "the item tagged x, by the field only its schema gives: {found}");
     }
 
