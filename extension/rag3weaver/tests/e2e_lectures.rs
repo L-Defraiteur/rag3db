@@ -1181,12 +1181,32 @@ fn an_index_wait_past_its_bound_says_the_journal_end_and_the_stacks() {
             let _ = stopped.recv_timeout(std::time::Duration::from_secs(300));
         })
         .unwrap();
+    // The other witnesses of the suite run meanwhile, in this process: a thread ticks every 10 ms, and the witness must
+    // never freeze it (2 December 2026, 00:53: gdb on this process stopped every thread, and a neighbour sensitive to time
+    // went red).
+    let ticking = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let ticker = {
+        let ticking = ticking.clone();
+        std::thread::spawn(move || {
+            let mut longest = std::time::Duration::ZERO;
+            let mut last = std::time::Instant::now();
+            while ticking.load(std::sync::atomic::Ordering::SeqCst) {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                longest = longest.max(last.elapsed());
+                last = std::time::Instant::now();
+            }
+            longest
+        })
+    };
     let message = std::panic::catch_unwind(|| crate::common::wait_for_the_index_end(&journal, std::time::Duration::from_secs(1)))
         .err()
         .and_then(|e| e.downcast_ref::<String>().cloned())
         .expect("the wait panics past its bound");
     stop.send(()).unwrap();
     suspended.join().unwrap();
+    ticking.store(false, std::sync::atomic::Ordering::SeqCst);
+    let longest = ticker.join().unwrap();
+    assert!(longest < std::time::Duration::from_millis(500), "the witness froze this process for {longest:?}");
     assert!(message.contains("plein texte du code : rendu en cours"), "the journal's end : {message}");
     assert!(
         message.contains("suspended-host") || message.contains("piles non relevées"),
