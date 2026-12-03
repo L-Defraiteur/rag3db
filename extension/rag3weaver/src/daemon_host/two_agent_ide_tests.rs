@@ -1120,3 +1120,6 @@ mod daily_budget;
 
 #[path = "campaign_registry.rs"]
 mod campaign;
+
+#[path = "real_team_attempt.rs"]
+mod real_attempt;

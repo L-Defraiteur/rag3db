@@ -28,6 +28,7 @@ pub(super) struct Campaign {
     ledger: Arc<Ledger>,
     opening: Option<Opening>,
     certificate_sha256: Option<String>,
+    banc_declaration_sha256: Option<String>,
 }
 
 pub(super) fn day() -> String {
@@ -45,11 +46,35 @@ impl Campaign {
             ledger: Arc::new(Ledger::new(base.join("usage"), base.join("prices.json"))),
             opening,
             certificate_sha256: None,
+            banc_declaration_sha256: None,
         }
     }
     /// Lucie's explicit opening and the bench's closed list of its own launches, distinct from G's global inventory.
-    pub fn from_banc_declaration(_base: &Path, _bytes: &[u8], _sha256: &str) -> Result<Self, String> {
-        Err("Banc opening declaration not wired".into())
+    pub fn from_banc_declaration(base: &Path, bytes: &[u8], sha256: &str) -> Result<Self, String> {
+        use sha2::Digest;
+        let actual=format!("{:x}",sha2::Sha256::digest(bytes));
+        if actual!=sha256 { return Err("Banc opening fingerprint differs".into()); }
+        let v:Value=serde_json::from_slice(bytes).map_err(|e|format!("Banc opening: {e}"))?;
+        if v["schema"]!="banc-day-opening-v1" || v["authority"]!="Lucie" || v["day_utc"]!=day()
+            || v["currency"]!="USD" || v["initial_usd"]!=10 || v["only_banc_spends"]!=true
+            || v["our_launches_complete"]!=true || v["decision"].as_str().is_none_or(str::is_empty) {
+            return Err("Banc opening lacks explicit day/authority/closed own launches".into());
+        }
+        let number=|x:&Value| x.as_f64().filter(|n|n.is_finite()&&*n>=0.).ok_or("Banc opening contains unknown cost".to_string());
+        let launches=v["our_launches"].as_array().ok_or("Banc own launch list missing")?;
+        let(mut spent,mut held)=(0.,0.);
+        for launch in launches {
+            if launch["id"].as_str().is_none_or(str::is_empty) || !launch["paid"].is_boolean() {return Err("Banc launch identity missing".into());}
+            let s=number(&launch["spent_usd"])?;let h=number(&launch["held_usd"])?;
+            if launch["paid"]==false && s+h!=0. {return Err("local double cannot carry real spend".into());}
+            spent+=s;held+=h;
+        }
+        if (number(&v["our_prior_spent_usd"])?-spent).abs()>1e-12
+            ||(number(&v["our_prior_held_usd"])?-held).abs()>1e-12 || !((spent+held).is_finite()) {
+            return Err("Banc own ledger totals disagree with opening".into());
+        }
+        let mut c=Self::new(base,Some(Opening{day:day(),upper_spent:spent,upper_held:held,exclusive:true}));
+        c.banc_declaration_sha256=Some(actual);Ok(c)
     }
     pub fn ledger(&self) -> Arc<Ledger> {
         self.ledger.clone()
@@ -162,6 +187,7 @@ impl Campaign {
     pub fn state(&self) -> Result<Value, String> {
         if self.ledger.dir == Path::new(REAL_BASE).join("usage")
             && self.certificate_sha256.is_none()
+            && self.banc_declaration_sha256.is_none()
         {
             return Err(
                 "campaign spending UNKNOWN: real path requires a verified inventory certificate"
@@ -231,7 +257,7 @@ impl Campaign {
             return Err("campaign daily allowance exceeded".into());
         }
         Ok(
-            json!({"utc_day":today,"daily_limit":10,"certificate_sha256":self.certificate_sha256,"opening_upper_spent":opening.upper_spent,"opening_upper_held":opening.upper_held,"prospective_allowance":allowance,"prospective_spent_and_held":prospective,"remaining":(allowance-prospective).max(0.0),"ledger":self.ledger.month_path(&today[..7])}),
+            json!({"utc_day":today,"daily_limit":10,"certificate_sha256":self.certificate_sha256,"banc_declaration_sha256":self.banc_declaration_sha256,"opening_upper_spent":opening.upper_spent,"opening_upper_held":opening.upper_held,"prospective_allowance":allowance,"prospective_spent_and_held":prospective,"remaining":(allowance-prospective).max(0.0),"ledger":self.ledger.month_path(&today[..7])}),
         )
     }
 
