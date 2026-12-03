@@ -428,7 +428,7 @@ fn run_delivery_summary(refuse_child: bool) {
     let mut agents: Value =
         serde_json::from_str(include_str!("../../templates/dataflow/agents.json")).unwrap();
     agents["agents"]["analyste"] = json!({"adapter": "teammate", "role": "delivery-analyst", "instruction": ANALYST,
-        "tools": ["read_file"], "reports_usage": true, "resume_session": false, "streams_events": false, "delegates_writes": false});
+        "tools": ["read_file"], "reports_usage": true, "resume_session": false, "streams_events": true, "delegates_writes": false});
     std::fs::write(config.join("dataflow/agents.json"), agents.to_string()).unwrap();
 
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
