@@ -1,6 +1,6 @@
 # Terminer le relais et construire la page « mon usage » de la ruche
 
-- **État** : ouvert, page83bafebc2b qualifiée ; attestation et intégration à confirmer
+- **État** : corrigé, page b1562b54bd2bd83558f320d9c23ad6ded98b0034 qualifiée ; publication de cette clôture derrière le lot parent
 - **Famille** : produit
 - **Gravité** : capacité manquante — le client de la ruche ne voit pas encore son usage nect4r dans l'IDE
 - **Atteignable en service** : non, le relais est en file et la vue n'existe pas
@@ -85,6 +85,28 @@ mode jour/tâche/mois, trial, erreurs et clé synthétique chez l'hôte prouvés
 Le détail paginé est explicitement partiel ; suite suivie au ticket
 2026-12-03-usage-pagination-beyond-relay.md. Aucun contournement de whitelist,
 aucune donnée remplacée par zéro. Attestation9 et pousseur restent requis.
+
+
+## Clôture documentaire dépendante de la livraison
+
+Code : lot pousseur hive-usage-view-03-12, source
+b1562b54bd2bd83558f320d9c23ad6ded98b0034. Dépôt accepté après Native3/3,
+liens3/3 sans ignoré, Node usage/i18n, bundle byte-à-byte et CHECK_FEATURES VERT9/9
+sur la tête exacte propre. Les deux dépendances ont été livrées auparavant,
+PR1201/1202 vérifiées et présentes sur master.
+
+Ce déplacement est dans le lot docs hive-usage-view-closed-03-12, dont le parent
+déclaré est hive-usage-view-03-12. Le pousseur maintient ce docs derrière son
+ancêtre Rust en file et retire les enfants si le parent rougit. Il ne rend donc
+pas la clôture visible sur master avant la livraison du code qualifié. Les
+attentes décrites plus haut sont les étapes historiques de la reprise.
+
+Suite pagination explicite : docs/nect4r-main/tickets/2026-12-03-usage-pagination-beyond-relay.md,
+toujours ouverte ; la vue signale le détail partiel. Défaut du lecteur
+d'attributs multiligne du pousseur au ticket orchestration séparé, toujours
+ouvert ; le lot garde de vrais tests navigateur, sans suppression de garde.
+Aucun paiement, déploiement, donnée ou clé réelle. Les cibles commerciales
+restent des réglages de Lucie, absents par défaut.
 
 
 ## Première passe Usage seul, 3 décembre 08:44:56

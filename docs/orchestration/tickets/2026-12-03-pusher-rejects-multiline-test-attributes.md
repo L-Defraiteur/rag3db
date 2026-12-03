@@ -34,3 +34,13 @@ Pour fermer : témoins de garde rouges puis verts pour attributs multilignes,
 ordre #[test]/cfg_attr et doc comments ; vrais tests navigateur reconnus, vrais
 non-tests/modules et erreurs de suite toujours refusés. Ne pas assouplir la
 preuve de test réel ni la suite navigateur.
+
+
+## Même frontière dans la sélection de la suite
+
+Lecture de scripts/temoins_navigateur.sh : sa sélection grepe la chaîne
+`feature = "navigateur"), ignore` puis fn dans les4lignes suivantes.
+Un cfg_attr multiligne échappe aussi à cette découverte. Le contournement du
+lot remet les3annotations sur une ligne ; la sélection retrouve effectivement
+les3noms. Pour la correction durable, couvrir aussi cette sélection : aucun
+vrai témoin ne doit disparaître silencieusement de la suite après rustfmt.
