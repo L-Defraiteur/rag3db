@@ -154,3 +154,23 @@ fn search_in_files_is_callable_from_the_shipped_code_manifest() {
     let result = b.call("search_in_files", json!({"paths": ["manifest.rs"], "query": "manifest_exposure_20261202"})).expect("the shipped tool is callable");
     assert!(result["result"].as_str().unwrap_or_default().contains("manifest.rs:1-1"), "the actual passage is returned: {result}");
 }
+
+#[cfg(all(feature = "daemon", feature = "rag3db-native"))]
+#[test]
+fn output_search_uses_the_model_published_by_the_backend_and_the_tool_wrapper() {
+    use crate::agent::{ToolBox, ToolOutputLimit};
+    let (sparse, calls) = counting_sparse(0);
+    let (_d, backend) = backend_with(&[("source.rs", "// fixture".into())], Some(sparse));
+    let dir = tempfile::tempdir().unwrap();
+    let keep = crate::tool_outputs::OutputKeep::new(dir.path(), "chat/backend-model");
+    let (handle, _) = keep.keep("run", "dump", "c", "backend_sparse_output the indexed model is shared").unwrap();
+    let search = backend.tool_output_searcher().expect("code backend provides output ranking");
+    let inner = crate::backend_tools::BackendTools { backend: &backend };
+    let tools = ToolOutputLimit { inner: &inner, max_bytes:4096, spill:None, keep:Some(&keep), search:Some(search.as_ref()) };
+    assert!(tools.tool_defs().iter().any(|d| d.name == "search_in_files"));
+    let call = crate::llm::ToolCall::new("find", "search_in_files", &json!({"paths":[handle],"query":"backend_sparse_output","format":"json"}).to_string());
+    let result: Value = serde_json::from_str(&tools.call(&call).content).unwrap();
+    assert_eq!(result["sparse"], true, "the real backend's published sparse model is wired into the wrapper: {result}");
+    assert!(calls.load(Ordering::SeqCst) > 0);
+    assert!(result["passages"][0]["path"].as_str().is_some_and(|p| p.starts_with("output:chat/backend-model/")), "{result}");
+}
