@@ -49,6 +49,10 @@ fn source(model: &str) -> Value {
 }
 
 fn fixture(refuse: bool, streams: bool) {
+    fixture_with_initial_reads(refuse, streams, false);
+}
+
+pub(super) fn fixture_with_initial_reads(refuse: bool, streams: bool, delayed_initial: bool) {
     use super::navigateur::{navigateur_ou_saut, Navigateur};
     let binary = navigateur_ou_saut("a_delegated_read_is_visible_before_the_child_returns")
         .expect("browser required");
@@ -238,15 +242,17 @@ fn fixture(refuse: bool, streams: bool) {
         })
         .unwrap();
     let files = host.teammate_files(&h.id, "live").unwrap();
-    files
-        .append_with(
-            "supervisor",
-            "request",
-            None,
-            "Lis avec l'analyste.",
-            &json!({"expects":"none"}),
-        )
-        .unwrap();
+    if !delayed_initial {
+        files
+            .append_with(
+                "supervisor",
+                "request",
+                None,
+                "Lis avec l'analyste.",
+                &json!({"expects":"none"}),
+            )
+            .unwrap();
+    }
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tiny_http::Server::from_listener(listener, None).unwrap();
@@ -264,10 +270,60 @@ fn fixture(refuse: bool, streams: bool) {
         &format!("{base}/ide/entrer?jeton=j"),
         "location.pathname.startsWith('/ide/')",
     );
+    if delayed_initial {
+        n.commande("Page.addScriptToEvaluateOnNewDocument", json!({"source": r#"
+            (() => {
+              const original = window.fetch.bind(window);
+              window.initialThreadReads = [];
+              window.releaseInitialThreadReads = () => window.initialThreadReads.forEach(x => x.release());
+              window.fetch = async (...args) => {
+                const response = await original(...args);
+                const url = new URL(String(args[0]), location.href);
+                if (url.pathname === '/ide/teammate/thread' && window.initialThreadReads.length < 2) {
+                  const body = await response.clone().json();
+                  let release;
+                  const gate = new Promise(resolve => { release = resolve; });
+                  window.initialThreadReads.push({url: url.href, body, release});
+                  await gate;
+                }
+                return response;
+              };
+            })();
+        "#}));
+    }
     n.aller(
         &format!("{base}/ide/code/{}/taches/live", h.id),
         "!!document.querySelector('[data-task-thread]')",
     );
+    if delayed_initial {
+        n.attendre(
+            "window.initialThreadReads?.length === 2",
+            "two real empty initial thread responses retained",
+        );
+        let initial = n.evaluer("window.initialThreadReads.map(x => ({url:x.url,body:x.body}))");
+        assert!(
+            initial
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|x| x["body"]["ok"] == true
+                    && !x["body"]["result"]["items"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|i| i["actor"] == "analyste")),
+            "initial responses must precede the child: {initial}"
+        );
+        files
+            .append_with(
+                "supervisor",
+                "request",
+                None,
+                "Lis avec l'analyste.",
+                &json!({"expects":"none"}),
+            )
+            .unwrap();
+    }
     let _ = host.start_teammate(&h.id, "live"); // Opening the IDE may already have resumed this pending request.
     if !refuse {
         held.wait();
@@ -292,6 +348,16 @@ fn fixture(refuse: bool, streams: bool) {
     while let Ok(e) = graphs.try_recv() {
         ev.push(e.to_json());
     }
+    let delayed = if delayed_initial {
+        let initial = n.evaluer("window.initialThreadReads.map(x => ({url:x.url,body:x.body}))");
+        n.evaluer("window.releaseInitialThreadReads(); true");
+        // Both actual HTTP responses have already arrived; allow their promise continuations to render.
+        std::thread::sleep(Duration::from_millis(700));
+        let after = n.evaluer("[...document.querySelectorAll('[data-task-thread] [data-actor=analyste][data-tool=read_file]')].map(e=>({text:e.innerText,run:e.dataset.run,call:e.dataset.callId}))");
+        json!({"initial":initial,"after_old_responses":after})
+    } else {
+        Value::Null
+    };
     let before = files.mailbox();
     let read = held.state.lock().unwrap().2.clone();
     held.release();
@@ -306,7 +372,7 @@ fn fixture(refuse: bool, streams: bool) {
     }
     let remount=n.evaluer("[...document.querySelectorAll('[data-task-thread] [data-actor=analyste][data-tool=read_file]')].map(e=>e.innerText)");
     let lines = ledger.lines(&crate::host_log::now_iso()[..7]).0;
-    let proof = json!({"before_dom":dom,"before_api":api,"events":ev,"before_mailbox":before,"read":read,"after":after,"remount":remount,"final_mailbox":final_mailbox,"lines":lines});
+    let proof = json!({"delayed_initial":delayed,"before_dom":dom,"before_api":api,"events":ev,"before_mailbox":before,"read":read,"after":after,"remount":remount,"final_mailbox":final_mailbox,"lines":lines});
     eprintln!("[delegation-live] {proof}");
     if let Some(root) = std::env::var_os("RAG3WEAVER_LIVE_PROOF") {
         std::fs::create_dir_all(&root).unwrap();
@@ -363,6 +429,10 @@ fn fixture(refuse: bool, streams: bool) {
             "the returned missing capability remains explicit"
         );
     } else {
+        if delayed_initial {
+            assert_eq!(proof["delayed_initial"]["after_old_responses"].as_array().unwrap().len(), 1,
+                "older empty HTTP reads must not erase the actual live child before return: {proof}");
+        }
         assert!(
             !before.iter().any(|l| l["kind"] == "step_done"),
             "parent not returned before barrier"

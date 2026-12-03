@@ -44,3 +44,7 @@ activité visible sans rechargement correctif injecté par le juge ; API/DOM mê
 acteur/run/call, isolation autre tâche et capability=false conservées. Reprendre
 ensuite la même preuve métier, oracle séparé, film HD, coût réel inchangé.
 Aucun contournement par polling du juge, aucun statut métier injecté.
+
+## Reprise Archi — témoin des lectures initiales retardées
+
+Branche `cx-archi-task-thread-bootstrap-03dec-r1`, base exacte `80f119652b37fae5f5595f7d5c4ef33550f92514`, sur luciepc uniquement. ED confirme TaskThread libre ; Banc conserve concession et Navigateur. Le témoin séparé réutilise le montage live existant et retient deux **vraies réponses HTTP** initiales avant la demande. Après vrai read_file et affichage live, il livre ces anciennes réponses avant retour enfant et exige que acteur/chemin/run/call restent visibles. Il conserve les corps initiaux au reçu. Aucun backend=null fabriqué : teammate_files exige une tâche enregistrée. Ce témoin distingue une course de réponses ; il ne prétend pas attribuer rétrospectivement le rouge a125 sans sa première réponse. Publication avant exécution sous poste CPU ; pas de modèle réel ni rejeu métier.

@@ -6263,3 +6263,6 @@ mod delegated_tools_tests;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
 #[path = "daemon_host/delegation_live_tests.rs"]
 mod delegation_live_tests;
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native", feature = "openai-llm"))]
+#[path = "daemon_host/task_thread_bootstrap_tests.rs"]
+mod task_thread_bootstrap_tests;
