@@ -50,3 +50,17 @@ Suivi du blocage sur le ticket existant
 `docs/lucivy/tickets/2026-12-02-la-fusion-github-utilise-ladresse-professionnelle.md`.
 Aucun réglage de compte modifié, aucune CI relancée. Le rapport/archives de reprise
 précédent est intégré PR1248/35cacfe7fb, ancêtre master vérifié.
+
+### Intégration et clôture acquises
+
+Orchestration a intégré PR47 via Git normal, ae1103fbfb4696e85a4cbbf20bf2c3fb22ae425c.
+Clôture du seul ticket console via PR48, f67d1ab : deux CI SUCCESS
+run47197565110, arbre identique àbcfbb35 qualifiée, auteur ET committer Gmail.
+Ancêtre origin/main fraîchement fetché et état GitHub MERGED vérifiés.
+Chemin privé : docs/tickets/closed/2026-12-02-console-narrow-layout.md.
+Worktree de clôture : ~/git_workspaces/nect4r-main/03-12-2026-console-narrow-closed,
+branche nect4r-main/03-12-2026-console-narrow-closed, bcfbb35fe6ca01267c1068e6ac30ccf1debb07d6.
+Intégration : ~/git_workspaces/nect4r-main/03-12-2026-integration-console-48.
+Aucun nouveau témoin/build local ; seulement les CI ordinaires des deux PR.
+Le refus de l'API email reste distinct, aucun réglage de compte modifié.
+Usage rendu, lecteur et traduction restent sur leurs dépendances propres.
