@@ -153,3 +153,10 @@ sur filiation absente, plafond/délai non appliqués et borne sortie affaiblie
 par l'historique. Journal archi-b2-runtime-7fe5-red.log conservé PC/local.
 Les trois témoins du vrai AgentTurnNode sont publiés498b87905f avant essai ;
 ils distinguent identité+coût, refus de cap avant callback et profondeur/élargissement.
+
+### Rouge du vrai AgentTurnNode avant raccord de l'adaptateur
+
+Source498b87905f :3 échecs fonctionnels/0 succès/0 ignoré,1.68s ; portée
+validation-vp8idezv ROUGE101/restes[]/nettoyétrue. Les callbacks s'exécutent
+malgré cap0/profondeur0/élargissement ; l'identité enfant/filiation manquent.
+Journal archi-b2-runtime-498b-node-red.log copié PC/local avant raccord.
