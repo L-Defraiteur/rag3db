@@ -73,7 +73,9 @@ def judge(oracle, proof):
     except (MissingProof, ValueError, TypeError, KeyError) as e:
         reasons["filter_cards"] = str(e)
     try:
-        search = proof.get("natural_search", {})
+        search = proof.get("natural_search")
+        if not isinstance(search, dict):
+            raise MissingProof("independent natural-language search evidence is missing")
         query = search.get("query")
         if not isinstance(query, str) or not query.strip():
             raise MissingProof("independent natural-language query is missing")
@@ -98,7 +100,8 @@ def judge(oracle, proof):
             and (wanted not in expected or detail[0].get(price) == expected[wanted]))
     except (MissingProof, ValueError, TypeError, KeyError) as e:
         reasons["natural_search"] = str(e)
-    checks["same_backend"] = len(backends) == 1
+    if backends:
+        checks["same_backend"] = len(backends) == 1
     worker_runs = proof.get("delegation", {}).get("actual_worker_runs", [])
     team = "ACQUISE" if worker_runs else "NONOBSERVÉE"
     complete = all(k in checks for k in ("filter", "known_card", "unknown_card", "natural_search", "natural_card"))
