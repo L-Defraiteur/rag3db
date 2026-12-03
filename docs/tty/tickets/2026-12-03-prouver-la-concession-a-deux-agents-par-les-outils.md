@@ -388,3 +388,13 @@ Le contre-exemple valide choisi pour la suite est un filtre correctement
 paramétré, mais limité à1 annonce ; l’équipier devra enlever cette troncature
 après retour du superviseur. Le juge comparera ensuite l’ensemble des réponses
 au même oracle indépendant. Aucun résultat outil fabriqué pour ce cas négatif.
+
+
+### Refus de compilation du harnais, source561e524711
+
+validation-ps66bits : E0631 dans la fermeture de vérification, argument
+&&Value au lieu de &Value attendu par Iterator::all. Aucun test exécuté et
+aucun résultat produit déduit. Correction du type de la fermeture du modèle
+doublé, pas du runtime. Huit rouges précédents archivés :73 fichiers,
+manifest b6eb0a8893bafc0911520d5b23a186d053519d49bb2fb87b2877435f88086a55 ;
+manifest-first-36.json conserve aussi le premier manifeste37078 intact.

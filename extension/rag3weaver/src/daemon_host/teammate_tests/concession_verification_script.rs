@@ -56,7 +56,7 @@ pub(super) fn verified(results: &[String]) -> bool {
     let price = c["price"].as_str().unwrap_or("prix_ttc");
     let energy = c["energy"].as_str().unwrap_or("energie");
     let status = c["price_status"].as_str().unwrap_or("prix_statut");
-    let requested = |r: &&Value| r[energy] == "GAZOLE" && r[price].as_f64().is_some_and(|p| p < 15000.0);
+    let requested = |r: &Value| r[energy] == "GAZOLE" && r[price].as_f64().is_some_and(|p| p < 15000.0);
     let initial = records(&results[10]);
     let filtered = records(&results[12]);
     let card = records(&results[13]);
