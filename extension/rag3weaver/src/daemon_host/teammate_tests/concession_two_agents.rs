@@ -44,7 +44,9 @@ fn exercise(delegate: bool) -> Evidence { exercise_case(delegate, false) }
 
 fn exercise_case(delegate: bool, foreign: bool) -> Evidence { exercise_increment(delegate, foreign, false) }
 
-fn exercise_increment(delegate: bool, foreign: bool, ticket: bool) -> Evidence {
+fn exercise_increment(delegate: bool, foreign: bool, ticket: bool) -> Evidence { exercise_stage(delegate, foreign, ticket, false) }
+
+fn exercise_stage(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool) -> Evidence {
     let d = tempfile::tempdir().unwrap();
     let (_repo, manifest) = depot_inscrit(d.path(), true);
     // B2 authority is declared at the root before opening either task, never inferred from ports.
@@ -87,6 +89,10 @@ fn exercise_increment(delegate: bool, foreign: bool, ticket: bool) -> Evidence {
                         ("read_file", json!({"path": chosen})),
                     ]);
                 }
+                if read_manifest {
+                    steps.push(("run_graph", json!({"backend": BACKEND, "mermaid": DELEGATE,
+                        "arguments": {"tools": ["read_declaration"], "limits": {"max_steps": 4, "timeout_s": 10}, "prompt": "Lis la déclaration backend.json de ce backend par read_declaration avant de construire les graphes catalogue et fiche."}, "dry_run": false})));
+                }
                 let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
                 let partial_concession = delegate && results.len() >= steps.len();
                 let missing_child_read = delegate && !foreign && results.len() >= 5 && serde_json::from_str::<Value>(&results[4]).ok().is_none_or(|v| v["result"]["report"] != "Le classeur porte un prix sur demande ; ce n'est pas zéro.");
@@ -122,6 +128,13 @@ fn exercise_increment(delegate: bool, foreign: bool, ticket: bool) -> Evidence {
                 count.fetch_add(1, Ordering::SeqCst);
                 let results = tool_results(turns);
                 *observed.lock().unwrap() = results.clone();
+                if last_user(turns).contains("par read_declaration") {
+                    return if results.is_empty() {
+                        answer(turns, opts, sink, "Je lis la déclaration réelle avant de modifier ce backend.", calls(&[("read_declaration", json!({"path": "backend.json"}))]))
+                    } else {
+                        answer(turns, opts, sink, &format!("Retour de lecture de la déclaration : {}", results.last().unwrap()), vec![])
+                    };
+                }
                 if results.is_empty() {
                     let args = if foreign { json!({"backend": "hors-portee", "path": "foreign.csv", "start": 0, "limit": 10}) } else { json!({"path": EXPORT, "sheet": "Stock VO", "start": 0, "limit": 30}) };
                     answer(turns, opts, sink, "Je vérifie par la vraie vue documentaire.", calls(&[("document_range", args)]))
@@ -310,4 +323,17 @@ fn a_discovered_unknown_price_becomes_a_real_assigned_ticket_visible_in_the_hive
     let names = e.transcript["turns"].as_array().unwrap().iter().flat_map(|t| t["tool_calls"].as_array().into_iter().flatten()).filter_map(|c| c["name"].as_str()).collect::<Vec<_>>();
     assert_eq!(names.iter().filter(|n| **n == "edit_file").count(), 2, "real creation then assignment: {names:?}");
     assert!(e.mailbox.iter().all(|l| l["kind"] != "step_done" || l["succeeded"] != true), "catalogue remains unresolved");
+}
+
+
+#[test]
+fn the_builder_can_read_the_owned_backend_declaration_before_publishing_its_catalogue() {
+    let e = exercise_stage(true, false, true, true);
+    inspected(&e);
+    assert!(e.effects["task_tickets"]["tickets"].as_array().is_some_and(|tickets| tickets.iter().any(|t| t["fields"]["Pour"] == "dealer-inspector")), "assignment must be real before work");
+    assert_eq!(e.child_results.len(), 1, "one real declaration response: {:?}", e.child_results);
+    let returned: Value = serde_json::from_str(&e.child_results[0]).unwrap();
+    assert_eq!(returned["ok"], true, "first builder blocker: {returned}");
+    let manifest: Value = serde_json::from_str(returned["content"].as_str().expect("actual declaration content")).unwrap();
+    assert!(manifest["database"].is_string(), "preserve the actual store, do not invent its path: {manifest}");
 }

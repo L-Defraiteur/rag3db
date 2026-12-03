@@ -220,3 +220,12 @@ un second edit_file, puis relit. Le juge lit la table canonique des tickets et
 le board réel, sans écrire ni promouvoir le fichier. Le nom est choisi par
 le modèle scripté ; le juge retrouve le ticket par contenu/affectation, pas
 par nom imposé. Ce test n'est pas encore le travail catalogue ni sa clôture.
+
+
+Incrément ticket sur142a355176 :1/0/0,20,47s,validation-ecwtpv42 VERT.
+Création puis affectation par deux vrais edit_file, lectures réelles et ticket
+visible dans le vrai board ; juge aucun fichier promu/écrit. Le parcours et
+le ticket restent ouverts. Suite : l'équipier doit lire les déclarations du
+backend créé avant d'y publier ses graphes catalogue/fiche ; éprouver l'outil
+réel read_declaration, préserver son refus exact si absent, sans injecter le
+manifeste généré par le juge ni écraser sa base par un manifeste supposé.
