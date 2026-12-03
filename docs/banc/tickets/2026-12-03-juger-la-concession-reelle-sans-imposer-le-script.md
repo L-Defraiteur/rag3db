@@ -305,3 +305,19 @@ interprétation, tu peux envisager un nœud LLM à sortie structurée. Définis 
 forme attendue et prévois le cas où la source ne permet pas de conclure. »
 Provenance Lucie relayée C7. Non injecté dans la baseline du premier réel ; ne
 présenter cette capacité que si exposée ET gardée, sans fournisseur de repli.
+
+Dernière précision Lucie : première recherche de nœuds en FTS noms/descriptions
+du catalogue visible, sans fuzzy ni hybride exigé. Respect strict des filtres
+choisis. Zéro résultat/insuffisant : expliquer un élargissement EXPLICITE vers
+nœuds déclarés du backend courant, builtins autorisés, ou les deux sans filtre
+d'origine ; aucun filtre levé en silence. Type inconnu reste refusé ; pour une
+coquille sans résultat FTS, proposer une recherche par mot de fonction, sans
+corriger ni exécuter. Consignation de cible seulement, aucun run dédié ni
+nouveau préalable concession.
+
+Diagnostic Archi de l'essai publié2f9e0af197df9cf3a15a2a7c49b9b1d7bbbb8864,
+rapport Archi03dec/17 ; dérivé PC archi-concession-first-offline-20261203/
+diagnostic.json SHAe8fee3448bfc1a8d132c064065c0061243f4fd6d03c4cc58b2162b9f5a77e898.
+Le raw LlmCall vient du Finish assemblé, pas des trames SSE individuelles ;
+égalité attestée depuis ce stade seulement. length/8192 et absence de coupure
+ultérieure restent attestés. Aucune réparation JSON, hausse de seuil ou rejeu.
