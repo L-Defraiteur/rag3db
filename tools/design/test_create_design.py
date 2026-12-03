@@ -56,7 +56,21 @@ class AgentDesignTest(unittest.TestCase):
         target.parent.mkdir(parents=True)
         compiler = str(binary) if binary.is_file() else shutil.which("esbuild")
         self.assertIsNotNone(compiler, "Install the IDE dependencies or put esbuild on PATH")
-        shutil.copy2(compiler, target)
+        compiler = Path(compiler).resolve(strict=True)
+        package = compiler.parent.parent
+        if (package / "package.json").is_file() and json.loads(
+                (package / "package.json").read_text())["name"] == "esbuild":
+            # npm --ignore-scripts leaves a JS launcher, not a standalone ELF.
+            # Keep its real package and platform binary inside the workspace:
+            # the command sandbox cannot read the original installation.
+            modules = target.parent.parent
+            shutil.copytree(package, modules / "esbuild")
+            platforms = package.parent / "@esbuild"
+            if platforms.is_dir():
+                shutil.copytree(platforms, modules / "@esbuild")
+            target.symlink_to("../esbuild/bin/esbuild")
+        else:
+            shutil.copy2(compiler, target)
         spec = {"name": "demo", "title": "Le projet", "pages": PAGES}
         listing, saved, created, retry = self.mcp(
             ("tools/list", {}), call("save_design_draft", draft=spec), call("create_design"), call("create_design"))

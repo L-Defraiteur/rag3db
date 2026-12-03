@@ -50,3 +50,18 @@ au lieu de déplacer un morceau du paquet. Aucune doublure de backend ou de
 compilateur, aucun skip. Reproduire le défaut sur8ffd avec le lanceur JS avant
 fix ; puis les cinq tests lecteur et quatre MCP/publication, qualification de
 la tête exacte avant redépôt seulement après disposition officielle du pousseur.
+
+Rouge reproduit sous poste sur12db909a4f (produit8ffd intact), PATH=/usr/bin:/bin,
+vrai backend épinglé : quatre tests, un échec MODULE_NOT_FOUND esbuild,
+Node26.13.1 ; trois autres passent. Journaux red/test.log+test.rc conservés.
+La première préparation npm avait refusé deux configurations pointant /dev/null :
+son log est gardé séparément ; configuration globale vide distincte, puis vraie
+reproduction, sans modification de lib ni du backend.
+
+Affinement du correctif après lecture du contrat : le sandbox par défaut est
+Landlock, système lisible mais installation npm extérieure au workspace interdite.
+Un lien extérieur ne suffit donc pas. La fixture copie le vrai paquet esbuild et
+ses paquets plateforme @esbuild dans son workspace, puis crée le lien .bin interne.
+Le compilateur autonome fourni sur PATH reste copié comme avant. Aucun changement
+au manifeste, aux permissions, à l'environnement minimal ni au parcours MCP ; les
+assertions de publication et de relecture restent intégrales. Pas de skip/doublure.
