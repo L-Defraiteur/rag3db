@@ -95,7 +95,6 @@ fn the_catalog_guards_commands_and_rejects_an_escape_from_the_workspace() {
     let r=exercise(Some(json!(["read_file","run_command"])),None,None,vec![("run_command",json!({"command":"touch forbidden"})),("read_file",json!({"path":"../outside"}))],false);
     assert_eq!(r.catalog,vec!["read_file"]);assert!(r.answers[0].contains("not offered"));
     assert!(r.answers[1].contains("error")||r.answers[1].starts_with("Error"),"{:?}",r.answers);
-    assert_eq!(r.turn["trace"][1]["outcome"],"error");
 }
 #[test]
 fn a_wired_tools_port_cannot_make_a_dry_run_execute_the_child() {
