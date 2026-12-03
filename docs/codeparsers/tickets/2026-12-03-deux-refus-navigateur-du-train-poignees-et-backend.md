@@ -291,3 +291,19 @@ Après concertation TTY/nect4r, les trois tests Usage sont ok(log677-679),
 preuve distincte ; pas de ticket navigateur supplémentaire. Isolé automatique
 TTYd44ad82fb5 en cours au signal, aucun verdict anticipé, run ou redépôt manuel.
 A2 reste distinct et suspendu selon TTY ; aucune cause commune déduite.
+
+Suite TTY officielle du03/12 : isolé d44ad82fb5 à07:56:01,
+navigateur116PASS/1FAIL/0ignored, ancre dataset.lit seule(log541-542).
+Cette liste d'échecs est distincte des trois PRETE du train592ed ; ne pas
+conclure que ceux-ci sont corrigés. ED sollicité par TTY pour rattacher
+l'occurrence à son ticket d'ancre existant, sans doublon.
+Archive séparée selon TTY :
+~/.cache/rag3weaver-build/archives/tty-question-restart-isolated-20261203-075601,
+27 fichiers,1982488 octets, copie locale tailles/SHA sans écart, manifeste SHA256
+5512e7cd2c32d3bd055975e1c731e35f832c62a9059d10b3f34ed4d6edfed7ff.
+Rapport TTY09a3ca8831 sur tty-restart-browser-proof-03dec ; provenance TTY,
+pas réempreintage CP.
+Classement officiel07:57:29 : maintien en file, instable(1/2), puis nouveau
+train44d075984d avec Usage pris à07:57:51, en cours au signal. Agrégat distinct
+d'une preuve par test ; aucune attribution TTY/Usage ou correction PRETE
+inférée. Aucun run/redépôt manuel ; A2 inchangé selon TTY.
