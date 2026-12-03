@@ -356,8 +356,7 @@ fn preflight_private_home_indexes_models_with_explicit_public_assets() {
             let source=b.file_source().expect("task working tree");
             let cat=b.catalog.lock().unwrap();
             let files=crate::watch::indexed_files(&cat,source.as_ref()).unwrap();
-            let target=cat.resolve_search_target(crate::code::SCOPE).unwrap();
-            let rows=cat.execute_raw(&format!("MATCH (s:{}) WHERE s.file_path ENDS WITH 'pieces/modeles.json' RETURN s.id",target.parent_table)).unwrap();
+            let rows=cat.execute_raw("MATCH (s:Scope) WHERE s.file_path ENDS WITH 'pieces/modeles.json' AND s._jusqu_a IS NULL RETURN s._uuid").unwrap();
             json!({"file_hash":files.get("pieces/modeles.json"),"scopes":rows.rows.len()})
         }).unwrap();
         if observation["file_hash"].is_string() && observation["scopes"].as_u64().unwrap()>0 {break observation;}
