@@ -107,3 +107,87 @@ fn replacing_the_workspace_path_does_not_change_the_captured_authority() {
     assert!(result["error"].is_string());
     assert!(!result.to_string().contains("FOREIGN SECRET"));
 }
+
+#[test]
+fn a_creation_period_combines_with_state_and_query_on_declared_dates() {
+    let d = tempfile::tempdir().unwrap();
+    write(d.path(), "docs/tickets/in.md", &ticket("ouvert").replace("## Evidence", "- **Ouvert le** : 2026-12-03\n\n## Evidence"));
+    write(d.path(), "docs/tickets/old.md", &ticket("ouvert").replace("## Evidence", "- **Ouvert le** : 2026-11-30\n\n## Evidence"));
+    write(d.path(), "docs/tickets/closed/no.md", &ticket("corrigé").replace("## Evidence", "- **Ouvert le** : 2026-12-03\n\n## Evidence"));
+    let result = call(&tools(d.path()), "list_tickets", json!({"query":"Example","filters":[{"kind":"creation","from":"2026-12-02","to":"2026-12-03"}]}));
+    assert!(result.get("error").is_none(), "{result}");
+    assert_eq!(result["tickets"].as_array().unwrap().len(), 1, "{result}");
+    assert_eq!(result["tickets"][0]["path"], "docs/tickets/in.md");
+    assert_eq!(result["tickets"][0]["filter_evidence"][0]["source"]["field"], "Ouvert le");
+    assert_eq!(result["filter_coverage"]["excluded"], 1);
+    assert_eq!(result["filter_coverage"]["candidates"], 2);
+}
+
+#[test]
+fn missing_old_or_imprecise_dates_are_unknown_not_guessed_from_names_or_reporters() {
+    let d = tempfile::tempdir().unwrap();
+    for (name, field) in [
+        ("2026-12-03-filename-only", "- **Signalé par** : Alice le 2026-12-03\n- **Pour** : Alice"),
+        ("free-text", "- **Ouvert le** : 3 décembre 2026, reprise"),
+        ("year-only", "- **Ouvert le** : 2026"),
+        ("invalid-calendar", "- **Ouvert le** : 2026-02-31"),
+    ] { write(d.path(), &format!("docs/tickets/{name}.md"), &ticket("ouvert").replace("## Evidence", &format!("{field}\n\n## Evidence"))); }
+    let result = call(&tools(d.path()), "list_tickets", json!({"filters":[{"kind":"creation","from":"2026-12-03","to":"2026-12-03"}]}));
+    assert_eq!(result["tickets"], json!([]), "{result}");
+    assert_eq!(result["unknown_tickets"].as_array().unwrap().len(), 4, "{result}");
+    assert_eq!(result["filter_coverage"]["unknown"], 4);
+    for row in result["unknown_tickets"].as_array().unwrap() { assert_eq!(row["filter_evidence"][0]["result"], "unknown"); }
+}
+
+#[test]
+fn creation_bounds_are_inclusive_and_all_filter_clauses_are_anded() {
+    let d = tempfile::tempdir().unwrap();
+    write(d.path(), "docs/tickets/x.md", &ticket("ouvert").replace("## Evidence", "- **Ouvert le** : 03/12/2026\n\n## Evidence"));
+    let tools = tools(d.path());
+    let exact = call(&tools, "list_tickets", json!({"filters":[{"kind":"creation","from":"2026-12-03","to":"2026-12-03"}]}));
+    assert_eq!(exact["tickets"].as_array().unwrap().len(), 1, "{exact}");
+    assert_eq!(exact["tickets"][0]["filter_evidence"][0]["date"], "2026-12-03");
+    let excluded = call(&tools, "list_tickets", json!({"filters":[{"kind":"creation","from":"2026-12-03"},{"kind":"creation","to":"2026-12-02"}]}));
+    assert_eq!(excluded["tickets"], json!([]), "{excluded}");
+    assert_eq!(excluded["filter_coverage"]["excluded"], 1);
+}
+
+#[test]
+fn invalid_or_unqualified_periods_are_rejected_without_widening_the_query() {
+    let d = tempfile::tempdir().unwrap();
+    write(d.path(), "docs/tickets/x.md", &ticket("ouvert"));
+    let tools = tools(d.path());
+    for filter in [
+        json!({"from":"2026-12-03"}), json!({"kind":"creation"}),
+        json!({"kind":"creation","from":"2026-02-31"}), json!({"kind":"creation","from":"2026-12-04","to":"2026-12-03"}),
+        json!({"kind":"creation","from":"2026-12-03T00:00:00Z"}), json!({"kind":"creation","from":null}),
+        json!({"kind":"creation","from":"2026-12-03","path":"other"}),
+    ] { let result = call(&tools, "list_tickets", json!({"filters":[filter]})); assert!(result["error"].is_string(), "{result}"); assert!(result.get("tickets").is_none()); }
+}
+
+#[test]
+fn actor_filters_are_explicitly_unavailable_instead_of_matching_prose_or_current_owner() {
+    let d = tempfile::tempdir().unwrap();
+    write(d.path(), "docs/tickets/x.md", &format!("{}\nAlice a parlé le 2026-12-03\n", ticket("ouvert")));
+    let tools = tools(d.path());
+    for kind in ["comment", "mention", "assignment"] {
+        let result = call(&tools, "list_tickets", json!({"filters":[{"kind":kind,"actor":"person:alice","from":"2026-12-03"}]}));
+        assert_eq!(result["code"], "unsupported_filter", "{result}");
+        assert!(result.get("tickets").is_none());
+    }
+    let result = call(&tools, "list_tickets", json!({"filters":[{"kind":"creation","actor":"person:alice","from":"2026-12-03"}]}));
+    assert_eq!(result["code"], "unsupported_filter", "{result}");
+}
+
+#[test]
+fn no_filters_preserves_the_initial_read_contract_and_scope_checks() {
+    let d = tempfile::tempdir().unwrap();
+    write(d.path(), "docs/tickets/x.md", &ticket("ouvert"));
+    let tools = tools(d.path());
+    let before = call(&tools, "list_tickets", json!({}));
+    let empty = call(&tools, "list_tickets", json!({"filters":[]}));
+    assert_eq!(before, empty);
+    assert!(before.get("unknown_tickets").is_none());
+    let denied = call(&tools, "list_tickets", json!({"filters":[{"kind":"creation","from":"2026-12-03"}],"project":"other"}));
+    assert!(denied["error"].is_string());
+}
