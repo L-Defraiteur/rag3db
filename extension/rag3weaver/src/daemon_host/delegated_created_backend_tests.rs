@@ -222,6 +222,7 @@ fn a_delegated_read_refuses_an_existing_backend_of_another_real_task() {
 #[test]
 fn a_json_document_error_is_not_classified_as_a_successful_tool_call() {
     let e = run(None, true, false);
+    assert_eq!(e["out"]["result"]["status"]["tools"]["state"], "error", "a finished model loop must not erase the actual tool error: {e}");
     assert!(
         e["out"]["result"]["trace"].as_array().is_some_and(|t| t
             .iter()

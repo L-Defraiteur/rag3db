@@ -20,6 +20,14 @@ use super::port::{take_or_clone, PortDef, PortType, PortValue};
 /// The service that lends a graph the agents it can run.
 pub const AGENT_ADAPTERS_SERVICE: &str = "agent_adapters";
 
+/// The backend actually executing this graph, issued by the runtime, never by prompt/session/ports.
+pub const AGENT_TURN_CONTEXT_SERVICE: &str = "agent_turn_context";
+#[derive(Clone)]
+pub struct AgentTurnContext {
+    pub backend_manifest: std::path::PathBuf,
+}
+
+
 /// What a turn is given.
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct TurnInput {
@@ -51,6 +59,9 @@ pub struct TurnOutput {
 /// An agent a turn can be run with: its name, and one turn.
 pub trait AgentAdapter: Send + Sync {
     fn turn(&self, input: &TurnInput) -> TurnOutput;
+    /// A host may bind a turn to its actual execution backend while retaining the adapter's authority.
+    fn turn_in(&self, input: &TurnInput, _context: &AgentTurnContext) -> TurnOutput { self.turn(input) }
+
     /// What the agent can do, as its table declares it where the host reads it (2 Dec 2026); `Null`: the table of the
     /// user's configuration says it.
     fn capabilities(&self) -> Value {
@@ -147,7 +158,10 @@ impl Node for AgentTurnNode {
         if input.prompt.trim().is_empty() {
             return Err(format!("AgentTurnNode « {} »: the turn has no prompt", self.name));
         }
-        let mut out = adapter.turn(&input);
+        let mut out = match ctx.service::<AgentTurnContext>(AGENT_TURN_CONTEXT_SERVICE) {
+            Some(context) => adapter.turn_in(&input, context),
+            None => adapter.turn(&input),
+        };
         // **What the agent cannot give is empty, with its reason** (its table).
         let cannot = |what: &str| format!("the agent « {agent} » does not {what} (dataflow/agents.json)");
         if capabilities["resume_session"] != true {

@@ -7340,6 +7340,8 @@ impl Backend {
         if let Some(qbox) = QUESTION_BOX_OF_CALL.with(|c| c.borrow().clone()) {
             services.register(crate::dataflow::ask_node::QUESTION_SERVICE, qbox);
         }
+        services.register(crate::dataflow::agent_turn_node::AGENT_TURN_CONTEXT_SERVICE,
+            crate::dataflow::agent_turn_node::AgentTurnContext { backend_manifest: prepared.manifest_path.clone() });
         // The agents the host lends the graphs of this call (`AgentTurnNode`, 30 November 2026).
         if let Some(adapters) = AGENT_ADAPTERS_OF_CALL.with(|c| c.borrow().clone()) {
             services.register(crate::dataflow::agent_turn_node::AGENT_ADAPTERS_SERVICE, adapters);

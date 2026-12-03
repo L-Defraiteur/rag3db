@@ -15,7 +15,28 @@ use crate::tools::ToolDef;
 /// The tools that take a created backend's name.
 pub(crate) const ON_A_CREATED_BACKEND: [&str; 7] = ["run_graph", "validate_graph", "describe_document", "document_range", "document_find", "read_result", "declare"];
 
+/// Only the host's runtime or its created-backend tool route constructs this address.
+pub(super) enum CreatedBackendAddress<'a> { Name(&'a str), Manifest(&'a std::path::Path) }
+
 impl DaemonHost {
+    /// One authority check for both the outer route and a delegated runtime context.
+    pub(super) fn resolve_created_backend(&self, files: &TeammateFiles, address: CreatedBackendAddress<'_>) -> Result<std::sync::Arc<super::Hosted>, String> {
+        let created = Self::backends_created_by(files);
+        let selected = created.iter().find(|(name, manifest)| match &address {
+            CreatedBackendAddress::Name(n) => name.as_str() == *n,
+            CreatedBackendAddress::Manifest(p) => manifest.as_path() == *p,
+        });
+        let Some((_, manifest)) = selected else {
+            let names: Vec<_> = created.iter().map(|(n,_)| n.as_str()).collect();
+            return Err(match address {
+                CreatedBackendAddress::Name(n) if names.is_empty() => format!("backend « {n} »: this task created no backend — create_backend makes one"),
+                CreatedBackendAddress::Name(n) => format!("backend « {n} » is not one this task created; it created: {}", names.join(", ")),
+                CreatedBackendAddress::Manifest(_) => "the graph's backend is outside this task's backend scope".into(),
+            });
+        };
+        self.hosted(manifest)
+    }
+
     /// The backends the task of `files` created, `(name, manifest)`, from its mailbox.
     pub(crate) fn backends_created_by(files: &TeammateFiles) -> Vec<(String, PathBuf)> {
         files
@@ -32,28 +53,24 @@ impl DaemonHost {
             return None;
         }
         let mut args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
-        let name = args.get("backend").and_then(Value::as_str)?.to_string();
+        let address = args.get("backend")?;
         let refuse = |why: String| Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": why }).to_string());
-        let created = Self::backends_created_by(files);
-        let Some((_, manifest)) = created.iter().find(|(n, _)| *n == name) else {
-            let names: Vec<&str> = created.iter().map(|(n, _)| n.as_str()).collect();
-            return Some(refuse(if names.is_empty() {
-                format!("backend « {name} »: this task created no backend — create_backend makes one")
-            } else {
-                format!("backend « {name} » is not one this task created; it created: {}", names.join(", "))
-            }));
+        let Some(name) = address.as_str().filter(|s| !s.trim().is_empty()) else {
+            return Some(refuse("backend: a nonempty created-backend name is required".into()));
+        };
+        let target = match self.resolve_created_backend(files, CreatedBackendAddress::Name(name)) {
+            Ok(target) => target,
+            Err(why) => return Some(refuse(why)),
         };
         if let Some(o) = args.as_object_mut() {
             o.remove("backend");
         }
         let inner = ToolCall::new(call.id.clone(), call.name.clone(), args.to_string());
-        let played = self.hosted(manifest).and_then(|h| {
-            self.with_backend(&h, |b| {
+        let played = self.with_backend(&target, |b| {
                 let outils = crate::backend_tools::BackendTools { backend: b };
                 let declares = crate::declare::DeclarationTools { backend: b, inner: &outils };
                 crate::agent::ToolBox::call(&declares, &inner)
-            })
-        });
+            });
         Some(played.unwrap_or_else(refuse))
     }
 

@@ -279,7 +279,7 @@ impl ToolBox for Etanche<'_> {
         self.par_le_backend(call, |o| o.call(call))
     }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
-        if let Some(t) = self.host.call_on_created_backend(&self.boite, call) {
+        if let Some(t) = crate::events::pendant_le_run(run, || self.host.call_on_created_backend(&self.boite, call)) {
             return t;
         }
         if let Some(t) = self.create_a_backend(call) {
@@ -288,7 +288,7 @@ impl ToolBox for Etanche<'_> {
         self.par_le_backend(call, |o| o.call_in(call, run))
     }
     fn call_with(&self, call: &ToolCall, run: &str, inv: &ToolInvocation) -> Turn {
-        if let Some(t) = self.host.call_on_created_backend(&self.boite, call) {
+        if let Some(t) = crate::events::pendant_le_run(run, || self.host.call_on_created_backend(&self.boite, call)) {
             return t;
         }
         if let Some(t) = self.create_a_backend(call) {

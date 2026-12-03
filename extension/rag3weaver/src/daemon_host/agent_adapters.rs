@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, Weak};
 use serde_json::{json, Value};
 
 use super::DaemonHost;
-use crate::dataflow::agent_turn_node::{AgentAdapter, AgentAdapters, TurnInput, TurnOutput};
+use crate::dataflow::agent_turn_node::{AgentAdapter, AgentAdapters, AgentTurnContext, TurnInput, TurnOutput};
 use crate::llm::{ToolCall, Turn};
 use crate::tools::ToolDef;
 use crate::usage_ledger::delegation::{self, Limits, Scope};
@@ -73,6 +73,8 @@ struct Offered<'a> {
     trace: Mutex<Vec<Value>>,
     agents: Option<AgentAdapters>,
     scope: Option<Scope>,
+    host: Weak<DaemonHost>,
+    created: Option<super::teammate::TeammateFiles>,
 }
 
 impl Offered<'_> {
@@ -111,8 +113,11 @@ impl Offered<'_> {
 
 impl crate::agent::ToolBox for Offered<'_> {
     fn tool_defs(&self) -> Vec<ToolDef> {
-        crate::agent::ToolBox::tool_defs(&self.inner)
-            .into_iter()
+        let mut defs = crate::agent::ToolBox::tool_defs(&self.inner);
+        if let (Some(host), Some(files)) = (self.host.upgrade(), self.created.as_ref()) {
+            host.defs_with_created_backends(files, &mut defs);
+        }
+        defs.into_iter()
             .filter(|d| self.allowed.contains(&d.name))
             .collect()
     }
@@ -153,9 +158,19 @@ impl crate::agent::ToolBox for Offered<'_> {
         }
         let _scope = self.scope.as_ref().map(Scope::enter);
         let turn = crate::backend::with_agent_adapters(self.agents.clone(), || {
+            if let Some(files) = &self.created {
+                if let Some(host) = self.host.upgrade() {
+                    if let Some(turn) = host.call_on_created_backend(files, call) { return turn; }
+                }
+            } else if super::created_backend_tools::ON_A_CREATED_BACKEND.contains(&call.name.as_str())
+                && serde_json::from_str::<Value>(&call.arguments).ok().is_some_and(|a| a.get("backend").is_some()) {
+                return Turn::tool_result(&call.id, &call.name, json!({"ok":false,"error":"this turn has no task-owned backend scope"}).to_string());
+            }
             crate::agent::ToolBox::call(&self.inner, call)
         });
-        let failed = turn.content.starts_with("Error") || turn.content.contains("\"ok\":false");
+        let parsed = serde_json::from_str::<Value>(&turn.content).ok();
+        let failed = turn.content.trim_start().starts_with("Error") || parsed.as_ref().is_some_and(|v|
+            v["ok"] == false || v.get("error").is_some_and(|e| !e.is_null() && e.as_str() != Some("")));
         self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": if failed { "error" } else { "ok" } }));
         turn
     }
@@ -166,9 +181,30 @@ impl AgentAdapter for TeammateAdapter {
         self.declared.clone()
     }
 
-    fn turn(&self, input: &TurnInput) -> TurnOutput {
+    fn turn(&self, input: &TurnInput) -> TurnOutput { self.turn_at(input, None) }
+    fn turn_in(&self, input: &TurnInput, context: &AgentTurnContext) -> TurnOutput { self.turn_at(input, Some(context)) }
+}
+
+impl TeammateAdapter {
+    fn turn_at(&self, input: &TurnInput, context: Option<&AgentTurnContext>) -> TurnOutput {
         let Some(host) = self.host.upgrade() else {
             return failed("the host is gone");
+        };
+        let Some(origin) = host.hote_par_id(&self.backend_id) else { return failed("the originating backend is gone") };
+        let owner = host.taches.lock().unwrap_or_else(|p| p.into_inner()).values().find(|t| t.id == self.backend_id).cloned();
+        let created = match owner {
+            Some(task) => match host.teammate_files(&task.parent, &task.nom) { Ok(f) => Some(f), Err(why) => return failed(why) },
+            None => None,
+        };
+        let target = match context {
+            Some(c) if c.backend_manifest != origin.manifest => {
+                let Some(files) = &created else { return failed("the graph's backend is outside this turn's backend scope") };
+                match host.resolve_created_backend(files, super::created_backend_tools::CreatedBackendAddress::Manifest(&c.backend_manifest)) {
+                    Ok(target) => target,
+                    Err(why) => return failed(why),
+                }
+            }
+            _ => origin,
         };
         let scope = match &self.parent {
             Some(parent) => {
@@ -190,7 +226,7 @@ impl AgentAdapter for TeammateAdapter {
             None => None,
         };
         let _scope = scope.as_ref().map(Scope::enter);
-        let outcome = host.with_backend_id(&self.backend_id, |b| {
+        let outcome = host.with_backend(&target, |b| {
             let p = b.prepared();
             let resolved = host.resolve_model(&p.manifest.models, &p.manifest.roles, &[self.role.clone()]);
             let Some(source) = resolved.source else {
@@ -205,7 +241,7 @@ impl AgentAdapter for TeammateAdapter {
                 Some(own) => own.into_iter().filter(|t| input.tools.is_empty() || input.tools.contains(t)).collect(),
                 None => input.tools.clone(),
             };
-            let tools = Offered { inner: crate::backend_tools::BackendTools { backend: b }, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()), agents: Some(host.agent_adapters(&self.backend_id)), scope: scope.clone() };
+            let tools = Offered { inner: crate::backend_tools::BackendTools { backend: b }, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()), agents: Some(host.agent_adapters(&self.backend_id)), scope: scope.clone(), host: Arc::downgrade(&host), created: created.clone() };
             let max_steps = input.limits["max_steps"].as_u64().unwrap_or(8).clamp(1, 100) as usize;
             let limits = crate::agent::AgentLimits { max_iterations: max_steps, ..Default::default() };
             let mut request = input.prompt.clone();
@@ -248,13 +284,15 @@ impl AgentAdapter for TeammateAdapter {
             match run {
                 Ok(r) => {
                     use crate::agent::StopReason;
-                    let status = match &r.stop {
+                    let mut status = match &r.stop {
                         StopReason::Finished(_) => json!({ "state": "finished" }),
                         StopReason::MaxIterations => json!({ "state": "stopped", "why": format!("the turn reached its max_steps ({max_steps})") }),
                         StopReason::TokenBudget => json!({ "state": "stopped", "why": "the turn reached its token budget" }),
                         StopReason::Cancelled => json!({ "state": "stopped", "why": "cancelled" }),
                         other => json!({ "state": "stopped", "why": format!("{other:?}") }),
                     };
+                    let errors = trace.iter().filter(|t| t["outcome"] != "ok").count();
+                    status["tools"] = json!({"state":if errors == 0 {"ok"} else {"error"},"errors":errors});
                     TurnOutput {
                         report: r.text,
                         trace,
