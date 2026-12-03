@@ -83,3 +83,16 @@ remplacée par atomic_ref comme les autres accès ; aucun vert natif transféré
 Bruts préservés dans file-d-eviction-reprise-02dec-02/build.log ; pas de rejeu
 sans correction. clang-format18.1.8 obtenu via uvtool isolé ; écarts de format
 diagnostiqués/diff conservé dans ce même dossier avant format pur.
+
+## Diagnostic du 3 décembre, avant nouvelle qualification
+
+[Phases réelles et contrats des refus](../03-12-2026/01-diagnostic-de-la-passe-file-d-eviction.md).
+Sur sourcea57, J03 : témoinRSS1 et BM8verts ; transactions417réellementpassées,
+2utilitairessautés+1mesureDISABLED nonqualifiés, contrôleXMLrefusé et préservé.
+Pas de rejeu417. J04 : identité nativeCSVcomplète et classementknown-red1/1
+aboutis ; vectorXMLtests0 (pas de failure produit acquise), e2egénérauxNONDÉMARRÉS.
+Cause du secondrefus identifiée dans lanceur : --gtest_filter=* initial omis,
+argv[1]=optionXML ne déclenche pas l'enregistrement du runner. Correction de
+recette seulement à figer avant relance des phases nonjouées, aucun rebuild ou
+assouplissement de l'oracle cas>0. J03/J04restentROUGESimmuables ; libGinstallée
+conservée, aucun dépôt moteur/intégration sans preuve et coordination.
