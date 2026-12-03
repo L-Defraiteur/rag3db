@@ -180,3 +180,157 @@ puis échantillon/mesure de qualité du Banc. Le train FD vient seulement d'êtr
 pris ; ce départ ne constitue pas un atterrissage ni un déblocage. Attendre le
 signal Archi puis vérifier fusion/ascendance et les dépendances effectives
 avant toute reprise du lot2 ; ne pas créer de stockage concurrent à OutputKeep.
+
+## Départ du lot2 après intégration des poignées
+
+Signal Lucie : tool-output-handles-2 source85adb322e3 intégré PR1225,
+landed36ed0f29ccce2079d9eb98d6cb44509393a1c2b9. Ligne landed relue sur PC,
+ascendance origin/master vérifiée. Nouvelle branche cx-codeparsers-output-search-03dec-r1,
+worktree codeparsers/03-12-2026-output-search depuis ce master.
+Les refus navigateur ancre/worker et leurs diagnostics restent distincts,
+conservés dans le ticket2026-12-03-deux-refus-navigateur-du-train-poignees-et-backend.md
+sur cx-codeparsers-handles-browser-diagnostic-03dec ; aucun ancien vert réassigné.
+
+Portée lot2 : search_in_files sur poignées output: du keep actif, même moteur
+BM25+sparse sous échéance/cache ; option search sur les sorties des outils,
+sans transmettre cette option à l'outil d'origine ni contourner ses droits.
+Réutiliser OutputKeep et read_result ; refuser autre scope/expiration sans
+recherche sur un chemin ambiant. Le résolveur ne reçoit aucune autorité sur
+un autre keep. Le wrapper sert les sorties de l'agent ; les chemins de fichiers
+restent aux graphes déclarés et à leurs politiques.
+Témoins rouges sur SHA publié avant correctif : récupération d'un passage
+absent de la coupe, exposition/consommation de search, expiration ; puis
+parcours réel de l'équipier utilisant le catalogue livré et read_result.
+Qualification PC sous poste32G/timeout, target CP unique et features exact-head.
+Le parent reste ouvert pour le Banc ; pas de clôture sur un simple dépôt.
+
+
+Rouges lot2 : aedfa64ebb donne3FAIL/0PASS/0ignored,rc101 : passage masqué
+introuvable, option non exposée, expiration non vérifiée à la lecture.
+Preuves PC output-search-20261203/red/. Premier témoin d'équipier b7edac9814
+rougit sur sa précondition « passage hors coupe », pas sur la recherche :
+5000 lignes numériques courtes tenaient encore dans le préfixe. Ce rouge de
+fixture est conservé dans red-tool/ ; les lignes sont allongées (sortie totale
+sous1Mio) pour rendre la précondition vraie, sans toucher à la borne produit.
+Rejouer ce seul témoin publié avant d'attribuer son prochain rouge au produit.
+
+Deuxième rouge de fixture3f9ccda6ff, red-tool-hidden/ : même précondition.
+Lecture affinée du brut : la commande elle-même est recopiée dans la sortie,
+et contenait le marqueur en clair. Le shell construit désormais le marqueur
+par concaténation de deux littéraux awk ; le marqueur complet n'est présent
+que dans stdout à la ligne5000, pas dans l'en-tête de commande. Les deux
+rouges de fixture restent conservés ; aucune borne produit modifiée.
+
+
+Rouge fonctionnel du vrai outil enfin constaté sur c9338804b7 :1FAIL,rc101,
+précondition hors coupe vérifiée ; search_in_files refuse la poignée comme
+chemin absent de la source. Preuves red-tool-source/. Le correctif compose
+un résolveur OutputKeep scoped/expirant avec une capacité de classement
+injectée au wrapper ; modèle sparse du backend de l'agent, BM25/cache/délai
+communs au lot1. Les appels fichiers gardent leur graphe et politique ; les
+appels mêlant fichiers et poignées sont refusés explicitement pour ne pas
+confondre ces autorités. Option search consommée avant outil, erreur conservée,
+sortie entière gardée pour relire les lignes des passages ; aucune portée globale.
+
+
+Premier correctif a9344e9119 :2PASS/2FAIL,rc101 dans core-green/ (nom historique,
+pas un verdict vert). Unitaire : passage trouvé4996–5007 mais assertion cherchait
+la chaîne5000 ; l'assertion vérifie désormais la plage structurée qui contient
+5000, sans toucher au découpage. Équipier : zéro passage pour le marqueur du
+pipeline de fixture ; commande unique awk et lecture du keep près de5000
+vérifient maintenant que la sortie source contient bien le marqueur AVANT
+l'assertion de recherche. Aucun vert déclaré sur ces deux rouges conservés.
+
+
+## Lot2 : qualification ciblée verte
+
+Sur54705a1555,50PASS/0FAIL/0ignored,17.70s hors compilation, poste CPU32G,
+8jobs, timeout30min, target CP unique et lib2589c50f6b. Le vrai parcours
+d'équipier prend une commande awk unique, vérifie que le marqueur est absent
+de la coupe et présent vers la5000e ligne du keep, appelle search_in_files,
+puis read_result avec le chemin/la plage du passage rendu ; récupération vérifiée.
+Les6 tests output_search couvrent passage caché, schéma/consommation de search,
+expiration, refus scope/manquant/mixte sans dispatch, lien sortant, modèle sparse
+et réutilisation de cache. Sont aussi verts : poignées historiques, context_rewrite,
+résultats bornés, fabriques/ports et recherche des fichiers/invariants du lot1.
+Garde des3 catalogues Python verte. Aucun des refus navigateur historiques
+ancre/worker n'est rejoué ni requalifié par ces tests.
+
+Preuves PC : ~/.cache/codeparsers-notes/output-search-20261203/targeted-final/
+{head.txt,test.log,test.rc}. Les sous-dossiers red/,red-tool/,red-tool-hidden/,
+red-tool-source/,core-green/ conservent tous les rouges, y compris les défauts
+corrigés de fixture ; core-green/ est rouge2PASS/2FAIL malgré son nom.
+README, descriptions des gabarits et nouveautés explicitent portée, unités,
+option search et refus des sources mixtes. Le commit suivant ne modifie que
+ce constat et des commentaires/espaces : mêmes instructions Rust qualifiées.
+Étape restante avant dépôt : check_features sur sa tête exacte et propre,
+preuves final-features/ à lire avant toute reprise. Le parent reste ouvertBanc.
+
+Relecture avant dépôt : la recherche garde le brut puis borne les passages.
+Si ces passages dépassent eux-mêmes la borne, keep réutilise run/tool/call et
+peut remplacer le brut par sa vue classée. Nouveau témoin de double coupure
+publié avant correction ; attestation commencée sur cca1988860 reste attachée
+à cette tête, ne pourra pas servir après correction. Ajouter l'identité de
+contenu au nom du fichier évite cette confusion brut/vue tout en réutilisant
+OutputKeep et ses anciennes poignées lisibles ; pas de stockage parallèle.
+
+
+Rouge double coupure11d04b29f8 confirmé :1FAIL/0PASS/0ignored,rc101,
+assertion « a second cut must never replace the whole original output with its
+ranked view ». Preuves red-double-cut/. Correction dans la primitive keep :
+clé de fichier run/outil-appel-empreinte(contenu). Brut et vue restent distincts,
+les anciennes poignées sans empreinte restent lisibles ; même namespace,
+même portée et même durée de vie. Aucune prétention de vert sur ce changement
+avant qualification ciblée et nouvelle attestation exact-head.
+
+## Lot2 : qualification finale après double coupure
+
+Sur16cefb3187,52PASS/0FAIL/0ignored,25.53s hors compilation, poste CPU32G,
+8jobs, timeout30min, même lib/target. Le nouveau témoin de double coupure
+vérifie que la réponse classée reste bornée ET que le brut entier existe
+encore. Un témoin backend supplémentaire monte son modèle sparse publié
+puis appelle le vrai wrapper : le signal sparse est actif, ses appels sont
+comptés et le passage garde sa poignée scoped d'origine. Le parcours réel
+commande→search_in_files→read_result et les50 témoins précédents restent verts.
+Preuves : output-search-20261203/targeted-final-r2/{head.txt,test.log,test.rc}.
+
+La tête suivant ce constat ne change que le ticket. Dernière attestation à
+produire sur cette tête exacte/propre : final-features-r2/. Le9/9 précédent
+sur cca1988860 reste conservé mais ne sert pas au dépôt final. Garde des trois
+catalogues inchangée et README livrés ; le parent reste ouvert pour l'atterrissage
+puis l'échantillon du Banc. Les refus navigateur ancre/worker ne sont ni effacés
+ni rejoués dans cette qualification ciblée du lot de recherche.
+
+## Refus du lot2 le3décembre à09:20:19 : contrat de preuve
+
+Source refusée05ef51342a conservée sur cx-codeparsers-output-search-03dec-r1.
+Train955a9e6672 puis isolé2e4a8f8dc7 sur b0ca44922d : tous deux0PASS/1FAIL/0ignored,
+respectivement7.48s/7.21s, assertion tool_output_search.rs:73 « the target passage
+must be outside what the model saw ». Les passes n'atteignent donc pas les
+assertions de recherche/récupération. Lot rendu officiellement à09:20:19.
+Archives intégrales des deux répertoires pusher-20261203-091759-464-search-in-files-2{+1,}
+sur PC : ~/.cache/codeparsers-notes/output-search-refusal-20261203-092019/,
+6 fichiers avec manifeste SHA256 ; originaux conservés. Aucun rejeu avant lecture.
+
+La source du témoin est identique (SHA25670226fd6c58e69ebe62940b263ea8a289f5aae92ef28e6cad83aff699f304b94)
+entre auteur05ef et isolé2e4 ; la table before_model_call et run.mmd sont aussi
+inchangés. Le brut ne journalise pas le texte de la coupe au moment du refus :
+ne pas inventer quel fragment contenait le marqueur, ni nommer un fournisseur
+comme cause observée.
+
+Cause établie du défaut de PREUVE : la fixture utilise la table livrée qui
+active tool_output.summary et résout le modèle small via l'hôte. Elle exige
+l'absence d'un marqueur dans TOUT le texte du modèle, alors que le résumé peut
+légalement le citer. ToolOutputOffload::spill ajoute explicitement ce résumé ;
+le témoin context_rewrite a_huge_output_reaches_the_model_cut_with_its_raw_path_and_a_summary
+et LIGHT_SUMMARY montrent déjà ce contrat (résumé citant un passage hors coupe).
+L'absence n'est donc pas garantie par la fixture ; ni bug de recherche ni flake
+ne sont établis par ces deux refus.
+
+Reprise sur branche/worktree neufs cx-codeparsers-output-search-03dec-r2 depuis
+b0ca44922d. Réconciliation du lot refusé sans changement de runtime ; contrôler
+uniquement sa table isolée : summary off, pas de modèle small externe, mêmes
+seuils et coupe on. Capturer les observations avant assertions, vérifier que
+le marqueur existe dans le brut conservé, est hors du texte livré et se récupère
+par les vrais outils. Qualification contrôlée seulement APRÈS ce diagnostic.
+Le parent reste ouvert pour atterrissage/Banc ; refus navigateur distincts inchangés.
