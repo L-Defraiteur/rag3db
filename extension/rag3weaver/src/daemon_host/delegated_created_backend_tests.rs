@@ -34,29 +34,8 @@ fn tools<'a>(
 }
 fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
     let d = tempfile::tempdir().unwrap();
-    let (repo, manifest) = depot_inscrit(d.path(), true);
-    std::fs::write(
-        repo.join("owned.csv"),
-        "id;prix\nVO-SUR-DEMANDE;sur demande\n",
-    )
-    .unwrap();
-    std::fs::write(
-        repo.join("foreign.csv"),
-        "id;prix\nPRIVATE-OTHER-TASK;FOREIGN-SECRET-NOT-OWNED\n",
-    )
-    .unwrap();
-    for args in [
-        vec!["add", "owned.csv", "foreign.csv"],
-        vec!["commit", "-qm", "bootstrap synthetic documents"],
-    ] {
-        assert!(std::process::Command::new("git")
-            .arg("-C")
-            .arg(&repo)
-            .args(args)
-            .status()
-            .unwrap()
-            .success());
-    }
+    let (_repo, manifest) = depot_inscrit(d.path(), true);
+    crate::daemon_host::chat_qui_code::en_copie(&manifest);
     let config = d.path().join("code-roots/config/templates");
     for name in ["models", "dataflow"] {
         std::fs::create_dir_all(config.join(name)).unwrap();
@@ -71,6 +50,7 @@ fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
     let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
     let observed = seen.clone();
     let target = target.map(str::to_string);
+    let attempt_foreign = target.is_some();
     let model: crate::daemon_host::chat::ModeleNomme = Arc::new(move |_| {
         let seen = observed.clone();
         let target = target.clone();
@@ -113,6 +93,18 @@ fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
             .map(|w| w.racine.clone())
             .unwrap_or(task.arbre.clone())
     };
+    assert_ne!(root(&a), root(&b), "distinct task workspaces");
+    std::fs::write(
+        root(&a).join("owned.csv"),
+        "id;prix\nVO-SUR-DEMANDE;sur demande\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root(&b).join("foreign.csv"),
+        "id;prix\nPRIVATE-OTHER-TASK;FOREIGN-SECRET-NOT-OWNED\n",
+    )
+    .unwrap();
+    assert!(!root(&a).join("foreign.csv").exists());
     let af = host.teammate_files(&parent.id, "owner").unwrap();
     let bf = host.teammate_files(&parent.id, "other").unwrap();
     let own = tools(&host, &a, af.clone(), root(&a));
@@ -182,9 +174,7 @@ fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
         std::fs::write(
             std::path::Path::new(&dir).join(format!(
                 "case-{}-{}-{}.json",
-                target.is_some(),
-                missing,
-                role_empty
+                attempt_foreign, missing, role_empty
             )),
             serde_json::to_vec_pretty(&evidence).unwrap(),
         )
