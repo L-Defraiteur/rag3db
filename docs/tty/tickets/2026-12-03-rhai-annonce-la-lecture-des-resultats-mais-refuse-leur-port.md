@@ -29,3 +29,13 @@ peut progresser sans ce raccord, par SelectRecordsNode seul.
 
 Fin : un témoin exact de composition réellement exécuté, cohérence catalogue/
 validateur/runtime et refus d’un type réellement incompatible conservé.
+
+
+## Coordination ED
+
+ED confirme RO : deux validateurs refusent ce raccord (graph.connect et
+graph_tool::check_port_types), tandis que execute accepte Vec<UnifiedResult>.
+Pas de patch joué ni de vert transféré depuis SelectRecordsNode seul. Une
+future correction doit couvrir les deux validateurs, l’exécution avec
+input.filter et input.value, et le refus d’un véritable type incompatible ;
+pas d’élargissement global Any ou Map↔Results. ED/dataflow et Archi coordonnés.

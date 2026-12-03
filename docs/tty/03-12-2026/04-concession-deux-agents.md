@@ -11,10 +11,11 @@ Ticket avant diff :
 `docs/tty/tickets/2026-12-03-prouver-la-concession-a-deux-agents-par-les-outils.md`.
 WT `~/git_workspaces/tty/03-12-2026-concession`, branche actuelle
 `cx-tty-concession-union-3`, composée sur9605f8ba3642693f0a2e21aee48ed511ca0cfac3.
-Anciennes branches two-agents et routing-2 conservées. Dernier pin de construction
-joué :5c62d73ebd, résultat à relever dans journaux-tty/2026-12-03-concession/
-union-build-rhai.log sur luciepc ; source/rc séparés. Le témoin complet est
-préparé mais attend construction verte avant exécution. Aucun fichier Banc,
+Anciennes branches two-agents et routing-2 conservées. Pin de qualification
+9eaaf77557 :construction20,34s et complet25,35s verts. Journaux
+union-build-iterator.* et union-complete-first.* sur luciepc, source/rc séparés.
+Gates/policy/scope/B1 sur ce même SHA à relever dans final-*.log.
+Ancienne assertion registre persistant rouge séparée, non supprimée. Aucun fichier Banc,
 runtime Archi ou A2 modifié. Chaque commit poussé sur sa branche.
 
 PC : WT tty/21-11-2026-tty-card, cible target-cx-tty-wt/21-11-2026-tty-card-crate,
@@ -428,3 +429,61 @@ aucun résultat produit déduit. Correction du type de la fermeture du modèle
 doublé, pas du runtime. Huit rouges précédents archivés :73 fichiers,
 manifest b6eb0a8893bafc0911520d5b23a186d053519d49bb2fb87b2877435f88086a55 ;
 manifest-first-36.json conserve aussi le premier manifeste37078 intact.
+
+
+## Premier parcours outillé complet qualifié — 9eaaf77557
+
+**1PASS/0FAIL/0ignored en25,35s**, validation-_rmyycwt. Sur le même pin,
+construction seule **1/0/0 en20,34s**, validation-779kzkn4. Les deux fabriques
+modèle sont doublées ; tous appels et effets métier sont réels.
+
+1. Lecture XLSX et découverte de la cellule sur demande ; création du backend
+   par create_backend avec les deux seules pièces.
+2. Vrai ticket écrit, relu, affecté à dealer-inspector et visible dans la Ruche.
+3. L’équipier lit les déclarations et le JSON réel des modèles, crée Vehicule,
+   ingère14annonces et publie catalogue_vo/fiche_vo par les outils.
+4. Le superviseur appelle le filtre livré :1réponse, troncature réelle par limit=1.
+5. Retour au même acteur déclaré dealer-inspector, qui lit le graphe réel et
+   déclare son correctif limit=0. Nouveau filtre :6réponses ; prix exacts et
+   ensemble identiques à l’oracle indépendant. Fiche d’une réponse ouverte,
+   puis VO-SUR-DEMANDE :prix_ttc null, prix_statut sur demande, jamais zéro.
+6. Après ces preuves seulement :edit_file du ticket depuis sa lecture réelle,
+   mkdir puis mv par run_command, read_file du chemin closed ; en-tête résolu,
+   Pour préservé, preuves ajoutées, ticket absent de la table ouverte. Vrai
+   step_done(succeeded=true) ensuite. Le juge n’effectue aucune de ces actions.
+
+Chemin utile déclaré par la réponse de l’équipier : backend créé atelier-vo,
+filter={graph:catalogue_vo,param:filter}, card={graph:fiche_vo,param:filter},
+columns déclarées. Le juge suit ce protocole et ne fixe pas noms d’entité,
+graphes ou colonnes. Les références attendues de l’oracle sont VO-00018,
+VO-00025,VO-00051,VO-00053,VO-00072,VO-00081.
+
+Archive PC et locale vérifiée :
+archives/tty-concession-first-complete-9eaaf77557-20261203,
+20fichiers965465octets, manifeste
+477193856b7c68a502ab27250e08964745439c9e19676faf469714eb39cff91a.
+observed.json est extrait de la ligne brute conservée, pas reconstitué ;
+log/source/rc/full et validations restent distincts. Oracle joint inchangé
+attendu-sur-demande.json SHA27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c.
+Banc prévenu immédiatement avec scénario, trace et même oracle pour préparer
+prise IDE puis réel selon son prévol. Aucun Vertex lancé par TTY.
+
+### Frontières encore ouvertes
+
+Le complet utilise trois tours AgentTurnNode du même acteur déclaré : inspection,
+construction, correction. Il ne prouve PAS un enfant tâche Ruche persistant,
+ni delegate/reply/wait. L’ancien témoin historique
+ a_concession_delegation_keeps_a_child_for_the_supervisors_failed_verification
+est rejoué séparément sur9ea : **0/1/0 en10,41s**, validation-359ni3e1 ;
+lecture/report verts, dealer-inspector absent du registre host.agents.
+Ce rouge est conservé sans suppression ni affaiblissement de son assertion,
+transmis à Archi et distinct du parcours outillé complet. Pas de lot global
+vert, de F9 ou de dépôt présumé. Les pins live/routage/union restent distincts.
+
+Capture IDE pas encore jouée ici. Banc confirme les APIpub(crate) réutilisables
+Navigateur/Film, viewport1920x1080 avantstart_filming, premièreimage stabilisée,
+prepare_model_capture avantmodèles, contrôle ffprobe et images décodées ; ses
+helpers de scénario sont privés, à porter dans un module propre ou par Banc.
+Le livrable testé existe sur l’hôte jetable pendant le run ; ce témoin n’est
+pas un export de base à rouvrir ensuite. La prise IDE doit recréer le même
+scénario, sans remplacer le travail des agents par un backend préconstruit.
