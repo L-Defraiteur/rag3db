@@ -32,3 +32,9 @@ Catalogue visible et appels réels de liste/recherche/ouverture/relecture ; muta
 Archi disponible pourrevuecontrat/raccordminimal ; scénario/testsBanc. Liste/recherche+lectureID sous autoritébackend/rootcapturés, aucunboardglobal niIDrésoluparbasename, aucuneécriture ni grep. Prévoirexplicitement consultationdesclos depuislemêmelecteur : P0PR1231clos horsboardopen, pasdeverdictpose déduit. Nomslist_tickets/read_ticket proposés, pasAPIproduitannoncée. AttributionfichiersruntimeàfixeravecArchi avantdiffpartagé.
 
 Deuxarchives26piècesPC/tablette0écart : manifestb74c241ef9a279dd9457e7584747d8cd71446dfff47921982112d3d740735a3c et99678844f4982cff5e90ba46abc4f26060e4dd5addfba91ab7f45096062a02bf, cheminsrapport09. Aucunappelpayé/filmmétier encore ; A17etconcessionpréservés. Suite aprèsraccord : compléterouverture/relecture/négatifs, puis métierpreuves/oraclejuge etvraiIDEHD ; actuelgatecataloguenesuffitpasàclorelamission.
+
+## Répartition confirmée avec Archi
+
+Archi confirme prendre la préparation du raccord runtime lecture/autorité : module neuf `daemon_host/ticket_tools.rs`, primitive commune `tickets.rs`, points potentiels `chat.rs`, `teammate_tools.rs`, `agent_adapters.rs` après vérification des réservations ED. Banc garde `board_agent_read_tests.rs`, le scénario et le film ; aucun diff concurrent de ces interfaces.
+
+Contrat proposé confirmé : `list_tickets` avec filtre explicite `open/closed/all` (défaut open), `read_ticket(id retourné)`, contenu exact sans statut « déployé » inféré, autorité root capturée et confinement canonique. Fermés consultables sur demande explicite ; pas de second registre ni mutation. Avant tout vert : liste→ID→ouverture, barrière de mutation→lecture fraîche, closed explicite, refus autre projet/traversal/symlink, absence d’outil d’écriture. Aucun runtime encore publié au moment de cet accord ; Banc reprend sur le pin/interface qualifié communiqué par Archi.
