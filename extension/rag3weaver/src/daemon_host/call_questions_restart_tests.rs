@@ -85,6 +85,12 @@ fn restart(scenario: &str, test: &str) {
             .env("RAG3WEAVER_QUESTION_RESTART_ROOT", d.path())
             .output().expect("own host process starts");
         assert!(output.status.success(), "{phase} host failed: {}\n{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(stdout.contains("running 1 test"), "the child must select the actual witness: {stdout}");
+        assert!(d.path().join("issued-question.json").is_file(), "the first host really issued a question");
+        if phase == "after" {
+            assert!(stdout.contains("1 passed; 0 failed; 0 ignored"), "the reopened host exercised its assertions: {stdout}");
+        }
     }
 }
 
