@@ -207,3 +207,24 @@ indépendants par test (limite du ticket outillage 1df6c51cad).
 Isolé automatique 6ce1aeae4a encore en cours au moment de la transmission :
 pas de verdict anticipé, rejeu ou redépôt manuel. Source corrective
 66efd990ed inchangée, aucun de ses verts attribué à ce train.
+
+
+### Isolé lexical — résultat officiel 06:48:43
+
+Transmission du propriétaire : passe isolée 6ce1aeae4a ROUGE, 115/2/0.
+L'ancre échoue encore sur dataset.lit (navigateur.log:557-558).
+L'autre refus, atelier_fichiers::the_context_gauge_says_what_weighs_on_hover
+(log:508-509), précède son scénario : PRETE attend la conjonction
+#send non disabled et #lien flux ouvert pendant 20 secondes. Ce n'est
+pas un échec d'assertion de jauge et aucune cause commune n'est établie.
+La carte avancement est verte à la ligne 480 dans cet isolé ; le rouge
+carte du train précédent reste conservé, sans causalité transférée.
+
+Archive instantanée transmise : 18 fichiers, PC
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-isolated-20261203-064843/manifest.json,
+SHA 5a1bd54f852488a1cc54501b75fbb676caf6ddda8c7262284a84b5504e727e08,
+scope validation-xzfkgw39. Pas de réhachage indépendant ED déclaré.
+La classification finale de file n'était pas encore observée à la
+transmission : aucun rendu déduit du seul résultat de passe, aucun
+rejeu ou redépôt manuel. Source corrective et qualification antérieures
+inchangées ; aucune clôture ni attribution au lot lexical.
