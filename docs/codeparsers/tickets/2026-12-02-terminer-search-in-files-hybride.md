@@ -203,3 +203,13 @@ absent de la coupe, exposition/consommation de search, expiration ; puis
 parcours réel de l'équipier utilisant le catalogue livré et read_result.
 Qualification PC sous poste32G/timeout, target CP unique et features exact-head.
 Le parent reste ouvert pour le Banc ; pas de clôture sur un simple dépôt.
+
+
+Rouges lot2 : aedfa64ebb donne3FAIL/0PASS/0ignored,rc101 : passage masqué
+introuvable, option non exposée, expiration non vérifiée à la lecture.
+Preuves PC output-search-20261203/red/. Premier témoin d'équipier b7edac9814
+rougit sur sa précondition « passage hors coupe », pas sur la recherche :
+5000 lignes numériques courtes tenaient encore dans le préfixe. Ce rouge de
+fixture est conservé dans red-tool/ ; les lignes sont allongées (sortie totale
+sous1Mio) pour rendre la précondition vraie, sans toucher à la borne produit.
+Rejouer ce seul témoin publié avant d'attribuer son prochain rouge au produit.
