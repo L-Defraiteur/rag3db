@@ -205,3 +205,10 @@ compteur supplémentaire. La réserve unique reste celle du Metered existant.
 Deux témoins CPU de traversée de fil sont publiés avant implémentation du lien.
 Le parcours complet sera rejoué par Banc sur un nouveau couple exact après
 qualification ciblée ; ses assertions et ses gardes restent intactes.
+
+### Rouge CPU auxiliaire avant liaison du Scope
+
+Sourceb543402612 :2 échecs fonctionnels/0 succès/0 ignoré,0.00s : filiation
+contrôleur perdue et callback cap0 exécuté sur autre fil. Portée
+validation-bkzpvnsv ROUGE101/restes[]/nettoyétrue ; journal
+archi-b2-aux-b543-red.log copié deux hôtes avant implémentation.
