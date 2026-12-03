@@ -1,6 +1,11 @@
 # Un arrêt de fixture peut être absorbé pendant le démarrage d'un thread HTTP
 
-État : OUVERT — défaut reproduit, aucune correction qualifiée.
+- **État** : ouvert — défaut reproduit, aucune correction qualifiée
+- **Famille** : produit
+- **Gravité** : haute pour la validation : une fixture survivante peut immobiliser la lib jusqu’au timeout global
+- **Atteignable en service** : non pour ce mécanisme reproduit, fixture CPU de test uniquement
+- **Touche rag3weaver** : oui, tests/fixtures/residence/fournisseur.py et nettoyage du test d’activation
+
 Périmètre : fixture CPU `tests/fixtures/residence/fournisseur.py`, arrêt et attente
 parent ; suivi activation, compteurs/services réels hors périmètre.
 
