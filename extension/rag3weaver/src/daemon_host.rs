@@ -4842,6 +4842,8 @@ mod board_page_tests;
 mod board_tests;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
 mod board_agent_read_tests;
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
+mod board_agent_protocol_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod ide_sur_un_depot;
 /// Witnesses: the IDE's routes that grant answer only a human (22 Nov 2026).

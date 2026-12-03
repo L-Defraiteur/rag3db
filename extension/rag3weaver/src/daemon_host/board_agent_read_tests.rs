@@ -6,15 +6,14 @@ use crate::llm::{CallbackLlm, Llm, MockLlm};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 
-#[test]
-fn an_agent_reads_its_project_board_through_exposed_tools() {
-    let d = tempfile::tempdir().unwrap();
-    let (repo, manifest) = depot_inscrit(d.path(), false);
-    // Faithful ticket bytes are data of the disposable board, never model context or file-tool instructions.
-    let samples = [
+pub(super) const SAMPLES: [(&str, &str); 2] = [
         ("docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md"))),
         ("docs/tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md"))),
     ];
+
+pub(super) fn project_fixture(d: &std::path::Path) -> (std::path::PathBuf, std::path::PathBuf) {
+    let (repo, manifest) = depot_inscrit(d, false);
+    let samples = SAMPLES;
     for (path, text) in &samples {
         std::fs::create_dir_all(repo.join(path).parent().unwrap()).unwrap();
         std::fs::write(repo.join(path), text).unwrap();
@@ -25,6 +24,15 @@ fn an_agent_reads_its_project_board_through_exposed_tools() {
     m["workspace"]["commands"] = json!("off");
     m["tools"].as_object_mut().unwrap().retain(|_, t| t["policy"]["write_files"] != true && t["policy"]["run_commands"] != true);
     std::fs::write(&manifest, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    (repo, manifest)
+}
+
+#[test]
+fn an_agent_reads_its_project_board_through_exposed_tools() {
+    let d = tempfile::tempdir().unwrap();
+    let (repo, manifest) = project_fixture(d.path());
+    let samples = SAMPLES;
+    // Faithful ticket bytes are data of the disposable board, never model context or file-tool instructions.
     let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
     let record = seen.clone();
     let model: ChatModel = Arc::new(move |_| -> Result<Arc<dyn Llm>, String> {
