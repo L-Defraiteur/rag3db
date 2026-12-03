@@ -19,7 +19,7 @@
   "usage.grouping": "Group usage",
   "usage.input_tokens": "Input tokens",
   "usage.invalid_response": "Usage data is incomplete or cannot be represented exactly. No amount is substituted.",
-  "usage.lead": "Your credits and what you pay for your usage. Amounts come from the host, never from a provider cost estimate.",
+  "usage.lead": "Your credits and the amounts billed for your own usage.",
   "usage.loading": "Loading…",
   "usage.month": "Month",
   "usage.no_task": "No task",
