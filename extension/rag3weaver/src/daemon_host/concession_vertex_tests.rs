@@ -373,7 +373,7 @@ fn preflight_private_home_indexes_models_with_explicit_public_assets() {
     }).unwrap();
     save(&proof,"indexed-models-read.json",&json!({"indexed":indexed,"response":response,
         "sources":a.fixture.sources,"provider_constructions":a.providers.load(Ordering::SeqCst)}));
-    assert!(response.content.contains("Peugeot")||response.content.contains("peugeot"),"actual model catalogue readback: {}",response.content);
+    assert!(response.content.contains("MINI Cooper D Countryman"),"actual model catalogue readback: {}",response.content);
     assert!(!response.content.contains("l'index n'est pas prêt"),"readback still warns about an unready index: {}",response.content);
     assert_eq!(a.providers.load(Ordering::SeqCst),0);
     a.fixture.finish().unwrap();
