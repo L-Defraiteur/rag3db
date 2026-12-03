@@ -97,3 +97,29 @@ Classement officiel relu log.tsv :07:57:29 **reste en file, instable(1/2)** ;
 ni retrait ni landed déduits. Nouvelle tête composée avec Usage à07:57:51 :
 44d075984d8b9f5f19c135afd63f5189fbce549e. Aucun verdict anticipé de cette passe.
 Pas d'attribution TTY/Usage, pas de rejeu/redépôt manuel ; A2 inchangé.
+
+
+## Seconde passe groupée08:13:45 : ancre seule, isolé en cours
+
+Train44d075984d8b9f5f19c135afd63f5189fbce549e :119PASS/1FAIL/0ignored,
+113,43s, peak15462060032. Unique signature hive_task_thread/ancre dataset.lit,
+navigateur.log:544-545, jamais vrai20s. Trois nect4r_usage_tests verts aux
+lignes460-462. Ces observations ne démontrent ni correction PRETE ni
+causalité Usage/TTY. Ticket d'ancre existant et ticket commun PRETE restent
+les seuls rattachements, sans nouveau ticket produit.
+
+Conservation groupée de cette seconde passe et de son isolé, sous SHA distincts :
+`~/.cache/rag3weaver-build/archives/tty-question-restart-round2-20261203-081345/`.
+Sous-dossier `train-44d075984d`,24fichiers1981872octets hors manifeste,
+copie PC/local vérifiée sans écart taille/SHA. Manifeste :
+`ecc3fbd7520e4c6ff041b8b356f2f3cbc58155ca84f36bbe572cc7e2fbe9fb8e`.
+Train brut complet, sortie/peak,conditions officielles,validation complète
+et pins archivés avant rotation. Les deux archives antérieures restent intactes.
+
+Isolé automatique lancé08:13:49 :4b066cee62d71ea41a75ac7a024244fe2ae1dc39,
+verdict non observé à cette écriture. Un observateur borné45min attend
+uniquement la ligne officielle de ce run et copie ses fichiers+validation
+sans lancer de passe ni agir sur le pousseur. Sous-dossier distinct prévu :
+`isolated-4b066cee62`. À réception, joindre le verdict puis la disposition
+réelle de la file ; un seul retour à Lucie au changement de disposition.
+Aucun rejeu manuel, redépôt, relance L1 ou mutation A2.
