@@ -1073,7 +1073,7 @@ mod tests {
         n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
         n.aller(
             &format!("{racine}/ide/code/{id}/chat"),
-            "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+            "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
         );
         n.evaluer("(() => { const s = document.querySelector('#vue-barre'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, 'repo'); s.dispatchEvent(new Event('change', { bubbles: true })); })()");
         n.attendre("!!document.querySelector('#arbre-depots')", "la vue par dépôt");
@@ -1159,7 +1159,7 @@ mod tests {
         n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
         n.aller(
             &format!("{racine}/ide/code/{id}/chat"),
-            "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+            "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
         );
         n.evaluer("(() => { const s = document.querySelector('#vue-barre'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, 'repo'); s.dispatchEvent(new Event('change', { bubbles: true })); })()");
         n.attendre("!!document.querySelector('#arbre-depots')", "la vue par dépôt");
@@ -1252,7 +1252,7 @@ mod tests {
         n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
         n.aller(
             &format!("{racine}/ide/code/{id}/chat"),
-            "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+            "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
         );
         n.evaluer("(() => { const s = document.querySelector('#vue-barre'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, 'repo'); s.dispatchEvent(new Event('change', { bubbles: true })); })()");
         n.attendre("!!document.querySelector('#arbre-depots')", "la vue par dépôt");
@@ -1281,7 +1281,7 @@ mod tests {
 
         assert_eq!(n.evaluer("window.__pas_rechargee ?? null"), json!(1), "la page s'est rechargée");
         // Rechargée : la carte reparaît, relue dans le tour (turn.ui), et dit l'index prêt.
-        n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+        n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
         n.attendre(&format!("document.querySelector('{carte}')?.dataset.etat === 'fini' && document.querySelector('{carte}').textContent.includes('index prêt')"), "la carte relue après le rechargement");
 
         assert!(n.erreurs.is_empty(), "erreurs à la console : {:#?}", n.erreurs);
@@ -1637,7 +1637,7 @@ mod tests {
 
         let mut n = Navigateur::lancer(&binaire);
         n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-        n.aller(&format!("{racine}/ide/code/{}/chat", h.id), "!!document.querySelector('#barre') && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+        n.aller(&format!("{racine}/ide/code/{}/chat", h.id), "!!document.querySelector('#barre') && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
         n.evaluer("window.__ideFigeMs = 1500");
         let journal = d.path().join("index.log");
         std::fs::write(&journal, "indexation lancée : 1 fichiers, granite-278m\n").unwrap();

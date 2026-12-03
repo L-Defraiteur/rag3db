@@ -1135,7 +1135,7 @@ fn les_vues_de_l_ide_se_rendent_dans_un_vrai_navigateur() {
     // l'outil s'annonce par sa cible, et ses nœuds s'allument à leur NodeRun.
     n.aller(
         &format!("{racine}/ide/code/{id}/dag/tool/usages"),
-        "document.querySelectorAll('#vue svg g.etape').length >= 1 && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelectorAll('#vue svg g.etape').length >= 1 && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
     let u = appeler("usages", json!({ "name": "depart", "format": "json" }));
     assert_eq!(u["ok"], true, "{u}");
@@ -1152,7 +1152,7 @@ fn les_vues_de_l_ide_se_rendent_dans_un_vrai_navigateur() {
     // s'inscrit dans les runs récents, finit, et dit ce qu'il a écrit.
     n.aller(
         &format!("{racine}/ide/code/{id}/reactions/"),
-        "[...document.querySelectorAll('#vue li a')].some(a => a.textContent === 'reindex_on_change') && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "[...document.querySelectorAll('#vue li a')].some(a => a.textContent === 'reindex_on_change') && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
     std::fs::write(arbre.join("src/arrivee.rs"), "pub fn arrivee() {\n    let _ = 2;\n}\n").unwrap();
     n.attendre(
@@ -1178,7 +1178,7 @@ fn les_vues_de_l_ide_se_rendent_dans_un_vrai_navigateur() {
     // arrêté dans l'IDE, l'appel rend « Arrêté », aucun nœud n'est en échec.
     n.aller(
         &format!("{racine}/ide/code/{id}/dag/tool/wait_output"),
-        "document.querySelectorAll('#vue svg g.etape').length >= 1 && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelectorAll('#vue svg g.etape').length >= 1 && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
     let journal = crate::dataflow::run_nodes::dossier_journaux().join(format!("temoin-c4-{}.log", std::process::id()));
     let lent = {

@@ -23,7 +23,7 @@ export function LanguageFlags() {
           onClick={() => setLang(l)}
           className={`rounded-[6px] px-1.5 py-0.5 text-base leading-none ${lang === l ? "bg-[var(--hive-border)]" : "opacity-60 hover:opacity-100"}`}
         >
-          <span aria-hidden>{FLAGS[l].flag}</span>
+          <span aria-hidden>{FLAGS[l].flag}</span> <span>{FLAGS[l].name}</span>
         </button>
       ))}
     </div>

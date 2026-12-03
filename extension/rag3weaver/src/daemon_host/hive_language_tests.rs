@@ -50,6 +50,8 @@ fn the_ide_shell_is_english_then_french_without_changing_its_routes() {
     with_language_browser(|n, base| {
         n.attendre("!!document.querySelector('[data-tab=ruche]') && !!document.querySelector('#not-human')", "the shell and its identity warning");
         assert_eq!(n.evaluer("document.querySelector('[data-tab=ruche]').textContent.trim()"), json!("Hive"));
+        n.attendre("document.querySelector('#lien')?.dataset.flux === 'ouvert'", "the real stream opened");
+        assert_eq!(n.evaluer("document.querySelector('#lien').textContent"), json!("Stream: open"));
         assert_eq!(n.evaluer("document.querySelector('[data-tab=memoire]').textContent.trim()"), json!("Memory"));
         assert_eq!(n.evaluer("document.querySelector('[data-tab=parametres]').textContent.trim()"), json!("Settings"));
         assert_eq!(n.evaluer("document.querySelector('[data-tab=memoire]').getAttribute('href')"), json!("/ide/memoire"));
@@ -61,6 +63,8 @@ fn the_ide_shell_is_english_then_french_without_changing_its_routes() {
         assert_eq!(n.evaluer("document.querySelector('[data-tab=memoire]').textContent.trim()"), json!("Mémoire"));
         assert!(n.evaluer("document.querySelector('#not-human').textContent").as_str().unwrap().contains("pas ouverte en ton nom"));
         assert_eq!(n.evaluer("window.__shell_same_page"), json!(1));
+        assert_eq!(n.evaluer("document.querySelector('#lien').textContent"), json!("flux : ouvert"));
+        assert_eq!(n.evaluer("document.querySelector('#lien').dataset.flux"), json!("ouvert"));
         n.attendre("fetch('/ide/preferences').then(r => r.json()).then(v => v.result?.lang === 'fr')", "the real host kept French before the cache is cleared");
         n.evaluer("localStorage.clear()");
         n.aller(&format!("{base}/ide/"), "document.documentElement.lang === 'fr' && document.querySelector('[data-tab=ruche]')?.textContent.trim() === 'Ruche'");

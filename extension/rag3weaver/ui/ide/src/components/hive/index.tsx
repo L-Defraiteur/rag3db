@@ -10,11 +10,11 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 /// **The app's header**: the logo and the wordmark, the tabs, then whatever the page puts on the right.
 export type Tab = { id: string; label: string; href?: string; soon?: boolean };
-export function AppShell({ tabs, active, right, brand, id, ...rest }: { tabs: Tab[]; active?: string; right?: ReactNode; brand?: ReactNode; id?: string; [k: `data-${string}`]: string | undefined }) {
+export function AppShell({ tabs, active, right, brand, brandLabel = "rag3weaver, la ruche", id, ...rest }: { brandLabel?: string; tabs: Tab[]; active?: string; right?: ReactNode; brand?: ReactNode; id?: string; [k: `data-${string}`]: string | undefined }) {
   return (
     <header id={id} data-app-shell data-component="AppShell" className="flex flex-wrap items-center gap-x-[18px] gap-y-2 border-b border-[var(--hive-border)] px-4 py-2" {...rest}>
       {brand ?? (
-        <a href="/ide/" className="flex items-center gap-2.5" aria-label="rag3weaver, la ruche">
+        <a href="/ide/" className="flex items-center gap-2.5" aria-label={brandLabel}>
           <img src="/ide/logo.webp" alt="" width={34} height={34} data-logo className="size-[34px] rounded-[8px] object-cover" />
           <span className="font-[family-name:var(--hive-font-title)] text-[20px] font-bold tracking-tight">rag3weaver</span>
         </a>

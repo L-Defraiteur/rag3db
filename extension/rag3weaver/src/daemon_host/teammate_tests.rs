@@ -2933,7 +2933,7 @@ fn the_page_of_a_task_follows_its_teammate_and_answers_its_approval() {
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     // Every line at its place (?verbosite=tout): the approval line is a detail of the thread (D3b).
-    n.aller(&format!("{racine}/ide/code/{}/taches/doc?verbosite=tout", h.id), "!!document.querySelector('[data-task-thread]') && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{}/taches/doc?verbosite=tout", h.id), "!!document.querySelector('[data-task-thread]') && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.evaluer("window.__pasRecharge = true");
     host.post_to_teammate(&h.id, "doc", "c7", "request", None, "Dis bonjour par echo.", &Value::Null).expect("la request");
     let carte = "document.querySelector('#attente-equipier')";

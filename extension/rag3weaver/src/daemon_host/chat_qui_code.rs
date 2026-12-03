@@ -254,7 +254,7 @@ fn le_chat_d_une_tache_mene_a_sa_relecture_dans_la_page() {
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(
         &format!("{racine}/ide/code/{tache_id}/chat"),
-        "document.querySelector('#model')?.textContent === 'modèle : faux-modele' && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelector('#model')?.textContent === 'modèle : faux-modele' && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
     n.evaluer("document.querySelector('#message').value = 'dis salut au lieu de bonjour'; document.querySelector('#send').click()");
     // L'hôte d'abord : le tour fini, et le fichier écrit dans la tâche.
@@ -646,7 +646,7 @@ fn le_parcours_vertex_se_reprend_dans_la_page() {
     let url = format!("http://{adresse}");
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{url}/ide/entrer?jeton=parcours-prive"), "location.pathname.startsWith('/ide/')");
-    n.aller(&format!("{url}/ide/code/{}/chat", t.id), "document.querySelector('#model')?.textContent.includes('gemini') && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{url}/ide/code/{}/chat", t.id), "document.querySelector('#model')?.textContent.includes('gemini') && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     let anciens = n.evaluer("document.querySelectorAll('article.message.assistant').length").as_u64().unwrap();
     let message = "Reprise depuis la page IDE après relecture de la tâche : sans modifier aucun fichier, exécute exactement cargo test --offline --test salutation salutation_nettoie_le_nom -- --exact --nocapture avec run_command timeout_s=60 en premier plan, puis git diff -- src/lib.rs. Rapporte le test réellement exécuté et la correction conservée, sans commit ni fusion.";
     n.evaluer(&format!("document.querySelector('#message').value = {}; document.querySelector('#send').click()", serde_json::to_string(message).unwrap()));

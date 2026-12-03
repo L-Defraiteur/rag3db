@@ -492,7 +492,7 @@ fn le_chat_se_mene_et_s_arrete_dans_la_page() {
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(
         &format!("{racine}/ide/code/{id}/chat"),
-        "document.querySelector('#model')?.textContent === 'modèle : faux-modele' && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelector('#model')?.textContent === 'modèle : faux-modele' && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
 
     // Un tour qui propose.
@@ -514,7 +514,7 @@ fn le_chat_se_mene_et_s_arrete_dans_la_page() {
     n.aller(
         &format!("{racine}/ide/code/{id}/chat"),
         "document.querySelector('#send') && !document.querySelector('#send').disabled \
-         && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+         && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
     n.evaluer("document.querySelector('#message').value = 'parle, lentement'; document.querySelector('#send').click()");
     attendre_l_hote(true, "le tour lent en vol");
@@ -907,7 +907,7 @@ fn la_page_du_chat_tient_l_ordre_le_defilement_et_la_place() {
     fenetre(&mut n, 2560, 1440);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     let page = format!("{racine}/ide/code/{id}/chat");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&page, prete);
     let envoyer = |n: &mut Navigateur, texte: &str| {
         n.evaluer(&format!("document.querySelector('#message').value = {}; document.querySelector('#send').click()", json!(texte)));
@@ -1022,7 +1022,7 @@ fn la_barre_du_chat_parle_en_depots_et_chacun_a_sa_jauge() {
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(
         &format!("{racine}/ide/code/{id1}/chat"),
-        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
     // Les deux dépôts, nommés par leur dossier et leur branche.
     n.attendre(
@@ -1086,7 +1086,7 @@ fn la_barre_dit_l_usage_le_recapitulatif_et_l_archiviste() {
     n.commande("Emulation.setDeviceMetricsOverride", json!({ "width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false }));
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     let page = format!("{racine}/ide/code/{id}/chat");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&page, prete);
     n.evaluer("document.querySelector('#message').value = 'deux outils'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le tour");
@@ -1247,7 +1247,7 @@ fn le_premier_jeton_d_un_tour_arrive_dans_la_page() {
     let page = format!("{racine}/ide/code/{id}/chat");
     let mut releves = Vec::new();
     for essai in 0..8 {
-        n.aller(&page, "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+        n.aller(&page, "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
         n.evaluer(&format!("document.querySelector('#message').value = 'dis vite {essai}'; document.querySelector('#send').click()"));
         n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le tour rapide");
         let releve = n.evaluer(
@@ -1377,7 +1377,7 @@ fn le_code_du_chat_est_colore_par_les_grammaires_de_l_hote() {
     assert_eq!(v["ok"], true, "{v}");
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.evaluer("document.querySelector('#message').value = 'montre'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le tour");
     n.attendre(
@@ -1439,7 +1439,7 @@ fn le_code_du_chat_se_lit_comme_du_code() {
     let mut n = Navigateur::lancer(&binaire);
     n.commande("Emulation.setDeviceMetricsOverride", json!({ "width": 2560, "height": 1440, "deviceScaleFactor": 1, "mobile": false }));
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.evaluer("document.querySelector('#message').value = 'regarde `src/lib.rs:2`'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le tour");
     let lu = n.evaluer(&format!(
@@ -1492,7 +1492,7 @@ fn le_retour_d_un_outil_se_lit_et_le_brut_reste_exact() {
     assert_eq!(post("/ide/describe", json!({ "manifest": manifeste }))["ok"], true);
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.evaluer("document.querySelector('#message').value = 'regarde le code'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le tour");
     let etat: Value = {
@@ -1761,7 +1761,7 @@ fn le_theme_daemon_se_choisit_et_l_invocation_tourne_pendant_que_le_modele_refle
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine}/ide/code/{id}/chat"), prete);
     // Le choix « daemon » au menu : la marque sur <html>, les couleurs du fichier commun.
     n.attendre("!!document.querySelector('#theme-fichier option[value=\"daemon\"]')", "le menu des thèmes");
@@ -1848,14 +1848,14 @@ fn deux_fenetres_du_chat_suivent_le_meme_tour() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine}/ide/code/{id}/chat"), prete);
     let vivant = "document.querySelector('article.message.assistant.en-cours')?.textContent ?? ''";
     n.evaluer("document.querySelector('#message').value = 'compte'; document.querySelector('#send').click()");
     n.attendre(&format!("({vivant}).includes('quatre')"), "the first window streams the turn");
     // The second window, in the middle of the turn.
     n.nouvel_onglet();
-    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.attendre("!!document.querySelector('article.message.assistant.en-cours')", "the second window shows the turn alive");
     n.attendre(&format!("({vivant}).includes('dix')"), "the second window streams the rest of the turn");
     let seconde = n.evaluer(vivant).as_str().unwrap_or_default().to_string();
@@ -1914,7 +1914,7 @@ fn le_chat_guide_une_fenetre_du_depot_detachee() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine}/ide/code/{id}/chat"), prete);
     n.evaluer("document.querySelector('#message').value = 'où commence le code ?'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'fini' && !!document.querySelector('article.message.assistant a.code-ref')", "the answer cites src/main.rs as a link (a cited path has a « / »)");
@@ -1923,7 +1923,7 @@ fn le_chat_guide_une_fenetre_du_depot_detachee() {
     assert_eq!(detacher, json!(["_blank", format!("/ide/code/{id}/arbre?fenetre=depot")]), "the chat's button opens the repository in a window of its own");
     // The window of the repository, detached, on the tree; it takes the focus last.
     n.nouvel_onglet();
-    n.aller(&format!("{racine}/ide/code/{id}/arbre?fenetre=depot"), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{id}/arbre?fenetre=depot"), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.evaluer("window.dispatchEvent(new Event('focus'))");
     // Slice 3: the window alone — its header says its role and the stream, without the theme menu.
     assert_eq!(n.evaluer("[document.querySelector('#entete')?.dataset.fenetre ?? null, !!document.querySelector('#theme-fichier'), !!document.getElementById('lien')]"), json!(["depot", false, true]), "a detached window shows its role and the stream only");
@@ -2016,14 +2016,14 @@ fn le_graphe_detache_suit_les_outils_du_tour() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine}/ide/code/{id}/chat"), prete);
     // The window of the graph, detached by the chat's button « graphe à côté » (ED's review), before the turn.
     let bouton = n.evaluer("(() => { const a = document.querySelector('#detacher-graphe'); return a ? [a.getAttribute('target'), a.getAttribute('href')] : null; })()");
     assert_eq!(bouton, json!(["_blank", format!("/ide/code/{id}/dag?fenetre=graphe")]), "the chat's button opens the graph in a window of its own");
     n.cliquer("#detacher-graphe");
     n.rejoindre("fenetre=graphe");
-    n.attendre("document.getElementById('lien')?.textContent === 'flux : ouvert'", "the window of the graph, opened by the button");
+    n.attendre("document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'", "the window of the graph, opened by the button");
     let fenetre_du_graphe = 1;
     n.evaluer("window.dispatchEvent(new Event('focus')); window.__pasRecharge = true");
     n.onglet(0);
@@ -2087,7 +2087,7 @@ fn passe_la_borne_du_worker_le_texte_repris_dit_ce_qui_lui_manque() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine}/ide/code/{id}/chat"), prete);
     // The worker's bound, lowered for the witness: twelve characters, « un deux trois » at most.
     n.evaluer("new SharedWorker('/ide/flux-worker.js', { name: 'rag3weaver-flux' }).port.postMessage({ type: 'tour-max', max: 12 })");
@@ -2095,7 +2095,7 @@ fn passe_la_borne_du_worker_le_texte_repris_dit_ce_qui_lui_manque() {
     n.evaluer("document.querySelector('#message').value = 'compte'; document.querySelector('#send').click()");
     n.attendre(&format!("({vivant}).includes('six')"), "the first window streams past the bound");
     n.nouvel_onglet();
-    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.attendre(&format!("({vivant}).includes('quinze')"), "the second window streams the rest of the turn");
     let seconde = n.evaluer(vivant).as_str().unwrap_or_default().to_string();
     assert!(seconde.contains("un deux"), "the kept beginning : {seconde:?}");
@@ -2143,7 +2143,7 @@ fn une_relecture_retenue_de_la_seconde_fenetre_n_efface_pas_le_tour_de_la_premie
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine}/ide/code/{id}/chat"), prete);
     // The second window, its reads held from its very first load.
     n.nouvel_onglet();
@@ -2151,7 +2151,7 @@ fn une_relecture_retenue_de_la_seconde_fenetre_n_efface_pas_le_tour_de_la_premie
     // **The host's state answers late** (the red under load of 20 Nov., train of analysis-fingerprint: `/ide/etat` at
     // 333 then 395 ms): 2 s here, so that the stream opens long before the chat is mounted and listens.
     n.commande("Page.addScriptToEvaluateOnNewDocument", json!({ "source": "(() => { const f = window.fetch; window.fetch = (u, o) => String(u).includes('/ide/etat') ? new Promise((ok) => setTimeout(ok, 2000)).then(() => f(u, o)) : f(u, o); })();" }));
-    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     // « flux : ouvert » says the worker is linked, not that the chat listens: its reads held, the second window sees
     // the turn by the stream only, so the turn starts once its chat listens (`__chatTokens`, set by the effect that
     // subscribes). An order, not a delay.
@@ -2246,7 +2246,7 @@ fn la_page_du_chat_nomme_ce_qu_un_tour_attend() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine}/ide/code/{id}/chat"), prete);
     // Every text the status takes, as it changes.
     n.evaluer("window.__statuts = []; new MutationObserver(() => window.__statuts.push(document.querySelector('#status').textContent)).observe(document.querySelector('#status'), { childList: true, characterData: true, subtree: true })");
@@ -2368,7 +2368,7 @@ fn un_symbole_cite_par_le_modele_mene_a_sa_definition() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine}/ide/code/{id}/chat"), prete);
     n.evaluer("document.querySelector('#message').value = 'où sont-ils ?'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'fini'", "la fin du tour");
@@ -2548,7 +2548,7 @@ fn une_erreur_du_modele_garde_les_actions_du_chat_et_permet_la_reprise() {
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(&format!("{racine}/ide/code/{id}/chat"),
-        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.evaluer("document.querySelector('#message').value = 'lis puis rencontre la panne'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'Erreur' && document.body.innerText.includes('panne-apres-lecture')", "la panne du modèle est dite");
     let action = "!!document.querySelector('.outil[data-outil=read_file]') && document.querySelector('.outil[data-outil=read_file]').textContent.includes('fn main()')";
@@ -2646,7 +2646,7 @@ fn le_navigateur_inventorie_les_outils_effectifs_atelier_depot_et_tache() {
         ("tache", tid, vec!["read_file", "search_code", "edit_file", "run_command", "wait_output"], vec![]),
     ] {
         n.aller(&format!("{racine}/ide/code/{id}/chat"),
-            "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'");
+            "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
         n.evaluer("document.querySelector('#message').value = 'inventorie'; document.querySelector('#send').click()");
         n.attendre("document.querySelector('#status')?.textContent === 'fini' && document.body.innerText.includes('Capacités relevées.')", "la demande navigateur atteint le modèle");
         let outils = vus.lock().unwrap().last().cloned().unwrap();
@@ -3119,7 +3119,7 @@ fn the_chat_page_says_an_index_not_ready_then_ready_once() {
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(
         &format!("{racine}/ide/code/{}/chat", b.id),
-        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
     n.evaluer("document.querySelector('#message').value = 'qui appelle main ?'; document.querySelector('#send').click()");
     let ligne = "document.querySelector('details.outil[data-outil=usages] ~ .index-pas-pret')?.textContent ?? ''";
@@ -3171,10 +3171,10 @@ fn a_detached_window_of_the_repository_says_the_index_is_ready_once() {
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(
         &format!("{racine}/ide/code/{}/chat", b.id),
-        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
     n.nouvel_onglet();
-    n.aller(&format!("{racine}/ide/code/{}/arbre?fenetre=depot", b.id), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{racine}/ide/code/{}/arbre?fenetre=depot", b.id), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     let avis = "document.querySelector('#index-pret-fenetre')";
     n.onglet(0);
     n.evaluer("document.querySelector('#message').value = 'qui appelle main ?'; document.querySelector('#send').click()");

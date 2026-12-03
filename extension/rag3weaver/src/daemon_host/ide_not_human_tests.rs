@@ -21,7 +21,7 @@ fn page_banner(host_token: &str, user_token: &str) -> String {
     let mut n = Navigateur::lancer(&binary);
     n.aller(&format!("{base}/ide/entrer?jeton={host_token}"), "location.pathname.startsWith('/ide/')");
     n.attendre("!!document.querySelector('#vue') && !!document.querySelector('#lien')", "the page");
-    n.attendre("document.getElementById('lien')?.textContent === 'flux : ouvert'", "the state read");
+    n.attendre("document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'", "the state read");
     let banner = n.evaluer("document.querySelector('#not-human')?.innerText ?? ''").as_str().unwrap_or_default().to_string();
     drop(n);
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some(host_token));
@@ -37,7 +37,7 @@ fn the_page_says_when_it_is_not_entered_as_the_user() {
     if agent == "saut" {
         return;
     }
-    assert!(agent.contains("compteront pas") && agent.contains("lanceur"), "a page entered with the host's token says it: {agent:?}");
+    assert!(agent.contains("will not count") && agent.contains("launcher"), "a page entered with the host's token says it: {agent:?}");
     let human = page_banner("j", "j");
     assert!(human.is_empty(), "a page entered as the user says nothing: {human:?}");
 }

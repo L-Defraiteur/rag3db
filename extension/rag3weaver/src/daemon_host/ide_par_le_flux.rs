@@ -63,7 +63,7 @@ fn the_ide_asks_the_host_nothing_while_idle_and_only_its_gesture_for_a_turn() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine_url}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine_url}/ide/code/{id}/chat"), prete);
     // Le chargement fini (ses lectures faites), chaque requête suivante se relève.
     std::thread::sleep(std::time::Duration::from_secs(2));
@@ -135,7 +135,7 @@ fn a_late_run_started_of_a_finished_turn_opens_no_ghost_bubble() {
 
     let mut n = Navigateur::lancer(&binaire);
     n.aller(&format!("{racine_url}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{racine_url}/ide/code/{id}/chat"), prete);
     n.evaluer("document.querySelector('#message').value = 'bonjour'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le tour");

@@ -13,7 +13,7 @@ use std::time::Duration;
 
 const A: &str = "CONTENU_A_PREUVE";
 const B: &str = "CONTENU_B_PREUVE";
-const PRETE: &str = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+const PRETE: &str = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
 
 type Cibles = Arc<Mutex<HashMap<String, String>>>;
 type Retours = Arc<Mutex<HashMap<(String, String), Value>>>;
@@ -579,7 +579,7 @@ fn une_fenetre_qui_n_est_pas_le_chat_compte_les_accords_en_attente() {
     n.aller(&format!("{}/ide/code/{}/chat", serveur.racine(), a.h.id), PRETE);
     // A window of the repository, open before the turn.
     n.nouvel_onglet();
-    n.aller(&format!("{}/ide/code/{}/arbre?fenetre=depot", serveur.racine(), a.h.id), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{}/ide/code/{}/arbre?fenetre=depot", serveur.racine(), a.h.id), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     // Parenthesised: `x ?? null === '0'` reads `x ?? (null === '0')`, and a count of « 1 » would pass for « 0 ».
     let compte = "(document.querySelector('#accords-en-attente')?.dataset.compte ?? null)";
     n.attendre(&format!("{compte} === '0'"), "the detached window says no approval awaited, before the turn");
@@ -591,7 +591,7 @@ fn une_fenetre_qui_n_est_pas_le_chat_compte_les_accords_en_attente() {
     n.attendre(&format!("{compte} === '1'"), "the window open before the turn counts the approval awaited, by the stream");
     // A window opened after the card: it reads it at its load.
     n.nouvel_onglet();
-    n.aller(&format!("{}/ide/code/{}/arbre?fenetre=depot", serveur.racine(), a.h.id), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{}/ide/code/{}/arbre?fenetre=depot", serveur.racine(), a.h.id), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.attendre(&format!("{compte} === '1'"), "the window opened after the card counts it at its load");
     // The chat grants it: both fall back to none.
     n.onglet(0);
@@ -608,7 +608,7 @@ fn une_fenetre_qui_n_est_pas_le_chat_compte_les_accords_en_attente() {
     n.attendre(&format!("document.querySelectorAll('{carte}').length === 2 && document.querySelector('#status')?.textContent === 'fini'"), "a second card awaits its approval");
     a.host.oublier_les_demandes_pour_un_temoin();
     n.nouvel_onglet();
-    n.aller(&format!("{}/ide/code/{}/arbre?fenetre=depot", serveur.racine(), a.h.id), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+    n.aller(&format!("{}/ide/code/{}/arbre?fenetre=depot", serveur.racine(), a.h.id), "document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'");
     n.attendre("document.querySelector('#accords-en-attente')?.dataset.charge === '1'", "the window has read the chat and its cards");
     assert_eq!(n.evaluer(compte), json!("0"), "a card the host no longer knows is not awaited");
     assert!(n.erreurs.is_empty(), "console : {:?}", n.erreurs);

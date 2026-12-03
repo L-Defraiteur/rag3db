@@ -26,15 +26,8 @@ import { Memory, Settings, Since } from "@/views/Pages";
 import { Thread } from "@/views/Thread";
 import { AppShell, SpecimenLegend, type Tab } from "@/components/hive";
 import { LanguageFlags } from "@/components/hive/LanguageFlags";
-import { I18nProvider } from "@/lib/i18n";
+import { I18nProvider, useI18n } from "@/lib/i18n";
 
-/// The hive's tabs (the mock-up's header): Ruche, Workflows, Mémoire, Paramètres; the pages not there yet say « bientôt ».
-const HIVE_TABS: Tab[] = [
-  { id: "ruche", label: "Ruche", href: "/ide/" },
-  { id: "workflows", label: "Workflows", href: "/ide/workflows" },
-  { id: "memoire", label: "Mémoire", href: "/ide/memoire" },
-  { id: "parametres", label: "Paramètres", href: "/ide/parametres" },
-];
 import { Poste } from "@/views/Poste";
 
 // **Le cadre de l'IDE** (page 08, vue 1) : l'en-tête, le flux ouvert une fois,
@@ -46,6 +39,7 @@ import { Poste } from "@/views/Poste";
 /// decision of each approval card it finds there; then it follows the stream only: a `ToolCallFinished` of its backend
 /// that carries an approval card adds it, an `AccordDecide` takes it away. No request while idle.
 function AccordsEnAttente({ id, manifest }: { id: string; manifest: string | undefined }) {
+  const { t } = useI18n();
   const [enAttente, setEnAttente] = useState<Set<string>>(new Set());
   // The load done (the chat's state and each card's decision read): a mark for the witnesses, an order not a delay.
   const [charge, setCharge] = useState(false);
@@ -104,7 +98,7 @@ function AccordsEnAttente({ id, manifest }: { id: string; manifest: string | und
   const n = enAttente.size;
   return (
     <span id="accords-en-attente" data-compte={String(n)} data-charge={charge ? "1" : "0"} className={n ? "text-xs text-primary" : "hidden"}>
-      {n === 1 ? "1 accord attend dans le chat" : `${n} accords attendent dans le chat`}
+      {t(n === 1 ? "shell.approval_one" : "shell.approval_many", { n })}
     </span>
   );
 }
@@ -113,24 +107,32 @@ function AccordsEnAttente({ id, manifest }: { id: string; manifest: string | und
 /// détachée du dépôt »): the host's watch says `IndexReady` once on the stream, subject `index`; a detached window of
 /// that backend says it in its header. From the stream only: no request, at rest or otherwise.
 function IndexPretFenetre({ manifest }: { manifest: string | undefined }) {
+  const { t } = useI18n();
   const [avis, setAvis] = useState<{ texte: string; recus: number }>({ texte: "", recus: 0 });
   useEffect(
     () =>
       onFlux((d) => {
         const e = d.evenement ?? {};
         if (d.sujet === "index" && e.kind === "IndexReady" && manifest && d.backend === manifest)
-          setAvis((a) => ({ texte: String(e.text ?? "l'index est prêt"), recus: a.recus + 1 }));
+          setAvis((a) => ({ texte: String(e.text ?? ""), recus: a.recus + 1 }));
       }),
     [manifest],
   );
   return (
     <span id="index-pret-fenetre" role="status" data-recus={String(avis.recus)} className={avis.recus ? "text-xs text-primary" : "hidden"}>
-      {avis.texte}
+      {avis.texte || (avis.recus ? t("shell.index_ready") : "")}
     </span>
   );
 }
 
 function App() {
+  const { t } = useI18n();
+  const HIVE_TABS: Tab[] = [
+    { id: "ruche", label: t("shell.hive"), href: "/ide/" },
+    { id: "workflows", label: t("shell.workflows"), href: "/ide/workflows" },
+    { id: "memoire", label: t("shell.memory"), href: "/ide/memoire" },
+    { id: "parametres", label: t("shell.settings"), href: "/ide/parametres" },
+  ];
   const [state, setState] = useState<HostState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flux, setFlux] = useState<FluxStatus>("fermé");
@@ -236,12 +238,13 @@ function App() {
     <div className={`${fullWindow ? "h-dvh overflow-hidden" : "min-h-dvh"} flex flex-col bg-background text-foreground`}>
       <AppShell
         id="entete"
+        brandLabel={t("shell.brand")}
         data-fenetre={fenetre ?? undefined}
         tabs={HIVE_TABS}
         active={["home", "matin", "depuis", "fil"].includes(route().view) ? "ruche" : ["workflows", "memoire", "parametres"].includes(route().view) ? route().view : undefined}
         brand={fenetre ? (
           <>
-            <span className="text-xs text-muted-foreground">{`fenêtre : ${fenetre === "depot" ? "dépôt" : fenetre}`}</span>
+            <span className="text-xs text-muted-foreground">{t("shell.window", { role: fenetre === "depot" ? t("shell.repository") : fenetre === "graphe" ? t("shell.graph") : fenetre })}</span>
             {route().id ? <AccordsEnAttente id={route().id!} manifest={state?.backends.find((b) => b.id === route().id)?.manifest} /> : null}
             {route().id ? <IndexPretFenetre manifest={state?.backends.find((b) => b.id === route().id)?.manifest} /> : null}
           </>
@@ -250,8 +253,8 @@ function App() {
           <>
             <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
               <Radio className="size-3" aria-hidden />
-              {/* Le texte exact « flux : ouvert » : les témoins le lisent à l'égal. */}
-              <span id="lien" data-flux={flux}>{`flux : ${flux}`}</span>
+              {/* The stream state stays stable in data-flux; only the visible label changes language. */}
+              <span id="lien" data-flux={flux}>{t("shell.stream", { state: t(flux === "ouvert" ? "shell.stream_open" : flux === "fermé" ? "shell.stream_closed" : "shell.stream_reconnecting") })}</span>
             </span>
             {fenetre ? null : (
               <>
@@ -259,8 +262,8 @@ function App() {
                   variant="ghost"
                   size="icon"
                   id="theme"
-                  aria-label={dark ? "passer en clair" : "passer en sombre"}
-                  title={dark ? "passer en clair" : "passer en sombre"}
+                  aria-label={t(dark ? "shell.light" : "shell.dark")}
+                  title={t(dark ? "shell.light" : "shell.dark")}
                   onClick={() => setTheme(dark ? "light" : "dark")}
                 >
                   {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
@@ -268,13 +271,13 @@ function App() {
                 {/* Les thèmes du terminal (templates/themes/<nom>.json), ceux que l'hôte sert. */}
                 <select
                   id="theme-fichier"
-                  aria-label="thème"
-                  title="thème"
+                  aria-label={t("shell.theme")}
+                  title={t("shell.theme")}
                   className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
                   value={fichier}
                   onChange={(e) => setTheme(e.target.value || "system")}
                 >
-                  <option value="">thème…</option>
+                  <option value="">{t("shell.choose_theme")}</option>
                   {livres.map((nom) => (
                     <option key={nom} value={nom}>
                       {nom}
@@ -289,8 +292,7 @@ function App() {
       />
       {state && state.human === false ? (
         <p id="not-human" role="alert" className="border-b border-amber-500/60 bg-amber-500/10 px-4 py-2 text-sm">
-          Cette page n'est pas ouverte en ton nom : tes « oui » n'y compteront pas. Ouvre l'IDE depuis ton lanceur
-          (<code className="font-mono">rag3weaver-backend ide --open</code>), ou réponds dans le terminal.
+          {t("shell.not_human_before")} (<code className="font-mono">rag3weaver-backend ide --open</code>){t("shell.not_human_after")}
         </p>
       ) : null}
       <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows", "memoire", "parametres", "matin", "depuis", "fil"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
@@ -305,15 +307,15 @@ function App() {
         ) : (
           waiting ? (
           <div data-state-waiting role="status" className="flex flex-wrap items-center gap-3 text-sm">
-            <span>{waiting.why} : nouvel essai dans {Math.max(0, Math.ceil((waiting.at - Date.now()) / 1000))} s.</span>
+            <span>{t("shell.retry_in", { reason: waiting.why, seconds: Math.max(0, Math.ceil((waiting.at - Date.now()) / 1000)) })}</span>
             {/* The host may well be answering: a browser holds at most six connections to an origin, and open tabs can
                 use them all (30 November 2026). Said as what it is, a likely cause, not a certainty. */}
-            <span className="basis-full text-xs text-muted-foreground">Si plusieurs onglets de l'IDE sont ouverts, le navigateur attend peut-être une connexion libre vers l'hôte : ferme un onglet de l'IDE.</span>
-            <Button size="sm" variant="outline" data-retry onClick={() => void reloadState()}>Réessayer</Button>
+            <span className="basis-full text-xs text-muted-foreground">{t("shell.connection_hint")}</span>
+            <Button size="sm" variant="outline" data-retry onClick={() => void reloadState()}>{t("shell.retry")}</Button>
           </div>
         ) : (
           <p className="text-muted-foreground">
-            <Badge variant="outline">…</Badge> l'état de l'hôte se lit
+            <Badge variant="outline">…</Badge> {t("shell.loading")}
           </p>
         )
         )}

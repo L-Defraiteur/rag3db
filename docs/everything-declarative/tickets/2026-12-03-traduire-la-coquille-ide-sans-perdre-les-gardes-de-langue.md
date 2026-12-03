@@ -52,3 +52,16 @@ Suppression de la fixture DB inutile et de son close public ; le serveur et
 Chrome sont arrêtés même après panic. Les sources antérieures restent rouges ;
 les prochains vrais refus devront être les assertions de langue, pas ces
 préconditions. Aucun vert L1 n'est encore revendiqué.
+
+Rouge causal maintenant établi sur ec13aeb907, avant toute traduction :
+1/2/0 (témoin historique vert, deux nouveaux refus), 0,86s. Nom English
+absent ; coquille rend Ruche au lieu de Hive. Aucun refus de précondition ou
+de cleanup dans cette passe. Journaux red2 séparés des premiers rouges.
+
+Correctif L1 : t()/catalogues shell.*, routes et data-flux identiques ;
+les onglets sont construits dans App pour réagir à la langue, sans changer
+la ligne tabs qui reçoit l'ajout Usage séparé. Le seul composant partagé
+AppShell reçoit un brandLabel optionnel, sans traduction de ses autres
+spécimens (L6). Noms visibles dans LanguageFlags. La garde AST emploie
+TypeScript déjà verrouillé, sans dépendance ajoutée ; liste explicite des
+fichiers non migrés. Les textes hôte/agent restent des données, pas traduits.

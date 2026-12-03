@@ -1918,7 +1918,7 @@ pub(super) mod tests {
 
         let mut n = Navigateur::lancer(&binaire);
         n.aller(&format!("{racine_url}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-        let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+        let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
         n.aller(&format!("{racine_url}/ide/code/{id}/chat"), prete);
         n.evaluer("document.querySelector('#message').value = 'lis la note'; document.querySelector('#send').click()");
         n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le premier tour");
@@ -2007,7 +2007,7 @@ pub(super) mod tests {
 
         let mut n = Navigateur::lancer(&binaire);
         n.aller(&format!("{racine_url}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-        let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+        let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
         n.aller(&format!("{racine_url}/ide/code/{id}/chat"), prete);
         n.evaluer("document.querySelector('#message').value = 'lance mkdir faits'; document.querySelector('#send').click()");
         n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le premier tour");
@@ -2102,7 +2102,7 @@ pub(super) mod tests {
 
         let mut n = Navigateur::lancer(&binaire);
         n.aller(&format!("{racine_url}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-        let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+        let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
         n.aller(&format!("{racine_url}/ide/code/{id}/chat"), prete);
         n.attendre(&format!("!!document.querySelector('{jauge}')"), "la jauge de la conversation");
         // Chaque valeur que la jauge prend pendant le tour.
@@ -2200,7 +2200,7 @@ pub(super) mod tests {
 
         let mut n = Navigateur::lancer(&binaire);
         n.aller(&format!("{racine_url}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-        let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+        let prete = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
         n.aller(&format!("{racine_url}/ide/code/{id}/chat"), prete);
         n.evaluer("document.querySelector('#message').value = 'lis les trois'; document.querySelector('#send').click()");
         n.attendre("document.querySelector('#status')?.textContent === 'fini'", "le tour des trois lectures");

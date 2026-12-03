@@ -34,7 +34,7 @@ fn the_chat_links_only_a_path_that_exists() {
     assert_eq!(v["ok"], true, "{v}");
     let mut n = Navigateur::lancer(&binary);
     n.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
-    let ready = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'";
+    let ready = "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'";
     n.aller(&format!("{base}/ide/code/{id}/chat"), ready);
     n.evaluer("document.querySelector('#message').value = 'où est le code ?'; document.querySelector('#send').click()");
     n.attendre("document.querySelector('#status')?.textContent === 'fini'", "the turn");

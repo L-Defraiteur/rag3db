@@ -422,7 +422,7 @@ fn une_proposition_se_voit_se_joue_puis_s_applique_dans_l_ide() {
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(
         &format!("{racine}/ide/code/{id}/propositions/"),
-        "document.querySelector('#vue h1')?.textContent === 'Propositions' && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelector('#vue h1')?.textContent === 'Propositions' && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
 
     // L'agent propose ; la proposition paraît par le flux.
@@ -692,7 +692,7 @@ fn l_agent_de_l_ide_propose_un_gabarit_sur_gemini() {
     n.aller(&format!("{racine}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(
         &format!("{racine}/ide/code/{id}/chat"),
-        "document.querySelector('#chat-envoyer') && !document.querySelector('#chat-envoyer').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelector('#chat-envoyer') && !document.querySelector('#chat-envoyer').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
 
     // Le tour, envoyé par la page ; la page le suit par le flux.

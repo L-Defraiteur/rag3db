@@ -103,7 +103,7 @@ fn ouvrir_le_chat(n: &mut Navigateur, adresse: &str, id: &str) {
     n.aller(&format!("http://{adresse}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.aller(
         &format!("http://{adresse}/ide/code/{id}/chat"),
-        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'",
+        "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.getAttribute('data-flux') === 'ouvert'",
     );
 }
 
