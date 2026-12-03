@@ -112,3 +112,11 @@ aucun témoin exécuté/aucun modèle. Correction locale au banc : réutiliser
 ToolDef::to_openai_json, forme offerte au client, sans changer runtime ni outils.
 Refus conservé au dossier banc-concession-live-ids-20261203-1801. Ce refus de
 compilation n'est pas annoncé comme rouge fonctionnel du produit.
+
+Identités7bb : témoin complet1/0/0,100.36s, rc0. IDs ouverts sur même hôte :
+origine99beca390f5a, atelier-vo20e349cbf790. 35entrées modèle conservées avec
+système rendu/outils (20orchestrateur,14analyste,1scout). Nouveau raccord sondes :
+appels client séparés après livraison, run_graph sur l'ID résolu, déclaration
+publiée relue et contrat fixture SelectRecordsNode seul vérifié avant appel.
+Filtre+deux fiches ; pas de recherche naturelle inventée. Ces noms/champs sont
+ceux du scénario scripté, PAS une hypothèse imposée au futur modèle réel.

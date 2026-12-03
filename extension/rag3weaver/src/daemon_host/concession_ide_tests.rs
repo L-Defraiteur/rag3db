@@ -159,6 +159,19 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
         "child_runs":evidence.child_runs,"scout_calls":evidence.scout_calls,"scout_runs":evidence.scout_runs}));
     let identities = resolve_live_catalogue_backends(&fixture);
     save(&proof, "live-backend-identities.json", &identities);
+    let target = identities["created"].as_array().unwrap().iter().find(|r|r["name"]=="atelier-vo").unwrap();
+    let backend_id = target["backend_id"].as_str().unwrap();
+    let filter = json!({"must":[{"field":{"key":"energie","value":[{"op":"eq","value":"GAZOLE"}]}},{"field":{"key":"prix_ttc","value":[{"op":"lt","value":15000}]}}]});
+    let card = |reference:&str|json!({"field":{"key":"ref","value":[{"op":"eq","value":reference}]}});
+    let mut probes = serde_json::Map::new();
+    for (name,graph,filter) in [("filter","catalogue_vo",filter),("known_card","fiche_vo",card("VO-00072")),("unknown_card","fiche_vo",card("VO-SUR-DEMANDE"))] {
+        probes.insert(name.into(), probe_scripted_catalogue(&fixture,backend_id,name,graph,filter));
+    }
+    save(&proof, "independent-customer-probes.json", &json!({
+        "fields":{"ref":"ref","price":"prix_ttc","energy":"energie","price_status":"prix_statut"},
+        "probes":probes,"natural_search":null,"natural_search_qualified":false,
+        "selection":"published interfaces of SCRIPTED fixture only; not a real-model interface assumption",
+        "effective_user_message":fixture.question}));
     dealer::judge_complete(&evidence);
     save(&proof, "oracle-review.json", &json!({"verdict":"VERT","shared_judge":"TTY judge_complete",
         "oracle_sha256":"27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c",
@@ -270,4 +283,27 @@ fn resolve_live_catalogue_backends(fixture: &dealer::DealerFixture) -> Value {
     assert!(host.resolve_created_backend(&files, CreatedBackendAddress::Name("unowned-preflight-neighbour")).is_err());
     json!({"origin":{"backend_id":origin.id,"manifest":origin.manifest,"opened_by_actual_id":true},
         "created":created,"unowned_name_refused":true,"id_derived_by_judge":false})
+}
+
+/// These scripted fixture contracts contain only SelectRecordsNode. Never execute an
+/// arbitrary real model's graph on the strength of a name or this fixture's policy.
+fn probe_scripted_catalogue(fixture:&dealer::DealerFixture, backend_id:&str, name:&str, graph:&str, filter:Value) -> Value {
+    use crate::agent::ToolBox;
+    fixture.host.with_backend_id(backend_id, |b| {
+        let source = b.read_declaration(&format!("tools/{graph}.mmd")).unwrap();
+        let node_lines = source.lines().filter(|l|l.contains("[\"")).collect::<Vec<_>>();
+        assert_eq!(node_lines.len(),1,"fixture read-only single-node contract");
+        assert!(node_lines[0].contains("SelectRecordsNode("),"only the known read-only primitive is admitted in this fixture");
+        let inner = crate::backend_tools::BackendTools { backend:b };
+        let tools = crate::declare::DeclarationTools {backend:b,inner:&inner};
+        let arguments = json!({"graph":graph,"arguments":{"filter":filter},"dry_run":false});
+        let id = format!("judge-customer-{name}");
+        let call = crate::llm::ToolCall::new(&id,"run_graph",arguments.to_string());
+        let response = tools.call(&call);
+        let parsed:Value = serde_json::from_str(&response.content).expect("actual tool JSON");
+        assert!(parsed.get("error").is_none(),"actual customer probe failed: {parsed}");
+        json!({"call_id":id,"backend_id":backend_id,"tool":"run_graph","arguments":arguments,
+            "origin":"judge_readonly_probe","response":parsed,"raw_response":response.content,
+            "published_declaration":source,"fixture_read_only_contract_checked":true})
+    }).unwrap()
 }
