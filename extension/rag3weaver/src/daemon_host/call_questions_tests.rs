@@ -15,7 +15,7 @@ const ASK: &str = "%% tool: ask_price\n%% description: asks how a price is writt
 
 /// A host serving the `tools` (name, graph), its manifest and an MCP session.
 #[cfg(all(feature = "code", feature = "rag3db-native"))]
-fn asking_host(d: &std::path::Path, tools: &[(&str, &str)]) -> (Arc<super::DaemonHost>, std::path::PathBuf, String) {
+pub(super) fn asking_host(d: &std::path::Path, tools: &[(&str, &str)]) -> (Arc<super::DaemonHost>, std::path::PathBuf, String) {
     let (_depot, manifeste) = depot_inscrit(d, true);
     let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifeste).unwrap()).unwrap();
     for (name, graph) in tools {
