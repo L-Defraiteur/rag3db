@@ -412,7 +412,7 @@ fn two_disposable_hosts_keep_one_campaign_ledger_for_all_guarded_role_factories(
             |m| {
                 // A raw backend models.llm is eagerly connected by Backend::open, outside host factories.
                 // This profile resolves its parent through large; graph LLM services remain undeclared.
-                m["models"].as_object_mut().unwrap().remove("llm");
+                m["models"] = json!({});
                 m["roles"]["large"] = json!([root_source.name.clone().unwrap()]);
             },
             move |h| {
@@ -582,5 +582,74 @@ fn two_disposable_hosts_keep_one_campaign_ledger_for_all_guarded_role_factories(
     super::super::write_refusal(
         "campaign-host-factories",
         json!({"local_only":true,"opening":{"upper_spent":2,"upper_held":1},"states":states,"constructors":6,"http_connections":6,"lines":lines,"factory_events":policy.events.lock().unwrap().clone(),"film":movie,"historical_ledgers_modified":false}),
+    );
+}
+
+fn certificate(base: &Path) -> Value {
+    json!({"schema_version":1,"day_utc":day(),"currency":"USD","campaign_cap_usd":10,"verdict":"KNOWN",
+        "coverage":{"status":"complete","all_paid_launches_enumerated":true,"all_writer_routes_attested":true,"real_files":1},
+        "observed_window":{"common_cutover":true},"cutover":{"status":"READY","prospective_root":base,"at_utc":format!("{}T00:00:00Z",day())},
+        "opening_spent_usd":2,"opening_held_usd":1,"spent":{"upper_usd":2},"held":{"upper_usd":1},"prospective_daily_cap_usd":7,
+        "real_ledger_provenance":[{"path":"synthetic-only-ledger","sha256":"a".repeat(64)}]})
+}
+fn inventory_bytes(v: &Value) -> (Vec<u8>, String) {
+    use sha2::Digest;
+    let b = serde_json::to_vec(v).unwrap();
+    let s = format!("{:x}", sha2::Sha256::digest(&b));
+    (b, s)
+}
+#[test]
+fn inventory_nulls_and_incomplete_cutover_are_never_an_opening_zero() {
+    let (d, _) = fixture(7.0, Some(opening()));
+    let v = certificate(d.path());
+    let (bytes, sha) = inventory_bytes(&v);
+    let c = Campaign::from_inventory(d.path(), &bytes, &sha).unwrap();
+    assert_eq!(c.state().unwrap()["prospective_allowance"], 7.0);
+    for key in [
+        "opening_spent_usd",
+        "opening_held_usd",
+        "prospective_daily_cap_usd",
+    ] {
+        let mut bad = v.clone();
+        bad[key] = Value::Null;
+        let (b, h) = inventory_bytes(&bad);
+        assert!(Campaign::from_inventory(d.path(), &b, &h).is_err(), "{key}");
+    }
+    let mut bad = v.clone();
+    bad["coverage"]["status"] = json!("incomplete");
+    let (b, h) = inventory_bytes(&bad);
+    assert!(Campaign::from_inventory(d.path(), &b, &h).is_err());
+    assert!(Campaign::from_inventory(d.path(), &bytes, &"0".repeat(64)).is_err());
+    let mut bad = v;
+    bad["cutover"]["status"] = json!("BLOCKED");
+    let (b, h) = inventory_bytes(&bad);
+    assert!(Campaign::from_inventory(d.path(), &b, &h).is_err());
+}
+#[test]
+fn the_real_path_refuses_a_noncertified_opening_and_the_current_g_inventory() {
+    let c = Campaign::new(Path::new(REAL_BASE), Some(opening()));
+    assert!(c.state().unwrap_err().contains("verified inventory"));
+    let provided = std::env::var_os("RAG3WEAVER_CAMPAIGN_INVENTORY_PROOF");
+    let bytes = if let Some(path) = &provided {
+        std::fs::read(path).unwrap()
+    } else {
+        serde_json::to_vec(&json!({"schema_version":1,"day_utc":day(),"verdict":"UNKNOWN","opening_spent_usd":null,"opening_held_usd":null,"cutover":{"status":"BLOCKED"}})).unwrap()
+    };
+    use sha2::Digest;
+    let sha = format!("{:x}", sha2::Sha256::digest(&bytes));
+    if provided.is_some() {
+        assert_eq!(
+            sha,
+            "c6a7f4c13009c9dbad98cb7526e6cac95ac97df394b73bab34b1d9f9665d2887"
+        );
+    }
+    let v: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(v["verdict"], "UNKNOWN");
+    let error = Campaign::real_from_inventory(&bytes, &sha)
+        .err()
+        .expect("no real opening admitted");
+    super::super::write_refusal(
+        "campaign-G-inventory",
+        json!({"source_G_proof":provided.is_some(),"sha256":sha,"verdict":"UNKNOWN","error":error,"models_constructed":0,"auth_calls":0,"real_registry_modified":false}),
     );
 }
