@@ -45,3 +45,14 @@ La console privée Services est indépendante : PR44c8449cd et clôturePR45
 arbres identiques aux merges testés. Aucun lien entre ces fusions et le
 déblocage Ruche, établi séparément ci-dessus. Aucun déploiement ni clé réelle.
 Les décisions de domaine et recharge réservées à Lucie restent en attente.
+
+
+## Premier dépôt refusé, cause lue avant reprise
+
+Attestation3491f2dc9c VERT9/9, arbre propre ; le dépôt refuse pourtant le vrai
+#[test] dont cfg_attr a été étalé par rustfmt. Lecture de witness_check : son
+parcours AWK s'arrête au milieu de l'attribut et perd #[test]. Ticket séparé
+`docs/orchestration/tickets/2026-12-03-pusher-rejects-multiline-test-attributes.md`.
+Le lot remet uniquement cfg_attr sur une ligne, sans changer ses conditions,
+son corps ou sa suite navigateur. Les preuves et l'attestation seront rejouées
+sur cette tête ; aucun reclassement de suite ou contournement de garde.

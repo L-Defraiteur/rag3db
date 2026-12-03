@@ -168,10 +168,7 @@ impl Drop for Harness {
     }
 }
 #[test]
-#[cfg_attr(
-    not(feature = "navigateur"),
-    ignore = "browser witness: run with navigateur and RAG3WEAVER_EXIGER_NAVIGATEUR=1"
-)]
+#[cfg_attr(not(feature = "navigateur"), ignore = "browser witness: run with navigateur and RAG3WEAVER_EXIGER_NAVIGATEUR=1")]
 fn the_hives_usage_is_read_through_the_host_without_exposing_its_key() {
     use super::navigateur::{navigateur_ou_saut, Navigateur};
     let Some(binary) =
@@ -250,10 +247,7 @@ fn the_hives_usage_is_read_through_the_host_without_exposing_its_key() {
     );
 }
 #[test]
-#[cfg_attr(
-    not(feature = "navigateur"),
-    ignore = "browser witness: run with navigateur and RAG3WEAVER_EXIGER_NAVIGATEUR=1"
-)]
+#[cfg_attr(not(feature = "navigateur"), ignore = "browser witness: run with navigateur and RAG3WEAVER_EXIGER_NAVIGATEUR=1")]
 fn configured_usage_actions_are_links_but_never_invented_commercial_addresses() {
     use super::navigateur::{navigateur_ou_saut, Navigateur};
     let Some(binary) = navigateur_ou_saut(
@@ -291,10 +285,7 @@ fn configured_usage_actions_are_links_but_never_invented_commercial_addresses() 
         .contains(KEY));
 }
 #[test]
-#[cfg_attr(
-    not(feature = "navigateur"),
-    ignore = "browser witness: run with navigateur and RAG3WEAVER_EXIGER_NAVIGATEUR=1"
-)]
+#[cfg_attr(not(feature = "navigateur"), ignore = "browser witness: run with navigateur and RAG3WEAVER_EXIGER_NAVIGATEUR=1")]
 fn unavailable_or_invalid_usage_never_becomes_zero_or_a_success() {
     use super::navigateur::{navigateur_ou_saut, Navigateur};
     let Some(binary) =
