@@ -131,3 +131,25 @@ Rouge de préparation conservé dans journaux-ed/design-reader-union-20261203-r3
 Correction : reprise des trois fichiers partagés par fusion à trois entrées,
 résolution bornée ligne par ligne et conservation de leurs fins complètes.
 Ce rouge de composition n'est pas un rouge fonctionnel du lecteur.
+
+
+Recette union r3 : base master b5352c2e50, parents bac97 et Usage55e25 exact,
+vue Usage, relais, locales et usage-core byte-identiques à Usage55e25.
+Routes Design et Usage composées dans ide.rs/host.ts/main.tsx ; flux-worker,
+préférences hôte et contrats de reconnexion master conservés. Le bundle
+app.js/app.css/bundle.json est régénéré sur luciepc depuis ces seules sources ;
+--check vert après correction du rouge de composition, log build-a470.log.
+
+Qualification prévue sur tête figée propre : vrais tests lecteur Python (5),
+MCP publication Python (4), test Node design-reader, vraie route HTTP
+avec token/cookie et /ide/design, puis témoins Usage HTTP (3) pour l'union,
+check_features (9 jeux de cette source). Pas de lib entière/NAV auteur ni
+rejeu de train. Poste CPU/32GiB/j8, budget global 2400 secondes, magasin
+SDK épinglé sans modification, target ED design conservé avec garde réelle
+et reprise d'origine connue. Pins backend installé/Node/esbuild avant/après,
+sources/ELF SDK et propreté contrôlés ; arrêt au premier rouge et diagnostic
+avant toute reprise. Aucun fournisseur de modèle réel ou service partagé.
+
+Dépôt ordinaire uniquement après vert sur la tête à déposer et contrôle
+Usage : pin intégré compatible ou parent de file explicite selon procédure.
+Aucun doublon Usage autonome ni L1 porté ; maquettes de référence inchangées.
