@@ -25,6 +25,7 @@ fn entity() -> Value {
         fields.insert(key.into(), json!({"type": "string"}));
         properties.insert(key.into(), json!({"type": "string"}));
     }
+    fields.insert("version".into(), json!({"type": "string", "isContent": true}));
     fields.insert("prix_ttc".into(), json!({"type": "double"}));
     properties.insert("prix_ttc".into(), json!({"type": "number"}));
     json!({"description": "A real stock listing; an unknown price is absent, never zero", "schema": {"type": "object", "properties": properties}, "config": {"fields": fields, "hashsafe": ["ref"], "signals": ["bm25"]}})

@@ -343,3 +343,15 @@ Référence relue config.rs et SearchSignals::Deserialize : signals=["bm25"].
 Correction de la réponse modèle ; aucune modification du validateur.
 Le témoin complet retour-correction/clôture est préparé, mais ne sera joué
 qu’après construction verte. Ses résultats ne sont pas présumés.
+
+
+### Contenu requis par le moteur
+
+Sourcea638b597c4 :0/1/0,19,19s. La configuration BM25 passe la validation
+Rust mais le moteur refuse encore l’entité sans champ de contenu. Trace
+exacte conservée : Entity Vehicule has no content fields. Le modèle déclare
+version comme isContent=true, tout en gardant uniquement bm25 ; pas de
+service d’embarquement ajouté. Cette étape distingue validation configuration
+et ouverture réelle du schéma, sans attribuer un succès à la seule validation.
+Archive des quatre premiers refus vérifiée PC/local :36 fichiers845545octets,
+manifest37078d2d50a838f763a3c898ecd6c6f8774638c5ca1bd89a27ebab7192d07448.
