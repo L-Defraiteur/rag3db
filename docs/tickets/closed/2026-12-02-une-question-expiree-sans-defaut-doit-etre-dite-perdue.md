@@ -1,6 +1,6 @@
 # Une question expirée sans défaut doit être dite perdue
 
-- **État** : en cours, reprise tty du 2 décembre 2026
+- **État** : corrigé 91c653ff2dbfdb42621cdc5e14b6eb18b4341c34, PR1205 fusionnée ; clôture vérifiée le 3 décembre 2026
 - **Famille** : produit
 - **Gravité** : réponse fausse : une échéance sans réponse est confondue avec un échec d'exécution
 - **Atteignable en service** : oui, un outil déclare AskNode sans default, reçoit une boîte de questions mais aucune réponse avant within
@@ -45,5 +45,17 @@ ne dépend pas d'A2 et ne le modifie pas. Les journaux du pousseur sont préserv
 
 ## Fin
 
-Témoin rouge puis vert, non sauté, régressions questions/écoute vertes, dépôt au
-pousseur et validation de l'atterrissage. Le ticket reste ouvert jusque-là.
+Témoin rouge puis vert, non sauté :7tests questions et14tests écoute verts,
+0échec/0ignoré, attestation auteur8/8 sur9a0ca0fd1aec282dcffa801a3a1e87f0d5c542ba.
+Preuves détaillées : docs/tty/02-12-2026/03-preuves-expiration-question.md.
+
+Le 3 décembre, queue/log/landed relus à luciepc : lot tty-question-expiry-lost
+rejoué VERT(rc0) à01:08:27, puis poussé à01:09:30 ; landed.tsv relie la tête
+auteur9a0ca0fd1aec282dcffa801a3a1e87f0d5c542ba au commit
+91c653ff2dbfdb42621cdc5e14b6eb18b4341c34. PR1205 vérifiée MERGED, mergeCommit
+0456add27875090cdade3bdd89c8d5600e872af0 ; les deux commits sont ancêtres
+d'origin/master après fetch. Aucun nouveau test ni rejeu nécessaire à la clôture.
+
+Le diagnostic au redémarrage et la reprise durable ne sont pas livrés par ce
+lot ; ticket distinct docs/tty/tickets/2026-12-02-reprendre-les-runs-a-questions-apres-redemarrage.md.
+A2 créé-backend-param-2 est conservé en file, sans modification ou redépôt.
