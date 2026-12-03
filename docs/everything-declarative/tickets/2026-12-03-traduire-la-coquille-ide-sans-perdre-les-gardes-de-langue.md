@@ -87,3 +87,16 @@ Un ancien cache fr pourrait donc imposer le français à une personne sans choix
 contrairement à l'anglais par défaut décidé et à l'autorité hôte. Préparer un
 vrai témoin navigateur cache fr/hôte null avant de corriger ; le reload avec
 cache vidé ne couvre pas ce cas. Pas d'attribution à la persistance hôte.
+
+Cache L0 : premier filtre de recette limité à the_ n'a pas sélectionné le
+nouveau a_browser... ; trois vrais témoins L1/noms/reload verts, puis assertion
+de recette rouge, PAS preuve du cache. Après diagnostic, seul témoin cache joué
+sous son vrai nom/source ec4445 : 0/1/0, fr obtenu alors que l'hôte rend null
+et anglais attendu. Journaux cache-red et cache-red2 conservés séparément.
+
+Correction ciblée : la langue initiale est anglais, seule la préférence hôte
+peut l'adopter ensuite ; supprimer lecture ET écriture du cache navigateur
+i18n (aucune autre donnée localStorage touchée). Le clic reste réactif et
+POST garde le choix chez l'hôte ; panne de route dite au journal pour la
+session, pas présentée comme une persistance. Le témoin cache fr/hôte null
+sera rejoué avec tous les autres après nouveau bundle.

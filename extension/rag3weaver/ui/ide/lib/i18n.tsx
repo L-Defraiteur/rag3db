@@ -1,6 +1,6 @@
 // **The IDE's languages** (2 December 2026, Lucie: English by default, French by a flag). The language is the
 // person's, kept by the host (English until they choose) (`GET`/`POST /ide/preferences {lang}`, ED's route), followed by every open window (the
-// `preferences` state on the stream); localStorage only caches it for the first render. A view calls `t()`.
+// `preferences` state on the stream); the browser never supplies another person's preference. A view calls `t()`.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import en from "../locales/en.json";
 import fr from "../locales/fr.json";
@@ -10,7 +10,6 @@ import { formatMoney, formatPercent, isLanguage, pickLanguage, translate, type C
 export { LANGUAGES, type Language } from "@/lib/i18n-core";
 
 export const CATALOGUES: Catalogues = { en, fr };
-const CACHE = "rag3weaver.lang";
 
 type Source = { read: () => Promise<Language | null>; write: (lang: Language) => Promise<void> };
 
@@ -45,26 +44,11 @@ type I18n = {
 
 const I18nContext = createContext<I18n | null>(null);
 
-function firstGuess(): Language {
-  let cached: string | null = null;
-  try {
-    cached = localStorage.getItem(CACHE);
-  } catch {
-    cached = null;
-  }
-  return pickLanguage({ person: cached });
-}
-
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Language>(firstGuess);
+  const [lang, setLangState] = useState<Language>(() => pickLanguage({ person: null }));
 
   const adopt = useCallback((next: Language) => {
     setLangState(next);
-    try {
-      localStorage.setItem(CACHE, next);
-    } catch {
-      // A browser without storage: the host keeps the choice anyway.
-    }
   }, []);
 
   useEffect(() => {
