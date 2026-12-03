@@ -113,3 +113,128 @@ fn a_real_chat_searches_body_passages_and_opens_the_same_current_source() {
     assert_ne!(current["source_hash"], passage["source_hash"]);
     assert!(current["content"].as_str().unwrap().contains("actuelle changée"));
 }
+
+fn direct(tools: &super::ticket_tools::TicketTools<'_>, name: &str, args: Value) -> Value {
+    let turn = tools.call(&crate::llm::ToolCall::new("ticket-probe", name, args.to_string())).unwrap();
+    serde_json::from_str(&turn.content).unwrap()
+}
+
+struct SearchAudit {
+    inner: Arc<dyn crate::tool_outputs::OutputSearch>,
+    corpora: Mutex<Vec<Vec<String>>>,
+}
+impl crate::tool_outputs::OutputSearch for SearchAudit {
+    fn search(&self, sources: &[(String,String)], args: &Value) -> Result<String,String> {
+        self.corpora.lock().unwrap().push(sources.iter().map(|(p,_)|p.clone()).collect());
+        self.inner.search(sources,args)
+    }
+}
+
+#[test]
+fn a_sparse_reformulation_finds_a_current_passage_without_lexical_overlap() {
+    use crate::embedder::CallbackSparseEmbedder;
+    use crate::sparse_index::SparseVector;
+    let d = tempfile::tempdir().unwrap();
+    let r = Rig::new(d.path());
+    r.write("docs/tickets/slow.md", "ouvert", "Le traitement est ralenti sans panne.");
+    let sparse = Arc::new(CallbackSparseEmbedder::new(|texts| Ok(texts.iter().map(|t| {
+        let token = if t.contains("latence exploratoire") || t.contains("traitement est ralenti") { 73 } else { 92 };
+        SparseVector::new(vec![token],vec![1.0])
+    }).collect())));
+    let searcher = Arc::new(crate::tool_outputs::HybridOutputSearch {sparse:Some(sparse)});
+    let tools = super::ticket_tools::TicketTools::capture(Some(r.a.racine.clone())).unwrap().with_host(&r.a.host).with_searcher(Some(searcher));
+    let result = direct(&tools,"search_tickets",json!({"query":"latence exploratoire","limit":1,"deadline_ms":2000}));
+    assert!(result.get("error").is_none(),"{result}");
+    assert_eq!(result["search"]["sparse"],true);
+    let passage = &result["search"]["passages"][0];
+    assert!(passage["text"].as_str().is_some_and(|s|s.contains("traitement est ralenti")),"{result}");
+    assert_eq!(result["tickets"][0]["id"],passage["id"]);
+    let current = direct(&tools,"read_ticket",json!({"id":passage["id"]}));
+    assert_eq!(current["source_hash"],passage["source_hash"]);
+}
+
+#[test]
+fn the_global_best_outside_filters_is_excluded_before_the_common_limit_one() {
+    use crate::embedder::CallbackSparseEmbedder;
+    use crate::sparse_index::SparseVector;
+    use crate::tool_outputs::OutputSearch;
+    let d = tempfile::tempdir().unwrap();
+    let r = Rig::new(d.path());
+    let term = "aiguillage_unique_20261203";
+    r.write("docs/tickets/allowed.md","ouvert",&format!("{term} ALLOWED {}", "bruit ".repeat(300)));
+    r.write("docs/tickets/wrong-column.md","en cours",&format!("{} WRONG_COLUMN",format!("{term} ").repeat(20)));
+    r.write("docs/tickets/wrong-date.md","ouvert",&format!("{} WRONG_DATE",format!("{term} ").repeat(20)));
+    r.write("docs/tickets/closed/closed.md","corrigé",&format!("{} CLOSED",format!("{term} ").repeat(20)));
+    let wrong_date = r.a.racine.join("docs/tickets/wrong-date.md");
+    std::fs::write(&wrong_date,std::fs::read_to_string(&wrong_date).unwrap().replace("2026-12-03","2026-12-04")).unwrap();
+    // A real, distinct project is held by the same host, with the same workspace basename.
+    let foreign_templates = d.path().join("foreign/templates");
+    std::fs::create_dir_all(foreign_templates.parent().unwrap()).unwrap();
+    crate::code_tree::copy(&r.a.h.manifest.parent().unwrap().parent().unwrap().parent().unwrap(),&foreign_templates,false).unwrap();
+    let foreign_manifest = foreign_templates.join("backends/atelier/backend.json");
+    let foreign_root = d.path().join("foreign/rw");
+    std::fs::create_dir_all(foreign_root.join("docs/tickets")).unwrap();
+    let foreign_path = foreign_root.join("docs/tickets/foreign.md");
+    let foreign_text = std::fs::read_to_string(r.a.racine.join("docs/tickets/closed/closed.md")).unwrap().replace("CLOSED","FOREIGN_BEST").replace("corrigé","ouvert");
+    std::fs::write(&foreign_path,&foreign_text).unwrap();
+    let mut m: Value = serde_json::from_slice(&std::fs::read(&foreign_manifest).unwrap()).unwrap();
+    m["workspace"]["root"] = json!(foreign_root);
+    std::fs::write(&foreign_manifest,m.to_string()).unwrap();
+    let foreign_hosted = r.a.host.hosted(&foreign_manifest).unwrap();
+    r.a.host.with_backend(&foreign_hosted, |_| ()).unwrap();
+    let copy = d.path().join("board.json");
+    std::fs::write(&copy,json!({"columns":[
+        {"id":"only","title":"Colonne libre","takes":[{"kind":"ticket","state":["ouvert"]}]},
+        {"id":"other","title":"Autre colonne","takes":[{"kind":"ticket"}]}
+    ]}).to_string()).unwrap();
+    r.a.host.set_board_copy(copy);
+    let sparse = Arc::new(CallbackSparseEmbedder::new(|texts| Ok(texts.iter().map(|t| {
+        let weight = if t.contains("FOREIGN_BEST") {1000.0} else if t.contains("WRONG_COLUMN") {800.0} else if t.contains("WRONG_DATE") {600.0} else if t.contains("CLOSED") {400.0} else {1.0};
+        SparseVector::new(vec![41],vec![weight])
+    }).collect())));
+    let common: Arc<dyn OutputSearch> = Arc::new(crate::tool_outputs::HybridOutputSearch{sparse:Some(sparse)});
+    let options = json!({"query":term,"limit":1,"deadline_ms":2000,"format":"json"});
+    let mut global = vec![(foreign_path.display().to_string(),foreign_text)];
+    for path in ["docs/tickets/wrong-column.md","docs/tickets/wrong-date.md","docs/tickets/closed/closed.md","docs/tickets/allowed.md"] {
+        global.push((path.to_string(),std::fs::read_to_string(r.a.racine.join(path)).unwrap()));
+    }
+    let oracle: Value = serde_json::from_str(&common.search(&global,&options).unwrap()).unwrap();
+    assert_eq!(oracle["passages"][0]["path"],foreign_path.display().to_string(),"the oracle must really prefer the foreign source: {oracle}");
+    let audit = Arc::new(SearchAudit{inner:common,corpora:Mutex::new(Vec::new())});
+    let tools = super::ticket_tools::TicketTools::capture(Some(r.a.racine.clone())).unwrap().with_host(&r.a.host).with_searcher(Some(audit.clone()));
+    let result = direct(&tools,"search_tickets",json!({"query":term,"state":"open","column":"only","filters":[{"kind":"creation","from":"2026-12-03","to":"2026-12-03"}],"limit":1,"deadline_ms":2000}));
+    assert!(result.get("error").is_none(),"{result}");
+    assert_eq!(*audit.corpora.lock().unwrap(),vec![vec!["docs/tickets/allowed.md".to_string()]],"all eligibility constraints must precede the common engine, not merely postfilter top-k");
+    assert_eq!(result["search"]["passages"][0]["path"],"docs/tickets/allowed.md");
+    assert_eq!(result["search"]["returned"],1);
+    assert_eq!(result["search"]["unit"],"passages");
+    let refused = direct(&tools,"search_tickets",json!({"query":term,"filters":[{"kind":"comment","actor":"person:alice","from":"2026-12-03"}]}));
+    assert_eq!(refused["code"],"unsupported_filter");
+    assert_eq!(audit.corpora.lock().unwrap().len(),1,"an unavailable actor filter must not start a broader search");
+}
+
+#[test]
+fn a_source_changed_during_ranking_never_relabels_an_old_passage_with_a_new_hash() {
+    use crate::embedder::CallbackSparseEmbedder;
+    use crate::sparse_index::SparseVector;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let d = tempfile::tempdir().unwrap();
+    let r = Rig::new(d.path());
+    r.write("docs/tickets/changing.md","ouvert","revalidation_ticket_avant");
+    let path = r.a.racine.join("docs/tickets/changing.md");
+    let after = std::fs::read_to_string(&path).unwrap().replace("revalidation_ticket_avant","revalidation_ticket_apres");
+    let once = AtomicBool::new(false);
+    let sparse = Arc::new(CallbackSparseEmbedder::new(move |texts| {
+        if !once.swap(true,Ordering::SeqCst) { std::fs::write(&path,&after).unwrap(); }
+        Ok(texts.iter().map(|_|SparseVector::new(vec![88],vec![1.0])).collect())
+    }));
+    let tools = super::ticket_tools::TicketTools::capture(Some(r.a.racine.clone())).unwrap().with_host(&r.a.host).with_searcher(Some(Arc::new(crate::tool_outputs::HybridOutputSearch{sparse:Some(sparse)})));
+    let before = direct(&tools,"list_tickets",json!({}));
+    let id = before["tickets"][0]["id"].clone();
+    let result = direct(&tools,"search_tickets",json!({"query":"revalidation_ticket_avant","limit":1,"deadline_ms":2000}));
+    assert_eq!(result["code"],"ticket_sources_changed","{result}");
+    assert!(result.get("search").is_none());
+    let read = direct(&tools,"read_ticket",json!({"id":id}));
+    assert!(read["content"].as_str().unwrap().contains("revalidation_ticket_apres"));
+    assert_ne!(before["tickets"][0]["source_hash"],read["source_hash"]);
+}
