@@ -66,7 +66,7 @@ fn failed(why: impl Into<String>) -> TurnOutput {
 
 /// The backend's tools, only those the turn offers; each call written in the trace.
 struct Offered<'a> {
-    inner: crate::backend_tools::BackendTools<'a>,
+    inner: &'a (dyn crate::agent::ToolBox + Sync),
     allowed: Vec<String>,
     /// The node types the role's `run_graph` may play; `None`: those of the backend.
     graph_nodes: Option<Vec<String>>,
@@ -113,7 +113,7 @@ impl Offered<'_> {
 
 impl crate::agent::ToolBox for Offered<'_> {
     fn tool_defs(&self) -> Vec<ToolDef> {
-        let mut defs = crate::agent::ToolBox::tool_defs(&self.inner);
+        let mut defs = crate::agent::ToolBox::tool_defs(self.inner);
         if let (Some(host), Some(files)) = (self.host.upgrade(), self.created.as_ref()) {
             host.defs_with_created_backends(files, &mut defs);
         }
@@ -166,7 +166,7 @@ impl crate::agent::ToolBox for Offered<'_> {
                 && serde_json::from_str::<Value>(&call.arguments).ok().is_some_and(|a| a.get("backend").is_some()) {
                 return Turn::tool_result(&call.id, &call.name, json!({"ok":false,"error":"this turn has no task-owned backend scope"}).to_string());
             }
-            crate::agent::ToolBox::call(&self.inner, call)
+            crate::agent::ToolBox::call(self.inner, call)
         });
         let parsed = serde_json::from_str::<Value>(&turn.content).ok();
         let failed = turn.content.trim_start().starts_with("Error") || parsed.as_ref().is_some_and(|v|
@@ -236,12 +236,24 @@ impl TeammateAdapter {
                 Ok(l) => l,
                 Err(e) => return failed(format!("the model of the role « {} » does not connect: {e}", self.role)),
             };
-            // The role's tools bound what the graph asks; without a list of its own, the graph's.
-            let allowed = match names(&self.declared["tools"]) {
-                Some(own) => own.into_iter().filter(|t| input.tools.is_empty() || input.tools.contains(t)).collect(),
-                None => input.tools.clone(),
+            // Use the host's existing catalog and guards, never the raw manifest as a second policy.
+            let backend = crate::backend_tools::BackendTools { backend: b };
+            let declared = crate::declare::DeclarationTools { backend: b, inner: &backend };
+            // The target may be a created backend; task authority belongs to the captured origin.
+            let in_task = created.is_some();
+            let guarded = super::chat::OutilsDuChat::de(b, &declared, in_task)
+                .avec_empreinte(Arc::new(Mutex::new(super::empreintes::Empreintes::default())), 1, p.workspace_root())
+                .avec_les_vues(host.vues_de(&self.backend_id))
+                .with_imports(host.imported_tools(b, &self.backend_id));
+            let role = match crate::dataflow::agent_turn_node::tool_names(self.declared.get("tools")) {
+                Ok(names) => names,
+                Err(why) => return failed(why),
             };
-            let tools = Offered { inner: crate::backend_tools::BackendTools { backend: b }, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()), agents: Some(host.agent_adapters(&self.backend_id)), scope: scope.clone(), host: Arc::downgrade(&host), created: created.clone() };
+            let mut catalog_defs = crate::agent::ToolBox::tool_defs(&guarded);
+            if let Some(files) = &created { host.defs_with_created_backends(files, &mut catalog_defs); }
+            let catalog: Vec<String> = catalog_defs.into_iter().map(|d| d.name).collect();
+            let allowed = crate::dataflow::agent_turn_node::selected_tools(&catalog, input.tools.as_deref(), role.as_deref());
+            let tools = Offered { inner: &guarded, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()), agents: Some(host.agent_adapters(&self.backend_id)), scope: scope.clone(), host: Arc::downgrade(&host), created: created.clone() };
             let max_steps = input.limits["max_steps"].as_u64().unwrap_or(8).clamp(1, 100) as usize;
             let limits = crate::agent::AgentLimits { max_iterations: max_steps, ..Default::default() };
             let mut request = input.prompt.clone();
