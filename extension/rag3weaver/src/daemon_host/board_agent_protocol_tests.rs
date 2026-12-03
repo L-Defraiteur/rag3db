@@ -67,7 +67,8 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     let other=host.hosted(&other_manifest).unwrap();
     let foreign_receipt=host.with_backend(&other,|b|{
         let inner=crate::backend_tools::BackendTools{backend:b};
-        OutilsDuChat::de(b,&inner,false).call(&call("foreign-list","list_tickets",json!({})))
+        let tools=OutilsDuChat::de(b,&inner,false);
+        tools.call(&call("foreign-list","list_tickets",json!({})))
     }).expect("another project really opens");
     let foreign_list:Value=serde_json::from_str(&foreign_receipt.content).unwrap();
     *foreign_id.lock().unwrap()=foreign_list["tickets"][0]["id"].as_str().expect("ID actually listed in the other project").to_string();
