@@ -26,6 +26,8 @@ Deux pistes à évaluer avec les déclarations existantes :
 
 Utiliser directement les routes de rag3weaver lorsqu’elles couvrent les appels du site et les droits du visiteur. Si une capacité manque, l’équipe peut composer le backend avec un serveur applicatif, par exemple NestJS. Consigner ce que ce serveur ajoute concrètement, comme la gestion de session ou l’adaptation d’une route HTTP. Le stock, la recherche et la lecture des fiches restent servis par le backend rag3weaver créé pendant la mission. Dans les deux cas, la preuve visiteur ci-dessous s’applique et la trace permet de suivre la requête jusqu’à ce backend.
 
+Une troisième composition est possible en principe : le serveur web Rust porte les routes du site et utilise la crate `rag3weaver` comme bibliothèque dans son propre processus. La crate contient une cible bibliothèque. Pour qualifier cette option, vérifier depuis une application Rust consommatrice que son API permet de créer le backend à la volée, d’exécuter la recherche et de lire une fiche. La trace des appels Rust doit alors relier la requête HTTP du visiteur à cette instance du backend.
+
 ## Critère de fin du jalon visiteur
 
 Sur hôte jetable, partir des pièces seules. Conserver l’identité du backend créé et la liaison de ses opérations aux routes. Dans un navigateur visiteur neuf, filmer une recherche en langage naturel, un filtre par prix et l’ouverture d’une fiche. Vérifier les références et les prix contre l’attendu conservé côté juge. Modifier ensuite un prix dans le stock de test et constater le prix mis à jour sur la fiche après rechargement. Conserver la trace des requêtes vers ce backend et vérifier que le navigateur visiteur ne reçoit aucun jeton d’administration.
