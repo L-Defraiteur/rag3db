@@ -1299,6 +1299,24 @@ mod tests {
     }
 
     #[test]
+    fn residence_fixture_stops_during_request_thread_start() {
+        let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/residence/test_stop.py");
+        let output = Command::new("timeout")
+            .args(["--kill-after=2s", "25s", "python3"])
+            .arg(script)
+            .output()
+            .expect("run the bounded private fixture stop witness");
+        assert!(
+            output.status.success(),
+            "fixture stop witness: {}\n{}\n{}",
+            output.status,
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr),
+        );
+    }
+
+    #[test]
     fn profil_etranger_entre_processus_est_refuse() {
         if let Ok(chemin) = std::env::var("CX_ACTIVATION_SOURCE_TEST") {
             let source: ModelSource = serde_json::from_slice(&std::fs::read(chemin).unwrap()).unwrap();
