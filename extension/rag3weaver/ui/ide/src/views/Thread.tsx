@@ -27,17 +27,64 @@ const T = (specimens as unknown as { thread: ThreadSpec }).thread;
 /// — the link of a notification, and later the agent's anchor of context.
 export function useAnchor() {
   useEffect(() => {
-    const go = () => {
-      const el = location.hash ? document.getElementById(location.hash.slice(1)) : null;
-      if (!el) return;
-      el.scrollIntoView({ block: "center" });
-      el.setAttribute("data-lit", "true");
-      window.setTimeout(() => el.removeAttribute("data-lit"), 2500);
+    let generation = 0;
+    let observer: MutationObserver | undefined;
+    let expiry: number | undefined;
+    let highlighted: HTMLElement | null = null;
+    const stopWaiting = () => {
+      observer?.disconnect();
+      observer = undefined;
     };
-    const t = window.setTimeout(go, 150);
+    const clearHighlight = () => {
+      if (expiry !== undefined) window.clearTimeout(expiry);
+      expiry = undefined;
+      highlighted?.removeAttribute("data-lit");
+      highlighted = null;
+    };
+    const go = () => {
+      const current = ++generation;
+      stopWaiting();
+      clearHighlight();
+      const id = location.hash.slice(1);
+      if (!id) return;
+      let found = false;
+      const find = () => {
+        if (found || current !== generation) return;
+        const el = document.getElementById(id);
+        if (!el) return;
+        found = true;
+        stopWaiting();
+        highlighted = el;
+        el.scrollIntoView({ block: "center" });
+        el.setAttribute("data-lit", "true");
+        expiry = window.setTimeout(() => {
+          if (current !== generation) return;
+          el.removeAttribute("data-lit");
+          highlighted = null;
+          expiry = undefined;
+        }, 2500);
+      };
+      find();
+      if (found) return;
+      // A thread's response may arrive after the hook. Observe its DOM commit,
+      // including a reused node receiving its id; no delay or polling loop.
+      observer = new MutationObserver(find);
+      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
+      find();
+    };
     window.addEventListener("hashchange", go);
-    return () => { window.clearTimeout(t); window.removeEventListener("hashchange", go); };
-  }, []);
+    window.addEventListener("popstate", go);
+    go();
+    return () => {
+      ++generation;
+      stopWaiting();
+      clearHighlight();
+      window.removeEventListener("hashchange", go);
+      window.removeEventListener("popstate", go);
+    };
+    // Internal navigation may reuse the component with a different thread.
+    // Its effect restarts after the new DOM commit, not before React renders it.
+  }, [location.pathname, location.search]);
 }
 
 export function Thread({ name }: { name?: string }) {
