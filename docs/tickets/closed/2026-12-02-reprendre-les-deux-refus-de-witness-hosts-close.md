@@ -1,6 +1,6 @@
 # Reprendre les deux refus de witness-hosts-close-2
 
-- **État** : en cours, diagnostic des preuves avant tout rejeu
+- **État** : fermé — intégré et ascendance vérifiée le 3 décembre 2026
 - **Famille** : produit
 - **Gravité** : blocage de la qualification de la fermeture des bases des témoins
 - **Atteignable en service** : non pour la fuite de fixtures ; la carte d'accord concerne l'IDE
@@ -144,3 +144,64 @@ Qualification à produire sur cette tête : trois exacts FD+navigateur, bundle
 --check et check_features ; journaux neufs archi-witness-close-03dec-* hors target.
 Redéposer sous le même identifiant pour le rang de retour géré par le pousseur ;
 aucune mutation manuelle de file. CP reste bloqué jusqu'à landed+ascendance.
+
+## Rouge du train FD + site-accounts-s3, 3 décembre02:52:22
+
+Train e3a9cc4f23 reposé sur7264d3abc8 : lib3572/0/148 ignorés ; navigateur
+115 succès/2 échecs/0 ignoré. Ce verdict porte sur le train, pas le lot isolé.
+Le pousseur a engagé sa bissection seule suraf482f3a5c à02:52:27 ; aucun
+rejeu manuel ni modification de la source déposée9b8ded4be2.
+
+Preuve PC originale : ~/.cache/rag3weaver-build/
+pusher-20261203-023430-761-witness-hosts-close-2+1/navigateur.log ;
+SHA256 ee839f763a4007201ad875bc7c4f57bdfa2c8f6d9e275fde903175f2ef7d2209.
+Portée validation-_98bvf1m : ROUGE/code101, erreur null, restes[], nettoyétrue.
+Archive fidèle dédiée deux hôtes : R/archi-witness-train-red-03dec-v1
+(R=~/.cache/rag3weaver-build), journal entier, cinq fichiers de portée et trois
+sources extraites du train ; manifeste SHA256
+cf1ffbb8e39c27f86afa2f3a4041fb859a9f024e8d2fd5737772a360592f1a57.
+
+### Fil mailbox : ancre visible, surbrillance non observée
+
+hive_task_thread_tests::a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction
+refuse « the anchored message lit » : dataset.lit === true jamais observé en20s.
+L'assertion précédente a trouvé le message sous data-task-thread et lu son texte
+« Ajoute un filtre par carburant ». La page est complète, sans requête en vol ni
+erreur JS relevée ; les lectures teammate/thread et teammate finissent HTTP200.
+L'envoi de l'instruction suivante n'est pas atteint. Ce n'est pas l'assertion de
+fermeture d'une carte d'accord : a_late_mailbox_reply_never_reopens_a_closed_approval
+ET the_page_of_a_task_follows_its_teammate_and_answers_its_approval passent dans
+ce même train. On ne réattribue donc pas ce rouge au défaut mailbox déjà corrigé.
+La primitive useAnchor tente une fois après150ms, puis sur hashchange, et retire
+la surbrillance après2500ms : un message chargé après cette tentative est une
+hypothèse statique à vérifier, pas une causalité acquise par ces traces.
+Les messages FTS de fermeture incomplète voisins ne portent pas d'attribution
+suffisante à cette assertion ; aucun errno24 prouvé dans son bloc d'échec.
+
+### Sept onglets : arrêt avant la navigation vers le septième
+
+navigateur::six_onglets_ouverts_laissent_une_septieme_vue_se_rendre refuse la
+condition de navigation arbre : liste #vue li a ET flux.readyState ===1.
+La page affiche main.rs/5lignes, document complete, ancien=false, requêtes
+finies dont ide/call200, sans erreur relevée ni requête en vol. Le diagnostic
+ne donne pas séparément les deux opérandes ni le numéro d'onglet atteint :
+on ne prétend donc pas connaître l'état exact du flux ou le nombre déjà ouvert.
+Le chemin attendu est /arbre/, avant /fichier/main.rs et son assertion <5s :
+aucune mesure du septième rendu n'est acquise par cet échec. Aucun lien causal
+établi avec la génération mailbox, ni avec une fuite FD.
+
+Suite : attendre verdict isolé/fusion ; conserver les deux rouges même si
+l'isolé passe. CP et B2 restent bloqués sur landed+ascendance vérifiés. Ticket
+ouvert ; cette note documentaire séparée ne change pas le lot gelé en bissection.
+
+## Clôture après atterrissage vérifié, 3 décembre03:08:54
+
+Source9b8ded4be26d29cfb83190ee4a9b4309fa9195e4 ; bissection isoléeaf482f3a5c
+VERT rc0 à03:08:01. PR1221 poussée à03:08:54 ; landed.tsv indique
+554dfab1a0d2500acb9fa72c886bc9b9645ecfcc, vérifié ancêtre origin/master après
+fetch. Le lot est absent de queue.tsv. Le défaut de portée du témoin et le
+chemin reproduit de carte réouverte sont intégrés ; ce ticket de reprise est clos.
+Le rouge du train initial (115/2 navigateur) reste conservé et non attribué ;
+le vert isolé ne constitue pas une explication causale de ces deux échecs.
+Codeparsers a reçu le déblocage de tool-output-handles-2, réception explicite confirmée dans son fil le 3 décembre ; aucune fusion de son propre lot n'est déduite. B2 reprend dans
+son lot distinct, sans fournisseur réel.
