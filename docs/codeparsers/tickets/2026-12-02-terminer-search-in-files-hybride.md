@@ -1,9 +1,9 @@
 # Terminer search_in_files hybride
 
-- **État** : en cours, lot 1 repris le 2 décembre après le départ donné par Lucie
+- **État** : en cours, lot1 intégré par PR1217 ; sorties d’outils et échantillon du Banc restent à traiter
 - **Famille** : produit
 - **Gravité** : planification, recherche de passages dans les fichiers et sorties volumineuses
-- **Atteignable en service** : non pour ce lot non déposé ; outil prévu dans le catalogue
+- **Atteignable en service** : oui pour le lot1 livré dans les catalogues code/snapshot/atelier ; sorties d’outils encore en attente
 - **Touche rag3weaver** : oui, recherche hybride et nœuds de graphe
 - **Pour** : codeparsers
 - **Signalé par** : Lucie ; docs/codeparsers/02-12-2026/01-rapport-de-la-session.md, sections En cours et Reprendre
@@ -158,3 +158,25 @@ La tête suivant ce constat ne change que le ticket. Dernière étape avant
 dépôt : check_features sur cette tête exacte et propre ; lire final-features/
 avant toute reprise, ne pas rejouer un journal fini. Les anciens verts8/8
 ne sont pas réutilisés ; le lot2 demeure bloqué par sa dépendance Archi.
+
+
+## Lot1 intégré : preuve du3décembre2026
+
+La ligne landed.tsv relue sur luciepc associe search-in-files-1,
+source58b906facb6f2b8d796838c0067d85ab256dc018 et tête finale qualifiée
+7264d3abc804105c52251d928c4c79bd6fe737ee.
+[PR1217](https://github.com/L-Defraiteur/rag3db/pull/1217) est MERGED,
+commit4a61159b1e9b1afaf7f621b7aecbc0003bb6068a. Ce commit et la tête finale
+du train sont tous deux ancêtres de origin/master relu (merge-base vérifié).
+Le redépôt avait été accepté à02:10:06 avec rang1 restauré ; check_features
+VERT9/9 sur la source exacte58b906facb, en complément des76 témoins ciblés,
+du parcours de vue glob et des trois catalogues détaillés ci-dessus.
+Les journaux bruts restent dans search-in-files-repose-20261203/ à luciepc ;
+landed.tsv et la réponse structurée PR1217 sont conservés dans son sous-dossier
+lot1-landed/. L'étape annoncée comme restante avant dépôt est donc accomplie.
+
+Le parent reste ouvert : lot2 sorties d'outils (output:/ToolOutputLimit.search)
+puis échantillon/mesure de qualité du Banc. Le train FD vient seulement d'être
+pris ; ce départ ne constitue pas un atterrissage ni un déblocage. Attendre le
+signal Archi puis vérifier fusion/ascendance et les dépendances effectives
+avant toute reprise du lot2 ; ne pas créer de stockage concurrent à OutputKeep.
