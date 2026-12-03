@@ -59,3 +59,5 @@ WT neuf PC `~/git_workspaces/archi/03-12-2026-backend-model-binding-impl`, branc
 707d conservé : `validation-bi2kd1_4` refuse compilation car profil sans navigateur laisse Campaign::from_banc_declaration inutilisé ; recette corrigée avec navigateur, filtre natif seul. `validation-0ky__xo8` joue 0/1/0 en0.10s et refuse la déclaration LlmNode sans response_schema : correction de montage par schéma JSON objet, aucun changement produit. Rouge causal toujours attendu après ces deux diagnostics.
 
 Rouge causal `423c8d273b` : 0/1/0 1.12s, `validation-t8u7hy5n`, assertion de métadonnées constructeur/fabrique=1 au lieu de0. Témoin complémentaire publié avant correction : sans métadonnées déclarées, chat_state ne doit pas sonder sa fabrique ni inventer modèle/contexte.
+
+84290e77fa passe 2/0/0 en2.55s, `validation-wnibz0pd` VERT/nettoyé : ouverture/métadonnées sans fabrique, graphe fermé sans constructeur, deux Scope et quatre lignes privées. Contrôle renforcé publié séparément avant suite : la fabrique doit aussi retrouver l'Arc Ledger de l'hôte sur le thread du graphe, pas seulement garder le registre explicite de notre double.

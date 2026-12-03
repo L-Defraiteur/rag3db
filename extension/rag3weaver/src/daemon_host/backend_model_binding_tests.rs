@@ -40,6 +40,10 @@ fn backend_and_chat_metadata_do_not_construct_a_model_before_admission() {
             if !admitted.load(Ordering::SeqCst) {
                 return Err("capture closed before constructor".into());
             }
+            assert!(
+                Arc::ptr_eq(&crate::usage_ledger::user_ledger(), &ledger),
+                "the provider factory must inherit THIS host's ledger across the graph thread"
+            );
             assert_eq!(source.model, "bound-offline");
             ctors.fetch_add(1, Ordering::SeqCst);
             let cb = cb.clone();
@@ -71,7 +75,9 @@ fn backend_and_chat_metadata_do_not_construct_a_model_before_admission() {
             )
         }) as super::chat::ChatModel
     };
-    let host = Arc::new(super::chat_qui_code::hote(d.path(), chat).with_modele_nomme(named));
+    let mut owned = super::chat_qui_code::hote(d.path(), chat).with_modele_nomme(named);
+    owned.ledger = Some(ledger.clone());
+    let host = Arc::new(owned);
     host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
     host.with_backend(&h, |_| ()).unwrap();
