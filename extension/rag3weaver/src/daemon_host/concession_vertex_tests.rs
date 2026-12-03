@@ -65,6 +65,7 @@ fn prepare(proof:&Path, film:&Film, paid:bool)->Assembly {
     assert!(prices.monthly_cap>0. && prices.monthly_cap<=0.1);
     assert!(before["remaining"].as_f64().unwrap()>0.);
     save(proof,"budget-before.json",&before);
+    save(proof,"budget-month-before.json",&campaign.ledger().report(&campaign::day()[..7],&campaign::day()));
     let sources=dealer::DealerSources::from([("orchestrator".into(),source("orchestrator")),("dealer-inspector".into(),source("dealer-inspector")),("small".into(),source("small"))]);
     let profile=dealer::DealerProfile{orchestrator:sources["orchestrator"].clone(),dealer_inspector:sources["dealer-inspector"].clone(),small:sources["small"].clone(),streams_events:true};
     let f=Factories::new(film.gate(),sources.clone());
@@ -122,16 +123,28 @@ fn real_profile_refuses_before_capture_without_constructing_the_provider() {
 
 #[test]
 #[ignore="paid productive one-shot; explicit selected launch only after preflight"]
-fn first_deepseek_concession_attempt() {
+fn first_deepseek_concession_attempt() { concession_attempt(false); }
+
+#[test]
+#[ignore="paid second productive attempt; explicit preflight and distinct marker required"]
+fn second_deepseek_concession_attempt() { concession_attempt(true); }
+
+fn concession_attempt(second:bool) {
     assert_eq!(std::env::var("RAG3WEAVER_CONCESSION_PAID").as_deref(),Ok("one-shot-0.10"));
     let proof=root();
     let credential=std::env::var_os("GOOGLE_APPLICATION_CREDENTIALS").expect("absolute ADC pointer resolved BEFORE isolated HOME");
     assert!(Path::new(&credential).is_absolute()); // Never read, copy, inspect or hash this JSON.
-    let marker=Path::new(campaign::REAL_BASE).join("concession-first-attempt.started");
+    if second {
+        assert_ne!(proof,Path::new("/home/lucied/.cache/rag3weaver-build/banc-concession-deepseek-first-20261203-shorttmp"));
+        assert!(Path::new(campaign::REAL_BASE).join("concession-first-attempt.started").is_file(),"first attempt must remain preserved");
+        verify_public_assets(&proof);
+    }
+    let marker=Path::new(campaign::REAL_BASE).join(if second {"concession-second-attempt.started"} else {"concession-first-attempt.started"});
     std::fs::OpenOptions::new().write(true).create_new(true).open(marker).expect("one attempt only; no duplicate launch");
     let binary=navigateur_ou_saut("concession-real-one-shot").expect("capture browser required");
-    let film=Film::new(&proof.join("guarded-film"),"Concession DeepSeek first attempt HD");
+    let film=Film::new(&proof.join("guarded-film"),if second {"Concession DeepSeek second attempt HD"} else {"Concession DeepSeek first attempt HD"});
     let mut a=prepare(&proof,&film,true);
+    if second { verify_indexed_models(&a,&proof); }
     let sources=verify_visible_sources(&a.fixture,&proof);
     let block=sources.iter().map(|s|format!("- {}",s["path"].as_str().unwrap())).collect::<Vec<_>>().join("\n");
     let message=format!("{ORIGINAL}\n\n{SEARCH_NEED}\n\nSources disponibles dans le dossier de travail :\n{block}");
@@ -350,6 +363,22 @@ fn preflight_private_home_indexes_models_with_explicit_public_assets() {
     drop(browser);
     let film=Film::new(&proof.join("guarded-film"),"Private HOME offline asset preflight");
     let mut a=prepare(&proof,&film,false);
+    verify_indexed_models(&a,&proof);
+    a.fixture.finish().unwrap();
+}
+
+fn verify_public_assets(proof:&Path) {
+    let assets:Value=serde_json::from_slice(&std::fs::read(proof.join("assets-before-home.json")).expect("launcher must resolve public assets before HOME")).unwrap();
+    assert_eq!(assets["resolved_before_home"],true);
+    for (variable,key) in [("RAG3WEAVER_GRANITE_278M_TOKENIZER","tokenizer"),("RAG3WEAVER_NAVIGATEUR","browser")] {
+        let path=PathBuf::from(std::env::var_os(variable).expect("explicit public asset required"));
+        assert!(path.is_absolute()&&path.is_file());
+        assert_eq!(path.to_str(),assets[key].as_str());
+    }
+    crate::tokens::counter("granite-278m").expect("public tokenizer must load before any provider");
+}
+
+fn verify_indexed_models(a:&Assembly,proof:&Path) {
     let until=Instant::now()+Duration::from_secs(120);
     let indexed=loop {
         let observation=a.fixture.host.with_backend_id(&a.fixture.task_id,|b| {
@@ -374,6 +403,35 @@ fn preflight_private_home_indexes_models_with_explicit_public_assets() {
         "sources":a.fixture.sources,"provider_constructions":a.providers.load(Ordering::SeqCst)}));
     assert!(response.content.contains("MINI Cooper D Countryman"),"actual model catalogue readback: {}",response.content);
     assert!(!response.content.contains("l'index n'est pas prêt"),"readback still warns about an unready index: {}",response.content);
+    let search=a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
+        use crate::agent::ToolBox;
+        let inner=crate::backend_tools::BackendTools{backend:b};
+        let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
+        let tools=super::chat::OutilsDuChat::de(b,&declared,true);
+        tools.call(&crate::llm::ToolCall::new("private-assets-search","search_code",json!({"query":"MINI Countryman","mode":"indexed","scope":"pieces/modeles.json","options":{"signals":["bm25"],"limit":3,"format":"json"}}).to_string()))
+    }).unwrap();
+    save(proof,"indexed-source-search.json",&json!({"response":search,"mode":"indexed","signals":["bm25"],"provider_constructions":a.providers.load(Ordering::SeqCst),"not_catalogue_natural_search":true}));
+    assert!(search.content.contains("pieces/modeles.json")&&search.content.contains("MINI"),"indexed search of source did not return its passage: {}",search.content);
+    assert!(!search.content.contains("\"ok\":false"),"search refused: {}",search.content);
     assert_eq!(a.providers.load(Ordering::SeqCst),0);
-    a.fixture.finish().unwrap();
+}
+
+#[test]
+fn preflight_second_concession_capture_and_index() {
+    let proof=root();verify_public_assets(&proof);
+    let binary=navigateur_ou_saut("second-concession-preflight").expect("explicit public browser");
+    let film=Film::new(&proof.join("guarded-film"),"Second concession capture and index preflight only");
+    let mut a=prepare(&proof,&film,false);
+    verify_indexed_models(&a,&proof);
+    assert_eq!(verify_visible_sources(&a.fixture,&proof).len(),2);
+    let mut browser=Navigateur::lancer(&binary);let _=browser.end_the_film();
+    browser.set_capture_viewport(1920,1080);browser.start_filming(film);
+    browser.aller("about:blank","document.readyState === 'complete'");
+    browser.prepare_model_capture(Path::new("ffmpeg")).expect("real durable HD frame and encoder before provider");
+    assert_eq!(browser.evaluer("[innerWidth,innerHeight,devicePixelRatio]"),json!([1920,1080,1]));
+    browser.film_checkpoint().unwrap();
+    let movie=browser.end_the_film().unwrap();
+    save(&proof,"second-launcher-preflight.json",&json!({"movie":movie,"ready_before_provider":true,"provider_constructions":a.providers.load(Ordering::SeqCst),"hypothesis":"indexed source is now retrievable; unchanged user request; no business recipe"}));
+    assert_eq!(a.providers.load(Ordering::SeqCst),0);
+    drop(browser);a.fixture.finish().unwrap();
 }

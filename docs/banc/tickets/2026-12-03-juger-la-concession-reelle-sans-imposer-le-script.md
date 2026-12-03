@@ -390,3 +390,26 @@ Référence,runner et4pièces inchangés ; gettertest-only ne donne rien au mod�
 Le banc extrait le comparateur de données DÉJÀ utilisé par son juge pour appliquer
 EXACTEMENT le même calcul à ces reçus natifs, sans copier le normaliseur ni
 fabriquer un auteur/callid agent. Source/manifestes/graphes/runID restent natifs.
+
+## Deuxième parcours borné — prévol du 4 décembre Paris
+
+Jour à déterminer par Ledger UTC, pas minuit Paris. Même demande métier/pièces,
+modèle/région/8192tokens/Scope120s et garde capture ; aucune aide concession ajoutée.
+Hypothèse avant fournisseur : la source modeles.json désormais indexée permet
+une recherche réelle indexed/BM25 et sa relecture sans index pas prêt ; mesurer
+si le modèle utilise cette capacité et conçoit/livre autrement. Cela ne prouve
+pas que l'absence de tokenizer a causé le choix Python. Pas d'aide produit
+nouvelle non qualifiée, ni de recette de nœud/mapping/taux dans le prompt.
+
+Contrôle discriminant gratuit préalable : vrai search_code indexed sur une
+valeur de la pièce, passage/chemin attendus, vrai read_file et capture HD prête,
+0fournisseur. Ce search_code lit les SOURCES, ne qualifie pas la recherche
+naturelle du CATALOGUE demandé, qui reste une sonde métier séparée du juge.
+Si refus ou manque de passage : aucun payé ; diagnostic sur le même ticket.
+
+Le premier marqueur est conservé et toujours bloquant pour sa propre entrée.
+Une entrée explicite second_deepseek_concession_attempt possède son propre
+marqueur create_new concession-second-attempt.started ; pas de suppression,
+renommage, paramètre arbitraire ou contournement du premier. Film/traces du
+second dans un dossier distinct ; son prévol et ses refus également distincts.
+Plafond effectif=min(0.10USD,solde mensuel,solde journalier) sans modifier prices.
