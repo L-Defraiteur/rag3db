@@ -144,3 +144,12 @@ sans autorité parent sera refusée, pas promue racine depuis les ports du graph
 Témoins de raccord à publier avant correction, puis rouge conservé. Annulation
 physique d'un fournisseur silencieux et reprise après redémarrage ne seront pas
 inférées des seuls contrôles d'admission : preuve séparée requise avant modèle réel.
+
+### Rouge de raccord MeteredLlm avant correction
+
+Source7fe5c950c2 :4 échecs fonctionnels/0 succès/0 ignoré en0.01s ;
+portée validation-3_pdmie9 ROUGE101/restes[]/nettoyétrue. Les échecs portent
+sur filiation absente, plafond/délai non appliqués et borne sortie affaiblie
+par l'historique. Journal archi-b2-runtime-7fe5-red.log conservé PC/local.
+Les trois témoins du vrai AgentTurnNode sont publiés498b87905f avant essai ;
+ils distinguent identité+coût, refus de cap avant callback et profondeur/élargissement.
