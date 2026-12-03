@@ -124,3 +124,5 @@ Les prototypes391/664/665 ne sont pas une cible déclarative livrée. Notebook f
 - [ ] Compatibilité Markdown conservée par défaut ; import/migration seulement explicites et qualifiés séparément, sans dater/attribuer rétroactivement les inconnus.
 
 Aucun Rust, gabarit, ligne en base, migration, modèle réel, test runtime, dépôt ou opération de file dans cette passe documentaire. Pas de nouveau préalable aux démos en cours. Les capacités acteurs/historique restent ouvertes.
+
+Recoupement ED et source : resolve_instances résout instance d’outil graph/defaults mais ne contrôle pas template.version ; ce n’est pas encore une instance métier ticket versionnée. LinkNode valide relations et peut envelopper les liens seuls selon le dialecte ; les créations/updates/dérivations composées restent sans garantie atomique globale. Limites rattachées à la cible, pas de nouveau défaut ou correctif runtime déclaré par cette lecture.
