@@ -427,6 +427,9 @@ pub struct DaemonHost {
     /// A witness's host, shut down when its witness's thread ends (2 Dec 2026).
     #[cfg(all(test, unix, feature = "code"))]
     closes_with_its_witness: bool,
+    /// Only the first witness thread that registers this host owns its shutdown.
+    #[cfg(all(test, unix, feature = "code"))]
+    witness_thread: std::sync::OnceLock<std::thread::ThreadId>,
     /// **The host's usage ledger** (1 Dec 2026): the user's when unset; a witness's host has its own.
     ledger: Option<Arc<crate::usage_ledger::Ledger>>,
     /// The calls to the memory for the session archived as it goes; `None`: the memory of
@@ -768,6 +771,8 @@ impl DaemonHost {
             shut_down: std::sync::atomic::AtomicBool::new(false),
             #[cfg(all(test, unix, feature = "code"))]
             closes_with_its_witness: false,
+            #[cfg(all(test, unix, feature = "code"))]
+            witness_thread: std::sync::OnceLock::new(),
             ledger: None,
             rangeur: None,
             rangements_en_vol: Arc::new(Mutex::new(Default::default())),
@@ -4705,6 +4710,12 @@ impl DaemonHost {
     pub(crate) fn watched_by_its_witness(self: &Arc<Self>) {
         #[cfg(all(test, unix, feature = "code"))]
         if self.closes_with_its_witness {
+            let current = std::thread::current().id();
+            // A repository chat or another transient caller may start a teammate on this host.
+            // Its exit must not close the witness's journal or bases while their owner still lives.
+            if *self.witness_thread.get_or_init(|| current) != current {
+                return;
+            }
             let _ = WITNESS_HOSTS.try_with(|hosts| {
                 let mut hosts = hosts.borrow_mut();
                 if !hosts.0.iter().any(|w| std::ptr::eq(w.as_ptr(), Arc::as_ptr(self))) {
