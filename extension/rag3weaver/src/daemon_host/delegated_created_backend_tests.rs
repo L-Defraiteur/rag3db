@@ -96,12 +96,12 @@ fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
     assert_ne!(root(&a), root(&b), "distinct task workspaces");
     std::fs::write(
         root(&a).join("owned.csv"),
-        "id;prix\nVO-SUR-DEMANDE;sur demande\n",
+        "id,prix\nVO-SUR-DEMANDE,sur demande\n",
     )
     .unwrap();
     std::fs::write(
         root(&b).join("foreign.csv"),
-        "id;prix\nPRIVATE-OTHER-TASK;FOREIGN-SECRET-NOT-OWNED\n",
+        "id,prix\nPRIVATE-OTHER-TASK,FOREIGN-SECRET-NOT-OWNED\n",
     )
     .unwrap();
     assert!(!root(&a).join("foreign.csv").exists());
@@ -210,6 +210,16 @@ fn a_delegated_document_read_uses_the_backend_really_created_by_its_task() {
     assert!(
         read.contains("VO-SUR-DEMANDE") && read.contains("sur demande"),
         "actual tool result from the owned backend, not a model report: {e}"
+    );
+    let table: Value =
+        serde_json::from_str(&read).expect("the real document tool returned a structured range");
+    assert!(
+        table["rows"].as_array().is_some_and(|rows| {
+            rows.iter().any(|r| {
+                r["values"]["id"] == "VO-SUR-DEMANDE" && r["values"]["prix"] == "sur demande"
+            })
+        }),
+        "price and identifier on the same real row: {table}"
     );
     assert!(!read.contains("FOREIGN-SECRET-NOT-OWNED"));
     assert!(e["owner_events"].as_array().unwrap().iter().any(|event| event["kind"] == "ToolCallFinished" && event["tool"] == "document_range" && event["ok"] == true && event["run"] == e["out"]["result"]["usage"]["run"]), "the task's own live feed must receive the real action even when its resource backend differs: {e}");

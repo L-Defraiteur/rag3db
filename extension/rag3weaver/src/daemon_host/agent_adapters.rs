@@ -204,7 +204,7 @@ impl TeammateAdapter {
                     Err(why) => return failed(why),
                 }
             }
-            _ => origin,
+            _ => origin.clone(),
         };
         let scope = match &self.parent {
             Some(parent) => {
@@ -258,7 +258,12 @@ impl TeammateAdapter {
             let run_id = scope.as_ref().map(|s| s.caller().run.clone()).unwrap_or_else(|| crate::events::new_run_id(&self.name));
             // Live publication and the returned trace are the same native events. An explicitly absent
             // capability stays absent; neither the node's ports nor the model choose an execution parent.
-            let bus = b.bus_de_publication();
+            // The agent belongs to its originating task; only its tools borrow the target backend.
+            // Its native events keep notifying that task's live thread, without a second event stream.
+            let bus = match host.with_backend(&origin, |owner| owner.bus_de_publication()) {
+                Ok(bus) => bus,
+                Err(why) => return failed(why),
+            };
             let mut receiver = (self.declared["streams_events"] == true).then(|| bus.subscribe(crate::events::topic::AGENT));
             let mut agent = crate::agent::Agent::new(llm.as_ref(), &tools)
                 .with_limits(limits).with_name(&self.name).with_run_id(&run_id)
