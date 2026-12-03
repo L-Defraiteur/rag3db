@@ -171,10 +171,24 @@ pub enum FieldType {
     /// Exact minor units and currency; the field declares the scale separately.
     #[serde(alias = "Money")]
     Money,
+    /// An authenticated secret value. Never an identity or indexed text.
+    Secret,
     /// Native typed array. Legacy `Tags` remains text for compatibility.
     List(Box<FieldType>),
     /// Fixed, named object fields; deterministic ordering is part of its type.
     Struct(std::collections::BTreeMap<String, FieldType>),
+}
+
+impl FieldType {
+    /// Whether a value's declared shape contains a confidential field.
+    pub fn contains_secret(&self) -> bool {
+        match self {
+            Self::Secret=>true,
+            Self::List(item)=>item.contains_secret(),
+            Self::Struct(fields)=>fields.values().any(Self::contains_secret),
+            _=>false,
+        }
+    }
 }
 
 impl Default for FieldType {
@@ -196,6 +210,7 @@ impl FieldType {
 pub fn validate_payload_type(ty: &FieldType, depth: usize) -> Result<(), String> {
     if depth > 32 { return Err("payload type nesting exceeds 32".into()); }
     match ty {
+        FieldType::Secret if depth > 0 => Err("nested Secret fields are not supported; declare a top-level Secret".into()),
         FieldType::List(item) => validate_payload_type(item, depth + 1),
         FieldType::Struct(fields) => {
             if fields.is_empty() { return Err("empty struct: use explicit Json for open objects".into()); }

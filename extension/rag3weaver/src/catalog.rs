@@ -3530,6 +3530,7 @@ fn read_threads() -> u64 {
                 continue;
             }
             let cfg = crate::derived_kb::entity_config_from_def(def);
+            cfg.validate_secrets().map_err(CatalogError::SchemaError)?;
             self.entity_configs.insert(nom, cfg);
             self.publish_read_view();
         }
@@ -6214,6 +6215,7 @@ fn read_threads() -> u64 {
 
         let metadata = metadata::decode_rows(result).map_err(CatalogError::SchemaError)?;
         for (entity_name, config) in metadata::entity_configs(&metadata).map_err(CatalogError::SchemaError)? {
+            config.validate_secrets().map_err(CatalogError::SchemaError)?;
             let entity_def = Self::entity_config_to_entity_def(&config);
             self.config.entities.insert(entity_name.clone(), entity_def);
             self.entity_configs.insert(entity_name, config);
@@ -7221,6 +7223,8 @@ fn read_threads() -> u64 {
                 .join("\n\n");
             data.insert("_content_hash".into(), CypherValue::String(content_hash(&content_text)));
             self.scope.stamp(&mut data);
+            crate::secret_fields::protect_row(&entity_config,entity_name,&uuid,&self.scope,&mut data,crate::secret_fields::WriteInput::Plaintext)
+                .map_err(|e|CatalogError::ValidationFailed(e.to_string()))?;
 
             let (entity_ref, resolver) = EntityRef::new(entity_name);
             entity_records.push(EntityRecord {
@@ -8160,6 +8164,10 @@ fn read_threads() -> u64 {
             CypherValue::String(hash),
         );
         self.scope.stamp(&mut full_data);
+        if let Some(config)=self.entity_configs.get(entity_name) {
+            crate::secret_fields::protect_row(config,entity_name,&uuid,&self.scope,&mut full_data,crate::secret_fields::WriteInput::Plaintext)
+                .map_err(|e|CatalogError::ValidationFailed(e.to_string()))?;
+        }
 
         // Create entity ref pair
         let (entity_ref, resolver) = EntityRef::new(entity_name);
@@ -8700,7 +8708,7 @@ fn read_threads() -> u64 {
         if result.is_empty() {
             return Ok(None);
         }
-        let ligne = self.row_to_map(&result.columns, &result.rows[0]);
+        let ligne = self.row_to_map(entity_name, &result.columns, &result.rows[0])?;
         // Une ligne d'une autre génération n'est pas rendue (2a′).
         Ok(self.generations.as_ref().is_none_or(|v| v.admet(&ligne)).then_some(ligne))
     }
@@ -8725,7 +8733,7 @@ fn read_threads() -> u64 {
             .conn
             .execute_with_params(&cypher, &[QueryParam::new("value", value)])
             .map_err(|e| CatalogError::DbError(e.to_string()))?;
-        let lignes = result.rows.iter().map(|row| self.row_to_map(&result.columns, row)).collect();
+        let lignes = result.rows.iter().map(|row| self.row_to_map(entity_name, &result.columns, row)).collect::<Result<Vec<_>,_>>()?;
         Ok(crate::generations::garder_les_visibles(self.generations.as_ref(), entity_name, lignes, &ajoutes))
     }
 
@@ -8762,8 +8770,8 @@ fn read_threads() -> u64 {
         Ok(result
             .rows
             .iter()
-            .map(|row| self.row_to_map(&result.columns, row))
-            .collect())
+            .map(|row| self.row_to_map(entity_name, &result.columns, row))
+            .collect::<Result<Vec<_>,_>>()?)
     }
 
     pub fn exists(
@@ -8945,6 +8953,11 @@ fn read_threads() -> u64 {
         self.check_ecriture("update")?;
         self.check_entity(entity_name)?;
         self.validate_money_record(entity_name, &data)?;
+        let mut data=data;
+        if let Some(config)=self.entity_configs.get(entity_name) {
+            crate::secret_fields::protect_row(config,entity_name,uuid,&self.scope,&mut data,crate::secret_fields::WriteInput::Plaintext)
+                .map_err(|e|CatalogError::ValidationFailed(e.to_string()))?;
+        }
         let new_content = self.build_content_text(entity_name, &data);
         let new_content_hash = content_hash(&new_content);
         let uuids = vec![uuid.to_string()];
@@ -11028,6 +11041,10 @@ fn read_threads() -> u64 {
             crate::dataflow::services::ConnService(self.conn_arc()),
         );
         services.register("dialect", self.dialect_arc());
+        let secret_configs:HashMap<String,crate::config::EntityConfig>=self.entity_configs.iter()
+            .filter(|(_,c)|c.fields.values().any(|f|f.field_type==crate::config::FieldType::Secret))
+            .map(|(name,c)|(name.clone(),c.clone())).collect();
+        services.register("secret_field_configs",secret_configs);
         services.register(crate::fautes_de_test::SERVICE, self.fautes_de_test.clone());
         services.register("scope", self.scope.clone());
         // Les nœuds BM25 et sparse cherchent dans les index Rust ouverts par le
@@ -12613,10 +12630,15 @@ impl Catalog {
 
     fn row_to_map(
         &self,
+        entity:&str,
         columns: &[String],
         row: &[CypherValue],
-    ) -> BTreeMap<String, CypherValue> {
-        crate::read_view::ligne_en_dictionnaire(columns, row)
+    ) -> Result<BTreeMap<String, CypherValue>,CatalogError> {
+        let mut data=crate::read_view::ligne_en_dictionnaire(columns, row);
+        if let Some(config)=self.entity_configs.get(entity) {
+            crate::secret_fields::project_row(config,entity,&mut data).map_err(|e|CatalogError::ValidationFailed(e.to_string()))?;
+        }
+        Ok(data)
     }
 
     // ── Strategy Search ──────────────────────────────────────────────
