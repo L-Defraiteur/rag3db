@@ -2,6 +2,22 @@
 
 ## Reprendre
 
+**Ordre Lucie : PC uniquement.** Le worktree tablette est conservé sans
+nouvelle mutation. Reprise active sur luciepc :
+`/home/lucied/git_workspaces/tty/21-11-2026-tty-card`, branche personnelle
+`cx-tty-concession-pc-reprise-03dec`, issue du rapport publié aecf0bcab4.
+Code effectivement qualifié :9eaaf77557c16f0834073562e9de759c8a8e36e0.
+Target unique PC :`/home/lucied/.cache/rag3weaver-build/target-cx-tty-wt/21-11-2026-tty-card-crate`.
+Journaux PC :`/home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-03-concession`.
+Archives du complet et des contrôles finaux présentes sur PC, manifestes
+477193856b7c68a502ab27250e08964745439c9e19676faf469714eb39cff91a et
+6603bb6689cd801dc2afbe0510b19c590a4be8763f79782872d7ec3e92e6dcb5 vérifiés.
+Worktrees propres au transfert ; aucune modification non publiable relevée
+sur le périmètre actif. Aucun nouveau run, build, film ou archive pour ce
+transfert, aucune copie de preuve vers tablette et aucune suppression.
+Les chemins tablette plus bas sont historiques ; toute reprise se fait sur PC.
+
+
 Mandat de Lucie : préparation ET témoin du §4 de la page05 orchestration du
 2décembre, au-delà d'un échange, doubles uniquement, aucun Vertex. La page05
 est lue dans l'arbre de Lucie (non suivie sur origin/master au début), en lecture
