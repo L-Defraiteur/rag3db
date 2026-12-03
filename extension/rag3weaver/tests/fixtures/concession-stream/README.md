@@ -1,0 +1,3 @@
+# Offline concession stream fixture
+
+`partial-write-699c0be587.txt` is the exact incomplete JSON argument string from tool call `call_0adc3d3d2bd441df8da75550`, source699c0be587, as recorded by Banc in final-persisted-chat.json. UTF-8 bytes6927; SHA2567fb0eff46e1ef0d5c1057f9eec5605e4f2c2d6b5adc13133a3b80c8751feadc9. Its Python text is data only and must never be executed or automatically repaired. The original run reached provider finish `length`,8192/8192. Synthetic SSE fragments built from this string are controlled test input, not a reconstruction of historical network frames. No credentials, models or network are needed.

@@ -313,3 +313,6 @@ impl crate::llm::Llm for BoundModel {
     fn context_len(&self) -> usize { self.inner.context_len() }
     fn name(&self) -> &str { self.inner.name() }
 }
+
+#[cfg(test)]
+mod concession_scope_controls;

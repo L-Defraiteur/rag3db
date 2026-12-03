@@ -3447,3 +3447,7 @@ mod tests {
         assert_eq!(llm.context_len(), 1_000_000);
     }
 }
+
+#[cfg(all(test, feature = "code", feature = "rag3db-native"))]
+#[path = "openai_llm/concession_stream_controls.rs"]
+mod concession_stream_controls;
