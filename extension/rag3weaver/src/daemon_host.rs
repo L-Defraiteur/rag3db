@@ -547,6 +547,7 @@ mod agents;
 mod agent_prs;
 /// The board of the hive's home: its declared columns, the held repositories' tickets, the agents' tasks (29 Nov 2026).
 pub mod board;
+mod ticket_tools;
 /// The title of a human: the user token, the IDE's entry codes, `by` (21 Nov 2026).
 pub mod user_title;
 /// The work lands in the user's folder at each turn that commits (22 Nov 2026).
