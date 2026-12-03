@@ -234,3 +234,10 @@ livrable observé ; le juge ne reconstruira ni transformation ni taux depuis
 les appels inline historiques. Une base neuve de copie suffit à une règle pure
 qui ne dépend pas des données historiques : aucune copie DB supplémentaire
 imposée sans nécessité.
+
+Prévol768274a16a avec runtime f6d002 :1/0/0,2.21s,rc0,source réelle déclarée,
+aucun constructeur fournisseur malgré ouverture et demande sans capture.
+Avant première dépense : garde Banc supplémentaire compare le PREMIER request
+persisté du vrai fil au message303octets autorisé, avant tout SDK ; aucun texte
+ou règle ajouté. Contrôle Composer réel sans capture armée : la boîte doit
+conserver exactement ce message et toutes générations restent refusées.

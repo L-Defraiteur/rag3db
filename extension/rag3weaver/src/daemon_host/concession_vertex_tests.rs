@@ -7,7 +7,7 @@ use crate::llm::{GenOptions, Llm, StringSink};
 use crate::model_source::ModelSource;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
+use std::sync::{Arc, OnceLock, atomic::{AtomicUsize, Ordering}};
 use std::time::{Duration, Instant};
 
 const ORIGINAL:&str = "Fais-moi un catalogue où je peux filtrer les voitures par prix et ouvrir leur fiche";
@@ -19,6 +19,27 @@ fn source(role:&str)->ModelSource {
         "model":campaign::MODEL,"default":role=="orchestrator","params":{"project":"lr-hub-472010","location":"global"},
         "reasoning":"medium","reasoning_param":"reasoning_effort","request_extras":[],"context_tokens":32768,
         "max_output_tokens":8192})).unwrap()
+}
+fn user_message()->String {
+    format!("{ORIGINAL}\n\n{SEARCH_NEED}\n\nSources disponibles dans le dossier de travail :\n- pieces/concession-stock-vo-sur-demande.xlsx\n- pieces/modeles.json")
+}
+struct RequestGate {
+    inner:Arc<dyn Llm>,
+    request:Arc<OnceLock<super::teammate::TeammateFiles>>,
+    proof:PathBuf,
+}
+impl Llm for RequestGate {
+    fn name(&self)->&str{self.inner.name()}
+    fn context_len(&self)->usize{self.inner.context_len()}
+    fn generate(&self,turns:&[crate::llm::Turn],opts:&GenOptions,sink:&mut dyn crate::llm::TokenSink)->Result<(crate::llm::Finish,crate::llm::Usage),crate::llm::LlmError>{
+        let files=self.request.get().ok_or_else(||crate::llm::LlmError::Model("request identity not bound".into()))?;
+        let first=files.mailbox().into_iter().find(|r|r["kind"]=="request").unwrap_or(Value::Null);
+        let text=first["text"].as_str().unwrap_or("");
+        use sha2::Digest;
+        save(&self.proof,"actual-first-request.json",&json!({"text":text,"sha256":format!("{:x}",sha2::Sha256::digest(text.as_bytes())),"before_provider":true,"matches_authorized_message":text==user_message()}));
+        if text!=user_message(){return Err(crate::llm::LlmError::Model("actual first user request differs; refused before provider".into()));}
+        self.inner.generate(turns,opts,sink)
+    }
 }
 struct Assembly {
     fixture:dealer::DealerFixture,
@@ -48,23 +69,29 @@ fn prepare(proof:&Path, film:&Film, paid:bool)->Assembly {
         if !paid {return Err("preflight forbids SDK/auth/provider construction".into());}
         sdk(s,p,l,m)
     });
+    let request=Arc::new(OnceLock::new());
     let sequence=Arc::new(AtomicUsize::new(0));
     let c=campaign.clone();let v=vertex.clone();let seq=sequence.clone();let dir=proof.to_path_buf();
+    let root_request=request.clone();
     let chat=f.chat(Arc::new(move |prepared| {
         let source=prepared.manifest.models.get(&crate::model_source::Capability::Llm).ok_or("real default model absent")?;
         let inner=c.model(source,v.clone())?;
-        Ok(Arc::new(ReadingTime{inner,role:"orchestrator".into(),proof:dir.clone(),sequence:seq.clone(),delay:Duration::ZERO}))
+        let recorded=Arc::new(ReadingTime{inner,role:"orchestrator".into(),proof:dir.clone(),sequence:seq.clone(),delay:Duration::ZERO});
+        Ok(Arc::new(RequestGate{inner:recorded,request:root_request.clone(),proof:dir.clone()}))
     }));
     let c=campaign.clone();let dir=proof.to_path_buf();let declared=sources.clone();
+    let named_request=request.clone();
     let named=f.named(Arc::new(move |source| {
         let role=declared.iter().find(|(_,s)|*s==source).map(|(r,_)|r.clone()).ok_or("undeclared real role")?;
         let inner=c.model(source,vertex.clone())?;
-        Ok(Arc::new(ReadingTime{inner,role,proof:dir.clone(),sequence:sequence.clone(),delay:Duration::ZERO}))
+        let recorded=Arc::new(ReadingTime{inner,role,proof:dir.clone(),sequence:sequence.clone(),delay:Duration::ZERO});
+        Ok(Arc::new(RequestGate{inner:recorded,request:named_request.clone(),proof:dir.clone()}))
     }));
     let named_for_host=named.clone();
     let fixture=dealer::prepare_complete_with_profile(profile,
         move |_,_|chat, move |_,_|named_for_host,
         |host|{let mut h=host.with_user_token("j".into()).with_runs_root(proof.join("runs"));h.ledger=Some(ledger.clone());h});
+    request.set(fixture.host.teammate_files(&fixture.parent_id,&fixture.task_name).unwrap()).unwrap();
     assert!(Arc::ptr_eq(fixture.host.ledger.as_ref().unwrap(),&ledger));
     assert_eq!(providers.load(Ordering::SeqCst),0);
     save(proof,"resolved-real-profile.json",&json!({"sources":fixture.sources,"raw_factories_replaced":true,
@@ -102,6 +129,7 @@ fn first_deepseek_concession_attempt() {
     let sources=verify_visible_sources(&a.fixture,&proof);
     let block=sources.iter().map(|s|format!("- {}",s["path"].as_str().unwrap())).collect::<Vec<_>>().join("\n");
     let message=format!("{ORIGINAL}\n\n{SEARCH_NEED}\n\nSources disponibles dans le dossier de travail :\n{block}");
+    assert_eq!(message,user_message());
     use sha2::Digest;
     assert_eq!(format!("{:x}",sha2::Sha256::digest(message.as_bytes())),"b544e46a17a99bb886f29fbc5fcc97d0b385cf60cfcc9098a02ee7d7c41b0ba9");
     std::fs::write(proof.join("original-user-message.txt"),ORIGINAL).unwrap();
@@ -175,4 +203,29 @@ fn first_deepseek_concession_attempt() {
     save(&proof,"budget-after.json",&json!({"campaign":a.campaign.state(),"lines":a.campaign.ledger().lines(&campaign::day()[..7]).0}));
     n.film_checkpoint().unwrap();let movie=n.end_the_film().unwrap();save(&proof,"film.json",&json!({"path":movie}));drop(n);
     let (rc,_)=super::tests::demander("POST",&format!("{base}/arret"),Some("j"));assert_eq!(rc,200);worker.join().unwrap();a.fixture.finish().unwrap();
+}
+
+#[test]
+fn preflight_composer_preserves_the_authorized_request_without_provider() {
+    let proof=root();let film=Film::new(&proof.join("guarded-film"),"Concession request roundtrip without model admission");
+    let mut a=prepare(&proof,&film,false);
+    let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();assert_ne!(listener.local_addr().unwrap().port(),7991);
+    let base=format!("http://{}",listener.local_addr().unwrap());
+    let server=tiny_http::Server::from_listener(listener,None).unwrap();let host=a.fixture.host.clone();
+    let worker=std::thread::spawn(move ||super::DaemonServer::new(server,2).serve(host,Some("j".into())));
+    let binary=navigateur_ou_saut("concession-request-preflight").expect("real browser required");
+    let mut n=Navigateur::lancer(&binary);let _=n.end_the_film();n.set_capture_viewport(1920,1080);
+    // Deliberately do not arm capture: any model generation must be refused outside the provider.
+    n.aller(&format!("{base}/ide/entrer?jeton=j"),"location.pathname.startsWith('/ide/')");
+    n.aller(&format!("{base}/ide/code/{}/taches/{}",a.fixture.parent_id,a.fixture.task_name),"!!document.querySelector('[data-task-thread] [data-editor]')");
+    n.evaluer("document.querySelector('[data-task-thread] [data-editor]').focus();true");
+    n.commande("Input.insertText",json!({"text":user_message()}));
+    n.attendre("!document.querySelector('[data-thread-send]').disabled","request ready");n.cliquer("[data-thread-send]");
+    let files=a.fixture.host.teammate_files(&a.fixture.parent_id,&a.fixture.task_name).unwrap();
+    let until=Instant::now()+Duration::from_secs(10);
+    let first=loop{if let Some(row)=files.mailbox().into_iter().find(|r|r["kind"]=="request"){break row;}assert!(Instant::now()<until);std::thread::sleep(Duration::from_millis(50));};
+    save(&proof,"composer-first-request.json",&first);
+    assert_eq!(first["text"],user_message(),"actual mailbox request bytes, not DOM text");
+    assert_eq!(a.providers.load(Ordering::SeqCst),0);
+    drop(n);let (rc,_)=super::tests::demander("POST",&format!("{base}/arret"),Some("j"));assert_eq!(rc,200);worker.join().unwrap();a.fixture.finish().unwrap();
 }
