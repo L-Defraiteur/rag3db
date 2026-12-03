@@ -42,13 +42,52 @@ Tous les slugs sont le modèle attendu, aucun appel gratuit/humain, six réserva
 
 Résumé par hôte/tentative enregistré horsGit dans `demo-campaign/attempts/2026-12-03-a17-01.summary.json`. Copies finales du registre, des prix et de la marque dans les preuves, originaux inchangés.
 
-## Outils réels et comparaison
+## Outils réels et comparaison — même essai, analyse hors réseau
 
-Parent : `ask_delivery_analyst → search_code → read_file → list_files → write → step_done`. Enfant : vrai `read_file(notes/deliveries.csv)`, statutfinished, rapport A17 et provenance ligne2. Le retour effectif contient la même filiation que les lignes facturées ; le parent dit avoir reçu la réponse de l’analyste avant sa propre vérification.
+Le chemin déclaré est `tests/agent-paths/two_agents_finish_a_delivery_summary_in_the_ide.json`, relu dans la source exécutéefcf3a332a3 : cinq entrées, dont la découverte initiale `list_files(notes/, depth=all)` facultative. Le chemin court déjà exercé sur doubles est **parent délègue → enfant lit → parent écrit → parent conclut** : quatre exécutions d’outils, sans découverte obligatoire.
 
-Par rapport au chemin déclaré : la délégation et le retour utile sont présents ; le parent ajoute une découverte/vérification et choisit `write` plutôt que `edit_file`, puis livre le même résultat. `search_code` ne trouve rien ; il ne prétend pas s’appuyer sur ces résultats et lit la source directement. Cette variante correcte n’est pas rejetée pour son nom d’outil ou son nombre d’étapes. Aucun backend, ticket, affectation, clôture ou fichier de solution n’a été fabriqué par le juge.
+### Attribution et ordre effectifs
 
-Le modèle a passé `view:{}` à la délégation ; le produit l’a ignoré avec avertissement explicite et a rendu le résultat. Ce préfixe natif précède le JSON du retour. Le juge doit le conserver et lire la structure effective, pas exiger que tout le texte soit un JSON pur ni inventer du live à partir du retour.
+**Le parent**, rôleorchestrator, journal `chat:9607e819ed53`, a fait `search_code`, son propre `read_file` et `list_files`. **L’analyste**, run `analyste-1a23b40d45f-12`, a fait son propre `read_file(notes/deliveries.csv)` à l’intérieur de la délégation ; sa trace ne contient ni `search_code` ni `list_files`. Il y a donc deux lectures du CSV, par deux agents, et non une seule lecture à attribuer au parent ou trois outils à attribuer à l’enfant.
+
+Les quatre réponses du modèle parent groupent leurs demandes ainsi :
+
+1. `ask_delivery_analyst(view={})` et `search_code(query="orders ready on Wednesday dispatch")` ;
+2. après le retour de l’analyste, `read_file(path="notes/deliveries.csv")` et `list_files({})` ;
+3. `write(path="reports/dispatch.md", text=...)` ;
+4. `step_done(succeeded=true)` avec résultat dans le fil.
+
+La recherche a été décidée dans la même réponse modèle que la délégation, **avant que le parent en voie le retour**. Son exécution est rangée après ce retour dans le journal ; ce n’est pas une décision de recherche prise après lecture du résultat de l’analyste. Le `read_file` parent et le listing ont eux aussi été demandés ensemble : le listing n’a donc pas déterminé le chemin de cette lecture, déjà présent dans ses arguments.
+
+| Étape et auteur | Chemin déclaré / doubles | Réel : résultat et apport observables |
+|---|---|---|
+| Parent : délégation | `ask_delivery_analyst({})` | Retour fini : A17, source ligne2, B04/C21 explicitement exclus, trace de lecture et usage enfant. Coopération effective, conservée dans le résultat final. `view:{}` est ignoré avec avertissement : cet argument n’apporte rien ; les doubles n’en ont pas besoin. |
+| Analyste : `read_file` | Lecture de la source, présente dans le chemin court | Lecture effective de `notes/deliveries.csv`, statutok puis réponse sourcée. C’est la lecture de référence de l’analyste ; le scénario court ne la supprime pas. |
+| Parent : `search_code` | Absent | **Aucun résultat retourné**, aucune donnée métier supplémentaire. Le retour signale index partiel/vecteurs indisponibles et séparateurs ignorés ; il ne prouve pas l’absence du CSV ou de commandes. Détour exploratoire sans apport positif constaté sur cette tâche. |
+| Parent : second `read_file` | Absent | Donne au parent les quatre lignes numérotées, en-tête compris. Il annonce vérifier le retour, puis confirme A17/B04/C21. Contrelecture de la même source et matière du tableau détaillé du rapport ; réponse A17 inchangée, retour enfant déjà univoque et sourcé. |
+| Parent : `list_files({})` | Découverte `notes/`, profondeurall, **facultative et initiale** ; omise par les doubles | Listing tardif par défautdepth1 : seulement `notes/` et `src/`, deux dossiers et zéro fichier montré. Apporte l’arborescence du dépôt, pas une ligne métier, pas le chemin du CSV et pas de fait nécessaire au choix A17. Il n’équivaut pas à la découverte initiale proposée par le scénario. |
+| Parent : écriture | `edit_file`, rapport court sur doubles | `write` produit réellement le même artefact attendu, en24lignes avec source complète et exclusions. Variante d’outil correcte ; pas de raison d’exiger `edit_file` comme nom précis. |
+| Parent : clôture | `step_done` | Déclaration de réussite faite par le produit après l’écriture et réponse A17 visible. Aucun état de clôture écrit par le juge. |
+
+Le bénéfice concret de la contrelecture est donc **la vérification par le parent et le détail du rapport**, pas une modification de la réponse ni une seconde source indépendante. La recherche vide et le listing sont des détours sans apport démontré au résultat métier ; leur présence ne transforme pas le résultat correct en échec.
+
+### Ce que les doubles ont déjà montré pouvoir éviter
+
+Sur le même codefcf, la recette locale avec HOME isolé (`banc-a17-home-local-02-20261203-fcf3a332a3/local-real-recipe/trace.json`) joue uniquement `ask_delivery_analyst → read_file(enfant) → edit_file(parent) → step_done(parent)`. Le témoin historiqueb56 et le [premier bilan scripté](../02-12-2026/04-premiere-tache-ide-deux-agents.md) montrent déjà ce chemin réduit ; le double parent y construit son rapport à partir du retour enfant.
+
+Pour **cette fixture dont la source est nommée dans la consigne de l’analyste**, le produit sait donc aboutir avec les vrais outils sans `search_code`, sans `list_files` et sans relecture du CSV par le parent. Le retour sourcé de l’enfant suffit au rapport minimal ; la délégation, la lecture enfant, la persistance du rapport et la clôture restent présentes. Ce constat est une preuve de suffisance du chemin court sur doubles, pas une expérience où ces étapes auraient été retirées au vrai modèle ni une garantie générale de suppression des vérifications.
+
+Réel : sept exécutions d’outils (six parent + une enfant), contre quatre dans le chemin court. Ces nombres ne sont pas les nombres d’appels au modèle. Réel : quatre générations parent + deux enfant ; doubles locaux : trois parent + deux enfant + une auxiliaire. Les six appels des deux montages n’ont donc pas la même composition. Aucun gain monétaire ou gain de temps par ablation n’a été mesuré ; les usages des doubles ne servent pas à chiffrer une économie payante.
+
+### Pièces et séparation des constats
+
+Comparaison complémentaire, sans nouveau modèle : `~/.cache/rag3weaver-build/banc-a17-path-comparison-20261203/{comparison.json,declared-path.json}`, manifesteSHA256 **98b4e2d78fc6611b730c4fea6b128744d81a68af53eb1056fb49ec211d1bb708**. La pièce conserve les lots de demandes parent, les résultats effectifs, la trace enfant et les trois constats séparés. Trace réelleSHA256 **58e0b892eb0ed56bc7afe814df7f6b37b3986c7a04bea9ad21baf3c28cf66c0d** ; trace locale isoléeSHA256 **dcbf16b8a7e3ac548549e810842188c905ff8a6f9ddadcd0ca1c4d1ae89e390f**. Les archives et manifestes originaux ne sont pas modifiés.
+
+- **Rouge historique** : `attempt-result.json` gardeoracle_passed:false et le test réel reste0PASS/1FAIL ; l’analyse de chemin ne le réécrit pas.
+- **Verdict hors ligne** : les cinq contrôles verts d’`offline-review.json` restent le contrôle de réponse/source/cooperation, distinct de la déclaration de réussite du produit. Leurs données et leur verdict sont inchangés.
+- **Limite du film** : le `read_file` visible dans l’activité du parent vers25s est sa contrelecture. La lecture enfant est établie par le retour structuré, pas filmée en direct comme acteur distinct ; la vue fichier finale n’a pas été ouverte avant l’arrêt de l’ancien juge. La comparaison ne comble aucune de ces absences d’image.
+
+Aucun nouvel appel payé, aucun rejeu du modèle ou du juge, aucune mutation du produit pour cette comparaison.
 
 ## Rouge conservé et correction hors réseau
 
