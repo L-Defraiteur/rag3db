@@ -160,3 +160,24 @@ fn an_incomplete_length_write_keeps_its_bytes_and_is_refused_before_mutation() {
         json!({"finish":format!("{:?}",finish.reason),"provider_finish":usage.provider_finish,"arguments_bytes":PARTIAL.len(),"result":error,"file_exists":false,"physical_cancellation_tested":false})
     );
 }
+
+#[test]
+fn a_complete_call_with_length_is_still_valid_for_tool_validation() {
+    let d = tempfile::tempdir().unwrap();
+    let backend = backend(d.path());
+    let wanted = "# Complete arguments before the output limit; never execute this file.\n";
+    let args = json!({"path":"length-control.py","text":wanted}).to_string();
+    let (finish, usage) = assembled(&args, "length");
+    assert_eq!(finish.reason, FinishReason::MaxTokens);
+    assert_eq!(usage.provider_finish, Some("length"));
+    assert!(serde_json::from_str::<Value>(&finish.tool_calls[0].arguments).is_ok());
+    let result = backend.call(&finish.tool_calls[0]);
+    assert_eq!(
+        std::fs::read_to_string(d.path().join("workspace/length-control.py")).unwrap(),
+        wanted
+    );
+    eprintln!(
+        "[offline-stream-complete-length] {}",
+        json!({"finish":format!("{:?}",finish.reason),"arguments_complete":true,"written":true,"result":result.content})
+    );
+}
