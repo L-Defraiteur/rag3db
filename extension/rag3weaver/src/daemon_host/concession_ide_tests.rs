@@ -107,11 +107,12 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
     n.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
     n.prepare_model_capture(Path::new("ffmpeg")).expect("first durable image and encoder before all generation");
     n.aller(&format!("{base}/ide/code/{}/taches/{}", fixture.parent_id, fixture.task_name),
-        "!!document.querySelector('[data-task-thread] textarea') && !!document.querySelector('[data-thread-send]')");
+        "!!document.querySelector('[data-task-thread] [data-editor]') && !!document.querySelector('[data-thread-send]')");
     assert_eq!(n.evaluer("[innerWidth,innerHeight,devicePixelRatio]"), json!([1920,1080,1]));
     assert_eq!(fixture.generation_counts(), (0,0));
     n.cliquer("[data-verbosity-choice=verbose]");
-    n.evaluer(&format!("(()=>{{const e=document.querySelector('[data-task-thread] textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,{});e.dispatchEvent(new Event('input',{{bubbles:true}}));return true}})()", serde_json::to_string(&fixture.question).unwrap()));
+    n.evaluer("document.querySelector('[data-task-thread] [data-editor]').focus();true");
+    n.commande("Input.insertText", json!({"text":fixture.question}));
     n.attendre("!document.querySelector('[data-thread-send]').disabled", "real task composer ready");
     hold(&mut n, &proof, "demande_dans_fil_de_tache", 5);
     n.cliquer("[data-thread-send]");

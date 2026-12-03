@@ -63,3 +63,10 @@ Après initialisation, source12634d2ea1 : refus de compilation E0432 du témoin
 Banc (navigateur_ou_saut importé depuis tests au lieu de navigateur). Import
 corrigé seul, aucun modèle ni film exécuté. Bruts et portée restent conservés
 sous R/banc-concession-ide-20261203-12634d2ea1.
+
+
+96fd9a098c compile, puis ROUGE0/1/0 29,37s/Commonw98ojtgg : le témoin
+attendait un textarea inexistant. Le Composer réel utilise Tiptap [data-editor].
+Fil et bouton Envoyer effectivement visibles, aucun envoi effectué. Correction
+Banc : focus du vrai éditeur et Input.insertText CDP, puis bouton natif. Aucun
+changement produit ni script/oracle TTY ; refus filmé conservé, zéro appel payé.
