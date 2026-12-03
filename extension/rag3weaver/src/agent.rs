@@ -990,6 +990,7 @@ pub struct Agent<'a> {
     limits: AgentLimits,
     /// Le bus où la boucle publie ce qu'elle fait — sans jamais l'attendre.
     events: Option<crate::events::EventBus>,
+    parent_run: Option<String>,
     /// Le nom sous lequel elle publie.
     name: String,
     /// L'identifiant du prochain run, s'il est choisi ; sinon généré.
@@ -1081,6 +1082,7 @@ impl<'a> Agent<'a> {
             opts: GenOptions::default().with_tools(tools.tool_defs()),
             limits: AgentLimits::default(),
             events: None,
+            parent_run: None,
             name: "agent".to_string(),
             conversation_tokens: Default::default(),
             run_id: None,
@@ -1340,6 +1342,12 @@ impl<'a> Agent<'a> {
     /// ancien est écarté — la boucle ne ralentit jamais pour son observateur.
     pub fn with_events(mut self, bus: crate::events::EventBus) -> Self {
         self.events = Some(bus);
+        self
+    }
+
+    /// The execution which lends this agent its turn, issued by its caller, never by a prompt.
+    pub fn with_parent_run(mut self, parent: Option<String>) -> Self {
+        self.parent_run = parent;
         self
     }
 
@@ -1703,7 +1711,7 @@ impl<'a> Agent<'a> {
         }
         self.emit(crate::events::CatalogEvent::RunStarted {
             run: run_id.clone(),
-            parent: None,
+            parent: self.parent_run.clone(),
             kind: "agent".to_string(),
             name: self.name.clone(),
             domain: self.domain.clone(),

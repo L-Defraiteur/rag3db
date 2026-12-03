@@ -311,6 +311,25 @@ impl JournalDesRuns {
         lire_le_fichier(&self.fichier(backend, run)?).ok()
     }
 
+    /// A bounded read of the backend's native run events, across the pending/file transfer.
+    /// The task projection still checks StepRef and execution parents; sharing a backend is not authority.
+    pub(crate) fn thread_events(&self, backend: &str) -> (Vec<Value>, bool) {
+        let _writing = self.ecritures.lock().unwrap_or_else(|p| p.into_inner());
+        let mut runs: std::collections::BTreeMap<String, Vec<Value>> = self.etat.lock().unwrap_or_else(|p| p.into_inner())
+            .en_cours.iter().filter(|(_, r)| r.backend == backend)
+            .map(|(id, r)| (id.clone(), r.evenements.clone())).collect();
+        let files = self.runs_de(backend);
+        let limited = files.len() > 64;
+        for id in files.iter().rev().take(64) {
+            if !runs.contains_key(id) {
+                if let Some(v) = self.lire(backend, id) {
+                    runs.insert(id.clone(), v["evenements"].as_array().cloned().unwrap_or_default());
+                }
+            }
+        }
+        (runs.into_values().flatten().collect(), limited)
+    }
+
     /// Les ajouts et les bornes d'un run connus avant leur écriture.
     /// Les traces intermédiaires ne sont pas copiées : le résumé reste petit. Le verrou d'écriture ferme la
     /// fenêtre où `ecrire` a retiré un run de `en_cours` sans avoir posé son
@@ -376,12 +395,28 @@ impl JournalDesRuns {
             return;
         }
         let Some(run) = e.run().map(str::to_string) else { return };
-        let json = e.to_json();
+        let mut json = e.to_json();
+        // Receipt time, not an invented model/tool emission time. Kept in the archived event too.
+        json["observed_at_ms"] = json!(crate::events::maintenant_ms());
         let mut etat = self.etat.lock().unwrap_or_else(|p| p.into_inner());
         if let crate::events::Event::RunStarted { parent, .. } = e {
             if let Some(p) = parent {
                 let racine = etat.racine_de.get(p).cloned().unwrap_or_else(|| p.clone());
-                etat.racine_de.insert(run.clone(), racine);
+                let provisional = etat.racine_de.get(&run).cloned().unwrap_or_else(|| run.clone());
+                etat.racine_de.insert(run.clone(), racine.clone());
+                // Agent and graph topics have separate readers. A child may have filled the
+                // provisional parent before that parent's own RunStarted was received.
+                if provisional != racine {
+                    for root in etat.racine_de.values_mut() {
+                        if *root == provisional { *root = racine.clone(); }
+                    }
+                    if let Some(mut pending) = etat.en_cours.remove(&provisional) {
+                        let parent = etat.en_cours.entry(racine).or_default();
+                        if parent.backend.is_empty() { parent.backend = pending.backend; }
+                        parent.evenements.append(&mut pending.evenements);
+                        for (key, value) in pending.ajouts { parent.ajouts.entry(key).or_insert(value); }
+                    }
+                }
             } else {
                 let r = etat.en_cours.entry(run.clone()).or_default();
                 r.backend = backend.to_string();
@@ -1087,4 +1122,31 @@ mod tests {
         assert!(j.deposer("claude-code", "x", json!("pas un objet")).is_err());
         let _ = std::fs::remove_dir_all(&d);
     }
+}
+
+
+/// The graph topic may be received after its agent child: the completed task must still own its actions.
+#[test]
+fn a_late_graph_parent_does_not_leave_its_child_out_of_the_written_task() {
+    use crate::events::Event;
+    fn start(run: &str,parent: Option<&str>,kind: &str,step: Option<crate::events::StepRef>) -> Event {
+        Event::RunStarted{run:run.into(),parent:parent.map(str::to_string),kind:kind.into(),name:run.into(),domain:String::new(),scope:None,target:None,role:None,step}
+    }
+    let d=tempfile::tempdir().unwrap();let host=super::DaemonHost::new().with_runs_root(d.path().join("runs"));let j=host.journal_des_runs();
+    j.noter("b",&start("root",None,"agent",Some(crate::events::StepRef{task:"A".into(),number:1})));
+    j.noter("b",&start("child",Some("graph"),"agent",None));
+    j.noter("b",&Event::ToolCallStarted{run:"child".into(),agent:"analyste".into(),call_id:"same".into(),tool:"read_file".into(),arguments:"{}".into()});
+    j.noter("b",&start("graph",Some("root"),"graph",None));
+    j.noter("b",&Event::RunFinished{run:"child".into(),kind:"agent".into(),ms:1,ok:true,cause:None,cancelled_by:None});
+    j.noter("b",&Event::RunFinished{run:"graph".into(),kind:"graph".into(),ms:2,ok:true,cause:None,cancelled_by:None});
+    let before=j.thread_events("b").0;
+    assert!(before.iter().any(|e|e["kind"]=="ToolCallStarted"));
+    j.noter("b",&Event::RunFinished{run:"root".into(),kind:"agent".into(),ms:3,ok:true,cause:None,cancelled_by:None});
+    j.vider();
+    let written=j.lire("b","root").unwrap();
+    assert!(written["evenements"].as_array().unwrap().iter().any(|e|e["run"]=="child"&&e["kind"]=="ToolCallStarted"),"the root journal must retain its child's real read despite cross-topic ordering: {written}");
+    let after=j.thread_events("b").0;
+    assert_eq!(after.iter().filter(|e|e["kind"]=="ToolCallStarted").count(),1);
+    let tree=host.run_tree("b","root").unwrap();
+    assert_eq!(tree["tree"]["children"][0]["children"][0]["run"],"child","execution tree also follows parents, not reception order: {tree}");
 }

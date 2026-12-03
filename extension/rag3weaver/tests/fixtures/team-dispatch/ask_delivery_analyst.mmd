@@ -1,0 +1,5 @@
+%% tool: ask_delivery_analyst
+%% description: ask the read-only analyst about Wednesday
+%% result: analyst.turn
+graph LR
+    analyst["AgentTurnNode(agent='analyste', prompt='Read notes/deliveries.csv and return only the order identifiers ready on Wednesday, with the source path.', tools=["read_file"], limits={"max_steps": 4, "max_depth": 1, "timeout_s": 30, "max_usd": 0.05})"]

@@ -1,0 +1,15 @@
+{
+  "ready_on_wednesday": [
+    "A17"
+  ],
+  "excluded": [
+    "B04",
+    "C21"
+  ],
+  "source": "notes/deliveries.csv",
+  "output": "reports/dispatch.md",
+  "agents": [
+    "orchestrator",
+    "analyste"
+  ]
+}

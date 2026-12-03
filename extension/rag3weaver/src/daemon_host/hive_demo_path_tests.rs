@@ -193,3 +193,6 @@ fn the_demo_path_works_end_to_end_on_a_fake_model() {
     assert_eq!(status, 200);
     thread.join().unwrap();
 }
+
+#[path = "two_agent_ide_tests.rs"]
+mod two_agent_ide_tests;
