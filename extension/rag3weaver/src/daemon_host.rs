@@ -6256,3 +6256,6 @@ mod delegation_live_tests;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
 #[path = "daemon_host/delegated_tools_tests.rs"]
 mod delegated_tools_tests;
+
+#[cfg(all(test, target_os = "linux", feature = "code", feature = "rag3db-native", feature = "openai-llm"))]
+mod concession_ide_tests;

@@ -1,0 +1,160 @@
+//! The shared dealer scenario, initiated through the real task composer after capture admission.
+use super::chat::{ChatModel, ModeleNomme};
+use super::hive_demo_path_tests::two_agent_ide_tests::factories::Factories;
+use super::navigateur::{film::Film, Navigateur};
+use super::teammate_tests::concession_two_agents as dealer;
+use super::tests::navigateur_ou_saut;
+use crate::llm::{Finish, GenOptions, Llm, LlmError, TokenSink, Turn, Usage};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+// Readability belongs to this local scripted take, never to the real provider path.
+struct ReadingTime(Arc<dyn Llm>);
+impl Llm for ReadingTime {
+    fn generate(&self, turns: &[Turn], opts: &GenOptions, sink: &mut dyn TokenSink)
+        -> Result<(Finish, Usage), LlmError> {
+        std::thread::sleep(Duration::from_millis(500));
+        self.0.generate(turns, opts, sink)
+    }
+    fn context_len(&self) -> usize { self.0.context_len() }
+    fn name(&self) -> &str { self.0.name() }
+}
+fn save(root: &Path, name: &str, data: &Value) {
+    std::fs::write(root.join(name), serde_json::to_vec_pretty(data).unwrap()).unwrap();
+}
+fn hold(n: &mut Navigateur, root: &Path, label: &str, seconds: u64) {
+    let at = || SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs_f64();
+    let start = at();
+    let until = Instant::now() + Duration::from_secs(seconds);
+    while Instant::now() < until {
+        n.film_checkpoint().unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    n.film_checkpoint().unwrap();
+    use std::io::Write;
+    writeln!(std::fs::OpenOptions::new().create(true).append(true)
+        .open(root.join("reading-stages.jsonl")).unwrap(), "{}",
+        json!({"label":label,"start_epoch":start,"end_epoch":at()})).unwrap();
+}
+
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires native browser capture")]
+fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture() {
+    let binary = navigateur_ou_saut("dealer_shared_ide_capture").expect("browser required, never a skipped green");
+    let proof = PathBuf::from(std::env::var_os("RAG3WEAVER_CONCESSION_PROOF").expect("explicit private PC proof directory"));
+    std::fs::create_dir_all(&proof).unwrap();
+    let film = Film::new(&proof.join("guarded-film"), "Concession shared scenario — scripted IDE HD");
+    let gate = film.gate();
+    let ledger_dir = proof.join("synthetic-ledger");
+    std::fs::create_dir_all(&ledger_dir).unwrap();
+    let prices_path = ledger_dir.join("prices.json");
+    let ledger = Arc::new(crate::usage_ledger::Ledger::new(ledger_dir.join("usage"), &prices_path));
+    let factories = Arc::new(OnceLock::<Factories>::new());
+    let owner = |sources: &dealer::DealerSources| -> Factories {
+        factories.get_or_init(|| {
+            let prices: serde_json::Map<String, Value> = sources.values().map(|s| (s.model.clone(),
+                json!([{"from":"2026-01-01","input":0,"output":1}]))).collect();
+            std::fs::write(&prices_path, json!({"currency":"USD","monthly_cap":100,"daily_cap":10,
+                "free_private_hosts":false,"about":"LOCAL SCRIPTED MODELS ONLY, no campaign funds", "prices":prices}).to_string()).unwrap();
+            Factories::new(gate.clone(), sources.clone())
+        }).clone()
+    };
+    let mut fixture = dealer::prepare_complete_with_host(
+        |raw, sources| {
+            let f = owner(sources);
+            let l = ledger.clone();
+            let model = sources["orchestrator"].model.clone();
+            let metered: ChatModel = Arc::new(move |prepared| {
+                Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
+                    Arc::new(ReadingTime(raw(prepared)?)), l.clone(), &model, "synthetic-dealer", true)))
+            });
+            f.chat(metered)
+        },
+        |raw, sources| {
+            let f = owner(sources);
+            let l = ledger.clone();
+            let metered: ModeleNomme = Arc::new(move |source| {
+                Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
+                    Arc::new(ReadingTime(raw(source)?)), l.clone(), &source.model, "synthetic-dealer", true)))
+            });
+            f.named(metered)
+        },
+        |host| {
+            let mut host = host.with_user_token("j".into()).with_runs_root(proof.join("runs"));
+            host.ledger = Some(ledger.clone());
+            host
+        },
+    );
+    assert!(Arc::ptr_eq(fixture.host.ledger.as_ref().unwrap(), &ledger));
+    assert_eq!(fixture.generation_counts(), (0, 0));
+    let before = fixture.snapshot();
+    assert!(before.mailbox.is_empty());
+    assert_eq!(fixture.generation_counts(), (0, 0));
+    save(&proof, "inactive-before-capture.json", &json!({"generations":[0,0], "mailbox":before.mailbox,
+        "sources":fixture.sources,"task":fixture.task_name,"parent":fixture.parent_id,"task_backend":fixture.task_id}));
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    assert_ne!(listener.local_addr().unwrap().port(), 7991);
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tiny_http::Server::from_listener(listener, None).unwrap();
+    let host = fixture.host.clone();
+    let server_thread = std::thread::spawn(move || super::DaemonServer::new(server, 2).serve(host, Some("j".into())));
+    let mut n = Navigateur::lancer(&binary);
+    let _ = n.end_the_film();
+    n.set_capture_viewport(1920, 1080);
+    n.start_filming(film);
+    n.aller(&format!("{base}/ide/entrer?jeton=j"), "location.pathname.startsWith('/ide/')");
+    n.prepare_model_capture(Path::new("ffmpeg")).expect("first durable image and encoder before all generation");
+    n.aller(&format!("{base}/ide/code/{}/taches/{}", fixture.parent_id, fixture.task_name),
+        "!!document.querySelector('[data-task-thread] textarea') && !!document.querySelector('[data-thread-send]')");
+    assert_eq!(n.evaluer("[innerWidth,innerHeight,devicePixelRatio]"), json!([1920,1080,1]));
+    assert_eq!(fixture.generation_counts(), (0,0));
+    n.cliquer("[data-verbosity-choice=verbose]");
+    n.evaluer(&format!("(()=>{{const e=document.querySelector('[data-task-thread] textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,{});e.dispatchEvent(new Event('input',{{bubbles:true}}));return true}})()", serde_json::to_string(&fixture.question).unwrap()));
+    n.attendre("!document.querySelector('[data-thread-send]').disabled", "real task composer ready");
+    hold(&mut n, &proof, "demande_dans_fil_de_tache", 5);
+    n.cliquer("[data-thread-send]");
+    let until = Instant::now() + Duration::from_secs(180);
+    loop {
+        let progress = n.evaluer("(()=>{const t=document.querySelector('[data-task-thread]');const tools=[...t.querySelectorAll('[data-item=tool]')];const last=tools.at(-1);if(last)last.scrollIntoView({block:'center'});return {running:t.dataset.running,done:!!t.querySelector('[data-conclusion]'),tools:tools.map(e=>({tool:e.dataset.tool,actor:e.dataset.actor,run:e.dataset.run,call:e.dataset.callId,text:e.innerText})),text:t.innerText}})()");
+        save(&proof, "native-progress.json", &progress);
+        n.film_checkpoint().unwrap();
+        if progress["done"] == true && progress["running"] == "false" { break; }
+        assert!(Instant::now() < until, "real task UI did not finish: {progress}");
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    let evidence = fixture.snapshot();
+    save(&proof, "actual-evidence.json", &json!({"results":evidence.results,"offered":evidence.offered,
+        "agents":evidence.agents,"child_calls":evidence.child_calls,"mailbox":evidence.mailbox,
+        "transcript":evidence.transcript,"effects":evidence.effects,"child_results":evidence.child_results,
+        "child_runs":evidence.child_runs}));
+    dealer::judge_complete(&evidence);
+    save(&proof, "oracle-review.json", &json!({"verdict":"VERT","shared_judge":"TTY judge_complete",
+        "oracle_sha256":"27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c",
+        "oracle_not_given_to_models":true,"persistent_child_qualified":false,"child_live_capability":false}));
+    n.evaluer("document.querySelector('[data-task-thread] [data-conclusion]').scrollIntoView({block:'center'});true");
+    let text = n.evaluer("document.querySelector('[data-task-thread]').innerText");
+    assert!(text.as_str().unwrap().contains("Catalogue livré"));
+    save(&proof, "native-result.json", &json!({"path":n.evaluer("location.pathname"),"text":text}));
+    hold(&mut n, &proof, "resultat_verifie_et_cloture", 10);
+    let path = evidence.transcript["turns"].as_array().unwrap().iter().rev()
+        .flat_map(|t|t["tool_calls"].as_array().into_iter().flatten())
+        .find(|c|c["name"]=="read_file")
+        .and_then(|c|serde_json::from_str::<Value>(c["arguments"].as_str()?).ok())
+        .and_then(|a|a["path"].as_str().map(str::to_string)).expect("actual agent's last read_file path");
+    n.aller(&format!("{base}/ide/code/{}/fichier/{path}",fixture.task_id), "!!document.querySelector('#L1')");
+    hold(&mut n, &proof, "ticket_clos_ouvert_dans_vraie_ui", 10);
+    save(&proof, "factory-events.json", &json!(*factories.get().unwrap().events.lock().unwrap()));
+    save(&proof, "synthetic-ledger.json", &json!({"lines":ledger.lines(&crate::host_log::now_iso()[..7]).0,"new_real_calls":0}));
+    n.film_checkpoint().unwrap();
+    let movie = n.end_the_film().unwrap().unwrap();
+    save(&proof, "film.json", &json!({"path":movie,"native_width":1920,"native_height":1080}));
+    assert!(n.erreurs.is_empty(), "UI errors: {:?}",n.erreurs);
+    drop(n);
+    let (rc, _) = super::tests::demander("POST", &format!("{base}/arret"), Some("j"));
+    assert_eq!(rc,200);
+    server_thread.join().unwrap();
+    fixture.finish().unwrap();
+}
