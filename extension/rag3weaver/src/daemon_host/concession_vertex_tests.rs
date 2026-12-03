@@ -268,3 +268,54 @@ fn preflight_judge_reference_isolation_uses_the_actual_task_tools() {
     assert_eq!(a.providers.load(Ordering::SeqCst),0);
     a.fixture.finish().unwrap();
 }
+
+#[test]
+fn preflight_public_examples_declare_reload_and_invoke_a_neutral_typescript_node() {
+    let proof=root();let film=Film::new(&proof.join("guarded-film"),"Public node discoverability offline");
+    let mut a=prepare(&proof,&film,false);
+    let call=|id:&str,name:&str,args:Value|->crate::llm::Turn {
+        crate::backend::with_call_sandbox(a.fixture.host.call_sandbox_for(&a.fixture.task_id),||a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
+            use crate::agent::ToolBox;
+            let inner=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
+            super::chat::OutilsDuChat::de(b,&declared,true).call(&crate::llm::ToolCall::new(id,name,args.to_string()))
+        })).unwrap()
+    };
+    let catalog=a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
+        use crate::agent::ToolBox;
+        let inner=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
+        super::chat::OutilsDuChat::de(b,&declared,true).tool_defs().into_iter().map(|d|d.to_openai_json()).collect::<Vec<_>>()
+    }).unwrap();
+    let listing=call("discover-list","list_declarations",json!({}));
+    let paths:Value=serde_json::from_str(&listing.content).unwrap();
+    let example=paths["paths"].as_array().unwrap().iter().filter_map(Value::as_str).find(|p|p.ends_with(".node.json")).expect("first missing link: public node schema example not listed");
+    let spec_read=call("discover-spec","read_declaration",json!({"path":example}));
+    let answer:Value=serde_json::from_str(&spec_read.content).unwrap();let spec:Value=serde_json::from_str(answer["content"].as_str().expect("public schema example unreadable")).unwrap();
+    let script_path=Path::new(example).parent().unwrap().join(spec["script"].as_str().expect("example must name its script"));
+    let script_read=call("discover-script","read_declaration",json!({"path":script_path}));
+    save(&proof,"public-example-evidence.json",&json!({"catalogue":catalog,"listing":listing,"schema":spec_read,"script":script_read,
+        "example_path_derived_from_actual_listing":true,"paid_agent_read_these_examples":false,"platform_control_not_spontaneous_agent_discovery":true}));
+    let body:Value=serde_json::from_str(&script_read.content).unwrap();assert!(body["content"].as_str().is_some_and(|s|s.contains("function run")&&s.contains("inputs")&&s.contains("config")));
+    let manifest_read=call("discover-manifest","read_declaration",json!({"path":"backend.json"}));
+    let response:Value=serde_json::from_str(&manifest_read.content).unwrap();let mut manifest:Value=serde_json::from_str(response["content"].as_str().unwrap()).unwrap();
+    manifest["tools"]["neutral_probe"]=json!({"graph":"tools/neutral_probe.mmd","description":"Offline neutral node control"});
+    let neutral=json!({"name":"NeutralProbe","description":"Neutral offline integer echo plus declared config","script":"neutral_probe.ts",
+        "inputs":{"value":{"schema":{"type":"integer"},"required":true}},"outputs":{"result":{"schema":{"type":"integer"}}},
+        "config":{"increment":{"schema":{"type":"integer"},"default":2}}});
+    let script="function run({ inputs, config }: { inputs: { value: number }; config: { increment: number } }) { return { result: inputs.value + config.increment }; }\n";
+    let graph="%% tool: neutral_probe\n%% description: Neutral typed scripted node control\n%% param: value json! -- Input integer\n%% result: n.result\ngraph LR\n v[\"ValueNode(type='Any', value=$value)\"]\n n[\"NeutralProbe\"]\n v -->|value:value| n\n";
+    let declared=call("discover-declare","declare_set",json!({"files":[
+        {"path":"nodes/neutral_probe.node.json","content":neutral.to_string()},
+        {"path":"nodes/neutral_probe.ts","content":script},{"path":"tools/neutral_probe.mmd","content":graph},
+        {"path":"backend.json","content":manifest.to_string()}],"reason":"Offline neutral node public contract control"}));
+    save(&proof,"public-neutral-declaration.json",&json!({"response":declared,"no_business_logic":true,"model_provider_constructions":a.providers.load(Ordering::SeqCst)}));
+    let value:Value=serde_json::from_str(&declared.content).unwrap();assert!(value.get("error").is_none()&&value["ok"]!=false,"first missing link: neutral declaration rejected: {value}");
+    let published=a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
+        use crate::agent::ToolBox;let inner=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
+        super::chat::OutilsDuChat::de(b,&declared,true).tool_defs().into_iter().any(|d|d.name=="neutral_probe")
+    }).unwrap();
+    assert!(published,"first missing link: successful reload does not expose the declared tool");
+    let played=call("discover-invoke","neutral_probe",json!({"value":40}));
+    save(&proof,"public-neutral-invocation.json",&json!({"response":played,"provider_constructions":a.providers.load(Ordering::SeqCst)}));
+    let result:Value=serde_json::from_str(&played.content).unwrap();assert_eq!(result["result"],42,"neutral node must execute via the newly exposed tool");
+    assert_eq!(a.providers.load(Ordering::SeqCst),0);a.fixture.finish().unwrap();
+}

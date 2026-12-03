@@ -321,3 +321,19 @@ diagnostic.json SHAe8fee3448bfc1a8d132c064065c0061243f4fd6d03c4cc58b2162b9f5a77e
 Le raw LlmCall vient du Finish assemblé, pas des trames SSE individuelles ;
 égalité attestée depuis ce stade seulement. length/8192 et absence de coupure
 ultérieure restent attestés. Aucune réparation JSON, hausse de seuil ou rejeu.
+
+Correction de la cible hint : il vise L'AGENT, l'invite à APPELER l'outil FTS
+réel avec son nom/arguments (terme fonctionnel,périmètre,filtres courants), puis
+l'agent lit, peut élargir explicitement et corrige son graphe. Pas recherche
+automatique du validateur ni injonction à l'humain. Le catalogue0000 ne fournit
+aucun argument à list_declarations ; search_code vise le CODE, schema les
+entités/relations, graph inspecte un outil/réaction/composant. Ne pas les rebaptiser
+FTS des nœuds. Chaîne future faute→hint→vrai appel FTS→ID autorisé→validation du
+graphe corrigé ; lacune si outil absent, sans paid.
+
+Contrôle de plateforme TS ajouté à hôte vierge même profil Vertex, SDK interdit :
+chemin de l'exemple DÉRIVÉ de list_declarations, read_declaration du schema et TS,
+declare_set atomique d'un nœud neutre + outil + manifeste, publication puis
+invocation par NOM OFFERT après rechargement. Aucune lecture du code rag3weaver
+par ce parcours ; ni gabarit concession ni oracle donnés. Ce contrôle guidé du
+banc ne vaut pas découverte spontanée du premier agent réel.
