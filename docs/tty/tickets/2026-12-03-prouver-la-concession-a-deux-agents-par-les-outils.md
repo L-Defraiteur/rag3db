@@ -1,6 +1,6 @@
 # Prouver la concession à deux agents par les outils
 
-- **État** : en cours — profil injectable CPU vert3bdbd11ad6 ; prise Banc, juge métier libre et persistance restent distincts à qualifier
+- **État** : en cours — profil CPU qualifié3bdb ; prévol réel bloqué par connect_llm brut avant capture, primitive runtime portée Archi
 - **Famille** : produit
 - **Gravité** : parcours de démonstration ; aucune réussite sans outils et livrable réellement vérifiés
 - **Atteignable en service** : oui, équipe construisant un backend de données depuis ses pièces
@@ -887,3 +887,59 @@ avec source/remote/rc/log/full et validations séparés. Aucune copie vers
 
 capture-profile-before.log :25052octets,SHA0f650ae433f68d094cc7f3446bd323c9f72245b6cc2165faacbc0ffb96a5ff77
 capture-profile-contracts.log :283791octets,SHA93e592a40a24f90eb4c272316a11d82ab717d6a0870b3685dcdac9516c4665d4
+
+
+## Prévol Vertex refusé avant les fabriques gardées — coordination runtime
+
+Transmission Banc :359d311056, docs c1dec, compile réussie puis0/1/0 en0,16s,
+rc101. prepare_complete_with_profile ouvre host.with_backend, puis
+backend.rs3811 connect_llm brut tente ADC avant capture/fabriques de campagne.
+ADC absent exprès ; aucun payé/marqueur, registre inchangé selon Banc.
+Bruts transmis :R/banc-concession-vertex-preflight-20261203-1843/
+{run.log,preflight-verdict.json}. Pas de relecture/réexécution ou rehash TTY
+revendiqué. Ticket existant Banc :
+docs/banc/tickets/2026-12-03-le-profil-vertex-se-connecte-a-l-ouverture-avant-la-garde-capture.md.
+Ne pas fournir ADC pour transformer ce refus en succès.
+
+### Constat RO TTY sur source3bdb / rapport8ad9
+
+with_backend daemon_host.rs2132 ouvre le slot AVANT sa lambda ; open_slot2280
+appelle self.opener(prepared). Opener est Fn(PreparedBackend)->Backend,
+with_opener708 un constructeur d’hôte, pas un setter de service LLM.
+L’ouvreur par défaut appelle PreparedBackend.open_on_disk3683 puis
+open_with_reason3705. À3811, model_source::connect_llm(source) est appelé
+directement, sans les factories ChatModel/ModeleNomme installées par le helper.
+Catalog.set_llm reçoit le modèle ; cat.llm4015 est copié dans Backend.llm,
+puis build_services7381 clone ce même Arc. Remplacer un service après
+l’ouverture ne prévient donc pas la construction brute déjà tentée.
+Aucun hook de fabrique LLM avant cette connexion trouvé dans la lecture ;
+le hook disponible d’embedder ne résout pas ce contrat.
+
+Autre point transmis :chat.rs680 chat_state appelle llm_du_chat pour nom/
+contexte avant une génération, notamment via GET de l’UI. Le snapshot TTY
+persisté évite cette connexion, mais cela ne prouve pas l’UI sûre. La nouvelle
+barrière devra couvrir ouverture et métadonnées UI, sans produire de client
+fournisseur avant garde. Les identités déclarées doivent rester intactes.
+
+### Couverture CPU antérieure et responsabilités
+
+Les compteurs des contrats TTY ne voyaient que les callbacks/factories
+wrappées du helper :ils ne couvraient pas connect_llm brut du backend.
+Des sources compatibles inertes peuvent construire un client sans toucher ADC,
+ce qui ne qualifie pas cette voie pour Vertex. Les5verts CPU3bdb restent
+strictement déclaratifs/scriptés ; aucun verdict réel ou global n’en découle.
+Pas de retrait temporaire de models.llm, de réécriture après ouverture ou
+d’identité effacée pour contourner ce refus.
+
+Archi confirme la prise runtime sur le même ticket :évaluation des services,
+connect_llm et fabrique commune. TTY garde helper/fixture, aucun patch partagé
+commencé ni pin correctif disponible à ce stade. Banc seul garde le lancement.
+Contraintes transmises :garde avant construction, même capture et Ledger,
+unique Metered, Scope du véritable appel propagé entre fils ; ne pas figer le
+Scope du montage ou du premier appel dans un client partagé. Une façade de
+liaison ne doit pas compter ou réserver une deuxième fois. Aucun ADC, client
+Vertex, nouveau prévol/provider ou run TTY pour ce diagnostic RO.
+
+Pin de code TTY inchangé :3bdbd11ad615840fc83eaf35662581f2110fe83e.
+Reprise de qualification de la campagne après primitive/pin runtime coordonné,
+pas par un contournement du helper ni par fourniture de credentials.
