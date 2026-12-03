@@ -744,3 +744,6 @@ mod tests {
         assert_eq!(crate::agent::cut_tool_output(&text, 1100, 1.0), crate::agent::truncate_tool_output(&text, 1100));
     }
 }
+
+#[cfg(all(test, feature = "code"))]
+mod output_search_tests;
