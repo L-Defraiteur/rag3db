@@ -39,10 +39,11 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     let foreign_id=Arc::new(Mutex::new(String::new()));
     let counter=Arc::new(AtomicUsize::new(0));
     let (events,barrier,foreign,steps)=(observed.clone(),control.clone(),foreign_id.clone(),counter.clone());
+    let own=Arc::new(Mutex::new(String::new()));
+    let closed=Arc::new(Mutex::new(String::new()));
     let model:ChatModel=Arc::new(move |_|->Result<Arc<dyn Llm>,String>{
         let (events,barrier,foreign,steps)=(events.clone(),barrier.clone(),foreign.clone(),steps.clone());
-        let own=Arc::new(Mutex::new(String::new()));
-        let closed=Arc::new(Mutex::new(String::new()));
+        let (own,closed)=(own.clone(),closed.clone());
         Ok(Arc::new(CallbackLlm::new("scripted-board-protocol",16384,move|turns,opts,sink|{
             let step=steps.fetch_add(1,Ordering::SeqCst);
             events.lock().unwrap().push(json!({"step":step,"catalogue":opts.tools.iter().map(|t|t.name.clone()).collect::<Vec<_>>(),"turns":turns}));
@@ -54,9 +55,10 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
                 4=>{*closed.lock().unwrap()=payload(turns)["tickets"][0]["id"].as_str().expect("listed closed ID").to_string();vec![("read_ticket",json!({"id":closed.lock().unwrap().clone()}))]},
                 5=>vec![("list_tickets",json!({"state":"all"}))],
                 6=>vec![("read_ticket",json!({"id":foreign.lock().unwrap().clone()}))],
-                7=>{barrier.held(2);vec![("read_ticket",json!({"id":own.lock().unwrap().clone()}))]},
-                8=>vec![("list_tickets",json!({"project":"other-project"})),("read_ticket",json!({"id":own.lock().unwrap().clone(),"path":"../../outside.md"})),("write_ticket",json!({"content":"must never write"}))],
-                9=>return MockLlm::new("Protocole terminé ; aucun verdict de déploiement inféré.").generate(turns,opts,sink),
+                7=>{barrier.held(2);return MockLlm::new("Contrôles de lecture effectués ; poursuivre les refus séparément.").generate(turns,opts,sink)},
+                8=>vec![("read_ticket",json!({"id":own.lock().unwrap().clone()}))],
+                9=>vec![("list_tickets",json!({"project":"other-project"})),("read_ticket",json!({"id":own.lock().unwrap().clone(),"path":"../../outside.md"})),("write_ticket",json!({"content":"must never write"}))],
+                10=>return MockLlm::new("Protocole terminé ; aucun verdict de déploiement inféré.").generate(turns,opts,sink),
                 _=>panic!("unexpected generation {step}")
             };
             let args:Vec<_>=next.iter().map(|(_,a)|a.to_string()).collect();
@@ -90,13 +92,17 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     std::fs::remove_file(&ticket).unwrap();
     std::os::unix::fs::symlink(&outside,&ticket).unwrap();
     control.release(2);
-    let response=thread.join().expect("agent thread");
+    let first_response=thread.join().expect("agent thread");
+    // Distinct refusal cases use a fresh agent turn: preserve the repeated-error guard, which correctly
+    // stops consecutive identical foreign-ID/symlink errors in one turn.
+    let response=host.chat_turn(&backend.id,"Poursuis la vérification en lecture seule.");
     let events=observed.lock().unwrap().clone();
     let receipts:Vec<Value>=events.last().unwrap()["turns"].as_array().unwrap().iter().filter(|t|t["role"]=="tool").cloned().collect();
-    let proof=json!({"question":question,"backend_id":backend.id,"project_root":repo,"model_kind":"scripted","actual_model_calls":false,"foreign_list_receipt":foreign_receipt,"observations":events,"response":format!("{response:?}"),"source_after_controller_change":after_change,"receipts":receipts});
+    let proof=json!({"question":question,"backend_id":backend.id,"project_root":repo,"model_kind":"scripted","actual_model_calls":false,"foreign_list_receipt":foreign_receipt,"observations":events,"first_response":format!("{first_response:?}"),"response":format!("{response:?}"),"source_after_controller_change":after_change,"receipts":receipts});
     if let Some(dir)=std::env::var_os("RAG3WEAVER_BOARD_PROOF") {std::fs::create_dir_all(&dir).unwrap();std::fs::write(std::path::Path::new(&dir).join("agent-board-protocol.json"),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();}
     assert!(response.is_ok(),"{response:?}");
-    assert_eq!(counter.load(Ordering::SeqCst),10);
+    assert!(first_response.is_ok(),"{first_response:?}");
+    assert_eq!(counter.load(Ordering::SeqCst),11);
     assert_eq!(receipts.len(),11,"all actual calls preserved");
     let values:Vec<Value>=receipts.iter().map(|t|serde_json::from_str(t["content"].as_str().unwrap()).unwrap()).collect();
     assert_eq!(values[0]["tickets"].as_array().unwrap().len(),1,"default open only");
