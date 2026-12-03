@@ -246,6 +246,9 @@ impl ToolBox for MaskedTools<'_> {
 /// ([`crate::tool_outputs::OutputKeep`]), an output that is cut — by the bound or by the spill — is first kept whole on
 /// disk, and the cut names its handle and the next line to read; `read_result` on an `output:` handle is answered here,
 /// by lines, whatever the tools below are, and is offered to the model when they do not offer it.
+/// With `search`, the wrapper also searches its own kept outputs and consumes a question named `search`
+/// on other tools (unless that parameter is native). Whole outputs are ranked before their displayed cut;
+/// ordinary file calls remain subject to the backend's declared graph and source.
 pub struct ToolOutputLimit<'a> {
     pub inner: &'a (dyn ToolBox + Sync),
     pub max_bytes: usize,
