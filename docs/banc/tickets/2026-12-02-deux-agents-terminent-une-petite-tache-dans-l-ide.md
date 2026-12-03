@@ -211,3 +211,11 @@ Fixture uniquement : ouvertureupper2+held1=>limite prospective7 ; tarifs0.30/0.0
 Un rouge a établi que Backend.models.llm construit le client à l’ouverture hors fabriquehôte ; échec local de recherche d’identifiants, aucun jeton/requête. Profil retenu : backend sansLLMbrut, parentrôlelarge/named gardé ; ChatModelfallback testé surPrepared seulement. Ce profil remplace l’ancien candidat largevide ; pas de qualification de servicesLLM arbitraires ni de tâche A17 par vrai prestataire. Tous les échecs et films conservés.522preuves finales PC/tablette0écart, manifeste fda0388163a2dc265eb73ea88e886a544c30d0e05b80912bb05ba795021dc638.
 
 Prévol réel demeureREFUSE : GUNKNOWN/NULL/coupureBLOCKED, aucun0.10USDdisponible établi ; A2-4déposé mais nonlanded au relevé, magasin§4àlivrer ensuite. Aucune authentification/générationVertex, modificationhistorique/service/GPU, copie réelle concurrente ni nouvelle permission demandée. Sourceexécutée00dc ; suite documentaire seulement, pasF9couple/dépôtBanc revendiqué.
+
+### Prise lisible HD — décision directe de Lucie, 3 décembre
+
+Après dépôt magasin accepté, reprise de la prise scriptée : fenêtre ET screencast 1920×1080 natifs, demande/délégation/source/retour/rapport dans la vraie UI avec temps de lecture ; vérifier des images extraites du film exporté à taille normale. Films initiaux b56 (800×600, 12.48s/6.52s) et leurs traces préservés. Aucun paiement pour régler l’image. Une étape non exposée par le produit doit être nommée, pas reconstituée.
+
+Clarification budgétaire de Lucie : 10USD disponibles au départ du3décembre, nous seuls dépensons ; sommer nos registres des hôtes lancés et tenir le total par tentative, respecter monthly_cap et modèle attendu. Cette décision remplace le besoin d’audit global/console comme préalable ; elle ne transforme pas les coûts inconnus de nos propres tentatives en zéro. Première prise réelle déjà autorisée, plafonnée à0.10USD après preuve scriptée lisible, outils et oracle vérifiés, capture démarrée avant tout appel et hôte hors7991. Les anciennes preuves d’inventaire UNKNOWN restent historiques.
+
+Branche de reprise `banc/03-12-2026-equipe-film-hd`, même worktree privé, même target de session ; rouge fonctionnel de dimensions lancé sur63de806644 avant correction. Gardes capture/identité/B2 et compteurs existants préservés.

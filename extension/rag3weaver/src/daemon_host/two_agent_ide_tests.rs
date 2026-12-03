@@ -77,6 +77,8 @@ fn observe_model(model: Arc<dyn Llm>, calls: Arc<Mutex<Vec<String>>>) -> Arc<dyn
         model.context_len(),
         move |turns, opts, sink| {
             calls.lock().unwrap().push(model.name().to_string());
+            // Reading time belongs to local doubles, never to the real provider path.
+            if readable_take() { std::thread::sleep(std::time::Duration::from_secs(4)); }
             model.generate(turns, opts, sink)
         },
     ))
@@ -227,6 +229,16 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
 )]
 fn a_child_budget_refusal_is_visible_in_the_guarded_ide_without_a_child_call() {
     run_delivery_summary(true);
+}
+
+fn readable_take() -> bool { std::env::var_os("RAG3WEAVER_TEAM_READABLE").is_some() }
+
+fn hold_frame(n: &mut crate::daemon_host::navigateur::Navigateur, seconds: u64) {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    while std::time::Instant::now() < until {
+        n.film_checkpoint().expect("reading frame persisted");
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
 }
 
 fn run_delivery_summary(refuse_child: bool) {
@@ -411,6 +423,7 @@ fn run_delivery_summary(refuse_child: bool) {
     });
     let mut n = Navigateur::lancer(&binary);
     let _ = n.end_the_film();
+    n.set_capture_viewport(1920,1080);
     assert_eq!(n.evaluer("[innerWidth, innerHeight, devicePixelRatio]"), json!([1920,1080,1]), "demo viewport must be native HD before filming");
     n.start_filming(film);
     let set = |n: &mut Navigateur, selector: &str, value: &str| {
@@ -476,6 +489,7 @@ fn run_delivery_summary(refuse_child: bool) {
         serde_json::from_slice(&std::fs::read(capture_dir.join("capture-ready.json")).unwrap())
             .unwrap();
     set(&mut n, "[data-ask]", REQUEST);
+    if readable_take() { hold_frame(&mut n, 4); }
     n.cliquer("[data-launch]");
     let card = "[...document.querySelectorAll('#board [data-card-kind=\"task\"]')].find(c => (c.querySelector('[data-card-title]')?.textContent ?? '').includes('Which deliveries'))";
     n.attendre(
@@ -486,10 +500,21 @@ fn run_delivery_summary(refuse_child: bool) {
         "({card}).querySelector('[data-thread-link]').setAttribute('data-team-thread','');true"
     ));
     n.cliquer("[data-team-thread]");
-    n.attendre(
-        "!!document.querySelector('[data-task-thread] [data-conclusion]')",
-        "task conclusion",
-    );
+    if readable_take() {
+        n.attendre("!!document.querySelector('[data-verbosity-choice=verbose]')", "thread verbosity");
+        n.cliquer("[data-verbosity-choice=verbose]");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
+        loop {
+            n.evaluer("(() => { const e=document.querySelector('[data-tool=ask_delivery_analyst]'); if(e) {e.open=true; e.scrollIntoView({block:'center'});} return true; })()");
+            n.film_checkpoint().unwrap();
+            if n.evaluer("!!document.querySelector('[data-task-thread] [data-conclusion]')") == json!(true) { break; }
+            assert!(std::time::Instant::now()<deadline, "readable task did not conclude");
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        hold_frame(&mut n, 6);
+    } else {
+        n.attendre("!!document.querySelector('[data-task-thread] [data-conclusion]')", "task conclusion");
+    }
     let visible = n.evaluer(
         "({path:location.pathname, text:document.querySelector('[data-task-thread]').innerText})",
     );
@@ -821,6 +846,15 @@ fn run_delivery_summary(refuse_child: bool) {
         assert_eq!(child_admissions, requests.len());
     }
     assert!(n.erreurs.is_empty(), "IDE errors: {:?}", n.erreurs);
+    if readable_take() && !refuse_child {
+        n.evaluer("document.querySelector('[data-conclusion]').scrollIntoView({block:'center'}); true");
+        hold_frame(&mut n, 5);
+        // Reload the actual task review so its file diff includes the freshly written report.
+        n.aller(&format!("{base}{uri}"), "!!document.querySelector('[data-path=\"reports/dispatch.md\"]')");
+        n.evaluer("(() => { const e=document.querySelector('[data-path=\"reports/dispatch.md\"]'); for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true; e.scrollIntoView({block:'center'}); return true; })()");
+        assert!(n.evaluer("document.querySelector('[data-path=\"reports/dispatch.md\"]').innerText").as_str().unwrap().contains("A17"));
+        hold_frame(&mut n, 8);
+    }
     n.film_checkpoint()
         .expect("final rendered A17 result is persisted in the film");
     let movie = n.end_the_film().unwrap().unwrap();

@@ -222,6 +222,7 @@ pub(crate) struct Navigateur {
     stacks_reported: std::collections::HashSet<String>,
     /// **The film of the witness's pages**, while it is filmed ([`Navigateur::start_filming`]).
     film: Option<film::Film>,
+    capture_size: Option<(u32, u32)>,
     /// **Who reads the stacks**: the host's, this process (the witnesses' host runs in it). A witness of the reading
     /// gives a child's, so that its own suite is never stopped (2 December 2026: under a suite's load, reading this
     /// process stopped it 20.5 s, and a neighbour's view waited 15 s).
@@ -316,6 +317,7 @@ impl Navigateur {
             stacks_read: Default::default(),
             stacks_reported: Default::default(),
             film: None,
+            capture_size: None,
             stacks_reader: Box::new(crate::host_stacks::host_stacks),
         };
         let context = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
@@ -360,15 +362,36 @@ impl Navigateur {
                 return f(...a).finally(() => { vol.delete(k); depuis.delete(k); }); }; })()" }),
         );
         if self.film.is_some() {
-            self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
+            self.begin_screencast();
         }
+    }
+
+    /// Native demo viewport and screencast bounds, scoped to this witness (including later tabs).
+    pub(crate) fn set_capture_viewport(&mut self, width: u32, height: u32) {
+        self.capture_size = Some((width, height));
+        self.apply_capture_viewport();
+    }
+
+    fn apply_capture_viewport(&mut self) {
+        if let Some((width, height)) = self.capture_size {
+            self.commande("Emulation.setDeviceMetricsOverride", json!({
+                "width":width,"height":height,"deviceScaleFactor":1,"mobile":false,
+                "screenWidth":width,"screenHeight":height
+            }));
+        }
+    }
+
+    fn begin_screencast(&mut self) {
+        self.apply_capture_viewport();
+        let (width, height) = self.capture_size.unwrap_or((1600,1000));
+        self.commande("Page.startScreencast", json!({"format":"jpeg","quality":90,"maxWidth":width,"maxHeight":height}));
     }
 
     /// **Films the witness's pages** from now on: the current tab, and every tab opened after it; the film is
     /// assembled by [`Navigateur::end_the_film`], or when the witness ends, even red.
     pub(crate) fn start_filming(&mut self, f: film::Film) {
         self.film = Some(f);
-        self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
+        self.begin_screencast();
     }
 
     /// Persist the current rendered page too, even if a fast result produced no further screencast event.
