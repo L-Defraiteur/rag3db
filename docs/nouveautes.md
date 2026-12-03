@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 3 décembre 2026 — **Une attente de question absente après redémarrage est dite perdue, pas reprise.** La réponse
+  est refusée avec `error_kind: "lost"` et `resumed: false`. La poignée publique est propre à l'appel, distincte du
+  compteur du registre : une réponse ancienne ne répond pas à une nouvelle question. Cela ne restaure pas le run
+  suspendu ; la reprise durable reste un ticket ouvert.
+
 - 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
   tours ont été écrits quand `Turn` ne déclarait que bm25, rouverte sous le gabarit qui déclare `vector`, retrouve ces
   tours par leur sens : leur dette d'embarquement est vue à l'enregistrement de l'entité, et la première recherche qui

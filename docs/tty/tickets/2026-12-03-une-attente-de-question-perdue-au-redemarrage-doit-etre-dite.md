@@ -1,6 +1,6 @@
 # Une attente de question perdue au redémarrage doit être dite
 
-- **État** : en cours, témoins de redémarrage à prépublier avant correction
+- **État** : en cours, deux rouges observés sur b2ed5c5986, correction préparée avant qualification verte
 - **Famille** : produit
 - **Gravité** : réponse fausse ; une attente absente est un refus générique, et les numéros de questions repartent au début du processus
 - **Atteignable en service** : oui, un appel MCP pose une question puis l'hôte redémarre avant la réponse
@@ -30,6 +30,22 @@ cela ne lit, ne modifie et ne renouvelle aucun jeton d'authentification réel.
 Aucun second stockage, protocole de reprise ni migration des données dans ce lot.
 
 ## Témoins et fin
+
+Prépublication4539e9e877 puis sélection des sous-processus renforcée b2ed5c5986,
+avant tout calcul. Rouge réel sur b2ed5c5986fceced085b44ea5816db214f23e1dc :
+0PASS/2FAIL/0ignored en0,79s. Causes exactes : error_kind absent (null au lieu
+de lost), puis identité publique #q@1 réutilisée par le nouveau processus.
+Archives à luciepc `~/.cache/rag3weaver-build/journaux-tty/2026-12-03-question-restart-red-b2ed/`,
+log complet/charge copiés avant le correctif ; portée validation-tcby_lkm.
+SHA witness.log c2fc0c38c72f1bcb38864db8ebd8181737a8d1ab78e48d91bd18fcad85ed54e3.
+
+Correction : préfixe public aléatoire propre à l'appel, généré avant de lancer
+le graphe, avec la primitive existante new_token utilisée seulement comme
+générateur d'identité ; la correspondance garde la poignée interne numérotée
+pour répondre dans le registre. Aucun secret utilisateur lu ou modifié. Pas de
+nouvelle persistance. Le statut lost qualifie l'absence de continuation courante,
+pas une connaissance durable de la raison exacte ; les autres causes possibles
+restent dites dans l'erreur. Le ticket de reprise du run reste ouvert.
 
 Deux vrais processus de test successifs avec les mêmes répertoires jetables :
 le premier pose une question et se termine avant la réponse ; le second rouvre
