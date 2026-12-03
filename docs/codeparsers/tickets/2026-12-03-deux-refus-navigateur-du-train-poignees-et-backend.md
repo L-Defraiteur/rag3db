@@ -103,3 +103,18 @@ Nouvelle passe automatique23e415fc53 encore en cours au signal ; ce rapprochemen
 n'en annonce pas le verdict. L'autre signature dataset.lit est reliée au travail
 ED66efd, sans attribution commune. Référence transmise à recherche et TTY,
 aucun run, changement de code/délai, file ou redépôt mandaté ici.
+
+## Limite des preuves de relance du lot schedules
+
+Recherche confirme le suivi0bf10c984e sur recherche/reprise-02dec-2026,
+rapport du02/12 section02 et ticket tick existant, avec référence au présent
+ticket commun (pas de doublon). L'archive des25 fichiers est aussi copiée en
+local :25/25, tailles et SHA identiques.
+
+Les bruts de relance survivants1/2/3 concernent UNIQUEMENT l'ancre :
+0PASS/1FAIL/0ignored en25.28s, puis1PASS/0FAIL/0ignored en2.36s deux fois.
+Ils ne prouvent aucun rejeu isolé du chat PRETE. L'agrégat officiel1/2 est
+conservé séparément ; aucun brut manquant n'est reconstitué.
+Au dernier signal recherche,23e415fc53 automatique reste en cours,
+source1b5c inchangée en file, aucun landed. Zéro rejeu/redépôt manuel et
+aucun fichier de queue modifié ; aucun verdict final anticipé.
