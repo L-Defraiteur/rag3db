@@ -289,7 +289,8 @@ fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: boo
     let offered = offered.lock().unwrap().clone();
     eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects, "foreign_control": foreign_control, "child_runs": child_history.lock().unwrap().clone()}));
     let child_results = child_seen.lock().unwrap().clone();
-    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control, child_runs: json!(child_history.lock().unwrap().clone()) }
+    let child_runs = json!(child_history.lock().unwrap().clone());
+    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control, child_runs }
 }
 
 fn inspected(e: &Evidence) {

@@ -333,3 +333,13 @@ par défaut sans champ de contenu. Le modèle choisit explicitement BM25 pour
 ce catalogue structuré, sans demander d’embarquement ou de service externe.
 Le refus de validation est correct ; ce n’est pas un défaut d’accessibilité.
 Aucun contournement de validation ni résultat DDL simulé.
+
+
+### Forme sérialisée des signaux
+
+Source d1fca5964c :0/1/0,18,38s, validation-fl5qb9my. Refus réel de DDL :
+la configuration attend une séquence de signaux, pas la chaîne BM25.
+Référence relue config.rs et SearchSignals::Deserialize : signals=["bm25"].
+Correction de la réponse modèle ; aucune modification du validateur.
+Le témoin complet retour-correction/clôture est préparé, mais ne sera joué
+qu’après construction verte. Ses résultats ne sont pas présumés.

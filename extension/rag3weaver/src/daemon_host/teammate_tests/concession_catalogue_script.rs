@@ -27,7 +27,7 @@ fn entity() -> Value {
     }
     fields.insert("prix_ttc".into(), json!({"type": "double"}));
     properties.insert("prix_ttc".into(), json!({"type": "number"}));
-    json!({"description": "A real stock listing; an unknown price is absent, never zero", "schema": {"type": "object", "properties": properties}, "config": {"fields": fields, "hashsafe": ["ref"], "signals": "BM25"}})
+    json!({"description": "A real stock listing; an unknown price is absent, never zero", "schema": {"type": "object", "properties": properties}, "config": {"fields": fields, "hashsafe": ["ref"], "signals": ["bm25"]}})
 }
 
 const TRANSFORM: &str = r#"
