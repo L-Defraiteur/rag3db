@@ -29,3 +29,21 @@ courant (`LICENSE`, `README`, `VERSION`, `index.json`…) peut le refaire.
 Chercher un appel par le chemin relatif du fichier, ou par son nom dans une forme d'appel (`bash …/nom`, `python3
 …/nom`, `source`, `include_str!`, `"…/nom"`), plutôt que par le nom nu n'importe où dans le texte. Témoin : un
 `data/x/LICENSE` ajouté n'apporte pas de code ; un script renommé que run_e2e.sh appelle en apporte toujours.
+
+
+## Lot voisin : documentation racine (3 décembre 2026)
+
+La reprise du lot `pusher-root-docs-r1`, refusé le3décembre à00:53:07 pour
+conflit de repose, est suivie dans
+[Reposer le classement docs du pousseur](../../codeparsers/tickets/2026-12-03-reposer-le-classement-docs-du-pousseur.md).
+Ce ticket est porté par codeparsers ; sa tête déposée est
+`dddac520f666ffe3df43ac77ae3832cdecdc5d71`, branche
+`cx-codeparsers-pusher-root-docs-03dec-r2`.
+
+Son contrat classe les lots exclusivement sous `docs/**` comme docs, y compris
+HTML, JSON et image. Il conserve les gardes et les mouvements touchant du code
+hors docs ; sa copie isolée compte178 témoins verts. Les journaux rouges initiaux
+et leur empreinte sont conservés dans le ticket de reprise.
+Ce traitement de la documentation racine ne corrige pas la reconnaissance par
+nom des données à l'intérieur du crate décrite ici : le présent ticket reste
+ouvert, avec son porteur et ses critères de fin inchangés.
