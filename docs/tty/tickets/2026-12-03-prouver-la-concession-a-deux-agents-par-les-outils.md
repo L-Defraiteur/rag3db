@@ -456,3 +456,42 @@ helpers de scénario sont privés, à porter dans un module propre ou par Banc.
 Le livrable testé existe sur l’hôte jetable pendant le run ; ce témoin n’est
 pas un export de base à rouvrir ensuite. La prise IDE doit recréer le même
 scénario, sans remplacer le travail des agents par un backend préconstruit.
+
+
+## Contrôles finaux et passation Banc
+
+Tous joués sur9eaaf77557, sans transfert des verts des parents :
+
+| Contrôle | Verdict | Durée | Validation |
+|---|---|---|---|
+| XLSX même cellule et backend étranger existant |2/0/0|13,78s|l8smylmt|
+| Création/affectation ticket et Ruche réels |1/0/0|18,70s|7or9xemw|
+| Audit maintien ouvert et effets réels |1/0/0|4,23s|fhbqqrjv|
+| Politique outils délégués |12/0/0|12,57s|ar4_3j_d|
+| Contexte et portée backend créé |4/0/0|4,98s|ld4alzao|
+| AgentTurn/rôles, module complet |8/0/0|3,33s|q211pecj|
+| Ancien contrat enfant Ruche persistant, séparé |0/1/0|10,41s|359ni3e1|
+
+Les deux seuls tests du sous-module rôle sont aussi verts1,18s avant le
+module complet ; ils ne s’ajoutent pas aux8tests uniques. Construction et
+complet restent les deux validations distinctes décrites plus haut. Aucun ignoré.
+Pas de verdict global vert : le rouge de persistance est gardé, expliqué et
+non attribué au routage ni aux outils. Archi confirme la frontière, aucun
+correctif persistance actif dans son mandat courant ; ce ticket garde la reprise.
+
+Archive PC/local des contrôles finaux, taille/SHA vérifiés sans écart :
+archives/tty-concession-final-checks-9eaaf77557-20261203,
+65fichiers1313929octets, manifeste
+6603bb6689cd801dc2afbe0510b19c590a4be8763f79782872d7ec3e92e6dcb5.
+Chaque source/rc/raw/full/validation est conservé sous son label ; le rouge
+historique est distinct des contrôles verts. Liste des fichiers modifiés
+contre9605 jointe : aucune modification des runtime/adaptateurs ni fichiers
+réservés Banc. Source et oracle figés, aucun enqueue/redépôt/L1/A2/Vertex.
+F9 non joué pour ce paquet de scénario, aucun dépôt de composition proposé.
+
+Banc accuse réception du premier complet, prend la préparation priseIDE/film
+après sa qualificationboard active. Il conserve même scénario, source9ea,
+trace observed.json et oracle27b7, sans éditer les fixtures TTY en parallèle.
+Pas de Vertex concession avant parcours/cadrage/prévol qualifiés. Le présent
+rapport et le ticket distinguent ce qui est réalisé de la capture et des
+capacités persistantes encore à faire. La garde des tickets du dépôt est verte.
