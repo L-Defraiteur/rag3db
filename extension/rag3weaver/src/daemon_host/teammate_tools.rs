@@ -86,17 +86,17 @@ impl DaemonHost {
         let ouvert = self.with_backend(hosted, |b| {
             let declares = crate::declare::DeclarationTools { backend: b, inner: &crate::backend_tools::BackendTools { backend: b } };
             let outils = OutilsDuChat::de(b, &declares, true).with_imports(self.imported_tools(b, &hosted.id));
-            (b.prepared(), b.mode_declarations(), b.bus_de_publication(), outils.tool_defs(), outils.ecrivent.clone())
+            (b.prepared(), b.mode_declarations(), b.bus_de_publication(), outils.tool_defs(), outils.ecrivent.clone(), b.tool_output_searcher())
         });
         let racine = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(&hosted.manifest).and_then(|t| t.workspace.as_ref().map(|w| w.racine.clone()));
         let files = racine.map(|root| FileTools { root });
-        let (prepared, mode, bus, mut defs, ecrivent, hors_ligne) = match ouvert {
-            Ok((p, m, bus, defs, ecrivent)) => (p, m, Some(bus), defs, ecrivent, None),
+        let (prepared, mode, bus, mut defs, ecrivent, hors_ligne, output_search) = match ouvert {
+            Ok((p, m, bus, defs, ecrivent, search)) => (p, m, Some(bus), defs, ecrivent, None, search),
             Err(cause) => {
                 let p = crate::backend::PreparedBackend::load(&hosted.manifest)
                     .map_err(|e| format!("le backend ne s'ouvre pas ({cause}), et son manifeste ne se lit pas : {e}"))?;
                 let defs = if files.is_some() { FileTools::defs() } else { Vec::new() };
-                (Arc::new(p), Default::default(), None, defs, HashSet::from(["edit_file".to_string()]), Some(cause))
+                (Arc::new(p), Default::default(), None, defs, HashSet::from(["edit_file".to_string()]), Some(cause), None)
             }
         };
         // Every step may create a backend, bounded per task (lot 10d2b).
@@ -121,7 +121,7 @@ impl DaemonHost {
             bus: bus.clone(),
             run: run_id.to_string(),
         };
-        let tour = Tour { prepared, mode, dans_une_tache: true, bus, boite: &etanche, ecrivent: &ecrivent, repli: Some(&etanche.repli) };
+        let tour = Tour { prepared, mode, dans_une_tache: true, bus, boite: &etanche, output_search, ecrivent: &ecrivent, repli: Some(&etanche.repli) };
         self.run_chat_turn(tour, backend_id, &hosted.manifest, run_id, session, message, annule, arrete_par, Some(step))
     }
 }

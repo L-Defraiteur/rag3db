@@ -220,3 +220,14 @@ et contenait le marqueur en clair. Le shell construit désormais le marqueur
 par concaténation de deux littéraux awk ; le marqueur complet n'est présent
 que dans stdout à la ligne5000, pas dans l'en-tête de commande. Les deux
 rouges de fixture restent conservés ; aucune borne produit modifiée.
+
+
+Rouge fonctionnel du vrai outil enfin constaté sur c9338804b7 :1FAIL,rc101,
+précondition hors coupe vérifiée ; search_in_files refuse la poignée comme
+chemin absent de la source. Preuves red-tool-source/. Le correctif compose
+un résolveur OutputKeep scoped/expirant avec une capacité de classement
+injectée au wrapper ; modèle sparse du backend de l'agent, BM25/cache/délai
+communs au lot1. Les appels fichiers gardent leur graphe et politique ; les
+appels mêlant fichiers et poignées sont refusés explicitement pour ne pas
+confondre ces autorités. Option search consommée avant outil, erreur conservée,
+sortie entière gardée pour relire les lignes des passages ; aucune portée globale.
