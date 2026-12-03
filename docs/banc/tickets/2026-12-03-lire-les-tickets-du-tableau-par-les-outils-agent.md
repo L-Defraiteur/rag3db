@@ -1,6 +1,6 @@
 # Lire les tickets du tableau de projet par les outils agent
 
-- **État** : en cours — lecture racine qualifiée sur branche, accès délégué encore rouge
+- **État** : en cours — lecture racine et déléguée qualifiées sur composition, démo métier IDE à terminer
 - **Famille** : produit
 - **Gravité** : blocage de la démo interne « Qu’est-ce qui est prêt à être déployé ? » si le tableau reste inaccessible aux agents
 - **Atteignable en service** : à établir depuis le catalogue et les appels réels de l’agent
@@ -120,3 +120,14 @@ Archi porte le contrat et le raccord de la déclaration commune ; Banc porte la 
 6. Recontrôler binaire/lib/bundle et corpus inchangés, gabarit A/B seul changement métier ; conserver empreintes, traces de relecture, catalogue, appels, reçus, états board et images IDE avant/après. Le ticket clos reste consultable par lecture explicite sans lui fabriquer une colonne du board ouvert. Périmètre projet et refus hors projet conservés.
 
 Critère rouge avant raccord : un champ/règle du gabarit modifié est ignoré ou diverge entre board et outils à binaire identique. Critère vert : les cas discriminants et la parité passent après raccord sur source figée, avec mécanisme de relecture observé. **Témoin spécifié, pas encore joué ni qualifié.** Coordonnation de la cible avec Archi avant diff partagé ; aucun nouveau paiement, déploiement, mutation des tickets sources ou préalable ajouté à la première démo.
+
+
+## Reprise sur façade ED intégrée — qualification ciblée acquise
+
+[Rapport11](../03-12-2026/11-composition-board-et-facade-integree.md). Seule composition Banc confirmée avec Archi : branchebanc/03-12-2026-board-ed-integre, d81/PR1239/ED839 landed et ancêtre vérifiés +lecture391, merge417d. Aucune seconde union ni edit runtime Banc ; outilsSome(Vec) adapté au contrat ED. CPoutput intégré dans le même train, hors préalables board ; filtres/colonnes/hybride/routage9605 non importés.
+
+Source finale41a026b6c9 : **4/0/0,8.93s**, Commonvalidation-pgth1byhVERT0/restes[]/nettoyé. Adaptateur enfant ET vraie entrée grapheAgentTurnNode sans capacitéd’écriture :8générations/7reçuschacun, catalogue exactementlist_tickets/read_ticket, liste→ID→lectureoriginexacte, véritableIDétrangerd’unprojetdemêmebasename+overridesrefusés, closluexactement. Racinecatalogue/mutation/relecture/négatifs conservésverts. Blocageenfant2a levé SURCECOUPLE, aucune qualificationmaster391 ou métier/IDE/film déduite.
+
+Rouge027(3/1/0) etdiagnostic797conservés : ticketporteurutilisécommedonnéeavaitgrossi22Ko, reçu root contextoverflow6496/max4096 puiscompactionrefuséepasdemémoire. Fixture41 figée fidèlement au pin2a (open5244B/closed7950B+manifest), bornes/gardesruntimeinchangées, pasdemémoireajoutée. Données désormaisindépendantesdesajoutsauticket.72pièces3archivesPC/tablette0écart, indexff6c3e3bccd5411c77e9385b4bde1fa2b6f19f055f418054a2c6e0e5fa395574 ; manifeste final5a67c045c0865c3040a47ff3bec7527897122252f020c8a1136d6ff452d90f3b.
+
+Pasdenouveaupaiement/service/7991/GPU. Démodéployabilitéresteactive, premierlectureMarkdownconservé ; extensionsacteurs/dates/colonnes/hybride/paritédeclarationrestentséparéesNONpréalables. Prochainepreuve =missionmétieravecpiècesréférencées/refs/étatsdatés, oraclejuge, vraiemontageIDEdeuxagents+filmHDavantappelréel. TTYconcessionparallèlepréservée.

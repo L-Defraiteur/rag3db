@@ -70,3 +70,8 @@ Sous `~/.cache/rag3weaver-build/`, quatre archives supplémentaires, **51 fichie
 | banc-board-agent-child-20261203-2a5b5c0153 | 13 | fe9e28d4d5f4aabc636664fae869580409338aceebfd28c5ef81299471307be5 |
 
 Les deux dernières contiennent `observation-summary.json`, reçus/observations détaillés dans witness/, sources exactes, pin, lib et portée Common. Répertoires temporaires exclus. Exécution poste CPU/32G/timeout, même target Banc. Aucun GPU, 7991, service partagé, identifiant ni API payante. Rien déposé au pousseur avec ce rouge connu.
+
+
+## Suite datée
+
+Le [rapport11](11-composition-board-et-facade-integree.md) reprend après intégration de la façade ED : lecture enfant directe et par graphe qualifiée sur une composition distincte d81+391, après diagnostic et correction de la fixture. Le rouge enfant2a et ses limites restent historiques, sans réécriture.
