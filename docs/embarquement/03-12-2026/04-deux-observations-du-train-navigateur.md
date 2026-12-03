@@ -37,6 +37,8 @@ pas à lui seul la cause fine ni une responsabilité du lot lexical ou TTY.
 ED a rattaché cette occurrence à son ticket canonique sur la branche
 cx-ed-anchor-arrival-proofs-r1 :
 `docs/everything-declarative/tickets/2026-12-03-une-ancre-de-fil-peut-manquer-un-message-monte-apres-sa-tentative-unique.md`.
+Consignation vérifiée dans Git au pin4d9216df3105dc609103db31365d2d67a211f8be
+(ticket seulement), sans changer la source correctrice.
 La source correctrice66efd990ed et ses5témoins/F9 appartiennent à ED, pas à ce
 train ; elle n'est pas intégrée dans8d1bc3cc69. Aucun vert n'est transféré.
 Le ticket conserve le pin du train, les lignes, l'archive/SHA et la limite des
@@ -57,7 +59,8 @@ TTY a demandé de rattacher cette observation au ticket commun CP existant,
 sans nouveau ticket carte ni réouverture de l'ancien ticket du22novembre :
 `docs/codeparsers/tickets/2026-12-03-deux-refus-navigateur-du-train-poignees-et-backend.md`,
 branche cx-codeparsers-handles-browser-diagnostic-03dec. CP a consigné le signal
-92350fb1bd, puis l'archive exacte et son SHA f9cb6c4ac3. TTY coordonne ce
+92350fb1bd, puis l'archive exacte et son SHA
+f9cb6c4ac3cbbb86bea74dc977bdc2cdb9da4e93, relus dans Git. TTY coordonne ce
 rapprochement, sans attribution de cause fine ni nouvelle commande de test.
 
 ## Frontières et suivi
