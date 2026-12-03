@@ -253,3 +253,14 @@ paragraphes vides du sérialiseur tolérés ; tout ajout de méthode est refusé
 Garde vérifie cette identité de contenu avant SDK, conserve texte/SHA réels
 et écrit effective-user-message.txt depuis le mailbox, pas depuis le brouillon.
 Le refus13f2 reste archivé, pas d'appel payé pour régler la représentation.
+
+Prévol du message01fc9e5dbd :2/0/0,11.73s,rc0,aucun fournisseur. Nouveau contrôle
+local d'isolation : mêmes outils du vrai backend de tâche sous call_sandbox_for,
+read_file absolu canari juge, commande cat hors domaine vers canari/référence/
+attendu, recherche dépôt grep_files. Les résultats restent juge seuls, aucune
+conversation modèle ; un accord humain en attente ne vaut pas isolation prouvée.
+La doc générique effectivement offerte est archivée avec sa provenance/SHA dans
+R/banc-concession-normalization-20261203/generic-guidance-review.json. Gabarit
+donnees autorise RhaiNode, PAS LlmNode ; ne pas ajouter le repère LLM de Lucie
+comme capacité disponible de ce gabarit. Récapitulatif cherchable reste hypothèse,
+pas préalable de réussite. Texte utilisateur et baseline système inchangés.

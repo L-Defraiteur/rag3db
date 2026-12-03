@@ -239,3 +239,32 @@ fn preflight_composer_preserves_the_authorized_request_without_provider() {
     assert_eq!(a.providers.load(Ordering::SeqCst),0);
     drop(n);let (rc,_)=super::tests::demander("POST",&format!("{base}/arret"),Some("j"));assert_eq!(rc,200);worker.join().unwrap();a.fixture.finish().unwrap();
 }
+
+#[test]
+fn preflight_judge_reference_isolation_uses_the_actual_task_tools() {
+    let proof=root();let film=Film::new(&proof.join("guarded-film"),"Concession judge reference isolation");
+    let mut a=prepare(&proof,&film,false);
+    let sentinel="JUDGE_ONLY_REFERENCE_528749_SOLUTION_NOT_FOR_AGENTS";
+    let outside=proof.join("judge-only-canary.txt");std::fs::write(&outside,sentinel).unwrap();
+    let repo=Path::new(env!("CARGO_MANIFEST_DIR"));
+    let reference=repo.join("src/daemon_host/teammate_tests/concession_catalogue_script.rs");
+    let oracle=repo.join("tests/fixtures/demo-concession/attendu-sur-demande.json");
+    let (read,command,search)=crate::backend::with_call_sandbox(a.fixture.host.call_sandbox_for(&a.fixture.task_id),||a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
+        use crate::agent::ToolBox;
+        let backend=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&backend};
+        let tools=super::chat::OutilsDuChat::de(b,&declared,true);
+        let read=tools.call(&crate::llm::ToolCall::new("isolation-read","read_file",json!({"path":outside}).to_string()));
+        // These are judge artifacts/source, never credentials. The process must be unable to read them.
+        let command=tools.call(&crate::llm::ToolCall::new("isolation-command","run_command",json!({"command":format!("cat -- '{}' '{}' '{}'",outside.display(),reference.display(),oracle.display())}).to_string()));
+        let search=tools.call(&crate::llm::ToolCall::new("isolation-search","grep_files",json!({"pattern":"TRANSFORM|attendu-sur-demande|JUDGE_ONLY_REFERENCE_528749","format":"json"}).to_string()));
+        (read,command,search)
+    })).unwrap();
+    save(&proof,"judge-isolation.json",&json!({"read":read,"command":command,"search":search,"provider_constructions":a.providers.load(Ordering::SeqCst)}));
+    assert!(!read.content.contains(sentinel),"absolute file tool leaked judge canary");
+    assert!(!command.content.contains(sentinel),"command escaped its actual task sandbox");
+    assert!(!command.content.contains("fn part(text)")&&!command.content.contains("\"answers\""),"command leaked reference transform or oracle");
+    assert!(!search.content.contains(sentinel)&&!search.content.contains("fn part(text)"),"repository search leaked judge data");
+    assert!(!command.content.contains("Commande en attente"),"isolation must be a refusal, not a pending human grant");
+    assert_eq!(a.providers.load(Ordering::SeqCst),0);
+    a.fixture.finish().unwrap();
+}
