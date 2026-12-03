@@ -92,3 +92,10 @@ G a recoupé quatre familles/sept fichiers réels/19 667lignes,0événementUTC3d
 Complément G40b87b48e71f460cffbeafd2de9a4f269d06f6a0 : independent-source-supplement.json SHA4962ae470bf18fa79a7dbc3b9a9211f57e3f09f2be1d528cd23aa73a6054e8f5 décrit un CSV ancien horsjour (32lignes, août/servicejusqu’au1sept, EUR,mtime14sept), pas un export complet des dépenses/engagements du3déc. Aucune identité/montant exporté, aucun API ni nouveau parcours. Aucun changement de verdict ni de fenêtre du certificatc6a7 ; UNKNOWN/cutoverBLOCKED restent justifiés par couverture manquante, pas par une charge du jour inventée.
 
 Évolution A2 annoncée par TTY après levée explicite de sa consigne conservatoire : dépôt created-backend-param-4/ace502408e accepté05:07:42, F9/témoins verts, ancienne source3c863 intacte. Aucune modification par banc ; dépôt ≠ landed, attente d’ascendance pour le magasin. Cette évolution ne ferme pas la porte du budget réel.
+
+
+## Raccord des fabriques qualifié, admission réelle toujours refusée
+
+[Rapport04](04-registre-prospectif-et-fabriques-gardees.md) : source00dc57172f,25PASS/0FAIL/0ignored22.25s, Commonvalidation-yr43au0uVERT0/restes[]/nettoyé. Ledger explicite unique, limites/tarifs sur ouverture synthétique2+1, refus UNKNOWN/capture avantclient et réserve atomique sans doubleMetered qualifiés. Le profil de connexion est corrigé : aucunmodels.llm Vertex brut à l’ouverture, parent résolu par rôlelarge vers le modèle nommé gardé ; l’ancien candidat largevide n’est pas à réutiliser. La tâche A17 existante reste verte dans la régression, la nouvelle fixture de fabriques reste séparée d’un essai par vrai prestataire.
+
+Certificat réel G exactc6a7 refuséUNKNOWN/cutoverBLOCKED avantclient ; pasde0.10USDdisponible démontré, pasd’initialisation prices/usage dans le cheminprospectif.522fichiers finaux vérifiés deuxpostes, manifeste fda0388163a2dc265eb73ea88e886a544c30d0e05b80912bb05ba795021dc638. A2-4toujoursenfile/nonlanded au relevé, donc magasin§4et autrespréconditionsréellesrestentouverts. Aucun modèle réel ni autorisation humaine supplémentaire sollicitée.

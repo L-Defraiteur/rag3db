@@ -1,6 +1,6 @@
 # Deux agents terminent une petite tâche dans le vrai parcours IDE
 
-- **État** : en cours — doubles gardés acquisb56 ; prévol réel du3décembre REFUSÉ avant dépense : magasin/A2, solde commun et raccord Vertex non qualifiés
+- **État** : en cours — doubles et raccord Ledger/fabriques qualifiés00dc ; réel REFUSÉ : inventaire G UNKNOWN/cutoverBLOCKED et ordre§4 encore incomplet
 - **Famille** : produit
 - **Gravité** : planification ; prouver la délégation utile de bout en bout, résultat visible et coût attribué
 - **Atteignable en service** : oui pour les briques IDE/AgentTurnNode ; parcours complet à qualifier
@@ -200,3 +200,14 @@ Preuves agrégées G : R/G-demo-budget-inventory-20261203-01,7JSON identiques PC
 Complément documentaire G40b87b48e71f460cffbeafd2de9a4f269d06f6a0, même branche : independent-source-supplement.json SHA4962ae470bf18fa79a7dbc3b9a9211f57e3f09f2be1d528cd23aa73a6054e8f5. La seule pièce indépendante retrouvée est un CSV de facturation ancien (32lignes, périodesaoût/servicejusqu’au1sept, EUR,mtime14sept), hors3déc et sans engagements courants ; identités/montants non exportés. Aucun API ni nouveau parcours. Certificatc6a7 inchangé, fenêtres00–04:05UTC non étendues, UNKNOWN/cutoverBLOCKED maintenus, aucune réserveNOV libérée. Il manque toujours un export local exhaustif dépenseETengagement du jour, ou un ensemble exhaustif de voies attestées et reçus, puis la coupure exclusive. Aucun 0.10USD disponible déduit.
 
 A2 évolue après levée explicite de la consigne conservatoire rapportée par TTY : dépôt created-backend-param-4/ace502408e9fcd08cdc71e66796f7e5e3f38c11b accepté05:07:42, branchecx-created-backend-param-4, F9exact et témoins verts annoncés. Ancien3c863 inchangé. Dépôt ne vaut pas landed ; banc attend l’ascendance vérifiée avant repose du magasin, aucun lot TTY touché.
+
+
+## Raccord prospectif qualifié sur fixture —00dc57172f
+
+[Rapport04](../03-12-2026/04-registre-prospectif-et-fabriques-gardees.md) :25PASS/0FAIL/0ignored22.25s, Commonvalidation-yr43au0uVERT0/restes[]/nettoyé. Un Ledger explicite hors HOME est installé dans hôte/ChatModel/named ; clients paresseux après identité/capture/inventaire/Scope. Le connecteur existant apporte un seul Metered, pas de deuxième compteur/réserve. Douze nouveaux témoins avec les13régressions A17/gardes/cumul.
+
+Fixture uniquement : ouvertureupper2+held1=>limite prospective7 ; tarifs0.30/0.03/1.20,100entrée dont20cached+10sortie=>0.0000366USD. Deux hôtes admis6clientsHTTP locaux/12lignes,0.0002196USD conservés ; deux hôtes refusés(inventaire/capture),6refus de rôles avec0nouveau client/HTTP/ligne. Limite atomique, NULL/cutover/provenance/hash/région/identité/Scope/corruption/orphelin exercés. Certificat G exactc6a7 consommé et refuséUNKNOWN avantclient, aucun défaut d’ouverture0 présumé. Production limitée au cheminC7/luciepc/certificat validé ; base réelle toujours sansprices/usage au relevé, non initialisée par banc.
+
+Un rouge a établi que Backend.models.llm construit le client à l’ouverture hors fabriquehôte ; échec local de recherche d’identifiants, aucun jeton/requête. Profil retenu : backend sansLLMbrut, parentrôlelarge/named gardé ; ChatModelfallback testé surPrepared seulement. Ce profil remplace l’ancien candidat largevide ; pas de qualification de servicesLLM arbitraires ni de tâche A17 par vrai prestataire. Tous les échecs et films conservés.522preuves finales PC/tablette0écart, manifeste fda0388163a2dc265eb73ea88e886a544c30d0e05b80912bb05ba795021dc638.
+
+Prévol réel demeureREFUSE : GUNKNOWN/NULL/coupureBLOCKED, aucun0.10USDdisponible établi ; A2-4déposé mais nonlanded au relevé, magasin§4àlivrer ensuite. Aucune authentification/générationVertex, modificationhistorique/service/GPU, copie réelle concurrente ni nouvelle permission demandée. Sourceexécutée00dc ; suite documentaire seulement, pasF9couple/dépôtBanc revendiqué.
