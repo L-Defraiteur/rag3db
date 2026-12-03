@@ -68,3 +68,10 @@ ne pas mêler l'ancien shutdown auxiliaire à cette causalité UI. TaskThread es
 toujours octet-identique au correctif554df ; useAnchor reste66efd990ed.
 La première assertion juge l'instant après ACK/fil récent, avant toute réponse
 GET relâchée ; l'instant après relâchement des anciens GET est jugé séparément.
+
+### Premier refus de harnais, pas de rouge causal
+
+Sourced440603177 : compilation E0425, type Value absent du scope du nouveau
+module answer_ack (le parent importe seulement json). Aucun test navigateur
+jugé. Journal archi-card-ack-first-red.log conservé ; correction limitée à
+l'import serde_json::Value avant nouvel essai. TaskThread et assertions intacts.

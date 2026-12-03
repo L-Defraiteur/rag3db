@@ -1,5 +1,6 @@
 //! Accepted answers are visible before a slower mailbox refresh, without hiding another question.
 use super::*;
+use serde_json::Value;
 use crate::daemon_host::navigateur::{navigateur_ou_saut, Navigateur};
 use crate::daemon_host::{teammate::TeammateFiles, DaemonHost};
 use std::sync::Arc;
