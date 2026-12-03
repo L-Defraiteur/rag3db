@@ -52,4 +52,6 @@ résolution du présent train. Pas de mutation de file autorisée pour ce mandat
 Pour le second, le PRETE est une conjonction : #send.disabled, texte du lien
 et état du flux sont à distinguer avant attribution. La page visible « Prêt »
 ne suffit pas à identifier lequel manque ; aucun défaut TTY n'est établi.
-TTY a reçu ce ticket et les bruts, demande de confirmation du portage en cours.
+TTY a reçu ce ticket et les bruts et confirme la prise de coordination du diagnostic :
+distinguer le prérequis SSE du scénario, sans rejeu ni redépôt manuel.
+Fil porteur : 01a1cb5e-981f-7903-877f-6412ccfcd2b2.
