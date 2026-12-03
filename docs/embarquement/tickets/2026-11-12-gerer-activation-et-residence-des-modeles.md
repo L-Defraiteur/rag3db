@@ -739,3 +739,13 @@ la concurrence pour le moteur.
 
 L'arrêt du 7879 a duré 3 min 19 s. Sondes et journaux à luciepc : `~/.cache/rag3weaver-build/groupe-vrai-jeu/`
 (`mesure-904.out`, `sondes-904.log`).
+
+
+## 3 décembre — attente observée du témoin de profil étranger
+
+Sur la passe search-in-files-2/66069dc543, relevé RO borné : lib vivant, thread
+model_source dans wait4 et fixture Python dans poll ; traceback d'arrêt conservé.
+Cause et site utilisateur précis non établis, aucun verdict officiel à 10:25:34.
+Signature distincte de la panique avant sous-processus du ticket fermé du 13 novembre.
+Voir le [rapport et les preuves](../03-12-2026/05-attente-du-test-profil-etranger.md).
+Aucun rejeu, signal ou changement de file ; suivi activation conservé ouvert.
