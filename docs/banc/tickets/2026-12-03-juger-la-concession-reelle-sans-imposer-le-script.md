@@ -74,3 +74,26 @@ sans reçu created_backend ; conserver les appels sans réponse. Aucun résultat
 Callback ni position de tableau. Sans argument backend, conserver l'origine de
 tâche : créer un backend n'est pas exigé. La sélection des sondes métier et leur
 exécution indépendante restent à raccorder avant Vertex (porteur Banc).
+
+### Résultat de reprise : collecteur491443984a
+
+Première préparation04296 : import absent, pas un rouge fonctionnel ; conservé
+`receipts-before.log`. Frontière ca5f410b7a : 5contrôles joués, 3FAIL/2ERROR
+fonctionnels (`receipts-red.log`). Raccord491443984a : 5/0/0, rc0
+(`receipts-green.log`). Preuves privées PC :
+`~/.cache/rag3weaver-build/banc-concession-reprise-20261203-1651/`.
+
+Application à actual-evidence.json du produit scriptéfe8 : 20appels/réponses
+appariés par ID, aucun appel sans réponse ni réponse isolée ; résultat
+`product-receipts.json`, SHA de la source conservé. Aucune lecture des champs
+results/child_results/offered du callback pour produire ces reçus. Ce contrôle
+ne prouve ni recherche naturelle ni exécution réelle DeepSeek.
+
+Premier blocage effectif, porteur Banc : backend nommé issu du mailbox prouvé,
+mais identifiant réel encore à résoudre sur l'hôte vivant ; ne pas remplacer
+cet ID par le nom ou le chemin. Même résolution nécessaire pour le backend
+origine de tâche. Ensuite sondes indépendantes sur les interfaces publiées,
+requête naturelle inchangée, puis raccord du profil réel/fabriques campagne au
+lancement UI gardé. `preflight-verdict.json` BLOCKED, aucun appel payé lancé.
+Les huit contrôles coordination restent utilisables tels quels, aucun audit
+budget global ajouté comme préalable. Ticket site77aa distinct inchangé.
