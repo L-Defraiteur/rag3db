@@ -1,6 +1,6 @@
 # Terminer search_in_files hybride
 
-- **État** : en cours, lot1 intégré ; lot2 rendu pour lib124 le3décembre10:35:30, correctif et qualification Embar requis avant reprise ; Banc ensuite
+- **État** : en cours, lot1 intégré ; lot2 en reprise r3 sur PR1236 intégrée, qualification composée en cours ; Banc ensuite
 - **Famille** : produit
 - **Gravité** : planification, recherche de passages dans les fichiers et sorties volumineuses
 - **Atteignable en service** : oui pour le lot1 livré dans les catalogues code/snapshot/atelier ; sorties d’outils encore en attente
@@ -460,3 +460,12 @@ Redéposer normalement seulement après verts, sans requalifier le passé.
 Les archives du timeout42 pièces restent préservées sur les deux postes,
 et les précédents refus de preuve/navigateur restent distincts. Le parent
 reste ouvert pour l'atterrissage et le Banc.
+
+
+Composition préparée sans conflit : patch r2 repris depuis b0ca44922d..031e7f9dfa,
+base r3 b60d1dc733. Quatre fichiers activation/fixture identiques octet pour octet
+au pin Embar23bc7477cc (parent-files.json) ; implémentations tool_outputs/search_in_files
+et témoin de passage caché identiques à031. Archive timeout42 pièces revérifiée
+sur tablette, aucun écart. États d'application et patch conservés sous
+~/.cache/codeparsers-notes/output-search-composed-20261203/. Aucun ancien vert
+réassigné : les tests d'intégration sont à jouer sur cette nouvelle composition.
