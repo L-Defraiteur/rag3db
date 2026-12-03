@@ -78,11 +78,7 @@ where
     C: FnOnce(ChatModel, &DealerSources) -> ChatModel,
     N: FnOnce(super::super::chat::ModeleNomme, &DealerSources) -> super::super::chat::ModeleNomme,
 {
-    let mut fixture = prepare_case(true, false, true, false, true, true, wrap_chat, wrap_named);
-    // RED CONTRACT: the legacy entry point started its worker before returning.
-    fixture.start_native();
-    fixture.wait_native();
-    fixture
+    prepare_case(true, false, true, false, true, true, wrap_chat, wrap_named)
 }
 
 pub(crate) struct DealerFixture {
@@ -354,27 +350,37 @@ impl DealerFixture {
     pub(crate) fn snapshot(&self) -> Evidence {
         let (host, files, seen, offered) = (&self.host, &self.files, &self.seen, &self.offered);
         let (child_calls, child_seen, child_history) = (&self.child_calls, &self.child_seen, &self.child_history);
-    // Capture the real registry while the disposable host still exists; then close before asserting.
-    let agents = host.agents();
-    let mailbox = files.mailbox();
-    let transcript = host.chat_state(&self.task_id).expect("the host recorded the actual calls");
-    let created: Value = seen.lock().unwrap().get(1).and_then(|r| serde_json::from_str(r).ok()).unwrap_or_default();
-    let created_manifest = created["result"]["manifest"].as_str().map(PathBuf::from);
-    let effects = json!({
-        "created_manifest_exists": created_manifest.as_ref().is_some_and(|p| p.is_file()),
-        "created_manifest_readback": created_manifest.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()),
-        "plans_readback": files.read_plans(),
-        "task_tickets": crate::tickets::open_tickets(&self.workspace, &crate::tickets::TicketTable::shipped().unwrap()),
-        "principal_tickets": crate::tickets::open_tickets(&self.repo, &crate::tickets::TicketTable::shipped().unwrap()),
-        "board": host.board(),
-        "copied_piece_sizes": created_manifest.as_ref().and_then(|p| p.parent()).map(|root| [EXPORT, "modeles.json"].iter().map(|n| json!({"path": format!("files/{n}"), "bytes": std::fs::metadata(root.join("files").join(n)).ok().map(|m| m.len())})).collect::<Vec<_>>()),
-        "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok().zip(std::fs::read(fixture().join(n)).ok()).is_some_and(|(actual, given)| actual == given))),
-    });
-    let results = seen.lock().unwrap().clone();
-    let offered = offered.lock().unwrap().clone();
-    let child_results = child_seen.lock().unwrap().clone();
-    let child_runs = json!(child_history.lock().unwrap().clone());
-    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control: self.foreign_control.clone(), child_runs }
+        // chat_state also instantiates a model for its gauge. Read the actual atomically persisted trace instead.
+        let agents = host.agents();
+        let mailbox = files.mailbox();
+        let chat_path = self._sandbox.path().join("chats").join(format!("{}.json", self.task_id));
+        let transcript = match std::fs::read(&chat_path) {
+            Ok(bytes) => {
+                let persisted: Value = serde_json::from_slice(&bytes).expect("the real persisted chat is valid JSON");
+                json!({"turns": persisted["session"]["turns"], "persisted": persisted, "source": chat_path})
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && self.generation_counts() == (0, 0) => {
+                json!({"turns": [], "source": chat_path, "not_started": true})
+            }
+            Err(e) => panic!("the recorded chat cannot be read after generation: {e}"),
+        };
+        let created: Value = seen.lock().unwrap().get(1).and_then(|r| serde_json::from_str(r).ok()).unwrap_or_default();
+        let created_manifest = created["result"]["manifest"].as_str().map(PathBuf::from);
+        let effects = json!({
+            "created_manifest_exists": created_manifest.as_ref().is_some_and(|p| p.is_file()),
+            "created_manifest_readback": created_manifest.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()),
+            "plans_readback": files.read_plans(),
+            "task_tickets": crate::tickets::open_tickets(&self.workspace, &crate::tickets::TicketTable::shipped().unwrap()),
+            "principal_tickets": crate::tickets::open_tickets(&self.repo, &crate::tickets::TicketTable::shipped().unwrap()),
+            "board": host.board(),
+            "copied_piece_sizes": created_manifest.as_ref().and_then(|p| p.parent()).map(|root| [EXPORT, "modeles.json"].iter().map(|n| json!({"path": format!("files/{n}"), "bytes": std::fs::metadata(root.join("files").join(n)).ok().map(|m| m.len())})).collect::<Vec<_>>()),
+            "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok().zip(std::fs::read(fixture().join(n)).ok()).is_some_and(|(actual, given)| actual == given))),
+        });
+        let results = seen.lock().unwrap().clone();
+        let offered = offered.lock().unwrap().clone();
+        let child_results = child_seen.lock().unwrap().clone();
+        let child_runs = json!(child_history.lock().unwrap().clone());
+        Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control: self.foreign_control.clone(), child_runs }
     }
 
     /// The caller stops its HTTP/film owner first; the native wrapper joins its own worker here.
@@ -559,6 +565,7 @@ fn the_capture_helper_prepares_an_inactive_live_task_before_any_model_factory() 
     assert_eq!(factories.load(Ordering::SeqCst), 0, "preparation must not attempt a factory before the capture gate is armed");
     assert_eq!(fixture.generation_counts(), (0, 0));
     let snapshot = fixture.snapshot();
+    assert_eq!(factories.load(Ordering::SeqCst), 0, "snapshot must only observe, without instantiating a model");
     assert!(snapshot.results.is_empty() && snapshot.child_runs.as_array().unwrap().is_empty());
     assert!(snapshot.mailbox.iter().all(|l| l["kind"] != "request"));
     assert_eq!(snapshot.effects["created_manifest_exists"], false);

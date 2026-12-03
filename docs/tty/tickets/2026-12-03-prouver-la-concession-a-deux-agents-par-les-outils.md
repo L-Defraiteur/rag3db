@@ -523,3 +523,20 @@ helper à qualifier de nouveau ; aucun vert du pin9ea transféré au refactor.
 Rouge persistance359ni3e1 conservé séparément, pas affaibli. Banc ne modifie
 pas les fixtures TTY et reprend son raccord Film après réception du nouveau pin.
 Tout travail, preuve et qualification restent exclusivement sur luciepc.
+
+
+### Préparation inactive, rouge puis correction
+
+Pinbd81e85e4d, capture-helper-before :0/1/0 en7,08s,
+validation-r6brlraz. Le contrat observe8tentatives de fabrique avant retour,
+refusées par capture_not_ready ; aucune réussite métier ou génération admise.
+Le nouveau wrapper prepare_complete conservait le démarrage du point d’entrée
+historique. Correction :seul le wrapper natif lance, attend et joint ;
+prepare_complete retourne sans question ni worker.
+
+Snapshot n’utilise plus chat_state, qui crée un client modèle pour lire sa
+jauge. Il observe le journal JSON réellement persisté par l’hôte ; avant toute
+génération, son absence est explicitement dite not_started. Une absence après
+génération reste un refus, jamais un faux transcript vide. Le contrat exige
+zéro tentative de fabrique aussi après snapshot, et hôte toujours vivant.
+Code et bruts restent exclusivement sur PC ; validation native neuve à jouer.
