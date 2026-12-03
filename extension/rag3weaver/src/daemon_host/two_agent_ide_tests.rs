@@ -55,7 +55,11 @@ fn named_double() -> crate::daemon_host::chat::ModeleNomme {
             return Ok(Arc::new(CallbackLlm::new(
                 "scripted-auxiliary",
                 4096,
-                |turns, opts, sink| MockLlm::new("{}").generate(turns, opts, sink),
+                // Match teammate/graphs/at_turn_start_scout.mmd; this CSV task needs no code search.
+                |turns, opts, sink| {
+                    MockLlm::new(r#"{"knows":1,"queries":[],"usages":""}"#)
+                        .generate(turns, opts, sink)
+                },
             )));
         }
         // Identity/source validation outside this factory ensures it cannot connect to another address.
