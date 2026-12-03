@@ -183,3 +183,25 @@ preuves49 fichiers/2hôtes, correction du compte de rouges, limites et Reprendre
 Banc a reçu la source et le hook teammate.delegation. Ticket et parent restent
 ouverts pour parcours gardé, corrélation parent/enfant, arrêt physique silencieux
 et reprise durable ; aucun modèle réel ni B2 complet revendiqué.
+
+## Rouge du parcours gardé : l'auxiliaire perd le contrôleur sur le fil scout
+
+Banc6694a586ca : A17 obtenu mais qualification ROUGE ;12 lignes/6 paires,
+parent3 et analyste2 correctement attribués, auxiliaire1 caller.agent/session/run
+vides. Rapport Banc03-12/02 publié516c2383a6 et trace originale conservés ;
+aucun acteur injecté, aucun rejeu identique, aucun provider réel.
+
+Diagnostic source : at_turn_start appelle scout_llm sur le fil du contrôleur,
+puis exécute le graphe dans un nouveau thread (turn_start.rs). Le modèle de
+service y est un Arc transmis, mais le Scope thread-local n'y entre pas ; les
+nœuds peuvent aussi traverser les fils du dataflow. La position avant les appels
+principaux ne signifie pas que la tâche n'existe pas : at_turn_start se trouve
+DANS teammate_loop, après émission de son Scope racine.
+
+Correction à prouver : lier l'autorité du contrôleur au modèle auxiliaire à sa
+construction, la réinstaller lexicalement autour de sa génération où qu'elle
+soit exécutée ; même identité et échéance, aucun nouvel acteur/racine, aucun
+compteur supplémentaire. La réserve unique reste celle du Metered existant.
+Deux témoins CPU de traversée de fil sont publiés avant implémentation du lien.
+Le parcours complet sera rejoué par Banc sur un nouveau couple exact après
+qualification ciblée ; ses assertions et ses gardes restent intactes.

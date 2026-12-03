@@ -289,3 +289,10 @@ impl Limits {
         Ok(limits)
     }
 }
+
+impl Scope {
+    /// A model service carries its controller's authority across execution threads.
+    pub fn bind_model(&self, model: std::sync::Arc<dyn crate::llm::Llm>) -> std::sync::Arc<dyn crate::llm::Llm> {
+        model
+    }
+}

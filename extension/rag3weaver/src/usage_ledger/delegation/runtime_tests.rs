@@ -114,3 +114,36 @@ fn an_expired_scope_admits_no_model_callback() {
     assert!(call(&m, 20).is_err());
     assert_eq!(count.load(Ordering::SeqCst), 0);
 }
+
+#[test]
+fn a_bound_auxiliary_keeps_its_controller_across_a_graph_thread() {
+    let (_d, l, count, m) = fixture();
+    let parent = root(1.0);
+    let bound = parent.bind_model(Arc::new(m));
+    std::thread::spawn(move || call(bound.as_ref(), 20).unwrap())
+        .join()
+        .unwrap();
+    let (lines, bad) = l.lines(&super::super::utc_day(super::super::now_secs())[..7]);
+    assert!(bad.is_empty());
+    assert_eq!(count.load(Ordering::SeqCst), 1);
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0].caller, *parent.caller());
+    assert_eq!(lines[1].caller, *parent.caller());
+    assert!((parent.spending(&l).unwrap() - 0.00001).abs() < 1e-12);
+}
+
+#[test]
+fn a_bound_auxiliary_cannot_escape_its_controller_cap_on_another_thread() {
+    let (_d, l, count, m) = fixture();
+    let parent = root(0.0);
+    let bound = parent.bind_model(Arc::new(m));
+    assert!(std::thread::spawn(move || call(bound.as_ref(), 20))
+        .join()
+        .unwrap()
+        .is_err());
+    assert_eq!(count.load(Ordering::SeqCst), 0);
+    assert!(l
+        .lines(&super::super::utc_day(super::super::now_secs())[..7])
+        .0
+        .is_empty());
+}
