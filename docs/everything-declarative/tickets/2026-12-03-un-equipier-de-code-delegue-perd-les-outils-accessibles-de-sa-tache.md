@@ -38,3 +38,13 @@ port tools, catalogue de la requête modèle, appel hors catalogue refusé,
 dry_run et isolation workspace/backend. Vert sur la tête corrective exacte,
 suites requises et features avant dépôt ordinaire, suivi du verdict officiel.
 Ni statut finished ni trace ok seuls ne qualifient les opérations.
+
+
+Arbitrage de base avant diff produit : Archi confirme source live1db figée,
+mais non déposée et dépendante de son arbitrage ancre/carte. Pour ne pas
+contourner ces lots, reprise r2 sur master frais seul ; r1/69c3 reste une
+préparation historique non qualifiée/non déposée. Propriété politique des
+outils agent_adapters/AgentTurnNode ED, aucune édition concurrente Archi.
+Futur raccord live préservé par coordination du delta, pas importé artificiellement.
+Le refus document_range EXPLICITE sur backend créé est distinct et reste
+au ticket concession TTY436746f84e/Archi ; aucun rebinding enfant ajouté ici.
