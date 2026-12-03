@@ -438,3 +438,17 @@ Différence d'infrastructure démontrée, pas de causalité du premier choix Pyt
 Un SEUL essai explicite second est prévu, dossier distinct
 R/banc-concession-deepseek-second-20261203-utc ; premier marqueur/film immuables.
 Même8192/120s,modèle/région/medium/without_retry,guards/capture/juge inchangés.
+
+### Deuxième tentative terminée, sans suite payante
+
+[Rapport du4décembre](../04-12-2026/01-deuxieme-parcours-concession.md).
+Source4077ea7c51/lancementa08d42339f, conservation1/0/0/382.47s, Commonj1n6si2i
+VERT/restes[]/nettoyétrue. MissionROUGE, catalogue et normalisation NONQUALIFIÉS,
+aucun inspecteur délégué.10outils d'inspection ; Python/openpyxl échoue(code1),
+puis admission suivante refusée sur monthly_cap.7règlements,0.01385112USD,
+totaljour/mois0.05758230,0réserve,restemois0.04241770 (jourUTC3décembre).
+FilmHD251.48s vérifié/exporté ; arrêt quota non visible dans le cadrage final,
+[ticket](2026-12-04-le-fil-concession-ne-montre-pas-l-arret-sur-quota.md).
+Premier essai/film/marqueur intacts, second marqueur conservé, aucun troisième
+appel engagé. Prochaine analyse gratuite : volume fixe/réservation et accès
+aux lecteurs génériques depuis le catalogue offert, sans recette concession.
