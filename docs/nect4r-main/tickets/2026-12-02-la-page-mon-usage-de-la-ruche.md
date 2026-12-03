@@ -57,3 +57,32 @@ leurs commits réellement présents sur master. La dépendance « hive-usage-pag
 consigne initiale désigne maintenant le redépôt propre ci-dessus. `Usage.tsx` reste à
 commencer seulement après les deux atterrissages, dans un nouveau worktree depuis le
 master courant. Les décisions de domaine et de recharge réservées à Lucie restent en attente.
+
+
+## Première passe Usage seul, 3 décembre 08:44:56
+
+Source gelée `55e25c72cd7be6c82fe270a014617c92be7cf5c9`, reposée
+`6fcb59d8dad802bd85be0a3055c09a1337b7e185` : navigateur **119 réussites, 1 échec, 0 ignoré**.
+Les trois témoins Usage passent (navigateur.log lignes 458–460). L'échec est
+`the_page_of_a_task_follows_its_teammate_and_answers_its_approval` :
+`the card goes once answered`, carte encore visible après ACK (lignes 526–527).
+Ce rouge n'est pas attribué à Usage.
+
+Diagnostic Archi : branche `cx-archi-card-ack-03dec-r1`, tête qualifiée
+`edab01db21`, ticket
+`docs/rag3weaver-archi/tickets/2026-12-03-une-carte-accord-peut-rester-visible-apres-sa-reponse.md`.
+Ce correctif séparé n'est ni repris ni déclaré livré ici.
+
+Carte isolée verte trois fois ; disposition officielle du pousseur à 08:46:00 :
+« reste en file », rouge instable, seconde passe. Repose suivante `06076909d9`
+à 08:46:26 ; verdict non anticipé. Aucune nouvelle exécution ni redépôt manuel.
+Bruts préservés sur luciepc dans `~/.cache/rag3weaver-build/archives/usage-alone-20261203-084456`,
+inventaire SHA256 : [usage-first-pass-archive.json](../03-12-2026/usage-first-pass-archive.json).
+
+Coordination ED : lecteur, diagnostic `9c65f6b07a`, branche
+`cx-ed-design-reader-repose-diagnostic-r2`, ticket
+`docs/orchestration/tickets/2026-12-02-lire-les-maquettes-dc.md`.
+Union neuve `cx-ed-design-reader-union-r3` : préserver main.tsx/host.ts/ide.rs,
+route et vue Usage, catalogue usage.*, flux/langue et bundle rebâti.
+Aucun dépôt conflictuel ; attendre disposition/pin Usage ou dépendance explicite
+compatible avec la procédure. L1 reste séparé.
