@@ -48,3 +48,11 @@ outils agent_adapters/AgentTurnNode ED, aucune édition concurrente Archi.
 Futur raccord live préservé par coordination du delta, pas importé artificiellement.
 Le refus document_range EXPLICITE sur backend créé est distinct et reste
 au ticket concession TTY436746f84e/Archi ; aucun rebinding enfant ajouté ici.
+
+
+Premier lancement cfa6e7c630 refusé à la compilation du témoin : helper
+agent_turn_tests sous cfg openai-llm et import super inutile. Rouge de harnais,
+non qualifiant pour le défaut ; log red/tests.log conservé avant correction.
+Extraction locale de la vraie réponse, sans changer runtime ni features pour
+masquer cette dépendance. Témoins additionnels rôles/ports/dry_run publiés
+avant leur exécution et avant tout correctif produit.

@@ -1,5 +1,4 @@
 //! Real AgentTurnNode calls in a disposable code task; only the model is synthetic.
-use super::*;
 use crate::llm::{CallbackLlm, Llm, MockLlm};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
@@ -52,7 +51,7 @@ fn exercise(tools: Option<Value>, role: Option<Value>, wired: Option<Value>, cal
         else { b.call("delegated_probe", json!({})) }
     })).unwrap().unwrap();
     let rows = observed.lock().unwrap().clone();
-    let r = ResultOfTurn { turn: if dry { Value::Null } else { super::agent_turn_tests::the_turn(&out) }, catalog:rows.first().map(|r|r.0.clone()).unwrap_or_default(), answers:rows.last().map(|r|r.1.clone()).unwrap_or_default(), task:std::fs::read_to_string(root.join("src/lib.rs")).unwrap(),main:std::fs::read_to_string(repo.join("src/lib.rs")).unwrap(),dry:dry.then_some(out) };
+    let r = ResultOfTurn { turn: if dry { Value::Null } else { if out.get("status").is_some() { out.clone() } else if out["result"].get("status").is_some() { out["result"].clone() } else { out["value"].clone() } }, catalog:rows.first().map(|r|r.0.clone()).unwrap_or_default(), answers:rows.last().map(|r|r.1.clone()).unwrap_or_default(), task:std::fs::read_to_string(root.join("src/lib.rs")).unwrap(),main:std::fs::read_to_string(repo.join("src/lib.rs")).unwrap(),dry:dry.then_some(out) };
     host.shutdown(); r
 }
 fn read() -> (&'static str, Value) { ("read_file", json!({"path":"src/lib.rs"})) }
@@ -101,4 +100,21 @@ fn a_wired_tools_port_cannot_make_a_dry_run_execute_the_child() {
     let r=exercise(Some(json!(["read_file"])),None,Some(json!(["edit_file"])),vec![("edit_file",json!({"path":"src/lib.rs","old":"bonjour","new":"salut"}))],true);
     assert!(r.catalog.is_empty(),"dry-run must stand in before any model: {:?} {:?}",r.catalog,r.dry);
     assert!(r.task.contains("bonjour")&&!r.task.contains("salut"));
+}
+#[test]
+fn a_reading_role_is_a_model_call_in_a_dry_run() {
+    let r=exercise(None,Some(role(json!(["read_file"]))),None,vec![read()],true);
+    assert_eq!(r.catalog,vec!["read_file"],"{:?}",r.dry);assert!(r.answers[0].contains("bonjour"));assert!(r.task.contains("bonjour"));
+}
+#[test]
+fn an_omitted_unbounded_catalog_stands_in_during_a_dry_run() {
+    let r=exercise(None,None,None,vec![read()],true);assert!(r.catalog.is_empty(),"{:?}",r.dry);assert!(r.task.contains("bonjour"));
+}
+#[test]
+fn an_explicitly_empty_role_does_not_inherit_the_generalists_catalog() {
+    let r=exercise(None,Some(role(json!([]))),None,vec![read()],false);assert!(r.catalog.is_empty());assert!(r.answers[0].contains("not offered"));
+}
+#[test]
+fn a_wired_list_intersects_the_specialized_role() {
+    let r=exercise(None,Some(role(json!(["read_file"]))),Some(json!(["grep_files"])),vec![("grep_files",json!({"pattern":"bonjour"}))],false);assert!(r.catalog.is_empty());assert!(r.answers[0].contains("not offered"));
 }
