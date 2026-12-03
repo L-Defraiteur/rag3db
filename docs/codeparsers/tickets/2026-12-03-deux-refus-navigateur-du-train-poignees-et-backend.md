@@ -55,3 +55,18 @@ ne suffit pas à identifier lequel manque ; aucun défaut TTY n'est établi.
 TTY a reçu ce ticket et les bruts et confirme la prise de coordination du diagnostic :
 distinguer le prérequis SSE du scénario, sans rejeu ni redépôt manuel.
 Fil porteur : 01a1cb5e-981f-7903-877f-6412ccfcd2b2.
+
+## Diagnostic en lecture seule confirmé par TTY
+
+Sur le train1bd170faef, chat/tests.rs:2090-2093 attend PRETE avant
+l'instruction tour-max et avant tout envoi : ni la borne ni la reprise du texte
+ne sont exercées par cet échec. main.tsx:214-227 ouvre openFlux ; :253-254
+conserve explicitement #lien et le texte exact « flux : ouvert ». L'attente
+n'est donc pas démontrée obsolète. Le diff d4a3b27e25..1bd170faef ne modifie
+ni cette UI ni ce témoin.
+
+L'absence de requête flux dans le journal de page ne prouve pas l'absence de
+SSE : le worker peut l'ouvrir hors de ce journal. Cause non établie, aucun
+flake déclaré. Diagnostic TTY reçu sur le fil porteur et conservé ici sans
+créer de doublon. A2 intact ; aucun changement de code, délai, file ni rejeu.
+Attendre le verdict automatique67314e42a2 avant une conclusion sur le lot.
