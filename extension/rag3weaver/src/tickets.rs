@@ -84,6 +84,27 @@ fn is_ticket(name: &str) -> bool {
 /// The open tickets of a repository: `{tickets: [{path, title, state, family, gravity, reachable, fields}], misfiled:
 /// [path]}`, sorted by path. Nothing is written.
 pub fn open_tickets(repo: &Path, table: &TicketTable) -> Value {
+    read_tickets(repo, table, false)
+}
+
+/// The same canonical locations and header table, including explicitly requested closed tickets.
+pub fn all_tickets(repo: &Path, table: &TicketTable) -> Value {
+    read_tickets(repo, table, true)
+}
+
+/// Resolve a ticket source only inside the captured repository. Never follow a link outside it.
+pub(crate) fn ticket_source(repo: &Path, rel: &str) -> Result<std::path::PathBuf, String> {
+    let root = repo.canonicalize().map_err(|e| format!("ticket project: {e}"))?;
+    let path = Path::new(rel);
+    if path.is_absolute() || path.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
+        return Err("ticket id must name a source in this project".into());
+    }
+    let source = root.join(path).canonicalize().map_err(|e| format!("ticket source: {e}"))?;
+    if !source.starts_with(&root) { return Err("ticket source is outside this project".into()); }
+    Ok(source)
+}
+
+fn read_tickets(repo: &Path, table: &TicketTable, include_closed: bool) -> Value {
     let docs = repo.join("docs");
     let mut candidates: Vec<String> = Vec::new();
     let mut list = |dir: &Path, rel: &str| {
@@ -95,6 +116,7 @@ pub fn open_tickets(repo: &Path, table: &TicketTable) -> Value {
         }
     };
     list(&docs.join("tickets"), "docs/tickets");
+    if include_closed { list(&docs.join("tickets/closed"), "docs/tickets/closed"); }
     for e in std::fs::read_dir(&docs).into_iter().flatten().flatten() {
         let session = e.file_name().to_string_lossy().to_string();
         if session != "tickets" && e.path().join("tickets").is_dir() {
@@ -105,15 +127,17 @@ pub fn open_tickets(repo: &Path, table: &TicketTable) -> Value {
     let name_of = |key: &str| table.board.get(key).and_then(Value::as_str).unwrap_or(key).to_string();
     let (mut tickets, mut misfiled) = (Vec::new(), Vec::new());
     for rel in candidates {
-        let Ok(text) = std::fs::read_to_string(repo.join(&rel)) else { continue };
+        let Ok(source) = ticket_source(repo, &rel) else { continue };
+        let Ok(text) = std::fs::read_to_string(source) else { continue };
         let (title, fields) = table.header(&text);
         let get = |key: &str| fields.iter().find(|(n, _)| *n == name_of(key)).map(|(_, v)| v.clone());
-        if get("state").is_some_and(|s| table.closes(&s)) {
-            misfiled.push(rel);
-            continue;
-        }
+        let closed_by_state = get("state").is_some_and(|s| table.closes(&s));
+        let filed_closed = rel.starts_with("docs/tickets/closed/");
+        if closed_by_state && !filed_closed { misfiled.push(rel.clone()); }
+        if !include_closed && closed_by_state { continue; }
         let family = get("family").and_then(|f| f.split_whitespace().next().map(|w| w.trim_matches(|c| ".,;".contains(c)).to_string()));
         tickets.push(json!({
+            "closed": closed_by_state || filed_closed,
             "path": rel,
             "title": title,
             "state": get("state"),

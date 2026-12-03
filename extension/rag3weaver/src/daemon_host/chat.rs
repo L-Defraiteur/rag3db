@@ -1545,6 +1545,7 @@ pub(crate) fn juger_la_vue(args: &Value, vues: &[String], active: &str, prend_vi
 }
 
 pub(crate) struct OutilsDuChat<'a> {
+    tickets: Option<super::ticket_tools::TicketTools>,
     inner: &'a (dyn crate::agent::ToolBox + Sync),
     /// L'empreinte de lecture, le numéro du tour et la racine de travail (les chemins
     /// relatifs s'y joignent), quand la conversation en tient une.
@@ -1625,6 +1626,7 @@ impl<'a> OutilsDuChat<'a> {
             }
         }
         Self {
+            tickets: super::ticket_tools::TicketTools::capture(prepared.workspace_root()),
             inner, ecrivent, retires, empreinte: None, rattacher: None, pas_pret: None, vues: None, imported: None, ouvrir_la_tache: None,
             #[cfg(feature = "code")]
             en_attente: None,
@@ -1857,6 +1859,7 @@ impl crate::agent::ToolBox for OutilsDuChat<'_> {
         if let Some(t) = self.ouvrir_une_tache(call) {
             return t;
         }
+        if let Some(t) = self.tickets.as_ref().and_then(|t| t.call(call)) { return t; }
         if let Some(t) = self.call_imported(call) {
             return t;
         }
@@ -1869,6 +1872,7 @@ impl crate::agent::ToolBox for OutilsDuChat<'_> {
         if let Some(t) = self.ouvrir_une_tache(call) {
             return t;
         }
+        if let Some(t) = self.tickets.as_ref().and_then(|t| t.call(call)) { return t; }
         if let Some(t) = self.call_imported(call) {
             return t;
         }
@@ -1881,6 +1885,7 @@ impl crate::agent::ToolBox for OutilsDuChat<'_> {
         if let Some(t) = self.ouvrir_une_tache(call) {
             return t;
         }
+        if let Some(t) = self.tickets.as_ref().and_then(|t| t.call(call)) { return t; }
         if let Some(t) = self.call_imported(call) {
             return t;
         }
@@ -1894,6 +1899,10 @@ impl crate::agent::ToolBox for OutilsDuChat<'_> {
         if let Some(i) = &self.imported {
             let leurs: Vec<crate::tools::ToolDef> = i.defs.iter().filter(|d| !defs.iter().any(|n| n.name == d.name)).cloned().collect();
             defs.extend(leurs);
+        }
+        if let Some(tickets) = &self.tickets {
+            defs.retain(|d| !matches!(d.name.as_str(), "list_tickets" | "read_ticket"));
+            defs.extend(tickets.defs());
         }
         if self.ouvrir_la_tache.is_some() {
             defs.push(crate::tools::ToolDef {
