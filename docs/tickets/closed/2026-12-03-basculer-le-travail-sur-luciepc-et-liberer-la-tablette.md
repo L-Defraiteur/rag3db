@@ -1,7 +1,7 @@
 # Basculer le travail sur luciepc et libérer la tablette
 
 - **État** : fait le 3 décembre 2026
-- **Famille** : exploitation
+- **Famille** : produit
 - **Gravité** : ralentissements et manque de place sur le poste de Lucie
 - **Atteignable en service** : oui, sur le poste de développement
 - **Touche rag3weaver** : oui, worktrees, index d’essai, caches de compilation et coordination
