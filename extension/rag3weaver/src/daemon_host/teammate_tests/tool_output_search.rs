@@ -24,10 +24,10 @@ fn reader(seen: Arc<Mutex<Vec<String>>>) -> ChatModel {
             }
             let done = || calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": "fait", "remaining": "" }))]);
             match results.len() {
-                0 => answer(turns, opts, sink, "", calls(&[("run_command", json!({ "command": "seq 1 10000 | sed 's/$/ padding_padding_padding_padding_padding/' | sed '5000s/.*/needle_zircon full disk pauses the queue/'" }))])),
+                0 => answer(turns, opts, sink, "", calls(&[("run_command", json!({ "command": "seq 1 10000 | awk 'NR==5000 {print \"zircon\" \"needle full disk pauses the queue\";next} {print $0 \" padding_padding_padding_padding_padding\"}'" }))])), 
                 1 => match handle_in(&results[0]) {
                     // Around the 9,000th line: the tool's output has a few lines of its own before the command's.
-                    Some(h) => answer(turns, opts, sink, "", calls(&[("search_in_files", json!({ "paths": [h], "query": "needle_zircon", "limit": 1, "format": "json" }))])),
+                    Some(h) => answer(turns, opts, sink, "", calls(&[("search_in_files", json!({ "paths": [h], "query": "zirconneedle", "limit": 1, "format": "json" }))])),
                     None => answer(turns, opts, sink, "Fait.", done()),
                 },
                 2 => {
@@ -71,10 +71,10 @@ fn a_hidden_command_passage_is_searched_by_the_exposed_tool_and_read_back() {
     }
     let vus = seen.lock().unwrap().clone();
     let cut = &vus[0];
-    assert!(!cut.contains("needle_zircon"), "the target passage must be outside what the model saw");
+    assert!(!cut.contains("zirconneedle"), "the target passage must be outside what the model saw");
     let found: Value = serde_json::from_str(&vus[1]).unwrap_or(Value::Null);
-    assert!(found["passages"].as_array().is_some_and(|p| p.iter().any(|p| p["text"].as_str().is_some_and(|s| s.contains("needle_zircon")))), "the exposed search_in_files must recover the hidden output passage: {}", vus[1]);
-    assert!(vus.len() >= 3 && vus[2].contains("needle_zircon"), "read_result retrieves the original passage at the search's path/lines: {vus:#?}");
+    assert!(found["passages"].as_array().is_some_and(|p| p.iter().any(|p| p["text"].as_str().is_some_and(|s| s.contains("zirconneedle")))), "the exposed search_in_files must recover the hidden output passage: {}", vus[1]);
+    assert!(vus.len() >= 3 && vus[2].contains("zirconneedle"), "read_result retrieves the original passage at the search's path/lines: {vus:#?}");
     // Its backends closed: a host left open keeps its bases' files open until the binary's end (ticket
     // 2026-12-02-les-temoins-d-equipier-laissent-leurs-bases-ouvertes).
     let _ = host.shutdown();

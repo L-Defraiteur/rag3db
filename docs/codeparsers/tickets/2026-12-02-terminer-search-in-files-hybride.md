@@ -213,3 +213,10 @@ rougit sur sa précondition « passage hors coupe », pas sur la recherche :
 fixture est conservé dans red-tool/ ; les lignes sont allongées (sortie totale
 sous1Mio) pour rendre la précondition vraie, sans toucher à la borne produit.
 Rejouer ce seul témoin publié avant d'attribuer son prochain rouge au produit.
+
+Deuxième rouge de fixture3f9ccda6ff, red-tool-hidden/ : même précondition.
+Lecture affinée du brut : la commande elle-même est recopiée dans la sortie,
+et contenait le marqueur en clair. Le shell construit désormais le marqueur
+par concaténation de deux littéraux awk ; le marqueur complet n'est présent
+que dans stdout à la ligne5000, pas dans l'en-tête de commande. Les deux
+rouges de fixture restent conservés ; aucune borne produit modifiée.
