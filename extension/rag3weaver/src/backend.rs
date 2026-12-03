@@ -2488,14 +2488,20 @@ impl PreparedBackend {
                     Arc::new(crate::fichiers_entite::Miroir::nouveau_avec(name, directory.join(racine), decl.clone(), &schema, &directory, lecteur)?),
                 );
             }
-            let mapping = JsonSchemaMapping::from_schema(&schema)?;
+            let mut mapping = JsonSchemaMapping::from_schema(&schema)?;
             let mut config = entity.config.clone();
             for (field, declared) in &config.fields {
                 let mapped = mapping
                     .fields
                     .get(field)
                     .ok_or_else(|| format!("{name}.{field}: missing from payload schema"))?;
-                if mapped.field_type != declared.field_type {
+                if declared.field_type == crate::config::FieldType::Secret && mapped.field_type == crate::config::FieldType::String {
+                    if entity.files.is_some() {
+                        return Err(format!("{name}.{field}: Secret with files requires an encrypted mirror/restore contract; unsupported"));
+                    }
+                    mapping.filter_fields.retain(|f| f.path.first() != Some(field));
+                    mapping.fields.get_mut(field).expect("mapped field checked").field_type=crate::config::FieldType::Secret;
+                } else if mapped.field_type != declared.field_type {
                     return Err(format!("{name}.{field}: conflicting field type"));
                 }
             }
@@ -6607,7 +6613,8 @@ impl Backend {
                 return Err(format!("unknown argument {key}"));
             }
         }
-        let errors: Vec<Value> = prepared.tool_validators[name].iter_errors(&Value::Object(args.clone())).map(|e|json!({"code":"schema","path":e.instance_path().to_string(),"message":schema_refusal(&e)})).collect();
+        let secret_backend=prepared.mappings.values().any(|m|m.fields.values().any(|f|f.field_type==crate::config::FieldType::Secret));
+        let errors: Vec<Value> = prepared.tool_validators[name].iter_errors(&Value::Object(args.clone())).map(|e|json!({"code":"schema","path":e.instance_path().to_string(),"message":if secret_backend { "input schema refused (Secret backend; value omitted)".to_string() } else { schema_refusal(&e) }})).collect();
         if !errors.is_empty() {
             if attachment.harness.input_schema.is_none()
                 && attachment.harness.before.is_empty()

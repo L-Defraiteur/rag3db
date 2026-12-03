@@ -216,7 +216,7 @@ fn describe(ty: &FieldType, path: Vec<String>, scopes: Vec<Vec<String>>, out: &m
             let mut scopes = scopes; scopes.push(path.clone());
             describe(item,path,scopes,out); return;
         }
-        FieldType::Json | FieldType::Tags => return,
+        FieldType::Secret | FieldType::Json | FieldType::Tags => return,
         FieldType::List(item) if matches!(item.as_ref(), FieldType::Json | FieldType::List(_)) => return,
         FieldType::List(_) => &["has_any", "has_all", "has_none", "is_null", "is_empty", "values_count"],
         FieldType::Int64 | FieldType::Integer | FieldType::Double | FieldType::Number => &["eq", "neq", "gt", "gte", "lt", "lte", "in", "is_null"],
@@ -647,6 +647,7 @@ fn validate_condition(c: &crate::filter::FilterCondition, root: &FieldType, nest
     }
 }
 fn validate_filter_value(ty: &FieldType, value: &crate::filter::FilterValue) -> Result<(), String> {
+    if matches!(ty,FieldType::Secret) { return Err("Secret value filters are unsupported".into()); }
     use crate::filter::{FilterOp as O, FilterValue as V};
     let check = |t: &FieldType, v: &CypherValue| normalize(t,&serde_json::to_value(v).map_err(|e|e.to_string())?).map(|_|());
     match value {
