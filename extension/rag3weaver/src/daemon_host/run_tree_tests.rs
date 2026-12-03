@@ -42,3 +42,21 @@ fn a_run_is_given_back_as_a_tree() {
     let e = host.run_tree("b", "inconnu").unwrap_err();
     assert!(e.contains("inconnu"), "{e}");
 }
+
+/// Attaching deepest descendants first must preserve the order of siblings already shown by the tree.
+#[test]
+fn depth_sorting_preserves_the_order_of_sibling_runs() {
+    let d = tempfile::tempdir().unwrap();
+    let host = DaemonHost::new().with_runs_root(d.path().join("runs"));
+    host.journal_des_runs().deposer("b", "r", json!({"evenements":[
+        {"kind":"RunStarted","run":"r","run_kind":"agent","name":"parent"},
+        {"kind":"RunStarted","run":"first","parent":"r","run_kind":"graph","name":"first"},
+        {"kind":"RunStarted","run":"deep","parent":"first","run_kind":"agent","name":"analyste"},
+        {"kind":"RunStarted","run":"second","parent":"r","run_kind":"graph","name":"second"}
+    ]})).unwrap();
+    let tree = host.run_tree("b", "r").unwrap();
+    let children = tree["tree"]["children"].as_array().unwrap();
+    let ids: Vec<_> = children.iter().map(|c| c["run"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["first", "second"], "the tree retains sibling order while attaching descendants: {tree}");
+    assert_eq!(children[0]["children"][0]["run"], "deep");
+}
