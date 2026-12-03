@@ -435,3 +435,70 @@ fn preflight_second_concession_capture_and_index() {
     assert_eq!(a.providers.load(Ordering::SeqCst),0);
     drop(browser);a.fixture.finish().unwrap();
 }
+
+#[test]
+fn public_root_tools_discover_a_template_and_read_its_created_contract() {
+    use crate::llm::{CallbackLlm,Finish,ToolCall,Usage};
+    use std::sync::Mutex;
+    let proof=root();
+    let baseline:Value=serde_json::from_slice(&std::fs::read("/home/lucied/.cache/rag3weaver-build/banc-concession-deepseek-second-20261203-utc/model-inputs/0002-orchestrator.json").unwrap()).unwrap();
+    let expected=baseline["offered_tools"].clone();
+    let state=Arc::new(Mutex::new(json!({"steps":[],"kind":"scripted_contract_control_not_real_model_discovery"})));
+    let observations=state.clone();let count=Arc::new(AtomicUsize::new(0));let calls=count.clone();
+    let mut fixture=dealer::prepare_complete_with_host(move |_,_|Arc::new(move |_|{
+        let observations=observations.clone();let calls=calls.clone();let expected=expected.clone();
+        Ok(Arc::new(CallbackLlm::new("concession-orchestrator-double",32768,move |turns,opts,_|{
+            let index=calls.fetch_add(1,Ordering::SeqCst);
+            let offered=opts.tools.iter().map(|t|t.to_openai_json()).collect::<Vec<_>>();
+            let mut s=observations.lock().unwrap();
+            s["steps"].as_array_mut().unwrap().push(json!({"index":index,"offered":offered,"turns":turns}));
+            let response=|name:&str|turns.iter().rev().find(|t|t.tool_name.as_deref()==Some(name)).map(|t|t.content.clone()).unwrap_or_default();
+            let actions=match index {
+                0=>{
+                    assert_eq!(json!(offered),expected,"the initial complete tool schemas must equal the actual 41, not merely their names");
+                    let help=opts.tools.iter().find(|t|t.name=="create_backend").unwrap();
+                    let template=help.description.split_once("template (").unwrap().1.split(',').next().unwrap().trim();
+                    s["template_from_actual_description"]=json!(template);
+                    vec![("list_declarations",json!({})),("list_files",json!({"depth":"all"}))]
+                },
+                1=>{
+                    let listing:Value=serde_json::from_str(&response("list_declarations")).unwrap();
+                    let paths=listing["paths"].as_array().unwrap();
+                    let doc=paths.iter().filter_map(Value::as_str).find(|p|p.ends_with("README.md")).unwrap();
+                    let manifest=paths.iter().filter_map(Value::as_str).find(|p|p.ends_with("backend.json")).unwrap();
+                    let files=response("list_files");
+                    let piece=files.lines().filter_map(|l|l.strip_prefix("- `")).filter_map(|l|l.split('`').next()).find(|p|p.ends_with(".xlsx")).unwrap();
+                    s["piece_from_actual_listing"]=json!(piece);
+                    vec![("read_declaration",json!({"path":doc})),("read_declaration",json!({"path":manifest}))]
+                },
+                2=>vec![("create_backend",json!({"template":s["template_from_actual_description"],"name":"public-reader-probe","files":[s["piece_from_actual_listing"]]}))],
+                3=>{
+                    let made:Value=serde_json::from_str(&response("create_backend")).unwrap();s["creation"]=made.clone();
+                    assert_eq!(made["ok"],true,"publicly advertised template creation must succeed: {made}");
+                    let path=made["result"]["manifest"].as_str().unwrap();
+                    let read=opts.tools.iter().find(|t|t.name=="read_declaration").unwrap();
+                    s["created_selector_offered"]=json!(read.parameters["properties"].get("backend").is_some());
+                    // The path comes from the real result; no backend selector invented outside the offered schema.
+                    vec![("read_declaration",json!({"path":path}))]
+                },
+                _=>{
+                    s["created_contract_response"]=json!(response("read_declaration"));
+                    vec![("step_done",json!({"item":"","done":"Contrôle de découverte arrêté au contrat créé","succeeded":false,"remaining":""}))]
+                }
+            };
+            Ok((Finish::tool_call(actions.into_iter().enumerate().map(|(i,(name,args))|ToolCall::new(format!("public-discovery-{index}-{i}"),name,args.to_string())).collect()),Usage::default()))
+        })))
+    }),|raw,_|raw,|host|host);
+    let files=fixture.host.teammate_files(&fixture.parent_id,&fixture.task_name).unwrap();
+    files.append("ide","request",None,"Trouve les capacités disponibles pour lire les pièces de ce dossier et donne un échantillon vérifiable.").unwrap();
+    assert!(fixture.host.start_teammate(&fixture.parent_id,&fixture.task_name));
+    let until=Instant::now()+Duration::from_secs(60);
+    while fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name) {assert!(Instant::now()<until,"bounded local discovery did not end");std::thread::sleep(Duration::from_millis(25));}
+    let evidence=super::concession_observation::take(&fixture);
+    let observed=state.lock().unwrap().clone();
+    save(&proof,"public-template-discovery.json",&observed);save(&proof,"public-template-final-observation.json",&evidence);
+    fixture.finish().unwrap();
+    assert_eq!(observed["created_selector_offered"],true,"first missing link: created backend selector is absent from the model's real refreshed catalogue");
+    let answer:Value=serde_json::from_str(observed["created_contract_response"].as_str().unwrap()).unwrap();
+    assert!(answer["content"].is_string(),"created template contract must be readable through the offered arguments: {answer}");
+}

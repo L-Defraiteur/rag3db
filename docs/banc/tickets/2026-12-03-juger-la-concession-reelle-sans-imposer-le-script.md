@@ -497,3 +497,16 @@ si reprise attribuée, aucun verrou/diff. Témoin futur exact4077/993,
 mailbox→API→DOM/isolation ; ED à recouper avant modification, useAnchor/ACK à
 préserver. Aucun travail UI implémenté dans cette analyse, aucune troisième
 exécution réelle, registre historique et deux films intacts.
+
+### Contrôle outillé de découverte depuis41outils, sans modèle réel
+
+Réutiliser DealerFixture/Etanche/Agent existants, double local explicite (pas
+Callback renommé Vertex), avec égalité exacte du catalogue initial41contre la
+capture réelle. Le conducteur ne connaît ni nom données ni chemin de solution :
+list_declarations/list_files, lectures des contrats retournés, puis premier
+nom de gabarit extrait de la description effective create_backend. Lire ensuite
+le contrat du backend réellement créé par les seuls arguments effectivement
+exposés. S'arrêter au premier chaînon manquant, préserver refus et catalogue
+avant/après. Aucun nouvel exécuteur, fournisseur, oracle monté ou source interne
+accessible aux outils ; résultat = contrôle de contrat, pas découverte autonome
+par modèle réel. Archi garde le ticket UI d'arrêt, aucun chevauchement Nav/film.
