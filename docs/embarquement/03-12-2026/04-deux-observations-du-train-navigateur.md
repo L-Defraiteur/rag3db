@@ -77,3 +77,37 @@ sans convertir ce navigateur115/2 en réussite.
 L'isolé6ce1aeae4a est suivi uniquement via log/queue/landed du pousseur. Aucune
 commande Cargo/navigateur, SDK, PR41/46, file ou redépôt manuel n'est exécutée
 par ce diagnostic. Le verdict officiel sera consigné séparément à son arrivée.
+
+## Verdict officiel de la passe isolée — 06:48:43
+
+Le journal du pousseur inscrit l'isolé6ce1aeae4a ROUGE témoins navigateur,
+115PASS/2FAIL/0ignored, peak14944514048. Lib3563PASS/0FAIL/148ignored.
+Il s'agit du verdict de cette passe, pas d'une décision finale de retour ou
+d'intégration du lot : cette dernière n'est pas encore observée à la consignation.
+
+La paire d'échecs change :
+- ancre hive_task_thread_tests::a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction,
+  navigateur.log:557-558, dataset.lit non observé20s (message79fc2a7631aa/le-fil:0) ;
+- atelier_fichiers::tests::the_context_gauge_says_what_weighs_on_hover,
+  navigateur.log:508-509, refus sur le prérequis d'entrée chat AVANT le scénario jauge.
+
+Ce second prédicat est cette fois la conjonction #send présent/non-disabled et
+#lien « flux : ouvert », avec documentcomplete/ancienfalse. La trace ne départage
+pas les deux termes. Vue Chat rw/Prêt, en_vol[], erreurs[] ; cela ne prouve pas
+l'ouverture du flux. CP/TTY ont reçu cette observation pour le ticket commun de
+prérequis, sans créer un défaut de jauge au survol sur le seul nom du témoin.
+ED a reçu la nouvelle occurrence d'ancre pour son ticket existant.
+
+Le témoin de carte d'avancement passe à la ligne480 de cet isolé. Ce changement
+ne prouve pas une causalité TTY ; la reproduction de l'ancre sans le lot TTY
+ne prouve pas davantage une causalité du correctif lexical. Baseline compatible
+et expériences discriminantes restent distinctes, aucune n'est lancée ici.
+
+Archive séparée prise immédiatement après le verdict, avant une éventuelle
+rotation : ~/.cache/rag3weaver-build/archives/emb-lexical-browser-isolated-20261203-064843/manifest.json,
+18fichiers avec la portée complète validation-xzfkgw39, SHA256
+5a1bd54f852488a1cc54501b75fbb676caf6ddda8c7262284a84b5504e727e08.
+Copie portable ~/.cache/embarquement-notes/browser-isolated-20261203-064843 :
+18tailles/SHA revérifiés. Aucun résultat de relance n'est déduit ou reconstitué.
+Les deux archives train/isolé sont conservées séparément. Toujours aucune
+commande de test, modification de file ou redépôt manuel par EMB.
