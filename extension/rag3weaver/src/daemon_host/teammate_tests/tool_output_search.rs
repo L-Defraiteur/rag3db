@@ -1,7 +1,6 @@
-//! **Search a passage absent from the model's cut** (2 December 2026, Lucie: « aucune sortie d'outil ne doit se perdre »). A command that
-//! prints 10,000 lines goes past the bound of what the model reads; the cut carries a handle, kept on disk in the
-//! task's folder, and `read_result` reads any line of the whole output — here the 9,000th. The cut keeps a head and a
-//! tail: the 5,000th line, in the middle, is the one it does not show. A module of its own.
+//! A command emits 10,000 long lines. The marker is present only near the middle of stdout,
+//! absent from the model's cut and from the echoed command. The real search tool finds the
+//! original output handle and line range, then read_result retrieves that range.
 
 use crate::daemon_host::chat_qui_code::{depot_inscrit, hote};
 use super::*;
@@ -13,7 +12,7 @@ fn handle_in(text: &str) -> Option<String> {
     Some(text[at..].chars().take_while(|c| !c.is_whitespace() && !matches!(c, '"' | '\'' | ')' | '`' | ',')).collect())
 }
 
-/// The model: `seq 1 10000`, then `read_result` at the 9,000th line of the handle the cut gave, then the step's end.
+/// The model calls the command, searches its kept output, reads the passage, then ends the step.
 fn reader(seen: Arc<Mutex<Vec<String>>>) -> ChatModel {
     Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
         let seen = seen.clone();
@@ -24,9 +23,9 @@ fn reader(seen: Arc<Mutex<Vec<String>>>) -> ChatModel {
             }
             let done = || calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": "fait", "remaining": "" }))]);
             match results.len() {
-                0 => answer(turns, opts, sink, "", calls(&[("run_command", json!({ "command": "awk 'BEGIN {for(i=1;i<=10000;i++) {if(i==5000) print \"zircon\" \"needle full disk pauses the queue\"; else print i \" padding_padding_padding_padding_padding\"}}'" }))])), 
+                0 => answer(turns, opts, sink, "", calls(&[("run_command", json!({ "command": "awk 'BEGIN {for(i=1;i<=10000;i++) {if(i==5000) print \"zircon\" \"needle full disk pauses the queue\"; else print i \" padding_padding_padding_padding_padding\"}}'" }))])),
                 1 => match handle_in(&results[0]) {
-                    // Around the 9,000th line: the tool's output has a few lines of its own before the command's.
+                    // Search the whole kept output, not the prefix the model received.
                     Some(h) => answer(turns, opts, sink, "", calls(&[("search_in_files", json!({ "paths": [h], "query": "zirconneedle", "limit": 1, "format": "json" }))])),
                     None => answer(turns, opts, sink, "Fait.", done()),
                 },
