@@ -57,3 +57,15 @@ Manifestes SHA256, copies PC/tablette recontrôlées intégralement taille/SHA, 
 Dernière archive4 722 430octets ; trace.json contient résultat, UI, appels HTTP analyste, événements des fabriques, reçu/admissions capture, journaux et lignes/report de facturation. Film et JPEG conservés même après échec. Contrôle tickets :948en-têtes valides,387ouverts/561fermés.
 
 Archi averti avec le ticket et la source516c2383a6. Aucun travail runtime concurrent. Seule correction de harnais après ce rouge : comparer la session au parent/slug de l’URL, pas à l’identité backend task.id ; non rejouée tant que la provenance auxiliaire manque. Les assertions d’identité restent strictes. Prochaine action dépendante : intégrer une source runtime gelée qui traite cet auteur manquant, puis rejouer en conservant ce rouge et vérifier le refus de borne.
+
+## Correctif du scout reçu et premier parcours corrigé vert
+
+Diagnostic d’Archi : scout at_turn_start est appelé **après** création du Scope, mais son graphe passe dans un thread qui ne transporte pas l’autorité TLS. L’ordre antérieur des lignes auxiliaires ne signifiait donc pas « avant Scope ». Correctif gelé e80c6314ee75dee23032fb491e20fad9e6cc20b9 : Scope.bind_model porte le même contrôleur autour de generate ; scout_llm lie le modèle avant spawn. Ni nouvel acteur/racine ni réservation supplémentaire. Rouge CPU préalable b543402612, verts2+62 reçus, rapport eeb08b1cea relu ; manifestes auxiliaires d’Archi491898ccd941c2bf52ba36896f6f77c429d3098a531cd197e84545b0eced0765.
+
+Fusion propre987f436d056246bcf87b98b546be62f6717c9a0b dans la branche banc, sans changement runtime parallèle : **12PASS/0FAIL/0ignored,28.66s**, Common validation-6vat69f5 VERT/code0/restes[]/nettoyétrue. Les six régressions du cumul quotidien et les refus des fabriques font partie de ce groupe.
+
+A17 fichier/UI et film acquis ;12lignes/6paires. Le scout porte exactement le caller parent (agent de tâche, session teammate:<parent>/<slug>, run team), comme les trois générations parent ; les deux générations analyste ont un run enfant stable et ancestor_runs=[run-parent]. La sortie usage d’AgentTurn concorde avec le ledger pour run/session/ancestor_runs. Coût synthétique : parent+scout0.000030USD, enfant0.000020USD, total0.000050USD, zéro réserve ouverte, aucune ligne illisible/non tarifée. Ces montants ne sont pas un coût ni un solde Vertex.
+
+Archive PC/tablette banc-b2-ide-scout-20261203-987f436d05 :281fichiers/10 339 336octets vérifiés taille/SHA, manifeste bdb17e9899fa471185ff93330353c5a1ce11e7c9ac0e71281cad86e639ab343a. Rouge6694 conservé. Aucun Vertex.
+
+Source de témoin suivante b7889c6a8a : même parcours, variante enfant max_usd0, attend zéro HTTP et zéro ligne enfant, raison explicite de budget retournée au parent, échec visible et absence de rapport fabriqué ; contrôle renforcé de l’identité exacte du scout. Première qualification de cette variante en cours dans banc-b2-ide-cap-20261203-b7889c6a8a. Ne pas la présenter comme acquise avant résultat.

@@ -141,3 +141,7 @@ FD désormais intégré554dfab1a0, retrouvé landed ; base du runtime B2 reçu13
 ### Rouge de provenance auxiliaire — source6694a586ca
 
 [Rapport02, résultat](../03-12-2026/02-raccord-b2-au-parcours-ide-garde.md) : A17 fichier/UI acquis mais1FAIL/0ignored21.75s, Common validation-4y0rpx1k ROUGE.12lignes/6paires : parent3 et enfant2 ont identités contrôleur/filiation attendues ; appel scripted-auxiliary1 a agent/session/run vides (human=false, non gratuit). Blocage avant qualification globale et Vertex. Porteur du raccord runtime : Archi ; banc conserve traces/film/ledger et assertion. Attendu : provenance contrôleur explicite pour l’auxiliaire, sans injection d’un acteur inventé par le harnais ; puis vérifier toutes les identités et refus de borne sur le parcours gardé. Ne pas assimiler succès visible A17 à ce contrat comptable.
+
+### Provenance scout corrigée, premier parcours repris vert
+
+Correctif runtime e80c6314ee d’Archi reçu ; fusion987f436d05 qualifiée12PASS/0FAIL/0ignored28.66s/Commonvalidation-6vat69f5VERT0. Le scout porte exactement l’identité racine, parent/enfant et paires uniques intacts, A17 visible/filmé. Archive281fichiers vérifiée aux deux postes, manifeste bdb17e9899fa471185ff93330353c5a1ce11e7c9ac0e71281cad86e639ab343a ; rouge6694 intact. [Rapport02](../03-12-2026/02-raccord-b2-au-parcours-ide-garde.md) actualisé. Variante de refus enfant max_usd0 b7889c6a8a en qualification ; aucun Vertex, pas de qualification physique/durable déduite.
