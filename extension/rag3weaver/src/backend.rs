@@ -2066,7 +2066,7 @@ fn lire_texte(lecteur: &dyn crate::lecteur::Lecteur, chemin: &Path) -> Result<St
 }
 
 impl PreparedBackend {
-    #[cfg(feature = "openai-llm")]
+    #[cfg(all(feature = "openai-llm", feature = "daemon"))]
     pub(crate) fn with_llm_factory(mut self, factory: crate::model_source::LlmFactory) -> Self {
         self.llm_factory = Some(factory);
         self

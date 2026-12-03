@@ -81,6 +81,9 @@ fn backend_and_chat_metadata_do_not_construct_a_model_before_admission() {
     host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
     host.with_backend(&h, |_| ()).unwrap();
+    let closed = host.close(None, &manifest);
+    assert_eq!(closed["ok"], true, "{closed}");
+    host.with_backend(&h, |_| ()).unwrap();
     let state = host.chat_state(&h.id).unwrap();
     eprintln!("[model-binding-before] {state}");
     assert_eq!(
