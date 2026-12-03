@@ -47,3 +47,7 @@ contrôles des rôles/absence de repli ; conserver le rouge. Puis montage exact
 film prêt, connexion admise après gardes, facturation identités réelle. Aucun
 appel payé de smoke test. La recherche naturelle du résultat que le modèle doit
 construire reste un résultat à mesurer, pas un préalable de ce correctif.
+
+## Revue Archi de la frontière
+
+[Rapport Archi 15](../../rag3weaver-archi/03-12-2026/15-liaison-des-modeles-avant-ouverture.md) : chemin brut open_slot→opener→open_with_reason→connect_llm confirmé sur359d ; seconde porte chat_state→llm_du_chat confirmée. Proposition de liaison modèle/source avant ouverture et façade aux métadonnées sans constructeur, fabriques gardées communes et Scope à l'invocation, compteur unique. API/prototype/témoins supplémentaires NON implémentés/NON joués. Archi garde runtime, TTY helper, Banc lancement ; pas d'ADC ni override tardif du service admis comme correction.
