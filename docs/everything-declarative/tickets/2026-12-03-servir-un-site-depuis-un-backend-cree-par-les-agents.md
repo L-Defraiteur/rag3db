@@ -1,0 +1,29 @@
+# Servir un site depuis un backend rag3weaver créé par les agents
+
+- **État** : ouvert — jalon après le premier essai concession avec DeepSeek
+- **Famille** : produit
+- **Gravité** : planification de la démo et qualification du parcours visiteur
+- **Atteignable en service** : non établi de bout en bout pour le site concession
+- **Touche rag3weaver** : oui, gabarits de backends, exposition HTTP et politiques d’accès
+- **Pour** : Everything Declarative pour le contrat d’exposition, Banc pour la preuve navigateur
+- **Signalé par** : Lucie, discussion du 3 décembre sur le site concession, le CRUD et les droits
+- **Ouvert le** : 3 décembre 2026
+
+## Demande de Lucie
+
+Depuis le but et les pièces de stock, les agents doivent construire un site de concession et son backend rag3weaver à la volée. Un visiteur décrit la voiture recherchée, filtre les résultats par prix et ouvre une fiche. Les réponses viennent du stock chargé dans ce backend. [Vision des applications déclaratives](../../orchestration/visions/2026-11-11-applications-declaratives-et-contrats-d-effets.md)
+
+## Point de départ et questions à trancher
+
+Le gabarit `donnees` sert à déclarer des entités et à ingérer et sélectionner les enregistrements. Le témoin HTTP `a_visitor_without_a_token_searches_the_declared_texts_and_reaches_nothing_else` exerce une route de recherche du gabarit `site-docs`. Il reste à établir comment les agents découvrent les capacités disponibles et relient les opérations du nouveau backend aux routes du site. La trace du premier essai DeepSeek aidera à situer la difficulté.
+
+Deux pistes à évaluer avec les déclarations existantes :
+
+- Un helper CRUD pourrait produire des opérations inspectables à partir d’une entité. L’agent choisirait lesquelles créer et lesquelles exposer au site. La recherche par description et le filtre de prix ont leurs propres critères métier.
+- Une politique d’accès pourrait associer une route, une opération et son public. L’hôte vérifierait l’identité, le droit et le périmètre des données à chaque appel. Exemple à éprouver si un espace vendeur est ajouté : le visiteur lit le stock publié, le vendeur modifie une annonce de sa concession et une tentative sur une autre concession est refusée.
+
+## Critère de fin du jalon visiteur
+
+Sur hôte jetable, partir des pièces seules. Conserver l’identité du backend créé et la liaison de ses opérations aux routes. Dans un navigateur visiteur neuf, filmer une recherche en langage naturel, un filtre par prix et l’ouverture d’une fiche. Vérifier les références et les prix contre l’attendu conservé côté juge. Modifier ensuite un prix dans le stock de test et constater le prix mis à jour sur la fiche après rechargement. Conserver la trace des requêtes vers ce backend et vérifier que le navigateur visiteur ne reçoit aucun jeton d’administration.
+
+Ce ticket suit la preuve de bout en bout. Le choix des helpers reste ouvert. Le parcours de démonstration tourne sur l’hôte jetable dans le cadre des autorisations de déploiement en vigueur.

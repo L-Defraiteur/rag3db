@@ -134,3 +134,9 @@ peuvent aussi être celles que le système analyse, exécute et documente. Cela 
 
 À garder dans la vision. Il n’est pas nécessaire de convoquer les connecteurs mail au milieu du
 chantier des worktrees pour que cette idée ait de la valeur.
+
+## Démo souhaitée par Lucie le 3 décembre 2026
+
+Une personne donne son export de stock et demande un site de concession. L’équipe crée un backend rag3weaver à la volée et livre un site où le visiteur peut décrire une voiture, filtrer par prix et ouvrir une fiche. La base de données et la recherche RAG font partie des capacités à découvrir et à composer selon le projet.
+
+L’agent devrait pouvoir déclarer les opérations qu’il rend accessibles et à qui. Un générateur CRUD à partir d’une entité et une politique d’accès appliquée par l’hôte sont deux pistes. Le parcours visiteur permettra de vérifier lesquelles simplifient réellement le travail. [Ticket du site concession et preuve attendue](../../everything-declarative/tickets/2026-12-03-servir-un-site-depuis-un-backend-cree-par-les-agents.md)
