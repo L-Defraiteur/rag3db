@@ -59,7 +59,7 @@ impl Filters {
         for mut row in rows {
             // Exactly one declared creation fact. Never infer it from another date or from file metadata.
             let raw = &row["fields"]["Ouvert le"];
-            let date = match readers.read(raw, "date", &[]) { Some(Read::Date(s)) => day(&s), _ => None };
+            let date = match readers.read("date", raw, &[]) { Some(Read::Date(s)) => day(&s), _ => None };
             let mut evidence = Vec::new();
             let mut rejected = false;
             for (index, filter) in self.0.iter().enumerate() {
