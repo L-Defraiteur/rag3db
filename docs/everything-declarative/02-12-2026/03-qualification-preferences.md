@@ -26,3 +26,11 @@ la route n'est pas déclarée déployée dans l'hôte vivant. Pas de nouvelle po
 Accepté21:58:00 : ed-ide-preferences-2/258df3f81df44ddab35d30bcb7b9a33e6a55a7d9,
 ligne queue relue, suite lib. Qualification et acceptation transmises à
 nect4r-main et orchestration ; aucune fusion/pose annoncée avant observation.
+
+## Fin de qualification — 3 décembre
+
+PR1213 fusionnée : source258df3f81df44ddab35d30bcb7b9a33e6a55a7d9,
+landed6c66ec06efdf28de588c0cbfc2c18b0383171873 ancêtre du master relu.
+Socle i18n landedc4f1da484aaff08ff23d6310ba44850144aa57c8 également présent.
+Pins transmis à nect4r-main ; [ticket clos](../../tickets/closed/2026-12-02-qualifier-la-preference-de-langue-de-l-ide.md).
+Anciennes preuves/rouges conservés ; aucune pose sur l'hôte vivant.
