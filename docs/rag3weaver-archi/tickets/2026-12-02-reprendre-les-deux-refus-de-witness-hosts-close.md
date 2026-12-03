@@ -128,3 +128,19 @@ SHA256 a9e5c61c063a112972febbeea9cad94152712de1ae3d7ff0d63da12d06391fe4
 réhashé deux hôtes. Rapport03 détaille les essais et limites.
 Ticket toujours ouvert : attestation finale puis passe/atterrissage et vrai
 signal de déblocage à Codeparsers attendus. Aucun vert local ne les remplace.
+
+## Retour du pousseur le 3 décembre : conflit documentaire
+
+Pris à02:00:56, rendu rouge à02:00:58 : la repose sur6c66ec06ef refuse
+README.md ; queue/landed/log recoupés, aucun atterrissage. Reprise prioritaire
+sur branche neuve cx-archi-witness-close-03dec-r4 depuis master frais.
+Les deux apports README sont conservés : échéance déclarée des questions de graphe
+et refus des lectures mailbox dépassées, rattaché au paragraphe des accords.
+Les nouveautés entrantes sont conservées. Bundle régénéré canoniquement depuis
+les sources réunies, sans reprendre le vieux bundle par-dessus master.
+Les modifications Rust et TaskThread du lot sont conservées ; les apports master
+(préférences, rendez-vous, langues et glob) ne sont pas retirés.
+Qualification à produire sur cette tête : trois exacts FD+navigateur, bundle
+--check et check_features ; journaux neufs archi-witness-close-03dec-* hors target.
+Redéposer sous le même identifiant pour le rang de retour géré par le pousseur ;
+aucune mutation manuelle de file. CP reste bloqué jusqu'à landed+ascendance.
