@@ -279,3 +279,17 @@ automatique à la carte, à errno24 ou à M1.
 À cette lecture, returned.tsv contient7c36 et S3 dépendant69584 ; landed.tsv
 ne donne aucune intégration M1. Aucun déblocage effectif à annoncer à t0w3r.
 Le présent lot est documentaire seulement et ne redépose pas le produit.
+
+### Reprise après pause — luciepc exclusivement
+
+Lecture PC : master ae0c379e21f1895c1f58032ba5c178e8f959b489 ; file vide.
+Le suivi697a17da92 est intégré par1a53478e3bf91011b5f98e3c0be84f3c8fc40d76,
+ascendant de ce master. M1 source7c36 reste dans returned.tsv, sans landed.
+Branches propriétaires récupérées sans exécution : ED66efd990ed et carte
+edab01db216fd2511e4cd92cd1de8a463f8b725f. La projection ACK de TaskThread
+de ce dernier reste absente du master (diff direct lu). Les tickets nouveaux
+ancre/carte ne sont pas dans master. Dépendance non satisfaite : intégration
+par les propriétaires puis décision de qualification M1 sur base compatible.
+Aucun rejeu, redépôt produit, build, copie de preuve vers tablette.
+WT suivi PC : ~/git_workspaces/memoire/03-12-2026-m1-ui-refus-pc ; preuves
+maintenues dans le cache PC déjà déclaré.
