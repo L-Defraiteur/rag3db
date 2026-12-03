@@ -72,8 +72,8 @@ Lucie au moment de l'essai réel. S5/S6 restent bloqués par le ticket d'archite
 ## nect4r-main — finir le relais, puis la page d'usage
 
 > Suite du lot B : [rapport de qualification du 3 décembre](../../nect4r-main/03-12-2026/03-page-usage-ruche.md).
-> La clôture est un lot docs déclaré enfant du code, pour ne pas passer devant
-> lui au pousseur. Les consignes et instantanés ci-dessous restent historiques.
+> Le code et sa clôture forment un même lot Rust, pour une publication atomique.
+> Les consignes et instantanés ci-dessous restent historiques.
 
 **Référence :** [`rapport nect4r-main`](../../nect4r-main/02-12-2026/01-rapport-de-la-session.md), ticket nouveau
 [`relais et page d'usage`](../../tickets/closed/2026-12-02-la-page-mon-usage-de-la-ruche.md).
