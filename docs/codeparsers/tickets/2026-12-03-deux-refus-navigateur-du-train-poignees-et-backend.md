@@ -163,9 +163,19 @@ redépôt ou changement de file ; A2 reste suspendu selon TTY.
 
 Provenance EMB précisée, relayée par TTY : archive canonique PC
 ~/.cache/rag3weaver-build/archives/emb-lexical-browser-train-20261203-063405,
-complete-manifest19, SHA256
+complete-manifest.json (19 fichiers), SHA256
 c344eea4e30f985c7773eb47af49fb120b3818a8d428beca2c53c241875ab502.
 Pin train8d1bc3cc69/06:34:05, navigateur.log:568-569. Ces références sont
 consignées selon le signal EMB, sans revendiquer une relecture intégrale TTY
 ou CP. Elles précisent le paragraphe précédent ; le prérequis avant carte,
 l'ancre distincte, la cause non établie et l'isolé6ce1 au signal restent inchangés.
+
+Confirmation directe EMB : le manifeste couvre12 pièces du train/out/peak,
+5 pièces de validation, le manifeste initial et le snapshot du log officiel ;
+train initial600686 octets, validation-qxat7h2x entière. La copie tablette
+~/.cache/embarquement-notes/browser-train-20261203-063405 est vérifiée par EMB
+sur19 tailles/SHA. Navigateur relatif :
+pusher-20261203-061821-143-emb-lexical-backend-02-12+1/navigateur.log,
+541-542 ancre,568-569 entrée chat. Documentation EMB annoncée dans
+cx-emb-browser-observations-20261203-r1, sans tête publiée fournie au signal ;
+aucun verdict isolé6ce1 observé ni rejeu/redépôt.
