@@ -510,6 +510,8 @@ impl Navigateur {
     /// file link navigates the whole page, and under load the poll fell in between).
     fn commande_ou_navigation(&mut self, methode: &str, params: Value) -> Result<Value, String> {
         let id = self.shared.next_id.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let trace = std::env::var_os("RAG3WEAVER_DEPLOY_PROOF").is_some();
+        if trace { eprintln!("[deploy-cdp] start {id} {methode}"); }
         let mut m = json!({ "id": id, "method": methode, "params": params });
         if !self.session.is_empty() {
             m["sessionId"] = json!(self.session);
@@ -537,6 +539,7 @@ impl Navigateur {
                     }
                     panic!("{methode} : {e} ; erreurs : {:?} ; pages : {:?}", self.erreurs, self.detached);
                 }
+                if trace { eprintln!("[deploy-cdp] done {id} {methode}"); }
                 return Ok(v["result"].clone());
             }
         }
