@@ -57,3 +57,9 @@ Initialisation uniquement du sous-module vide de CE worktree, pas de checkout
 ou reset des arbres de Lucie/CP. La condition inactive du wrapper suit exactement
 le helper partagé : zéro génération et aucune question request, sans interdire
 les métadonnées d'ouverture de l'hôte.
+
+
+Après initialisation, source12634d2ea1 : refus de compilation E0432 du témoin
+Banc (navigateur_ou_saut importé depuis tests au lieu de navigateur). Import
+corrigé seul, aucun modèle ni film exécuté. Bruts et portée restent conservés
+sous R/banc-concession-ide-20261203-12634d2ea1.

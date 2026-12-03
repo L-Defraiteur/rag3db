@@ -1,9 +1,8 @@
 //! The shared dealer scenario, initiated through the real task composer after capture admission.
 use super::chat::{ChatModel, ModeleNomme};
 use super::hive_demo_path_tests::two_agent_ide_tests::factories::Factories;
-use super::navigateur::{film::Film, Navigateur};
+use super::navigateur::{film::Film, navigateur_ou_saut, Navigateur};
 use super::teammate_tests::concession_two_agents as dealer;
-use super::tests::navigateur_ou_saut;
 use crate::llm::{Finish, GenOptions, Llm, LlmError, TokenSink, Turn, Usage};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
