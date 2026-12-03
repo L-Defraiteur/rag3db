@@ -224,3 +224,14 @@ acteur ou Scope racine. Preuves26 fichiers/2hôtes, manifeste
 491898ccd941c2bf52ba36896f6f77c429d3098a531cd197e84545b0eced0765.
 Rapport03-12/01 complété ; Banc a reçu le SHA qualifié pour son nouveau couple.
 Le rouge IDE6694 reste conservé, aucun vert complet ou modèle réel déduit ici.
+
+## Bilan final du parcours gardé sur doubles
+
+Banc a publié52e2e8eea5, source exécutéeb56ef59dc5 :13/0/0,34.84s,
+validation-n1tgw7tv VERT0/restes[]/nettoyétrue, scout sans erreur, journaux
+agent durables2cas et aucun agent pending. A17 obtenu ; refus enfant0 avant
+HTTP/réserve enfant et retour lisible au parent.619preuves deuxhôtes selon
+Banc, manifestee3620736eb583dba778c7a3321755025530dd1df4d1b010dcb9ea51fc3466b3.
+Rapport03-12/01 complété avec référence au rapport Banc et limites : étape
+sur doubles acquise, pas de provider réel, de F9/dépôt couple ou d'intégration
+B2 déduits. Ticket et parent restent ouverts pour les suites distinctes.

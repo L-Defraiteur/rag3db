@@ -147,3 +147,32 @@ Banc a reçu source/hook qualifiés ; source6694 et sa correction de sessionURL
 c2d4c3f3bf restent sous son contrôle. Aucun de ses fichiers n'est modifié ici.
 Les limites physiques/durables et la qualification IDE restent ouvertes ; ce
 correctif prouve le transfert d'autorité, pas un arrêt de fournisseur silencieux.
+
+## Parcours gardé final reçu du Banc — étape sur doubles acquise
+
+Bilan publié52e2e8eea5 sur banc/03-12-2026-b2-parcours-garde, rapport
+`docs/banc/03-12-2026/02-raccord-b2-au-parcours-ide-garde.md` relu. Source
+qualifiée b56ef59dc5 (runtime B2e80c + ownershipf8b + fixtures du Banc) :
+13/0/0,34.84s, validation-n1tgw7tv VERT0/restes[]/nettoyétrue. Zéro erreur
+scout dans ce journal ; réponse de fixture conforme knows/queries/usages.
+
+A17 fichier/UI :6générations réelles,12lignes réserve/règlement, coût synthétique
+0.000050USD, zéro réserve ouverte. Cas enfant0 :0HTTP/0ligne enfant, refus
+max_usd visible reçu par le parent et aucun rapport fabriqué ;3générations
+parent/scout,6lignes réglées0.000022USD, zéro réserve ouverte. Les identités
+scout/parent et enfant/session/ancestor_runs concordent avec le ledger ; compteur
+unique, capture, gardes et6régressions de cumul conservés. Les2journaux agent
+ont début/fin et step_done durables, aucun agent pending. Deux films inspectés
+par Banc. Ces montants restent synthétiques, pas un coût ni un solde Vertex.
+
+Selon vérification intégrale du Banc :619fichiers PC/tablette identiques,
+archive R/banc-b2-scout-schema-20261203-b56ef59dc5, manifeste
+ ee3620736eb583dba778c7a3321755025530dd1df4d1b010dcb9ea51fc3466b3.
+Les rouges précédents restent archivés ; le nouveau vert ne réécrit pas leur
+chronologie. Aucun job Banc actif, aucun provider réel ni F9/dépôt du couple
+complet revendiqué. Ownership est déposé par orchestration sous
+archi-witness-owner-03dec surf8b31dab7a, pas encore annoncé intégré.
+
+Le ticket B2 reste ouvert : qualification d'admission/parcours sur doubles
+acquise ; prévol réel, continuité/arrêt physique/reprise durable et intégration
+produit restent distincts. Aucune opération de file supplémentaire ici.
