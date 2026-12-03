@@ -65,3 +65,11 @@ AppShell reçoit un brandLabel optionnel, sans traduction de ses autres
 spécimens (L6). Noms visibles dans LanguageFlags. La garde AST emploie
 TypeScript déjà verrouillé, sans dépendance ajoutée ; liste explicite des
 fichiers non migrés. Les textes hôte/agent restent des données, pas traduits.
+
+Premier rebuild : gardes AST (mutants et main réelle) VERTES, bundle produit,
+puis build --check refuse shell.search/name/count. Diagnostic : l'ancien
+contrôle regex des clés nommées lisait aussi les chaînes de source synthétique
+du nouveau module *.test.mjs comme des appels applicatifs. Exclusion des
+modules de test, extension de son exclusion i18n.test.mjs existante ; aucun
+fichier runtime exclu, aucune fausse clé ajoutée aux catalogues. Journal
+build/check.log rouge conservé avant cette correction du contrôle.

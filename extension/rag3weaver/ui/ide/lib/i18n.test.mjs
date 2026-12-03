@@ -20,7 +20,8 @@ for (const [lang, cat] of [["en", en], ["fr", fr]]) for (const [k, v] of Object.
 const files = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : /\.(tsx?|mjs)$/.test(n) ? [join(dir, n)] : []));
 const named = new Set();
 for (const f of [...files(join(here, "..", "src")), ...files(here)]) {
-  if (f.endsWith("i18n.test.mjs")) continue;
+  // Synthetic source strings in test modules are not served application code.
+  if (f.endsWith(".test.mjs")) continue;
   for (const m of readFileSync(f, "utf8").matchAll(/\bt\(\s*["'`]([a-z][a-z0-9_.]*)["'`]/g)) named.add(m[1]);
 }
 const missing = [...named].filter((k) => !(k in en));
