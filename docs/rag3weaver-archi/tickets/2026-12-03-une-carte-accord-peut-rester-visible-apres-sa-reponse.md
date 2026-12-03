@@ -106,3 +106,32 @@ Mémoire averti du rouge puis des11verts, bilanfinal transmis. Les traces M1
 initiales restent sans ordreHTTPcapturé : pas de causalité exclusive historique
 inventée. Aucun rejeu manuel M1, provider réel, dépôt ou opération de file.
 Ticket ouvert jusqu'à intégration et ascendance vérifiées.
+
+## Occurrence enfant ED du 3 décembre05:08:01, rattachement documentaire
+
+Source enfant EDc2e05319eec90d5cd64f09ee6e516c484b198139, base36ed annoncée
+par ED ; passe pusher-20261203-045114-923-ed-launch-pieces-2 : navigateur
+116 succès/2 échecs/0 ignoré,113.95s. La carte échoue à teammate_tests.rs2949
+« the card goes once answered », Bool(true) au lieu de false ; l'autre signature
+est dataset.lit, suivie séparément dans le ticket ancre d'ED.
+
+Source de preuve PC R/journaux-ed/backend-reprise-docs-20261203/
+child-verdict-followup/pusher-20261203-045114-923-ed-launch-pieces-2/navigateur.log,
+SHA25644528fc561eb44115d75ddcc44a3568cb164f394ad9e3061f43d37404d5de203.
+Portée validation-2si_p8hd ROUGE. L'archive ED conserve le premier refus et les
+3isolés automatiques dans les sous-dossiers -relance-1/-2/-3. Lecture RO :
+ce témoin carte passe1/0/0 dans chacun de ces3isolés (2.20/2.21/2.21s).
+Ces verts isolés ne retirent pas le rouge groupé, n'en donnent pas la causalité
+et ne constituent pas une qualification du lot fichiers/pièces.
+
+ED signale classement automatique instable à05:09:55 et seconde passe officielle
+à05:10 avec ses docs ; aucun verdict ultérieur n'est inventé ici. Les suites
+officielles restent sous le contrôle du pousseur, aucun rejeu manuel ou dépôt
+de ces notes. TaskThread de c2e053 est octet-identique à554df, pas au correctif
+edab : cette occurrence n'est donc pas un échec du pin corrigé qualifié ci-dessus.
+L'ordre ACK/GET de ce rouge n'a pas été capturé : pas d'attribution exclusive à
+la course reproduite, à l'ancre, à ownership ou à la provenance des pièces.
+
+Rattachement demandé par ED sur mandat de Lucie, ticket existant conservé ouvert.
+Source produit edab, preuve45/manifest485b et attestations immuables ; cette note
+ajoute une référence historique, aucune nouvelle qualification ou opération file.
