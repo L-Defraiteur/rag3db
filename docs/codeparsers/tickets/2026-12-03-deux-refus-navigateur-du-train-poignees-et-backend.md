@@ -217,3 +217,21 @@ restent distinctes. L'agrégat instable1/2 n'est PAS une preuve par test :
 conserver les bruts de relances communiqués tels quels, sans reconstruire ni
 affecter un verdict individuel à partir de cet agrégat. Nouveau train sans
 verdict annoncé dans ce signal.
+
+## Train EMB07:05:52 : relais non atteint
+
+Signal EMB : train0ebdc5515d navigateur115PASS/2FAIL/0ignored,
+ancre navigateur.log:581-582 et nouveau nom
+chat_contextuel::le_relais_du_chat_ouvre_la_cible_effective_et_la_garde_apres_rechargement,
+532-533. Ce dernier refuse n.aller(chat, PRETE) après20s sur la conjonction
+#send non-disabled ET #lien « flux : ouvert », AVANT relais/rechargement.
+Aucun bug du relais ou du rechargement prouvé ; les conjoints restent
+indépartagés. L'ancre demeure une signature distincte.
+
+Archive PC selon EMB :
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-train-20261203-070552/manifest.json,
+18 pièces, SHA256e5de6d360417bf191a082171b68e2c03d0ac1f2bca14b32c5c01be4daada1c34,
+validation-got1qa2j. Copie portable en préparation au signal, pas encore
+présentée comme vérifiée. TTY informé par EMB ; source438 inchangée,
+isolé automatique6c4090abde en cours. Aucun rejeu/redépôt manuel ou
+changement de file ; aucun verdict de cet isolé anticipé.
