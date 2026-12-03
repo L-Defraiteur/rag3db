@@ -178,7 +178,8 @@ impl DaemonHost {
     /// [`DaemonHost::resolve_model`]; the teammate's own model when they resolve to none. A fallback is said in the
     /// task's mailbox (a host line `role`).
     fn scout_llm(&self, t: &super::taches::Tache, files: &TeammateFiles, settings: &ScoutSettings) -> Result<Arc<dyn crate::llm::Llm>, String> {
-        self.with_backend_id(&t.id, |b| {
+        let controller = crate::usage_ledger::delegation::current();
+        let model = self.with_backend_id(&t.id, |b| {
             let p = b.prepared();
             let resolved = self.resolve_model(&p.manifest.models, &p.manifest.roles, &settings.models);
             if let Some(said) = &resolved.said {
@@ -188,7 +189,13 @@ impl DaemonHost {
                 Some(source) => (self.modele_nomme)(source),
                 None => self.llm_du_chat(&t.manifest, &p),
             }
-        })?
+        })??;
+        // The graph is run on its own thread and may fan out again in dataflow.
+        // Carry the existing controller with its model service, not with a thread-local assumption.
+        Ok(match controller {
+            Some(scope) => scope.bind_model(model),
+            None => model,
+        })
     }
 
     /// **The blocks the start of a turn adds to its first step**, `None` when there is nothing to add: neither a

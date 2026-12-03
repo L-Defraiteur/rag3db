@@ -196,6 +196,60 @@ pub fn compose(table: &Value, lines: &[Value], turns: &[Value], verbosity: &str)
     json!({ "verbosity": if verbose { "verbose" } else { "conversation" }, "names": { "person": person, "teammate": teammate }, "items": items })
 }
 
+/// Add native actions of runs actually descended from this task's step. The final adapter JSON is never read.
+/// Run/call identity is separate from the provider's call_id, which may repeat in another run.
+pub fn compose_with_runs(table: &Value, lines: &[Value], turns: &[Value], verbosity: &str, task: &str, events: &[Value]) -> Value {
+    let mut out = compose(table, lines, turns, verbosity);
+    let starts: HashMap<&str, &Value> = events.iter().filter(|e| e["kind"] == "RunStarted")
+        .filter_map(|e| e["run"].as_str().map(|run| (run, e))).collect();
+    let roots: HashSet<&str> = starts.iter().filter(|(_, e)| e["step"]["task"] == task)
+        .map(|(id, _)| *id).collect();
+    let mut owned = roots.clone();
+    loop {
+        let n = owned.len();
+        for (run, e) in &starts {
+            if e["parent"].as_str().is_some_and(|p| owned.contains(p)) { owned.insert(*run); }
+        }
+        if n == owned.len() { break; }
+    }
+    let root_calls: HashSet<&str> = turns.iter().flat_map(|t| t["tool_calls"].as_array().into_iter().flatten())
+        .filter_map(|c| c["id"].as_str()).collect();
+    let control = strs(&table["tools"]["control"]);
+    let mut calls: std::collections::BTreeMap<(String, String), Value> = std::collections::BTreeMap::new();
+    for e in events {
+        let (Some(run), Some(call)) = (e["run"].as_str(), e["call_id"].as_str()) else { continue };
+        if !owned.contains(run) || control.contains(e["tool"].as_str().unwrap_or_default()) { continue; }
+        if roots.contains(run) && root_calls.contains(call) { continue; }
+        if e["kind"] == "ToolCallStarted" {
+            let args: Value = e["arguments"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+            let Some(actor) = starts.get(run).and_then(|s| s["name"].as_str()) else { continue };
+            calls.insert((run.into(), call.into()), json!({"kind":"tool","id":format!("run:{run}:call:{call}"),
+                "at":e["observed_at_ms"],"actor":actor,"run":run,"call_id":call,"tool":e["tool"],
+                "target":target_of(&args),"args":args,"outcome":"running","parent":starts[run]["parent"]}));
+        }
+    }
+    for e in events.iter().filter(|e| e["kind"] == "ToolCallFinished") {
+        let key = (e["run"].as_str().unwrap_or_default().to_string(), e["call_id"].as_str().unwrap_or_default().to_string());
+        if let Some(c) = calls.get_mut(&key) {
+            c["outcome"] = json!(if e["ok"] == true { "ok" } else { "error" });
+            c["ms"] = e["ms"].clone(); c["output"] = e["result_excerpt"].clone();
+        }
+    }
+    let mut calls: Vec<Value> = calls.into_values().collect();
+    calls.sort_by_key(|c| c["at"].as_u64().unwrap_or(0));
+    let limited = calls.len() > 512;
+    if limited { calls.drain(..calls.len()-512); }
+    let items = out["items"].as_array_mut().expect("composed items");
+    items.extend(calls);
+    items.sort_by_key(|i| i["at"].as_u64().unwrap_or(0));
+    out["activity_limited"] = json!(limited);
+    out
+}
+
 #[cfg(test)]
 #[path = "thread_view_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "delegation_projection_tests.rs"]
+mod delegation_projection_tests;
