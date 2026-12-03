@@ -1,5 +1,10 @@
 # Reprise, preuves et dépôt de SystemdReadNode, 2 décembre 2026
 
+**Mise à jour du 3 décembre :** le lot r2 a été rendu rouge à 01:22:40, sept témoins lib
+rouges trois fois sur le lot seul. Le [ticket de reprise](../tickets/2026-12-02-p0-systemdreadnode-apres-le-releve.md)
+porte le diagnostic, l’archive brute et le lot r3 neuf. Le dépôt décrit ci-dessous est historique,
+pas un atterrissage du code.
+
 ## Périmètre et lectures
 
 Reprise de t0w3r-main au départ donné par Lucie : passation d'orchestration `03`, amorce `04`

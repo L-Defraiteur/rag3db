@@ -56,3 +56,10 @@ Le compte exact, les ports, les paramètres obligatoires, l'exposition brute et 
 outil déclaré seront contrôlés, avec GlobNode toujours présent. Aucun témoin exclu, aucun
 compte relâché, aucune modification de service réel. Rouge sur SHA figé avant correctif,
 puis qualification et attestation des neuf jeux de features avant redépôt.
+
+Rouge r3 observé sur `eb4bcddf05` sous les huit features de la lib du pousseur :
+26 cas joués, 18 verts, huit rouges, aucun ignoré. Les sept rouges officiels sont reproduits,
+plus le nouveau témoin du compte et des ports. L'appel via GraphToolBox atteint bien la garde
+absente. Journal : `~/.cache/rag3weaver-build/journaux-t0w3r/r3-red-eb4bcddf05.log`.
+La correction porte uniquement le compte attendu de 21 à 22 et ajoute la configuration minimale
+explicite dans le témoin générique ; aucun changement de politique, de port ni de service.
