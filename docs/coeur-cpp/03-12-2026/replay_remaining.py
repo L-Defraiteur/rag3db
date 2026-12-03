@@ -68,6 +68,7 @@ def finish():
 
 def run_phase(label, env, cap):
     global process
+    process = None
     directory = OUT/label
     directory.mkdir()
     command = [str(BUILD/'test/runner/e2e_test'), '--gtest_filter=*', '--gtest_color=no',
@@ -90,9 +91,23 @@ def run_phase(label, env, cap):
     finally:
         finish()
         remaining = set(cg.joinpath('cgroup.procs').read_text().split())-baseline
-        write(directory/'exit.json',{'code':code,'timeout':expired,'waited':process.poll() is not None,
-              'remaining_phase_pids':sorted(remaining),'elapsed_s':time.monotonic()-begin})
-    if expired or remaining:
+        initial_remaining = sorted(remaining)
+        for sig in [signal.SIGTERM,signal.SIGKILL]:
+            for pid in remaining:
+                fd = None
+                try:
+                    fd = os.pidfd_open(int(pid))
+                    if ('0::'+cgname) in Path('/proc',pid,'cgroup').read_text().splitlines():
+                        signal.pidfd_send_signal(fd,sig)
+                except (ProcessLookupError,FileNotFoundError):
+                    pass
+                finally:
+                    if fd is not None:os.close(fd)
+            if remaining:time.sleep(.2)
+            remaining = set(cg.joinpath('cgroup.procs').read_text().split())-baseline
+        write(directory/'exit.json',{'code':code,'timeout':expired,'waited':process is not None and process.poll() is not None,
+              'initial_remaining_phase_pids':initial_remaining,'remaining_phase_pids':sorted(remaining),'elapsed_s':time.monotonic()-begin})
+    if expired or initial_remaining or remaining:
         raise RuntimeError(label+' timeout or descendants')
     result = outcome(directory/'result.xml')
     write(directory/'outcome.json',result)
