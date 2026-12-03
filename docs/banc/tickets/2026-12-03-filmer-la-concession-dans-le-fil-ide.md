@@ -38,3 +38,13 @@ Le défaut board de fil initial figé reste sur l'autre branche/ticket ; aucun
 rechargement de juge ne doit masquer un défaut rencontré dans cette prise.
 Toutes commandes, target et preuves sur PC uniquement. Target Banc partagé
 séquentiellement, aucune qualification lourde concurrente dans ce target.
+
+
+Raccord Banc préparatoire : réemploi du fichier team_model_factories existant
+par visibilité test-only minimale, sans duplication. Reprise du drainage borné
+671c (rouge e025 puis contrôlesae794 sur branche métier) : la qualification de
+cette nouvelle base reste à faire, aucun vert transféré.
+Dépendance helper identifiée RO : hôte Arc déjà construit sans Ledger explicite.
+TTY sollicité pour configure_host avant Arc/se_connaitre afin de partager le
+même registre privé entre Scope et Metered, avec token/runs de démo privés.
+Pas de mutation d'un hôte vivant ni de repli sur le registre cfg(test) implicite.

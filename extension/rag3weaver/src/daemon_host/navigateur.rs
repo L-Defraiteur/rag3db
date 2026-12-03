@@ -717,7 +717,8 @@ impl Navigateur {
                     reseau
                 );
             }
-            while self.recevoir(Duration::from_millis(100)).is_some() {}
+            // Continuous screencast events must not starve condition/deadline checks.
+            let _ = self.recevoir(Duration::from_millis(100));
         }
     }
 }

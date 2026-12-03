@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex};
 mod fake_sse;
 
 #[path = "team_model_factories.rs"]
-mod factories;
+pub(crate) mod factories;
 use crate::daemon_host::navigateur::film::{CaptureGate, Film};
 use crate::model_source::{Capability, ModelSource};
 use factories::Factories;

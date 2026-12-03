@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
-pub(super) struct Factories {
+pub(crate) struct Factories {
     pub gate: CaptureGate,
     pub events: Arc<Mutex<Vec<Value>>>,
     expected: BTreeMap<String, ModelSource>,
@@ -104,7 +104,7 @@ impl Factories {
     }
 
     /// The host and BOTH model factories share the explicit prospective Ledger, outside disposable homes.
-    pub fn campaign_host(
+    pub(super) fn campaign_host(
         &self,
         host: crate::daemon_host::DaemonHost,
         campaign: super::campaign::Campaign,
@@ -132,7 +132,7 @@ impl Factories {
     }
 
     /// A real-path assembly remains fail-closed while the inventory certificate is UNKNOWN.
-    pub fn pending_real_host(
+    pub(super) fn pending_real_host(
         &self,
         host: crate::daemon_host::DaemonHost,
     ) -> crate::daemon_host::DaemonHost {
