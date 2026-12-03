@@ -37,3 +37,14 @@ ED conserve Thread.tsx et son témoin d'ancre ; seule la zone cfgtest du registr
 WitnessHosts et un module CPU dédié sont réservés ici. Toute nouvelle source
 sera qualifiée sous poste32G et transmise à Banc pour un nouveau couple exact.
 Pas de disparition d'un rouge initial ni d'attribution automatique au mécanisme.
+
+## Rouge CPU déterministe avant correction
+
+Source13c185d999 :2 échecs fonctionnels/0 succès/0 ignoré,2.01s ;
+validation-lwrc43bs ROUGE101/restes[]/nettoyétrue. Le fil propriétaire reste
+vivant et garde l'Arc ; un autre fil appelle le vrai start_teammate puis finit.
+L'hôte est alors marqué shut_down ; les événements du vrai Agent qui suit ne
+produisent aucun journal durable après2s, contrairement aux ajouts directs.
+Journal archi-witness-owner-13c1-red.log conservé PC/local avant correction.
+Ce mécanisme de fixture est prouvé ; sa causalité dans le rouge IDE Banc reste
+à confirmer par son nouveau couple, sans réattribuer rétroactivement les traces.
