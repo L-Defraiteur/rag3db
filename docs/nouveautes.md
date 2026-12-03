@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 3 décembre 2026 — **Un équipier de code délégué reçoit le catalogue autorisé de sa tâche.** Une liste omise
+  hérite du catalogue réel ; `tools: []` n’offre rien. Rôle et liste explicite s’intersectent avec ce catalogue,
+  sans nouvelles permissions. Le dry-run vérifie aussi les effets réels et refuse de jouer un port tools dynamique.
+
 - 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
   tours ont été écrits quand `Turn` ne déclarait que bm25, rouverte sous le gabarit qui déclare `vector`, retrouve ces
   tours par leur sens : leur dette d'embarquement est vue à l'enregistrement de l'entité, et la première recherche qui
