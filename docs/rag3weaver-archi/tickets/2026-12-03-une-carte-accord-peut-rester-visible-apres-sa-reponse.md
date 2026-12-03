@@ -75,3 +75,15 @@ Sourced440603177 : compilation E0425, type Value absent du scope du nouveau
 module answer_ack (le parent importe seulement json). Aucun test navigateur
 jugé. Journal archi-card-ack-first-red.log conservé ; correction limitée à
 l'import serde_json::Value avant nouvel essai. TaskThread et assertions intacts.
+
+### Premier rouge causal conservé avant correction
+
+Sourcef1b0d49846 :2 succès/1 échec/0 ignoré,16.54s ; seul échec de la propriété
+ACK/GET retardé. Le POST réel est accepté et consommé (accepted1/consumed1),
+les corps GET retenus portent waiting=null après la réponse, et la lecture réelle
+du fil récent est visible avant le snapshot ; la carte est pourtant active=true,
+state=open. Les contrôles POST refusé et ACK ancien/nouvel accord sont verts.
+Portée validation-tfe_ey0k ROUGE101/restes[]/nettoyétrue ; journal
+archi-card-ack-f1b0-baseline.log copié PC/local avant correctif.
+Le refus de compilation d440 reste conservé séparément, jamais causal.
+Cette propriété est prouvée, pas la chronologie de chaque rouge M1 historique.
