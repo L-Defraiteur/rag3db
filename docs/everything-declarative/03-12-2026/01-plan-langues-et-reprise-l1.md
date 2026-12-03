@@ -46,3 +46,26 @@ base7cee477f59. Relire le ticket de coquille avant code ; témoins d'abord,
 publication des sources avant exécution sur luciepc sous poste CPU32GiB/j8.
 Target propre à ce lot et réutilisé entre rouge/vert, jamais celui du pousseur.
 Aucun provider, hôte de démo ni secret. Suivi hive-design-reader-2 distinct.
+
+## Réparation des prérequis effectivement manquants
+
+Deux vrais rouges navigateur après correction des préconditions du harnais :
+coquille Ruche au lieu de Hive et noms de langue invisibles. Le premier bundle
+corrigé donne trois témoins verts (coquille, noms, sélection/reload). La garde
+AST et ses mutants passent, sans dépendance ajoutée ; liste explicite des vues
+non migrées dans lib/i18n-pending.json (L2-L6, dont spécimens).
+
+Un troisième manque L0 est confirmé par le navigateur : ancien cache fr,
+hôte sans choix (null), français affiché au lieu de l'anglais. La correction
+supprime lecture ET écriture du cache i18n ; le choix vit chez l'hôte et dans
+l'état de session. Le nouveau témoin vide aussi le cache avant reload après
+choix français : il ne confondra plus cache et persistance hôte. Les autres
+localStorage ne sont pas modifiés.
+
+Les attentes des anciens témoins sur « flux : ouvert » lisent maintenant
+l'attribut data-flux stable ; le nouveau témoin de langue vérifie les deux
+textes visibles. Aucun comportement du flux, contenu agent/modèle ou relais
+Usage changé. Le bandeau d'identité garde son vrai test hôte/personne.
+Qualification finale à consigner séparément avec tête exacte et journaux ;
+les diagnostics/rouges intermédiaires sont conservés au ticket, sans les
+présenter comme des refus produit lorsqu'ils venaient du harnais.
