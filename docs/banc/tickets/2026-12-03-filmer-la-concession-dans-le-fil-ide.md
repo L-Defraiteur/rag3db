@@ -48,3 +48,12 @@ Dépendance helper identifiée RO : hôte Arc déjà construit sans Ledger expli
 TTY sollicité pour configure_host avant Arc/se_connaitre afin de partager le
 même registre privé entre Scope et Metered, avec token/runs de démo privés.
 Pas de mutation d'un hôte vivant ni de repli sur le registre cfg(test) implicite.
+
+
+Premier lancement5bc22fe0cb arrêté au prévol Cargo : sous-module codeparsers
+non initialisé dans le worktree neuf, aucune compilation du témoin ni génération.
+Common9am0d9ap ROUGE conservé sous R/banc-concession-ide-20261203-5bc22fe0cb.
+Initialisation uniquement du sous-module vide de CE worktree, pas de checkout
+ou reset des arbres de Lucie/CP. La condition inactive du wrapper suit exactement
+le helper partagé : zéro génération et aucune question request, sans interdire
+les métadonnées d'ouverture de l'hôte.

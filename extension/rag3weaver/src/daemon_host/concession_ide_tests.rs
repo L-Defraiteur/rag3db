@@ -90,7 +90,7 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
     assert!(Arc::ptr_eq(fixture.host.ledger.as_ref().unwrap(), &ledger));
     assert_eq!(fixture.generation_counts(), (0, 0));
     let before = fixture.snapshot();
-    assert!(before.mailbox.is_empty());
+    assert!(before.mailbox.iter().all(|l| l["kind"] != "request"));
     assert_eq!(fixture.generation_counts(), (0, 0));
     save(&proof, "inactive-before-capture.json", &json!({"generations":[0,0], "mailbox":before.mailbox,
         "sources":fixture.sources,"task":fixture.task_name,"parent":fixture.parent_id,"task_backend":fixture.task_id}));
