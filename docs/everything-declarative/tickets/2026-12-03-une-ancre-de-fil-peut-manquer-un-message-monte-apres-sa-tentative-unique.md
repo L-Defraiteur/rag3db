@@ -288,3 +288,27 @@ Disposition officielle transmise : maintenu en file à 07:57:29,
 instable 1/2 ; nouveau train 44d075984d avec Usage. Pas de verdict
 anticipé pour ce train, aucun run ou redépôt manuel. A2 inchangé ;
 aucun vert du correctif ancre transféré, ticket toujours ouvert.
+
+
+### Seconde ronde TTY/Usage — 08:13:45 et rendu 08:30:12
+
+Transmission TTY : train officiel
+44d075984d8b9f5f19c135afd63f5189fbce549e, 119/1/0 à 08:13:45.
+Unique rouge : ancre dataset.lit non observée pendant 20 secondes,
+navigateur.log:544-545. Trois témoins Usage verts aux lignes 460-462 ;
+aucune causalité TTY/Usage établie.
+
+Isolé 4b066cee62 à 08:30:12, 116/1/0, signature différente :
+worktrees::tests::un_worktree_attache_parait_sous_depots_sans_recharger_la_page,
+PRETE avant actions (log:504-505), transmis à CP. L'ancre n'est pas dans
+ses échecs ; cela ne prouve pas sa correction et n'efface pas le train.
+Disposition officielle rapportée : TTY rendu au second rouge, même tête,
+absent de queue et landed, returned:35647.
+
+Rapport TTY 3d61481c59. Archive ensemble PC/local transmise :
+archives/tty-question-restart-round2-20261203-081345/root,
+57 fichiers / 5428373 octets, zéro écart selon TTY ; manifeste
+14acb5f4cc20e77b04c85e877782562918b45012256724288180ab439b12d735,
+isolé validation-tye9bsaq. Pas de réhachage indépendant ED déclaré.
+Aucun run, redépôt, reprise L1 ou changement A2 mandaté par ce suivi ;
+qualification du correctif ancre distincte, ticket toujours ouvert.
