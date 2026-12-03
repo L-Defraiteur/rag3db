@@ -1,6 +1,6 @@
 # Une ancre de fil peut manquer le message monté après sa tentative unique
 
-- **État** : ouvert, diagnostic du 3 décembre 2026 ; aucun correctif produit engagé.
+- **État** : en cours le 3 décembre 2026 ; rouge navigateur acquis, correction partagée publiée, qualification à produire.
 - **Famille** : produit
 - **Gravité** : le lien du journal ouvre le bon message sans la surbrillance attendue.
 - **Atteignable en service** : oui, ouverture d'une tâche par #msg-id.
