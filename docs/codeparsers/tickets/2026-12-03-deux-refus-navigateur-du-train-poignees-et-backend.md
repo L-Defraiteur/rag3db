@@ -207,3 +207,13 @@ prouve ni cause commune ni responsabilité TTY. Archive immédiate PC selon EMB 
 18 pièces, SHA2565a1bd54f852488a1cc54501b75fbb676caf6ddda8c7262284a84b5504e727e08,
 validation-xzfkgw39 entière. Aucun rejeu/redépôt manuel ; classification finale
 du pousseur encore absente au signal, ne pas annoncer un retrait ou un landed.
+
+Décision officielle EMB du03/12 à06:50:15 : le lot reste en file, instable(1/2),
+seconde passe automatique. À06:50:30, nouveau train lexical+tty0ebdc5515d,
+pusher-20261203-065026-061-emb-lexical-backend-02-12+1. Aucun rejeu/redépôt manuel.
+Rapport EMB mis à jour21034cd499 sur cx-emb-browser-observations-20261203-r1,
+avec les deux archives reliées ; les signatures jauge PRETE / carte ok / ancre
+restent distinctes. L'agrégat instable1/2 n'est PAS une preuve par test :
+conserver les bruts de relances communiqués tels quels, sans reconstruire ni
+affecter un verdict individuel à partir de cet agrégat. Nouveau train sans
+verdict annoncé dans ce signal.
