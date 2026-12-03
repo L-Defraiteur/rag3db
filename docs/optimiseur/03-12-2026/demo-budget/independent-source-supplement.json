@@ -1,0 +1,49 @@
+{
+  "day_utc": "2026-12-03",
+  "full_inventory_repeated": false,
+  "global_held_upper_usd": null,
+  "global_spent_upper_usd": null,
+  "history_modified": false,
+  "kind": "independent-source-supplement",
+  "legacy_november_reservations_released": false,
+  "live_hosts_modified": false,
+  "missing_source": "An existing independent export covering all paying demo launch routes and both spent AND held on the requested UTC window, or an exhaustive attestation of those routes with reconciled launch/reservation receipts. None is supplied by the known files or by coordination messages.",
+  "observed_at_utc": "2026-12-03T04:20:11.217840+00:00",
+  "observed_day_ledger_window_unchanged": {
+    "from_utc": "2026-12-03T00:00:00Z",
+    "pc_until_utc": "2026-12-03T04:05:40.635548Z",
+    "tablet_until_utc": "2026-12-03T04:05:22.547731Z"
+  },
+  "opening_certificate_sha256": "c6a7f4c13009c9dbad98cb7526e6cac95ac97df394b73bab34b1d9f9665d2887",
+  "required_sufficient_bound": "A justified finite upper bound spent+held <= 9.90 USD at a dated coherent cutover would suffice for the candidate 0.10 USD attempt; exact spending is not required.",
+  "schema_version": 1,
+  "targeted_existing_source": {
+    "billing_currency": "EUR",
+    "billing_period": {
+      "from": "2026-08-01",
+      "until": "2026-08-31"
+    },
+    "bytes": 30555,
+    "covers_requested_day": false,
+    "date_format": "MM/DD/YYYY, confirmed by 08/31/2026",
+    "external_api_used": false,
+    "host": "LuciePC",
+    "identity_values_exported": false,
+    "monetary_amounts_exported": false,
+    "mtime_utc": "2026-09-14T14:01:46.230956Z",
+    "proves_current_paid_commitments": false,
+    "raw_rows_copied": false,
+    "rows": 32,
+    "service_period": {
+      "from": "2026-08-01",
+      "until": "2026-09-01"
+    },
+    "sha256": "63d568edc59111434e76f8f4fb56d75735b1916fd60c2c13cbd6d95ce8806daf",
+    "source_alias": "existing Downloads billing CSV named for 202608; identifying filename redacted",
+    "usage_dates": {
+      "first": "2026-08-01",
+      "last": "2026-08-31"
+    }
+  },
+  "verdict": "UNKNOWN"
+}

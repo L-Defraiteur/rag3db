@@ -119,8 +119,9 @@ Les corps potentiellement sensibles de ces scripts/logs ne sont pas exportés.
 
 Recherche supplémentaire de noms d'exports locaux dans Downloads/Documents/
 Téléchargements, profondeur bornée : aucun export correspondant au jour établi.
-PC contient des guides de facturation et un CSV nommé pour202608, laissés
-non lus ; ni leur nom ni leur présence ne couvrent le3déc. Aucun accès à une
+Lors du premier passage, PC présentait des guides de facturation et un CSV
+nommé pour202608, laissés non lus ; leur présence seule ne couvrait pas le3déc.
+Le CSV a depuis fait l’objet du contrôle ciblé décrit au complément ci-dessous. Aucun accès à une
 API d'usage, de facturation ou à un endpoint modèle n'a été fait.
 
 ## Lacune exacte et levée sans paiement
@@ -160,3 +161,34 @@ Contrat/artifact exact transmis à Banc et C7 ; Banc garde l'append du ticket
 équipe coordonné, sa branche étant encore distincte de master. Aucun secret,
 .vault/credentials, provider, facturation payante, registre réel, service ni
 J06 touché. Ce rapport n'autorise aucun paiement.
+
+## Complément : contrôle ciblé d'une source indépendante existante
+
+À la nouvelle demande de coordination, aucun parcours des registres ni relevé
+sur les hôtes actifs n'a été répété. Une seule source existante et déjà
+repérée a été vérifiée : le CSV local de facturation nommé pour202608.
+Identifiants, montants et lignes brutes non exportés ; aucune API contactée.
+
+32lignes,30 555octets, mtime14septembre2026 ; SHA256
+`63d568edc59111434e76f8f4fb56d75735b1916fd60c2c13cbd6d95ce8806daf`.
+Les colonnes billingPeriod indiquent1–31août2026, servicePeriod1août–1septembre,
+et les dates d'usage sont1–31août. Devise EUR. Le31 dans08/31/2026 lève
+l'ambiguïté du format MM/DD/YYYY. Ce document est donc hors de la fenêtre
+3décUTC et n'établit pas les engagements de démonstration en cours ce jour.
+Il ne fournit aucune borne dépense+engagements valable pour la tentative.
+
+Pièce : `independent-source-supplement.json`, reliée par SHA au certificat
+initial inchangé. Le verdict reste UNKNOWN. La fenêtre des journaux demeure
+00UTC–environ04:05UTC, pas prolongée par ce contrôle d'un export ancien.
+
+La pièce manquante est exactement un export LOCAL déjà existant couvrant
+indépendamment TOUS les lanceurs payants de démos et leurs engagements sur la
+fenêtre, ou un ensemble exhaustif attesté de ces voies avec reçus rapprochés.
+L'absence de commande payante lancée par coordination et les mentions
+Vertex/DeepSeek dans seulement deux comptes rendus sont des indices bornés,
+pas cette couverture. Il suffirait d'une borne supérieure prudente justifiée
+spent+held<=9.90USD à une coupure cohérente, pour admettre0.10USD ; l'exactitude
+au centime du montant dépensé n'est pas exigée. Ici cette borne n'est pas prouvée.
+Les trois réserves novembre sont conservées sans libération ni imputation
+nouvelle. Banc reçoit le verdict explicite pour son ticket équipe, distinct
+du ticket premier équipier/magasin ; aucune tête Banc modifiée par G.
