@@ -756,3 +756,8 @@ Thread.start ; contrôle normal rc0/arrete. Défaut reproduit, aucune correction
 [Ticket dédié ouvert](2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md).
 Site wait4 historique non prouvé ; aucun train rejoué. Rapport ci-dessus complété
 avec journaux finaux et manifeste17 vérifié sur les deux postes.
+
+Correctif d'arrêt de fixture qualifié localement sura5f2d0ce4e : trois cas Python,
+nouveau Rust exact et profil étranger exact verts sans ignoré dans ces exacts.
+[Rapport](../03-12-2026/06-correctif-arret-fixture-activation.md) ; attestation et
+dépôt normal en suite, intégration non anticipée. Limite d'attribution conservée.
