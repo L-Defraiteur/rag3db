@@ -449,6 +449,6 @@ puis admission suivante refusée sur monthly_cap.7règlements,0.01385112USD,
 totaljour/mois0.05758230,0réserve,restemois0.04241770 (jourUTC3décembre).
 FilmHD251.48s vérifié/exporté ; arrêt quota non visible dans le cadrage final,
 [ticket](2026-12-04-le-fil-concession-ne-montre-pas-l-arret-sur-quota.md).
-Premier essai/film/marqueur intacts, second marqueur conservé, aucun troisième
-appel engagé. Prochaine analyse gratuite : volume fixe/réservation et accès
+Premier essai/film/marqueur intacts, second marqueur conservé, aucune troisième
+tentative engagée. Prochaine analyse gratuite : volume fixe/réservation et accès
 aux lecteurs génériques depuis le catalogue offert, sans recette concession.
