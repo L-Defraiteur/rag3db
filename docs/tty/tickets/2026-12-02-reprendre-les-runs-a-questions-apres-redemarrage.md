@@ -10,6 +10,13 @@
 
 ## Contrat et point de départ
 
+Le 3 décembre, le lot expiration est atterri (PR1205,91c653ff2d). Lucie demande
+le point suivant : diagnostic au redémarrage sur hôte jetable, sans confondre
+ce résultat avec une reprise du run. Lot partiel suivi par
+docs/tty/tickets/2026-12-03-une-attente-de-question-perdue-au-redemarrage-doit-etre-dite.md.
+La continuation d'appel reste volatile ; ce ticket de reprise durable reste
+OUVERT même après les futurs verts du diagnostic et de l'identité publique.
+
 Qc exige qu'une question dont l'attente n'est plus connue après redémarrage
 soit explicitement dite perdue. Un tel diagnostic ne reprend pas le run :
 la reprise durable est une capacité distincte à qualifier, sans ressusciter une

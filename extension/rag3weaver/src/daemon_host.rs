@@ -4833,6 +4833,9 @@ mod ide_ouvrir_tests;
 mod create_backend_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod call_questions_tests;
+
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
+mod call_questions_restart_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod list_files_tests;
 #[cfg(all(test, unix, feature = "code"))]
