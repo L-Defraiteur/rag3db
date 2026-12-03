@@ -99,3 +99,41 @@ Le ticket du jeu `code` seul est dans la branche Rust en file, pas encore sur ma
 Après atterrissage : lire queue/log/landed et la boîte `t0w3r-main`, confirmer la PR fusionnée,
 le commit posé ancêtre de master et le diff réel du nœud. Fermer alors le ticket existant avec
 sa preuve dans un lot docs neuf ; aucune déclaration P1 ni modification d'hôte sans les décisions de Lucie.
+
+
+## Suivi du 3 décembre : échec navigateur à 09:37
+
+À la demande de Lucie, conservation sans aucun rejeu manuel. Le lot r4 reste en file :
+le journal à 09:38:53 annonce « rouge instable, seul dans son train, vert seul ×3 ».
+La reprise automatique à 09:39:01 l'associe à `banc-magasin-temoin-1-03dec` ; repose
+`da818e1fda` à 09:39:06 sur `b0ca44922d`. Son verdict n'est pas anticipé ici.
+La tête r4 `3149c57f54` reste inchangée, pas de retrait ni de redépôt.
+
+Passe conservée : `pusher-20261203-092025-001-t0w3r-p0-systemd-node-r4`,
+SHA reposé `4dfbd27d20`, moteur `2589c50f6`. À 09:37:02, étape navigateur :
+116 verts, un rouge, aucun ignoré, 110,03s. Le seul échec est
+`daemon_host::chat::tests::le_chat_se_mene_et_s_arrete_dans_la_page`, à navigateur.rs:655.
+L'attente composée (document neuf/chargé, #model attendu et #lien « flux : ouvert »)
+reste fausse en 20s, dont 20s de calme. La page est rendue avec le modèle visible,
+le document est complete, app.js et les deux lectures chat répondent 200 ; rien en vol,
+aucune erreur. Le journal ne sépare pas les valeurs des deux termes du prédicat et ne
+relève pas le statut interne du worker : la cause précise n'est pas établie.
+
+Les trois relances AUTOMATIQUES sur le même commit sont conservées :
+1/0/0 chacune, 17,40s / 17,41s / 17,40s. Ces verts ne suppriment pas le rouge et
+n'établissent ni une cause de charge ni l'absence d'effet indirect du lot P0.
+
+Archive PC : `~/.cache/rag3weaver-build/archives/t0w3r-p0-r4-browser-20261203-093702/`.
+Copie complète de la passe terminée, des trois dossiers relance et de leurs sorties,
+sortie/peak de passe, boîte t0w3r-main et snapshots queue/log/returned/landed.
+SHA256SUMS vérifié pour chacun des 29 fichiers ; originaux conservés. Les journaux
+encore écrits par la seconde passe ne sont pas présentés comme une archive achevée.
+
+Rattachement au [suivi ED des instabilités de lib/navigateur](../../everything-declarative/tickets/2026-11-07-des-tests-de-la-lib-rougissent-sous-charge.md),
+qui porte déjà ce témoin. La signature est DISTINCTE des anciens tickets fermés de page
+vide/app.js absent, et du tour lent ou de la relecture tardive. Aucun de ces correctifs
+n'est déclaré régressé par simple égalité de nom du témoin.
+Le recoupement existant du ticket archi sur le focus documente recherche comme porteur
+du témoin, ED en appui sur main/host/worker. Cette note conserve ces rôles, sans prétendre
+à une réattribution ou à une prise en charge nouvelle déjà confirmée.
+Pas de test, build, navigateur, correction produit ni opération de service déclenché ici.
