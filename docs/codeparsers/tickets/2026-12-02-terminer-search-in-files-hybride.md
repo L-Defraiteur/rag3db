@@ -273,3 +273,12 @@ publié avant correction ; attestation commencée sur cca1988860 reste attachée
 à cette tête, ne pourra pas servir après correction. Ajouter l'identité de
 contenu au nom du fichier évite cette confusion brut/vue tout en réutilisant
 OutputKeep et ses anciennes poignées lisibles ; pas de stockage parallèle.
+
+
+Rouge double coupure11d04b29f8 confirmé :1FAIL/0PASS/0ignored,rc101,
+assertion « a second cut must never replace the whole original output with its
+ranked view ». Preuves red-double-cut/. Correction dans la primitive keep :
+clé de fichier run/outil-appel-empreinte(contenu). Brut et vue restent distincts,
+les anciennes poignées sans empreinte restent lisibles ; même namespace,
+même portée et même durée de vie. Aucune prétention de vert sur ce changement
+avant qualification ciblée et nouvelle attestation exact-head.
