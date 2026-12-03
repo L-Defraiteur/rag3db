@@ -503,7 +503,7 @@ Base commune acceptée :521970dd8a0c34f30dfefb0c9a2600fa8aa53938,
 source historique qualifiée9ea et oracle27b7 intacts. Branche personnelle PC
 cx-tty-concession-capture-helper-03dec ; même worktree et target tty. Banc
 accepte le montage d’une vraie tâche inactive, puis son initiation uniquement
-par textarea/Envoyer de l’UI, capture et identités prêtes avant génération.
+par Composer Tiptap/Envoyer de l’UI, capture et identités prêtes avant génération.
 
 Extraction test-only dans le module TTY :prepare_complete(wrap_chat,wrap_named)
 retourne un propriétaire du sandbox, hôte vivant, manifeste/parent/tâche,
@@ -603,7 +603,7 @@ Import depuis un module enfant de daemon_host :
 
 ### Point d’entrée UI à ne pas confondre
 
-RO source TaskThread.tsx180-184 :son textarea et bouton data-thread-send
+RO source TaskThread.tsx180-184,257-260 :son Composer Tiptap et bouton data-thread-send
 sur /ide/code/{parent_id}/taches/{task_name} envoient la demande réelle à
 /ide/teammate/mailbox et lancent la boucle équipier avec B2/StepTools.
 Banc doit agir dans cette UI, jamais faire ce POST depuis le juge.
@@ -689,3 +689,52 @@ et validations correspondantes. Aucun transfert vers tablette ni archive groupé
 
 capture-host-before.log : 23310octets, SHA319985c26892e2f223e96ef675a5d6a0920ccd1519e4fd9e532eafff43bcb1cd
 capture-host-contracts.log : 266120octets, SHAc3d977f1a17acd636ebe484a29c122c861a24f5fb9a78adc57784bbdbaf947f4
+
+
+### Précision UI après la première prise Banc
+
+La formulation textarea était incorrecte :TaskThread utilise Composer Tiptap.
+Pour le pilote navigateur, cibler [data-task-thread] [data-editor], donner le
+focus puis Input.insertText, et cliquer data-thread-send. L’endpoint reste
+/ide/teammate/mailbox ; ne pas substituer un POST du juge à cette interaction.
+Banc signale son premier refus96fd avant envoi (textarea inexistant), puis
+5279599f28 en qualification avec ce pilotage. Transmission Banc, pas verdict
+rejoué par TTY ni réussite UI présumée. Source helper8a4c8fc0ba et oracle27b7
+intacts ; correction documentaire seulement, aucun run/film/Vertex TTY.
+
+
+## Profil auxiliaire small demandé après le film Banc
+
+Banc signale5279599f28 :IDE1/0/0,97,96s/Commoncs_h6t1s, filmHD63,48s
+inspecté et ticket clos, mais2refus avant fabrique pour small résolu vers
+google/gemini-3.1-flash-lite, absent des2sources du profil. Ce constat est
+transmis par Banc, pas rejoué ou réattribué par TTY. Ticket pertinent :
+docs/banc/tickets/2026-12-03-borner-les-roles-auxiliaires-du-profil-concession.md,
+publié16d7127ef3. Contrat CPU prépublié ici avant configuration :small résolue
+sans fallback doit appartenir à DealerSources, client de modèle exact et
+protocole JSON livré knows/queries/usages. Maintenir scout.mode=blocking ;
+refuser source inconnue et même modèle à une autre adresse. Aucun alias
+permissif vers l’inspecteur, aucune désactivation du scout ou sortie d’outil
+fournie par le juge. Seule sa génération sera doublée pour cette demande
+sur les données, avec la réponse structurée du protocole livré.
+
+
+### Scout hors profil reproduit puis configuration explicite
+
+Pin1a09496aea :0/1/0 en1,78s,validation-r7l24fxb. Le vrai resolve_model
+renvoie small=gemini-3.1-flash-lite/google/gemini-3.1-flash-lite hors
+DealerSources. Le test s’arrête AVANT fabrique ; aucun client externe ouvert.
+Correction fixture :rôle small→concession-scout-double, Source compatible
+inerte à127.0.0.1:9, ModelSource.model=Callback.name=concession-scout-double.
+Clé supplémentaire small dans DealerSources. La table livrée reste blocking,
+threshold0.5 et models=[small], inchangée.
+
+La génération du scout suit le protocole knows/queries/usages :knows1,
+queries[],usages vide pour ce travail sur les données, pas sur le code du
+projet. La décision et les éventuels outils restent ceux du vrai graphe ;
+aucun bloc scout ou résultat d’outil préfabriqué par le juge. La fabrique
+nommée compare la Source entière (pas seulement son nom), route vers le
+client dédié et refuse tout autre descripteur, y compris adresse modifiée.
+Les compteurs scout sont observationnels, séparés du tuple public racine/
+équipier ; aucun Metered ni Scope.reserve ajouté. La qualification native
+ne présume pas l’intégration des prix synthétiques ou du film Banc.

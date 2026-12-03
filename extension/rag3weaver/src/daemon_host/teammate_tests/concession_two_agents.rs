@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 const EXPORT: &str = "concession-stock-vo-sur-demande.xlsx";
 const BACKEND: &str = "atelier-vo";
+const SCOUT_REPLY: &str = r#"{"knows":1,"queries":[],"usages":""}"#;
 const DELEGATE: &str = "%% tool: inspect\n%% description: ask the dealer inspector to read the actual workbook\n%% param: prompt string! -- The discovered issue\n%% param: tools list! -- The tools offered to the child\n%% param: limits json! -- The bounded turn\n%% result: child.turn\ngraph LR\n child[\"AgentTurnNode(agent='dealer-inspector', prompt=$prompt, tools=$tools, limits=$limits)\"]\n";
 
 fn fixture() -> PathBuf {
@@ -38,6 +39,8 @@ pub(crate) struct Evidence {
     pub(crate) offered: Vec<Vec<String>>,
     pub(crate) agents: Value,
     pub(crate) child_calls: usize,
+    pub(crate) scout_calls: usize,
+    pub(crate) scout_runs: Value,
     pub(crate) mailbox: Vec<Value>,
     pub(crate) transcript: Value,
     pub(crate) effects: Value,
@@ -65,7 +68,7 @@ fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: boo
     fixture.start_native();
     fixture.wait_native();
     let e = fixture.snapshot();
-    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": e.offered, "results": e.results, "agents": e.agents, "child_calls": e.child_calls, "child_results": e.child_results, "mailbox": e.mailbox, "transcript": e.transcript, "effects": e.effects, "foreign_control": e.foreign_control, "child_runs": e.child_runs}));
+    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": e.offered, "results": e.results, "agents": e.agents, "child_calls": e.child_calls, "scout_calls": e.scout_calls, "scout_runs": e.scout_runs, "child_results": e.child_results, "mailbox": e.mailbox, "transcript": e.transcript, "effects": e.effects, "foreign_control": e.foreign_control, "child_runs": e.child_runs}));
     fixture.finish().expect("the real native fixture closes and joins");
     e
 }
@@ -106,6 +109,8 @@ pub(crate) struct DealerFixture {
     seen: Arc<Mutex<Vec<String>>>,
     offered: Arc<Mutex<Vec<Vec<String>>>>,
     child_calls: Arc<AtomicUsize>,
+    scout_calls: Arc<AtomicUsize>,
+    scout_runs: Arc<Mutex<Vec<Value>>>,
     child_seen: Arc<Mutex<Vec<String>>>,
     child_history: Arc<Mutex<Vec<Value>>>,
     foreign_control: Value,
@@ -137,17 +142,20 @@ where
     let config = d.path().join("code-roots/config/templates");
     std::fs::create_dir_all(config.join("models")).unwrap();
     std::fs::create_dir_all(config.join("dataflow")).unwrap();
-    std::fs::write(config.join("models/roles.json"), json!({"roles": {"large": [], "dealer-double": ["dealer-test-only"]}}).to_string()).unwrap();
-    std::fs::write(config.join("models/catalog.json"), json!({"models": [{"name": "dealer-test-only", "provider": "openai", "access": "compatible", "model": "concession-inspector-double", "address": "http://127.0.0.1:9"}]}).to_string()).unwrap();
+    std::fs::write(config.join("models/roles.json"), json!({"roles": {"large": [], "small": ["concession-scout-double"], "dealer-double": ["dealer-test-only"]}}).to_string()).unwrap();
+    std::fs::write(config.join("models/catalog.json"), json!({"models": [{"name": "dealer-test-only", "provider": "openai", "access": "compatible", "model": "concession-inspector-double", "address": "http://127.0.0.1:9"}, {"name": "concession-scout-double", "provider": "openai", "access": "compatible", "model": "concession-scout-double", "address": "http://127.0.0.1:9", "context_tokens": 4096}]}).to_string()).unwrap();
     std::fs::write(config.join("dataflow/agents.json"), json!({"agents": {"dealer-inspector": {"adapter": "teammate", "role": "dealer-double", "resume_session": false, "reports_usage": true, "delegates_writes": false, "streams_events": false}}}).to_string()).unwrap();
     let prepared = crate::backend::PreparedBackend::load(&manifest).unwrap();
     let resolver = super::super::DaemonHost::new().with_racines_de_code(crate::code_tree::Roots { config: d.path().join("code-roots/config"), data: d.path().join("code-roots/data") });
     assert!(resolver.large_model(&prepared).is_none(), "large=[] keeps the declared ChatModel root");
     let child = resolver.resolve_model(&prepared.manifest.models, &prepared.manifest.roles, &["dealer-double".into()]);
     assert!(child.said.is_none(), "no role fallback before guarding factories");
+    let small = resolver.resolve_model(&prepared.manifest.models, &prepared.manifest.roles, &["small".into()]);
+    assert!(small.said.is_none(), "the scout resolves explicitly, without fallback");
     let sources = DealerSources::from([
         ("orchestrator".into(), prepared.manifest.models.get(&crate::model_source::Capability::Llm).expect("the declared root source").clone()),
         ("dealer-inspector".into(), child.source.expect("the resolved dealer source")),
+        ("small".into(), small.source.expect("the resolved small scout source")),
     ]);
     let seen = Arc::new(Mutex::new(Vec::<String>::new()));
     let offered = Arc::new(Mutex::new(Vec::<Vec<String>>::new()));
@@ -226,13 +234,31 @@ where
     };
     // Both factories are local doubles. A named-model path cannot fall back to a real provider.
     let child_calls = Arc::new(AtomicUsize::new(0));
+    let scout_calls = Arc::new(AtomicUsize::new(0));
+    let scout_runs = Arc::new(Mutex::new(Vec::<Value>::new()));
     let child_seen = Arc::new(Mutex::new(Vec::<String>::new()));
     let child_history = Arc::new(Mutex::new(Vec::<Value>::new()));
     let named: super::super::chat::ModeleNomme = {
         let count = child_calls.clone();
         let observed = child_seen.clone();
         let history = child_history.clone();
-        Arc::new(move |_| {
+        let scout_count = scout_calls.clone();
+        let scout_history = scout_runs.clone();
+        let scout_source = sources["small"].clone();
+        let inspector_source = sources["dealer-inspector"].clone();
+        Arc::new(move |source| {
+            if serde_json::to_value(source).unwrap() == serde_json::to_value(&scout_source).unwrap() {
+                let (count, history) = (scout_count.clone(), scout_history.clone());
+                return Ok(Arc::new(CallbackLlm::new("concession-scout-double", 4096, move |turns, opts, sink| {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    let generated = MockLlm::new(SCOUT_REPLY).generate(turns, opts, sink);
+                    history.lock().unwrap().push(json!({"model": "concession-scout-double", "prompt": last_user(turns), "ok": generated.is_ok()}));
+                    generated
+                })));
+            }
+            if serde_json::to_value(source).unwrap() != serde_json::to_value(&inspector_source).unwrap() {
+                return Err(format!("the dealer fixture does not admit model source {}", source.model));
+            }
             let count = count.clone();
             let observed = observed.clone();
             let history = history.clone();
@@ -333,7 +359,7 @@ where
     DealerFixture {
         host, manifest, parent_id: h.id.clone(), task_id: task.id.clone(), task_manifest: task.manifest.clone(),
         task_name: "concession".into(), question: goal.into(), sources, files, repo: _repo,
-        workspace: task.workspace.as_ref().unwrap().racine.clone(), seen, offered, child_calls, child_seen,
+        workspace: task.workspace.as_ref().unwrap().racine.clone(), seen, offered, child_calls, scout_calls, scout_runs, child_seen,
         child_history, foreign_control, build, worker: None, closed: false, _sandbox: d,
     }
 }
@@ -359,6 +385,8 @@ impl DealerFixture {
     pub(crate) fn generation_counts(&self) -> (usize, usize) {
         (self.offered.lock().unwrap().len(), self.child_calls.load(Ordering::SeqCst))
     }
+
+    pub(crate) fn scout_generation_count(&self) -> usize { self.scout_calls.load(Ordering::SeqCst) }
 
     /// Observes the real live host. Does not stop it or start any tool/model.
     pub(crate) fn snapshot(&self) -> Evidence {
@@ -394,7 +422,7 @@ impl DealerFixture {
         let offered = offered.lock().unwrap().clone();
         let child_results = child_seen.lock().unwrap().clone();
         let child_runs = json!(child_history.lock().unwrap().clone());
-        Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control: self.foreign_control.clone(), child_runs }
+        Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control: self.foreign_control.clone(), child_runs, scout_calls: self.scout_generation_count(), scout_runs: json!(self.scout_runs.lock().unwrap().clone()) }
     }
 
     /// The caller stops its HTTP/film owner first; the native wrapper joins its own worker here.
@@ -585,7 +613,7 @@ fn the_capture_helper_prepares_an_inactive_live_task_before_any_model_factory() 
     assert_eq!(snapshot.effects["created_manifest_exists"], false);
     assert!(fixture.host.hosted(&fixture.manifest).is_ok(), "snapshot must leave the host alive");
     assert!(fixture.task_manifest.is_file());
-    assert_eq!(fixture.sources.len(), 2);
+    assert_eq!(fixture.sources.len(), 3);
     assert!(!fixture.question.is_empty());
     fixture.finish().unwrap();
 }
@@ -611,13 +639,13 @@ fn the_capture_helper_keeps_the_complete_scenario_after_native_start_with_exact_
             })
         },
         move |inner, sources| {
-            let expected = sources["dealer-inspector"].clone();
+            let expected = [("dealer-inspector", sources["dealer-inspector"].clone()), ("small", sources["small"].clone())];
             Arc::new(move |actual| {
                 if !child_ready.load(Ordering::SeqCst) { return Err("native caller not ready".into()); }
-                if serde_json::to_value(actual).unwrap() != serde_json::to_value(&expected).unwrap() { return Err("dealer source changed".into()); }
+                let (role, expected) = expected.iter().find(|(_, source)| serde_json::to_value(actual).unwrap() == serde_json::to_value(source).unwrap()).ok_or("named source changed")?;
                 let model = inner(actual)?;
-                if model.name() != expected.model { return Err(format!("unexpected dealer client {}", model.name())); }
-                child_used.lock().unwrap().push(json!({"role": "dealer-inspector", "source": actual, "client": model.name()}));
+                if model.name() != expected.model { return Err(format!("unexpected named client {}", model.name())); }
+                child_used.lock().unwrap().push(json!({"role": role, "source": actual, "client": model.name()}));
                 Ok(model)
             })
         },
@@ -632,7 +660,7 @@ fn the_capture_helper_keeps_the_complete_scenario_after_native_start_with_exact_
     let used = used.lock().unwrap().clone();
     assert!(used.iter().any(|u| u["role"] == "orchestrator"));
     assert!(used.iter().any(|u| u["role"] == "dealer-inspector"));
-    eprintln!("[concession-capture-helper] {}", json!({"model_identities": used, "generation_counts": fixture.generation_counts(), "results": evidence.results, "transcript": evidence.transcript, "effects": evidence.effects, "child_runs": evidence.child_runs, "mailbox": evidence.mailbox}));
+    eprintln!("[concession-capture-helper] {}", json!({"model_identities": used, "generation_counts": fixture.generation_counts(), "scout_calls": evidence.scout_calls, "scout_runs": evidence.scout_runs, "results": evidence.results, "transcript": evidence.transcript, "effects": evidence.effects, "child_runs": evidence.child_runs, "mailbox": evidence.mailbox}));
     fixture.finish().unwrap();
 }
 
@@ -661,5 +689,36 @@ fn the_capture_helper_configures_the_owned_host_before_arc_and_se_connaitre_with
     assert!(fixture.host.soi.get().is_some(), "register only after the caller configured the owned host");
     assert_eq!(fixture.generation_counts(), (0, 0));
     assert!(fixture.snapshot().results.is_empty());
+    fixture.finish().unwrap();
+}
+
+#[test]
+fn the_capture_helper_declares_the_small_scout_source_and_its_exact_protocol_client() {
+    let mut fixture = prepare_complete(|m, _| m, |m, _| m);
+    let settings = fixture.host.scout_settings();
+    assert_eq!(settings.mode, "blocking", "the scout must not be disabled to pass capture guards");
+    assert_eq!(settings.models, vec!["small".to_string()]);
+    let selected = fixture.host.with_backend_id(&fixture.task_id, |b| {
+        let p = b.prepared();
+        fixture.host.resolve_model(&p.manifest.models, &p.manifest.roles, &settings.models)
+    }).unwrap();
+    assert!(selected.said.is_none(), "the scout must not rely on a role fallback");
+    let actual = selected.source.expect("small resolves through the real host");
+    let expected = fixture.sources.get("small").unwrap_or_else(|| panic!("small resolved outside DealerSources: {} / {}", actual.name.as_deref().unwrap_or(""), actual.model));
+    assert_eq!(serde_json::to_value(&actual).unwrap(), serde_json::to_value(expected).unwrap());
+    let model = (fixture.host.modele_nomme)(&actual).expect("the admitted scout client");
+    assert_eq!(model.name(), expected.model);
+    let reply = crate::llm::generate_to_string(model.as_ref(), &[Turn::user("Prepare code searches: this request is to build a data catalogue from the attached pieces, not to inspect this project's source code.")], &crate::llm::GenOptions::default()).unwrap();
+    let response: Value = serde_json::from_str(&reply.text).expect("the shipped scout protocol is JSON");
+    assert_eq!(response, json!({"knows": 1, "queries": [], "usages": ""}));
+    assert_eq!(fixture.scout_generation_count(), 1);
+    eprintln!("[concession-scout-profile] {}", json!({"source": actual, "client": model.name(), "actual_reply": reply.text, "scout_mode": settings.mode, "scout_calls": fixture.scout_generation_count()}));
+    let mut foreign = actual.clone();
+    foreign.model = "unassigned-auxiliary-model".into();
+    assert!((fixture.host.modele_nomme)(&foreign).is_err(), "unknown sources must not alias to the inspector or scout");
+    let mut wrong_address = actual.clone();
+    wrong_address.address.0 = vec!["http://127.0.0.1:10".into()];
+    assert!((fixture.host.modele_nomme)(&wrong_address).is_err(), "same model name at another address is not admitted");
+    assert_eq!(fixture.scout_generation_count(), 1, "refused sources never generate");
     fixture.finish().unwrap();
 }
