@@ -86,13 +86,13 @@ fn two_agents_answer_deployability_from_real_board_tickets_in_the_ide(){
         save(&proof,"live-poll.json",&json!({"row":row}));n.film_checkpoint().unwrap();if held.held()&&row["visible"]==true{break row}assert!(Instant::now()<until,"child source read was not visible before its return");std::thread::sleep(Duration::from_millis(100));
     };
     assert_ne!(n.evaluer("!!document.querySelector('[data-task-thread] [data-conclusion]')"),json!(true));save(&proof,"live-before-return.json",&json!({"row":live,"held":held.held(),"parent_conclusion":false}));stage(&mut n,&proof,"analyste_lit_preuve_avant_retour",8);held.release();
-    n.attendre("!!document.querySelector('[data-task-thread] [data-conclusion]')","native sourced conclusion");n.evaluer("document.querySelectorAll('[data-task-thread] details').forEach(e=>e.open=false);document.querySelector('[data-task-thread] [data-conclusion]').scrollIntoView({block:'start'});true");
+    n.attendre("!!document.querySelector('[data-task-thread] [data-conclusion]')","native sourced conclusion");n.evaluer("document.querySelectorAll('[data-task-thread] details').forEach(e=>e.open=false);[...document.querySelectorAll('[data-task-thread] .hive-prose h3')].find(e=>e.innerText.includes('Que peut-on déployer')).closest('[data-item]').scrollIntoView({block:'center'});true");
     let visible=n.evaluer("document.querySelector('[data-task-thread]').innerText").as_str().unwrap().to_string();let data=seen.final_analysis.lock().unwrap().clone().expect("actual child answer accepted by parent");let observations=seen.calls.lock().unwrap().clone();
     save(&proof,"actual-analysis.json",&data);let result=judge(&data,&visible,&observations);save(&proof,"oracle-review.json",&result);save(&proof,"native-result.json",&json!({"path":n.evaluer("location.pathname"),"text":visible}));stage(&mut n,&proof,"resultat_tickets_preuves_limites",12);
     let task_path=n.evaluer("location.pathname").as_str().unwrap().to_string();
     for (needle,label) in [("p0-systemdreadnode","ticket_P0"),("pusher-recopy.log","preuve_pose_pousseur")]{
         n.aller(&format!("{base}{task_path}"),"!!document.querySelector('[data-task-thread]')");
-        let selector=format!("[data-task-thread] a[href*='fichier'][href*='{needle}']");n.cliquer(&selector);n.attendre("!!document.querySelector('#L1')","native source view");stage(&mut n,&proof,label,8);
+        let selector=format!("[data-task-thread] a[href*='fichier'][href*='{needle}']");n.attendre(&format!("!!document.querySelector({})",serde_json::to_string(&selector).unwrap()),"native citation loaded after remount");n.cliquer(&selector);n.attendre("!!document.querySelector('#L1')","native source view");stage(&mut n,&proof,label,8);
     }
     assert_eq!(hashes(&repo),before,"agent leaves all ticket/evidence sources unchanged");
     let actual=observations.iter().flat_map(|o|o["turns"].as_array().unwrap().iter().filter(|t|t["role"]=="tool").map(move|t|json!({"actor":o["actor"],"tool":t["tool_name"],"call_id":t["tool_call_id"]}))).collect::<Vec<_>>();

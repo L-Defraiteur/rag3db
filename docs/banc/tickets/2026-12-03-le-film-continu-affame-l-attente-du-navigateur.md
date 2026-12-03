@@ -1,6 +1,11 @@
 # Le film continu affame l’attente du navigateur
 
 - **État** : en cours, rouge causal acquis, correction en qualification.
+- **Famille** : qualification
+- **Gravité** : blocage des témoins IDE filmés
+- **Atteignable en service** : non, navigateur de test uniquement
+- **Touche rag3weaver** : oui, daemon_host/navigateur.rs sous cfg(test)
+- **Signalé par** : Banc, diagnostic de prise métier
 - **Ouvert le** : 2026-12-03
 - **Pour** : Banc
 - **Parent** : [Lecture board](2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md).
@@ -18,3 +23,12 @@ JPEG et traces privés `banc-deployability-ide-20261203-{e84b498e01,1c7da7b88f,e
 Qualification attendue : même parcours filmé, retour de l’attente, analyste et
 lecture visibles avant réponse, résultat métier et sources ouverts, zéro payé.
 Les témoins d’isolation et la lecture enfant41 restent distincts.
+
+
+Sur 671c8f8ed7, l’attente retourne et le vrai acteur/read_file est visible
+avant retour (held=true, conclusion=false). Les cinq contrôles métier passent.
+Un autre refus de harnais, clic avant chargement des citations après remontage,
+interrompt ensuite la prise (0/1/0, 70,59 s, Common p5tp2_if ROUGE).
+Le film 1920×1080/50,64 s et les preuves restent conservés ; aucune annonce de
+prise complète ni de verdict global vert. La prochaine source attend la citation
+réelle avant le clic et cadre la bulle d’analyse plutôt que la seule clôture.
