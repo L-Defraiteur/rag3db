@@ -125,3 +125,37 @@ sur master frais, même produit mode/OID que459a, historique condensé sans
 nom de session, provenance et rouges conservés dans le présent ticket.
 Requalification sur nouveau SHA et nouvel ID de dépôt, pas force-push,
 pas modification manuelle de file ni redépôt d'une tête identique.
+
+
+### Verdicts officiels du premier dépôt et reprise du README
+
+11:52:29 : train13ef0690ef surb60d1dc733, navigateur115/2/0. Deux
+signatures séparées, pas de causalité ED/CP présumée :
+
+- Fin d'index `la_fin_de_l_index_se_dit_dans_le_chat_de_l_atelier_et_la_barre`,
+  navigateur.log:502-503 : PRETE attend #send actif ET #lien flux ouvert
+  pendant20s AVANT le scénario d'index ; vue Prêt, pagecomplete,envol[]/erreurs[].
+- Attachement `un_worktree_attache_parait_sous_depots_sans_recharger_la_page`,
+  log:517-518 : même conjonction PRETE20s AVANT l'attachement ; pagecomplete,
+  vuePrêt,enVol[]/erreurs[]. Pas de défaut d'index ou de rattachement établi
+  par ce refus de précondition.
+
+11:53:42 : verdict officiel instable, isolés verts×3. Les3bruts relance
+survivants sont ceux de l'attachement (1/0/0,1.92/1.90/1.96s) : pas de
+bruts indépendants fin_index reconstitués, limite outillage déjà ticketée.
+Renvoi diagnostic commun : docs/codeparsers/tickets/2026-12-03-deux-refus-navigateur-du-train-poignees-et-backend.md,
+pin b40606ce98 ; signatures distinctes de l'ancre et de la carte d'accord.
+
+11:53:54 : après nouvelle prise avec search-in-files-2, lot ED rendu pour
+conflitREADME sur10ef90e2bb. Ce rendu documentaire est distinct du groupe
+navigateur rouge et des isolés verts ; aucun rouge de code ED déduit.
+ArchivePC journaux-ed/delegated-tools-20261203-return-115354,23fichiers,
+manifeste ddd541eabc2e58b2e7d8e2e3b12ed5254fe938be392630f2fd575da8a82f1f7f.
+
+Reprise propre depuis master10ef : sectionED placée avant search_in_files,
+entrée nouveautés déplacée hors insertionCP ; aucun code CP importé.
+Contrôle de fusion statique avec acf153ab11 exigé : les deux apports README
+et nouveautés doivent rester présents, pas seulement disparition des marqueurs.
+L'historique final sera condensé sur branche neuve pour ne pas rejouer le
+commit README conflictuel avant sa résolution. Qualification exacte12+5+1
+et features9 avant nouveau dépôt ordinaire, aucune union routageRO importée.
