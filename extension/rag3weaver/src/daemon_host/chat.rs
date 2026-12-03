@@ -1033,6 +1033,7 @@ impl DaemonHost {
                     let dans_une_tache = b.prepared().surcharges().workspace.is_some();
                     let veille = hosted.clone();
                     let outils = OutilsDuChat::de(b, &declares, dans_une_tache)
+                        .with_ticket_host(self)
                         .avec_empreinte(empreintes.clone(), numero_du_tour, b.prepared().workspace_root())
                         .avec_la_veille_de_l_index(move |index, vue| self.veiller_l_index(&veille, index, vue))
                         .avec_les_vues(self.vues_de(&hosted.id))
@@ -1545,7 +1546,7 @@ pub(crate) fn juger_la_vue(args: &Value, vues: &[String], active: &str, prend_vi
 }
 
 pub(crate) struct OutilsDuChat<'a> {
-    tickets: Option<super::ticket_tools::TicketTools>,
+    tickets: Option<super::ticket_tools::TicketTools<'a>>,
     inner: &'a (dyn crate::agent::ToolBox + Sync),
     /// L'empreinte de lecture, le numéro du tour et la racine de travail (les chemins
     /// relatifs s'y joignent), quand la conversation en tient une.
@@ -1626,11 +1627,17 @@ impl<'a> OutilsDuChat<'a> {
             }
         }
         Self {
-            tickets: super::ticket_tools::TicketTools::capture(prepared.workspace_root()),
+            tickets: super::ticket_tools::TicketTools::capture(prepared.workspace_root()).map(|t| t.with_searcher(b.tool_output_searcher())),
             inner, ecrivent, retires, empreinte: None, rattacher: None, pas_pret: None, vues: None, imported: None, ouvrir_la_tache: None,
             #[cfg(feature = "code")]
             en_attente: None,
         }
+    }
+
+    /// Bind ticket membership to the same effective IDE board, never to a parallel column table.
+    pub(crate) fn with_ticket_host(mut self, host: &'a super::DaemonHost) -> Self {
+        self.tickets = self.tickets.map(|t| t.with_host(host));
+        self
     }
 
     /// Tenir l'empreinte de lecture de la conversation pendant ce tour (`tour` : son
@@ -1901,7 +1908,7 @@ impl crate::agent::ToolBox for OutilsDuChat<'_> {
             defs.extend(leurs);
         }
         if let Some(tickets) = &self.tickets {
-            defs.retain(|d| !matches!(d.name.as_str(), "list_tickets" | "read_ticket"));
+            defs.retain(|d| !matches!(d.name.as_str(), "list_tickets" | "read_ticket" | "search_tickets"));
             defs.extend(tickets.defs());
         }
         if self.ouvrir_la_tache.is_some() {

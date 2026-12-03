@@ -151,3 +151,39 @@ impl super::DaemonHost {
         board
     }
 }
+
+/// The effective IDE board, projected to one captured repository. No other project's cards leave this boundary.
+pub(super) struct TicketBoard {
+    pub info: Value,
+    assignments: std::collections::BTreeMap<String, Value>,
+}
+impl TicketBoard {
+    pub fn column(&self, path: &str) -> Value { self.assignments.get(path).cloned().unwrap_or(Value::Null) }
+}
+
+pub(super) fn ticket_projection(board: &Value, root: &Path) -> Result<TicketBoard, String> {
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    let columns = board["columns"].as_array().ok_or("the effective IDE board has no column array")?;
+    let mut ids = std::collections::HashSet::new();
+    let mut visible = Vec::new();
+    let mut assignments = std::collections::BTreeMap::new();
+    for c in columns {
+        let id = c["id"].as_str().ok_or("the effective board has a column without an id")?;
+        if !ids.insert(id) { return Err("the effective board has ambiguous duplicate column ids".into()); }
+        let column = json!({"id":id,"title":c["title"]});
+        visible.push(column.clone());
+        for card in c["cards"].as_array().into_iter().flatten() {
+            if card["kind"] != "ticket" { continue; }
+            let same_root = card["repo"].as_str().and_then(|p| Path::new(p).canonicalize().ok()).is_some_and(|p| p == root);
+            if !same_root { continue; }
+            let Some(path) = card["path"].as_str() else { continue; };
+            if crate::tickets::ticket_source(&root, path).is_err() { continue; }
+            if assignments.get(path).is_some_and(|old| old != &column) { return Err("a ticket has ambiguous effective board membership".into()); }
+            assignments.insert(path.to_string(), column.clone());
+        }
+    }
+    let revision = crate::hash::content_hash(&json!({"columns":&visible,"assignments":&assignments}).to_string());
+    let mut info = json!({"available":true,"columns":visible,"source":board["source"],"revision":revision});
+    if let Some(warning) = board.get("warning") { info["warning"] = warning.clone(); }
+    Ok(TicketBoard { info, assignments })
+}

@@ -137,6 +137,7 @@ fn read_tickets(repo: &Path, table: &TicketTable, include_closed: bool) -> Value
         if !include_closed && closed_by_state { continue; }
         let family = get("family").and_then(|f| f.split_whitespace().next().map(|w| w.trim_matches(|c| ".,;".contains(c)).to_string()));
         tickets.push(json!({
+            "source_hash": crate::hash::content_hash(&text),
             "closed": closed_by_state || filed_closed,
             "path": rel,
             "title": title,

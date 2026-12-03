@@ -11,7 +11,7 @@ fn call(tools: &TicketTools, name: &str, args: Value) -> Value {
     assert_eq!(result.tool_name.as_deref(), Some(name));
     serde_json::from_str(&result.content).unwrap()
 }
-fn tools(root: &std::path::Path) -> TicketTools { TicketTools::capture(Some(root.to_path_buf())).unwrap() }
+fn tools(root: &std::path::Path) -> TicketTools<'_> { TicketTools::capture(Some(root.to_path_buf())).unwrap() }
 
 #[test]
 fn list_and_read_share_the_exact_source_and_reread_after_mutation() {

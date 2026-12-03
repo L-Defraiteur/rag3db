@@ -123,6 +123,7 @@ impl AgentAdapter for TeammateAdapter {
             let declared = crate::declare::DeclarationTools { backend: b, inner: &backend };
             let in_task = host.taches.lock().unwrap_or_else(|p| p.into_inner()).contains_key(p.manifest_path());
             let guarded = super::chat::OutilsDuChat::de(b, &declared, in_task)
+                .with_ticket_host(&host)
                 .avec_empreinte(Arc::new(Mutex::new(super::empreintes::Empreintes::default())), 1, p.workspace_root())
                 .avec_les_vues(host.vues_de(&self.backend_id))
                 .with_imports(host.imported_tools(b, &self.backend_id));
