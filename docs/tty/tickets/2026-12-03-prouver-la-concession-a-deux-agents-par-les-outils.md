@@ -503,7 +503,7 @@ Base commune acceptée :521970dd8a0c34f30dfefb0c9a2600fa8aa53938,
 source historique qualifiée9ea et oracle27b7 intacts. Branche personnelle PC
 cx-tty-concession-capture-helper-03dec ; même worktree et target tty. Banc
 accepte le montage d’une vraie tâche inactive, puis son initiation uniquement
-par textarea/Envoyer de l’UI, capture et identités prêtes avant génération.
+par Composer Tiptap/Envoyer de l’UI, capture et identités prêtes avant génération.
 
 Extraction test-only dans le module TTY :prepare_complete(wrap_chat,wrap_named)
 retourne un propriétaire du sandbox, hôte vivant, manifeste/parent/tâche,
@@ -603,7 +603,7 @@ Import depuis un module enfant de daemon_host :
 
 ### Point d’entrée UI à ne pas confondre
 
-RO source TaskThread.tsx180-184 :son textarea et bouton data-thread-send
+RO source TaskThread.tsx180-184,257-260 :son Composer Tiptap et bouton data-thread-send
 sur /ide/code/{parent_id}/taches/{task_name} envoient la demande réelle à
 /ide/teammate/mailbox et lancent la boucle équipier avec B2/StepTools.
 Banc doit agir dans cette UI, jamais faire ce POST depuis le juge.
@@ -689,3 +689,15 @@ et validations correspondantes. Aucun transfert vers tablette ni archive groupé
 
 capture-host-before.log : 23310octets, SHA319985c26892e2f223e96ef675a5d6a0920ccd1519e4fd9e532eafff43bcb1cd
 capture-host-contracts.log : 266120octets, SHAc3d977f1a17acd636ebe484a29c122c861a24f5fb9a78adc57784bbdbaf947f4
+
+
+### Précision UI après la première prise Banc
+
+La formulation textarea était incorrecte :TaskThread utilise Composer Tiptap.
+Pour le pilote navigateur, cibler [data-task-thread] [data-editor], donner le
+focus puis Input.insertText, et cliquer data-thread-send. L’endpoint reste
+/ide/teammate/mailbox ; ne pas substituer un POST du juge à cette interaction.
+Banc signale son premier refus96fd avant envoi (textarea inexistant), puis
+5279599f28 en qualification avec ce pilotage. Transmission Banc, pas verdict
+rejoué par TTY ni réussite UI présumée. Source helper8a4c8fc0ba et oracle27b7
+intacts ; correction documentaire seulement, aucun run/film/Vertex TTY.
