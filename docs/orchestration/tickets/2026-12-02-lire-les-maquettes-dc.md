@@ -122,3 +122,12 @@ des routes et des contrats de flux/langue, vraie qualification ciblée du
 lecteur/MCP/HTTP et des suites requises avant tout redépôt. Les preuves bac97
 restent historiques, non transférées à une future union. Aucun changement de
 file, déploiement, accès secret, clôture ou redépôt effectué pour ce diagnostic.
+
+
+Reprise autorisée : union fraîche master b535 + bac97 + Usage55e25 figé,
+coordonnée avec son propriétaire. Premier rebâti de 375cdca609 refusé :
+main.tsx tronqué par le script de résolution de conflits (regex trop large).
+Rouge de préparation conservé dans journaux-ed/design-reader-union-20261203-r3/build.log.
+Correction : reprise des trois fichiers partagés par fusion à trois entrées,
+résolution bornée ligne par ligne et conservation de leurs fins complètes.
+Ce rouge de composition n'est pas un rouge fonctionnel du lecteur.
