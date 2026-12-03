@@ -1,8 +1,8 @@
 # Reposer le parent fichiers de backend et ses descendants compatibles
 
-- **État** : en cours, reprise le 2 décembre après refus de repose.
+- **État** : en cours le 3 décembre ; parent intégré PR1226, descendants suivis séparément.
 - **Famille** : produit
-- **Gravité** : blocage de livraison ; le parent rendu empêche les deux descendants.
+- **Gravité** : suivi de livraison des descendants ; le blocage de repose du parent est levé.
 - **Atteignable en service** : non pour ce conflit Git ; fonctions de création et pièces jointes destinées au service.
 - **Touche rag3weaver** : oui, daemon_host/create_backend_tests.rs et parcours create_backend/Lancer.
 - **Pour** : everything declarative ; coordination TTY pour created-backend-param.
@@ -74,3 +74,24 @@ parentIDed-create-backend-files-2 confirmé dans queue.tsv. Deux lignes et
 événements du pousseur relus. TTY et orchestration prévenus des deux dépôts
 acceptés ; pas d'atterrissage ou de qualification A2 anticipés. Le ticket reste
 ouvert jusqu'aux vrais atterrissages et à la disposition des descendants.
+
+## État relu le 3 décembre à05:01:39 (luciepc, UTC+01)
+
+Parent ed-create-backend-files-2/sourcec5b2c5f86cd1be66be2632517a599f8f8d0c73a7
+intégré PR1226, landed36ed0f29ccce2079d9eb98d6cb44509393a1c2b9 ancêtre
+du master fraîchement relu. Cela ne démontre ni redéploiement de l'hôte vivant
+ni sécurité du cas de répertoire lié, resté dans son ticket dédié ouvert.
+
+Enfant ED ed-launch-pieces-2/source3d881ab0febae04de7fb360f3bb62fe0260f8b7a
+toujours en file ; pris04:51:12 puis reposé04:51:26 sur parent36ed, tête
+c2e05319ee. Aucun landed ni verdict final observé lors de cette lecture.
+Frère TTY created-backend-param-2/source3c8639b425 : rendu04:51:18 pour
+conflit README distinct, pas pour défaut des quatre contrats du parent.
+Le suivi global reste ouvert ; les anciens verts auteur ne fusionnent pas
+les descendants et ne sont pas réassignés à leur prochaine repose.
+
+Les quatre commits documentaires demandés sont portés sur branche neuve de
+master cx-ed-backend-reprise-docs-03dec-r2 : quatre range-diff « = », diff
+limité à trois MD. Aucun Rust/bundle/fixture/target ou lot en cours modifié.
+Aucun doublon de ces patches dans master ni dépôt docs correspondant en file
+au contrôle initial. Provenance et mapping au rapport04.
