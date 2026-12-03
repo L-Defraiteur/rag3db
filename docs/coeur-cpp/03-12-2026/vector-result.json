@@ -1,0 +1,22 @@
+{
+  "scope": "vector remaining phase only",
+  "cases": 75,
+  "passed": 74,
+  "failed": 0,
+  "disabled_not_judged": [
+    "small.DISABLED_InstallOfficialExtension"
+  ],
+  "native_code": 0,
+  "qualification_accepted": false,
+  "elapsed_s": 43.1096486817,
+  "logs_pc": "/home/lucied/.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc",
+  "file_sha256": {
+    "vector/stdout.log": "4220f0fac27195deec422707be71ca5519419c220d17fde80d4aca797dc9af4f",
+    "vector/result.xml": "ecbe2eeee3f4a83c6b2c5b89ac74421658e47fd14455071baf9d6d1d7dee6235",
+    "vector/exit.json": "666561c7b6e6d1c8f62ec19807d00990f746e87bda53d6c09afbdd57ea4b154e",
+    "vector/outcome.json": "cd12a1d0e2c87f956ce16a65ecec83fb33d81891a789da67d4e42e57cf3cf035",
+    "final.json": "20feb3b8179948f701b4e9ab1edeef642bf0e88dfc90db2e3c59ecd0e7723137",
+    "first-refusal.json": "6af4b8335e9e25341319e3ecd5dcc809e5a20260ff57263589394541deef5513"
+  },
+  "retry": false
+}

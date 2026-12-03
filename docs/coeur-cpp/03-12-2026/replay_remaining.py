@@ -12,10 +12,13 @@ import xml.etree.ElementTree as ET
 SOURCE = Path('/home/lucied/git_workspaces/coeur/01-12-2026-rejeu')
 PIN = 'd443eade59ebb37e96837f7b5efddf5e026c383c'
 ENGINE = 'rag3db-build-4fa6173db71ad5c002ca6418505c497b2f63accf-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF'
-OUT = Path.home()/'.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc'
+assert sys.argv[1:] in [[],['--e2e-only']], 'unknown scope'
+ONLY_E2E = sys.argv[1:] == ['--e2e-only']
+CAP = 7320 if ONLY_E2E else 10800
+OUT = Path.home()/('.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc-e2e' if ONLY_E2E else '.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc')
 BUILD = SOURCE/'build/release'
 started = time.monotonic()
-end = started + 10730
+end = started + CAP - 70
 process = None
 first = None
 
@@ -128,7 +131,7 @@ try:
     cgname = next(x.split(':',2)[2] for x in Path('/proc/self/cgroup').read_text().splitlines() if x.startswith('0::'))
     cg = Path('/sys/fs/cgroup')/cgname.lstrip('/')
     limits = {n:(cg/n).read_text().strip() for n in ['memory.max','memory.swap.max','cpu.max']}
-    write(OUT/'admission.json',{'cgroup':cgname,'limits':limits,'started_monotonic':started,'cap_s':10800})
+    write(OUT/'admission.json',{'cgroup':cgname,'limits':limits,'started_monotonic':started,'cap_s':CAP})
     assert limits['memory.max']=='34359738368' and limits['memory.swap.max']=='0'
     assert limits['cpu.max'].split()[0]!='max'
     actual = subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True,timeout=5).strip()
@@ -146,7 +149,13 @@ try:
         'historical_green_receipts':str(Path.home()/'.cache/rag3db-moteur-notes/rejeu/passe-release-d443eade59')})
     env = {'PATH':'/usr/bin:/bin','HOME':str(OUT/'tmp'),'TMPDIR':str(OUT/'tmp'),
            'LANG':'C','LC_ALL':'C','TZ':'UTC','MAX_NUM_THREADS':'2','OMP_NUM_THREADS':'5','OPENBLAS_NUM_THREADS':'5'}
-    run_phase('vector',dict(env,E2E_TEST_FILES_DIRECTORY=str(SOURCE/'extension/vector/test/test_files')),3600)
+    if ONLY_E2E:
+        previous = json.loads((Path.home()/'.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc/vector/outcome.json').read_text())
+        assert previous['cases']==75 and not previous['failed']
+        assert previous['skipped_or_not_run']==['small.DISABLED_InstallOfficialExtension']
+        write(OUT/'previous-vector-not-green.json',previous)
+    else:
+        run_phase('vector',dict(env,E2E_TEST_FILES_DIRECTORY=str(SOURCE/'extension/vector/test/test_files')),3600)
     run_phase('e2e',env,7200)
     for n,p in files.items():
         assert sha(p)==hashes[n]
@@ -164,5 +173,5 @@ finally:
                           'metrics':metrics,'source_worktree_preserved':True})
     with (OUT/'summary.log').open('x') as log:
         log.write('source '+PIN+'\n')
-        log.write('ROUGE\n' if first else 'VERT REMAINING CPP SUITES ONLY\n')
+        log.write('ROUGE\n' if first else ('VERT E2E ONLY; VECTOR ELIGIBILITY STILL OPEN\n' if ONLY_E2E else 'VERT REMAINING CPP SUITES ONLY\n'))
 raise SystemExit(1 if first else 0)

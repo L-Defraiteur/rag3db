@@ -21,3 +21,11 @@ Le runner publié `replay_remaining.py` consomme les binaires conservés aud443 
 Il ne joue que les deux phases manquantes : `.test`vector3600s puis e2e7200s, première erreur/timeout/skip/absence de cas arrête la suite. Budget global10800s après vrai poste cpu32G/swap0 : watchdog10790+10, échéance worker10730 avec réserve locale15s et min(cap,temps restant). Aucun rejeu des rouges/témoins/419transactions/concurrence déjà verts. Les journaux frais sont sous `~/.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc/`, jamais par-dessus ceux du2décembre. Sorties XML/log/code/empreintes/métriques conservées ; les fichiers temporaires restent sur PC. Une fin verte de ces seules phases ne fabrique pas un journal global ni une attestation native manquante.
 
 Aucune pose de lib ni fusion master automatique : lire les résultats et tout rouge d'abord, puis suivre la voie moteur transférable/coordination. Le lot2 rel-offsets-acces-direct dépend toujours de la livraison du cache ; sa branche21855345fb2d92017abff8e5b6877c2b7b23e57e est poussée, son témoin n'est pas encore compilé ni rouge. Le plan multibases reste réservé à Lucie pour la livraison.
+
+## Première portée terminée : vector74verts, installateur non jugé
+
+Le runner et la branche étaient poussés/vérifiés au départ. Acquisition32G/swap0/cpu500000/100000, source d443 et empreintes4fa vérifiées. Code natif0 :74tests passés,0échec,1cas DISABLED_InstallOfficialExtension non joué. Qualification refusée honnêtement ; e2e non lancée. Poste rendu43,109649s, attente/reap/0résidu, mémoire unité211853312octets/swap0/oom0. Preuves sur PC et empreintes dans vector-result.json. Aucun journal d'avant pause écrasé.
+
+Diagnostic : -SKIP historique depuis2025, cas d'installation à serveur HTTP local. Ticket `docs/coeur-cpp/tickets/2026-12-03-vector-qualification-includes-disabled-official-installer.md` créé avant poursuite. Pas de modification des tests/désactivations, pas de relance vectorielle ; état global reste incomplet.
+
+Poursuite de la seule phase e2e jamais jouée : runner --e2e-only, répertoire neuf resume-20261203-pc-e2e, plafond7320s incluant arrêt (phase7200s/MINEND),32G/swap0 sous poste cpu. Le reçu garde explicitement le résultat vectoriel non vert ; même un e2e vert ne le transforme pas en qualification globale. Aucun build ni reprise des témoins antérieurs.
