@@ -1,0 +1,137 @@
+{
+  "source": "55e25c72cd7be6c82fe270a014617c92be7cf5c9",
+  "first_pass": "6fcb59d8dad802bd85be0a3055c09a1337b7e185",
+  "archive": "/home/lucied/.cache/rag3weaver-build/archives/usage-alone-20261203-084456",
+  "files": [
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/base",
+      "bytes": 41,
+      "sha256": "83d11f3197654a594f5b8ed54274bbd234fc9e0eb1f0f1c1f0ab17de98db9aaa"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/check_features.log",
+      "bytes": 2769,
+      "sha256": "40c1a2ec1ed6a4c8cd5c4026372eea65b8cb836f2aff01fca37d07c1a6ba01c4"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/e2e_code.log",
+      "bytes": 51266,
+      "sha256": "d4a2f7112f0c340a51367bb3f130201fd74536a08d5e00a5e321e0521d6847e6"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/e2e_lectures.log",
+      "bytes": 61774,
+      "sha256": "20be74e3c6ceb8272f11c4fa9d472e804aa6c0ce202c7a17e2e7c6dc65987de3"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/ide_bundle.log",
+      "bytes": 366,
+      "sha256": "25e2379115b36d893b64f045a26dce93c8ec13ea1a28c06e7885880a753388b6"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/lib.log",
+      "bytes": 395268,
+      "sha256": "5f600ed3e12a422bb166fb6d4ac92fc28cb9e82035ddb7c4371e52ed1ffc09f3"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/navigateur.log",
+      "bytes": 46031,
+      "sha256": "f298d3c4d87d21b221dba3db6cf2e0061a2eb1938389c8d67910bac2031a5f5a"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/preuve.log",
+      "bytes": 14330,
+      "sha256": "2df5d0b86b8b12d6834c5056ca9487577ea7b81bd156b9a9d5616b426bf305e1"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12/resume.log",
+      "bytes": 2147,
+      "sha256": "048cdcd28d947371da99965b65f0a1a754e910f3e751efe1aa532d4dd31f46d1"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-1/base",
+      "bytes": 41,
+      "sha256": "83d11f3197654a594f5b8ed54274bbd234fc9e0eb1f0f1c1f0ab17de98db9aaa"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-1/relance.log",
+      "bytes": 14850,
+      "sha256": "d9a3f063162bf0191a350517756f5c9b86249ffcf639bee247e92f9e15ca4fe0"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-1/resume.log",
+      "bytes": 394,
+      "sha256": "fbd6bbc0f3297bb10238026bf5d174be8a2ced694792ea961f04254b8fe6629c"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-1.out",
+      "bytes": 107,
+      "sha256": "786008206ab7ab310e6bb80451afa80ff28a5007653839f0df85cd5a85f1ed2b"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-2/base",
+      "bytes": 41,
+      "sha256": "83d11f3197654a594f5b8ed54274bbd234fc9e0eb1f0f1c1f0ab17de98db9aaa"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-2/relance.log",
+      "bytes": 14753,
+      "sha256": "cb3cf6272e05e4d99c09cb25d5b55ac5c7021a82b6c2595b12cfcbede991638f"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-2/resume.log",
+      "bytes": 394,
+      "sha256": "1f2f2afd1c989b57fcdaef98c40b31419ff21df7b305261b36ecc9a4dce53d4f"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-2.out",
+      "bytes": 107,
+      "sha256": "6d5c506b619112e9e72996d4f4c7d92706a7e5e877fe66fc4d0903b839725a47"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-3/base",
+      "bytes": 41,
+      "sha256": "83d11f3197654a594f5b8ed54274bbd234fc9e0eb1f0f1c1f0ab17de98db9aaa"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-3/relance.log",
+      "bytes": 14753,
+      "sha256": "5a29d2afe7e067afd77bed622bf5e1883be22f03f7399a05e174d4a957be2aa5"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-3/resume.log",
+      "bytes": 394,
+      "sha256": "e472795177a906504aa7a5803cced00d29e5be71aa277c7a1fb4e23a867b7f7d"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12-relance-3.out",
+      "bytes": 107,
+      "sha256": "cb4d25c632cb2fc6b438a2a330dda1a0ff732d4206477d81bcc99a9149766450"
+    },
+    {
+      "path": "pusher-20261203-083024-511-hive-usage-view-03-12.out",
+      "bytes": 297,
+      "sha256": "8b6d488e447e6713b8be3d47a7dbcb30f92e99566a6aaf08902edcda7b6842f2"
+    },
+    {
+      "path": "snapshot-landed.tsv",
+      "bytes": 206884,
+      "sha256": "90794353bf24460b1689f42d124e9a174ac647379d0898c28f6f69afed05c199"
+    },
+    {
+      "path": "snapshot-log.tsv",
+      "bytes": 1038405,
+      "sha256": "203e54e806c892bae7e668cff51f1269937fdbebe24398d8533c9dc9b7c44c0e"
+    },
+    {
+      "path": "snapshot-queue.tsv",
+      "bytes": 1199,
+      "sha256": "0e85098795b95c5eb79b3fb0c166ac65186562d591d939aa1d7dc8c402a9b45c"
+    },
+    {
+      "path": "snapshot-second-pass.tsv",
+      "bytes": 539,
+      "sha256": "f5c8fbdd469b6bcad9dfe5265f99157877073c23c9b644c681a12b8509d82451"
+    }
+  ]
+}
