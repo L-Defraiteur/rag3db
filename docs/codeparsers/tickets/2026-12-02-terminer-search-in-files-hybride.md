@@ -339,8 +339,8 @@ Le parent reste ouvert pour atterrissage/Banc ; refus navigateur distincts incha
 
 Source0890e17f6e8cd24287aa701f42330b56acf224d6, arbre propre : même runtime
 que2e4a8f8dc7 (diff vérifié hors ticket et témoin). La fixture hérite des seuils
-et de la coupe livrés, mais summary=off et light_model.models=[] dans SON
-config/code-roots ; l'assertion vérifie que l'hôte lit effectivement cette table.
+et de la coupe livrés, mais summary=off et light_model.models=[] dans le dossier
+code-roots/config propre à ce témoin ; l'assertion vérifie que l'hôte lit effectivement cette table.
 Les trois résultats observés sont journalisés AVANT les assertions.
 
 Runner officiel run_e2e.sh --lib avec le même jeu que le refus, sans token-count
