@@ -773,3 +773,24 @@ refuser source inconnue et même modèle à une autre adresse. Aucun alias
 permissif vers l’inspecteur, aucune désactivation du scout ou sortie d’outil
 fournie par le juge. Seule sa génération sera doublée pour cette demande
 sur les données, avec la réponse structurée du protocole livré.
+
+
+### Scout hors profil reproduit puis configuration explicite
+
+Pin1a09496aea :0/1/0 en1,78s,validation-r7l24fxb. Le vrai resolve_model
+renvoie small=gemini-3.1-flash-lite/google/gemini-3.1-flash-lite hors
+DealerSources. Le test s’arrête AVANT fabrique ; aucun client externe ouvert.
+Correction fixture :rôle small→concession-scout-double, Source compatible
+inerte à127.0.0.1:9, ModelSource.model=Callback.name=concession-scout-double.
+Clé supplémentaire small dans DealerSources. La table livrée reste blocking,
+threshold0.5 et models=[small], inchangée.
+
+La génération du scout suit le protocole knows/queries/usages :knows1,
+queries[],usages vide pour ce travail sur les données, pas sur le code du
+projet. La décision et les éventuels outils restent ceux du vrai graphe ;
+aucun bloc scout ou résultat d’outil préfabriqué par le juge. La fabrique
+nommée compare la Source entière (pas seulement son nom), route vers le
+client dédié et refuse tout autre descripteur, y compris adresse modifiée.
+Les compteurs scout sont observationnels, séparés du tuple public racine/
+équipier ; aucun Metered ni Scope.reserve ajouté. La qualification native
+ne présume pas l’intégration des prix synthétiques ou du film Banc.
