@@ -160,3 +160,14 @@ refus et images initiaux conservés, zéro appel payé.
 Les livraisons Archi `66543032df` (colonnes/recherche) et `c786254df7`
 (cible gabarit instancié, documentation) restent distinctes, sans import ni
 préalable supplémentaire à cette première démo.
+
+### Prise métier : bilan et premier blocage produit
+
+[Rapport12](../03-12-2026/12-demo-deployabilite-dans-l-ide.md) : cinq contrôles
+métier verts sur671c, test complet encore rouge ; a125 découvre fil initial figé
+malgré API14outils. [Ticket fils](2026-12-03-le-fil-ouvert-tot-ne-montre-pas-la-lecture-deleguee.md)
+porté au diagnostic par Archi ; aucun refresh juge de contournement. Sept contrôles
+live/autorité projet verts surae794, zéro ignoré, Commonv_x5cph7 sans reste.
+Films et refus conservés PC, index6109b8544af809bd815e46783bb7436df212bfdc4ddb3150fe2d791608591532.
+Zéro paiement nouveau ; films/captures/coûtA17 historiques intacts. Pas de prise
+finale métier annoncée, pas de nouveau prérequis filtres ou migration gabarit.
