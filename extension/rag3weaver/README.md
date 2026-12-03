@@ -1061,6 +1061,21 @@ Le budget de cette option est commun aux sorties JSON/Markdown :96Kio,200nœuds,
 à granularité ligne ne garantissent ni parent AST, ni appartenance, ni héritage.
 
 
+### Tools of a delegated code teammate
+
+`AgentTurnNode` uses the authorized backend/workspace catalog when `tools` is omitted.
+An explicit `tools: []` offers no tool. A role's `tools` is an upper bound; an explicit
+node list (or its connected `tools` port) intersects that bound and the actual catalog.
+A name absent from the advertised catalog cannot be called. The host's existing command,
+workspace, view and reading-fingerprint guards still apply; delegation grants no new roots
+or permissions. Use a specialized role to restrict a general-purpose teammate.
+
+The backend verifies the actual tools' policies, harnesses, hooks and snapshot-safe graphs;
+a reading name alone is not a read-only guarantee. A dry run may call the model for a
+statically bounded read-only role/list or an explicit
+empty list. An unbounded omission or a connected `tools` port is treated as an effect and
+stands in, even if a read-only list also appears in the node's configuration.
+
 `search_in_files` finds passages in one to eight named files using a question.
 It ranks all line blocks with BM25 and adds the configured sparse model's signal
 within `deadline_ms` (default 5000). A slow or unavailable sparse call leaves

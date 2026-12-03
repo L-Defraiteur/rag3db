@@ -4,6 +4,10 @@
   tours ont été écrits quand `Turn` ne déclarait que bm25, rouverte sous le gabarit qui déclare `vector`, retrouve ces
   tours par leur sens : leur dette d'embarquement est vue à l'enregistrement de l'entité, et la première recherche qui
   exige le dense la solde. Avant, elle restait en base sans que rien ne le dise.
+- 3 décembre 2026 — **Un équipier de code délégué reçoit le catalogue autorisé de sa tâche.** Une liste omise
+  hérite du catalogue réel ; `tools: []` n’offre rien. Rôle et liste explicite s’intersectent avec ce catalogue,
+  sans nouvelles permissions. Le dry-run vérifie aussi les effets réels et refuse de jouer un port tools dynamique.
+
 - 2 décembre 2026 — **Une question expirée sans réponse ni défaut est dite perdue.** Le minuteur d'`AskNode`
   conserve sa fin et sa raison ; `ListenNode.errors` la rend avec `kind: "lost"`, sans fabriquer de réponse.
   Une réponse tardive reste refusée. Le redémarrage et la reprise durable des runs restent un travail distinct.

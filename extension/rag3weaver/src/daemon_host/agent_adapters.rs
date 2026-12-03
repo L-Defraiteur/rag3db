@@ -53,7 +53,7 @@ fn failed(why: impl Into<String>) -> TurnOutput {
 
 /// The backend's tools, only those the turn offers; each call written in the trace.
 struct Offered<'a> {
-    inner: crate::backend_tools::BackendTools<'a>,
+    inner: &'a (dyn crate::agent::ToolBox + Sync),
     allowed: Vec<String>,
     /// The node types the role's `run_graph` may play; `None`: those of the backend.
     graph_nodes: Option<Vec<String>>,
@@ -82,7 +82,7 @@ impl Offered<'_> {
 
 impl crate::agent::ToolBox for Offered<'_> {
     fn tool_defs(&self) -> Vec<ToolDef> {
-        crate::agent::ToolBox::tool_defs(&self.inner).into_iter().filter(|d| self.allowed.contains(&d.name)).collect()
+        crate::agent::ToolBox::tool_defs(self.inner).into_iter().filter(|d| self.allowed.contains(&d.name)).collect()
     }
     fn call(&self, call: &ToolCall) -> Turn {
         let target: String = call.arguments.chars().take(200).collect();
@@ -94,7 +94,7 @@ impl crate::agent::ToolBox for Offered<'_> {
             self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": "refused" }));
             return Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": why }).to_string());
         }
-        let turn = crate::agent::ToolBox::call(&self.inner, call);
+        let turn = crate::agent::ToolBox::call(self.inner, call);
         let failed = turn.content.starts_with("Error") || turn.content.contains("\"ok\":false");
         self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": if failed { "error" } else { "ok" } }));
         turn
@@ -118,12 +118,21 @@ impl AgentAdapter for TeammateAdapter {
                 Ok(l) => l,
                 Err(e) => return failed(format!("the model of the role « {} » does not connect: {e}", self.role)),
             };
-            // The role's tools bound what the graph asks; without a list of its own, the graph's.
-            let allowed = match names(&self.declared["tools"]) {
-                Some(own) => own.into_iter().filter(|t| input.tools.is_empty() || input.tools.contains(t)).collect(),
-                None => input.tools.clone(),
+            // Use the host's existing catalog and guards, never the raw manifest as a second policy.
+            let backend = crate::backend_tools::BackendTools { backend: b };
+            let declared = crate::declare::DeclarationTools { backend: b, inner: &backend };
+            let in_task = host.taches.lock().unwrap_or_else(|p| p.into_inner()).contains_key(p.manifest_path());
+            let guarded = super::chat::OutilsDuChat::de(b, &declared, in_task)
+                .avec_empreinte(Arc::new(Mutex::new(super::empreintes::Empreintes::default())), 1, p.workspace_root())
+                .avec_les_vues(host.vues_de(&self.backend_id))
+                .with_imports(host.imported_tools(b, &self.backend_id));
+            let role = match crate::dataflow::agent_turn_node::tool_names(self.declared.get("tools")) {
+                Ok(names) => names,
+                Err(why) => return failed(why),
             };
-            let tools = Offered { inner: crate::backend_tools::BackendTools { backend: b }, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()) };
+            let catalog: Vec<String> = crate::agent::ToolBox::tool_defs(&guarded).into_iter().map(|d| d.name).collect();
+            let allowed = crate::dataflow::agent_turn_node::selected_tools(&catalog, input.tools.as_deref(), role.as_deref());
+            let tools = Offered { inner: &guarded, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()) };
             let max_steps = input.limits["max_steps"].as_u64().unwrap_or(8).clamp(1, 100) as usize;
             let limits = crate::agent::AgentLimits { max_iterations: max_steps, ..Default::default() };
             let mut request = input.prompt.clone();
