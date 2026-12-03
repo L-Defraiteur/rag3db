@@ -1,5 +1,10 @@
 # S3 validé et déposé — reprise t0w3r-2 du 2 décembre au soir
 
+**Mise à jour du 3 décembre :** le conflit Cargo a été diagnostiqué, la composition avec M1 requalifiée et S3
+redéposé sur une branche neuve, tête `69584d546f`. Lire
+[le relevé du 3 décembre](../03-12-2026/02-s3-requalifie-et-redepose.md) avant de reprendre.
+Le présent document conserve l'état du dépôt du 2 décembre.
+
 ## État vérifié
 
 S2 est fusionné par PR 1174 (`f4f3ba741a`), les logos par PR 1172 (`54f13cf800`). S3 est **en file**, pas

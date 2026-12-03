@@ -5,7 +5,7 @@ Lecture sur origin/master de la passation03 du 2 décembre, du rapport archi01
 L'autorisation de reprise du 2 décembre remplace l'arrêt historique du 17 novembre.
 
 Premier travail : ticket
-`docs/rag3weaver-archi/tickets/2026-12-02-reprendre-les-deux-refus-de-witness-hosts-close.md`.
+`docs/tickets/closed/2026-12-02-reprendre-les-deux-refus-de-witness-hosts-close.md`.
 Les preuves et limites sont consignées dans ce ticket. Aucun test ou build rejoué
 pour ce diagnostic initial. Le processus archi de l'ancienne passe n'apparaît plus
 au relevé ciblé de ses lignes de commande ; son WT est propre et détaché à8deb.
