@@ -2553,7 +2553,7 @@ impl PreparedBackend {
             // et non plus à l'ouverture (`register_entity`), où le refus ne
             // disait ni le manifeste ni quoi écrire. Tout ce que le chargement
             // peut vérifier se refuse au chargement (10-11 octobre 2026).
-            if !config.has_simple_pipeline() && !config.has_kb_participation() {
+            if !config.signals.is_empty() && !config.has_simple_pipeline() && !config.has_kb_participation() {
                 return Err(format!(
                     "{name}: aucun champ de contenu — marquez au moins un champ `isContent: true` \
                      (ou `contentFor` / `titleFor` vers une base de connaissances) ; sans contenu, \

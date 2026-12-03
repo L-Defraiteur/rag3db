@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "name": "accounts",
+  "database": "data/accounts.rag3db",
+  "entities": {
+    "Account": {
+      "schema": "schemas/account.json",
+      "config": {
+        "hashsafe": [
+          "id"
+        ],
+        "signals": []
+      }
+    },
+    "Identity": {
+      "schema": "schemas/identity.json",
+      "config": {
+        "hashsafe": [
+          "id"
+        ],
+        "signals": []
+      }
+    },
+    "Session": {
+      "schema": "schemas/session.json",
+      "config": {
+        "hashsafe": [
+          "id"
+        ],
+        "signals": []
+      }
+    },
+    "Membership": {
+      "schema": "schemas/membership.json",
+      "config": {
+        "hashsafe": [
+          "id"
+        ],
+        "signals": []
+      }
+    }
+  },
+  "tools": {},
+  "embeddings": {
+    "model": "bge-m3",
+    "dimensions": 1024
+  }
+}

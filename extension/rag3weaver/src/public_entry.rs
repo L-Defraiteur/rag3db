@@ -57,6 +57,9 @@ pub struct PublicTable {
     /// What `/public/search` serves; absent, the route answers 404.
     #[serde(default)]
     pub search: Option<SearchDecl>,
+    /// Product authentication policy; absent, every /auth route is absent.
+    #[serde(default)]
+    pub auth: Option<PathBuf>,
 }
 
 /// The backend and the tool `/public/search` calls.
@@ -78,6 +81,7 @@ fn default_limit() -> usize {
 
 /// **The public entry**: its table and the windows of its first bound.
 pub struct PublicEntry {
+    auth: Option<Arc<crate::accounts::AuthEntry>>,
     table: PublicTable,
     windows: Mutex<HashMap<String, (Instant, u32)>>,
     /// The host session of the public calls: one, opened at the first search.
@@ -111,11 +115,21 @@ impl PublicEntry {
                 s.manifest = path.parent().unwrap_or(Path::new(".")).join(&s.manifest);
             }
         }
-        Ok(Self::new(table))
+        let auth = match &table.auth {
+            None => None,
+            Some(relative) => {
+                let auth_path = if relative.is_absolute() { relative.clone() } else { path.parent().unwrap_or(Path::new(".")).join(relative) };
+                let credentials = std::env::var_os(crate::accounts::SECRET_FILE_ENV).ok_or("authentication requires an explicitly supplied secret source")?;
+                let source = crate::accounts::FileSecrets::load(Path::new(&credentials)).map_err(str::to_string)?;
+                Some(Arc::new(crate::accounts::AuthEntry::load(&auth_path,Box::new(source))?))
+            }
+        };
+        let mut entry = Self::new(table); entry.auth = auth;
+        Ok(entry)
     }
 
     pub fn new(table: PublicTable) -> Self {
-        Self { table, windows: Mutex::new(HashMap::new()), session: std::sync::OnceLock::new(), in_flight: Default::default() }
+        Self { auth: None, table, windows: Mutex::new(HashMap::new()), session: std::sync::OnceLock::new(), in_flight: Default::default() }
     }
 
     /// One more public request in flight, or `None` past [`MAX_IN_FLIGHT`].
@@ -129,6 +143,14 @@ impl PublicEntry {
     fn session(&self, host: &DaemonHost) -> String {
         self.session.get_or_init(|| host.open_session("public", None, Vec::new(), None)).clone()
     }
+
+    /// Attach the product account capability; no other host routes become public.
+    pub fn with_auth(mut self, auth: Arc<crate::accounts::AuthEntry>) -> Self {
+        self.auth = Some(auth);
+        self
+    }
+
+    pub fn auth(&self) -> Option<&crate::accounts::AuthEntry> { self.auth.as_deref() }
 
     pub fn table(&self) -> &PublicTable {
         &self.table
@@ -350,10 +372,21 @@ pub fn serve(entry: Option<&PublicEntry>, host: &Arc<DaemonHost>, mut request: t
         }
         Some(entry) => {
             let ip = entry.client_ip(request.remote_addr().map(|a| a.ip()), &header);
-            entry.answer(&method, &url, &ip, origin.as_deref(), Instant::now(), |decl, args| {
-                let session = entry.session(host);
-                host.call_with_deadline(Some(&session), &decl.manifest, &decl.tool, args, Some(SEARCH_DEADLINE_MS))
-            })
+            if url.split('?').next().is_some_and(|p| p.starts_with("/auth/")) && entry.auth.is_some() {
+                if method != "OPTIONS" && !entry.admit(&ip,Instant::now()) {
+                    let mut headers = entry.cors_headers(origin.as_deref()); headers.push(("Retry-After".into(),"60".into()));
+                    Answer {status:429,body:json!({"error":"rate_limited"}),headers}
+                } else {
+                    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+                    let answer = entry.auth.as_ref().expect("declared auth").answer(&method,&url,header("Cookie").as_deref(),origin.as_deref(),&header("User-Agent").unwrap_or_default(),now);
+                    Answer {status:answer.status,body:answer.body,headers:answer.headers}
+                }
+            } else {
+                entry.answer(&method, &url, &ip, origin.as_deref(), Instant::now(), |decl, args| {
+                    let session = entry.session(host);
+                    host.call_with_deadline(Some(&session), &decl.manifest, &decl.tool, args, Some(SEARCH_DEADLINE_MS))
+                })
+            }
         }
     };
     // Drain whatever body came: a public route reads none.

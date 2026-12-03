@@ -14,6 +14,9 @@
 
 - 2 décembre 2026 — **Une réponse HTTP ancienne ne réouvre pas une carte d'accord fermée.** Le fil d'une tâche
   écarte les lectures de boîte dépassées par une lecture plus récente, leurs erreurs comprises.
+- 2 décembre 2026 — Comptes de produits : connexion OIDC déclarée avec PKCE, cookies de session opaques,
+  révocation et backend `accounts` séparé par produit ; `signals: []` permet les entités persistantes sans index.
+  Essais par faux fournisseur, sans clé réelle ni mise en ligne. Guide : `extension/rag3weaver/docs/product-accounts.md`.
 - 2 décembre 2026 — **rag3weaver passe à lucivy 4.6.0.** Un fragment qui n'a rien reçu n'écrit plus rien à un commit,
   `.managed.json` est durable une fois par commit, et l'écrivain recréé après un retour hérite du verrou : un retour
   après un commit en erreur ne bute plus sur un verrou hérité par un sous-processus. La garde d'ouverture lit la
