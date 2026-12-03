@@ -1,6 +1,6 @@
 # B2 : raccord du compteur et du vrai tour délégué
 
-## État
+## Qualification initiale avant le rouge auxiliaire
 
 Code figé `130444de4b8b41e92fd75fafa2b6c0fffec62368`, branche
 `cx-archi-b2-runtime-03dec-r1`, base master `554dfab1a0` (FD intégré).
@@ -103,3 +103,47 @@ L'échéance ici contrôle l'admission ; elle n'interrompt pas physiquement une
 fonction Llm qui ne rend pas. Aucun GO provider réel, intégration ou B2 complet
 n'est déduit de ces57 verts. Après qualification d'un candidat complet : suites
 requises/attestation exacte puis dépôt selon procédure, pas de master direct.
+
+## Correctif du modèle auxiliaire : autorité conservée entre fils
+
+Source actuelle du code : `e80c6314ee75dee23032fb491e20fad9e6cc20b9`, même
+branche et WT. L'interface teammate.delegation ne change pas. Banc qualifie le
+nouveau couple exact après report du delta ; aucun rejeu identique ni modèle réel.
+
+Le parcours gardé6694a586ca obtient A17 mais reste ROUGE : parent3 et analyste2
+sont signés, l'auxiliaire1 ne l'est pas. Le rapport Banc03-12/02 (516c2383a6)
+et sa trace sont conservés ; la position avant les appels principaux n'établit
+pas une antériorité au Scope. La source montre que le scout at_turn_start est
+DANS teammate_loop après émission du Scope, mais son graphe est exécuté par un
+nouveau fil qui n'a pas le contexte local. Le modèle Arc est transmis sans son
+autorité. Correction de la première hypothèse du diagnostic, sans altérer la trace.
+
+Deux témoins CPU b543402612, publiés avant implémentation du lien :2 échecs/0
+succès/0 ignoré (validation-bkzpvnsv ROUGE101/restes[]/nettoyétrue). Ils montrent
+identité/coût perdus et cap0 contourné lors d'un appel sur un autre fil.
+
+Scope.bind_model lie le Scope EXISTANT au service modèle ; BoundModel réinstalle
+lexicalement cette autorité autour de generate, en conservant client.name,
+context_len, arguments, puits, réponse, identité et échéance. Il ne réserve rien
+et ne fabrique pas d'acteur/racine. Le Metered interne reste l'unique compteur.
+scout_llm fait cette liaison sur le fil du contrôleur avant transmission au
+graphe, de sorte que les changements de fil ultérieurs ne perdent plus le Scope.
+Sans Scope déclaré, le chemin antérieur reste inchangé.
+
+Sur e80c :2/0/0 ciblés sans features (validation-lyqb8_80), puis62/0/0,24.36s
+sous rag3db-native,code,daemon,openai-llm (validation-dogvhwli). Cette seconde
+passe comprend les59 fonctions registre/adaptateur et les3 model_roles du scout.
+Portées VERT0/restes[]/nettoyétrue. Pas de nouvelle attestation9/9 ou de dépôt
+B2 revendiqué ; le parcours IDE appartient à la qualification de Banc.
+
+Archive26 fichiers locale R/archi-b2-aux-proofs-v2, copie PC
+R/archi-b2-aux-proofs-copy-v2, réhash intégral0écart. Manifest SHA256
+491898ccd941c2bf52ba36896f6f77c429d3098a531cd197e84545b0eced0765.
+Elle contient la trace Banc6694, le rougeCPU, les2verts, leurs codes et3portées,
+les3sources exactes et provenance. Manifest v1/anciens rouges inchangés.
+Journal régression :0ab8f33ca53b2484f3bdd0a4de6214f8ea6ae66068325f4ddee13cdffa3da51a.
+
+Banc a reçu source/hook qualifiés ; source6694 et sa correction de sessionURL
+c2d4c3f3bf restent sous son contrôle. Aucun de ses fichiers n'est modifié ici.
+Les limites physiques/durables et la qualification IDE restent ouvertes ; ce
+correctif prouve le transfert d'autorité, pas un arrêt de fournisseur silencieux.

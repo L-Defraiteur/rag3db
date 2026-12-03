@@ -212,3 +212,15 @@ Sourceb543402612 :2 échecs fonctionnels/0 succès/0 ignoré,0.00s : filiation
 contrôleur perdue et callback cap0 exécuté sur autre fil. Portée
 validation-bkzpvnsv ROUGE101/restes[]/nettoyétrue ; journal
 archi-b2-aux-b543-red.log copié deux hôtes avant implémentation.
+
+### Fix auxiliaire qualifié et livré à Banc
+
+Sourcee80c6314ee75dee23032fb491e20fad9e6cc20b9 :2/0/0CPU puis62/0/0
+régressions24.36s (registre/adaptateur/model_roles scout), portées
+validation-lyqb8_80 et validation-dogvhwli VERT0/restes[]/nettoyétrue.
+Scope.bind_model transporte l'autorité exacte autour de generate ; scout_llm
+lie le service avant son passage au thread/graphe. Aucun nouveau compteur,
+acteur ou Scope racine. Preuves26 fichiers/2hôtes, manifeste
+491898ccd941c2bf52ba36896f6f77c429d3098a531cd197e84545b0eced0765.
+Rapport03-12/01 complété ; Banc a reçu le SHA qualifié pour son nouveau couple.
+Le rouge IDE6694 reste conservé, aucun vert complet ou modèle réel déduit ici.
