@@ -52,8 +52,9 @@ navigateur.log:568-569. L'attente refuse d'abord l'entrée dans le chat :
 `!window.__temoin_ancien && document.readyState !== 'loading' && (document.getElementById('lien')?.textContent === 'flux : ouvert')`.
 Après20s de calme, l'URL vise /ide/code/251a182d06ce/chat mais la vue relevée
 reste atelier/chat atelier. Trois requêtes /ide/chat finies, en_vol[], erreurs[].
-Le scénario n'atteint pas son assertion sur la carte. Ni #send et #lien, ni
-la cause du décalage d'URL/vue ne sont départagés par cette seule trace.
+Le scénario n'atteint pas son assertion sur la carte. La condition du lien
+#lien n'est pas observée ; cette trace ne juge pas #send et ne détermine pas
+la cause du décalage d'URL/vue.
 
 TTY a demandé de rattacher cette observation au ticket commun CP existant,
 sans nouveau ticket carte ni réouverture de l'ancien ticket du22novembre :
