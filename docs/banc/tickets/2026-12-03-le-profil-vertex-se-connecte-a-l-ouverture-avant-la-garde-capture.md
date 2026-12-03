@@ -47,3 +47,20 @@ contrôles des rôles/absence de repli ; conserver le rouge. Puis montage exact
 film prêt, connexion admise après gardes, facturation identités réelle. Aucun
 appel payé de smoke test. La recherche naturelle du résultat que le modèle doit
 construire reste un résultat à mesurer, pas un préalable de ce correctif.
+
+## Reprise depuis l'app après levée de pause Lucie
+
+Commande PC de reprise exécutée : worktree concession c1dec112c2 propre,
+quatre anciennes unités Banc inactives, marqueur concession-first-attempt absent.
+Preuve privée PC :
+`~/.cache/rag3weaver-build/banc-concession-reprise-app-20261203/reprise.json`.
+La branche Archi707d33366c apporte le témoin, aucun correctif produit encore.
+Archi confirme reprise de la qualification après refus compilation de recette
+sans navigateur ; aucun rouge causal ni API/pin correctif qualifié annoncé.
+Archi runtime/TTY helper sollicités ; Banc seul garde composition et lancement.
+Aucun rejeu de l'ancien chemin bloqué, aucun appel modèle ni accès identifiants.
+Dès pin compatible qualifié : composition, prévol entier et tentative filmée
+sans nouveau GO humain si vert, dans la marge mensuelle et les caps existants.
+La recherche naturelle reste un résultat à mesurer, pas un préalable de réussite.
+L'ancien inventaire G UNKNOWN reste historique ; décision directe Lucie et
+registre commun PC gouvernent cette campagne, aucun nouvel audit global requis.
