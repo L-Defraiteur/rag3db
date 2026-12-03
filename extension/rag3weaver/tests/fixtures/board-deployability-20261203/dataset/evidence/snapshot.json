@@ -1,0 +1,26 @@
+{
+  "source_commit": "6efd90eed1b1d016bc7669a04af88b841f4daea3",
+  "source_committed_at": "2026-12-03T12:57:26+01:00",
+  "product_reference": "d81e1f10aa6226a7dc5efdf0be03823046301a62",
+  "scope": "Dossiers techniques rag3db du 2–3 décembre 2026 ; capacité systemd du binaire feature code et outillage de livraison ; état historique des preuves, aucune pose demandée",
+  "files": [
+    {
+      "path": "docs/tickets/closed/2026-12-03-reposer-le-classement-docs-du-pousseur.md",
+      "bytes": 5829,
+      "sha256": "80d669172eba50ea90957a0db0621cee89109780888805d2c76c44268b248914",
+      "source_commit": "6efd90eed1b1d016bc7669a04af88b841f4daea3"
+    },
+    {
+      "path": "docs/tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md",
+      "bytes": 7950,
+      "sha256": "4af53c0bc4974f12c44299ce299402814c2735a6c3b011ddd2feed1d0881df8e",
+      "source_commit": "6efd90eed1b1d016bc7669a04af88b841f4daea3"
+    },
+    {
+      "path": "docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md",
+      "bytes": 24028,
+      "sha256": "ee3eea0b816a95e59ecde602911a4bbc9aeaa2048342e46af9e91ed52122e0ad",
+      "source_commit": "6efd90eed1b1d016bc7669a04af88b841f4daea3"
+    }
+  ]
+}

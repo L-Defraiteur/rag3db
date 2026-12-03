@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
-pub(super) struct Factories {
+pub(crate) struct Factories {
     pub gate: CaptureGate,
     pub events: Arc<Mutex<Vec<Value>>>,
     expected: BTreeMap<String, ModelSource>,

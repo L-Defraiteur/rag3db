@@ -1,0 +1,98 @@
+{
+  "kind": "artifact provenance only; no deployment classification",
+  "files": [
+    {
+      "snapshot_path": "evidence/p0-pass.log",
+      "original_path": "/home/lucied/.cache/rag3weaver-build/archives/t0w3r-p0-r4-landed-20261203-095624/pusher-20261203-093902-493-t0w3r-p0-systemd-node-r4+1/resume.log",
+      "bytes": 1893,
+      "sha256": "dd20acbc3f5a2ce6b75fdd85f478b64c103c85953898fe7cb010981221a1be32",
+      "source_host": "luciepc",
+      "source_mtime_ns": 1796288108802738524
+    },
+    {
+      "snapshot_path": "evidence/p0-landed.tsv",
+      "original_path": "/home/lucied/.cache/rag3weaver-build/archives/t0w3r-p0-r4-landed-20261203-095624/landed.tsv",
+      "bytes": 240,
+      "sha256": "a2408e425786c63b2bdf3f436c6382b208c94cdf943449455f4ebfcda561200f",
+      "source_host": "luciepc",
+      "source_mtime_ns": 1796288471775539725,
+      "whole_source_sha256": "372d7926c4031f4ac6b7112b51035160bb1ba3ec7caf949b2528ffa7c55694d1",
+      "source_line_ranges": [
+        [
+          1223,
+          1223
+        ]
+      ],
+      "extraction": "faithful selected lines; line numbers refer to whole source"
+    },
+    {
+      "snapshot_path": "evidence/pusher-recopy.log",
+      "original_path": "/home/lucied/.cache/codeparsers-notes/pusher-root-docs-reprise-20261203/closure/landed-recopy.log",
+      "bytes": 2297,
+      "sha256": "01e761d6c33a14d28f07da6ab0b434f6c06a64ac864dbc347b8ecc6a84655b0a",
+      "source_host": "luciepc",
+      "source_mtime_ns": 1796259584105505196
+    },
+    {
+      "snapshot_path": "evidence/pusher-artifact.sha256",
+      "original_path": "/home/lucied/.cache/codeparsers-notes/pusher-root-docs-reprise-20261203/green-ed89575e87627f0620f9336563d0b2c7fe9c4022/script.sha256",
+      "bytes": 201,
+      "sha256": "74be230cc0c7c8363e9daf1cb1689abf3729cb7fcbaa675fd02f10d4dd09d344",
+      "source_host": "luciepc",
+      "source_mtime_ns": 1796256083967580256
+    },
+    {
+      "snapshot_path": "evidence/board-pass.log",
+      "original_path": "/home/lucied/.cache/rag3weaver-build/banc-board-ed-20261203-41a026b6c9/run.log",
+      "bytes": 1860,
+      "sha256": "9c12d1e3b5dee382618302e1487beba8b4e8713ea2af40ed6d8f3ae37b5e1027",
+      "source_host": "luciepc",
+      "source_mtime_ns": 1796298797706308407,
+      "whole_source_sha256": "d5883e223b21b9f5c45032499667ae5fa00130692d2379191741121be971e288",
+      "source_line_ranges": [
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          266,
+          266
+        ],
+        [
+          291,
+          291
+        ],
+        [
+          316,
+          316
+        ],
+        [
+          345,
+          345
+        ],
+        [
+          359,
+          359
+        ]
+      ],
+      "extraction": "faithful selected lines; line numbers refer to whole source"
+    },
+    {
+      "snapshot_path": "evidence/git-refs.json",
+      "original_path": "git readonly ancestry observations",
+      "bytes": 850,
+      "sha256": "b28486065f1655436ef640a9c51532e2af03ae2774df231551b3da4aebe5c6a1",
+      "source_host": "luciepc"
+    },
+    {
+      "snapshot_path": "evidence/snapshot.json",
+      "original_path": "Git snapshot provenance",
+      "bytes": 1220,
+      "sha256": "9da4fac6408166897f3c2863edeb1a3862aff04a379e157d76b88d54fbb763bf"
+    }
+  ]
+}

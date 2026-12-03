@@ -1,0 +1,59 @@
+{
+  "files": [
+    {
+      "path": "docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md",
+      "bytes": 24028,
+      "sha256": "ee3eea0b816a95e59ecde602911a4bbc9aeaa2048342e46af9e91ed52122e0ad"
+    },
+    {
+      "path": "docs/tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md",
+      "bytes": 7950,
+      "sha256": "4af53c0bc4974f12c44299ce299402814c2735a6c3b011ddd2feed1d0881df8e"
+    },
+    {
+      "path": "docs/tickets/closed/2026-12-03-reposer-le-classement-docs-du-pousseur.md",
+      "bytes": 5829,
+      "sha256": "80d669172eba50ea90957a0db0621cee89109780888805d2c76c44268b248914"
+    },
+    {
+      "path": "evidence/board-pass.log",
+      "bytes": 1860,
+      "sha256": "9c12d1e3b5dee382618302e1487beba8b4e8713ea2af40ed6d8f3ae37b5e1027"
+    },
+    {
+      "path": "evidence/catalog.json",
+      "bytes": 3300,
+      "sha256": "99affae5b215f444232268f8f37c188471e51d99d88a19e0c572137f6d8ad41d"
+    },
+    {
+      "path": "evidence/git-refs.json",
+      "bytes": 850,
+      "sha256": "b28486065f1655436ef640a9c51532e2af03ae2774df231551b3da4aebe5c6a1"
+    },
+    {
+      "path": "evidence/p0-landed.tsv",
+      "bytes": 240,
+      "sha256": "a2408e425786c63b2bdf3f436c6382b208c94cdf943449455f4ebfcda561200f"
+    },
+    {
+      "path": "evidence/p0-pass.log",
+      "bytes": 1893,
+      "sha256": "dd20acbc3f5a2ce6b75fdd85f478b64c103c85953898fe7cb010981221a1be32"
+    },
+    {
+      "path": "evidence/pusher-artifact.sha256",
+      "bytes": 201,
+      "sha256": "74be230cc0c7c8363e9daf1cb1689abf3729cb7fcbaa675fd02f10d4dd09d344"
+    },
+    {
+      "path": "evidence/pusher-recopy.log",
+      "bytes": 2297,
+      "sha256": "01e761d6c33a14d28f07da6ab0b434f6c06a64ac864dbc347b8ecc6a84655b0a"
+    },
+    {
+      "path": "evidence/snapshot.json",
+      "bytes": 1220,
+      "sha256": "9da4fac6408166897f3c2863edeb1a3862aff04a379e157d76b88d54fbb763bf"
+    }
+  ]
+}

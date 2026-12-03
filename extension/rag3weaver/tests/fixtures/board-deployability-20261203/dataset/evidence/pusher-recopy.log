@@ -1,0 +1,14 @@
+/home/lucied/.cache/rag3weaver-build/pusher/landed.tsv:pusher-root-docs-r1	dddac520f666ffe3df43ac77ae3832cdecdc5d71	405963224c831a31efa6d8539dd5f1eaedcd6a78	-	-	lucie-tablette:codeparsers/03-12-2026-pusher-root-docs
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-02T20:36:30	pusher-root-docs-r1	déposé	cx-pusher-root-docs-r1 4126d26c8c scripts par orchestration
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T00:53:05	pusher-root-docs-r1	train fermé	le lot change une copie du cache
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T00:53:05	pusher-root-docs-r1	pris	cx-pusher-root-docs-r1 scripts, train de 2
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T00:53:07	pusher-root-docs-r1	rouge	conflit : la repose sur master c4f1da484a bute sur : tools/poste/test_pusher.sh — CONFLICT (content): Merge conflict in tools/poste/test_pusher.sh
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:11:28	pusher-root-docs-r1	déposé	cx-codeparsers-pusher-root-docs-03dec-r2 dddac520f6 scripts par codeparsers (redéposé dans l'heure : rang 2, celui du rendu)
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:22:46	pusher-root-docs-r1	train fermé	le lot change une copie du cache
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:22:46	pusher-root-docs-r1	pris	cx-codeparsers-pusher-root-docs-03dec-r2 scripts, train de 1
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:22:51	pusher-root-docs-r1	reposé	pusher/20261203-012247-786-pusher-root-docs-r1 405963224c sur db7b691ee4
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:31:48	pusher-root-docs-r1	témoin	tools/poste/test_pusher.sh vert
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:31:58	pusher-root-docs-r1	PR 1209 ouverte	https://github.com/L-Defraiteur/rag3db/pull/1209
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:32:20	pusher-root-docs-r1	poussé	405963224c PR 1209
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:41:04	pusher-root-docs-r1	recopié	pusher.sh 46ad89137ba979ce, témoin vert
+/home/lucied/.cache/rag3weaver-build/pusher/log.tsv:2026-12-03T01:41:04	pusher-root-docs-r1	recopié chez lucie-tablette	pusher.sh 46ad89137ba979ce

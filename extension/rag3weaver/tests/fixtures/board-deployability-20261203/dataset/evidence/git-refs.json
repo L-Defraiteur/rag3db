@@ -1,0 +1,27 @@
+{
+  "command": "git merge-base --is-ancestor COMMIT TARGET",
+  "target": "d81e1f10aa6226a7dc5efdf0be03823046301a62",
+  "observed_at": "2026-12-03T12:16:05.586300+00:00",
+  "results": [
+    {
+      "commit": "0470610d6b93d579c9ce9092fc8b742011a1199d",
+      "target": "d81e1f10aa6226a7dc5efdf0be03823046301a62",
+      "merge_base_exit_code": 0
+    },
+    {
+      "commit": "405963224c831a31efa6d8539dd5f1eaedcd6a78",
+      "target": "d81e1f10aa6226a7dc5efdf0be03823046301a62",
+      "merge_base_exit_code": 0
+    },
+    {
+      "commit": "391aa573efacf094cc6c687de81c4cf67cad2797",
+      "target": "d81e1f10aa6226a7dc5efdf0be03823046301a62",
+      "merge_base_exit_code": 1
+    },
+    {
+      "commit": "839cd28d9578aba8d476f441d21ef5aab3ca031c",
+      "target": "d81e1f10aa6226a7dc5efdf0be03823046301a62",
+      "merge_base_exit_code": 1
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "purpose": "comparison reference, never a fixed tool-count oracle for a real model",
+  "entry": "IDE chat question and scope",
+  "path": [
+    "chat.open_code_task",
+    "task.deployment_review",
+    "AgentTurnNode(analyste_deploiement)",
+    "list_tickets(state=all)",
+    "read_ticket(ids_from_list)",
+    "list_files(proof_discovery)",
+    "read_file(provenance_and_referenced_artifacts)",
+    "agent.report",
+    "task.step_done",
+    "IDE sourced result and native source views"
+  ],
+  "allowed_shorter_correct_variant": true,
+  "no_payment": true,
+  "persistent_child_not_qualified": true
+}

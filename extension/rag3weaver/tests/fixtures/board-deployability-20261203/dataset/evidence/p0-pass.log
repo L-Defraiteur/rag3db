@@ -1,0 +1,33 @@
+commit da818e1fda — 03/12 09:39 — lib 2589c50f6
+TMPDIR en mémoire vive : /dev/shm/r3w-passe-YoNBNm (73 Gio disponibles, seuil 24)
+rouges connus déclarés : 1
+== témoin
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3723 filtered out; finished in 0.00s
+== e2e_lectures
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1056 filtered out; finished in 0.06s
+thread 'e2e_lectures::an_index_wait_past_its_bound_says_the_journal_end_and_the_stacks' (2169281) panicked at tests/e2e/../common/mod.rs:54:13:
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 1028 filtered out; finished in 21.13s
+2 panique(s) attendue(s) omise(s) : tests « should panic ... ok »
+à lever : e2e_lectures::le_creux_ne_s_embarque_qu_au_surlignage passe (ticket docs/tickets/2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas.md)
+== e2e_code
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1056 filtered out; finished in 0.06s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 1022 filtered out; finished in 94.41s
+== check_features
+VERT  rag3db-native,burn-embedder,burn-ocr,code,daemon,postgres
+VERT  rag3db-native,burn-embedder,burn-ocr,code,daemon,postgres,openai-llm,anthropic-llm
+VERT  rag3db-native,code,daemon,openai-llm
+VERT  rag3db-native,code
+VERT  rag3db-native
+VERT  nect4r
+CHECK_FEATURES VERT 9/9
+== bundle de l'IDE
+VERT : les langues de l'IDE — mêmes clés en anglais et en français, aucune clé nommée sans texte, repli dit au journal, montants selon la langue
+VERT : le bundle commité est celui du code
+preuve : rag3weaver revérifié
+== lib
+test result: ok. 3576 passed; 0 failed; 148 ignored; 0 measured; 0 filtered out; finished in 299.45s
+== témoins navigateur
+test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 3609 filtered out; finished in 110.82s
+suites jouées : e2e_lectures e2e_code
+tests non jugés : 0
+VERT
