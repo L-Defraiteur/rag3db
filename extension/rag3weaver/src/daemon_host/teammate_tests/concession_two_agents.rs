@@ -419,16 +419,21 @@ fn two_dealer_agents_correct_a_real_failed_filter_and_close_their_ticket_on_veri
     inspected(&e);
     assert!(verification_script::verified(&e.results), "first observable full-run blocker: {:?}", e.results);
     let oracle: Value = serde_json::from_slice(&std::fs::read(fixture().join("attendu-sur-demande.json")).unwrap()).unwrap();
+    let response: Value = serde_json::from_str(&e.results[9]).unwrap();
+    let protocol: Value = serde_json::from_str(response["result"]["report"].as_str().unwrap()).unwrap();
+    let reference = protocol["columns"]["ref"].as_str().unwrap();
+    let price = protocol["columns"]["price"].as_str().unwrap();
     let selected = verification_script::records(&e.results[12]);
-    let mut actual: Vec<_> = selected.iter().map(|r| r["ref"].as_str().unwrap().to_string()).collect();
+    let mut actual: Vec<_> = selected.iter().map(|r| r[reference].as_str().unwrap().to_string()).collect();
     let mut expected: Vec<_> = oracle["answers"].as_array().unwrap().iter().map(|r| r["ref"].as_str().unwrap().to_string()).collect();
     actual.sort(); expected.sort();
     assert_eq!(actual, expected, "the unchanged judge oracle is never an agent input");
     for r in &selected {
-        let expected = oracle["answers"].as_array().unwrap().iter().find(|x| x["ref"] == r["ref"]).unwrap();
-        assert_eq!(r["prix_ttc"].as_f64(), expected["prix_ttc"].as_f64());
+        let expected = oracle["answers"].as_array().unwrap().iter().find(|x| x["ref"] == r[reference]).unwrap();
+        assert_eq!(r[price].as_f64(), expected["prix_ttc"].as_f64());
     }
     assert!(e.child_runs.as_array().unwrap().iter().any(|r| r["prompt"].as_str().is_some_and(|p| p.contains("Corrige le filtre")) && r["results"].as_array().is_some_and(|rs| rs.len() == 2)), "actual return to the same declared teammate must be preserved");
     assert!(e.results.get(18).is_some_and(|r| r.contains("État** : clos") && r.contains("Preuves de résolution")), "closure must be read back through the agent's real tool");
+    assert!(e.effects["task_tickets"]["tickets"].as_array().is_some_and(|ts| !ts.iter().any(|t| t["fields"]["Pour"] == "dealer-inspector")), "the ticket must actually leave the canonical open table after closure");
     assert!(e.mailbox.iter().any(|r| r["kind"] == "step_done" && r["succeeded"] == true), "finish only after real verification and closure");
 }
