@@ -225,3 +225,39 @@ il ne crée pas le livrable ni l'affectation. Noms inexistants et échecs de
 syntaxe/exposition ne satisfont pas ce second témoin. Les deux tests devront
 être verts sur source compatible figée avant reprise des étapes suivantes.
 Aucun nouveau rejeu du refus inchangé n'a été lancé pour cette précision.
+
+
+## Deux verrous concession verts après composition routage
+
+Branche neuve cx-tty-concession-routing-2, candidat Archi46ffa64e04 + fixture436746
+intacte, source **8f906440a8f6af099a8a4b9e65113e63e43d983d** :
+**2PASS/0FAIL/0ignored**,13,19s, validation-xghpmzt_ VERT.
+Filtre joué uniquement concession_two_agents::routing_gates : pas qualification
+transférée aux anciennes assertions de persistance ni au parcours complet.
+
+Premier retour XLSX enfant : ligne dont le même objet values contient
+VO-SUR-DEMANDE et colonne Prix/column9 « sur demande », path du vrai classeur.
+Deuxième : backend hors-portee réellement créé par un autre modèle/agent via
+create_backend dans un dépôt de contrôle distinct, existant avant tentative ;
+refus réel « not one this task created », ok=false, status.tools.state=error,
+aucune donnée des deux sentinelles privées retournée. Chaque enfant a deux
+appels modèle, seul celui-ci est doublé.
+
+Le premier essai1807 était0/2/0 avant les conditions de preuve : B2 modifié
+non commité dans le dépôt de déclarations donc perdu à la copie de tâche ;
+puis pièce privée reversée par la tâche de contrôle au dépôt partagé. Ces
+refus de fixture sont archivés et corrigés : bootstrap B2 racine commité avant
+ouverture des tâches, assertion de sa conservation effective ; dépôt étranger
+séparé pour le contrôle réel. Aucun scope forgé depuis TLS/ports/session,
+aucune mutation du runtime pour obtenir ce vert.
+
+Archive PC et copie locale23fichiers632178octets,zéro écart taille/SHA :
+archives/tty-concession-routing-gates-20261203-8f906440a8,
+manifeste f1df09a79c85d38e096463bd9018b8219cbb82c67edc027670e5ef6dc6d99763.
+Rawlogs des deux passes,sources,rc,Common et objets observés conservés. Le
+modèle principal garde son vrai plan ouvert : le catalogue n'est pas résolu.
+
+Ces deux verrous lèvent la borne documentaire pour préparer la suite réelle
+attribution/travail/vérification. Pas de dépôt de composition ni de parent
+pousseur accepté présumé ; F9/régressions du candidat Archi restent distincts.
+Aucun enfant Ruche persistant, ticket client ou catalogue complet qualifié ici.
