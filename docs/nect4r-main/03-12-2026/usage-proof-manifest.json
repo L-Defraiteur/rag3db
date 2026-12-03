@@ -32,6 +32,32 @@
       "sha256": "c9f6f51088cc93d32b016f67dd5fb7c8dfe83e523025a9b9d50d9b3dc35b0b3b",
       "head": "3491f2dc9cb53174a394cc82a1dac107f056164c",
       "result": "VERT 9/9; deposit refused by multiline test attribute guard"
+    },
+    {
+      "file": "deposit-green.log",
+      "sha256": "5dfc78b7e9b89f52303826f5233774c4254a27ba7cdfec94bd42a5b41a89664f"
+    },
+    {
+      "file": "check-features-2.log",
+      "sha256": "94a337685cf144ba229f0a47ee2bb9d6ba833582386b011a84bdc1d52f293f97"
+    },
+    {
+      "file": "check-features-3.log",
+      "sha256": "8b96a9e112181ebe01efb5bf82a97b743130ec85be624f5ea1f757cc602f7fae"
+    },
+    {
+      "file": "tickets-deposit.log",
+      "sha256": "c8bf273c23b0fec5309af1379737185947fd96dacbbc03773aa73bc18f8677d9"
+    },
+    {
+      "file": "enqueue.log",
+      "sha256": "4ced497c895276500521e7c99d566d1774caa221c02cd2a0d199bb7af2f5939a"
     }
-  ]
+  ],
+  "validated_head": "b1562b54bd2bd83558f320d9c23ad6ded98b0034",
+  "publication_contract": {
+    "code_lot": "hive-usage-view-03-12",
+    "docs_lot": "hive-usage-view-closed-03-12",
+    "docs_parent": "hive-usage-view-03-12"
+  }
 }
