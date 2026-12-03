@@ -37,3 +37,13 @@ Publier pin composé et delta borné à architecture/TTY pour relecture.
 La qualification du cas constructeur et les régressions d'union nécessitent
 un mandat/créneau distinct ; aucune autorisation de runtime n'est déduite
 ici. Le ticket reste ouvert, sans clôture des défauts parents.
+
+## Source composée publiée pour relecture
+
+9605f8ba3642693f0a2e21aee48ed511ca0cfac3 : les quatre invariants composés,
+contrôle de syntaxe rustfmt stdout sur trois fichiers, garde960tickets et
+diff verts. Les quatre fichiers de porte/budgets et les blocs Scope/live
+protégés sont byte-identiques à46. Aucun type-check/runtime/qualification
+ni dépôt. [Rapport/reprise](../03-12-2026/06-union-outils-routage-ro.md).
+Pin transmis à architecture pour RO et TTY pour son futur oracle, pas pour
+un run implicitement autorisé. Le lot d7b en file reste inchangé.
