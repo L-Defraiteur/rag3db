@@ -32,3 +32,20 @@ Un éventuel bornage du nettoyage ne doit pas masquer un processus survivant.
 [Suivi activation](2026-11-12-gerer-activation-et-residence-des-modeles.md).
 Le ticket fermé du13nov concernait une panique de connexion AVANT sous-processus :
 signature distincte, pas de réouverture déduite.
+
+## Correctif en qualification — 3 décembre
+
+Porteur : embarquement, branche propre `cx-emb-fixture-stop-fix-20261203-r1`,
+base `b598e3a3e2`. Les preuves historiques et l'ancien reproducer sont conservés.
+Le nouveau juge de sortie `7459155aff` est ROUGE avant correctif (rc1,
+fenêtre injectée : absence de sortie dans les trois secondes).
+Le handler de signal mémorise désormais l'intention d'arrêt ; la boucle HTTP
+la traite par service_actions hors de la région socketserver qui absorbe les
+exceptions de requête. Les gates de préparation la traitent aussi à un point sûr.
+
+Trois cas privés verts : ordinaire, restauration du verrou, gate de chargement.
+Ils exigent sortie bornée rc0, un unique événement final arrete, aucun survivant.
+Le nouveau test Rust `residence_fixture_stops_during_request_thread_start`
+exécute ce juge sous timeout global25s/kill-after2s, sans service réel.
+Test Rust activation et qualification de tête composée en cours ; aucun dépôt
+ni succès du test Rust historique ne sont encore déduits de ce vert Python.
