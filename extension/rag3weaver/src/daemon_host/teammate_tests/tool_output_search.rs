@@ -24,7 +24,7 @@ fn reader(seen: Arc<Mutex<Vec<String>>>) -> ChatModel {
             }
             let done = || calls(&[("step_done", json!({ "item": "", "succeeded": true, "done": "fait", "remaining": "" }))]);
             match results.len() {
-                0 => answer(turns, opts, sink, "", calls(&[("run_command", json!({ "command": "seq 1 10000 | sed '5000s/.*/needle_zircon full disk pauses the queue/'" }))])),
+                0 => answer(turns, opts, sink, "", calls(&[("run_command", json!({ "command": "seq 1 10000 | sed 's/$/ padding_padding_padding_padding_padding/' | sed '5000s/.*/needle_zircon full disk pauses the queue/'" }))])),
                 1 => match handle_in(&results[0]) {
                     // Around the 9,000th line: the tool's output has a few lines of its own before the command's.
                     Some(h) => answer(turns, opts, sink, "", calls(&[("search_in_files", json!({ "paths": [h], "query": "needle_zircon", "limit": 1, "format": "json" }))])),
