@@ -231,3 +231,12 @@ communs au lot1. Les appels fichiers gardent leur graphe et politique ; les
 appels mêlant fichiers et poignées sont refusés explicitement pour ne pas
 confondre ces autorités. Option search consommée avant outil, erreur conservée,
 sortie entière gardée pour relire les lignes des passages ; aucune portée globale.
+
+
+Premier correctif a9344e9119 :2PASS/2FAIL,rc101 dans core-green/ (nom historique,
+pas un verdict vert). Unitaire : passage trouvé4996–5007 mais assertion cherchait
+la chaîne5000 ; l'assertion vérifie désormais la plage structurée qui contient
+5000, sans toucher au découpage. Équipier : zéro passage pour le marqueur du
+pipeline de fixture ; commande unique awk et lecture du keep près de5000
+vérifient maintenant que la sortie source contient bien le marqueur AVANT
+l'assertion de recherche. Aucun vert déclaré sur ces deux rouges conservés.
