@@ -1,6 +1,6 @@
 # Prouver la concession à deux agents par les outils
 
-- **État** : en cours — préparation et premier témoin discriminant, capacités à vérifier
+- **État** : en cours — pièces déterministes et inspection parent prouvées ; lecture enfant non exposée, coordination runtime attendue
 - **Famille** : produit
 - **Gravité** : parcours de démonstration ; aucune réussite sans outils et livrable réellement vérifiés
 - **Atteignable en service** : oui, équipe construisant un backend de données depuis ses pièces
@@ -46,3 +46,39 @@ preuve filtre+fiche et reprise après refus. Un premier blocage observable
 reste ouvert et est transmis à son propriétaire avec ce ticket et les bruts ;
 les parties non réalisées ne sont pas déclarées livrées. Builds/tests sur
 luciepc sous poste CPU32G, target tty existant, hôte jetable sans données réelles.
+
+
+## Premier blocage observable — source1750bc24a0
+
+Préparation réalisée : variante XLSX séparée à prix sur demande, générateur
+répétable, oracle côté juge ;2tests Python verts après rouge de la cellule
+inconnue. Export/oracle historiques préservés (comparaison séparée).
+Module neuf `daemon_host/teammate_tests/concession_two_agents.rs`.
+Rapport avec chemin déclaré :
+`docs/tty/03-12-2026/04-concession-deux-agents.md`.
+
+Source native1750bc24a0ce4e49e66f6deb98d0cd4fdde3ecf6, poussée avant passe :
+1PASS/1FAIL/0ignored,7,32s. Le parent découvre, crée le backend vide par
+create_backend et inspecte le vrai XLSX. L'enfant nommé est appelé par
+AgentTurnNode, mais son résultat réel est
+`{"error":"unexposed tool document_range"}`. Deux appels modèle enfant,
+statut finished/trace ok insuffisants : le juge exige l'observation positive
+exacte de la cellule et échoue. Les erreurs antérieures de fixture et
+l'assertion trop large33c81 sont distinguées dans le rapport, pas utilisées
+comme preuve d'une capacité produit.
+
+**Porteur attendu pour la capacité manquante : Archi/runtime des adaptateurs**,
+en concertation ED si changement de contexte de backend. Vérifier le backend
+et les outils effectivement prêtés au sous-tour d'un graphe joué sur un
+backend créé par la tâche ; conserver le refus brut et corriger le classement
+ok/finished apparent si nécessaire. Ne pas modifier A2 gelé ni simuler un
+résultat ou une attribution. Après levée, requalifier le même incrément avant
+la suite enfant persistant/ticket/retour correctif. Le streaming live seul ne
+constitue pas delegate/reply/wait, confirmé par Archi.
+
+Preuves58fichiers661172octets sur PC et tablette, copie taille/SHA sans écart,
+archives/tty-concession-preflight-20261203-1750bc24a0,
+manifeste46a7d2200c68a0dee99d46986f5fb564d8665cd466c18057efd80a51bee7c148,
+validation-nay3b4iu. Aucun dépôt d'un lot rouge ; aucun Vertex, capture ou L1.
+Les tickets réels, leur attribution, le backend métier, filtre+fiche, reprise
+après vérification refusée et clôture sur preuve restent à réaliser.
