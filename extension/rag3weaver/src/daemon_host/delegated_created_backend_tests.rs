@@ -63,7 +63,7 @@ fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
                     return MockLlm::new("Voici le résultat réel de mon outil.")
                         .generate(turns, opts, sink);
                 }
-                let mut args = json!({"path":if missing{"files/missing.csv"}else if target.is_some(){"files/foreign.csv"}else{"files/owned.csv"},"start":0,"limit":10});
+                let mut args = json!({"path":if missing{"missing.csv"}else if target.is_some(){"foreign.csv"}else{"owned.csv"},"start":0,"limit":10});
                 if let Some(target) = &target {
                     args["backend"] = json!(target);
                 }
@@ -140,6 +140,12 @@ fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
         },
     )
     .unwrap();
+    let mut owner_events = host
+        .with_backend_id(&a.id, |b| {
+            b.bus_de_publication()
+                .subscribe(crate::events::topic::AGENT)
+        })
+        .unwrap();
     let adapters = {
         let _authority = scope.enter();
         host.agent_adapters(&a.id)
@@ -167,7 +173,11 @@ fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
     let answer = worker.join().unwrap();
     let out: Value = serde_json::from_str(&answer.content).unwrap();
     let seen = seen.lock().unwrap().clone();
-    let evidence = json!({"out":out,"models":seen,"created":created,"foreign":foreign,"owner_mailbox":af.mailbox(),"other_mailbox":bf.mailbox()});
+    let mut observed = Vec::new();
+    while let Ok(e) = owner_events.try_recv() {
+        observed.push(e.to_json());
+    }
+    let evidence = json!({"out":out,"models":seen,"created":created,"foreign":foreign,"owner_events":observed,"owner_mailbox":af.mailbox(),"other_mailbox":bf.mailbox()});
     eprintln!("[delegated-created] {evidence}");
     if let Some(dir) = std::env::var_os("RAG3WEAVER_ROUTING_PROOF") {
         std::fs::create_dir_all(&dir).unwrap();
@@ -202,6 +212,7 @@ fn a_delegated_document_read_uses_the_backend_really_created_by_its_task() {
         "actual tool result from the owned backend, not a model report: {e}"
     );
     assert!(!read.contains("FOREIGN-SECRET-NOT-OWNED"));
+    assert!(e["owner_events"].as_array().unwrap().iter().any(|event| event["kind"] == "ToolCallFinished" && event["tool"] == "document_range" && event["ok"] == true && event["run"] == e["out"]["result"]["usage"]["run"]), "the task's own live feed must receive the real action even when its resource backend differs: {e}");
 }
 #[test]
 fn a_delegated_read_refuses_an_existing_backend_of_another_real_task() {
@@ -222,7 +233,10 @@ fn a_delegated_read_refuses_an_existing_backend_of_another_real_task() {
 #[test]
 fn a_json_document_error_is_not_classified_as_a_successful_tool_call() {
     let e = run(None, true, false);
-    assert_eq!(e["out"]["result"]["status"]["tools"]["state"], "error", "a finished model loop must not erase the actual tool error: {e}");
+    assert_eq!(
+        e["out"]["result"]["status"]["tools"]["state"], "error",
+        "a finished model loop must not erase the actual tool error: {e}"
+    );
     assert!(
         e["out"]["result"]["trace"].as_array().is_some_and(|t| t
             .iter()

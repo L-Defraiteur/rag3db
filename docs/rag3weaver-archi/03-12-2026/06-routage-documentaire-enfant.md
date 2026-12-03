@@ -66,3 +66,13 @@ JSON error reste trace ok ; la liste de rôle vide reste refusée. Les quatre re
 conservés PC dans archi-routing-baseline-proof, le journal archi-routing-baseline.log est aussi
 copié localement avant tout changement de production. La première compilation c3d a refusé
 un chemin de type Tache erroné dans le harnais ; ce n'est pas le rouge causal.
+
+## Premier raccord et correction du harnais de chemin
+
+Après une erreur de type de résolution origine (Result/Option), source55152 :3/1/0,9.69s,
+validation-9h6ber04 ROUGE. Portée négative/backendexistant et statut JSONerror sont verts ;
+le positif lit désormais document_range mais notre fixture lui donne files/owned.csv alors
+que la racine documentaire déclarée est déjà files/. Correction de fixture vers owned.csv,
+sans modification de frontière de fichiers ni d'oracle. Ajout du contrôle de non-régression live :
+la vraie action doit parvenir au flux de la tâche propriétaire, pas seulement à celui du backend
+ressource. Aucune qualification globale revendiquée à ce stade.
