@@ -111,3 +111,35 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     assert_eq!(std::fs::read_to_string(repo.join(SAMPLES[1].0)).unwrap(),SAMPLES[1].1);
     for e in &events {let cat=e["catalogue"].as_array().unwrap();assert!(cat.contains(&json!("list_tickets"))&&cat.contains(&json!("read_ticket")));assert!(!cat.contains(&json!("edit_file"))&&!cat.contains(&json!("write_ticket"))&&!cat.contains(&json!("run_command")));}
 }
+
+/// The team demo also needs a delegated agent, not just the root chat's facade.
+#[test]
+fn a_delegated_agent_can_read_the_same_project_tickets() {
+    use crate::dataflow::agent_turn_node::TurnInput;
+    let d=tempfile::tempdir().unwrap();
+    let (repo,manifest)=project_fixture(d.path());
+    let models=d.path().join("code-roots/config/templates/models");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::write(models.join("roles.json"),json!({"roles":{"small":["scripted-board-child"]}}).to_string()).unwrap();
+    std::fs::write(models.join("catalog.json"),json!({"models":[{"name":"scripted-board-child","access":"compatible","provider":"openai","model":"scripted-board-child","address":"http://127.0.0.1:1"}]}).to_string()).unwrap();
+    let observed=Arc::new(Mutex::new(Vec::<Value>::new()));
+    let recorded=observed.clone();
+    let host=Arc::new(hote(d.path(),Arc::new(|_|Err("parent model must not be called in child gate".into()))).with_modele_nomme(Arc::new(move |_| {
+        let recorded=recorded.clone();
+        Ok(Arc::new(CallbackLlm::new("scripted-board-child",8192,move|turns,opts,sink|{
+            recorded.lock().unwrap().push(json!({"catalogue":opts.tools.iter().map(|t|t.name.clone()).collect::<Vec<_>>(),"turns":turns}));
+            if turns.last().is_some_and(|t|t.role=="tool") {return MockLlm::new("Lecture du tableau enfant non qualifiée ; vérifier le reçu.").generate(turns,opts,sink);}
+            MockLlm::new("").with_tool_calls(vec![("list_tickets","{}")]).generate(turns,opts,sink)
+        })))
+    })));
+    let backend=host.hosted(&manifest).unwrap();
+    host.with_backend(&backend,|_|()).unwrap();
+    let adapter=(host.agent_adapters(&backend.id))("teammate").expect("real teammate adapter");
+    let input=TurnInput{prompt:"Qu’est-ce qui est prêt à être déployé ? Périmètre : tickets de ce projet, du 2 au 3 décembre 2026. Lecture seule.".into(),tools:vec!["list_tickets".into(),"read_ticket".into()],limits:json!({"max_steps":4}),..Default::default()};
+    let out=adapter.turn(&input);
+    let events=observed.lock().unwrap().clone();
+    let proof=json!({"backend_id":backend.id,"project_root":repo,"input":input,"model_kind":"scripted","actual_model_calls":false,"observations":events,"output":out});
+    if let Some(dir)=std::env::var_os("RAG3WEAVER_BOARD_PROOF") {std::fs::create_dir_all(&dir).unwrap();std::fs::write(std::path::Path::new(&dir).join("agent-board-child-gate.json"),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();}
+    let catalogue=events.first().expect("actual delegated model invocation")["catalogue"].as_array().unwrap();
+    assert!(catalogue.contains(&json!("list_tickets"))&&catalogue.contains(&json!("read_ticket")),"delegated model has no project-board tools: {catalogue:?}; output={out:?}");
+}
