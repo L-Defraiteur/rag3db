@@ -231,6 +231,16 @@ fn a_child_budget_refusal_is_visible_in_the_guarded_ide_without_a_child_call() {
     run_delivery_summary(true);
 }
 
+fn verify_hd_file(path: &std::path::Path, proof: &std::path::Path) {
+    let out = std::process::Command::new("timeout")
+        .args(["10", "ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-show_entries", "format=duration", "-of", "json"])
+        .arg(path).output().expect("bounded export/image probe available");
+    assert!(out.status.success(), "ffprobe refused: {}", String::from_utf8_lossy(&out.stderr));
+    let info: Value = serde_json::from_slice(&out.stdout).unwrap();
+    std::fs::write(proof, &out.stdout).unwrap();
+    assert_eq!((info["streams"][0]["width"].clone(),info["streams"][0]["height"].clone()),(json!(1920),json!(1080)), "native HD image/export required: {}",path.display());
+}
+
 fn readable_take() -> bool { std::env::var_os("RAG3WEAVER_TEAM_READABLE").is_some() }
 
 fn hold_frame(n: &mut crate::daemon_host::navigateur::Navigateur, seconds: u64) {
@@ -488,6 +498,7 @@ fn run_delivery_summary(refuse_child: bool) {
     let capture_ready: Value =
         serde_json::from_slice(&std::fs::read(capture_dir.join("capture-ready.json")).unwrap())
             .unwrap();
+    verify_hd_file(&capture_dir.join("000000.jpg"), &proof_dir.join("first-image-probe.json"));
     set(&mut n, "[data-ask]", REQUEST);
     if readable_take() { hold_frame(&mut n, 4); }
     n.cliquer("[data-launch]");
@@ -860,6 +871,7 @@ fn run_delivery_summary(refuse_child: bool) {
     n.film_checkpoint()
         .expect("final rendered A17 result is persisted in the film");
     let movie = n.end_the_film().unwrap().unwrap();
+    verify_hd_file(&movie, &proof_dir.join("export-probe.json"));
     eprintln!("[guarded-film] {}", movie.display());
     drop(n);
     assert_eq!(
