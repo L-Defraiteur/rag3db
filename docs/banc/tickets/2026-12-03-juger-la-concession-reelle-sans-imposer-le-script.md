@@ -337,3 +337,16 @@ declare_set atomique d'un nœud neutre + outil + manifeste, publication puis
 invocation par NOM OFFERT après rechargement. Aucune lecture du code rag3weaver
 par ce parcours ; ni gabarit concession ni oracle donnés. Ce contrôle guidé du
 banc ne vaut pas découverte spontanée du premier agent réel.
+
+Premier contrôle TS e84c55712e refusé en compilation E0597 : durées de vie de
+l'enveloppe OutilsDuChat temporaire, pas un refus de capacité produit. Rendre
+sa variable locale explicite ; log initial conservé au dossier banc-concession-
+public-node-20261203/run.log, aucun modèle.
+
+Piste Lucie complémentaire (non implémentée) : pour un GRAPHE trouvé, aide de
+composition par GraphNode dérivée de sa vraie référence, paramètres et résultat ;
+dire explicitement quand la politique courante l'interdit. Le premier message
+réel n'offre pas GraphNode ; donnees.graph_runs.nodes ne l'autorise pas en libre.
+Témoin futur public : recherche graphe→appel proposé dans parent→résultat, puis
+refus sous politique restrictive séparée. Aucun élargissement de droits, aucun
+nouvel appel payé ni copie d'une implémentation existante.

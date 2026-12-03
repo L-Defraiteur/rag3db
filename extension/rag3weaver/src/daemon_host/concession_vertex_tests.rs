@@ -277,13 +277,15 @@ fn preflight_public_examples_declare_reload_and_invoke_a_neutral_typescript_node
         crate::backend::with_call_sandbox(a.fixture.host.call_sandbox_for(&a.fixture.task_id),||a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
             use crate::agent::ToolBox;
             let inner=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
-            super::chat::OutilsDuChat::de(b,&declared,true).call(&crate::llm::ToolCall::new(id,name,args.to_string()))
+            let tools=super::chat::OutilsDuChat::de(b,&declared,true);
+            tools.call(&crate::llm::ToolCall::new(id,name,args.to_string()))
         })).unwrap()
     };
     let catalog=a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
         use crate::agent::ToolBox;
         let inner=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
-        super::chat::OutilsDuChat::de(b,&declared,true).tool_defs().into_iter().map(|d|d.to_openai_json()).collect::<Vec<_>>()
+        let tools=super::chat::OutilsDuChat::de(b,&declared,true);
+        tools.tool_defs().into_iter().map(|d|d.to_openai_json()).collect::<Vec<_>>()
     }).unwrap();
     let listing=call("discover-list","list_declarations",json!({}));
     let paths:Value=serde_json::from_str(&listing.content).unwrap();
@@ -311,7 +313,8 @@ fn preflight_public_examples_declare_reload_and_invoke_a_neutral_typescript_node
     let value:Value=serde_json::from_str(&declared.content).unwrap();assert!(value.get("error").is_none()&&value["ok"]!=false,"first missing link: neutral declaration rejected: {value}");
     let published=a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
         use crate::agent::ToolBox;let inner=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
-        super::chat::OutilsDuChat::de(b,&declared,true).tool_defs().into_iter().any(|d|d.name=="neutral_probe")
+        let tools=super::chat::OutilsDuChat::de(b,&declared,true);
+        tools.tool_defs().into_iter().any(|d|d.name=="neutral_probe")
     }).unwrap();
     assert!(published,"first missing link: successful reload does not expose the declared tool");
     let played=call("discover-invoke","neutral_probe",json!({"value":40}));
