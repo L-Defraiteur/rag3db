@@ -1,6 +1,6 @@
 # Un équipier de code délégué perd les outils accessibles de sa tâche
 
-- **État** : ouvert (3 décembre 2026)
+- **État** : corrigé — d81e1f10aa6226a7dc5efdf0be03823046301a62, PR1239 (3 décembre 2026)
 - **Famille** : produit
 - **Gravité** : un enfant généraliste ne peut pas lire, chercher ou modifier dans le workspace autorisé sans répéter la liste dans son graphe.
 - **Atteignable en service** : oui, AgentTurnNode déléguant à teammate et aux rôles de son adaptateur.
@@ -159,3 +159,28 @@ et nouveautés doivent rester présents, pas seulement disparition des marqueurs
 L'historique final sera condensé sur branche neuve pour ne pas rejouer le
 commit README conflictuel avant sa résolution. Qualification exacte12+5+1
 et features9 avant nouveau dépôt ordinaire, aucune union routageRO importée.
+
+
+## Clôture après intégration vérifiée
+
+Le pousseur a intégré le lot ed-delegated-code-tools-2, source
+839cd28d9578aba8d476f441d21ef5aab3ca031c, en
+**d81e1f10aa6226a7dc5efdf0be03823046301a62**, [PR1239](https://github.com/L-Defraiteur/rag3db/pull/1239).
+Contrôle ED direct le3décembre : landed.tsv donne cette correspondance
+source→intégré ; log.tsv annonce poussé à12:28:40 ; origin/master est ce
+commit au fetch et merge-base --is-ancestor confirme son ascendance.
+Ce sont les preuves d'intégration, distinctes des verts auteur.
+
+Qualification de la source déposée :12/0/0 juges produit,5/0/0 régressions
+AgentTurnNode/B1,1/0/0 nature dry_run, check_features9/9/tête propre.
+Rouges avant correctifs conservés, ainsi que le groupe navigateur115/2/0,
+les isolés officiels verts×3 (bruts survivants limités) et le rendu README.
+La clôture concerne uniquement le contrat omission/vide/rôle/intersection,
+catalogue/exécution et dry_run ; elle n'attribue pas les PRETE au lot et ne
+ferme pas leur ticket commun, ni le routage enfant/concession/Rhai.
+
+Pin intégré transmis au Banc et à l'architecture pour leur composition de
+lecture masterd81+façade391 ; Banc seul porte cette composition et ses
+fixtures. Aucun résultat de cette future union déduit. Pas d'import de
+9605/routage ni des filtres d'acteurs/dates. Usage reste rendu, L1 en attente.
+Aucun nouveau runtime ni service lancé pour cette clôture documentaire.
