@@ -16,6 +16,9 @@
 //! - **Beyond the cap**, a call that is not a human's own is refused; a human's passes and is counted. The caller is said
 //!   by [`attribute`], a guard on the calling thread; a call nobody attributed is not a human's.
 //! - Months and days are UTC.
+/// Delegation scopes and their inherited resource budgets (B2).
+pub mod delegation;
+
 use crate::llm::{Finish, GenOptions, Llm, LlmError, Quota, TokenSink, Turn, Usage};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
@@ -373,6 +376,9 @@ pub struct Line {
     pub batch: bool,
     #[serde(default)]
     pub caller: Caller,
+    /// Exact ancestor run identities of a delegated call; old and ordinary calls have none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ancestor_runs: Vec<String>,
     /// **The process that reserved, and when it started** (29 Nov 2026): a reservation still open whose process is gone
     /// counts nothing. The start (`/proc/<pid>/stat`, field 22) tells a pid taken again by another process.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -610,6 +616,11 @@ impl Ledger {
     /// or the reservation's bound), its cost (`None`: no price), and whether it is still open.
     pub fn calls(&self, prices: &Prices, month: &str) -> (Vec<Call>, Vec<usize>) {
         let (lines, unreadable) = self.lines(month);
+        (Self::materialize_calls(prices, lines), unreadable)
+    }
+
+    /// One materialization for reports and strict budget readers; reserve and settle share one call id.
+    fn materialize_calls(prices: &Prices, lines: Vec<Line>) -> Vec<Call> {
         let mut by_id: BTreeMap<String, (Option<Line>, Option<Line>)> = BTreeMap::new();
         for l in lines {
             let e = by_id.entry(l.id.clone()).or_default();
@@ -619,7 +630,7 @@ impl Ledger {
                 e.0 = Some(l);
             }
         }
-        let calls = by_id
+        by_id
             .into_values()
             .filter_map(|(reserve, settle)| {
                 // An open reservation whose process is gone was cut with it: nothing more will settle it, it counts nothing.
@@ -640,8 +651,7 @@ impl Ledger {
                 };
                 Some(Call { line, tokens, cost, open, stale })
             })
-            .collect();
-        (calls, unreadable)
+            .collect()
     }
 
     /// **The highest output of `slug`'s last `n` settled calls this month**, as the provider reported it; `None` when
@@ -889,6 +899,7 @@ impl Ledger {
             free,
             batch,
             caller: caller.clone(),
+            ancestor_runs: Vec::new(),
             pid: Some(std::process::id()),
             started: process_start(std::process::id()),
         };
@@ -931,6 +942,7 @@ impl Ledger {
             free,
             batch,
             caller: caller.clone(),
+            ancestor_runs: Vec::new(),
             pid: Some(std::process::id()),
             started: process_start(std::process::id()),
         };
@@ -1171,11 +1183,21 @@ impl Llm for MeteredLlm {
             Some(seen) => seen.min(opts.max_tokens as u64),
             None => opts.max_tokens as u64,
         };
+        #[cfg(unix)]
+        let scope = delegation::current();
+        #[cfg(not(unix))]
+        let scope: Option<()> = None;
+        // B2 reserves an upper bound, not an observation of earlier calls.
+        let output = if scope.is_some() { opts.max_tokens as u64 } else { output };
         let bound = Tokens { input: input_bound(turns, opts), output, ..Default::default() };
-        let r = self
-            .ledger
-            .reserve(&self.slug, &self.provider, self.private, bound, &current_caller(), false)
-            .map_err(|message| LlmError::Unavailable { status: None, quota: Quota::Exhausted, retries: 0, waited_ms: 0, message })?;
+        #[cfg(unix)]
+        let reservation = match &scope {
+            Some(scope) => scope.reserve(&self.ledger, &self.slug, &self.provider, self.private, bound, false),
+            None => self.ledger.reserve(&self.slug, &self.provider, self.private, bound, &current_caller(), false),
+        };
+        #[cfg(not(unix))]
+        let reservation = self.ledger.reserve(&self.slug, &self.provider, self.private, bound, &current_caller(), false);
+        let r = reservation.map_err(|message| LlmError::Unavailable { status: None, quota: Quota::Exhausted, retries: 0, waited_ms: 0, message })?;
         let out = self.inner.generate(turns, opts, sink);
         let tokens = match &out {
             Ok((_, u)) => Tokens::from_usage(u),

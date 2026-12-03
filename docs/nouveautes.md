@@ -1,6 +1,10 @@
 # Nouveautés
 
 - 3 décembre 2026 — **Retrouver un passage dans une sortie tronquée.** `search_in_files` cherche les poignées `output:` du chat ou de la tâche ; les passages gardent leurs lignes pour `read_result`. L’option `search` des autres outils cherche leur réponse entière avant la coupe, avec BM25 et le signal sparse configuré sous échéance/cache. Scope étranger et expiration restent des refus explicites.
+- 3 décembre 2026 — **Les appels délégués peuvent partager les bornes de leur contrôleur.**
+  `teammate.delegation` déclare profondeur, dollars et délai d’admission ; le coût enfant
+  remonte une seule fois au parent. Raccord qualifié sur doubles, parcours IDE gardé et
+  arrêt physique/reprise durable encore ouverts (rapport archi du 3 décembre).
 
 - 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
   tours ont été écrits quand `Turn` ne déclarait que bm25, rouverte sous le gabarit qui déclare `vector`, retrouve ces

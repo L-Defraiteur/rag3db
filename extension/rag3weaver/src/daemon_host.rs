@@ -4873,6 +4873,9 @@ mod hive_board_live_tests;
 /// A task's page shows its mailbox as a thread, the editor sends an instruction (30 November 2026, D3), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_task_thread_tests;
+/// Shared anchors follow message arrival, navigation and unmount.
+#[cfg(all(test, unix, feature = "code"))]
+mod hive_anchor_tests;
 /// The magnet scroll of the chat and a task's thread (30 November 2026), its witnesses in their file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_magnet_scroll_tests;
@@ -6254,3 +6257,7 @@ mod witness_owner_tests;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
 #[path = "daemon_host/delegated_tools_tests.rs"]
 mod delegated_tools_tests;
+
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
+#[path = "daemon_host/delegation_live_tests.rs"]
+mod delegation_live_tests;

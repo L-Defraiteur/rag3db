@@ -6,7 +6,7 @@
       "resume_session": false,
       "reports_usage": true,
       "delegates_writes": false,
-      "streams_events": false
+      "streams_events": true
     }
   },
   "reading_tools": [

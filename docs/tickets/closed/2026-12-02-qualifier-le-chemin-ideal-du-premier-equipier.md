@@ -44,3 +44,12 @@ Qualification sur base intégrée : témoin magasin 1/0/0 et aligneur 2/0/0 ; vo
 ## Clôture après intégration
 
 Lucie confirme PR1232 fusionnée ; contrôle RO surluciepc : landed.tsv associe source4d240bbb863dde6c1a191db67ad584a63a67b278 àda818e1fdac2f87a9e27559a9f252a562e374294, ancêtre confirmé deorigin/master88bfee518aea18ba3efda6e864770b1fc37857a9. Témoin magasin1/0/0, aligneur2/0/0 et F9exact9/9 conservés au rapport05. Le témoin magasin est clos ; la première tentative réelle àdeux reste portée par son ticket équipe distinct, sans condition d’audit global supplémentaire.
+
+## Archive du prévol antérieur à la clôture
+
+
+### Prévol du3décembre : parents actualisés
+
+[Rapport du prévol réel à deux](../../banc/03-12-2026/03-prevol-du-premier-essai-reel-a-deux.md) : master36ed0f29cc, A1a021 et declare-schema00a7 intégrés ; ED/files2 c5b intégré PR1226/36ed pendant le prévol. A2 created-backend-param-2/3c8639b425 rendu pour conflit extension/rag3weaver/README.md lors de la repose sur36ed,04:51:18 horloge pousseur, porteurTTY. Ne pas rejouer sans résolution/redépôt. La fonction du témoin1 reste absente de master, b5eb et sondee961 nonancêtres ; aucun dépôt indépendant annoncé. Après A2 intégré, banc reprend ici la repose/dépôt sans parents selon la recette ci-dessus. L’ordre§4 ne permet pas de présenter la sonde comme le dépôt requis avant l’essai réel ; prévol sans appel payé.
+
+TTY confirme le rendu README et une consigne directe Lucie de préserver A2 intact. Banc retire sa demande de redépôt/rejeu au titre du prévol, sans modifier tête3c863 ni présumer une levée de consigne. La reprise du magasin reste conditionnée à la livraison effective de sa dépendance ; pas de décision de dérogation ici.

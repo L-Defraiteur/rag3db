@@ -1494,7 +1494,10 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
                     let table = crate::daemon_host::thread_progress::table();
                     let turns = host.tache(&backend, &task).and_then(|t| host.chat_state(&t.id).ok()).and_then(|s| s["turns"].as_array().cloned()).unwrap_or_default();
                     let verbosity = if verbosity.is_empty() { table["verbosity"]["default"].as_str().unwrap_or("conversation").to_string() } else { verbosity };
-                    json!({ "ok": true, "result": crate::daemon_host::thread_view::compose(&table, &f.mailbox(), &turns, &verbosity) })
+                    let (events, limited) = host.tache(&backend, &task).map(|t| host.journal_des_runs().thread_events(&t.id)).unwrap_or_default();
+                    let mut composed = crate::daemon_host::thread_view::compose_with_runs(&table, &f.mailbox(), &turns, &verbosity, &task, &events);
+                    if limited { composed["activity_limited"] = json!(true); }
+                    json!({ "ok": true, "result": composed })
                 }
                 Err(e) => json!({ "ok": false, "error": e }),
             };

@@ -222,6 +222,7 @@ pub(crate) struct Navigateur {
     stacks_reported: std::collections::HashSet<String>,
     /// **The film of the witness's pages**, while it is filmed ([`Navigateur::start_filming`]).
     film: Option<film::Film>,
+    capture_size: Option<(u32, u32)>,
     /// **Who reads the stacks**: the host's, this process (the witnesses' host runs in it). A witness of the reading
     /// gives a child's, so that its own suite is never stopped (2 December 2026: under a suite's load, reading this
     /// process stopped it 20.5 s, and a neighbour's view waited 15 s).
@@ -316,6 +317,7 @@ impl Navigateur {
             stacks_read: Default::default(),
             stacks_reported: Default::default(),
             film: None,
+            capture_size: None,
             stacks_reader: Box::new(crate::host_stacks::host_stacks),
         };
         let context = n.commande("Target.createBrowserContext", json!({ "disposeOnDetach": false }));
@@ -359,16 +361,71 @@ impl Navigateur {
                 vol.set(k, `${a[0]} ${typeof a[1]?.body === 'string' ? a[1].body.slice(0, 300) : ''}`); depuis.set(k, performance.now()); \
                 return f(...a).finally(() => { vol.delete(k); depuis.delete(k); }); }; })()" }),
         );
+        self.apply_capture_viewport();
         if self.film.is_some() {
-            self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
+            self.begin_screencast();
         }
+    }
+
+    /// Native demo viewport and screencast bounds, scoped to this witness (including later tabs).
+    #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
+    pub(crate) fn set_capture_viewport(&mut self, width: u32, height: u32) {
+        self.capture_size = Some((width, height));
+        self.apply_capture_viewport();
+    }
+
+    fn apply_capture_viewport(&mut self) {
+        if let Some((width, height)) = self.capture_size {
+            self.commande("Emulation.setDeviceMetricsOverride", json!({
+                "width":width,"height":height,"deviceScaleFactor":1,"mobile":false,
+                "screenWidth":width,"screenHeight":height
+            }));
+        }
+    }
+
+    fn begin_screencast(&mut self) {
+        let (width, height) = self.capture_size.unwrap_or((1600,1000));
+        self.commande("Page.startScreencast", json!({"format":"jpeg","quality":90,"maxWidth":width,"maxHeight":height}));
     }
 
     /// **Films the witness's pages** from now on: the current tab, and every tab opened after it; the film is
     /// assembled by [`Navigateur::end_the_film`], or when the witness ends, even red.
     pub(crate) fn start_filming(&mut self, f: film::Film) {
+        self.apply_capture_viewport();
+        // Flush compositor/queued resize frames before assigning the new film. The first JPEG
+        // otherwise sometimes keeps the previous aspect ratio and determines the whole export.
+        if self.capture_size.is_some() {
+            self.commande("Page.captureScreenshot", json!({"format":"jpeg"}));
+        }
         self.film = Some(f);
-        self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
+        self.begin_screencast();
+    }
+
+    /// Persist the current rendered page too, even if a fast result produced no further screencast event.
+    #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
+    pub(crate) fn film_checkpoint(&mut self) -> Result<(), String> {
+        if self.film.is_none() { return Err("no active film for checkpoint".into()); }
+        let shot = self.commande("Page.captureScreenshot", json!({"format":"jpeg","quality":80}));
+        let data = shot["data"].as_str().ok_or("capture checkpoint returned no image")?;
+        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs_f64();
+        let f = self.film.as_mut().unwrap();
+        let before = f.frame_count();
+        f.frame(data, at);
+        if f.frame_count() <= before { return Err("capture checkpoint was not persisted".into()); }
+        Ok(())
+    }
+
+    /// Pump screencast events until a frame is persisted, then verify the encoder before model admission.
+    pub(crate) fn prepare_model_capture(&mut self, encoder: &std::path::Path) -> Result<film::CaptureGate, String> {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let f = self.film.as_ref().ok_or("capture unavailable: no active film")?;
+            if f.has_frame() { break; }
+            if Instant::now() >= deadline { return Err("capture unavailable: no first image in 5 s".into()); }
+            self.evaluer("document.body && (document.body.style.outline = '1px solid transparent'); true");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        self.film.as_mut().unwrap().prepare_models(encoder)
     }
 
     /// **The film ends and is assembled**: its webm's path, or what kept it from being made; none if nothing was filmed.
@@ -2125,3 +2182,6 @@ fn a_filmed_page_gives_its_film_at_its_real_pace() {
     assert!(!old.exists() && !old.with_extension("webm").exists(), "the film past its keeping is gone");
     assert!(foreign.exists(), "a file that is not one of our films stays");
 }
+
+#[path = "capture_ready_tests.rs"]
+mod capture_ready_tests;
