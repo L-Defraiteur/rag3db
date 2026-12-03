@@ -23,6 +23,7 @@ fn an_agent_reads_its_project_board_through_exposed_tools() {
     m["workspace"]["read_only"] = json!(true);
     m["workspace"]["task_writes"] = json!(false);
     m["workspace"]["commands"] = json!("off");
+    m["tools"].as_object_mut().unwrap().retain(|_, t| t["policy"]["write_files"] != true && t["policy"]["run_commands"] != true);
     std::fs::write(&manifest, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
     let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
     let record = seen.clone();
