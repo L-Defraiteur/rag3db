@@ -51,3 +51,15 @@ Correction bornée aux trois champs ; famille produit selon la nomenclature du
 contrôle, sans changement Rust. Qualification à reprendre sur la nouvelle tête
 exacte propre, sans doublon. Le dépôt enfant attend toujours la fusion effective
 du parent recherche-declared-schedules.
+
+## Suivi du pousseur, 3 décembre05:44
+
+Le lot est déposé, pas intégré : première passe ROUGE navigateur,115/2/0,
+préconditions ancre et entrée chat distinctes du témoin de tick corrigé.
+Bruts archivés25fichiers757838B (manifeste5b9f9e73e45a126be3a3c248fa6c9329ff20d52d3f348fc5bffbff4d65e6cf8e),
+PC+copie locale vérifiée. Suivi partagé sur le ticket existant CP
+2026-12-03-deux-refus-navigateur-du-train-poignees-et-backend.md, commit577d08d381,
+ancre sur ticket ED cité dans le rapport Recherche02-12/02.
+Seconde passe AUTO23e415fc53 encore en cours au relevé ; aucun verdict final
+anticipé, aucun rejeu/redépôt manuel et aucune attribution au changement de tick.
+Le présent suivi est sur la branche documentaire, source1b5c inchangée en file.

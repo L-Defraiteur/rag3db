@@ -154,3 +154,58 @@ Le dépôt n'est PAS une fusion : attendre le verdict du pousseur, diagnostiquer
 un éventuel rouge avant toute relance, puis vérifier PR/landed/ascendance avant
 clôture et tout rangement. Aucun master poussé directement, aucun force-push,
 aucun retrait de ressources ni autre lot touché. Place de validation libérée.
+
+## Refus navigateur du 3 décembre, 05 h 44 — suivi sans rejeu manuel
+
+Verdict officiel première passe : recherche-schedules-per-account ROUGE
+navigateur à05:44:53, rc1, 115PASS/2FAIL/0ignored (117,05s), tête reposée
+e53c63c4eedd5309f1821fc8eb9fc44a8b4756a0 sur b5352c2e50.
+05:46:37 : « reste en file instable(1/2) » selon le pousseur ;05:46:51 :
+seconde passe AUTOMATIQUE avec tty-question-restart-status, tête
+23e415fc539f479c877dc9c1a7fe4a3e2d7b3c96. Aucun rejeu/redépôt manuel R,
+aucun changement de tête source qualifiée1b5c, de timeout, de file ou de service.
+Au dernier relevé : deuxième passe encore à navigateur, pas de verdict final.
+Lib3570PASS/148ignored et features9/9 intermédiaires ne qualifient pas cette étape.
+
+### Bruts conservés avant rotation
+
+PC ~/.cache/rag3weaver-build/recherche/proofs-schedules-browser-20261203-054453/.
+Sources : pusher-20261203-052908-453-recherche-schedules-per-account/,
+ses trois répertoires relance, validation-w8ih_ufz. Copie fichier par fichier,
+source avant/après et destination comparées ; 25 fichiers manifestés,757838octets.
+Manifeste SHA256 :5b9f9e73e45a126be3a3c248fa6c9329ff20d52d3f348fc5bffbff4d65e6cf8e.
+Copie LOCALE sœur suffixée -pc-local,25/25 tailleSHA réempreintés sans écart.
+Originaux/logs non modifiés. Les deux JSON archive/manifest sont en supplément
+des25preuves ; aucun total de tests inféré de leur nombre.
+
+Les trois relance.log survivants concernent UNIQUEMENT
+hive_task_thread_tests::a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction :
+0/1/0 en25,28s puis1/0/0 en2,36s deux fois. Ils ne documentent PAS les isolés
+de chat_contextuel. Le verdict officiel cite les deux noms et instable1/2 ;
+ne pas reconstruire des bruts manquants ni transformer des isolés verts en
+qualification du groupe. Outillage d'écrasement déjà signalé par ED/CP, distinct.
+
+### Deux signatures et tickets existants, pas d'attribution par voisinage
+
+1. Ancre : message humain0 présent, dataset.lit=true jamais observé20s.
+   Rapprochement ED66efd990ed14e230e374a9b189070d57d445e54e,
+   ticket [ancre ED](https://github.com/L-Defraiteur/rag3db/blob/1bfa139f5e/docs/everything-declarative/tickets/2026-12-03-une-ancre-de-fil-peut-manquer-un-message-monte-apres-sa-tentative-unique.md).
+   Le correctif et ses qualifications propres ne sont ni intégrés dans cette
+   passe ni une preuve de sa chronologie exacte. Aucun vert transféré.
+2. chat_contextuel::le_chat_attend_la_sortie_differee_d_une_commande_apres_accord :
+   refus dans n.aller(...chat,PRETE) AVANT envoi du message, carte d'accord,
+   commande et attente de sortie. Le scénario nommé n'est donc pas atteint.
+   PRETE exige #send présent/non désactivé ET #lien.textContent===flux:ouvert
+   (texte exact avec espaces : « flux : ouvert »). Le brut ne départage pas
+   ces conjoints. PagePrêt, documentcomplete, ancienfalse, en_vol[],erreurs[],
+   deux chatsHTTP200 à59/61ms ne suffisent pas à prouver le statut du worker.
+   L'absence de SSE dans le journal page ne prouve pas l'absence de SSE worker.
+
+Ticket COMMUN déjà mis à jour par CP, sans doublon :
+[deux refus navigateur poignées/backend](https://github.com/L-Defraiteur/rag3db/blob/577d08d381/docs/codeparsers/tickets/2026-12-03-deux-refus-navigateur-du-train-poignees-et-backend.md),
+section « Rapprochement RO du lot recherche-schedules-per-account ».
+TTY confirme la comparabilité du prérequis, pas une attente démontrée obsolète
+ni une faute du worker ; source comparative1bd170faef. ED conserve ancre à part.
+Reste à recevoir et vérifier le verdict officiel de23e415 avant toute conclusion
+sur le lot. Cause fine/flake/culpabilité schedules ou TTY non établis.
+Aucun nouveau ticket ni copie parallèle de code, correctif ou rejeu engagé.
