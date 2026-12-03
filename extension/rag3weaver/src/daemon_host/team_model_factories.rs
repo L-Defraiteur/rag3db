@@ -76,6 +76,73 @@ impl Factories {
         })
     }
 
+    fn campaign_model(
+        &self,
+        campaign: &super::campaign::Campaign,
+        source: &ModelSource,
+        vertex: super::campaign::Vertex,
+    ) -> Result<Arc<dyn Llm>, String> {
+        let role = self
+            .expected
+            .iter()
+            .find(|(_, s)| *s == source)
+            .map(|(r, _)| r.clone())
+            .ok_or("campaign source has no pinned role")?;
+        let owner = self.clone();
+        let checked = Arc::new(move |s: &ModelSource, p: &str, l: &str, m: &str| {
+            let client = vertex(s, p, l, m)?;
+            let ok = client.name() == s.model;
+            owner.record(&role, "connected_identity_before_generate", s, ok);
+            if !ok {
+                return Err(
+                    "campaign constructed client model differs from its pinned source".into(),
+                );
+            }
+            Ok(client)
+        });
+        campaign.model(source, checked)
+    }
+
+    /// The host and BOTH model factories share the explicit prospective Ledger, outside disposable homes.
+    pub fn campaign_host(
+        &self,
+        host: crate::daemon_host::DaemonHost,
+        campaign: super::campaign::Campaign,
+        vertex: super::campaign::Vertex,
+    ) -> crate::daemon_host::DaemonHost {
+        let chat_owner = self.clone();
+        let named_owner = self.clone();
+        let chat_campaign = campaign.clone();
+        let chat_vertex = vertex.clone();
+        let chat = self.chat(Arc::new(move |prepared| {
+            let source = prepared
+                .manifest
+                .models
+                .get(&Capability::Llm)
+                .ok_or("campaign chat source absent")?;
+            chat_owner.campaign_model(&chat_campaign, source, chat_vertex.clone())
+        }));
+        let ledger = campaign.ledger();
+        let named = self.named(Arc::new(move |source| {
+            named_owner.campaign_model(&campaign, source, vertex.clone())
+        }));
+        host.with_ledger((*ledger).clone())
+            .with_chat_model(chat)
+            .with_modele_nomme(named)
+    }
+
+    /// A real-path assembly remains fail-closed while the inventory certificate is UNKNOWN.
+    pub fn pending_real_host(
+        &self,
+        host: crate::daemon_host::DaemonHost,
+    ) -> crate::daemon_host::DaemonHost {
+        self.campaign_host(
+            host,
+            super::campaign::Campaign::real_pending(),
+            super::campaign::vertex_from_env(),
+        )
+    }
+
     pub fn named(&self, inner: ModeleNomme) -> ModeleNomme {
         let owner = self.clone();
         Arc::new(move |source| {

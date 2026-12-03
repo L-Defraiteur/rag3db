@@ -43,7 +43,7 @@ fn server() -> super::super::fake_sse::FakeServer {
     ]}])
 }
 fn connector(url: String, count: Arc<AtomicUsize>) -> Vertex {
-    Arc::new(move |project, location, model| {
+    Arc::new(move |_source, project, location, model| {
         assert_eq!(
             (project, location, model),
             ("lr-hub-472010", "global", MODEL)
@@ -166,5 +166,352 @@ fn prospective_real_path_is_explicit_and_never_initialized_by_lookup() {
     assert_eq!(
         l.prices_path,
         std::path::Path::new(REAL_BASE).join("prices.json")
+    );
+}
+
+#[test]
+fn expired_or_nonexclusive_inventory_and_changed_tariffs_refuse_before_connection() {
+    for case in ["expired", "not-exclusive", "tariff"] {
+        let mut o = opening();
+        if case == "expired" {
+            o.day = "2000-01-01".into();
+        }
+        if case == "not-exclusive" {
+            o.exclusive = false;
+        }
+        let (d, c) = fixture(7.0, Some(o));
+        if case == "tariff" {
+            let mut p = prices(7.0);
+            p["prices"][MODEL][0]["output"] = json!(0);
+            std::fs::write(d.path().join("prices.json"), p.to_string()).unwrap();
+        }
+        let s = server();
+        let n = Arc::new(AtomicUsize::new(0));
+        let m = c
+            .model(&source(), connector(s.url.clone(), n.clone()))
+            .unwrap();
+        let root = root();
+        let _scope = root.enter();
+        assert!(call(m.as_ref()).is_err(), "{case}");
+        assert_eq!(n.load(Ordering::SeqCst), 0);
+        assert_eq!(s.connections.load(Ordering::SeqCst), 0);
+    }
+}
+
+#[test]
+fn a_bound_larger_than_the_prospective_remainder_never_reaches_http() {
+    use crate::usage_ledger::Tokens;
+    let (_d, c) = fixture(7.0, Some(opening()));
+    let ledger = c.ledger();
+    let actor = Caller {
+        agent: "previous-demo".into(),
+        session: "previous-attempt".into(),
+        run: "previous-run".into(),
+        human: false,
+    };
+    ledger
+        .record(
+            MODEL,
+            "vertex-local-fixture",
+            false,
+            Tokens {
+                output: 5_833_333,
+                ..Default::default()
+            },
+            &actor,
+            false,
+        )
+        .unwrap();
+    let before = c.state().unwrap();
+    assert!(before["remaining"].as_f64().unwrap() < 0.000001);
+    let s = server();
+    let n = Arc::new(AtomicUsize::new(0));
+    let m = c.model(&source(), connector(s.url.clone(), n)).unwrap();
+    let root = root();
+    let _scope = root.enter();
+    let err = call(m.as_ref()).unwrap_err();
+    assert_eq!(s.connections.load(Ordering::SeqCst), 0);
+    let (lines, bad) = ledger.lines(&day()[..7]);
+    assert!(bad.is_empty());
+    assert_eq!(lines.len(), 2, "refusal adds no reservation");
+    super::super::write_refusal(
+        "campaign-atomic-cap",
+        json!({"before":before,"error":err,"http_connections":0,"new_lines":0}),
+    );
+}
+
+#[test]
+fn abandoned_or_corrupt_prospective_usage_stays_unknown_before_any_connection() {
+    use crate::usage_ledger::Tokens;
+    for case in ["abandoned", "corrupt"] {
+        let (_d, c) = fixture(7.0, Some(opening()));
+        let ledger = c.ledger();
+        let actor = Caller {
+            agent: "previous-demo".into(),
+            session: "previous-attempt".into(),
+            run: "previous-run".into(),
+            human: false,
+        };
+        let reservation = ledger
+            .reserve(
+                MODEL,
+                "vertex-local-fixture",
+                false,
+                Tokens {
+                    output: 10,
+                    ..Default::default()
+                },
+                &actor,
+                false,
+            )
+            .unwrap();
+        let file = ledger.month_path(&day()[..7]);
+        let original = std::fs::read_to_string(&file).unwrap();
+        if case == "abandoned" {
+            let mut line: Value = serde_json::from_str(original.trim()).unwrap();
+            line["pid"] = json!(u32::MAX);
+            line["started"] = json!(0);
+            std::fs::write(&file, format!("{line}\n")).unwrap();
+        } else {
+            std::fs::write(&file, format!("{original}not-json\n")).unwrap();
+        }
+        let s = server();
+        let n = Arc::new(AtomicUsize::new(0));
+        let m = c
+            .model(&source(), connector(s.url.clone(), n.clone()))
+            .unwrap();
+        let root = root();
+        let _scope = root.enter();
+        let error = call(m.as_ref()).unwrap_err();
+        assert!(error.contains("UNKNOWN"), "{error}");
+        assert_eq!(n.load(Ordering::SeqCst), 0);
+        assert_eq!(s.connections.load(Ordering::SeqCst), 0);
+        super::super::write_refusal(
+            &format!("campaign-{case}"),
+            json!({"original":original,"error":error,"constructors":0,"http_connections":0,"reservation_created":reservation.line.id}),
+        );
+    }
+}
+
+#[test]
+fn no_controller_scope_and_wrong_vertex_identity_refuse_before_network() {
+    let (_d, c) = fixture(7.0, Some(opening()));
+    let s = server();
+    let n = Arc::new(AtomicUsize::new(0));
+    let m = c
+        .model(&source(), connector(s.url.clone(), n.clone()))
+        .unwrap();
+    assert!(call(m.as_ref()).unwrap_err().contains("B2 scope"));
+    assert_eq!(n.load(Ordering::SeqCst), 0);
+    let mut wrong = source();
+    wrong.params.insert("location".into(), "us-east5".into());
+    assert!(c
+        .model(&wrong, connector(s.url.clone(), n.clone()))
+        .is_err());
+    let wrong_client: Vertex =
+        Arc::new(|_, _, _, _| Ok(OpenAiLlm::new("http://127.0.0.1:1", "wrong-model")));
+    let m = c.model(&source(), wrong_client).unwrap();
+    let root = root();
+    let _scope = root.enter();
+    assert!(call(m.as_ref()).unwrap_err().contains("identity"));
+    assert_eq!(s.connections.load(Ordering::SeqCst), 0);
+    assert!(c.ledger().lines(&day()[..7]).0.is_empty());
+}
+
+fn role_source(role: &str) -> ModelSource {
+    let mut s = source();
+    s.name = format!("demo-deepseek-{role}");
+    s
+}
+fn gates(gate: crate::daemon_host::navigateur::film::CaptureGate) -> super::super::Factories {
+    super::super::Factories::new(
+        gate,
+        ["orchestrator", "analyste", "auxiliary"]
+            .into_iter()
+            .map(|r| (r.to_string(), role_source(r)))
+            .collect(),
+    )
+}
+
+#[test]
+fn pending_real_host_assembly_only_binds_the_canonical_ledger_and_lazy_factories() {
+    let d = tempfile::tempdir().unwrap();
+    let empty: crate::daemon_host::chat::ChatModel = Arc::new(|_| Err("not connected".into()));
+    let host = crate::daemon_host::chat_qui_code::hote(d.path(), empty);
+    let host =
+        gates(crate::daemon_host::navigateur::film::CaptureGate::default()).pending_real_host(host);
+    assert_eq!(
+        host.ledger().dir,
+        std::path::Path::new(REAL_BASE).join("usage")
+    );
+    assert_eq!(
+        host.ledger().prices_path,
+        std::path::Path::new(REAL_BASE).join("prices.json")
+    );
+    // Merely constructing the named service never loads ADC. No generation/provider is invoked here.
+    let model = (host.modele_nomme)(&role_source("analyste")).unwrap();
+    assert_eq!(model.name(), MODEL);
+}
+
+#[test]
+#[cfg_attr(
+    not(feature = "navigateur"),
+    ignore = "browser required; a skip is not green"
+)]
+fn two_disposable_hosts_keep_one_campaign_ledger_for_all_guarded_role_factories() {
+    use super::super::fake_sse::{FakeServer, Reply};
+    use crate::daemon_host::navigateur::film::Film;
+    use crate::daemon_host::navigateur::{navigateur_ou_saut, Navigateur};
+    let temporary = tempfile::tempdir().unwrap();
+    let out = std::env::var_os("RAG3WEAVER_TEAM_PROOF")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| temporary.path().to_path_buf())
+        .join("campaign-two-hosts");
+    std::fs::create_dir_all(&out).unwrap();
+    let base = out.join("fixture-campaign");
+    std::fs::create_dir_all(&base).unwrap();
+    std::fs::write(base.join("prices.json"), prices(7.0).to_string()).unwrap();
+    let campaign = Campaign::new(&base, Some(opening()));
+    let replies=(0..6).map(|_|Reply::Sse{frames:vec![json!({"choices":[{"index":0,"delta":{"content":"A17"},"finish_reason":null}]}).to_string(),json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}).to_string(),json!({"choices":[],"usage":{"prompt_tokens":100,"completion_tokens":10,"prompt_tokens_details":{"cached_tokens":20}}}).to_string()]}).collect();
+    let server = FakeServer::start_sequence(replies);
+    let constructors = Arc::new(AtomicUsize::new(0));
+    let vertex = connector(server.url.clone(), constructors.clone());
+    let film = Film::new(
+        &out.join("film"),
+        "Explicit prospective ledger across disposable hosts (local Vertex double)",
+    );
+    let policy = gates(film.gate());
+    let binary = navigateur_ou_saut("campaign registry").expect("browser required");
+    let mut browser = Navigateur::lancer(&binary);
+    let _ = browser.end_the_film();
+    browser.start_filming(film);
+    browser.aller("data:text/html,<body><h1>Campaign fixture, not real spending</h1><pre id=state>Before any provider</pre></body>","!!document.getElementById('state')");
+    browser.prepare_model_capture(Path::new("ffmpeg")).unwrap();
+    let mut states = Vec::new();
+    for attempt in ["host-a", "host-b"] {
+        let home = tempfile::tempdir_in(temporary.path()).unwrap();
+        let host_path = home.path().to_path_buf();
+        let p = policy.clone();
+        let c = campaign.clone();
+        let v = vertex.clone();
+        let root_source = role_source("orchestrator");
+        let empty: crate::daemon_host::chat::ChatModel = Arc::new(|_| Err("not connected".into()));
+        let workshop = super::super::atelier_avec_hote(
+            home.path(),
+            empty,
+            |m| m["models"]["llm"] = serde_json::to_value(&root_source).unwrap(),
+            move |h| p.campaign_host(h, c, v),
+        );
+        assert_eq!(workshop.host.ledger().dir, campaign.ledger().dir);
+        assert_eq!(
+            workshop.host.ledger().prices_path,
+            campaign.ledger().prices_path
+        );
+        let parent = Scope::root(
+            Caller {
+                agent: format!("parent-{attempt}"),
+                session: format!("session-{attempt}"),
+                run: format!("run-{attempt}"),
+                human: false,
+            },
+            Limits {
+                max_depth: 1,
+                max_usd: 0.1,
+                timeout: Duration::from_secs(30),
+            },
+        )
+        .unwrap();
+        let before = campaign.state().unwrap();
+        for role in ["orchestrator", "analyste", "auxiliary"] {
+            let model = if role == "orchestrator" {
+                workshop
+                    .host
+                    .with_backend(&workshop.h, |b| {
+                        workshop
+                            .host
+                            .llm_du_chat(&workshop.h.manifest, &b.prepared())
+                    })
+                    .unwrap()
+                    .unwrap()
+            } else {
+                (workshop.host.modele_nomme)(&role_source(role)).unwrap()
+            };
+            let child = parent
+                .child(
+                    "analyste",
+                    &format!("child-{attempt}"),
+                    parent.limits().clone(),
+                )
+                .unwrap();
+            let _ambient = crate::usage_ledger::attribute(Caller {
+                agent: "ambient-human".into(),
+                session: "ambient".into(),
+                run: "ambient".into(),
+                human: true,
+            });
+            let _scope = if role == "analyste" {
+                child.enter()
+            } else {
+                parent.enter()
+            };
+            call(model.as_ref()).unwrap();
+        }
+        let after = campaign.state().unwrap();
+        states.push(json!({"attempt":attempt,"before":before,"after":after}));
+        assert!(workshop.host.shutdown().is_empty());
+        drop(workshop);
+        drop(home);
+        assert!(!host_path.exists());
+    }
+    let l = campaign.ledger();
+    let (lines, bad) = l.lines(&day()[..7]);
+    assert!(bad.is_empty());
+    assert_eq!(lines.len(), 12);
+    assert_eq!(constructors.load(Ordering::SeqCst), 6);
+    assert_eq!(server.connections.load(Ordering::SeqCst), 6);
+    assert!(
+        (states[1]["before"]["prospective_spent_and_held"]
+            .as_f64()
+            .unwrap()
+            - 0.0001098)
+            .abs()
+            < 1e-12
+    );
+    assert!(
+        (campaign.state().unwrap()["prospective_spent_and_held"]
+            .as_f64()
+            .unwrap()
+            - 0.0002196)
+            .abs()
+            < 1e-12
+    );
+    for line in &lines {
+        assert!(!line.caller.human && !line.free);
+        if line.caller.agent == "analyste" {
+            assert_eq!(line.ancestor_runs.len(), 1);
+        } else {
+            assert!(line.ancestor_runs.is_empty());
+        }
+    }
+    assert_eq!(
+        policy
+            .events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| e["phase"] == "connected_identity_before_generate" && e["ok"] == true)
+            .count(),
+        6
+    );
+    let text=format!("Opening upper spent=2 USD, held=1 USD\nProspective allowance=7 USD\nLocal calls=6, reserve/settle lines=12\nProspective spent={:.7} USD\nHomes removed; common ledger retained",campaign.state().unwrap()["prospective_spent_and_held"].as_f64().unwrap());
+    browser.evaluer(&format!(
+        "document.getElementById('state').textContent={};true",
+        serde_json::to_string(&text).unwrap()
+    ));
+    browser.film_checkpoint().unwrap();
+    let movie = browser.end_the_film().unwrap().unwrap();
+    super::super::write_refusal(
+        "campaign-host-factories",
+        json!({"local_only":true,"opening":{"upper_spent":2,"upper_held":1},"states":states,"constructors":6,"http_connections":6,"lines":lines,"factory_events":policy.events.lock().unwrap().clone(),"film":movie,"historical_ledgers_modified":false}),
     );
 }
