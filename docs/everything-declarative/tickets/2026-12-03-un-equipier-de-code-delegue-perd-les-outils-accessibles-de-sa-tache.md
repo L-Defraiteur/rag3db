@@ -75,3 +75,12 @@ OutilsDuChat/DeclarationTools existants, mêmes gardes de tâche et empreintes ;
 dry_plan tient compte des capacités de l'adaptateur réel et du port tools
 câblé (effet conservateur). Aucun routage backend créé ni classement erreur
 Offered modifié : propriété Archi distincte, coordination maintenue.
+
+
+9314522773 : 10PASS/1FAIL/0ignored en12,14s. Dernière assertion exigeait le
+principal intact alors que la fixture avait gardé teammate.workspace par
+défaut (sur place). Ce n'est pas une fuite de racine : contrat de fixture
+incorrect. Déclare workspace=copy comme le témoin chat_qui_code existant et
+ajoute assert_ne des racines canoniques avant toute opération. Gardes et
+assertion principal inchangé restent exigées. Résultat historique conservé
+(green/tests.log), aucune modification supplémentaire du runtime.

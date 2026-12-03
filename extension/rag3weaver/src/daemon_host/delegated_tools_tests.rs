@@ -9,6 +9,7 @@ fn exercise(tools: Option<Value>, role: Option<Value>, wired: Option<Value>, cal
     let d = tempfile::tempdir().unwrap();
     let (repo, manifest) = super::chat_qui_code::depot_inscrit(d.path(), true);
     let mut m: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    m["teammate"]["workspace"] = json!("copy");
     m["workspace"]["commands"] = json!("off");
     m["tools"].as_object_mut().unwrap().retain(|_, t| t["policy"]["run_commands"] != true);
     m["graph_runs"] = json!({"nodes":["ValueNode","AgentTurnNode"]});
@@ -46,6 +47,7 @@ fn exercise(tools: Option<Value>, role: Option<Value>, wired: Option<Value>, cal
     let h = host.hosted(&manifest).unwrap();
     let task = host.ouvrir_une_tache(&h.id, "delegated-probe").unwrap();
     let root = task.workspace.as_ref().unwrap().racine.clone();
+    assert_ne!(root.canonicalize().unwrap(), repo.canonicalize().unwrap(), "this witness requires a separate task workspace");
     let adapters = host.agent_adapters(&task.id);
     let out = crate::backend::with_agent_adapters(Some(adapters), || host.with_backend_id(&task.id, |b| {
         if dry { b.call("run_graph", json!({"mermaid":graph,"arguments":{},"dry_run":true,"models":true})) }
