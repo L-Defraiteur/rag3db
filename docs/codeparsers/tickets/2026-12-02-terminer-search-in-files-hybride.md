@@ -1,6 +1,6 @@
 # Terminer search_in_files hybride
 
-- **État** : en cours, lot1 intégré ; lot2 rendu pour lib124 le3décembre10:35:30, diagnostic Embar requis avant reprise ; Banc ensuite
+- **État** : en cours, lot1 intégré ; lot2 rendu pour lib124 le3décembre10:35:30, correctif et qualification Embar requis avant reprise ; Banc ensuite
 - **Famille** : produit
 - **Gravité** : planification, recherche de passages dans les fichiers et sorties volumineuses
 - **Atteignable en service** : oui pour le lot1 livré dans les catalogues code/snapshot/atelier ; sorties d’outils encore en attente
@@ -411,3 +411,35 @@ aucun transfert du vert du témoin à la lib. CP ne lance ni fournisseur, ni sig
 ni rejeu de ce test d'activation dans ce mandat de coordination.
 Ce suivi vit sur une branche documentaire séparée ; tête refusée et file
 préservées. Le ticket reste ouvert pour lot2/Banc ; refus navigateur distincts.
+
+
+### Condition concertée avec Embar après témoin privé
+
+Embar a reproduit un mécanisme sur la fixture exacte66069dc543/Python3.14.10,
+témoin2600c3f079 sous poste CPU32G et timeout20s : SIGTERM ordinaire sort
+rc0 avec arrete ; SIGTERM injecté pendant Condition._acquire_restore/Thread.start
+produit SystemExit puis release unlocked lock, absorbé par socketserver,
+fixture encore vivante sans arrete après0.6s. Le reproducer retourne rc0 car
+il constate le défaut : ce n'est PAS une correction verte. Mécanisme compatible
+avec les traces, site Rust historique wait4 toujours non prouvé.
+
+[Ticket propriétaire Embar](https://github.com/L-Defraiteur/rag3db/blob/c8f9a56a88/docs/embarquement/tickets/2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md),
+branche cx-emb-activation-ro-20261203-r1, rapport05 complété surc8f9a56a88.
+Embar confirme les critères de sortie : correction préservant l'intention
+d'arrêt, juge sortie bornée + événement arrete rouge puis vert, puis le Rust
+exact profil_etranger_entre_processus_est_refuse sur un parent composé compatible.
+Un bornage qui masquerait un enfant survivant ne suffit pas. Aucune correction
+n'est encore qualifiée ; pas de simple rerun/redépôt de031 ni train complet.
+L'en-tête du ticket propriétairec8f9 est encore hors format check_tickets :
+porteur averti de le mettre en conformité avant son dépôt, sans importer ce
+fichier dans la branche CP ni modifier sa preuve.
+
+Preuves Embar finales17 fichiers selon son signal, vérifiées sur deux postes,
+manifeste bb3715e05507fb2e53fba6541ba05166c0022bb503bc1a39f9a9cf9d76da9e27.
+L'archive CP du verdict, témoin, validations officielles et relevé60c2a35d86
+copié contient42 pièces dans complete-manifest.json, vérifiées sur PC et
+sur tablette, aucun écart. Le manifeste Embar13 du relevé initial a été relu
+avec l'empreinte51c386…5762 attendue. Observation du témoin OFFICIEL conservée :
+summary off, coupe17162 octets sans marqueur, passage5005–5016, marqueur relu.
+Ces observations qualifient le témoin, jamais la lib124 ; aucun appel fournisseur,
+signal ou rejeu CP de l'activation n'a été exécuté dans cette coordination.
