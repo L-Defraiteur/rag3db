@@ -61,7 +61,7 @@ conduit par Archi reste indépendant, aucun de ses helpers n'est repris ici.
 
 Tête EXACTE66efd990ed14e230e374a9b189070d57d445e54e,
 branche cx-ed-anchor-arrival-r1, propre aux deux postes. Les preuves sont
-publiées sur branche séparée cx-ed-anchor-arrival-proofs-r1 ; les deux seuls
+publiées sur branche séparée cx-ed-anchor-arrival-proofs-r1 ; au pin documentaire 3671655d7d, les deux seuls
 changements de cette dernière sont des documents, pas une nouvelle source
 produit qualifiée. Aucun dépôt, PR ou intégration n'est déduit de ces preuves.
 

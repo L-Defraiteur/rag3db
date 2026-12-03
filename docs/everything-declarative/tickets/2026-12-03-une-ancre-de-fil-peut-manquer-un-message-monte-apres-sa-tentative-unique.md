@@ -141,3 +141,21 @@ carte (trois1/0/0), pas les relances ancre. L'agrégat officiel2/1 est conservé
 séparément ; bruts ancre manquants non reconstitués. Ticket outillage dédié
 2026-12-03-les-relances-de-plusieurs-temoins-ecrasent-les-journaux-precedents.
 Aucun rejeu, dépôt ou changement de file manuel ; source ancre66 inchangée.
+
+
+### Verdict officiel acquis — 05:28:57
+
+Seconde passe automatique ed203f68a0 : 117 verts/1 rouge/0 ignoré,
+seule assertion ancre encore rouge (navigateur.log:543). La carte passe dans
+ce groupe ; le premier groupe 116/2/0 reste conservé. À 05:26:10 le pousseur
+bissecte ; docs seules vertes, intégrées PR1228 à
+b5352c2e50ea7752ed1f968028500274dc45b043. À 05:28:57 il rend
+ed-launch-pieces-2 rouge, ancre rouge sur trois relances selon son verdict.
+C'est une attribution de bissection du pousseur, pas une causalité des pièces
+établie par observation. L'enfant n'est pas clos ni redéposé.
+
+Archive finale distincte child-final-052857 : 13 fichiers, manifeste SHA,
+copie PC/local réhachée sans écart. Les snapshots intermédiaires restent
+conservés. Aucun rejeu manuel ni changement de file ; correction ancre66
+et correction carte edab restent des pins qualifiés distincts, non déduits
+de ces verdicts historiques.
