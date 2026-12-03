@@ -282,3 +282,21 @@ clé de fichier run/outil-appel-empreinte(contenu). Brut et vue restent distinct
 les anciennes poignées sans empreinte restent lisibles ; même namespace,
 même portée et même durée de vie. Aucune prétention de vert sur ce changement
 avant qualification ciblée et nouvelle attestation exact-head.
+
+## Lot2 : qualification finale après double coupure
+
+Sur16cefb3187,52PASS/0FAIL/0ignored,25.53s hors compilation, poste CPU32G,
+8jobs, timeout30min, même lib/target. Le nouveau témoin de double coupure
+vérifie que la réponse classée reste bornée ET que le brut entier existe
+encore. Un témoin backend supplémentaire monte son modèle sparse publié
+puis appelle le vrai wrapper : le signal sparse est actif, ses appels sont
+comptés et le passage garde sa poignée scoped d'origine. Le parcours réel
+commande→search_in_files→read_result et les50 témoins précédents restent verts.
+Preuves : output-search-20261203/targeted-final-r2/{head.txt,test.log,test.rc}.
+
+La tête suivant ce constat ne change que le ticket. Dernière attestation à
+produire sur cette tête exacte/propre : final-features-r2/. Le9/9 précédent
+sur cca1988860 reste conservé mais ne sert pas au dépôt final. Garde des trois
+catalogues inchangée et README livrés ; le parent reste ouvert pour l'atterrissage
+puis l'échantillon du Banc. Les refus navigateur ancre/worker ne sont ni effacés
+ni rejoués dans cette qualification ciblée du lot de recherche.
