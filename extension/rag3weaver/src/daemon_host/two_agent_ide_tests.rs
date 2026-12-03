@@ -532,7 +532,7 @@ fn run_delivery_summary(refuse_child: bool) {
             };
             let path=n.evaluer("location.pathname").as_str().unwrap().to_string();let parts:Vec<_>=path.split('/').filter(|p|!p.is_empty()).collect();let at=parts.iter().position(|p|*p=="taches").unwrap();
             let response=crate::daemon_host::tests::demander("GET",&format!("{base}/ide/teammate/thread?backend={}&task={}&verbosity=verbose",parts[at-1],parts[at+1]),Some("j"));
-            let api:Value=serde_json::from_str(&response.1).unwrap();
+            let api=response.1;
             let conclusion=n.evaluer("!!document.querySelector('[data-task-thread] [data-conclusion]')");
             let before=json!({"dom":row,"api":api,"held_after_actual_read":held.held(),"child_http_requests_before_release":analyst.connections.load(std::sync::atomic::Ordering::SeqCst),"parent_conclusion":conclusion});
             std::fs::write(proof_dir.join("live-before-return.json"),serde_json::to_vec_pretty(&before).unwrap()).unwrap();
