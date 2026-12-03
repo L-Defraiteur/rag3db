@@ -1,6 +1,6 @@
 //! B2's independent delegation scopes and inherited resource budgets.
 //! Calls retain their own identity, and their exact ancestors, in the existing ledger.
-//! No host or model adapter installs this contract in this lot.
+//! The controller, its delegated turns and bound auxiliary models share the same admission authority.
 
 use super::{Call, Caller, Ledger, Line, Prices, Reservation, Tariff, Tokens};
 use std::time::{Duration, Instant};
@@ -288,4 +288,28 @@ impl Limits {
         }
         Ok(limits)
     }
+}
+
+impl Scope {
+    /// A model service carries its controller's authority across execution threads.
+    pub fn bind_model(&self, model: std::sync::Arc<dyn crate::llm::Llm>) -> std::sync::Arc<dyn crate::llm::Llm> {
+        std::sync::Arc::new(BoundModel { scope: self.clone(), inner: model })
+    }
+}
+
+/// A call context, not another meter: the inner MeteredLlm remains the sole reserver/settler.
+struct BoundModel {
+    scope: Scope,
+    inner: std::sync::Arc<dyn crate::llm::Llm>,
+}
+
+impl crate::llm::Llm for BoundModel {
+    fn generate(&self, turns: &[crate::llm::Turn], opts: &crate::llm::GenOptions, sink: &mut dyn crate::llm::TokenSink)
+        -> Result<(crate::llm::Finish, crate::llm::Usage), crate::llm::LlmError> {
+        self.scope.check().map_err(crate::llm::LlmError::Model)?;
+        let _authority = self.scope.enter();
+        self.inner.generate(turns, opts, sink)
+    }
+    fn context_len(&self) -> usize { self.inner.context_len() }
+    fn name(&self) -> &str { self.inner.name() }
 }

@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 3 décembre 2026 — **Les appels délégués peuvent partager les bornes de leur contrôleur.**
+  `teammate.delegation` déclare profondeur, dollars et délai d’admission ; le coût enfant
+  remonte une seule fois au parent. Raccord qualifié sur doubles, parcours IDE gardé et
+  arrêt physique/reprise durable encore ouverts (rapport archi du 3 décembre).
+
 - 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
   tours ont été écrits quand `Turn` ne déclarait que bm25, rouverte sous le gabarit qui déclare `vector`, retrouve ces
   tours par leur sens : leur dette d'embarquement est vue à l'enregistrement de l'entité, et la première recherche qui
