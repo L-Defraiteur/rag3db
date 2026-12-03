@@ -18,7 +18,7 @@ def controls():
             'new_model_generations':0,'rule_inputs_supplied_by_judge':[],
             'call_id':'replay','tool':'run_graph','arguments':{'graph':'normalize','arguments':{'source':'heldout.xlsx'}},
             'heldout_sha256':'heldout-source-sha','original_source_sha256':'original-source-sha',
-            'response':{'result':[{'data':x} for x in expected]}}}
+            'response':{'result':[{'data':copy.deepcopy(x)} for x in expected]}}}
     return expected,proof
 
 class NormalizationControls(unittest.TestCase):

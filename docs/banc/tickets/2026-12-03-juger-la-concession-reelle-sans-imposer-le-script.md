@@ -201,3 +201,11 @@ un fournisseur. Conserver les reçus de déclaration/lecture/exécution avec IDs
 backend/copie, SHAs avant-après et réserve/génération modèle zéro. Aucun verdict
 injecté dans l'IDE/tickets produit. Qualification du juge sans repayer ; aucune
 nouvelle dépense réelle lancée pendant cette préparation.
+
+Contrôles du juge séparé normalisation : d03f550aab rouge3FAIL/4PASS.
+Implémentation930e071cf6 :6PASS/1FAIL, diagnostic harnais uniquement : les données
+attendues et réponse synthétique partageaient les mêmes objets Python, le cas
+négatif modifiait aussi son oracle. Correction du harnais par copie indépendante,
+sans assouplir les conditions du juge. Les deux sorties sont conservées dans
+R/banc-concession-normalization-20261203/{red.log,green.log} ; les contrôles
+restent unitaires, jamais présentés comme une réexécution native livrée.
