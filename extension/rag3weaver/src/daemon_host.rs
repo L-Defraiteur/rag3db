@@ -6250,3 +6250,6 @@ mod witness_owner_tests;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
 #[path = "daemon_host/delegated_tools_tests.rs"]
 mod delegated_tools_tests;
+
+#[cfg(all(test, unix, feature = "rag3db-native", feature = "code"))]
+mod ticket_board_search_tests;
