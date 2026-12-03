@@ -114,14 +114,14 @@ fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: boo
                 if complete {
                     steps.extend(verification_script::steps(BACKEND, DELEGATE, &results));
                     if verification_script::verified(&results) {
-                        let proof = format!("- **État** : clos\n\n## Preuves de résolution\n\nFiltre corrigé et fiches ouverts par les vrais outils :\n{}\n{}\n{}\n", results[12], results[13], results[14]);
+                        let proof = verification_script::closure_content(&results);
                         steps.extend([
-                            ("edit_file", json!({"path": "docs/tickets/prix-a-clarifier.md", "old": "- **État** : ouvert", "new": proof})),
+                            ("edit_file", json!({"path": "docs/tickets/prix-a-clarifier.md", "content": proof})),
                             ("run_command", json!({"command": "mkdir -p docs/tickets/closed"})),
                             ("run_command", json!({"command": "mv docs/tickets/prix-a-clarifier.md docs/tickets/closed/prix-a-clarifier.md"})),
                             ("read_file", json!({"path": "docs/tickets/closed/prix-a-clarifier.md"})),
                         ]);
-                        if results.len() == steps.len() && results.last().is_some_and(|r| r.contains("État** : clos") && r.contains("Preuves de résolution")) && !results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false)) {
+                        if results.len() == steps.len() && results.last().is_some_and(|r| r.contains("État** : résolu") && r.contains("Preuves de résolution")) && !results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false)) {
                             return answer(turns, opts, sink, "Le catalogue est corrigé, les fiches sont vérifiées et le ticket clos sur leurs preuves.", calls(&[("step_done", json!({"item": "", "succeeded": true, "done": "Catalogue livré : filtre prix corrigé et fiches ouvertes ; ticket clos avec preuves.", "remaining": ""}))]));
                         }
                     }
@@ -433,7 +433,7 @@ fn two_dealer_agents_correct_a_real_failed_filter_and_close_their_ticket_on_veri
         assert_eq!(r[price].as_f64(), expected["prix_ttc"].as_f64());
     }
     assert!(e.child_runs.as_array().unwrap().iter().any(|r| r["prompt"].as_str().is_some_and(|p| p.contains("Corrige le filtre")) && r["results"].as_array().is_some_and(|rs| rs.len() == 2)), "actual return to the same declared teammate must be preserved");
-    assert!(e.results.get(18).is_some_and(|r| r.contains("État** : clos") && r.contains("Preuves de résolution")), "closure must be read back through the agent's real tool");
+    assert!(e.results.get(18).is_some_and(|r| r.contains("État** : résolu") && r.contains("Preuves de résolution")), "closure must be read back through the agent's real tool");
     assert!(e.effects["task_tickets"]["tickets"].as_array().is_some_and(|ts| !ts.iter().any(|t| t["fields"]["Pour"] == "dealer-inspector")), "the ticket must actually leave the canonical open table after closure");
     assert!(e.mailbox.iter().any(|r| r["kind"] == "step_done" && r["succeeded"] == true), "finish only after real verification and closure");
 }

@@ -9,9 +9,18 @@ seule. Témoin magasin PR1232/da818e1fda acquis dans l'ascendance de la base.
 
 Ticket avant diff :
 `docs/tty/tickets/2026-12-03-prouver-la-concession-a-deux-agents-par-les-outils.md`.
-WT neuf `~/git_workspaces/tty/03-12-2026-concession`, branche
-`cx-tty-concession-two-agents`, base b598e3a3e2. Aucun fichier Banc réservé,
-ni runtime Archi ou A2 modifié. Chaque commit poussé sur cette branche.
+WT `~/git_workspaces/tty/03-12-2026-concession`, branche actuelle
+`cx-tty-concession-union-3`, composée sur9605f8ba3642693f0a2e21aee48ed511ca0cfac3.
+Anciennes branches two-agents et routing-2 conservées. Dernier pin de construction
+joué :5c62d73ebd, résultat à relever dans journaux-tty/2026-12-03-concession/
+union-build-rhai.log sur luciepc ; source/rc séparés. Le témoin complet est
+préparé mais attend construction verte avant exécution. Aucun fichier Banc,
+runtime Archi ou A2 modifié. Chaque commit poussé sur sa branche.
+
+PC : WT tty/21-11-2026-tty-card, cible target-cx-tty-wt/21-11-2026-tty-card-crate,
+helper run-union.sh <SHA> <filtre> <label>, sous poste cpu32G. Pas de dépôt de
+composition autorisé présumé. Ticket reste ouvert ; capture et passage au réel
+avec Banc après premier complet qualifié, aucun Vertex ici.
 
 ## Pièces, pas solution ni oracle donnés aux agents
 

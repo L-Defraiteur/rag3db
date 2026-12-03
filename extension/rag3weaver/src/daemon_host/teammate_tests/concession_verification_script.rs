@@ -68,3 +68,13 @@ pub(super) fn verified(results: &[String]) -> bool {
         && card.len() == 1 && card[0][reference] == filtered[0][reference]
         && unknown.len() == 1 && unknown[0][price].is_null() && unknown[0][status] == "sur demande"
 }
+
+/// The model rewrites the ticket it actually read, preserving all header fields.
+pub(super) fn closure_content(results: &[String]) -> String {
+    let body = results.get(8).map(String::as_str).unwrap_or("").lines().filter_map(|line| {
+        let (number, content) = line.split_once('|')?;
+        if number.len() != 5 || !number.chars().all(|c| c.is_ascii_digit()) { return None; }
+        Some(content.strip_prefix(' ').unwrap_or(content))
+    }).collect::<Vec<_>>().join("\n");
+    format!("{}\n\n## Preuves de résolution\n\nFiltre corrigé et fiches ouverts par les vrais outils :\n{}\n{}\n{}\n", body.replace("- **État** : ouvert", "- **État** : résolu"), results[12], results[13], results[14])
+}
