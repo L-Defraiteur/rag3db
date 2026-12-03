@@ -160,3 +160,12 @@ L'autre échec dataset.lit (log:541-542) reste distinct ; aucune cause commune
 de cette archive reste à obtenir avant de prétendre une copie vérifiée par CP.
 Isolé automatique6ce1aeae4a encore en cours au signal. Aucun run, rejeu,
 redépôt ou changement de file ; A2 reste suspendu selon TTY.
+
+Provenance EMB précisée, relayée par TTY : archive canonique PC
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-train-20261203-063405,
+complete-manifest19, SHA256
+c344eea4e30f985c7773eb47af49fb120b3818a8d428beca2c53c241875ab502.
+Pin train8d1bc3cc69/06:34:05, navigateur.log:568-569. Ces références sont
+consignées selon le signal EMB, sans revendiquer une relecture intégrale TTY
+ou CP. Elles précisent le paragraphe précédent ; le prérequis avant carte,
+l'ancre distincte, la cause non établie et l'isolé6ce1 au signal restent inchangés.
