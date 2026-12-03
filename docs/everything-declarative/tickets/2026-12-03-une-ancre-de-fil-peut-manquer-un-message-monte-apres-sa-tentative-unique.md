@@ -182,3 +182,28 @@ Ces signatures ne sont pas assimilées à l'ancre.
 Recherche attend une base corrigée compatible, sans redépôt identique.
 Aucun run mandaté par ce rattachement, aucun vert auteur transféré, aucun
 changement de file ; correction ancre et ses preuves antérieures conservées.
+
+
+### Occurrence train lexical — 06:34:05
+
+Transmission du propriétaire : train officiel
+pusher-20261203-061821-143-emb-lexical-backend-02-12+1,
+tête 8d1bc3cc69, navigateur 115/2/0. Signature ancre dans
+navigateur.log:541-542 (trace également référencée à 573) :
+hive_task_thread_tests::a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction,
+dataset.lit non vrai pendant 20 secondes, message le-fil:0,
+réseau achevé, en vol [] et erreurs []. La seconde signature, carte
+avancement attendant une entrée chat, reste distincte ; aucune causalité
+lexical, TTY ou commune aux deux refus établie.
+
+Archive PC transmise :
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-train-20261203-063405 ;
+complete-manifest, 19 fichiers, SHA
+c344eea4e30f985c7773eb47af49fb120b3818a8d428beca2c53c241875ab502.
+Conformité rapportée par le propriétaire, sans réhachage indépendant ED.
+Les stdout communs dupliqués sont conservés sans prétention de bruts
+indépendants par test (limite du ticket outillage 1df6c51cad).
+
+Isolé automatique 6ce1aeae4a encore en cours au moment de la transmission :
+pas de verdict anticipé, rejeu ou redépôt manuel. Source corrective
+66efd990ed inchangée, aucun de ses verts attribué à ce train.
