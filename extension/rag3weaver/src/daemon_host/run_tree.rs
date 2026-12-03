@@ -73,17 +73,17 @@ impl DaemonHost {
         }
         // Topics may have been received out of order. Depth follows execution parents,
         // never the position of RunStarted in the journal. Deepest children attach first.
-        let mut deepest: Vec<_> = ordre.iter().map(|id| {
+        let mut deepest: Vec<_> = ordre.iter().enumerate().map(|(index, id)| {
             let mut seen = std::collections::HashSet::new();
             let mut current = id.as_str();
             while seen.insert(current) {
                 let Some(parent) = runs.get(current).and_then(|r| r["parent"].as_str()) else { break };
                 current = parent;
             }
-            (seen.len(), id)
+            (seen.len(), index, id)
         }).collect();
-        deepest.sort_by_key(|(depth, _)| std::cmp::Reverse(*depth));
-        for (_, id) in deepest {
+        deepest.sort_by_key(|(depth, index, _)| (std::cmp::Reverse(*depth), std::cmp::Reverse(*index)));
+        for (_, _, id) in deepest {
             if id == run {
                 continue;
             }

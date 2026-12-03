@@ -368,6 +368,7 @@ impl Navigateur {
     }
 
     /// Native demo viewport and screencast bounds, scoped to this witness (including later tabs).
+    #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
     pub(crate) fn set_capture_viewport(&mut self, width: u32, height: u32) {
         self.capture_size = Some((width, height));
         self.apply_capture_viewport();
@@ -401,6 +402,7 @@ impl Navigateur {
     }
 
     /// Persist the current rendered page too, even if a fast result produced no further screencast event.
+    #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
     pub(crate) fn film_checkpoint(&mut self) -> Result<(), String> {
         if self.film.is_none() { return Err("no active film for checkpoint".into()); }
         let shot = self.commande("Page.captureScreenshot", json!({"format":"jpeg","quality":80}));

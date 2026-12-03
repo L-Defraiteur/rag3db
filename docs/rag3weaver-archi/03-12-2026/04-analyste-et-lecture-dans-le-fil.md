@@ -158,3 +158,22 @@ mais le fichier racine écrit après la fin les perd : l'entrée provisoire sous
 rapatriée quand son parent root devient connu. Ceci est prouvé par ordre imposé, pas déduit
 rétroactivement d'un film. Journal PC archi-live-order.log conservé avant correction.
 Le raccord doit préserver la lecture à travers ce transfert, sans desserrer le filtre de tâche.
+
+## Régressions et réserves levées avant la suite
+
+Sur17628a8195, passe élargie :29/0/0,23.52s, validation-g58tpr9x VERT ;
+recette navigateur initiale4/9/0 : neuf ouvertures atelier refusées faute de feature token-count,
+avant toute assertion UI, validation-6l6sc1xa ROUGE. Recette corrigée sans changement source :
+**13/0/0 navigateur,115.49s**, puis **53/0/0 CPU,6.62s**. Le nom de filtre supplémentaire
+`a_late_mailbox_reply_does_not_restore_the_answered_approval` ne correspondait à aucun test :
+il n'est pas compté dans ces13 ; le vrai nom est `a_late_mailbox_reply_never_reopens_a_closed_approval`.
+La suite check_features de cette composition reste rouge au jeu rag3db-native,daemon :
+dead_code sur set_capture_viewport/film_checkpoint hérités de8bf. Banc autorise le delta **cfg seul**
+sur ces deux méthodes, aucun corps changé : tous leurs consommateurs sont dans les témoins
+code+native+openai/Linux. Aucun allow, faux usage, ni transfert de l'ancien F9 d'une autre tête.
+Portée de cette passe composée : validation-m3br2hsr ROUGE ; journaux176-token conservés.
+
+Un contrôle complémentaire de non-régression de l'arbre surfbcd8a32e9 échoue0/1/0,0.00s,
+validation-3sm9e76n : le tri par profondeur seul inverse des frères lors des insertions en tête.
+Le tri conserve maintenant aussi l'ordre des frères, par indice inverse à profondeur égale.
+Le rouge est conservé dans archi-live-sibling-red.log ; aucune réattribution aux anciens films.
