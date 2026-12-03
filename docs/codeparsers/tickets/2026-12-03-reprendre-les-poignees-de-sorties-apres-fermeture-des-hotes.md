@@ -46,3 +46,27 @@ le marqueur final `(output truncated)` reste compatible avec toolview.tsx.
 README explicite les poignées, leur lecture par lignes et la rétention.
 Preuves : ~/.cache/codeparsers-notes/tool-output-handles-reprise-20261203/
 (source.patch,apply.log,apply.rc,unmerged.txt,conflicted/).
+
+## Qualification de bd6ed25f0c
+
+Sous poste CPU32G,8jobs, timeout35min à luciepc, target CP unique repris par
+la garde officielle après vérification sans utilisateur du verrou Cargo :
+86PASS/0FAIL/0ignored,215.43s (hors compilation). Filtres tool_output_handle,
+chat::tests,bounded_results,context_rewrite, exécution séquentielle. La commande
+10000 lignes relit bien la9000e ; la coupe brute, la réouverture du stockage,
+le délestage avec/sans résumé et les chemins de chat sont verts.
+Le module OutputKeep est identique à la source8cc3d8d365 (SHA256
+25dd4840b4987d7450d4787f2be52bd0d71ff47a1c108066a607c5d1eae14073).
+
+Témoin navigateur exact le_relais_du_chat_garde_sa_cible_quand_le_texte_est_tronque :
+1PASS/0FAIL/0ignored,19.93s, navigateur exigé ; confinement VERT,
+validation-uodbv4mw, film conservé. Budget600s et enveloppe15min sous poste32G.
+Archives luciepc : ~/.cache/codeparsers-notes/tool-output-handles-reprise-20261203/
+{targeted,browser}/{head.txt,test.log,test.rc}, browser/validation/ et browser/films/.
+Le rouge d'origine et le rouge distinct du train FD restent conservés ;
+aucun rejeu de ces défauts n'est prétendu ici. Les tickets historiques FD et
+commandes de fond hérités restent distincts de cette qualification.
+
+La tête suivant ce constat ne change que le ticket : mêmes octets Rust testés.
+Étape restante avant dépôt : check_features sur cette tête propre exacte,
+preuves final-features/ à lire avant toute reprise ; anciens verts non réutilisés.
