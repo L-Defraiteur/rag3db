@@ -10,16 +10,22 @@ pub(crate) struct Links {
 #[cfg(test)]
 pub(crate) static TEST_LINKS: std::sync::Mutex<Option<Links>> = std::sync::Mutex::new(None);
 
-// Unreachable until the route is implemented; the red witnesses must compile first.
-#[allow(dead_code)]
 pub(crate) fn configured() -> Links {
     #[cfg(test)]
     if let Some(links) = TEST_LINKS.lock().unwrap().as_ref() { return links.clone(); }
     from_lookup(|name| std::env::var(name).ok())
 }
 
-// Witness scaffold: valid links are not interpreted yet.
-fn from_lookup(_lookup: impl Fn(&str) -> Option<String>) -> Links { Links::default() }
+fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Links {
+    fn action(value: Option<String>) -> Option<String> {
+        let value = value?;
+        let parsed = url::Url::parse(value.trim()).ok()?;
+        let scheme_allowed = parsed.scheme() == "https" || (parsed.scheme() == "http" && parsed.host_str() == Some("localhost"));
+        if !scheme_allowed || parsed.host_str().is_none() || !parsed.username().is_empty() || parsed.password().is_some() { return None; }
+        Some(parsed.to_string())
+    }
+    Links { topup: action(lookup("RAG3WEAVER_TOPUP_URL")), upgrade: action(lookup("RAG3WEAVER_NECT4R_INFO_URL")) }
+}
 
 #[cfg(test)]
 mod tests {
