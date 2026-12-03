@@ -265,3 +265,11 @@ option search et refus des sources mixtes. Le commit suivant ne modifie que
 ce constat et des commentaires/espaces : mêmes instructions Rust qualifiées.
 Étape restante avant dépôt : check_features sur sa tête exacte et propre,
 preuves final-features/ à lire avant toute reprise. Le parent reste ouvertBanc.
+
+Relecture avant dépôt : la recherche garde le brut puis borne les passages.
+Si ces passages dépassent eux-mêmes la borne, keep réutilise run/tool/call et
+peut remplacer le brut par sa vue classée. Nouveau témoin de double coupure
+publié avant correction ; attestation commencée sur cca1988860 reste attachée
+à cette tête, ne pourra pas servir après correction. Ajouter l'identité de
+contenu au nom du fichier évite cette confusion brut/vue tout en réutilisant
+OutputKeep et ses anciennes poignées lisibles ; pas de stockage parallèle.
