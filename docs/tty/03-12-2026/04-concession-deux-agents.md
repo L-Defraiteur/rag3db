@@ -300,3 +300,24 @@ rejouer ce témoin sur source figée ; aucune copie d'adaptateur ou second routa
 Laisser la base réelle inchangée plutôt qu'écraser backend.json à partir d'une
 structure supposée. Catalogue,filtre+fiche,retourcorrectif et clôture encore à
 faire par les outils. Aucun Vertex et aucun dépôt de cette source rouge.
+
+
+## Union qualifiée ciblée, puis construction réelle
+
+Source exacte fe243e9c97 sur union9605 : lecture read_declaration **1/0/0**
+19,96s ; gates XLSX/hors portée **2/0/0**13,33s ; ticket réel **1/0/0**
+21,10s ; audit **1/0/0**10,19s ; politique ED **12/0/0**12,90s ; portée
+**4/0/0**5,03s. Aucun ignoré. Le refus read_declaration précédent est
+levé sur cette composition, sans modification TTY du runtime.
+Archive PC/local archives/tty-concession-union-fe243-20261203 :18 fichiers
+logs/source/rc, manifeste6a1ee4a23538e08430b616c51c2313fe7e539b0f4376f274ee8835ab6b7a4a49.
+Pas de F9 ni de parcours complet déduits.
+
+Incrément a10cf97090 poussé : réponses modèle pour construction par les
+vrais outils read_declaration/run_graph/declare. Les données doivent venir
+des lectures réelles XLSX et modèles ; aucune entité ou résultat outil
+préfabriqué par le juge. Test discriminant de construction en qualification.
+Le catalogue initial ignore volontairement le filtre : un parcours complet
+devra observer ce défaut par requête réelle, retourner à l’équipier, puis
+vérifier le correctif avant clôture. Ce stade reste ouvert ; aucun GO réel,
+aucun Vertex ni dépôt de composition.
