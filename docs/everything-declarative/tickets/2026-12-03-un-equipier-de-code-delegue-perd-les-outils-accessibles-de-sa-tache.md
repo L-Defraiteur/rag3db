@@ -84,3 +84,13 @@ incorrect. Déclare workspace=copy comme le témoin chat_qui_code existant et
 ajoute assert_ne des racines canoniques avant toute opération. Gardes et
 assertion principal inchangé restent exigées. Résultat historique conservé
 (green/tests.log), aucune modification supplémentaire du runtime.
+
+
+d1525f15de : 11PASS/0FAIL/0ignored en11,96s, mêmes juges, vraie copie
+séparée, lecture/grep/édition réels et principal intact. Qualification finale
+prévue : ces 11 exacts, régressions AgentTurnNode/B1 et nature dry_run,
+check_features9/9 sur tête propre finale. required_suites.sh ne prescrit
+aucune suite supplémentaire pour ces chemins. Pas de lib entière auteur.
+Target ED connu conservé ; ménage local par helper commun si plafond/volume
+l'impose, aucun SDK rebâti. Dépôt indépendant sur master, pas parent live,
+ni Usage/L1, ni correction du routage document_range.

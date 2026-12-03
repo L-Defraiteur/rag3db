@@ -1082,3 +1082,16 @@ default, offsets from zero), including after a host restart. The retention is
 configured by `output_ttl_s` in `dataflow/agent_results.json` (seven days by
 default). Graph `result:` handles keep their own units. Searching these outputs
 remains a separate follow-up to `search_in_files`.
+
+### Tools of a delegated code teammate
+
+`AgentTurnNode` uses the authorized backend/workspace catalog when `tools` is omitted.
+An explicit `tools: []` offers no tool. A role's `tools` is an upper bound; an explicit
+node list (or its connected `tools` port) intersects that bound and the actual catalog.
+A name absent from the advertised catalog cannot be called. The host's existing command,
+workspace, view and reading-fingerprint guards still apply; delegation grants no new roots
+or permissions. Use a specialized role to restrict a general-purpose teammate.
+
+A dry run may call the model for a statically bounded read-only role/list or an explicit
+empty list. An unbounded omission or a connected `tools` port is treated as an effect and
+stands in, even if a read-only list also appears in the node's configuration.
