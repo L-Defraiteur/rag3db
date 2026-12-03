@@ -301,9 +301,9 @@ fn preflight_public_examples_declare_reload_and_invoke_a_neutral_typescript_node
     let response:Value=serde_json::from_str(&manifest_read.content).unwrap();let mut manifest:Value=serde_json::from_str(response["content"].as_str().unwrap()).unwrap();
     manifest["tools"]["neutral_probe"]=json!({"graph":"tools/neutral_probe.mmd","description":"Offline neutral node control"});
     let neutral=json!({"name":"NeutralProbe","description":"Neutral offline integer echo plus declared config","script":"neutral_probe.ts",
-        "inputs":{"value":{"schema":{"type":"integer"},"required":true}},"outputs":{"result":{"schema":{"type":"integer"}}},
+        "inputs":{"value":{"schema":{"type":"object","properties":{"number":{"type":"integer"}},"required":["number"]},"required":true}},"outputs":{"result":{"schema":{"type":"integer"}}},
         "config":{"increment":{"schema":{"type":"integer"},"default":2}}});
-    let script="function run({ inputs, config }: { inputs: { value: number }; config: { increment: number } }) { return { result: inputs.value + config.increment }; }\n";
+    let script="function run({ inputs, config }: { inputs: { value: { number: number } }; config: { increment: number } }) { return { result: inputs.value.number + config.increment }; }\n";
     let graph="%% tool: neutral_probe\n%% description: Neutral typed scripted node control\n%% param: value json! -- Input integer\n%% result: n.result\ngraph LR\n v[\"ValueNode(type='Any', value=$value)\"]\n n[\"NeutralProbe\"]\n v -->|value:value| n\n";
     let declared=call("discover-declare","declare_set",json!({"files":[
         {"path":"nodes/neutral_probe.node.json","content":neutral.to_string()},
@@ -317,7 +317,7 @@ fn preflight_public_examples_declare_reload_and_invoke_a_neutral_typescript_node
         tools.tool_defs().into_iter().any(|d|d.name=="neutral_probe")
     }).unwrap();
     assert!(published,"first missing link: successful reload does not expose the declared tool");
-    let played=call("discover-invoke","neutral_probe",json!({"value":40}));
+    let played=call("discover-invoke","neutral_probe",json!({"value":{"number":40}}));
     save(&proof,"public-neutral-invocation.json",&json!({"response":played,"provider_constructions":a.providers.load(Ordering::SeqCst)}));
     let result:Value=serde_json::from_str(&played.content).unwrap();assert_eq!(result["result"],42,"neutral node must execute via the newly exposed tool");
     assert_eq!(a.providers.load(Ordering::SeqCst),0);a.fixture.finish().unwrap();

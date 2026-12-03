@@ -350,3 +350,11 @@ réel n'offre pas GraphNode ; donnees.graph_runs.nodes ne l'autorise pas en libr
 Témoin futur public : recherche graphe→appel proposé dans parent→résultat, puis
 refus sous politique restrictive séparée. Aucun élargissement de droits, aucun
 nouvel appel payé ni copie d'une implémentation existante.
+
+Contrôle TS9406 : catalogue→lecture des deux exemples→declare_set→rechargement
+et outil neutral_probe offert tous acquis,0constructeur fournisseur. Invocation
+refusée /value:40 is not of type object : le paramètre de graphe json impose
+un objet, erreur du harnais qui lui passait un entier. Corriger la valeur en
+objet {number:40} et la signature neutre de façon cohérente ; conserver42 attendu,
+aucun assouplissement validateur/runtime. Refus natif0/1/0,2.05s, logfixed.log
+conservé. Ce refus ne prouve pas une absence du moteur TS.
