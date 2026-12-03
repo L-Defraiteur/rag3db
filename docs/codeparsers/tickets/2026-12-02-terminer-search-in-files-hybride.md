@@ -135,3 +135,26 @@ register_builtins et module réunissent les trois capacités. Compte code21+2=23
 base84 et DOCUMENT_NODE_COUNT de master préservés. Les factory snapshot_safe,
 ToolFormat, les droits read_files et les vrais manifestes restent cohérents.
 Les trois catalogues réels passent leur garde Python3/3 après résolution.
+
+## Qualification de la résolution c5ec83d4ae
+
+À luciepc, sous poste CPU32G,8jobs, timeout35min, lib2589c50f6b épinglée :
+76PASS/0FAIL/0ignored (1.58s hors compilation), filtres search_in_files,
+graph_tool,node_factories,glob_listing. Les deux contre-exemples historiques
+et l'appel creux unique/reprise tardive sont verts ; schémas/ports, comptage
+et droits des fabriques sont éprouvés avec les contrats actuels.
+En complément, le vrai parcours de vue glob lit aussi les fichiers non commités :
+view_glob_tests1PASS/0FAIL/0ignored,9.52s, timeout10min, même tête et target.
+La garde Python des trois manifestes livrés est3/3.
+
+Archives PC : ~/.cache/codeparsers-notes/search-in-files-repose-20261203/
+{targeted,view-glob}/{head.txt,test.log,test.rc}, refusal.log et états du conflit.
+La recherche et ses témoins sont identiques au lot cad9e51568 ; la section
+GlobNode/Factory est identique à master09219ff16b (contrôle preservation.txt).
+Le target CP unique a été repris par la garde officielle après vérification
+sans utilisateur de son verrou Cargo ; aucun autre target emprunté.
+
+La tête suivant ce constat ne change que le ticket. Dernière étape avant
+dépôt : check_features sur cette tête exacte et propre ; lire final-features/
+avant toute reprise, ne pas rejouer un journal fini. Les anciens verts8/8
+ne sont pas réutilisés ; le lot2 demeure bloqué par sa dépendance Archi.
