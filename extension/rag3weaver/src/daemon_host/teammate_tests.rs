@@ -41,7 +41,7 @@ mod code_output_limit;
 mod command_impasse;
 mod commit_each_turn;
 mod commit_what_was_written;
-mod concession_two_agents;
+pub(super) mod concession_two_agents;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod context_rewrite;
 mod conversation_memory;

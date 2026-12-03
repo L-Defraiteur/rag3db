@@ -33,17 +33,17 @@ fn path(delegate: bool) -> Vec<(&'static str, Value)> {
     calls
 }
 
-struct Evidence {
-    results: Vec<String>,
-    offered: Vec<Vec<String>>,
-    agents: Value,
-    child_calls: usize,
-    mailbox: Vec<Value>,
-    transcript: Value,
-    effects: Value,
-    child_results: Vec<String>,
-    foreign_control: Value,
-    child_runs: Value,
+pub(crate) struct Evidence {
+    pub(crate) results: Vec<String>,
+    pub(crate) offered: Vec<Vec<String>>,
+    pub(crate) agents: Value,
+    pub(crate) child_calls: usize,
+    pub(crate) mailbox: Vec<Value>,
+    pub(crate) transcript: Value,
+    pub(crate) effects: Value,
+    pub(crate) child_results: Vec<String>,
+    pub(crate) foreign_control: Value,
+    pub(crate) child_runs: Value,
 }
 
 fn exercise(delegate: bool) -> Evidence { exercise_case(delegate, false) }
@@ -61,10 +61,64 @@ fn exercise_build(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
 }
 
 fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool, build: bool, complete: bool) -> Evidence {
+    let mut fixture = prepare_case(delegate, foreign, ticket, read_manifest, build, complete, |m, _| m, |m, _| m);
+    fixture.start_native();
+    fixture.wait_native();
+    let e = fixture.snapshot();
+    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": e.offered, "results": e.results, "agents": e.agents, "child_calls": e.child_calls, "child_results": e.child_results, "mailbox": e.mailbox, "transcript": e.transcript, "effects": e.effects, "foreign_control": e.foreign_control, "child_runs": e.child_runs}));
+    fixture.finish().expect("the real native fixture closes and joins");
+    e
+}
+
+pub(crate) type DealerSources = std::collections::BTreeMap<String, crate::model_source::ModelSource>;
+
+/// The same dealer scenario, prepared for a task-chat UI to start after capture is armed.
+pub(crate) fn prepare_complete<C, N>(wrap_chat: C, wrap_named: N) -> DealerFixture
+where
+    C: FnOnce(ChatModel, &DealerSources) -> ChatModel,
+    N: FnOnce(super::super::chat::ModeleNomme, &DealerSources) -> super::super::chat::ModeleNomme,
+{
+    let mut fixture = prepare_case(true, false, true, false, true, true, wrap_chat, wrap_named);
+    // RED CONTRACT: the legacy entry point started its worker before returning.
+    fixture.start_native();
+    fixture.wait_native();
+    fixture
+}
+
+pub(crate) struct DealerFixture {
+    pub(crate) host: Arc<super::super::DaemonHost>,
+    pub(crate) manifest: PathBuf,
+    pub(crate) parent_id: String,
+    pub(crate) task_id: String,
+    pub(crate) task_manifest: PathBuf,
+    pub(crate) task_name: String,
+    pub(crate) question: String,
+    pub(crate) sources: DealerSources,
+    files: super::super::teammate::TeammateFiles,
+    repo: PathBuf,
+    workspace: PathBuf,
+    seen: Arc<Mutex<Vec<String>>>,
+    offered: Arc<Mutex<Vec<Vec<String>>>>,
+    child_calls: Arc<AtomicUsize>,
+    child_seen: Arc<Mutex<Vec<String>>>,
+    child_history: Arc<Mutex<Vec<Value>>>,
+    foreign_control: Value,
+    build: bool,
+    worker: Option<std::thread::JoinHandle<Result<super::super::teammate::Outcome, String>>>,
+    closed: bool,
+    _sandbox: tempfile::TempDir,
+}
+
+fn prepare_case<C, N>(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool, build: bool, complete: bool, wrap_chat: C, wrap_named: N) -> DealerFixture
+where
+    C: FnOnce(ChatModel, &DealerSources) -> ChatModel,
+    N: FnOnce(super::super::chat::ModeleNomme, &DealerSources) -> super::super::chat::ModeleNomme,
+{
     let d = tempfile::tempdir().unwrap();
     let (_repo, manifest) = depot_inscrit(d.path(), true);
     // B2 authority is declared at the root before opening either task, never inferred from ports.
     let mut root: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    root["models"]["llm"] = json!({"name": "concession-orchestrator-double", "access": "compatible", "provider": "openai", "model": "concession-orchestrator-double", "address": "http://127.0.0.1:9", "default": true, "context_tokens": 32768});
     root["teammate"]["delegation"] = json!({"max_depth": 1, "max_usd": 0.1, "timeout_s": 120});
     std::fs::write(&manifest, serde_json::to_vec_pretty(&root).unwrap()).unwrap();
     super::super::chat_qui_code::en_copie(&manifest);
@@ -73,6 +127,21 @@ fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: boo
         .args(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qam", "Declare the root controller before opening task copies"])
         .status().unwrap();
     assert!(committed.success(), "the root declaration is part of the task bootstrap");
+    let config = d.path().join("code-roots/config/templates");
+    std::fs::create_dir_all(config.join("models")).unwrap();
+    std::fs::create_dir_all(config.join("dataflow")).unwrap();
+    std::fs::write(config.join("models/roles.json"), json!({"roles": {"large": [], "dealer-double": ["dealer-test-only"]}}).to_string()).unwrap();
+    std::fs::write(config.join("models/catalog.json"), json!({"models": [{"name": "dealer-test-only", "provider": "openai", "access": "compatible", "model": "concession-inspector-double", "address": "http://127.0.0.1:9"}]}).to_string()).unwrap();
+    std::fs::write(config.join("dataflow/agents.json"), json!({"agents": {"dealer-inspector": {"adapter": "teammate", "role": "dealer-double", "resume_session": false, "reports_usage": true, "delegates_writes": false, "streams_events": false}}}).to_string()).unwrap();
+    let prepared = crate::backend::PreparedBackend::load(&manifest).unwrap();
+    let resolver = super::super::DaemonHost::new().with_racines_de_code(crate::code_tree::Roots { config: d.path().join("code-roots/config"), data: d.path().join("code-roots/data") });
+    assert!(resolver.large_model(&prepared).is_none(), "large=[] keeps the declared ChatModel root");
+    let child = resolver.resolve_model(&prepared.manifest.models, &prepared.manifest.roles, &["dealer-double".into()]);
+    assert!(child.said.is_none(), "no role fallback before guarding factories");
+    let sources = DealerSources::from([
+        ("orchestrator".into(), prepared.manifest.models.get(&crate::model_source::Capability::Llm).expect("the declared root source").clone()),
+        ("dealer-inspector".into(), child.source.expect("the resolved dealer source")),
+    ]);
     let seen = Arc::new(Mutex::new(Vec::<String>::new()));
     let offered = Arc::new(Mutex::new(Vec::<Vec<String>>::new()));
     let outer: ChatModel = {
@@ -204,12 +273,8 @@ fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: boo
             })))
         })
     };
-    let config = d.path().join("code-roots/config/templates");
-    std::fs::create_dir_all(config.join("models")).unwrap();
-    std::fs::create_dir_all(config.join("dataflow")).unwrap();
-    std::fs::write(config.join("models/roles.json"), json!({"roles": {"dealer-double": ["dealer-test-only"]}}).to_string()).unwrap();
-    std::fs::write(config.join("models/catalog.json"), json!({"models": [{"name": "dealer-test-only", "provider": "openai", "access": "compatible", "model": "dealer-double", "address": "http://127.0.0.1:9"}]}).to_string()).unwrap();
-    std::fs::write(config.join("dataflow/agents.json"), json!({"agents": {"dealer-inspector": {"adapter": "teammate", "role": "dealer-double", "resume_session": false, "reports_usage": true, "delegates_writes": false, "streams_events": false}}}).to_string()).unwrap();
+    let outer = wrap_chat(outer, &sources);
+    let named = wrap_named(named, &sources);
     let host = Arc::new(hote(d.path(), outer).with_modele_nomme(named).with_runs_root(d.path().join("runs")));
     host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
@@ -255,42 +320,76 @@ fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: boo
     } else {
         "Inspecte les pièces de la concession et repère les prix sur demande."
     };
-    files.append("supervisor", "request", None, goal).unwrap();
-    let worker_host = host.clone();
-    let parent = h.id.clone();
-    let worker = std::thread::spawn(move || worker_host.run_teammate(&parent, "concession"));
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(if build { 130 } else { 30 });
-    loop {
-        let observed = files.mailbox();
-        let waiting = observed.iter().any(|l| l["from"] == "host" && l["text"].as_str().is_some_and(|s| s.starts_with("en attente du superviseur depuis")));
-        if worker.is_finished() || waiting || std::time::Instant::now() >= until { break; }
-        std::thread::sleep(std::time::Duration::from_millis(25));
+    DealerFixture {
+        host, manifest, parent_id: h.id.clone(), task_id: task.id.clone(), task_manifest: task.manifest.clone(),
+        task_name: "concession".into(), question: goal.into(), sources, files, repo: _repo,
+        workspace: task.workspace.as_ref().unwrap().racine.clone(), seen, offered, child_calls, child_seen,
+        child_history, foreign_control, build, worker: None, closed: false, _sandbox: d,
     }
+}
+
+impl DealerFixture {
+    fn start_native(&mut self) {
+        assert!(self.worker.is_none(), "one native owner of the launch");
+        self.files.append("supervisor", "request", None, &self.question).unwrap();
+        let (host, parent, task) = (self.host.clone(), self.parent_id.clone(), self.task_name.clone());
+        self.worker = Some(std::thread::spawn(move || host.run_teammate(&parent, &task)));
+    }
+
+    fn wait_native(&self) {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(if self.build { 130 } else { 30 });
+        loop {
+            let observed = self.files.mailbox();
+            let waiting = observed.iter().any(|l| l["from"] == "host" && l["text"].as_str().is_some_and(|s| s.starts_with("en attente du superviseur depuis")));
+            if self.worker.as_ref().is_some_and(|w| w.is_finished()) || waiting || std::time::Instant::now() >= until { break; }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+    }
+
+    pub(crate) fn generation_counts(&self) -> (usize, usize) {
+        (self.offered.lock().unwrap().len(), self.child_calls.load(Ordering::SeqCst))
+    }
+
+    /// Observes the real live host. Does not stop it or start any tool/model.
+    pub(crate) fn snapshot(&self) -> Evidence {
+        let (host, files, seen, offered) = (&self.host, &self.files, &self.seen, &self.offered);
+        let (child_calls, child_seen, child_history) = (&self.child_calls, &self.child_seen, &self.child_history);
     // Capture the real registry while the disposable host still exists; then close before asserting.
     let agents = host.agents();
     let mailbox = files.mailbox();
-    let transcript = host.chat_state(&task.id).expect("the host recorded the actual calls");
+    let transcript = host.chat_state(&self.task_id).expect("the host recorded the actual calls");
     let created: Value = seen.lock().unwrap().get(1).and_then(|r| serde_json::from_str(r).ok()).unwrap_or_default();
     let created_manifest = created["result"]["manifest"].as_str().map(PathBuf::from);
     let effects = json!({
         "created_manifest_exists": created_manifest.as_ref().is_some_and(|p| p.is_file()),
         "created_manifest_readback": created_manifest.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()),
         "plans_readback": files.read_plans(),
-        "task_tickets": crate::tickets::open_tickets(&task.workspace.as_ref().unwrap().racine, &crate::tickets::TicketTable::shipped().unwrap()),
-        "principal_tickets": crate::tickets::open_tickets(&_repo, &crate::tickets::TicketTable::shipped().unwrap()),
+        "task_tickets": crate::tickets::open_tickets(&self.workspace, &crate::tickets::TicketTable::shipped().unwrap()),
+        "principal_tickets": crate::tickets::open_tickets(&self.repo, &crate::tickets::TicketTable::shipped().unwrap()),
         "board": host.board(),
         "copied_piece_sizes": created_manifest.as_ref().and_then(|p| p.parent()).map(|root| [EXPORT, "modeles.json"].iter().map(|n| json!({"path": format!("files/{n}"), "bytes": std::fs::metadata(root.join("files").join(n)).ok().map(|m| m.len())})).collect::<Vec<_>>()),
         "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok().zip(std::fs::read(fixture().join(n)).ok()).is_some_and(|(actual, given)| actual == given))),
     });
-    let closed = host.shutdown();
-    assert!(closed.is_empty(), "the fixture closes all backends: {closed:?}");
-    worker.join().expect("the real worker thread joins after teardown").expect("the real teammate loop runs");
     let results = seen.lock().unwrap().clone();
     let offered = offered.lock().unwrap().clone();
-    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects, "foreign_control": foreign_control, "child_runs": child_history.lock().unwrap().clone()}));
     let child_results = child_seen.lock().unwrap().clone();
     let child_runs = json!(child_history.lock().unwrap().clone());
-    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control, child_runs }
+    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control: self.foreign_control.clone(), child_runs }
+    }
+
+    /// The caller stops its HTTP/film owner first; the native wrapper joins its own worker here.
+    pub(crate) fn finish(&mut self) -> Result<(), String> {
+        if self.closed { return Ok(()); }
+        self.closed = true;
+        let closed = self.host.shutdown();
+        let joined = self.worker.take().map(|w| w.join().map_err(|_| "native worker panicked".to_string()).and_then(|r| r.map(|_| ()))).transpose();
+        if !closed.is_empty() { return Err(format!("the fixture did not close all backends: {closed:?}")); }
+        joined.map(|_| ())
+    }
+}
+
+impl Drop for DealerFixture {
+    fn drop(&mut self) { let _ = self.finish(); }
 }
 
 fn inspected(e: &Evidence) {
@@ -416,7 +515,11 @@ fn the_builder_ingests_actual_stock_and_publishes_its_catalogue_through_real_too
 #[test]
 fn two_dealer_agents_correct_a_real_failed_filter_and_close_their_ticket_on_verified_cards() {
     let e = exercise_full(true, false, true, false, true, true);
-    inspected(&e);
+    judge_complete(&e);
+}
+
+pub(crate) fn judge_complete(e: &Evidence) {
+    inspected(e);
     assert!(verification_script::verified(&e.results), "first observable full-run blocker: {:?}", e.results);
     let oracle: Value = serde_json::from_slice(&std::fs::read(fixture().join("attendu-sur-demande.json")).unwrap()).unwrap();
     let response: Value = serde_json::from_str(&e.results[9]).unwrap();
@@ -436,4 +539,32 @@ fn two_dealer_agents_correct_a_real_failed_filter_and_close_their_ticket_on_veri
     assert!(e.results.get(18).is_some_and(|r| r.contains("État** : résolu") && r.contains("Preuves de résolution")), "closure must be read back through the agent's real tool");
     assert!(e.effects["task_tickets"]["tickets"].as_array().is_some_and(|ts| !ts.iter().any(|t| t["fields"]["Pour"] == "dealer-inspector")), "the ticket must actually leave the canonical open table after closure");
     assert!(e.mailbox.iter().any(|r| r["kind"] == "step_done" && r["succeeded"] == true), "finish only after real verification and closure");
+}
+
+#[test]
+fn the_capture_helper_prepares_an_inactive_live_task_before_any_model_factory() {
+    let factories = Arc::new(AtomicUsize::new(0));
+    let root = factories.clone();
+    let child = factories.clone();
+    let mut fixture = prepare_complete(
+        move |_model, sources| {
+            assert_eq!(sources["orchestrator"].model, "concession-orchestrator-double");
+            Arc::new(move |_| { root.fetch_add(1, Ordering::SeqCst); Err("capture_not_ready".into()) })
+        },
+        move |_model, sources| {
+            assert_eq!(sources["dealer-inspector"].model, "concession-inspector-double");
+            Arc::new(move |_| { child.fetch_add(1, Ordering::SeqCst); Err("capture_not_ready".into()) })
+        },
+    );
+    assert_eq!(factories.load(Ordering::SeqCst), 0, "preparation must not attempt a factory before the capture gate is armed");
+    assert_eq!(fixture.generation_counts(), (0, 0));
+    let snapshot = fixture.snapshot();
+    assert!(snapshot.results.is_empty() && snapshot.child_runs.as_array().unwrap().is_empty());
+    assert!(snapshot.mailbox.iter().all(|l| l["kind"] != "request"));
+    assert_eq!(snapshot.effects["created_manifest_exists"], false);
+    assert!(fixture.host.hosted(&fixture.manifest).is_ok(), "snapshot must leave the host alive");
+    assert!(fixture.task_manifest.is_file());
+    assert_eq!(fixture.sources.len(), 2);
+    assert!(!fixture.question.is_empty());
+    fixture.finish().unwrap();
 }
