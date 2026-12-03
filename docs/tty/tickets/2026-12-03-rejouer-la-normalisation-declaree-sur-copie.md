@@ -45,3 +45,15 @@ Voir ../03-12-2026/05-rejeu-natif-de-la-normalisation.md pour API, SHA et tous l
 rouges préservés. Aucun vert de normalisation agent ou de persistance Ruche.
 Ticket reste ouvert pour le bundle réellement livré, ses reçus agents et la
 qualification de sa capacité exacte avec Banc. Aucun fournisseur lancé.
+
+## Complément : même schéma documentaire et vrai stock d'origine
+
+Les trois lignes {ref,base,prix} précédentes sont un schéma synthétique ; le
+mémo OLD/120 ne prouve rien sur les quatorze annonces d'origine. Ces quatre
+contrôles restent conservés avec cette borne. Complément demandé par Banc :
+lecture native du XLSX, trois clones ne changeant que Réf/Prix, réemploi du
+TRANSFORM historique inchangé et de ses constantes persistées dans un contrôle.
+Le mémo doit conserver les quatorze sorties du stock d'origine validées contre
+ses données attendues, puis échouer sur les trois références/prix inédits.
+Aucun de ces artefacts n'est fourni aux modèles ou présenté comme agent_write.
+Le runner reste inchangé et ne reconstruit aucune règle pour un vrai livrable.
