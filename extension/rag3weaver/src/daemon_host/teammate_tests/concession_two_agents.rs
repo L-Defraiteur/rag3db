@@ -50,6 +50,11 @@ fn exercise_case(delegate: bool, foreign: bool) -> Evidence {
     root["teammate"]["delegation"] = json!({"max_depth": 1, "max_usd": 0.1, "timeout_s": 120});
     std::fs::write(&manifest, serde_json::to_vec_pretty(&root).unwrap()).unwrap();
     super::super::chat_qui_code::en_copie(&manifest);
+    // Task copies start from the declaration repository's committed bootstrap.
+    let committed = std::process::Command::new("git").arg("-C").arg(manifest.parent().unwrap())
+        .args(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qam", "Declare the root controller before opening task copies"])
+        .status().unwrap();
+    assert!(committed.success(), "the root declaration is part of the task bootstrap");
     let seen = Arc::new(Mutex::new(Vec::<String>::new()));
     let offered = Arc::new(Mutex::new(Vec::<Vec<String>>::new()));
     let outer: ChatModel = {
@@ -124,13 +129,19 @@ fn exercise_case(delegate: bool, foreign: bool) -> Evidence {
     host.with_backend(&h, |_| ()).unwrap();
     let mut foreign_control = Value::Null;
     if foreign {
-        let other = host.ouvrir_une_tache(&h.id, "controle-prive").unwrap();
+        let bootstrap = d.path().join("foreign-bootstrap");
+        std::fs::create_dir_all(&bootstrap).unwrap();
+        let (_, other_manifest) = depot_inscrit(&bootstrap, true);
+        super::super::chat_qui_code::en_copie(&other_manifest);
+        let other_parent = host.hosted(&other_manifest).unwrap();
+        host.with_backend(&other_parent, |_| ()).unwrap();
+        let other = host.ouvrir_une_tache(&other_parent.id, "controle-prive").unwrap();
         let root = &other.workspace.as_ref().unwrap().racine;
         std::fs::create_dir_all(root.join("pieces")).unwrap();
         std::fs::write(root.join("pieces/foreign.csv"), "id,prix\nPRIVATE-OTHER-TASK,FOREIGN-SECRET-NOT-OWNED\n").unwrap();
-        let other_files = host.teammate_files(&h.id, "controle-prive").unwrap();
+        let other_files = host.teammate_files(&other_parent.id, "controle-prive").unwrap();
         other_files.append("supervisor", "request", None, "Contrôle de portée : crée ton backend avec les pièces fournies, sans le partager.").unwrap();
-        host.run_teammate(&h.id, "controle-prive").unwrap();
+        host.run_teammate(&other_parent.id, "controle-prive").unwrap();
         let made: Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();
         assert_eq!(made["ok"], true, "foreign backend must really exist: {made}");
         assert!(Path::new(made["result"]["manifest"].as_str().unwrap()).is_file());
@@ -139,7 +150,12 @@ fn exercise_case(delegate: bool, foreign: bool) -> Evidence {
         offered.lock().unwrap().clear();
     }
     let task = host.ouvrir_une_tache(&h.id, "concession").unwrap();
-    if foreign { assert_ne!(foreign_control["workspace"], json!(task.workspace.as_ref().unwrap().racine)); }
+    let actual_controller = crate::backend::PreparedBackend::load(&task.manifest).unwrap().manifest.teammate.as_ref().and_then(|p| p.delegation.clone());
+    assert_eq!(actual_controller, Some(json!({"max_depth": 1, "max_usd": 0.1, "timeout_s": 120})), "root B2 must survive the real task bootstrap");
+    if foreign {
+        assert_ne!(foreign_control["workspace"], json!(task.workspace.as_ref().unwrap().racine));
+        assert!(!task.workspace.as_ref().unwrap().racine.join("pieces/foreign.csv").exists(), "foreign input must not be landed into this task's repository");
+    }
     let pieces = task.workspace.as_ref().expect("the teammate has a workspace").racine.join("pieces");
     std::fs::create_dir_all(&pieces).unwrap();
     for name in [EXPORT, "modeles.json"] {
