@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 struct Rig { a: Atelier, request: Arc<Mutex<(String, Value)>>, receipt: Arc<Mutex<Option<Value>>> }
 impl Rig {
     fn new(root: &Path) -> Self {
-        let request = Arc::new(Mutex::new(("list_tickets".into(), json!({}))));
-        let receipt = Arc::new(Mutex::new(None));
+        let request: Arc<Mutex<(String, Value)>> = Arc::new(Mutex::new(("list_tickets".into(), json!({}))));
+        let receipt: Arc<Mutex<Option<Value>>> = Arc::new(Mutex::new(None));
         let (q, r) = (request.clone(), receipt.clone());
         let model: ChatModel = Arc::new(move |_| -> Result<Arc<dyn Llm>, String> {
             let (q, r) = (q.clone(), r.clone());
