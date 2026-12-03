@@ -851,3 +851,23 @@ before=0fe8aa43ec2cdd54c61a76033b4a5dea396efa2106a72d85b964c1dc6b33d85b ;
 contracts=62df5584b360161b74fa397bfbcdf8b6c798b9cc3ad1c73de578fae1c5e53d1f.
 ModuleTTY et docs seuls changés ; oracle/scripts de construction, runtime,
 Nav/filmBanc et rouge de persistance359 préservés. Aucun Vertex,F9 ou dépôt.
+
+
+## Profil déclaratif injectable — contrat coordonné avant diff
+
+Base3cdb19 confirmée avec Banc. DealerProfile utilise trois ModelSource
+existantes (orchestrator,dealer_inspector,small) et streams_events:bool.
+Nouvelle prepare_complete_with_profile(profile,wrap_chat,wrap_named,configure_host) ;
+les anciennes API garderont Default identique au script5c255. Sources/capacité
+écrites avant copie de tâche, résolution et wrappers ; aucune mutation après
+préparation. Le profil de test alternatif reste entièrement inerte, loopback.
+
+Point anti-faux-réel validé avec Banc :sources non scriptées doivent faire
+refuser TOUTES les fabriques scriptées brutes, tant que Banc ne les remplace
+pas explicitement par ses clients gardés. Ne jamais renommer un CallbackLlm
+en client Vertex. Sources scriptées par défaut + streams_events=true sont
+permises pour une future capture live, sans déduire une persistance Ruche.
+Aucun appel réel/Vertex dans cette qualification ; juge_complete reste intact.
+Contrat CPU prépublié avant injection :résolutions fidèles jusque dans la
+tâche clonée et wrappers, capacités réelles de l’adaptateur, refus des raws
+sur profil alternatif, et zéro génération avant retour.

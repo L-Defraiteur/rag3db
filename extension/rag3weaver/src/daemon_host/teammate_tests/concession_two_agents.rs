@@ -94,6 +94,37 @@ where
     prepare_case(true, false, true, false, true, true, wrap_chat, wrap_named, configure_host)
 }
 
+/// Declared roles and a supported capability, not a way to rewrite a model's identity.
+#[derive(Clone, Debug)]
+pub(crate) struct DealerProfile {
+    pub(crate) orchestrator: crate::model_source::ModelSource,
+    pub(crate) dealer_inspector: crate::model_source::ModelSource,
+    pub(crate) small: crate::model_source::ModelSource,
+    pub(crate) streams_events: bool,
+}
+
+impl Default for DealerProfile {
+    fn default() -> Self {
+        let source = |value| serde_json::from_value(value).unwrap();
+        Self {
+            orchestrator: source(json!({"name": "concession-orchestrator-double", "access": "compatible", "provider": "openai", "model": "concession-orchestrator-double", "address": "http://127.0.0.1:9", "default": true, "context_tokens": 32768})),
+            dealer_inspector: source(json!({"name": "dealer-test-only", "provider": "openai", "access": "compatible", "model": "concession-inspector-double", "address": "http://127.0.0.1:9"})),
+            small: source(json!({"name": "concession-scout-double", "provider": "openai", "access": "compatible", "model": "concession-scout-double", "address": "http://127.0.0.1:9", "context_tokens": 4096})),
+            streams_events: false,
+        }
+    }
+}
+
+pub(crate) fn prepare_complete_with_profile<C, N, H>(_profile: DealerProfile, wrap_chat: C, wrap_named: N, configure_host: H) -> DealerFixture
+where
+    C: FnOnce(ChatModel, &DealerSources) -> ChatModel,
+    N: FnOnce(super::super::chat::ModeleNomme, &DealerSources) -> super::super::chat::ModeleNomme,
+    H: FnOnce(super::super::DaemonHost) -> super::super::DaemonHost,
+{
+    // RED CONTRACT: the existing constructor still has a fixed profile.
+    prepare_complete_with_host(wrap_chat, wrap_named, configure_host)
+}
+
 pub(crate) struct DealerFixture {
     pub(crate) host: Arc<super::super::DaemonHost>,
     pub(crate) manifest: PathBuf,
@@ -721,4 +752,58 @@ fn the_capture_helper_declares_the_small_scout_source_and_its_exact_protocol_cli
     assert!((fixture.host.modele_nomme)(&wrong_address).is_err(), "same model name at another address is not admitted");
     assert_eq!(fixture.scout_generation_count(), 1, "refused sources never generate");
     fixture.finish().unwrap();
+}
+
+#[test]
+fn the_capture_helper_injects_a_declared_profile_before_cloning_and_never_renames_scripted_clients() {
+    let mut profile = DealerProfile::default();
+    profile.orchestrator.name = Some("alternate-root-role".into());
+    profile.orchestrator.model = "alternate-root-client".into();
+    profile.dealer_inspector.name = Some("alternate-dealer-role".into());
+    profile.dealer_inspector.model = "alternate-dealer-client".into();
+    profile.small.name = Some("alternate-small-role".into());
+    profile.small.model = "alternate-small-client".into();
+    profile.streams_events = true;
+    // All three alternate descriptors are inert loopback test data, never Vertex.
+    let wanted = DealerSources::from([
+        ("orchestrator".into(), profile.orchestrator.clone()),
+        ("dealer-inspector".into(), profile.dealer_inspector.clone()),
+        ("small".into(), profile.small.clone()),
+    ]);
+    let passed_to_wrappers = Arc::new(Mutex::new(Vec::<DealerSources>::new()));
+    let (root_bindings, named_bindings) = (passed_to_wrappers.clone(), passed_to_wrappers.clone());
+    let mut fixture = prepare_complete_with_profile(profile,
+        move |raw, sources| { root_bindings.lock().unwrap().push(sources.clone()); raw },
+        move |raw, sources| { named_bindings.lock().unwrap().push(sources.clone()); raw },
+        |host| host,
+    );
+    assert_eq!(serde_json::to_value(&fixture.sources).unwrap(), serde_json::to_value(&wanted).unwrap(), "the declared profile must survive bootstrap and task cloning");
+    assert_eq!(passed_to_wrappers.lock().unwrap().len(), 2);
+    for actual in passed_to_wrappers.lock().unwrap().iter() {
+        assert_eq!(serde_json::to_value(actual).unwrap(), serde_json::to_value(&wanted).unwrap(), "resolved sources reach wrappers before any factory call");
+    }
+    let capabilities = (fixture.host.agent_adapters(&fixture.task_id))("dealer-inspector").unwrap().capabilities();
+    assert_eq!(capabilities["streams_events"], true);
+    assert_eq!(capabilities["resume_session"], false, "streaming must not claim persistent children");
+    assert_eq!(capabilities["delegates_writes"], false);
+    let task_prepared = crate::backend::PreparedBackend::load(&fixture.task_manifest).unwrap();
+    assert_eq!(serde_json::to_value(task_prepared.manifest.models.get(&crate::model_source::Capability::Llm).unwrap()).unwrap(), serde_json::to_value(&wanted["orchestrator"]).unwrap());
+    let root_refused = fixture.host.with_backend_id(&fixture.task_id, |b| fixture.host.llm_du_chat(&fixture.task_manifest, &b.prepared()).is_err()).unwrap();
+    assert!(root_refused, "an alternate profile must not silently use the scripted root");
+    for role in ["dealer-inspector", "small"] {
+        assert!((fixture.host.modele_nomme)(&wanted[role]).is_err(), "replace the named factory explicitly before using an alternate profile");
+    }
+    assert_eq!(fixture.generation_counts(), (0, 0));
+    assert_eq!(fixture.scout_generation_count(), 0);
+    assert!(fixture.snapshot().results.is_empty());
+    fixture.finish().unwrap();
+
+    let live_scripted = DealerProfile { streams_events: true, ..DealerProfile::default() };
+    let mut live = prepare_complete_with_profile(live_scripted, |raw, _| raw, |raw, _| raw, |host| host);
+    assert_eq!((live.host.agent_adapters(&live.task_id))("dealer-inspector").unwrap().capabilities()["streams_events"], true);
+    let root = live.host.with_backend_id(&live.task_id, |b| live.host.llm_du_chat(&live.task_manifest, &b.prepared())).unwrap().unwrap();
+    assert_eq!(root.name(), "concession-orchestrator-double", "default scripted descriptors can enable supported live events");
+    assert_eq!((live.host.modele_nomme)(&live.sources["small"]).unwrap().name(), "concession-scout-double");
+    assert_eq!(live.generation_counts(), (0, 0));
+    live.finish().unwrap();
 }
