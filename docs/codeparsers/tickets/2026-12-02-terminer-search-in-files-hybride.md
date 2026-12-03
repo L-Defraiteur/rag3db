@@ -469,3 +469,27 @@ et témoin de passage caché identiques à031. Archive timeout42 pièces revéri
 sur tablette, aucun écart. États d'application et patch conservés sous
 ~/.cache/codeparsers-notes/output-search-composed-20261203/. Aucun ancien vert
 réassigné : les tests d'intégration sont à jouer sur cette nouvelle composition.
+
+## r3 : tests sur la composition b3171d54ff
+
+Jeu officiel sans token-count/navigateur, lib2589c50f6b, target CP unique,
+poste CPU32G,8jobs, timeout25min/confineur900s. Trois filtres EXACTS,
+3PASS/0FAIL/0ignored en2.92s :
+- daemon_host::teammate_tests::tool_output_search::a_hidden_command_passage_is_searched_by_the_exposed_tool_and_read_back ;
+- model_source::activation::tests::profil_etranger_entre_processus_est_refuse ;
+- model_source::activation::tests::residence_fixture_stops_during_request_thread_start.
+Confinement VERT validation-9ve9iqlt. Puis les52 contrôles recherche/sorties,
+cache/scope/expiration/double coupure, registres et context_rewrite :
+52PASS/0FAIL/0ignored,27.27s, timeout30min/confineur1200s,
+confinement VERT validation-n1po6vs5. Pas de service distant réel sélectionné.
+Garde des3 catalogues Python verte. Aucun ancien vert réassigné à r3.
+
+Preuves PC : ~/.cache/codeparsers-notes/output-search-composed-20261203/
+{exacts,targeted}/{head.txt,test.log,test.rc,validation/}, plus parent-files.json
+et états/patch de composition. Les archives du timeout restent intactes et
+séparées. Ces tests vérifient la reprise sur parent intégré ; ils ne changent
+pas l'attribution historique du wait4.
+La tête suivant ce constat ne change que ce ticket : mêmes octets Rust testés.
+Étape restante avant dépôt : check_features sur cette tête propre exacte,
+journal final-features/ à lire avant toute reprise ; redépôt normal seulement
+si vert. Le parent reste ouvert jusqu'à atterrissage et pour le Banc.
