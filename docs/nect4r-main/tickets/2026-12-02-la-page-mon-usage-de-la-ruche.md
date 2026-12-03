@@ -1,6 +1,6 @@
 # Terminer le relais et construire la page « mon usage » de la ruche
 
-- **État** : ouvert, deux dépendances fusionnées ; page Ruche reprise depuis master
+- **État** : ouvert, page83bafebc2b qualifiée ; attestation et intégration à confirmer
 - **Famille** : produit
 - **Gravité** : capacité manquante — le client de la ruche ne voit pas encore son usage nect4r dans l'IDE
 - **Atteignable en service** : non, le relais est en file et la vue n'existe pas
@@ -74,3 +74,14 @@ les liens configurables de l'hôte ; témoins navigateur séparés contre faux
 nect4r tiny_http et clé synthétique uniquement. Ne pas lire de clé réelle.
 Les décisions commerciales de Lucie restent en attente ; liens absents sans
 adresse inventée. Le privé nect4r Services a ses propres preuves/CI, indépendantes.
+
+
+## Lot B réalisé et qualification
+
+Source83bafebc2b, rapport `docs/nect4r-main/03-12-2026/03-page-usage-ruche.md`.
+3 vrais navigateurs+3 tests liens verts sans ignoré, contrôles Node et bundle
+verts. Red840b51cda9 observé avant implémentation. Liens absents/sûrs,
+mode jour/tâche/mois, trial, erreurs et clé synthétique chez l'hôte prouvés.
+Le détail paginé est explicitement partiel ; suite suivie au ticket
+2026-12-03-usage-pagination-beyond-relay.md. Aucun contournement de whitelist,
+aucune donnée remplacée par zéro. Attestation9 et pousseur restent requis.
