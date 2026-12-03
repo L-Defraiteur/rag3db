@@ -21,7 +21,7 @@ au backend courant. Aucun échantillon de document atteint.
 restes[]/nettoyétrue. Les callbacks sont locaux/inertes, aucun fournisseur réel,
 aucun oracle/générateur/nom de gabarit données soufflé. Aucun second exécuteur.
 
-Lecture source après preuve : Etanche::tool_defs clone defs préassemblées ;
+Lecture source hors parcours du conducteur : Etanche::tool_defs clone defs préassemblées ;
 defs_with_created_backends existe et s'applique à la préparation du pas.
 Agent relit tool_defs mais reçoit ici la même liste. Cela borne le défaut AU
 MÊME PAS ; une frontière suivante pourrait réassembler les fiches, non jouée.

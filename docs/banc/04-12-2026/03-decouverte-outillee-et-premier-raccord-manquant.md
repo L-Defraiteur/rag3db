@@ -47,7 +47,7 @@ On ne conclut ni qu'un pas suivant ne pourrait pas réassembler le catalogue,
 ni que les lecteurs natifs n'existent pas, ni qu'un autre gabarit serait vide.
 Le chemin le plus court global et la lecture d'échantillon ne sont pas qualifiés.
 
-Après le rouge seulement, lecture de la frontière source : Agent recalcule ses
+Lecture de la frontière source, hors du parcours du conducteur : Agent recalcule ses
 options via tool_defs, mais Etanche renvoie defs.clone ; la préparation du pas
 avait appelé defs_with_created_backends avant la création. Le raccord existant
 est à réexaminer à cette frontière avec son propriétaire, pas à dupliquer.
@@ -66,3 +66,9 @@ PC : ~/.cache/rag3weaver-build/banc-public-template-discovery-20261204/.
 public-template-discovery.json garde catalogues/réponses, tool-receipts.json
 les7appels appariés, public-template-final-observation.json la fin réelle,
 verdict.json la borne du constat. Code/codecs et données du réel inchangés.
+
+Manifeste13pièces SHA256
+91f6c438e3cc7e753cab379a91712088557e7be6fe34dfb7fd62978acbc06e58.
+Le runtime a été inspecté pour monter le témoin ; son code n'est pas donné au
+conducteur et aucun appel outillé n'en lit le contenu. Aucun correctif après
+le rouge dans cette passe.
