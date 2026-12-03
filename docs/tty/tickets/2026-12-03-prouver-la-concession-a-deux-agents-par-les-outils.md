@@ -810,3 +810,23 @@ Aucun appel réel/Vertex dans cette qualification ; juge_complete reste intact.
 Contrat CPU prépublié avant injection :résolutions fidèles jusque dans la
 tâche clonée et wrappers, capacités réelles de l’adaptateur, refus des raws
 sur profil alternatif, et zéro génération avant retour.
+
+
+### Profil ignoré reproduit puis injection et refus des raws
+
+Sourcec82d0d8e16 :0/1/0 en1,94s,validation-aqja9gi6. Les Sources de tâche
+restaient celles du défaut au lieu du profil alternatif ; refus avant tout
+modèle ou outil. Correction :Root ModelSource posée avant commit/copie ;
+rôles/catalogue et streams_events posés avant hébergement/résolution ; les
+sources réellement résolues doivent égaler toutes les déclarations du profil
+avant passage aux wrappers. Noms de catalogue partagés acceptés seulement
+pour une source identique ; pas de collision masquée.
+
+Default reprend exactement les3descripteurs scriptés et streams_events=false.
+Seules ces3sources exactes peuvent utiliser les raws scriptés, même avec
+streams_events=true. Dès qu’une source du profil change, TOUTES les fabriques
+brutes refusent avant génération ; wrappers explicites restent autorisés à
+les remplacer. Les callbacks ne sont jamais renommés. Le contrat utilise des
+sources alternatives LOOPBACK inertes et des erreurs marqueurs de remplacement,
+aucun client ou appel Vertex. Capacités de l’adaptateur et sources réelles
+sont relues après clonage ; resume_session/delegates_writes restent faux.
