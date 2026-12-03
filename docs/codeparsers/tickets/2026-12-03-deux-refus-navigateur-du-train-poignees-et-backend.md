@@ -235,3 +235,27 @@ validation-got1qa2j. Copie portable en préparation au signal, pas encore
 présentée comme vérifiée. TTY informé par EMB ; source438 inchangée,
 isolé automatique6c4090abde en cours. Aucun rejeu/redépôt manuel ou
 changement de file ; aucun verdict de cet isolé anticipé.
+
+## Verdict final EMB07:20:35 : prérequis d'arbre, paire différente
+
+Selon EMB : isolé6c4090abde ROUGE115PASS/2FAIL/0ignored, lot rendu,
+absent de queue et landed, second rouge de même tête sans rejeu manuel.
+Les noms complets et le résumé sont relus par CP dans l'archive navigateur :
+- daemon_host::navigateur::six_onglets_ouverts_laissent_une_septieme_vue_se_rendre ;
+- daemon_host::open_folder_chat_tests::the_input_takes_the_focus_when_the_chat_is_ready_before_it_is_mounted.
+Durée109.88s ; ancre et relais ne figurent pas dans cette liste d'échecs.
+
+Seul le premier est rattaché ici : log507, entrée d'arbre refusée sur
+'#vue li a'.length >0 ET __ide.flux.readyState ===1, vue arbre/fichier main.rs,
+AVANT le scénario des sept vues. Conjonction non départagée ; ni la septième
+vue ni une limite d'onglets ne sont éprouvées par ce refus de prérequis.
+Le second (log531) refuse #message monté/actif avec vue « conversation inconnue »,
+AVANT le focus ; il reste au diagnostic focus distinct de recherche, dont le
+pointeur est demandé. Aucune cause commune, responsabilité lexical ou TTY
+établie ; aucune réaffectation des anciens verts.
+
+Archive PC :
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-isolated-20261203-072035/manifest.json,
+18 pièces, SHA25647b820831d3823e70500ec9831e21d1818c3411d867af2ac0d22b940c7785341,
+validation-20_5bis0 selon EMB. CP a lu uniquement les noms/résumé navigateur,
+pas revendiqué la vérification intégrale du manifeste. Aucun run ou redépôt.
