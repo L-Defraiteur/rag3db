@@ -98,6 +98,7 @@ fn fixture(refuse: bool) {
     let task=host.ouvrir_une_tache(&h.id,"live").unwrap();
     let task_host=host.hote_par_id(&task.id).unwrap();
     let mut events=host.with_backend(&task_host,|b| b.bus_de_publication().subscribe(crate::events::topic::AGENT)).unwrap();
+    let mut graphs=host.with_backend(&task_host,|b| b.bus_de_publication().subscribe(crate::events::topic::DATAFLOW)).unwrap();
     let files=host.teammate_files(&h.id,"live").unwrap();
     files.append_with("supervisor","request",None,"Lis avec l'analyste.",&json!({"expects":"none"})).unwrap();
     let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -113,12 +114,13 @@ fn fixture(refuse: bool) {
     if !refuse { held.wait(); }
     let until=Instant::now()+Duration::from_secs(8);
     let (dom,api)=loop {
-        let dom=n.evaluer("({text:document.querySelector('[data-task-thread]')?.innerText,child:[...document.querySelectorAll('[data-task-thread] [data-actor=analyste][data-tool=read_file]')].map(e=>({text:e.innerText,run:e.dataset.run,call:e.dataset.callId}))})");
+        let dom=n.evaluer("({text:document.querySelector('[data-task-thread]')?.innerText,child:[...document.querySelectorAll('[data-task-thread] [data-actor=analyste][data-tool=read_file]')].map(e=>({text:e.innerText,visible:e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0,run:e.dataset.run,call:e.dataset.callId}))})");
         let api=n.evaluer(&format!("(async()=>await (await fetch('/ide/teammate/thread?backend={}&task=live&verbosity=verbose')).json())()",h.id));
         if refuse || dom["child"].as_array().is_some_and(|a| !a.is_empty()) || Instant::now()>until { break(dom,api); }
         std::thread::sleep(Duration::from_millis(100));
     };
     let mut ev=Vec::new(); while let Ok(e)=events.try_recv() { ev.push(e.to_json()); }
+    while let Ok(e)=graphs.try_recv() { ev.push(e.to_json()); }
     let before=files.mailbox();
     let read=held.state.lock().unwrap().2.clone();
     held.release();
@@ -126,8 +128,10 @@ fn fixture(refuse: bool) {
     while !files.mailbox().iter().any(|l| l["kind"]=="ended") && Instant::now()<until { std::thread::sleep(Duration::from_millis(50)); }
     let final_mailbox=files.mailbox();
     let after=n.evaluer(&format!("(async()=>await (await fetch('/ide/teammate/thread?backend={}&task=live&verbosity=verbose')).json())()",h.id));
+    if !refuse { n.aller(&format!("{base}/ide/code/{}/taches/live",h.id), "!!document.querySelector('[data-task-thread] [data-actor=analyste][data-tool=read_file]')"); }
+    let remount=n.evaluer("[...document.querySelectorAll('[data-task-thread] [data-actor=analyste][data-tool=read_file]')].map(e=>e.innerText)");
     let lines=ledger.lines(&crate::host_log::now_iso()[..7]).0;
-    let proof=json!({"before_dom":dom,"before_api":api,"events":ev,"before_mailbox":before,"read":read,"after":after,"final_mailbox":final_mailbox,"lines":lines});
+    let proof=json!({"before_dom":dom,"before_api":api,"events":ev,"before_mailbox":before,"read":read,"after":after,"remount":remount,"final_mailbox":final_mailbox,"lines":lines});
     eprintln!("[delegation-live] {proof}");
     if let Some(root)=std::env::var_os("RAG3WEAVER_LIVE_PROOF") { std::fs::create_dir_all(&root).unwrap();std::fs::write(std::path::Path::new(&root).join(if refuse {"refusal.json"} else {"live.json"}),serde_json::to_vec_pretty(&proof).unwrap()).unwrap(); }
     drop(n); drop(cleanup);
@@ -137,10 +141,17 @@ fn fixture(refuse: bool) {
         assert!(proof["before_dom"]["child"].as_array().unwrap().is_empty());
     } else {
         assert!(!before.iter().any(|l| l["kind"]=="step_done"),"parent not returned before barrier");
-        assert!(proof["before_dom"]["child"].as_array().is_some_and(|a| a.iter().any(|e| e["text"].as_str().unwrap_or("").contains("notes/deliveries.csv"))),"actor and path in real DOM BEFORE child returns: {proof}");
+        assert!(proof["before_dom"]["child"].as_array().is_some_and(|a| a.iter().any(|e| e["visible"]==true && e["text"].as_str().unwrap_or("").contains("analyste") && e["text"].as_str().unwrap_or("").contains("notes/deliveries.csv"))),"actor and path in real DOM BEFORE child returns: {proof}");
         assert!(proof["before_api"].to_string().contains("analyste") && proof["before_api"].to_string().contains("read_file"));
         let child=ev.iter().find(|e| e["kind"]=="RunStarted" && e["name"]=="analyste").expect("child starts on real bus");
-        assert!(child["parent"].is_string(),"child has execution parent: {child}");
+        let graph=ev.iter().find(|e| e["kind"]=="RunStarted" && e["run"]==child["parent"]).expect("real graph parent published");
+        let root=ev.iter().find(|e| e["kind"]=="RunStarted" && e["run"]==graph["parent"]).expect("real task root published");
+        assert_eq!(root["step"]["task"],"live");
+        assert_eq!(proof["remount"].as_array().unwrap().len(),1,"one real read after remount");
+        let projected=proof["before_api"]["result"]["items"].as_array().unwrap().iter().find(|i| i["actor"]=="analyste" && i["tool"]=="read_file").unwrap();
+        let event=ev.iter().find(|e| e["kind"]=="ToolCallStarted" && e["run"]==child["run"]).unwrap();
+        assert_eq!(projected["run"],event["run"]); assert_eq!(projected["call_id"],event["call_id"]);
+        assert_eq!(proof["before_dom"]["child"][0]["run"],projected["run"]);
         assert!(ev.iter().any(|e| e["kind"]=="ToolCallFinished" && e["run"]==child["run"] && e["tool"]=="read_file"));
         assert!(final_mailbox.iter().any(|l| l["kind"]=="step_done"));
     }

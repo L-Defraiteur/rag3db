@@ -1109,3 +1109,28 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 }
+
+
+/// The graph topic may be received after its agent child: the completed task must still own its actions.
+#[test]
+fn a_late_graph_parent_does_not_leave_its_child_out_of_the_written_task() {
+    use crate::events::Event;
+    fn start(run: &str,parent: Option<&str>,kind: &str,step: Option<crate::events::StepRef>) -> Event {
+        Event::RunStarted{run:run.into(),parent:parent.map(str::to_string),kind:kind.into(),name:run.into(),domain:String::new(),scope:None,target:None,role:None,step}
+    }
+    let d=tempfile::tempdir().unwrap();let j=JournalDesRuns::new(d.path().join("runs"));
+    j.noter("b",&start("root",None,"agent",Some(crate::events::StepRef{task:"A".into(),number:1})));
+    j.noter("b",&start("child",Some("graph"),"agent",None));
+    j.noter("b",&Event::ToolCallStarted{run:"child".into(),agent:"analyste".into(),call_id:"same".into(),tool:"read_file".into(),arguments:"{}".into()});
+    j.noter("b",&start("graph",Some("root"),"graph",None));
+    j.noter("b",&Event::RunFinished{run:"child".into(),kind:"agent".into(),ms:1,ok:true,cause:None,cancelled_by:None});
+    j.noter("b",&Event::RunFinished{run:"graph".into(),kind:"graph".into(),ms:2,ok:true,cause:None,cancelled_by:None});
+    let before=j.thread_events("b").0;
+    assert!(before.iter().any(|e|e["kind"]=="ToolCallStarted"));
+    j.noter("b",&Event::RunFinished{run:"root".into(),kind:"agent".into(),ms:3,ok:true,cause:None,cancelled_by:None});
+    j.vider();
+    let written=j.lire("b","root").unwrap();
+    assert!(written["evenements"].as_array().unwrap().iter().any(|e|e["run"]=="child"&&e["kind"]=="ToolCallStarted"),"the root journal must retain its child's real read despite cross-topic ordering: {written}");
+    let after=j.thread_events("b").0;
+    assert_eq!(after.iter().filter(|e|e["kind"]=="ToolCallStarted").count(),1);
+}

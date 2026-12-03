@@ -249,3 +249,7 @@ pub fn compose_with_runs(table: &Value, lines: &[Value], turns: &[Value], verbos
 #[cfg(test)]
 #[path = "thread_view_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "delegation_projection_tests.rs"]
+mod delegation_projection_tests;
