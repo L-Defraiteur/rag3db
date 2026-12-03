@@ -37,6 +37,7 @@ def ledger(path):
     before = stamp(path)
     counts = Counter()
     calls = defaultdict(dict)
+    all_calls = defaultdict(dict)
     first = last = None
     all_dates = Counter()
     with path.open() as stream:
@@ -56,10 +57,22 @@ def ledger(path):
             else:
                 counts['invalid_day'] += 1
             t = line.get('t', '')
+            timestamp_day = None
             if isinstance(t, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T[0-9:.+Z-]+', t):
                 first = min(first, t) if first else t
                 last = max(last, t) if last else t
-            if day != DAY:
+                try:
+                    moment = datetime.fromisoformat(t.replace('Z', '+00:00'))
+                    if moment.tzinfo is not None:
+                        timestamp_day = moment.astimezone(timezone.utc).date().isoformat()
+                except ValueError:
+                    pass
+            if timestamp_day == DAY:
+                counts['utc_timestamp_day_lines'] += 1
+            if isinstance(line['id'], str) and line['kind'] in ('reserve', 'settle'):
+                all_calls[line['id']][line['kind']] = {'free': line.get('free'), 'tokens': line.get('tokens')}
+            # A settle keeps the reserve's day/month but has its own wall timestamp.
+            if day != DAY and timestamp_day != DAY:
                 continue
             counts['day_lines'] += 1
             kind = line.get('kind')
@@ -87,6 +100,11 @@ def ledger(path):
             if not pair['reserve'].get('free'):
                 counts['open_paid_flag'] += 1
             # Never release old reservations because a PID died or because of age.
+    for pair in all_calls.values():
+        if 'reserve' in pair and 'settle' not in pair:
+            counts['all_month_open_ids_conservative'] += 1
+            if not pair['reserve'].get('free'):
+                counts['all_month_open_paid_flag'] += 1
     digest = sha(path)
     after = stamp(path)
     return dict(path=str(path), before=before, after=after, stable=before == after,
@@ -154,10 +172,11 @@ def main():
             dirs[:] = [d for d in dirs if d not in PRUNE and safe(Path(base) / d)
                 and not d.startswith(('target', 'build-')) and not d.endswith(('.fts', '.checkpoints', '.extensions'))]
             directories += 1
-            if '2026-12.jsonl' in files:
-                path = Path(base) / '2026-12.jsonl'
-                if safe(path) and not path.is_symlink():
-                    paths.add(path)
+            for name in files:
+                if re.fullmatch(r'20[0-9]{2}-(0[1-9]|1[0-2])\.jsonl', name):
+                    path = Path(base) / name
+                    if safe(path) and not path.is_symlink():
+                        paths.add(path)
     ledgers = []
     prices = set()
     for path in sorted(paths):
@@ -167,7 +186,7 @@ def main():
             errors.append(str(path) + ':' + type(error).__name__)
         prices.add(path.parent.parent / 'prices.json')
         text = str(path)
-        suffix = '/.local/state/rag3weaver/usage/2026-12.jsonl'
+        suffix = '/.local/state/rag3weaver/usage/' + path.name
         if text.endswith(suffix):
             prices.add(Path(text[:-len(suffix)]) / '.config/rag3weaver/prices.json')
     prices.add(home / '.config/rag3weaver/prices.json')
