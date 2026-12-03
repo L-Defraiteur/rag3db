@@ -180,3 +180,26 @@ puis échantillon/mesure de qualité du Banc. Le train FD vient seulement d'êtr
 pris ; ce départ ne constitue pas un atterrissage ni un déblocage. Attendre le
 signal Archi puis vérifier fusion/ascendance et les dépendances effectives
 avant toute reprise du lot2 ; ne pas créer de stockage concurrent à OutputKeep.
+
+## Départ du lot2 après intégration des poignées
+
+Signal Lucie : tool-output-handles-2 source85adb322e3 intégré PR1225,
+landed36ed0f29ccce2079d9eb98d6cb44509393a1c2b9. Ligne landed relue sur PC,
+ascendance origin/master vérifiée. Nouvelle branche cx-codeparsers-output-search-03dec-r1,
+worktree codeparsers/03-12-2026-output-search depuis ce master.
+Les refus navigateur ancre/worker et leurs diagnostics restent distincts,
+conservés dans le ticket2026-12-03-deux-refus-navigateur-du-train-poignees-et-backend.md
+sur cx-codeparsers-handles-browser-diagnostic-03dec ; aucun ancien vert réassigné.
+
+Portée lot2 : search_in_files sur poignées output: du keep actif, même moteur
+BM25+sparse sous échéance/cache ; option search sur les sorties des outils,
+sans transmettre cette option à l'outil d'origine ni contourner ses droits.
+Réutiliser OutputKeep et read_result ; refuser autre scope/expiration sans
+recherche sur un chemin ambiant. Le résolveur ne reçoit aucune autorité sur
+un autre keep. Le wrapper sert les sorties de l'agent ; les chemins de fichiers
+restent aux graphes déclarés et à leurs politiques.
+Témoins rouges sur SHA publié avant correctif : récupération d'un passage
+absent de la coupe, exposition/consommation de search, expiration ; puis
+parcours réel de l'équipier utilisant le catalogue livré et read_result.
+Qualification PC sous poste32G/timeout, target CP unique et features exact-head.
+Le parent reste ouvert pour le Banc ; pas de clôture sur un simple dépôt.
