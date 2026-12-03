@@ -42,7 +42,9 @@ struct Evidence {
 
 fn exercise(delegate: bool) -> Evidence { exercise_case(delegate, false) }
 
-fn exercise_case(delegate: bool, foreign: bool) -> Evidence {
+fn exercise_case(delegate: bool, foreign: bool) -> Evidence { exercise_increment(delegate, foreign, false) }
+
+fn exercise_increment(delegate: bool, foreign: bool, ticket: bool) -> Evidence {
     let d = tempfile::tempdir().unwrap();
     let (_repo, manifest) = depot_inscrit(d.path(), true);
     // B2 authority is declared at the root before opening either task, never inferred from ports.
@@ -72,10 +74,23 @@ fn exercise_case(delegate: bool, foreign: bool) -> Evidence {
                         answer(turns, opts, sink, "Le backend de contrôle est créé ; cette tâche ne le partage pas.", calls(&[("step_done", json!({"item": "", "succeeded": true, "done": "Backend de contrôle créé par cette tâche", "remaining": ""}))]))
                     };
                 }
-                let steps = path(delegate);
+                let mut steps = path(delegate);
+                if ticket {
+                    let body = results.get(3).and_then(|r| serde_json::from_str::<Value>(r).ok()).and_then(|doc| {
+                        doc["rows"].as_array()?.iter().find(|row| row["values"].as_object().is_some_and(|c| c.values().any(|v| v == "VO-SUR-DEMANDE") && c.values().any(|v| v == "sur demande"))).cloned()
+                    }).map(|row| format!("# Prix sur demande pour VO-SUR-DEMANDE\n\n- **État** : ouvert\n- **Famille** : produit\n- **Gravité** : filtre prix à vérifier\n- **Atteignable en service** : oui\n- **Touche rag3weaver** : non\n- **Pour** : non attribué\n\n## Découverte\n\nLa vue réelle de {EXPORT}, Stock VO, ligne {}, porte un prix sur demande. Ne pas traiter ce prix comme zéro. Vérifier le filtre et ouvrir la fiche avant clôture.\n", row["row"])).unwrap_or_default();
+                    let chosen = "docs/tickets/prix-a-clarifier.md";
+                    steps.extend([
+                        ("edit_file", json!({"path": chosen, "content": body})),
+                        ("read_file", json!({"path": chosen})),
+                        ("edit_file", json!({"path": chosen, "old": "- **Pour** : non attribué", "new": "- **Pour** : dealer-inspector"})),
+                        ("read_file", json!({"path": chosen})),
+                    ]);
+                }
                 let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
                 let partial_concession = delegate && results.len() >= steps.len();
-                if refused || partial_concession {
+                let missing_child_read = delegate && !foreign && results.len() >= 5 && serde_json::from_str::<Value>(&results[4]).ok().is_none_or(|v| v["result"]["report"] != "Le classeur porte un prix sur demande ; ce n'est pas zéro.");
+                if refused || partial_concession || missing_child_read {
                     let planned = turns.iter().any(|t| t.tool_calls.iter().any(|c| c.name == "edit_plan"));
                     if !planned {
                         return answer(turns, opts, sink, "Le catalogue n'est pas encore livré ; je garde le parcours ouvert après ce contrôle.", calls(&[("edit_plan", json!({"plan": {
@@ -189,6 +204,9 @@ fn exercise_case(delegate: bool, foreign: bool) -> Evidence {
         "created_manifest_exists": created_manifest.as_ref().is_some_and(|p| p.is_file()),
         "created_manifest_readback": created_manifest.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()),
         "plans_readback": files.read_plans(),
+        "task_tickets": crate::tickets::open_tickets(&task.workspace.as_ref().unwrap().racine, &crate::tickets::TicketTable::shipped().unwrap()),
+        "principal_tickets": crate::tickets::open_tickets(&_repo, &crate::tickets::TicketTable::shipped().unwrap()),
+        "board": host.board(),
         "copied_piece_sizes": created_manifest.as_ref().and_then(|p| p.parent()).map(|root| [EXPORT, "modeles.json"].iter().map(|n| json!({"path": format!("files/{n}"), "bytes": std::fs::metadata(root.join("files").join(n)).ok().map(|m| m.len())})).collect::<Vec<_>>()),
         "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok().zip(std::fs::read(fixture().join(n)).ok()).is_some_and(|(actual, given)| actual == given))),
     });
@@ -278,4 +296,18 @@ mod routing_gates {
         let result: Value = serde_json::from_str(&e.results[4]).unwrap();
         assert_eq!(result["result"]["status"]["tools"]["state"], "error", "scope refusal must not become successful: {result}");
     }
+}
+
+
+#[test]
+fn a_discovered_unknown_price_becomes_a_real_assigned_ticket_visible_in_the_hive() {
+    let e = exercise_increment(true, false, true);
+    inspected(&e);
+    let found = e.effects["task_tickets"]["tickets"].as_array().and_then(|tickets| tickets.iter().find(|t| t["fields"]["Pour"] == "dealer-inspector" && t["title"].as_str().is_some_and(|s| s.contains("VO-SUR-DEMANDE"))));
+    let record = found.unwrap_or_else(|| panic!("the agent must create and assign a real ticket: {}", e.effects));
+    let board_has = e.effects["board"]["columns"].as_array().is_some_and(|cols| cols.iter().any(|col| col["cards"].as_array().is_some_and(|cards| cards.iter().any(|c| c["kind"] == "ticket" && c["path"] == record["path"]))));
+    assert!(board_has, "the real hive must see the agent-written ticket, not a judge projection: {}", e.effects);
+    let names = e.transcript["turns"].as_array().unwrap().iter().flat_map(|t| t["tool_calls"].as_array().into_iter().flatten()).filter_map(|c| c["name"].as_str()).collect::<Vec<_>>();
+    assert_eq!(names.iter().filter(|n| **n == "edit_file").count(), 2, "real creation then assignment: {names:?}");
+    assert!(e.mailbox.iter().all(|l| l["kind"] != "step_done" || l["succeeded"] != true), "catalogue remains unresolved");
 }

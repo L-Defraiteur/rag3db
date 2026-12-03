@@ -210,3 +210,13 @@ Ces deux verrous lèvent la borne documentaire pour préparer la suite réelle
 attribution/travail/vérification. Pas de dépôt de composition ni de parent
 pousseur accepté présumé ; F9/régressions du candidat Archi restent distincts.
 Aucun enfant Ruche persistant, ticket client ou catalogue complet qualifié ici.
+
+
+## Incrément suivant autorisé après les deux verrous
+
+Prouver maintenant la découverte devenant un ticket : le modèle orchestrateur
+écrit un vrai Markdown par edit_file, le relit, affecte Pour à l'équipier par
+un second edit_file, puis relit. Le juge lit la table canonique des tickets et
+le board réel, sans écrire ni promouvoir le fichier. Le nom est choisi par
+le modèle scripté ; le juge retrouve le ticket par contenu/affectation, pas
+par nom imposé. Ce test n'est pas encore le travail catalogue ni sa clôture.
