@@ -1,6 +1,6 @@
 # Deux agents terminent une petite tâche dans le vrai parcours IDE
 
-- **État** : montage IDE gardé acquis ; cumul10USD/jour indépendant qualifié sur doubles et registre partagé5560e1f4e9 ; raccord B2/provider réel encore attendu
+- **État** : en cours — doubles gardés acquisb56 ; prévol réel du3décembre REFUSÉ avant dépense : magasin/A2, solde commun et raccord Vertex non qualifiés
 - **Famille** : produit
 - **Gravité** : planification ; prouver la délégation utile de bout en bout, résultat visible et coût attribué
 - **Atteignable en service** : oui pour les briques IDE/AgentTurnNode ; parcours complet à qualifier
@@ -169,3 +169,14 @@ Report des3commits d’Archi13c1/51a2/f8b seuls, sans autre master :13PASS/0FAIL
 [Rapport02, qualification finale](../03-12-2026/02-raccord-b2-au-parcours-ide-garde.md) :13PASS/0FAIL/0ignored34.84s, Commonvalidation-n1tgw7tvVERT0/restes[]/nettoyé. Couple B2e80c+ownershipf8b reporté4cc, réponse du double scout conforme surb56. A17 fichier/UI et refus enfant0 filmés, journaux agent durables avec début/fin/step_done, aucune erreur scout ; identités racine/scout/enfant et paires uniques concordent avec les générations réellement exécutées. Enfant0 :0HTTP/0ligne enfant, raison retournée et échec visible, aucun rapport fabriqué. Six régressions du cumul quotidien dans ce groupe. Deux témoins CPU ownership également verts sur4cc, inchangés par la correction de réponse.
 
 Dernière archive619fichiers PC/tablette recontrôlés taille/SHA, manifeste ee3620736eb583dba778c7a3321755025530dd1df4d1b010dcb9ea51fc3466b3 ; rouges et refus antérieurs conservés. Blocage de journal levé sur ce couple ; le ticket ownership d’Archi garde ses propres critères F9/intégration, sans clôture parallèle ici. Aucun Vertex à cette étape. Ticket équipe ouvert : prévol réel/continuité/arrêt/reprise restent distincts, campagne réelle à deux avant scénario autonome concessionnaire ; pas de solde réel inventé ni de nouvelle approbation humaine ajoutée.
+
+
+## Prévol réel demandé par Lucie —3décembre
+
+[Rapport03](../03-12-2026/03-prevol-du-premier-essai-reel-a-deux.md), REFUSE/0génération Vertex/0authentification. État effectif36ed0f29cc : A1/declare-schema acquis, ED/files intégré PR1226 pendant le contrôle ; A2 tête3c8639b425 rendu04:51:18 pour conflit README.md, porteurTTY. Témoin magasin absent de master/non déposé ; sonde vertee961 seulement, porteurbanc après A2, selon ordre§4. Aucun parent modifié ni rouge rejoué.
+
+Solde réel commun UTC03-12 UNKNOWN : deux registres réels retrouvés ont0ligne du jour mais couverture de toutes les démos non attestée ; PCdefault sansdaily_cap ni prix DeepSeek. Orchestration/C7 porte l’autorité/inventaire commun ; banc porte raccord Ledger explicite à toutes les fabriques, tarifs et refus UNKNOWN. cfg(test) of_user parPID est impropre à cette campagne. Scope d’un lancement ne prouve ni plafond absolu après relance ni coupure physique silencieuse, limites confirmées par Archi ; ne pas les qualifier par les verts d’admission.
+
+Candidat hors ligne : but d’équipe sans liste d’outils, oracle A17 côté juge, root0.10USD/enfant0.05 inclus, DeepSeekV4.1Flash Vertex global/medium pour tous les rôles, pas de repli. HOME privé avec seule fixtureCSV et oracle extérieur, bind0 hors7991 contrôlé, aucun hôte réel démarré/client construit. Chemin ADC absolu résolu avant HOME, fichier contrôlé par métadonnées seulement ; JSON jamais lu/copié/affiché/haché.
+
+Capture opérationnelle rafraîchie surb56 :5PASS/0FAIL/0ignored2.76s, Commonvalidation-y_h1_utoVERT0/restes[]/nettoyé,3callbacks factices admis aprèsready/0dans refus. Le film est terminé : nouveau reçu obligatoire pour la vraie tentative. Preuves116fichiers PC/tablette rehash0écart, proof-manifest-v3.json SHA d8e42c365a6346531a213192daa8da324bf6d5663d2fabb6ea73b1249384e84a ; un sous-relevé Git horsdépôt invalide est conservé/écarté avec erratum, effectif final sur SHA littéral. Aucun appel payé ; aucun nouveau GO humain demandé.

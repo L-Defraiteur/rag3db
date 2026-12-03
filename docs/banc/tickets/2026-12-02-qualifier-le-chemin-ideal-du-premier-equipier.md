@@ -32,3 +32,8 @@ Sonde figée ae129bb52bb25d625f922feb4ac73597b770ed13, vrai témoin1joué/1FAIL/
 e961863b835df957ee5d0800661544ae85a2bfd7 :1PASS/0FAIL/0ignored/3440filtered,7.27s ; rcappelant0 et validation-ef61peg9 VERT0/restes[]/nettoyé. Grille12modèle/12outils,205926/10457jetons estimés parcaractères, sansmodèleréel. Oracle16liens/cinqréponses/pièges inchangé. Lespreuves rouges et vertes sont conservées sur deuxpostes et manifestées dans docs/banc/02-12-2026/03-preuves-reprise-temoin-1.md.
 
 La comparaison de trace a aussi été réparée, rougepuisvert, pour les champs réels prompt_tokens/completion_tokens : ticket voisin 2026-12-02-l-aligneur-ignore-les-jetons-du-journal-reel.md. Le lot complet n'est pas atterri : les trois dépendances ED/files,A2,declare-schema restent enfile, donc reposé/master/dépôt/DeepSeek restent à faire. Aucune nouvelle attente de permission Lucie n'est inventée, le blocage est l'atterrissage réel.
+
+
+## Prévol du3décembre : parents actualisés
+
+[Rapport du prévol réel à deux](../03-12-2026/03-prevol-du-premier-essai-reel-a-deux.md) : master36ed0f29cc, A1a021 et declare-schema00a7 intégrés ; ED/files2 c5b intégré PR1226/36ed pendant le prévol. A2 created-backend-param-2/3c8639b425 rendu pour conflit extension/rag3weaver/README.md lors de la repose sur36ed,04:51:18 horloge pousseur, porteurTTY. Ne pas rejouer sans résolution/redépôt. La fonction du témoin1 reste absente de master, b5eb et sondee961 nonancêtres ; aucun dépôt indépendant annoncé. Après A2 intégré, banc reprend ici la repose/dépôt sans parents selon la recette ci-dessus. L’ordre§4 ne permet pas de présenter la sonde comme le dépôt requis avant l’essai réel ; prévol sans appel payé.
