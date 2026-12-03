@@ -189,3 +189,21 @@ document complete ; observation de #lien « flux : ouvert » manquante.
 des autres cas PRETE). Toujours aucune cause fine, commune ou régression de
 carte attribuée. Isolé6ce1 encore à l'étape lib à06:44:57 au signal EMB,
 rapport non déposé en file avant son verdict, aucun rejeu manuel.
+
+## Isolé EMB6ce1 : nouveau nom arrêté sur PRETE
+
+Verdict automatique rapporté par EMB à06:48:43 :6ce1aeae4a ROUGE,
+115PASS/2FAIL/0ignored. Ancre navigateur.log:557-558 et nouveau nom
+atelier_fichiers::the_context_gauge_says_what_weighs_on_hover :508-509.
+Ce dernier refuse n.aller(chat, PRETE) après20s AVANT le scénario de jauge :
+#send présent/non-disabled ET #lien « flux : ouvert » ; ces deux conjoints
+restent indépartagés pour CE cas, contrairement au précédent cas carte dont
+la trace ne jugeait que le lien. Vue Chat rw/Prêt, en_vol[], erreurs[].
+Ne pas ouvrir de bug de jauge/survol sur cette seule signature.
+
+La carte d'avancement précédente est ok dans cet isolé (ligne480) ; cela ne
+prouve ni cause commune ni responsabilité TTY. Archive immédiate PC selon EMB :
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-isolated-20261203-064843/manifest.json,
+18 pièces, SHA2565a1bd54f852488a1cc54501b75fbb676caf6ddda8c7262284a84b5504e727e08,
+validation-xzfkgw39 entière. Aucun rejeu/redépôt manuel ; classification finale
+du pousseur encore absente au signal, ne pas annoncer un retrait ou un landed.
