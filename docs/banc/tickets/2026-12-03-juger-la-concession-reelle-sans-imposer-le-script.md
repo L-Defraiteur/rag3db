@@ -371,3 +371,13 @@ mémo synthétique ROUGE,aucun modèle. Auteur agent reste NONQUALIFIÉ. Limites
 schéma toy/OLD120 explicitées ; extension au schéma réel et ancienstock14 demandée
 à TTY, même exécuteur. [Asset absent sous HOME privé](2026-12-03-le-home-prive-du-banc-oublie-le-tokenizer-granite.md)
 ticketé pour correction gratuite distincte. Premier payé reste immuable.
+
+Vérification TS dans le HOME privé du réel : même profil3sources EXACT, résultat42,
+0fournisseur,1/0/0/2.12s,Commonlktmw28sVERT/restes[]/nettoyé. Preuve PC
+R/banc-concession-public-node-private-home-20261203/verdict.json. Aide générique
+de déclaration déjà présente dans le système rendu effectivement reçu ; texte
+et provenance conservés actual-guidance-review.json, pas de doublon/hint ajouté.
+Frontière « declarations=machinerieIDE, ne modifier que pourbackend demandé »
+notée sans prétendre une causalité du choix Python. Rapport16 distingue tout.
+Native14-véhicules/mêmescolonnes encore portéTTY (061c96ea15 en qualification),
+pas acquis par le contrôle toyOLD120 ; aucun paid pour cette extension.

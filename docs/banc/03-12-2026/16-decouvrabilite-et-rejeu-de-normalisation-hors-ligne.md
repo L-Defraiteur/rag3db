@@ -85,3 +85,32 @@ schéma documentaire et à un négatif qui passerait le stock d'origine, en
 réutilisant son exécuteur et la référence uniquement comme contrôle clairement
 étiqueté, jamais comme règle livrée au modèle. Aucun bundle agent réel n'existe
 à qualifier : son écriture a été refusée et aucun normaliseur n'est déclaré.
+
+## Vérification dans le HOME privé et aide effectivement visible
+
+Même binaire/code8c714, cette fois sous HOME privé vierge, TMPDIR court et
+confinement : **1/0/0,2.12s,rc0**,validation-lktmw28s VERT0/restes[]/nettoyétrue.
+Les trois ModelSource sont comparées EXACTEMENT au profil du premier réel ;
+result42,0fournisseur, registre commun inchangé16appels réglés. Preuve PC :
+R/banc-concession-public-node-private-home-20261203/verdict.json. Pas dépendant
+d'un profil personnel ou d'un accès au code source de rag3weaver pour ce parcours.
+
+La vraie entrée modèle contient DÉJÀ une aide générique : « You work on a declared
+backend » puis manifestes/graphes/schémas/nœuds scriptés/vues listables et lisibles,
+declare/declare_set pour les modifier et refus avec fichier/ligne. Ne pas dupliquer
+cette aide en la présentant comme manquante. Elle coexiste avec la consigne de
+ne modifier les déclarations de la machinerie IDE que si l'utilisateur demande
+le backend lui-même. Cette frontière de langage est un élément observable de
+l'orientation, pas une causalité expérimentale prouvée du choix Python.
+
+Le modèle lit réellement le README backend10071caractères, orienté code/index/
+workspace, et le manifeste ; il ne lit pas les exemplesTS listés. Provenance,
+paragraphes exacts et descriptions réellement offertes sont dans actual-guidance-
+review.json et actual-backend-readme.md du premier réel. proof-supplement.json
+SHA db4bb7648a77b96960aec751dca6fa99af07e8dbfd83013881d3582dcf3cd278
+référence le manifeste initial IMMUTABLE, sans réécrire ses empreintes.
+
+Export HD du premier rouge disponible PC :
+~/.cache/rag3weaver-build/démos/2026-12-03/concession-deepseek-699c0be587-premier-rouge-HD.webm,
+SHA8085d891f9563d012dc6d323535c15faa223d2ac60de9f0c669b1001b3021f1a,
+notice de lecture voisine. Aucun nouveau film ou appel réel pour les contrôles.
