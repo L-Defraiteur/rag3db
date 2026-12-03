@@ -59,3 +59,18 @@ contrôleur de commandes classe Python en écriture et demande un accord Auto.
 Ne pas demander d'accord ni contourner la porte : utiliser l'outil de lecture
 file, reconnu lecture seule, pour vérifier l'ouverture des chemins ; les hashes
 se calculent ensuite sur ces seules pièces privées autorisées. Aucun modèle lancé.
+
+## Reprise PC : extraction des reçus, avant raccord réel
+
+Preuve indépendante coordination sur707f :
+`~/.cache/rag3weaver-build/coord-controles-juge-concession-HDVXGt/{source,rc,controles.log}`,
+8contrôles Python verts/rc0. Preuve Banc concordante :
+`~/.cache/rag3weaver-build/banc-concession-reprise-20261203-1651/oracle-tests.log`.
+Ce sont des contrôles du juge, pas une preuve d'interfaces métier réelles.
+
+Premier raccord : lire transcript.persisted.session.turns et mailbox réels,
+apparier appels/réponses par tool_call_id, refuser collisions et backend nommé
+sans reçu created_backend ; conserver les appels sans réponse. Aucun résultat
+Callback ni position de tableau. Sans argument backend, conserver l'origine de
+tâche : créer un backend n'est pas exigé. La sélection des sondes métier et leur
+exécution indépendante restent à raccorder avant Vertex (porteur Banc).
