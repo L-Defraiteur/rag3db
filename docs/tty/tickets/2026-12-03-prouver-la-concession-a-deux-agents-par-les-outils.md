@@ -364,3 +364,15 @@ arrêtée sur Function not found: to_lower (()). Le script modèle traitait
 trim(), qui modifie en place et retourne (), comme une expression chaîne.
 Correction de trim et replace dans les réponses modèle uniquement. Le refus
 Rhai est conservé ; pas d’ingestion prétendue ni de succès inventé.
+
+
+### Ingestion acquise, publication refusée avant exécution
+
+Source5c62d73ebd :0/1/0,20,38s, validation-9irkstow. Huit réponses outils
+réelles : les lectures, la création d’entité et l’ingestion passent ; le
+rechargement de backend.json refuse le catalogue initial car son paramètre
+filter déclaré n’est pas utilisé. Rien n’est écrit par ce declare refusé.
+Le scénario de retour correctif doit porter un graphe valide mais incorrect
+fonctionnellement : premier modèle applique l’énergie demandée et omet le
+prix, correction ensuite requise par une vraie réponse de requête. Pas de
+résultat de vérification simulé pour éviter la garde des paramètres inutilisés.
