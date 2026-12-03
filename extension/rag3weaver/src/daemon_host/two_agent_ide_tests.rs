@@ -411,6 +411,7 @@ fn run_delivery_summary(refuse_child: bool) {
     });
     let mut n = Navigateur::lancer(&binary);
     let _ = n.end_the_film();
+    assert_eq!(n.evaluer("[innerWidth, innerHeight, devicePixelRatio]"), json!([1920,1080,1]), "demo viewport must be native HD before filming");
     n.start_filming(film);
     let set = |n: &mut Navigateur, selector: &str, value: &str| {
         n.evaluer(&format!("(() => {{ const e = document.querySelector({}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, {}); e.dispatchEvent(new Event('input', {{bubbles:true}})); return true; }})()", serde_json::to_string(selector).unwrap(), serde_json::to_string(value).unwrap()));
