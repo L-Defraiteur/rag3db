@@ -141,3 +141,35 @@ fn backend_and_chat_metadata_do_not_construct_a_model_before_admission() {
     );
     host.shutdown();
 }
+
+#[test]
+fn chat_state_without_declared_metadata_does_not_probe_its_factory() {
+    let d = tempfile::tempdir().unwrap();
+    let (_, manifest) = super::chat_qui_code::depot_inscrit(d.path(), false);
+    let mut m: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    m["models"].as_object_mut().unwrap().remove("llm");
+    std::fs::write(&manifest, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counted = calls.clone();
+    let factory: super::chat::ChatModel = Arc::new(move |_| {
+        counted.fetch_add(1, Ordering::SeqCst);
+        Err("constructor forbidden during metadata read".into())
+    });
+    let host = super::chat_qui_code::hote(d.path(), factory);
+    let h = host.hosted(&manifest).unwrap();
+    let state = host.chat_state(&h.id).unwrap();
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        0,
+        "missing metadata does not authorize constructing a provider: {state}"
+    );
+    assert!(
+        state["model"].is_null(),
+        "no invented model identity: {state}"
+    );
+    assert!(
+        state["context"]["max"].is_null(),
+        "no invented context size: {state}"
+    );
+    host.shutdown();
+}
