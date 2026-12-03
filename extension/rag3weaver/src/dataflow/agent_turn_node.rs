@@ -27,6 +27,7 @@ pub struct TurnInput {
     pub context: Vec<String>,
     pub session: Option<String>,
     /// None: the authorized catalog; Some([]): explicitly no tool.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub tools: Option<Vec<String>>,
     pub workspace: Option<String>,
     /// `max_steps`, `timeout_s`, `max_usd`, as declared.
@@ -90,6 +91,13 @@ pub(crate) fn selected_tools(catalog: &[String], requested: Option<&[String]>, r
     catalog.iter().filter(|n| requested.is_none_or(|r| r.contains(n)) && role.is_none_or(|r| r.contains(n))).cloned().collect()
 }
 
+/// The statically bounded names, before an actual backend intersects its catalog.
+pub(crate) fn bounded_tools(config: &Value, capability: &Value) -> Result<Option<Vec<String>>, String> {
+    let requested = tool_names(config.get("tools"))?;
+    let role = tool_names(capability.get("tools"))?;
+    Ok(requested.as_ref().or(role.as_ref()).map(|candidates| selected_tools(candidates, requested.as_deref(), role.as_deref())))
+}
+
 /// A dynamic tools port cannot prove read-only behavior before it is evaluated.
 /// The backend supplies its actual adapter's capabilities, not graph-supplied metadata.
 pub(crate) fn turn_dry_run(config: &Value, capability: &Value, reading: &Value, wired: bool) -> super::node_registry::DryRun {
@@ -97,9 +105,7 @@ pub(crate) fn turn_dry_run(config: &Value, capability: &Value, reading: &Value, 
     let effect = DryRun::Effect("write");
     let agent = config["agent"].as_str().unwrap_or("teammate");
     if wired || capability["adapter"].as_str().unwrap_or(agent) != "teammate" || capability["delegates_writes"] == true { return effect; }
-    let (Ok(requested), Ok(role)) = (tool_names(config.get("tools")), tool_names(capability.get("tools"))) else { return effect };
-    let Some(candidates) = requested.as_ref().or(role.as_ref()) else { return effect };
-    let selected = selected_tools(candidates, requested.as_deref(), role.as_deref());
+    let Ok(Some(selected)) = bounded_tools(config, capability) else { return effect };
     let reading: Vec<&str> = reading.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
     if selected.iter().all(|n| reading.contains(&n.strip_prefix("atelier_").unwrap_or(n))) { DryRun::Model } else { effect }
 }
@@ -211,9 +217,9 @@ pub struct AgentTurnNodeFactory;
 
 impl NodeFactory for AgentTurnNodeFactory {
     /// **Its dry-run nature, by its agent and the tools it is offered** (30 November 2026): our own agent
-    /// (`teammate`, which does not delegate its writes) offered in its configuration reading tools only — those of
-    /// the table's `reading_tools` — or none, is a model call, played under the task's budget. Another agent writes by
-    /// its own means; any other tool, or tools by the port only, is an effect: it stands in.
+    /// (the teammate adapter, including declared roles) with a static reading-only bound or explicit [] is a model
+    /// call. The backend also checks the actual tool graphs and guards. An unbounded omission, external adapter or
+    /// connected tools port is conservatively an effect: it stands in.
     fn dry_run(&self, config: &Value) -> super::node_registry::DryRun {
         let table = agents_table(None);
         let agent = config.get("agent").and_then(Value::as_str).unwrap_or("teammate");

@@ -1092,6 +1092,8 @@ A name absent from the advertised catalog cannot be called. The host's existing 
 workspace, view and reading-fingerprint guards still apply; delegation grants no new roots
 or permissions. Use a specialized role to restrict a general-purpose teammate.
 
-A dry run may call the model for a statically bounded read-only role/list or an explicit
+The backend verifies the actual tools' policies, harnesses, hooks and snapshot-safe graphs;
+a reading name alone is not a read-only guarantee. A dry run may call the model for a
+statically bounded read-only role/list or an explicit
 empty list. An unbounded omission or a connected `tools` port is treated as an effect and
 stands in, even if a read-only list also appears in the node's configuration.

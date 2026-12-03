@@ -104,3 +104,15 @@ dry_run doit remplacer le tour avant le modèle et laisser le fichier intact.
 Réutiliser reads_only/snapshot_safe et la politique réelles du catalogue,
 aucun routage supplémentaire. La passe 2080 est conservée comme étape,
 pas qualification de la future tête comportant ce nouveau juge.
+
+
+Contre-exemple73b67590c9 : 0PASS/1FAIL/0ignored en2,15s, le dry-run
+jouait réellement l'outil d'écriture nommé read_file (red-alias2). Le premier
+lanceur exact avait placé --exact du mauvais côté de -- : erreur de CLI
+conservée red-alias, non qualifiante. Correction après rouge : factorise le
+garde commun reads_only (politique/harnais/hooks) et exige snapshot_safe du
+graphe réel pour tous arguments avant la classification Model. Noms seuls
+insuffisants, imports non prouvés conservateurs. Omission sérialisée omise,
+liste vide sérialisée [] ; aucun changement de protocole public des graphes.
+Qualification finale nouvelle tête : 12 juges +5 régressions AgentTurnNode/B1
++1 nature dry_run, features9 ; les verts2080 restent historiques seulement.
