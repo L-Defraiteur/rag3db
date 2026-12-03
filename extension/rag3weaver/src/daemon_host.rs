@@ -582,6 +582,9 @@ mod teammate_tools;
 mod projects;
 mod preferences;
 mod call_questions;
+mod created_backend_tools;
+#[cfg(all(test, unix, feature = "code"))]
+mod created_backend_tools_tests;
 
 /// La livraison des lignes de boîte adressées à `codex:<nom>`, par `codex queue`.
 pub mod livraison_codex;

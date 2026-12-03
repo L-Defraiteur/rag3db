@@ -51,6 +51,10 @@
 - 2 décembre 2026 — **Les témoins de l'équipier ferment leurs bases.** L'hôte d'un témoin se ferme quand le fil de son
   témoin se termine, même si la boucle de son équipier l'attend encore : plus de « Too many open files » sur la lib
   entière.
+- 2 décembre 2026 — **Un équipier joue ses graphes sur un backend qu'il a créé, par son nom.** Dès que sa tâche a
+  créé un backend (`create_backend`), `run_graph`, `validate_graph`, les vues de document, `read_result` et `declare`
+  prennent un `backend` qui le nomme, et l'appel y est joué. Sa liste d'outils ne grossit pas à chaque backend : les mêmes
+  outils, un argument de plus. Un nom que la tâche n'a pas créé est refusé, en citant ceux qu'elle a créés.
 - 2 décembre 2026 — **`list_files` liste comme `ls`, dit ses comptes d'abord, et pagine.** Par défaut (`depth: 1`),
   les fichiers du dossier et ses sous-dossiers, chacun avec son nombre de fichiers ; `depth: n` descend de n niveaux,
   `depth: 0` donne tous les fichiers ; `offset` donne la page suivante. La première ligne résume, courte et stable :
