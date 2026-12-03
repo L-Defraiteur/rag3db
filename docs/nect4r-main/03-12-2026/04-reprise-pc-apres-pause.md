@@ -39,3 +39,14 @@ aucune clé réelle ; la navigation reste accessible au clavier.
 - Preuves navigateur console : ~/.cache/rag3weaver-build/nect4r-main-narrow.
 
 Décisions commerciales, clés réelles et déploiement restent réservés à Lucie.
+
+### Verdict console47 et blocage de fusion
+
+Deux CI vertes run47194853375, tête828dea7cd0a7e1f4995aef6523c3916d628f01cb.
+Arbre merge testé753d8f07a98ce7dd316f31686e84e1d4df6e332c capturé avant tentative.
+Fusion GitHub refusée : Invalid email address pour l'adresse personnelle
+explicitement requise. PR47 reste ouverte ; ticket privé étroit non clos.
+Suivi du blocage sur le ticket existant
+`docs/lucivy/tickets/2026-12-02-la-fusion-github-utilise-ladresse-professionnelle.md`.
+Aucun réglage de compte modifié, aucune CI relancée. Le rapport/archives de reprise
+précédent est intégré PR1248/35cacfe7fb, ancêtre master vérifié.
