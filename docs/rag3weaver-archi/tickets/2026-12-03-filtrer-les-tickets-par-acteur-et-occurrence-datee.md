@@ -1,9 +1,9 @@
 # Filtrer les tickets par acteur et occurrence datée
 
-- **État** : ouvert — inventaire et premier incrément en préparation
+- **État** : ouvert — incrément 1 création qualifié ; acteurs/historique et autres incréments à implémenter
 - **Famille** : produit
 - **Gravité** : réponse fausse si identité, auteur, affectation ou date sont inférés de la prose
-- **Atteignable en service** : non pour les nouveaux filtres, absents ; lecture initiale non intégrée à ce relevé
+- **Atteignable en service** : non pour l’extension non intégrée ; création qualifiée en isolation, filtres acteurs/histoire absents
 - **Touche rag3weaver** : oui, list_tickets et contrat des sources de tickets
 - **Pour** : Archi (lecture/filtres), ED (coordination persistance acteurs/événements), Banc (parcours agent)
 - **Signalé par** : Lucie, extension du mandat board le 3 décembre 2026
@@ -60,3 +60,19 @@ Séparer ticket_id déclaré (identité durable), occurrence source (repo/vue/r�
 Relations explicites ticket_id→occurrence→actorRef(kind,id) avec rôle creator/commenter/mentioned/assignee, date SOURCE/précision/provenance, event_id. Réutiliser agent_key persisté pour les agents ; aucune identité humaine durable prouvée par by.kind/client, Directory.Owner, nom de rôle ou nom affiché. Pas de clé personne forgée. Mentionner Alice en tant que contact et commenter en tant qu'Alice sont deux rôles distincts.
 
 Pas de nouveau journal : projection déclarée depuis reçus/messages typés existants seulement quand le geste métier explicite et confirmé existe ; clé idempotente (source_store,event_id,ticket_id,actor_role). Sans lien typé, pas de reconstitution au READ. Coverage annonce types/sources/debut/fin/gaps/acteur-date inconnus ; pas d'absence prouvée hors couverture. Chaque clause filters AND exige une occurrence satisfaisant ensemble rôle/personne/date ; plusieurs clauses peuvent employer des occurrences distinctes du même ticket. Le choix de persistance et les gestes d'écriture restent à implémenter après accord de contrat/propriété, sans bloquer la démo391.
+
+## Livraison incrément 1 et reste à faire
+
+Source figée `664f5b998c`, branche `cx-archi-ticket-filters-03dec-r1`, rapport [09](../03-12-2026/09-filtres-des-tickets-par-occurrence.md). Rouge af368 conservé puis vert exact : 18/0/0 code, 13,15 s ; 7/0/0 sans code, 0,01 s ; F9 9/9 arbre propre. Portée finale `validation-yr3aqfqe` VERT/code0/restes[]/nettoyétrue. Les 18+7 CPU comptent 19 témoins distincts et 25 invocations sur ces deux profils, pas 25 nouveaux juges.
+
+- [x] Inventaire sources/identités et contrat ED documentés, sans créer de persistance au READ.
+- [x] filters[] AND, création déclarée au jour, from/to inclusifs et typés, state/query combinables, inconnus séparés et preuves brutes, compatibilité sans filtre.
+- [x] Refus explicites des acteurs/historiques indisponibles et de la capacité date dans les builds sans code.
+- [ ] Formats historiques libres/français non reconnus par Readers : restent inconnus, pas reconnus rétroactivement par le premier incrément.
+- [ ] Identité durable déclarée du ticket, liens de migration/rename explicites et gestion des doublons, référentiel humain autoritatif.
+- [ ] Projection depuis gestes métier typés confirmés, rôles/date/provenance/coverage ; aucun writer nouveau implémenté par ce lot.
+- [ ] Contacts mentionnés, auteurs commentaires/interventions, créateur, assignés actuels/passés : NON implémentés.
+- [ ] Corrélation personne/période sur même occurrence et contre-exemples Alice D1/Bob D2, complétude d'historique/gaps.
+- [ ] Qualification Banc par vrai catalogue/appels sur composition séparée, sans faire de ce lot un préalable à sa démo initiale.
+
+Preuves : `~/.cache/rag3weaver-build/archi-ticket-filters-proofs-v1`, 53 pièces / 570095 octets plus manifeste SHA256 `6381d4e718a96f5acb9012243fb81ef18491ac776bbe267a598e944c03b07aa4`, PC/tablette rehash zéro écart. Aucun modèle réel, service partagé, mutation de file ou dépôt. Source initiale391 inchangée.
