@@ -1830,6 +1830,9 @@ pub struct CopieDeBase {
 }
 
 pub struct PreparedBackend {
+    /// Host-owned admission factory; runtime binding only, never persisted into the declaration.
+    #[cfg(feature = "openai-llm")]
+    llm_factory: Option<crate::model_source::LlmFactory>,
     /// Le manifeste lu, pour le relire : un rechargement repart de lui.
     manifest_path: PathBuf,
     /// Ce que l'hôte impose par-dessus le manifeste ([`Surcharges`]).
@@ -2063,6 +2066,12 @@ fn lire_texte(lecteur: &dyn crate::lecteur::Lecteur, chemin: &Path) -> Result<St
 }
 
 impl PreparedBackend {
+    #[cfg(feature = "openai-llm")]
+    pub(crate) fn with_llm_factory(mut self, factory: crate::model_source::LlmFactory) -> Self {
+        self.llm_factory = Some(factory);
+        self
+    }
+
     /// **Cet appel ne fait que lire** (c7, 15 novembre 2026 : la file des écritures sous une
     /// fermeture qui tient) : son graphe, instancié avec ses liaisons, est `snapshot_safe` (L6), son
     /// crochet après aussi, il n'écrit ni ne lance rien de sa politique et n'a pas de harnais. Le
@@ -3183,6 +3192,8 @@ impl PreparedBackend {
             h.finalize().to_hex().to_string()
         };
         Ok(Self {
+            #[cfg(feature = "openai-llm")]
+            llm_factory: None,
             template_hash,
             lecteurs_du_creux,
             search_tools,
@@ -3808,7 +3819,10 @@ impl PreparedBackend {
         // decider ni llm servi » alors que le manifeste le déclarait (M4).
         #[cfg(feature = "openai-llm")]
         if let Some(source) = self.manifest.models.get(&crate::model_source::Capability::Llm) {
-            cat.set_llm(crate::model_source::connect_llm(source)?.0);
+            let factory = self.llm_factory.clone().unwrap_or_else(|| {
+                Arc::new(|source| crate::model_source::connect_llm(source).map(|(model, _)| model))
+            });
+            cat.set_llm(crate::model_source::bind_llm(source, factory));
         }
         // **Sans le fournisseur compilé, le backend s'ouvre quand même** (décision de c7, 15 novembre 2026) :
         // comme un backend sans service d'embarquement s'ouvre en plein texte seul. L'avertissement le dit,
@@ -7378,7 +7392,13 @@ impl Backend {
             services.register(crate::decider::DECIDER_SERVICE, decider.clone());
         }
         if let Some(llm) = &self.llm {
-            services.register(crate::dataflow::LLM_SERVICE, llm.clone());
+            // The graph may execute on another thread. Carry THIS invocation's controller,
+            // not the controller present when the backend or its binding was first opened.
+            let model = match crate::usage_ledger::delegation::current() {
+                Some(scope) => scope.bind_model(llm.clone()),
+                None => llm.clone(),
+            };
+            services.register(crate::dataflow::LLM_SERVICE, model);
         }
         #[cfg(feature = "code")]
         if let Some(hote) = self.worktree_host.lock().unwrap_or_else(|p| p.into_inner()).clone() {

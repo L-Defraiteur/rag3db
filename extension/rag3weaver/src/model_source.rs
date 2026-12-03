@@ -26,6 +26,10 @@ use serde::{Deserialize, Serialize};
 #[path = "model_source/activation.rs"]
 pub mod activation;
 
+#[path = "model_source/llm_binding.rs"]
+mod llm_binding;
+pub use llm_binding::{bind_llm, LlmFactory};
+
 /// Ce qu'un modèle sait faire. Le nom est celui de la clé du manifeste
 /// (`models.<nom>`) et de la variable d'environnement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
