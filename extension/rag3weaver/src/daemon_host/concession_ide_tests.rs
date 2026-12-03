@@ -88,9 +88,11 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
     );
     assert!(Arc::ptr_eq(fixture.host.ledger.as_ref().unwrap(), &ledger));
     assert_eq!(fixture.generation_counts(), (0, 0));
+    assert_eq!(fixture.scout_generation_count(), 0);
     let before = fixture.snapshot();
     assert!(before.mailbox.iter().all(|l| l["kind"] != "request"));
     assert_eq!(fixture.generation_counts(), (0, 0));
+    assert_eq!(fixture.scout_generation_count(), 0);
     save(&proof, "inactive-before-capture.json", &json!({"generations":[0,0], "mailbox":before.mailbox,
         "sources":fixture.sources,"task":fixture.task_name,"parent":fixture.parent_id,"task_backend":fixture.task_id}));
 
@@ -110,6 +112,7 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
         "!!document.querySelector('[data-task-thread] [data-editor]') && !!document.querySelector('[data-thread-send]')");
     assert_eq!(n.evaluer("[innerWidth,innerHeight,devicePixelRatio]"), json!([1920,1080,1]));
     assert_eq!(fixture.generation_counts(), (0,0));
+    assert_eq!(fixture.scout_generation_count(), 0);
     n.cliquer("[data-verbosity-choice=verbose]");
     n.evaluer("document.querySelector('[data-task-thread] [data-editor]').focus();true");
     n.commande("Input.insertText", json!({"text":fixture.question}));
@@ -129,7 +132,7 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
     save(&proof, "actual-evidence.json", &json!({"results":evidence.results,"offered":evidence.offered,
         "agents":evidence.agents,"child_calls":evidence.child_calls,"mailbox":evidence.mailbox,
         "transcript":evidence.transcript,"effects":evidence.effects,"child_results":evidence.child_results,
-        "child_runs":evidence.child_runs}));
+        "child_runs":evidence.child_runs,"scout_calls":evidence.scout_calls,"scout_runs":evidence.scout_runs}));
     dealer::judge_complete(&evidence);
     save(&proof, "oracle-review.json", &json!({"verdict":"VERT","shared_judge":"TTY judge_complete",
         "oracle_sha256":"27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c",
