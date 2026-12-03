@@ -142,3 +142,7 @@ mesure-ouverture-code-principal-20261202/` à luciepc ; la copie jetable est eff
 le total, et une ligne « [ouverture] LENTE » au-delà de `opening.warn_after_ms` (10 000 par défaut), qui nomme l'étape la
 plus longue. La prochaine ouverture lente se lira ainsi.
 
+
+## Reprise moteur sur PC, 3 décembre
+
+Voir `docs/coeur-cpp/03-12-2026/01-reprise-sur-luciepc.md`. Rapport2décembre/Reprendre et pousseur relus. Lot cache repris sur branche personnelle PC `cx-core-replay-pc-20261203`, arbres C++ identiques àd443/moteur4fa, ancien arbre/proofs/fichiers non suivis préservés. Seules qualifications vector/e2e manquantes sont prévues, sans rebuild, nouveau rouge fictif ou copie vers tablette. Résultat à consigner avant toute livraison ; ticket global reste ouvert.

@@ -1,0 +1,23 @@
+# Reprise cœur C++ sur luciepc exclusivement
+
+Lecture de la passation origin/master du2décembre et du rapport cœur `02-12-2026/02-rapport-de-la-session.md`, section Reprendre, confirmée. Ticket repris : `docs/optimiseur/tickets/2026-11-21-un-arret-laisse-le-catalogue-ouvert-et-l-ouverture-rejoue-seize-minutes.md`, volet moteur/cache d'états de balayage. Le prototype multibases et la lecture vectorielle de ses propres lignes restent séparés de cette reprise et des arbitrages de Lucie.
+
+## État constaté, sans reprise aveugle
+
+Queue/log/landed du pousseur relus sur PC : étude PR1131 et rapport PR1141 atterris, aucun lot cœur en queue. Source cache d443eade59ebb37e96837f7b5efddf5e026c383c bien poussée sur embedding-scan-state-cache-2. Les preuves existantes donnent témoins rouges459f81 trois fois, témoins tête verts trois fois,419transactions vertes et concurrence known_red verte. Pause18h54 : vector.log est vide, e2e.log absent, aucun processus de cette passe encore actif. Aucun rouge vectoriel inventé ou rejoué.
+
+L'ancien arbre de mesure a326commits de retard : il est préservé, pas supprimé. Nouveau worktree personnel depuis master cd81c9d6ed20662db246222d0d93bdf60ab28fe8 : `/home/lucied/git_workspaces/coeur/03-12-2026-replay-pc`, branche `cx-core-replay-pc-20261203`. Fusion personnelle12b9ddd482314d2089d693c0d3b14eaab89046a7, sans réécriture de l'historique rouge/vert. L'arbre C++ src/test/vector/cmake/rust_api reste identique octet pour octet àd443 ; dernier commit moteur générant le BUILD_ID reste4fa6173db71ad5c002ca6418505c497b2f63accf. Aucun Rust rejoué par ce lot moteur.
+
+## Préservation et preuves sur PC
+
+L'arbre détaché `/home/lucied/git_workspaces/coeur/01-12-2026-rejeu` reste figé surd443. Son build/release et ses binaires/extension déjà construits sont conservés sans rebuild. Les trois fichiers non suivis follows.csv/user.csv/user.parquet sont aussi copiés en privé avec tailles/empreintes dans `~/.cache/rag3db-moteur-notes/rejeu/reprise-pc-20261203-preservation/`, sans modifier les originaux. Les anciens journaux de pause restent intacts.
+
+Les commandes de projet, worktrees, targets et preuves de cette reprise sont exclusivement sur luciepc. Aucun inventaire ni copie nouvelle depuis/vers la tablette n'a été exécuté ; les anciens fichiers restés sur tablette n'ont pas été relus et aucune exhaustivité de leur sauvegarde n'est affirmée. Aucun worktree/fichier personnel supprimé. Aucun modèle, service, base réelle ou prototype multibases touché.
+
+## Qualification restante, autorisée par la reprise
+
+Le runner publié `replay_remaining.py` consomme les binaires conservés aud443 exact ; il vérifie SHA source, propreté des fichiers suivis, header/ELF/extension4fa puis leurs empreintes. Il ne fait aucun build ni checkout. Le chemin compilé des fixtures reste l'arbre PC d'origine figé. Les nouvelles sources personnelles possèdent exactement les mêmes arbres C++, sans prétendre qu'un vieux BUILD_ID a été réémis par un build neuf.
+
+Il ne joue que les deux phases manquantes : `.test`vector3600s puis e2e7200s, première erreur/timeout/skip/absence de cas arrête la suite. Budget global10800s après vrai poste cpu32G/swap0 : watchdog10790+10, échéance worker10730 avec réserve locale15s et min(cap,temps restant). Aucun rejeu des rouges/témoins/419transactions/concurrence déjà verts. Les journaux frais sont sous `~/.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc/`, jamais par-dessus ceux du2décembre. Sorties XML/log/code/empreintes/métriques conservées ; les fichiers temporaires restent sur PC. Une fin verte de ces seules phases ne fabrique pas un journal global ni une attestation native manquante.
+
+Aucune pose de lib ni fusion master automatique : lire les résultats et tout rouge d'abord, puis suivre la voie moteur transférable/coordination. Le lot2 rel-offsets-acces-direct dépend toujours de la livraison du cache ; sa branche21855345fb2d92017abff8e5b6877c2b7b23e57e est poussée, son témoin n'est pas encore compilé ni rouge. Le plan multibases reste réservé à Lucie pour la livraison.
