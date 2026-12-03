@@ -10,7 +10,7 @@ Reprise de t0w3r-main au départ donné par Lucie : passation d'orchestration `0
 (section t0w3r-main), rapport `07` (section Reprendre et tickets), plan P0, procédure de push
 et knowledge dump d'orchestration du 11 novembre (seul fichier portant ce nom).
 
-Ticket pris : [`SystemdReadNode`](../tickets/2026-12-02-p0-systemdreadnode-apres-le-releve.md).
+Ticket pris : [`SystemdReadNode`](../../tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md).
 Les opérations du coffre, des clés et de l'hébergement réservées à Lucie restent en attente.
 
 ## Dépendance et poste

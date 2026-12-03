@@ -16,7 +16,7 @@ lib, features, témoins, e2e et résumé, les sorties brutes des trois relances,
 les sorties/mesures du lanceur et un instantané queue/log/landed. `SHA256SUMS` vérifie chaque
 fichier. Les originaux ne sont ni modifiés ni retirés.
 
-Ticket porteur : [SystemdReadNode](../tickets/2026-12-02-p0-systemdreadnode-apres-le-releve.md).
+Ticket porteur : [SystemdReadNode](../../tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md).
 Ce rouge est déterministe et imputable au lot.
 
 ## Les sept échecs
