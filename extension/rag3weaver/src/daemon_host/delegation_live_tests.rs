@@ -273,13 +273,15 @@ pub(super) fn fixture_with_initial_reads(refuse: bool, streams: bool, delayed_in
     if delayed_initial {
         n.commande("Page.addScriptToEvaluateOnNewDocument", json!({"source": r#"
             (() => {
+              const armed = !sessionStorage.getItem("initial-thread-gate-used");
+              sessionStorage.setItem("initial-thread-gate-used", "yes");
               const original = window.fetch.bind(window);
               window.initialThreadReads = [];
               window.releaseInitialThreadReads = () => window.initialThreadReads.forEach(x => x.release());
               window.fetch = async (...args) => {
                 const response = await original(...args);
                 const url = new URL(String(args[0]), location.href);
-                if (url.pathname === '/ide/teammate/thread' && window.initialThreadReads.length < 2) {
+                if (armed && url.pathname === '/ide/teammate/thread' && window.initialThreadReads.length < 2) {
                   const body = await response.clone().json();
                   let release;
                   const gate = new Promise(resolve => { release = resolve; });
