@@ -30,10 +30,10 @@ fn captured_orchestrator_bounds_match_reservations_before_reviewing_refusal() {
         let tool_debug=format!("{:?}",opts.tools).len();let response_debug=format!("{:?}",opts.response_format).len();
         let systems=turns.iter().filter(|t|t.role=="system").map(|t|format!("{t:?}").len()).sum::<usize>();
         let mut variants=Vec::new();
-        for (name,names) in [("remove_earlier_listings_keep_depth_all",vec!["list_files"]),("remove_small_source_context_reads",vec!["read_file"])] {
+        for (name,names) in [("remove_earlier_listings_keep_depth_all",vec!["list_files"]),("remove_small_source_context_reads",vec!["read_file"]),("remove_manifest_inspection",vec!["read_declaration"]),("combine_earlier_listings_and_small_reads",vec!["list_files","read_file"])] {
             let remove:Vec<String>=turns.iter().flat_map(|t|&t.tool_calls).filter(|c|{
                 let a:Value=serde_json::from_str(&c.arguments).unwrap();
-                names.contains(&c.name.as_str())&&if c.name=="list_files" {a["depth"]!="all"}else{a["path"]=="README.md"||a["path"]=="src/lib.rs"}
+                names.contains(&c.name.as_str())&&if c.name=="list_files" {a["depth"]!="all"}else if c.name=="read_declaration" {a["path"]=="backend.json"}else{a["path"]=="README.md"||a["path"]=="src/lib.rs"}
             }).map(|c|c.id.clone()).collect();
             let filtered=turns.iter().filter(|t|!t.tool_call_id.as_ref().is_some_and(|id|remove.contains(id))).cloned().map(|mut t|{t.tool_calls.retain(|c|!remove.contains(&c.id));t}).filter(|t|!(t.role=="assistant"&&t.tool_calls.is_empty()&&t.content.is_empty())).collect::<Vec<_>>();
             let other=input_bound(&filtered,&opts);
