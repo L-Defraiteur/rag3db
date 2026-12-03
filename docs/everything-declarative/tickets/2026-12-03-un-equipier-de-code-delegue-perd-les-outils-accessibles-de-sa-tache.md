@@ -116,3 +116,14 @@ insuffisants, imports non prouvés conservateurs. Omission sérialisée omise,
 liste vide sérialisée [] ; aucun changement de protocole public des graphes.
 Qualification finale nouvelle tête : 12 juges +5 régressions AgentTurnNode/B1
 +1 nature dry_run, features9 ; les verts2080 restent historiques seulement.
+
+
+Qualification finale459a9ffcc725a33f76ccec1c86bd49b7259898dc : 12/0/0
+juges produit, 5/0/0 régressions AgentTurnNode/B1, 1/0/0 nature dry_run,
+features9/9 sur tête propre. Scope validation-wxw8kyo7 VERT0/restes[]/nettoyé,
+SDK inchangé, quiescence exe/cwd trouvée vide. 119 fichiers de preuves
+PC/local réhachés zéro écart, manifeste
+fa3d08118c3fc0a1ebf9f01ddca81e0f449c0cafc25fdfe02f56eedc903fe6f9.
+[Rapport et reprise](../03-12-2026/05-outils-des-equipiers-delegues.md).
+Dépôt ordinaire demandé sous ed-delegated-code-tools-03dec, sans parent
+live/Usage/edab ; ticket ouvert jusqu'à verdict officiel/landed/ascendance.
