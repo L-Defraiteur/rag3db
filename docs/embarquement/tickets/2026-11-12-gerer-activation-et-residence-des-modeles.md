@@ -753,7 +753,7 @@ Aucun rejeu, signal ou changement de file ; suivi activation conservé ouvert.
 Suite 10:35:30 : verdict officiel ROUGE lib124. Témoin privé discriminant publié
 2600c3f079 : arrêt absorbé si SIGTERM interrompt la restauration du verrou de
 Thread.start ; contrôle normal rc0/arrete. Défaut reproduit, aucune correction.
-[Ticket dédié ouvert](2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md).
+[Ticket d’arrêt de fixture désormais clos](../../tickets/closed/2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md).
 Site wait4 historique non prouvé ; aucun train rejoué. Rapport ci-dessus complété
 avec journaux finaux et manifeste17 vérifié sur les deux postes.
 
@@ -761,3 +761,8 @@ Correctif d'arrêt de fixture qualifié localement sura5f2d0ce4e : trois cas Pyt
 nouveau Rust exact et profil étranger exact verts sans ignoré dans ces exacts.
 [Rapport](../03-12-2026/06-correctif-arret-fixture-activation.md) ; attestation et
 dépôt normal en suite, intégration non anticipée. Limite d'attribution conservée.
+
+Livraison3décembre11:35:45 : PR1236/source23bc7477cc intégrée landed
+b60d1dc733f93435445adea22fe5c00547857e38, ascendance et log/landed revérifiés.
+Seul le ticket d'arrêt de fixture est clos ; ce suivi activation reste ouvert.
+Le site du wait4 et l'origine du signal historiques ne sont toujours pas prouvés.
