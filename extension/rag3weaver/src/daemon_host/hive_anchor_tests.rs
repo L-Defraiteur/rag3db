@@ -43,9 +43,10 @@ const PROBE: &str = r#"(() => {
     disconnect() { roots.delete(this); return super.disconnect(); }
   };
   window.setTimeout = (fn, ms, ...args) => {
+    if (ms !== 2500 || typeof fn !== 'function') return later(fn, ms, ...args);
     let id;
-    id = later(() => { if (timers.delete(id)) p.timerEvents.push({ id, kind: 'fire', at: performance.now() }); fn(...args); }, ms);
-    if (ms === 2500) timers.set(id, true);
+    id = later(function(...passed) { if (timers.delete(id)) p.timerEvents.push({ id, kind: 'fire', at: performance.now() }); return fn.apply(window, passed); }, ms, ...args);
+    timers.set(id, true);
     return id;
   };
   window.clearTimeout = id => { if (timers.delete(id)) p.timerEvents.push({ id, kind: 'clear', at: performance.now() }); cancel(id); };
@@ -73,6 +74,7 @@ fn a_task_anchor_lights_a_message_mounted_after_its_first_search() {
         install_probe(n, &format!("msg-{line}"));
         n.aller(&format!("{base}/ide/code/{backend}/taches/anchor-arrival#msg-{line}"), "Number.isFinite(window.__anchorProbe?.released)");
         n.attendre("Number.isFinite(window.__anchorProbe.inserted)", "the real message mounted after the hook's first missing lookup");
+        eprintln!("[anchor-arrival] before highlight wait {}", n.evaluer("({ firstMiss: __anchorProbe.firstMiss, released: __anchorProbe.released, inserted: __anchorProbe.inserted, lit: __anchorProbe.lit })"));
         n.attendre("Number.isFinite(window.__anchorProbe.lit)", "the late anchored message lit");
         let order = n.evaluer("({ firstMiss: __anchorProbe.firstMiss, released: __anchorProbe.released, inserted: __anchorProbe.inserted, lit: __anchorProbe.lit })");
         eprintln!("[anchor-arrival] order {order}");
@@ -105,6 +107,9 @@ fn an_existing_anchor_follows_hash_navigation_and_releases_the_old_target() {
         assert_eq!(result["lit"], serde_json::Value::Null, "the former hash no longer owns an observer");
         assert_eq!(result["before"], result["after"], "settled anchors do not react to unrelated DOM mutations");
         assert_eq!(result["observers"], json!(0));
+        n.evaluer("history.pushState(null, '', '/ide/fil/#msg-2'); dispatchEvent(new PopStateEvent('popstate'))");
+        n.attendre("document.querySelector('[data-msg=\"2\"]')?.dataset.lit === 'true'", "internal fragment navigation without a hashchange event");
+        assert_eq!(n.evaluer("document.querySelector('[data-msg=\"1\"]').dataset.lit ?? null"), serde_json::Value::Null);
     });
 }
 
