@@ -369,6 +369,8 @@ fn the_builder_ingests_actual_stock_and_publishes_its_catalogue_through_real_too
         let result: Value = serde_json::from_str(result).expect("real JSON tool response");
         assert!(result.get("error").is_none() && result["ok"] != false, "actual construction refusal: {result}");
     }
+    let ingestion: Value = serde_json::from_str(&e.child_results[3]).unwrap();
+    assert_eq!(ingestion["result"]["processed"], 14, "all actual listings including the unknown price: {ingestion}");
     let report: Value = serde_json::from_str(&e.results[9]).unwrap();
     assert_eq!(serde_json::from_str::<Value>(report["result"]["report"].as_str().unwrap()).unwrap(), catalogue_script::delivery());
 }

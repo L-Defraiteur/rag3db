@@ -73,20 +73,17 @@ out
 "#;
 
 fn models(results: &[String]) -> Vec<Value> {
-    let Some(answer) = results.get(1).and_then(|r| serde_json::from_str::<Value>(r).ok()) else { return vec![] };
-    answer["result"]["sheets"].as_array().into_iter().flatten()
-        .flat_map(|s| s["rows"].as_array().into_iter().flatten())
-        .map(|r| r.get("values").unwrap_or(r))
-        .filter(|r| r["marque"].is_string() && r["energie"].is_string())
-        .cloned().collect()
+    results.get(1).and_then(|r| serde_json::from_str::<Value>(r).ok())
+        .and_then(|answer| answer["content"].as_str().and_then(|s| serde_json::from_str::<Vec<Value>>(s).ok()))
+        .unwrap_or_default()
 }
 
 pub(super) fn build(backend: &str, results: &[String]) -> Vec<(String, Value)> {
     let mut steps = vec![
         ("read_declaration".into(), json!({"path": "backend.json"})),
-        graph(backend, "%% tool: model_data\n%% description: Read the actual model piece\n%% result: d.document\ngraph LR\n d[\"ReadDocumentNode(path='modeles.json')\"]\n".into(), json!({})),
+        ("read_declaration".into(), json!({"path": "files/modeles.json"})),
         graph(backend, format!("%% tool: entity\n%% description: Declare the stock entity\n%% param: d json! -- The declaration\n%% result: n.result\ngraph LR\n v[\"ValueNode(type='Any', value=$d)\"]\n n[\"DeclareEntityNode(name='{ENTITY}')\"]\n v -->|value:declaration| n\n"), json!({"d": entity()})),
-        graph(backend, format!("%% tool: load_stock\n%% description: Read the real workbook, join actual model data and ingest stock\n%% param: headers json! -- Header row by sheet\n%% param: skip list! -- Footer prefixes\n%% param: models list! -- The models just read\n%% param: brands json! -- Inferred brand aliases\n%% param: transform string! -- The transformation\n%% result: i.report\ngraph LR\n d[\"ReadDocumentNode(path='concession-stock-vo-sur-demande.xlsx', header_row=$headers, skip_rows_starting_with=$skip)\"]\n t[\"RhaiNode(script=$transform, inputs='models,brands', models=$models, brands=$brands)\"]\n i[\"IngestEntitiesNode(entity='{ENTITY}')\"]\n d -->|document:value| t\n t -->|result:records| i\n"), json!({"headers": {"Stock VO": 3, "salissures": 1}, "skip": ["TOTAL"], "models": models(results), "brands": {"BMW": "B.M.W.", "Bmw": "B.M.W.", "VW": "VOLKSWAGEN", "Vw": "VOLKSWAGEN", "MG": "M.G."}, "transform": TRANSFORM})),
+        graph(backend, format!("%% tool: load_stock\n%% description: Read the real workbook, join actual model data and ingest stock\n%% param: headers json! -- Header row by sheet\n%% param: skip list! -- Footer prefixes\n%% param: models list! -- The models just read\n%% param: brands json! -- Inferred brand aliases\n%% param: transform string! -- The transformation\n%% result: i.report\ngraph LR\n d[\"ReadDocumentNode(path='concession-stock-vo-sur-demande.xlsx', header_row=$headers, skip_rows_starting_with=$skip)\"]\n t[\"RhaiNode(script=$transform, inputs='models,brands', models=$models, brands=$brands)\"]\n i[\"IngestEntitiesNode(entity='{ENTITY}')\"]\n d -->|document:value| t\n t -->|result:records| i\n"), json!({"headers": {"Stock VO": 2, "salissures": 0}, "skip": ["TOTAL"], "models": models(results), "brands": {"BMW": "B.M.W.", "Bmw": "B.M.W.", "VW": "VOLKSWAGEN", "Vw": "VOLKSWAGEN", "MG": "M.G."}, "transform": TRANSFORM})),
         declare(backend, "tools/catalogue_vo.mmd", query_graph(false, false)),
         declare(backend, "tools/fiche_vo.mmd", query_graph(true, true)),
         ("read_declaration".into(), json!({"path": "backend.json"})),

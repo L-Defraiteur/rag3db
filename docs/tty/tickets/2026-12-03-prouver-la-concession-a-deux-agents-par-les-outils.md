@@ -311,3 +311,15 @@ et document_nodes.rs : le chemin est déjà relatif à la racine files du backen
 Le script modèle doublait ce préfixe. Correction des deux chemins documentaires
 dans les réponses modèle uniquement ; aucun correctif runtime ni vert produit
 présumé. Log brut, source,rc,full et validation conservés séparément.
+
+
+### Lecture JSON et indices de lignes
+
+Source2c9a5da5d9 :0/1/0,15,01s, validation-qmwp8ix0. Le chemin corrigé
+atteint modeles.json ; ReadDocumentNode refuse explicitement les formats
+autres que tableurs. Réponse réelle conservée. Le modèle choisit désormais
+read_declaration(files/modeles.json), déjà accessible dans son périmètre,
+et dérive ses entrées uniquement du contenu retourné par cet outil.
+Correction associée des indices header_row :2/0, comme document_nodes.rs
+les définit (depuis zéro). Assertion renforcée :14 annonces effectivement
+ingérées. Aucun résultat de lecture ou ingestion fourni par le juge.
