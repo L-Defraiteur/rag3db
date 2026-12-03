@@ -66,6 +66,7 @@ fn an_agent_reads_its_project_board_through_exposed_tools() {
     let names: Vec<_> = calls.first().unwrap()["catalogue"].as_array().unwrap().iter().filter_map(|v|v["name"].as_str()).collect();
     assert!(names.contains(&"list_tickets") && names.contains(&"read_ticket"),
         "missing project-board read tools in the ACTUAL model catalogue; inspect agent-board-gate.json for real call refusal: {names:?}");
-    let receipt = calls.iter().flat_map(|v|v["turns"].as_array().unwrap()).find(|t|t["role"]=="tool" && t["name"]=="list_tickets");
-    assert!(receipt.is_some_and(|t| t["content"].as_str().is_some_and(|s|s.contains("tickets") && !s.contains("Unknown tool"))), "listing must return actual tickets, not a missing-tool refusal: {receipt:?}");
+    let receipt = calls.iter().flat_map(|v|v["turns"].as_array().unwrap()).find(|t|t["role"]=="tool" && t["tool_name"]=="list_tickets");
+    let listed = receipt.and_then(|t| t["content"].as_str()).and_then(|s| serde_json::from_str::<Value>(s).ok());
+    assert!(listed.as_ref().is_some_and(|v| v["error"].is_null() && v["tickets"].is_array()), "listing must return a ticket array, not a missing-tool refusal: {receipt:?}");
 }
