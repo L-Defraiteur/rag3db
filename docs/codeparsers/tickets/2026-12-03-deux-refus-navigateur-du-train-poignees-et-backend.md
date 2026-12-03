@@ -118,3 +118,27 @@ conservé séparément ; aucun brut manquant n'est reconstitué.
 Au dernier signal recherche,23e415fc53 automatique reste en cours,
 source1b5c inchangée en file, aucun landed. Zéro rejeu/redépôt manuel et
 aucun fichier de queue modifié ; aucun verdict final anticipé.
+
+## Deux autres témoins arrêtés sur PRETE : train schedules23e415
+
+Recherche rapporte le verdict officiel du03/12 à06:18:14 : seconde passe
+isolée378b2755aba758929442f4556abe633239066661,116PASS/1FAIL/0ignored,
+échec ancre ; lot sorti de file, aucun redépôt manuel.
+Le train précédent23e415fc53 était114PASS/3FAIL/0ignored. Deux nouveaux noms
+relèvent du présent diagnostic de prérequis, après lecture de leur source exacte :
+- resolved_links::the_chat_links_only_a_path_that_exists ;
+- chat_contextuel::une_fenetre_qui_n_est_pas_le_chat_compte_les_accords_en_attente.
+Tous deux échouent à n.aller(...chat, PRETE), avant envoi, liens, seconde fenêtre
+ou cartes d'accord. Ne pas déduire un défaut de chemin ou d'accords de ces refus.
+#send et #lien restent indépartagés ; page Prêt ne prouve pas l'état SSE.
+Aucune cause fine ni responsabilité TTY déduite.
+
+Archives recherche PC distinctes sous ~/.cache/rag3weaver-build/recherche/ :
+proofs-schedules-browser-20261203-train-060235 et
+proofs-schedules-browser-20261203-isolated-061814,16 fichiers chacune,
+copies locales tailles/SHA sans écart. Empreintes de manifestes communiquées
+par recherche : c4212aa0…a4eeb8 et baf8614a…0f3dfb (abrégées, ne pas les
+présenter comme empreintes complètes vérifiées ici).
+La troisième signature open_folder/focus (conversation inconnue, champ non
+monté) reste sur le ticket focus distinct porté par recherche. Aucun run
+mandaté ; attendre une base corrigée compatible avant tout nouveau dépôt.
