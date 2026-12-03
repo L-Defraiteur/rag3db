@@ -127,3 +127,38 @@ consigné l'isolé au ticket ancre dans8dd8aaf8fc687071e61c7bc7b7f6e3e66b2fbae2 
 CP a consigné le nouveau témoin arrêté avant jauge dansace7ae323e, même ticket
 commun PRETE. Les deux propriétaires ont ensuite reçu la décision de file et le
 nouveau pin automatique. Aucun verdict futur, rendu ou intégration n'est anticipé.
+
+## Second train — verdict officiel 07:05:52
+
+Train pusher-20261203-065026-061-emb-lexical-backend-02-12+1,
+tête0ebdc5515d sur b5352c2e50 : navigateur115PASS/2FAIL/0ignored.
+Archive distincte avant rotation :
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-train-20261203-070552/manifest.json,
+18fichiers avec la portée complète validation-got1qa2j, SHA256
+e5de6d360417bf191a082171b68e2c03d0ac1f2bca14b32c5c01be4daada1c34.
+Copie tablette ~/.cache/embarquement-notes/browser-train-20261203-070552,
+18tailles/SHA revérifiés. Les archives antérieures restent intactes.
+
+L'ancre est refusée dans hive_task_thread_tests::a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction,
+navigateur.log:581-582 : dataset.lit non observé20s sur le message
+369bf5f6f434/le-fil:0, en_vol[] et erreurs[]. ED a reçu cette occurrence pour
+le même ticket ancre, sans transférer ses verts d'un autre pin.
+
+L'autre nom est chat_contextuel::le_relais_du_chat_ouvre_la_cible_effective_et_la_garde_apres_rechargement,
+navigateur.log:532-533. La lecture brute refuse le prérequis d'entrée chat
+avant le scénario de relais/rechargement : conjonction #send présent/non-disabled
+et #lien « flux : ouvert » non observée20s. Documentcomplete/ancienfalse,
+vue Chat rw/Prêt, en_vol[] et erreurs[]. Ce nom de témoin ne prouve donc pas un
+défaut du relais, de sa cible ou de la persistance après rechargement. L'ancien
+ticket « relais tronqué » du19novembre concerne un autre témoin et n'est pas
+rouvert par cette seule signature.
+
+CP et TTY ont reçu cette observation pour le ticket commun de prérequis déjà
+cité. Les termes send/lien ne sont pas départagés par cette trace ; aucune
+cause fine commune avec l'ancre n'est inférée.
+
+À07:05:56, le pousseur a reposé l'isolé automatique6c4090abde,
+pusher-20261203-065026-061-emb-lexical-backend-02-12, sur b5352c2e50.
+Son verdict n'est pas encore connu à cette consignation. La conservation de ses
+traces sera faite au verdict, sans remplacer cette archive de train par l'isolé.
+Aucun rejeu ou redépôt manuel, aucune modification de file ou de source produit.
