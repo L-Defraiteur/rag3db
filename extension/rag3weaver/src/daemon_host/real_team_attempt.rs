@@ -222,7 +222,12 @@ fn attempt(paid: bool) {
     let launch=std::time::SystemTime::now();
     std::fs::write(proof_dir.join("preflight.json"),serde_json::to_vec_pretty(&json!({"paid":paid,"goal":GOAL,"hypothesis":"autonomous delegation and useful return, then observable A17","model":MODEL,"location":"global","max_attempt_usd":0.1,"resolved_roles":resolved,"base":base,"capture_ready":true,"bindings":bindings_before})).unwrap()).unwrap();
     let result=std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        set(&mut n,"[data-ask]",GOAL);hold_frame(&mut n,3);n.cliquer("[data-launch]");
+        set(&mut n,"[data-ask]",GOAL);hold_frame(&mut n,3);
+        if paid {
+            let marker=std::fs::OpenOptions::new().create_new(true).write(true).open(ledger_base.join("a17-first-launch.json")).expect("one-shot marker already exists: diagnose before any paid retry");
+            serde_json::to_writer_pretty(marker,&json!({"day":campaign::day(),"proof":proof_dir,"cap_usd":0.1,"model":MODEL})).unwrap();
+        }
+        n.cliquer("[data-launch]");
         let card="[...document.querySelectorAll('#board [data-card-kind=\"task\"]')].find(c=>(c.querySelector('[data-card-title]')?.textContent??'').includes('As a team'))";
         n.attendre(&format!("!!({card})?.querySelector('[data-thread-link]')"),"actual task link");
         n.evaluer(&format!("({card}).querySelector('[data-thread-link]').setAttribute('data-a17-thread','');true"));n.cliquer("[data-a17-thread]");
@@ -236,7 +241,7 @@ fn attempt(paid: bool) {
             std::thread::sleep(std::time::Duration::from_millis(250));
         }
         hold_frame(&mut n,5);
-        let visible=n.evaluer("({path:location.pathname,text:document.querySelector('[data-task-thread]').innerText})");
+        let visible=n.evaluer("({path:location.pathname,text:document.querySelector('[data-task-thread]').innerText,child_return:document.querySelector('[data-tool=ask_delivery_analyst] pre:last-of-type')?.textContent})");
         let uri=visible["path"].as_str().unwrap();let parts:Vec<_>=uri.split('/').filter(|p|!p.is_empty()).collect();let at=parts.iter().position(|p|*p=="taches").unwrap();
         let task=workshop.host.tache(parts[at-1],parts[at+1]).unwrap();
         let root=task.workspace.as_ref().map(|w|w.racine.clone()).unwrap_or(task.arbre.clone());
@@ -248,17 +253,27 @@ fn attempt(paid: bool) {
         assert!(output.contains("A17")&&output.contains("notes/deliveries.csv")&&!output.contains("B04")&&!output.contains("C21"),"A17 oracle failed; judge does not grant product success");
         assert!(visible["text"].as_str().unwrap().contains("A17"),"result must be visible");
         assert!(lines.iter().any(|l|l.kind=="settle"&&l.caller.agent=="analyste"&&!l.ancestor_runs.is_empty()),"two-agent cooperation required");
+        let child:Value=serde_json::from_str(visible["child_return"].as_str().expect("actual delegated tool return missing")).expect("delegated return JSON");
+        assert_eq!(child["result"]["status"]["state"],"finished");
+        assert!(child["result"]["trace"].as_array().unwrap().iter().any(|e|e["tool"]=="read_file" && e["outcome"]=="ok" && e["target"].as_str().is_some_and(|t|t.contains("notes/deliveries.csv"))),"child source read must be effective, not a judge assumption");
         assert!(bad.is_empty());
         for (file,seconds) in [("notes/deliveries.csv",5),("reports/dispatch.md",8)] {
             n.aller(&format!("{base}/ide/code/{}/fichier/{file}",parts[at-1]),"!!document.querySelector('#L1')");hold_frame(&mut n,seconds);
         }
     }));
     n.film_checkpoint().ok();
-    let movie=n.end_the_film().unwrap().expect("film retained even on failure");
-    verify_hd_file(&movie,&proof_dir.join("export-probe.json"));
+    let movie_result=n.end_the_film().unwrap();
     let day=campaign::day();
     std::fs::write(proof_dir.join("budget-after.json"),serde_json::to_vec_pretty(&ledger.report(&day[..7],&day)).unwrap()).unwrap();
-    std::fs::write(proof_dir.join("attempt-result.json"),serde_json::to_vec_pretty(&json!({"oracle_passed":result.is_ok(),"paid":paid,"film":movie,"retry":false})).unwrap()).unwrap();
-    assert_eq!(crate::daemon_host::tests::demander("POST",&format!("{base}/arret"),Some("j")).0,200);thread.join().unwrap();drop(n);
+    std::fs::write(proof_dir.join("attempt-result.json"),serde_json::to_vec_pretty(&json!({"oracle_passed":result.is_ok(),"paid":paid,"film":movie_result.as_ref().map(|p|p.to_string_lossy().to_string()).map_err(|e|e.to_string()),"retry":false})).unwrap()).unwrap();
+    assert_eq!(crate::daemon_host::tests::demander("POST",&format!("{base}/arret"),Some("j")).0,200);thread.join().unwrap();
+    let mut archived=Vec::new();
+    for entry in std::fs::read_dir(workshop.host.journal_des_runs().racine()).into_iter().flatten().flatten() {
+        if entry.path().is_dir() {let backend=entry.file_name().to_string_lossy().to_string();for run in workshop.host.journal_des_runs().runs_de(&backend) {archived.push(json!({"backend":backend,"run":run,"value":workshop.host.journal_des_runs().lire(&backend,&run)}));}}
+    }
+    std::fs::write(proof_dir.join("journals-after-stop.json"),serde_json::to_vec_pretty(&archived).unwrap()).unwrap();
+    drop(n);
+    let movie=movie_result.expect("film retained even on failure");
+    verify_hd_file(&movie,&proof_dir.join("export-probe.json"));
     if let Err(e)=result {std::panic::resume_unwind(e);}
 }
