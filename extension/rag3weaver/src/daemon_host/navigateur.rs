@@ -361,6 +361,7 @@ impl Navigateur {
                 vol.set(k, `${a[0]} ${typeof a[1]?.body === 'string' ? a[1].body.slice(0, 300) : ''}`); depuis.set(k, performance.now()); \
                 return f(...a).finally(() => { vol.delete(k); depuis.delete(k); }); }; })()" }),
         );
+        self.apply_capture_viewport();
         if self.film.is_some() {
             self.begin_screencast();
         }
@@ -382,7 +383,6 @@ impl Navigateur {
     }
 
     fn begin_screencast(&mut self) {
-        self.apply_capture_viewport();
         let (width, height) = self.capture_size.unwrap_or((1600,1000));
         self.commande("Page.startScreencast", json!({"format":"jpeg","quality":90,"maxWidth":width,"maxHeight":height}));
     }
@@ -390,6 +390,12 @@ impl Navigateur {
     /// **Films the witness's pages** from now on: the current tab, and every tab opened after it; the film is
     /// assembled by [`Navigateur::end_the_film`], or when the witness ends, even red.
     pub(crate) fn start_filming(&mut self, f: film::Film) {
+        self.apply_capture_viewport();
+        // Flush compositor/queued resize frames before assigning the new film. The first JPEG
+        // otherwise sometimes keeps the previous aspect ratio and determines the whole export.
+        if self.capture_size.is_some() {
+            self.commande("Page.captureScreenshot", json!({"format":"jpeg"}));
+        }
         self.film = Some(f);
         self.begin_screencast();
     }
