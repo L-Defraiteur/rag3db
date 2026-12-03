@@ -56,3 +56,21 @@ parcours AWK s'arrête au milieu de l'attribut et perd #[test]. Ticket séparé
 Le lot remet uniquement cfg_attr sur une ligne, sans changer ses conditions,
 son corps ou sa suite navigateur. Les preuves et l'attestation seront rejouées
 sur cette tête ; aucun reclassement de suite ou contournement de garde.
+
+
+## Dépôt accepté et clôture préparée par dépendance
+
+Tête b1562b54bd2bd83558f320d9c23ad6ded98b0034 : CHECK_FEATURES VERT9/9,
+arbre propre. Le ticket de garde avait d'abord reçu une Famille non admise ;
+la convention lue ne permet que moteur/produit, champ corrigé puis check_tickets
+939/939. Aucun rouge de fonctionnalité masqué par cette correction documentaire.
+Le nouveau dépôt est accepté à01:44:21, témoin et suite navigateur exacts.
+Les3tests ont aussi été reconnus par la sélection de temoins_navigateur.sh.
+
+La clôture, le manifeste complété et les liens de reprise sont déposés dans un
+lot docs enfant de hive-usage-view-03-12. Le mécanisme parent du pousseur garde
+les docs derrière le Rust en file ; si le parent rougit, ses enfants sont
+retirés. Ne pas modifier le lot en file ; lire queue/log/landed, PR et ancêtre
+master avant d'annoncer l'intégration. Le source et les preuves sont conservés.
+Ce rapport ne prétend pas disposer à l'avance du SHA de repose ni d'un verdict
+d'intégration. La pagination et la garde multiligne gardent leurs tickets ouverts.
