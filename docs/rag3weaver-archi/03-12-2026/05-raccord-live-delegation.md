@@ -130,7 +130,7 @@ routage en parallèle par Archi.
 
 ## Limite concession et reprise
 
-Le [ticket concession TTY](../../tty/tickets/2026-12-03-prouver-la-concession-a-deux-agents-par-les-outils.md)
+Le [ticket concession TTY](https://github.com/L-Defraiteur/rag3db/blob/436746f84eedcc40d6a63f85d0827d366e06f146/docs/tty/tickets/2026-12-03-prouver-la-concession-a-deux-agents-par-les-outils.md)
 reste porteur du rouge document_range1750, puis de l'audit strictacceb/18831. Lecture source :
 Step.agents capture l'adaptateur sur t.id ; le Backend reprend cette fabrique TLS ; l'adaptateur relit
 son backend_id capturé même si le graphe a été aiguillé vers le backend de données créé. De plus,
