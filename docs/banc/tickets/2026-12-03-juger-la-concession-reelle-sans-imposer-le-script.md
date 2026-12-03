@@ -358,3 +358,16 @@ un objet, erreur du harnais qui lui passait un entier. Corriger la valeur en
 objet {number:40} et la signature neutre de façon cohérente ; conserver42 attendu,
 aucun assouplissement validateur/runtime. Refus natif0/1/0,2.05s, logfixed.log
 conservé. Ce refus ne prouve pas une absence du moteur TS.
+
+Contrôle public TS8c714 **1/0/0,2.13s,rc0,0fournisseur** : lire les exemples,
+déclarer/recharger puis invoquer neutral_probe→42 acquis sans code source.
+[Rapport16](../03-12-2026/16-decouvrabilite-et-rejeu-de-normalisation-hors-ligne.md)
+sépare plateforme, indices offerts et usage effectif du réel. Recherche FTS de
+nœuds toujours non exposée ; hints/recherche/composition restent cibles, pas
+capacités qualifiées ni prérequis à la dépense déjà faite.
+
+Reçus TTYf18 natifs rapprochés sans rejeu : positif inédit synthétique VERT,
+mémo synthétique ROUGE,aucun modèle. Auteur agent reste NONQUALIFIÉ. Limites
+schéma toy/OLD120 explicitées ; extension au schéma réel et ancienstock14 demandée
+à TTY, même exécuteur. [Asset absent sous HOME privé](2026-12-03-le-home-prive-du-banc-oublie-le-tokenizer-granite.md)
+ticketé pour correction gratuite distincte. Premier payé reste immuable.

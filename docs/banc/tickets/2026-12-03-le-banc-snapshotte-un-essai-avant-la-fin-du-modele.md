@@ -1,7 +1,7 @@
 # Le banc snapshotte un essai avant la fin du modèle
 
 - **État** : ouvert — observé premier réel699c0be587
-- **Famille** : qualification
+- **Famille** : produit
 - **Gravité** : ne pas confondre snapshot précoce et absence de livrable finale
 - **Atteignable en service** : non, montage de qualification
 - **Touche rag3weaver** : oui, banc concession et conservation des preuves
