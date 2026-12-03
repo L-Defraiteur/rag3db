@@ -510,3 +510,17 @@ exposés. S'arrêter au premier chaînon manquant, préserver refus et catalogue
 avant/après. Aucun nouvel exécuteur, fournisseur, oracle monté ou source interne
 accessible aux outils ; résultat = contrôle de contrat, pas découverte autonome
 par modèle réel. Archi garde le ticket UI d'arrêt, aucun chevauchement Nav/film.
+
+### Découverte outillée : premier chaînon manquant prouvé
+
+[Rapport03](../04-12-2026/03-decouverte-outillee-et-premier-raccord-manquant.md),
+sourceb4303eb781,0/1/0/6.42s,Cargo101,Commonvumcpg3n ROUGE mais nettoyé/restes[].
+Même41schemas EXACTS que le réel. Vrais listings/lectures publiques, gabarit
+notebook extrait de l'aide (pas nom données injecté), vraie création/copie XLSX.
+Catalogue reste41sanssélecteurbackend ; read_declaration du manifest réellement
+renvoyé refuse le chemin dans le backend courant. Pas de lecteur/échantillon
+atteint, pas de contournement par argument hors schema ou appel direct hôte.
+[Ticket fils runtime](2026-12-04-le-catalogue-du-pas-ne-revele-pas-le-backend-qu-il-vient-de-creer.md).
+Défaut borné au même pas : pas d'affirmation sur une frontière de pas ultérieure.
+Façade Etanche/created_backend_tools à coordonner avant correction ; aucun patch
+runtime/UI/Nav/film, ni nouveau fournisseur, troisième essai ou exécuteur.
