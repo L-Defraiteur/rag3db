@@ -1,0 +1,58 @@
+# Routage documentaire enfant sur backend autorisé
+
+## Mandat et coordination
+
+Lucie confie à Archi le correctif **distinct** de document_range explicitement demandé par l'enfant,
+après le créneau live. ED garde le défaut des outils généralistes (omission/vide/rôle/intersection,
+catalogue/dry-run). TTY garde son ticket concession et ses pièces/oracles, sans second routeur.
+Le raccord live (`docs/rag3weaver-archi/03-12-2026/05-raccord-live-delegation.md`) reste figé1dbbf644b1 ; ses preuves sont sur la
+branche cx-archi-delegation-live-preuves-03dec-r1, pas un dépôt accepté.
+
+Ticket porteur TTY : `docs/tty/tickets/2026-12-03-prouver-la-concession-a-deux-agents-par-les-outils.md`,
+branche cx-tty-concession-two-agents, tête436746f84eedcc40d6a63f85d0827d366e06f146 ;
+rouge strictacceb54679de22c768963bea4cca456f3e33599a, archive43pièces/manifeste
+f524ad74beeed221bb1153704cd233fd3a531810762082fe50f5a2ce2b5ff2a9.
+Aucun doublon de ticket ici, aucun changement de ses fichiers réservés.
+
+## Base et constat source
+
+WT neuf `~/git_workspaces/archi/03-12-2026-delegation-routing`, branche
+cx-archi-delegation-routing-03dec-r1, base15eeb4d10d = masterb598e3a3 + live1dbbf.
+Conflits résolus en conservant les deux apports : déclaration de module et historique MD du ticket
+magasin déjà fermé ; aucun état d'intégration de parent inféré. La fusion n'est pas un dépôt.
+
+Step.agents capture l'adaptateur sur le backend de tâche ; la porte A2 choisit bien le backend créé,
+mais AgentTurnNode reçoit encore la fabrique capturée et TeammateAdapter relit son backend d'origine.
+L'erreur brute `{error:"unexposed tool document_range"}` n'est ensuite pas reconnue par Offered,
+qui ne détecte que le préfixe Error ou ok:false. finished décrit la terminaison de boucle, pas une
+preuve de lecture. Les résultats bruts et les restrictions explicites doivent rester conservés.
+
+## Raccord prévu et invariants
+
+Contexte runtime typé portant le manifeste effectif, posé dans les services du Backend, jamais dans
+les ports du modèle. AgentTurnNode le transmet à une méthode d'adaptateur dont le défaut reste turn.
+L'adaptateur conserve son propriétaire et son Scope capturés ; il accepte son backend d'origine ou
+un backend réellement créé par cette tâche. Les arguments backend d'un appel enfant passent par la
+porte A2 existante et son autorisation, pas par une recherche globale de nom ou un nouveau routeur.
+
+Aucune fabrique réémise à partir de TLS ambiant : cela perdrait l'autorité capturée entre deux fils.
+Le rôle, la liste demandée et graph_nodes restent bornants ; ED peut changer leur politique de
+sélection sans modifier le routage. Son inner dyn ToolBox ne sera pas inspecté comme un Backend.
+Le parentage et le bus du live, B2, la réserve unique et le refus explicite sont préservés.
+
+## Témoins à distinguer
+
+Module CPU indépendant delegated_created_backend_tests.rs : deux vraies tâches à workspaces copiés
+distincts, deux vrais appels d'outil create_backend et leurs retours hôte. Seul le modèle enfant est
+doublé. La fabrique de tâche est capturée sous Scope du contrôleur puis appelée depuis un autre fil,
+sans Scope TLS ambiant. Positif lecture réelle depuis la cible créée ; négatif backend EXISTANT
+créé par l'autre tâche, cause de portée et aucune donnée étrangère ; JSON error classé erreur ;
+liste de rôle explicitement vide jamais élargie. Les préparations/erreurs du harnais ne compteront
+pas comme rouge causal. Aucun outil documentaire factice ni résultat injecté par le juge.
+
+Ces témoins CPU ne remplacent pas les deux verrous TTY avant la suite concession : cellule Prix
+sur demande de la MÊME ligne VO-SUR-DEMANDE dans le vrai XLSX depuis le backend créé, puis refus
+du backend EXISTANT hors portée créé par les vrais outils d'une autre tâche. TTY qualifie ces
+verrous sous la source compatible. Le contrôleur du montage avec B2 doit déclarer sa racine dans
+teammate.delegation au bootstrap ; aucune racine ne provient de session/ports et aucun allow.
+Aucun modèle réel ni dépense chez Archi ; A2, ED et Banc préservés.
