@@ -1,6 +1,6 @@
 # Une carte d'accord peut rester visible après sa réponse
 
-- **État** : en cours — diagnostic des traces avant témoin discriminant
+- **État** : en cours — correctif causal qualifié, intégration non annoncée
 - **Famille** : produit
 - **Gravité** : refus navigateur du train malgré commande exécutée après accord
 - **Atteignable en service** : oui, projection de la boîte de tâche dans l'IDE
@@ -87,3 +87,22 @@ Portée validation-tfe_ey0k ROUGE101/restes[]/nettoyétrue ; journal
 archi-card-ack-f1b0-baseline.log copié PC/local avant correctif.
 Le refus de compilation d440 reste conservé séparément, jamais causal.
 Cette propriété est prouvée, pas la chronologie de chaque rouge M1 historique.
+
+### Correctif qualifié sur une composition compatible
+
+Codeedab01db216fd2511e4cd92cd1de8a463f8b725f, branchecx-archi-card-ack-03dec-r1 :
+ligneanswer réelle de l'ACK projetée sans attendre le GET suivant, dédupliquée,
+anciens GET invalidés, fermeture limitée au waiting de l'id répondu ; POST refusé
+et nouvel accord préservés. Bundle canonique régénéré/checkvert ; Thread/useAnchor
+et les3témoins ED inchangés, parentownershipf8b préservé.
+
+11/0/0 exacts69.93s, validation-4qngg2f2 VERT0/restes[]/nettoyétrue ;
+CHECK_FEATURES9/9 sur tête exacte/arbre propre. Mêmes témoins Rust que le rouge,
+aucune assertion affaiblie. Rapport ../03-12-2026/03-carte-accord-apres-ack.md,
+preuves45fichiers PC/local réhash0écart, manifeste
+485b5f0b1304facb00fb42221a34380cec9e6d2cc3a46486fcdfa2bd065bfb6d.
+
+Mémoire averti du rouge puis des11verts, bilanfinal transmis. Les traces M1
+initiales restent sans ordreHTTPcapturé : pas de causalité exclusive historique
+inventée. Aucun rejeu manuel M1, provider réel, dépôt ou opération de file.
+Ticket ouvert jusqu'à intégration et ascendance vérifiées.
