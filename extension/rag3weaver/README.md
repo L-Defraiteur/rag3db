@@ -646,6 +646,10 @@ weight and age with pinned runs. Since then:
   for its answer until that deadline, then takes its declared default. Without
   an answer or a default, the question is kept as lost and `ListenNode.errors`
   reports `kind: "lost"` with the reason; a late answer is refused.
+- **A teammate can work on backends it creates.** The graph, document and
+  declaration tools take a `backend` naming one created by this task; another
+  task's backend is refused. Without that argument, the task's own backend
+  serves the call as before.
 - **Commands go through the gate.** In a task whose workspace declares a command
   gate, a command the gate holds becomes an approval in the mailbox; the
   workspace's declared scripts are pre-approved. The Landlock sandbox can run
