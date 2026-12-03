@@ -1,7 +1,7 @@
 # Le pousseur refuse un vrai test dont cfg_attr est multiligne
 
 - **État** : ouvert, faux refus reproduit au dépôt du lot mon usage
-- **Famille** : outillage
+- **Famille** : produit
 - **Gravité** : blocage de dépôt et coût d'une nouvelle attestation sur format équivalent
 - **Atteignable en service** : oui, witness_check au dépôt Rust
 - **Touche rag3weaver** : oui, outils de qualification ; pas de changement runtime requis
