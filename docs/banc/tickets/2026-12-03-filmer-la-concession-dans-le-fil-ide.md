@@ -81,3 +81,28 @@ Limites live/persistance/affichage des résultats explicites ; aucun nouveaupay�
 Le [profil auxiliaire](2026-12-03-borner-les-roles-auxiliaires-du-profil-concession.md)
 et le [juge réel indépendant du script](2026-12-03-juger-la-concession-reelle-sans-imposer-le-script.md)
 restent ouverts : ne pas déduire un GO Vertex de la seule prise scriptée.
+
+## Jalon ultérieur distinct : véritable site visiteur et backend générés
+
+Demande directe de Lucie : après l'essai actuel, les agents doivent construire
+à la volée depuis les seules pièces un vrai site web ET son backend rag3weaver.
+Dans un navigateur visiteur neuf, chercher en langage naturel, filtrer par prix
+puis ouvrir une fiche. Conserver requêtes/réponses et rattachement au backend
+nouvellement créé : id, données et provenance, pas un site aux réponses copiées.
+Aucun jeton d'administration dans le navigateur visiteur. Candidat discriminant
+sur copie privée : une modification contrôlée du stock backend se reflète dans
+le site au rechargement. Source/agents/pages/liaisons et événements doivent rester
+attribuables ; pas de publication externe demandée, hôte jetable seulement.
+
+Inventaire RO à faire dans ce jalon : endpoints et liaisons déclaratifs
+réellement exposés aux agents, avec catalogue et appels vrais. public_entry sert
+GET /public/search pour site-docs ; POST /call est protégé. Ne pas inférer de
+routes libres ni une capacité de publication arbitraire depuis ces deux faits.
+Ticketiser un raccord manquant avec son propriétaire et un rouge discriminant
+avant changement ; pas de registre/route parallèle en contournement.
+
+Cette suite NE modifie PAS la première tentative en cours de prévol : original
+§4 de84octets + phrase recherche autorisée + seuls chemins des pièces ; aucun
+indice de méthode, découpage ou recette web ajouté. Le futur site n'est pas
+introduit comme préalable implicite à cet essai. Aucun appel réel concession
+encore parti au moment de la clarification.
