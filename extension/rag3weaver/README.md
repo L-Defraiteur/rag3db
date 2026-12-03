@@ -285,6 +285,25 @@ only the active cell, which the next drain can write. The catalogue-wide
 `index_progress.writes_pending` includes parked cells; changing cells preserves
 their accepted work. Cumulative drain counters describe the catalogue's history.
 
+## Read a systemd user host
+
+With `code`, a declared graph can use `SystemdReadNode` (`DryRun::Play`):
+
+```json
+{"host":"user@host", "units":["example.service"], "environment_names":["API_TOKEN"], "health_url":"http://127.0.0.1:7991/sante"}
+```
+
+Its `observation` map contains unit state and file/drop-in paths, the running executable's SHA-256,
+native library paths from process maps with their current file digests, listening ports and their owners,
+`XDG_RUNTIME_DIR`, linger and the optional HTTP health status. Unknown socket owners are listed separately.
+Environment names come from the declaration; no environment value or environment file is read.
+Exec arguments are omitted because they can contain credentials. An inactive unit has no running binary digest.
+
+Every SSH read passes through the workspace's command guard and sandbox, with existing host keys required,
+no password prompt, cancellation, a 15-second command deadline and a 120-second observation deadline.
+The graph needs the `garde` and workspace file-source services; a refusal or a failed/truncated read fails
+explicitly. This node observes declared units; it does not install or restart services.
+
 ## Exact money fields
 
 An entity field can declare `{"type":"money","currency":"EUR","scale":6}`.

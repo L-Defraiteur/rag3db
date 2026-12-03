@@ -1806,6 +1806,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
         registry.register(Box::new(super::template_nodes::PlaceTemplateNodeFactory));
         registry.register(Box::new(super::template_nodes::AdoptTemplateNodeFactory));
         registry.register(Box::new(super::run_nodes::RunCommandNodeFactory));
+        registry.register(Box::new(crate::infra::systemd_node::SystemdReadNodeFactory));
         registry.register(Box::new(super::run_nodes::WaitOutputNodeFactory));
         registry.register(Box::new(super::run_nodes::TailNodeFactory));
         registry.register(Box::new(super::worktree_nodes::WorktreeNodeFactory));
