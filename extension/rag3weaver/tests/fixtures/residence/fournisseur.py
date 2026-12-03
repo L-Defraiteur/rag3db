@@ -83,12 +83,15 @@ class Fixture(ThreadingHTTPServer):
             self.log.flush()
 
     def gate(self, path, phase):
+        self.service_actions()
         self.event(phase + '_attente')
         while path is not None and not path.is_file():
+            self.service_actions()
             if time.monotonic() >= self.deadline:
                 self.event('erreur', phase=phase, cause='budget de préparation dépassé')
                 raise TimeoutError(phase)
             time.sleep(.01)
+        self.service_actions()
         if time.monotonic() >= self.deadline:
             raise TimeoutError(phase)
         self.event(phase + '_termine')
