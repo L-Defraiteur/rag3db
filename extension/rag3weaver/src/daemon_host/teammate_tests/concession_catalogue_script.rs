@@ -56,13 +56,15 @@ for sheet in input.value.sheets {
         let brand = if raw_brand in input.brands { input.brands[raw_brand] } else { raw_brand };
         let model_key = key(brand, row["Modèle"], row["Version"]);
         if !(model_key in energies) { throw `No ADEME version for ${reference}: ${model_key}`; }
-        let text = `${row["Prix"]}`.trim();
+        let text = `${row["Prix"]}`;
+        text.trim();
         let unknown = text.to_lower() == "sur demande";
         let record = #{ref: reference, marque: brand, modele: row["Modèle"], version: row["Version"],
             energie: energies[model_key], prix_statut: if unknown { "sur demande" } else { "connu" },
             couleur: `${row["Couleur"]}`, site: `${row["Site"]}`, etat: `${row["État"]}`, annee: `${row["Année/MEC"]}`};
         if !unknown {
-            let digits = regex_replace(text, "[^0-9.,-]", "").replace(",", ".");
+            let digits = regex_replace(text, "[^0-9.,-]", "");
+            digits.replace(",", ".");
             let price = parse_number(digits, ".", "");
             if price == () { throw `Unparseable price for ${reference}`; }
             record.prix_ttc = if text.to_upper().contains("HT") { price * 1.2 } else { price };

@@ -355,3 +355,12 @@ service d’embarquement ajouté. Cette étape distingue validation configuratio
 et ouverture réelle du schéma, sans attribuer un succès à la seule validation.
 Archive des quatre premiers refus vérifiée PC/local :36 fichiers845545octets,
 manifest37078d2d50a838f763a3c898ecd6c6f8774638c5ca1bd89a27ebab7192d07448.
+
+
+### Transformation réelle, source37998596c4
+
+0/1/0,18,74s, validation-4jz0c_xk. Entity créée réellement ; ingestion
+arrêtée sur Function not found: to_lower (()). Le script modèle traitait
+trim(), qui modifie en place et retourne (), comme une expression chaîne.
+Correction de trim et replace dans les réponses modèle uniquement. Le refus
+Rhai est conservé ; pas d’ingestion prétendue ni de succès inventé.
