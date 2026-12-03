@@ -1,6 +1,6 @@
 # Reposer le classement docs du pousseur
 
-- **État** : en cours, qualification isolée verte178/178 ; dépôt puis atterrissage/recopie à vérifier
+- **État** : corrigé, PR1209 intégrée405963224c et recopie vérifiée le3décembre2026 à01:41:04
 - **Famille** : produit
 - **Gravité** : blocage des lots de documentation à formats mixtes
 - **Atteignable en service** : oui, admission et repose du pousseur
@@ -82,3 +82,21 @@ original-witnesses.txt et les états du conflit restent archivés, avec empreint
 Le commit qui consigne ce résultat ne change que ce ticket : mêmes octets des
 scripts qualifiés. Déploiement toujours réservé au pousseur. Ne pas déposer
 les maquettes07599a6ef9 avant sa recopie confirmée ; orchestration porte ce lot.
+
+
+## Clôture après déploiement effectif
+
+PR1209 intégrée :405963224c831a31efa6d8539dd5f1eaedcd6a78, ancêtre
+origin/master vérifié. Le pousseur a rejoué tools/poste/test_pusher.sh vert,
+poussé à01:32:20 puis recopié à01:41:04 avec témoin vert.
+Les copies PC/tablette et FD255 du MainPID2234721 ont l'empreinte complète
+46ad89137ba979cefc7670d599972d206e0c33fa9a25c3c1a9fa35b3f0e63b17,
+identique à la copie isolée qualifiée178/178. Constat de Lucie confirmé par
+les lignes de recopie du journal ; aucun déploiement manuel effectué ici.
+Les maquettes sont ensuite entrées comme docs et ont atterri
+f592a566da/PR1210, arbres exacts confirmés par orchestration ; ascendance vérifiée.
+
+Le ticket voisin reste ouvert :
+[les données du crate reconnues par leur nom](../../optimiseur/tickets/2026-11-21-un-fichier-de-donnees-nomme-comme-un-script-fait-passer-un-lot-pour-du-code.md).
+Seul ce ticket de reprise de docs/** est fermé ; les archives du refus, des
+rouges originaux et de la qualification isolée sont conservées sur les deux postes.
