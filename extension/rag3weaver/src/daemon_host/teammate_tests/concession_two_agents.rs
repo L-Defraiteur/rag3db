@@ -575,3 +575,49 @@ fn the_capture_helper_prepares_an_inactive_live_task_before_any_model_factory() 
     assert!(!fixture.question.is_empty());
     fixture.finish().unwrap();
 }
+
+#[test]
+fn the_capture_helper_keeps_the_complete_scenario_after_native_start_with_exact_model_identities() {
+    // Native readiness only: this does not stand for a filmed frame or a qualified CaptureGate.
+    let ready = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let used = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let (root_ready, child_ready) = (ready.clone(), ready.clone());
+    let (root_used, child_used) = (used.clone(), used.clone());
+    let mut fixture = prepare_complete(
+        move |inner, sources| {
+            let expected = sources["orchestrator"].clone();
+            Arc::new(move |prepared| {
+                if !root_ready.load(Ordering::SeqCst) { return Err("native caller not ready".into()); }
+                let actual = prepared.manifest.models.get(&crate::model_source::Capability::Llm).ok_or("root source missing")?;
+                if serde_json::to_value(actual).unwrap() != serde_json::to_value(&expected).unwrap() { return Err("root source changed".into()); }
+                let model = inner(prepared)?;
+                if model.name() != expected.model { return Err(format!("unexpected root client {}", model.name())); }
+                root_used.lock().unwrap().push(json!({"role": "orchestrator", "source": actual, "client": model.name()}));
+                Ok(model)
+            })
+        },
+        move |inner, sources| {
+            let expected = sources["dealer-inspector"].clone();
+            Arc::new(move |actual| {
+                if !child_ready.load(Ordering::SeqCst) { return Err("native caller not ready".into()); }
+                if serde_json::to_value(actual).unwrap() != serde_json::to_value(&expected).unwrap() { return Err("dealer source changed".into()); }
+                let model = inner(actual)?;
+                if model.name() != expected.model { return Err(format!("unexpected dealer client {}", model.name())); }
+                child_used.lock().unwrap().push(json!({"role": "dealer-inspector", "source": actual, "client": model.name()}));
+                Ok(model)
+            })
+        },
+    );
+    assert!(used.lock().unwrap().is_empty(), "preparation must not call even a native factory");
+    assert_eq!(fixture.generation_counts(), (0, 0));
+    ready.store(true, Ordering::SeqCst);
+    fixture.start_native();
+    fixture.wait_native();
+    let evidence = fixture.snapshot();
+    judge_complete(&evidence);
+    let used = used.lock().unwrap().clone();
+    assert!(used.iter().any(|u| u["role"] == "orchestrator"));
+    assert!(used.iter().any(|u| u["role"] == "dealer-inspector"));
+    eprintln!("[concession-capture-helper] {}", json!({"model_identities": used, "generation_counts": fixture.generation_counts(), "results": evidence.results, "transcript": evidence.transcript, "effects": evidence.effects, "child_runs": evidence.child_runs, "mailbox": evidence.mailbox}));
+    fixture.finish().unwrap();
+}

@@ -587,3 +587,13 @@ génération, son absence est explicitement dite not_started. Une absence après
 génération reste un refus, jamais un faux transcript vide. Le contrat exige
 zéro tentative de fabrique aussi après snapshot, et hôte toujours vivant.
 Code et bruts restent exclusivement sur PC ; validation native neuve à jouer.
+
+
+### Contrat inactif qualifié sur a1082279e2
+
+capture-helper-inactive :1/0/0 en0,93s,validation-erdwaoif. Avant retour et
+après snapshot :zéro fabrique tentée, zéro génération, aucune question publiée,
+aucun backend métier créé, hôte vivant. Le rouge7,08s du démarrage prématuré
+reste conservé sous son propre label. Contrat natif de relance et identités
+exactes ajouté avant qualification :il ne représente ni un film HD ni une
+CaptureGate prête ; Banc garde ces vérifications réelles. Aucun vert9ea transféré.
