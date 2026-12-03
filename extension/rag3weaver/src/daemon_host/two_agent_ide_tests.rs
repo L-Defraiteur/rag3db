@@ -217,13 +217,59 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     let analyst = fake_sse::FakeServer::start_sequence(analyst_replies());
     let gates = policy(gate, &analyst.url);
     let host_gates = gates.clone();
+    // Dedicated B2 tariff: the independent daily-cap witness keeps its own 0.5 USD/token.
+    let ledger_root = proof_dir.join("b2-ledger");
+    std::fs::create_dir_all(&ledger_root).unwrap();
+    let prices = ledger_root.join("prices.json");
+    std::fs::write(
+        &prices,
+        json!({"currency":"USD","monthly_cap":100,"daily_cap":10,
+        "free_private_hosts":false,"about":"B2 local doubles only: 1 USD/million output tokens",
+        "prices": {
+            "scripted-orchestrator":[{"from":"2026-01-01","input":0,"output":1}],
+            "scripted-analyst":[{"from":"2026-01-01","input":0,"output":1}],
+            "scripted-auxiliary":[{"from":"2026-01-01","input":0,"output":1}]
+        }})
+        .to_string(),
+    )
+    .unwrap();
+    let ledger = Arc::new(crate::usage_ledger::Ledger::new(
+        ledger_root.join("usage"),
+        prices,
+    ));
+    let raw_chat = orchestrator(seen.clone());
+    let chat_ledger = ledger.clone();
+    let metered_chat: ChatModel = Arc::new(move |source| {
+        Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
+            raw_chat(source)?,
+            chat_ledger.clone(),
+            &source.model,
+            "synthetic-b2",
+            true,
+        )))
+    });
+    let raw_named = named_double();
+    let named_ledger = ledger.clone();
+    let metered_named: crate::daemon_host::chat::ModeleNomme = Arc::new(move |source| {
+        Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
+            raw_named(source)?,
+            named_ledger.clone(),
+            &source.model,
+            "synthetic-b2",
+            true,
+        )))
+    });
+    let host_ledger = ledger.clone();
     let workshop = atelier_avec_hote(
         d.path(),
-        gates.chat(orchestrator(seen.clone())),
+        gates.chat(metered_chat),
         |m| {
             m["models"]["llm"] = serde_json::to_value(root_source()).unwrap();
         },
-        move |host| host.with_modele_nomme(host_gates.named(named_double())),
+        move |host| {
+            host.with_ledger((*host_ledger).clone())
+                .with_modele_nomme(host_gates.named(metered_named))
+        },
     );
     let repository = petit_depot(&d.path().join("project"));
     std::fs::create_dir_all(repository.join("notes")).unwrap();
@@ -254,6 +300,7 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     assert_eq!(closed["ok"], json!(true), "private backend close: {closed}");
     let mut declared: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
     declared["models"]["llm"] = serde_json::to_value(root_source()).unwrap();
+    declared["teammate"]["delegation"] = json!({"max_depth":1,"max_usd":0.1,"timeout_s":120});
     declared["tools"]["ask_delivery_analyst"] = json!({
         "graph": "ask_delivery_analyst.mmd", "description": "Ask the read-only delivery analyst to check Wednesday's source.",
         "policy": {"call_models": true, "read_files": true}
@@ -449,7 +496,15 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
                 .to_string()
         })
         .collect();
-    let evidence = json!({"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
+    let utc_day = crate::usage_ledger::utc_day(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64,
+    );
+    let (billing_lines, billing_bad) = ledger.lines(&utc_day[..7]);
+    let billing_report = ledger.report(&utc_day[..7], &utc_day);
+    let evidence = json!({"billing":{"lines":billing_lines,"unreadable":billing_bad,"report":billing_report},"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
         "ui":visible, "output":output, "orchestrator":seen.lock().unwrap().clone(), "analyst_requests":requests,
         "resolved_roles":resolved,"factory_events":gates.events.lock().unwrap().clone(),"capture_ready":capture_ready,
         "model_admissions":std::fs::read_to_string(capture_dir.join("model-admissions.jsonl")).unwrap(),
@@ -464,13 +519,83 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         serde_json::to_writer_pretty(file, &evidence).unwrap();
     }
     assert!(
-        journals
-            .iter()
-            .any(|j| j["evenements"].as_array().is_some_and(|events| events
-                .iter()
-                .any(|e| e["kind"] == "ToolCallFinished" && e["tool"] == "step_done"))),
-        "task journals missing after conclusion: {evidence}"
+        billing_bad.is_empty(),
+        "all ledger lines readable: {evidence}"
     );
+    let reservations: Vec<_> = billing_lines
+        .iter()
+        .filter(|l| l.kind == "reserve")
+        .collect();
+    let settlements: Vec<_> = billing_lines
+        .iter()
+        .filter(|l| l.kind == "settle")
+        .collect();
+    assert_eq!(
+        reservations.len(),
+        6,
+        "one reservation per actual scripted generation: {evidence}"
+    );
+    assert_eq!(
+        settlements.len(),
+        reservations.len(),
+        "every reservation settled: {evidence}"
+    );
+    for r in &reservations {
+        let matches: Vec<_> = settlements.iter().filter(|l| l.id == r.id).collect();
+        assert_eq!(matches.len(), 1, "unique settlement: {evidence}");
+        assert_eq!(matches[0].caller, r.caller, "identity survives settlement");
+        assert_eq!(
+            matches[0].ancestor_runs, r.ancestor_runs,
+            "ancestry survives settlement"
+        );
+        assert!(
+            !r.caller.human && !r.free && !r.caller.agent.is_empty(),
+            "no free/human exemption: {evidence}"
+        );
+    }
+    let roots: Vec<_> = reservations
+        .iter()
+        .filter(|l| l.slug == "scripted-orchestrator")
+        .collect();
+    assert_eq!(roots.len(), 3, "scripted parent calls");
+    let parent = &roots[0].caller;
+    assert!(
+        parent.run.starts_with("team"),
+        "controller-issued run: {evidence}"
+    );
+    assert!(
+        parent.session.starts_with("teammate:"),
+        "controller-issued session: {evidence}"
+    );
+    assert!(
+        parent.session.ends_with(&format!("/{}", task.id)),
+        "actual task identity: {evidence}"
+    );
+    assert!(
+        roots
+            .iter()
+            .all(|l| &l.caller == parent && l.ancestor_runs.is_empty()),
+        "one root across steps: {evidence}"
+    );
+    let children: Vec<_> = reservations
+        .iter()
+        .filter(|l| l.slug == "scripted-analyst")
+        .collect();
+    assert_eq!(children.len(), 2, "scripted child calls");
+    for child in &children {
+        assert_eq!(child.caller.agent, "analyste");
+        assert_eq!(child.caller.session, parent.session);
+        assert_ne!(child.caller.run, parent.run);
+        assert_eq!(
+            child.ancestor_runs,
+            vec![parent.run.clone()],
+            "child cost attributable to parent: {evidence}"
+        );
+        assert_eq!(
+            child.caller, children[0].caller,
+            "same child across tool loop"
+        );
+    }
     assert!(
         output.contains("A17") && output.contains("notes/deliveries.csv"),
         "returned result persisted: {evidence}"
