@@ -259,3 +259,11 @@ Archive PC :
 18 pièces, SHA25647b820831d3823e70500ec9831e21d1818c3411d867af2ac0d22b940c7785341,
 validation-20_5bis0 selon EMB. CP a lu uniquement les noms/résumé navigateur,
 pas revendiqué la vérification intégrale du manifeste. Aucun run ou redépôt.
+
+Pointeur focus canonique reçu de recherche :
+[champ de saisie non monté avant focus](https://github.com/L-Defraiteur/rag3db/blob/59d33148e4/docs/rag3weaver-archi/tickets/2026-11-23-le-champ-de-saisie-n-a-parfois-pas-le-focus-a-l-ouverture.md),
+porté par recherche, occurrence EMB consignée sur59d33148e4,
+branche recherche/reprise-02dec-2026. Ses données d'archive sont une transmission
+EMB, pas un réempreintage recherche. CP a effectivement listé et lu le résumé de
+/home/lucied/.cache/rag3weaver-build/archives/emb-lexical-browser-isolated-20261203-072035/pusher-20261203-065026-061-emb-lexical-backend-02-12/navigateur.log ;
+cela confirme ce préfixe absolu, sans vérifier le manifeste complet.
