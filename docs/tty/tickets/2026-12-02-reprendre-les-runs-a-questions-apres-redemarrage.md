@@ -17,6 +17,14 @@ docs/tty/tickets/2026-12-03-une-attente-de-question-perdue-au-redemarrage-doit-e
 La continuation d'appel reste volatile ; ce ticket de reprise durable reste
 OUVERT même après les futurs verts du diagnostic et de l'identité publique.
 
+La première qualification vise les continuations de `/call` et la route
+`/questions/answer`, réellement utilisées par l'appelant MCP. La boîte d'une
+tâche (`BusQuestionBox`) et son affichage « Depuis ta dernière visite » sont
+d'autres consommateurs : ils ne reçoivent pas cette nouvelle poignée publique
+d'appel, et ne sont pas déclarés qualifiés par ces témoins. Avant de reprendre
+une tâche persistée, relier aussi sa question à l'occurrence de son run, sans
+donner une ancienne réponse à une nouvelle occurrence du compteur interne.
+
 Qc exige qu'une question dont l'attente n'est plus connue après redémarrage
 soit explicitement dite perdue. Un tel diagnostic ne reprend pas le run :
 la reprise durable est une capacité distincte à qualifier, sans ressusciter une
