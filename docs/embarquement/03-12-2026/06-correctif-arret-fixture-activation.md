@@ -49,7 +49,7 @@ supplémentaire n'est exigée par required_suites pour ces chemins.
 ## Preuves et portée
 
 [Diagnostic historique et journaux finaux](05-attente-du-test-profil-etranger.md)
-et [ticket](../tickets/2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md)
+et [ticket](../../tickets/closed/2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md)
 conservés. Archive de qualification PC :
 `/home/lucied/.cache/rag3weaver-build/emb-fixture-stop-fix-20261203-proofs`.
 `test-manifest.json` :29 fichiers, SHA256
@@ -64,4 +64,13 @@ le wait4 Rust historique, ni l'origine du signal de la passe66069 : aucune
 attribution au lot CP, aucune réouverture du ticket fermé du13nov.
 CP consomme le pin correctif après son intégration officielle et recomposition
 sur parent compatible ; son lot031 n'est ni redéposé ni déclaré qualifié ici.
-Le ticket reste ouvert en attente d'atterrissage ; un dépôt n'est pas une fusion.
+Le ticket d'arrêt de fixture est clos après l'intégration officielle ci-dessous.
+
+## Livraison officielle
+
+[PR1236](https://github.com/L-Defraiteur/rag3db/pull/1236), intégrée à11:35:45.
+Source `23bc7477cc1f48b851920e754bd7ceb70d8b97ab`, landed
+`b60d1dc733f93435445adea22fe5c00547857e38`, ancêtre de origin/master vérifié.
+Log officiel : VERT rc0 à11:34:37, garde POUSSE à11:35:44, poussé à11:35:45 ;
+landed.tsv confirme le raccord. Seul le ticket d'arrêt de fixture est clos.
+La limite d'attribution historique et les autres tickets ouverts sont conservés.

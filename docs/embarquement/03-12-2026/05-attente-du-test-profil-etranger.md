@@ -94,7 +94,7 @@ Command::output versus nettoyage Drop reste non départagé par une pile du trai
 L'origine et le moment du signal historique restent inconnus. Aucune attribution
 à CP/search-in-files ni réouverture de la course de port du 13 novembre.
 
-Défaut et suite : [ticket d'arrêt de fixture](../tickets/2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md).
+Défaut et suite : [ticket d'arrêt de fixture](../../tickets/closed/2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md).
 Avant de lever ce blocage côté diagnostic : correction qui préserve l'intention
 d'arrêt malgré cette fenêtre, témoin dédié rouge avant/vert après exigeant sortie
 bornée et événement final, puis test Rust exact de profil étranger sur tête composée
