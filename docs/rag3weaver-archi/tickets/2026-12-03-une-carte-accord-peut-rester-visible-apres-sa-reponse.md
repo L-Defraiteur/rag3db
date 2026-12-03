@@ -48,3 +48,17 @@ Le prochain pin corrigé n'existe pas encore. Le correctif ownership f8b31dab7a,
 reproduit séparément pour une fermeture prématurée de fixture/journal, n'est
 PAS annoncé comme correctif de cette carte. L'ancre d'ED reste une autre portée.
 Avant édition : prévenir ED de la zone TaskThread ; ne pas toucher Thread/useAnchor.
+
+## Témoin discriminant repris sur mandat de Lucie
+
+WT neuf03-12-2026-card-ack, branchecx-archi-card-ack-03dec-r1, master1a53478e3b
+composé sans conflit avec le pin ED66efd990ed (merge1dce96b145). Thread.tsx,
+useAnchor, ses3témoins et son bundle sont préservés ; ED confirme TaskThread libre.
+Le nouveau module answer_ack utilise les vrais POST/GET et le vrai backend :
+GET acquis retenu côté client, ACK JSON consommé puis fil récent lu par geste
+verbosité ; pas de DOM fabriqué ni de réponse HTTP inventée. Le texte du fil est
+une ligne de fixture, pas une preuve d'exécution de commande ; le témoin
+historique complet restera joué pour cette garantie distincte.
+Contrôles : POST refusé réellement par texte vide, ancien ACK après un nouvel
+accord, réponses GET antérieures relâchées sans ouvrir à nouveau l'accord.
+Trois fonctions sont publiées avant essai ; aucun correctif TaskThread appliqué.
