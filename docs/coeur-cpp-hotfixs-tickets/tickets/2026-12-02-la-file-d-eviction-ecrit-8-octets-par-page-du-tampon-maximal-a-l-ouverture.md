@@ -109,3 +109,9 @@ Contrôleurdisabled0=>ROUGEvectorXML préservé ; e2egénérauxNONDÉMARRÉS.
 Ne rejouer ni417transactions ni74vector. Avant e2egénéral : inventaire natif
 préinvocation, désactivés nommés explicitementnonqualifiés, contrôle de tous
 les noms exécutables/états. Aucun serviceHTTP ajouté ni SDK modifié.
+
+Recette e2egénéralseul prépubliée (tools/eviction-queue-general-e2e.sh), avant
+inventaire/exécution : empreinteELFJ04, liste native indépendante AVANT invocation,
+tousnoms uniques/nombre>0, désactivés nommésNONQUALIFIÉS puis comparaisonXML
+exhaustive des seuls cas exécutables ; aucun skip/échec admis. Pas de rejeu417,
+74vector ouknown-red, ni build/SDK/service. J03/J04/J05restentimmuablesROUGES.
