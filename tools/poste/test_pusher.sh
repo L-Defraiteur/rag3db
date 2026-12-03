@@ -50,7 +50,7 @@ cp "$HERE/lot_judge.py" tools/poste/lot_judge.py
 # The deployed script reads policy from Git, including when its cache has no
 # sidecar. A source-adjacent fallback used to hide this missing fixture resource.
 cp "$HERE/rangement.txt" tools/poste/rangement.txt
-echo 'fn main() {}' > extension/rag3weaver/src/lib.rs
+echo 'fn main() {} // Main.dc.html canvas.json icon.png' > extension/rag3weaver/src/lib.rs
 mkdir -p extension/rag3weaver/tests && printf '#[test] fn t() {}\n#[test] fn some_witness() {}\n#[test] fn lw_witness() {}\n' > extension/rag3weaver/tests/e2e_code.rs && cp extension/rag3weaver/tests/e2e_code.rs extension/rag3weaver/tests/e2e_code_sync.rs
 echo '#[test] fn usages_does_not_show_the_declaration() {}' >> extension/rag3weaver/tests/e2e_code_sync.rs
 # The witnesses the lots below declare, as test functions of the tree (1 Dec. 2026: a witness that is not a test of the
@@ -192,6 +192,46 @@ P() { bash "$PUSHER" "$@"; }
 master() { git -C "$D/author" fetch -q origin && git -C "$D/author" rev-parse origin/master; }
 on_master() { git -C "$D/author" fetch -q origin && git -C "$D/author" log --format=%s origin/master | grep -qx "$1"; }
 calls() { grep -c . "$1"; }
+
+# Design artifacts under the root docs/ can share filenames with runtime inputs.
+assets=$(cd "$D/author" && git checkout -qb docs-assets origin/master &&
+  mkdir -p docs/design && echo '<main/>' > docs/design/Main.dc.html &&
+  echo '{}' > docs/design/canvas.json && printf '\211PNG\r\n\032\n' > docs/design/icon.png &&
+  git add docs/design && git commit -qm docs-assets && git push -q origin HEAD && git rev-parse HEAD) || exit 1
+code=$(cd "$D/author" && bash "$REAL_GUARD" --code-apporte "$BASE0" "$assets") || exit 1
+[ -z "$code" ] || { ko "la garde compte une maquette comme du code : $code"; exit 1; }
+# Moving product code into docs/ also removes it from the product.
+moved=$(cd "$D/author" && git checkout -qb moved-to-docs "$BASE0" &&
+  git mv extension/rag3weaver/src/lib.rs docs/example.md && git commit -qm moved-to-docs &&
+  git push -q origin HEAD && git rev-parse HEAD) || exit 1
+if ! P enqueue docs-assets docs-assets "$assets" docs - - - - author-a; then
+  ko "les maquettes HTML, JSON et image sous docs/ doivent entrer dans la voie docs"
+  exit 1
+fi
+P dequeue docs-assets >/dev/null || exit 1
+ok "maquettes sous docs/ acceptées en lot docs"
+if P enqueue moved-to-docs moved-to-docs "$moved" docs - - - - author-a >/dev/null 2>&1; then
+  ko "le retrait de code renommé vers docs/ est entré dans la voie docs"
+  exit 1
+fi
+
+# Both sides of a rename matter, including a Markdown destination outside docs/.
+outside=$(cd "$D/author" && git checkout -qb moved-out-of-docs "$assets" &&
+  mkdir -p extension/rag3weaver/src &&
+  git mv docs/design/canvas.json extension/rag3weaver/src/canvas.json &&
+  git commit -qm moved-out-of-docs && git push -q origin HEAD && git rev-parse HEAD) || exit 1
+mixed=$(cd "$D/author" && git checkout -qb docs-and-code "$BASE0" &&
+  echo '<main/>' > docs/mixed.html && echo 'pub fn mixed() {}' >> extension/rag3weaver/src/lib.rs &&
+  git add . && git commit -qm docs-and-code && git push -q origin HEAD && git rev-parse HEAD) || exit 1
+for pair in "moved-out-of-docs:$outside" "docs-and-code:$mixed"; do
+  branch=${pair%%:*}; sha=${pair#*:}
+  if P enqueue "$branch" "$branch" "$sha" docs - - - - author-a >/dev/null 2>&1; then
+    ko "$branch est entré dans la voie docs"; exit 1
+  fi
+  code=$(cd "$D/author" && bash "$REAL_GUARD" --code-apporte "$BASE0" "$sha") || exit 1
+  [ -n "$code" ] || { ko "la garde oublie le code de $branch"; exit 1; }
+  ok "$branch reste hors de la voie docs et la garde voit son code"
+done
 
 # 1. Deposits refused.
 h=$(lot docs-1 docs/notes.md '# notes, more')
