@@ -71,8 +71,19 @@ impl DaemonHost {
         if !runs.contains_key(run) {
             return Err(format!("run « {run} » of {backend}: its journal holds no event of it"));
         }
-        // Children under their parent, deepest first so that a child carries its own children.
-        for id in ordre.iter().rev() {
+        // Topics may have been received out of order. Depth follows execution parents,
+        // never the position of RunStarted in the journal. Deepest children attach first.
+        let mut deepest: Vec<_> = ordre.iter().map(|id| {
+            let mut seen = std::collections::HashSet::new();
+            let mut current = id.as_str();
+            while seen.insert(current) {
+                let Some(parent) = runs.get(current).and_then(|r| r["parent"].as_str()) else { break };
+                current = parent;
+            }
+            (seen.len(), id)
+        }).collect();
+        deepest.sort_by_key(|(depth, _)| std::cmp::Reverse(*depth));
+        for (_, id) in deepest {
             if id == run {
                 continue;
             }

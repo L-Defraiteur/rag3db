@@ -66,7 +66,10 @@ fn fixture(refuse: bool) {
             if !turns.iter().any(|t| t.role=="tool") {
                 MockLlm::new("Je délègue à l'analyste.").with_tool_calls(vec![("ask_delivery_analyst","{}")]).generate(turns,opts,sink)
             } else {
-                MockLlm::new("A17 vérifié dans notes/deliveries.csv").with_tool_calls(vec![("step_done",r#"{"item":"","succeeded":true,"done":"A17 vérifié","remaining":""}"#)]).generate(turns,opts,sink)
+                let ok=turns.iter().filter(|t|t.role=="tool").last().is_some_and(|t|t.content.contains("A17")&&!t.content.contains("\"state\":\"failed\""));
+                let text=if ok {"A17 vérifié dans notes/deliveries.csv"} else {"Délégation refusée (max_usd), aucune lecture enfant qualifiée."};
+                let done=json!({"item":"","succeeded":ok,"done":text,"remaining":""}).to_string();
+                MockLlm::new(text).with_tool_calls(vec![("step_done",done.as_str())]).generate(turns,opts,sink)
             }
         }));
         Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(raw,parent_ledger.clone(),"live-parent","fixture",false)))
@@ -139,6 +142,8 @@ fn fixture(refuse: bool) {
         assert!(!held.state.lock().unwrap().0,"no child callback on zero budget");
         assert!(proof["lines"].as_array().unwrap().iter().all(|l| l["caller"]["agent"]!="analyste"));
         assert!(proof["before_dom"]["child"].as_array().unwrap().is_empty());
+        assert!(final_mailbox.iter().any(|l|l["text"].as_str().unwrap_or_default().contains("max_usd")),"the parent reports the real refusal");
+        assert!(!proof["after"]["result"]["items"].as_array().unwrap().iter().any(|i|i["actor"]=="analyste"&&i["tool"]=="read_file"),"no invented read after refusal");
     } else {
         assert!(!before.iter().any(|l| l["kind"]=="step_done"),"parent not returned before barrier");
         assert!(proof["before_dom"]["child"].as_array().is_some_and(|a| a.iter().any(|e| e["visible"]==true && e["text"].as_str().unwrap_or("").contains("analyste") && e["text"].as_str().unwrap_or("").contains("notes/deliveries.csv"))),"actor and path in real DOM BEFORE child returns: {proof}");
