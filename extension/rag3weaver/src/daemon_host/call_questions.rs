@@ -21,16 +21,29 @@ enum CallEvent {
 }
 
 /// The question box of such a call: each question goes to the caller.
-struct ChannelBox(Mutex<mpsc::Sender<CallEvent>>);
+struct ChannelBox {
+    sender: Mutex<mpsc::Sender<CallEvent>>,
+    /// Opaque public call identity, independent of the registry's process-local counter.
+    public_prefix: String,
+}
+
+impl ChannelBox {
+    fn put(&self, handle: &str, question: &str, choices: &[String], default: Option<&Value>, within: Option<std::time::Duration>) -> Result<(), String> {
+        let mut q = json!({
+            "handle": format!("{}:{handle}", self.public_prefix), "registry_handle": handle,
+            "question": question, "choices": choices, "default": default,
+        });
+        if let Some(within) = within { q["within_s"] = json!(within.as_secs()); }
+        self.sender.lock().map_err(|e| e.to_string())?.send(CallEvent::Question(q)).map_err(|_| "the caller is gone".to_string())
+    }
+}
 
 impl QuestionBox for ChannelBox {
     fn ask(&self, handle: &str, question: &str, choices: &[String], default: Option<&Value>) -> Result<(), String> {
-        let event = CallEvent::Question(json!({ "handle": handle, "question": question, "choices": choices, "default": default }));
-        self.0.lock().map_err(|e| e.to_string())?.send(event).map_err(|_| "the caller is gone".to_string())
+        self.put(handle, question, choices, default, None)
     }
     fn ask_within(&self, handle: &str, question: &str, choices: &[String], default: Option<&Value>, within: std::time::Duration) -> Result<(), String> {
-        let event = CallEvent::Question(json!({ "handle": handle, "question": question, "choices": choices, "default": default, "within_s": within.as_secs() }));
-        self.0.lock().map_err(|e| e.to_string())?.send(event).map_err(|_| "the caller is gone".to_string())
+        self.put(handle, question, choices, default, Some(within))
     }
 }
 
@@ -38,6 +51,7 @@ impl QuestionBox for ChannelBox {
 struct Waiting {
     events: mpsc::Receiver<CallEvent>,
     choices: Vec<String>,
+    registry_handle: String,
 }
 
 /// The calls waiting for an answer, by the handle of their question.
@@ -53,8 +67,9 @@ fn next_event(registry: usize, events: mpsc::Receiver<CallEvent>) -> Value {
         Ok(CallEvent::Done(answer)) => answer,
         Ok(CallEvent::Question(q)) => {
             let handle = q["handle"].as_str().unwrap_or_default().to_string();
+            let registry_handle = q["registry_handle"].as_str().expect("the channel supplies the internal question identity").to_string();
             let choices = q["choices"].as_array().map(|c| c.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
-            waiting().lock().unwrap_or_else(|p| p.into_inner()).insert((registry, handle), Waiting { events, choices });
+            waiting().lock().unwrap_or_else(|p| p.into_inner()).insert((registry, handle), Waiting { events, choices, registry_handle });
             json!({ "ok": true, "result": {
                 "status": "question", "question": q["question"], "choices": q["choices"], "default": q["default"], "handle": q["handle"],
                 "within_s": q["within_s"],
@@ -81,8 +96,14 @@ impl DaemonHost {
         let Some(host) = self.soi.get().and_then(std::sync::Weak::upgrade) else {
             return self.call_sans_delai(session, manifest, name, arguments);
         };
+        // Generate a public identity BEFORE starting any graph. This is only an
+        // identifier: no user authentication token is read, written or renewed.
+        let identity = match crate::daemon_lifecycle::new_token() {
+            Ok(identity) => identity,
+            Err(error) => return json!({"ok": false, "error": format!("the question call could not be identified: {error}")}),
+        };
         let (tx, rx) = mpsc::channel();
-        let qbox: SharedQuestionBox = Arc::new(ChannelBox(Mutex::new(tx.clone())));
+        let qbox: SharedQuestionBox = Arc::new(ChannelBox { sender: Mutex::new(tx.clone()), public_prefix: format!("#question-{identity}") });
         let (session, manifest, name) = (session.map(str::to_string), manifest.to_path_buf(), name.to_string());
         let thread = format!("call-{name}");
         let spawned = std::thread::Builder::new().name(thread).spawn(move || {
@@ -106,7 +127,10 @@ impl DaemonHost {
     /// **An answer to a call's question**: checked against its choices, given to the waiting run; the call's next event.
     pub fn answer_question(&self, handle: &str, answer: Value) -> Value {
         let Some(w) = waiting().lock().unwrap_or_else(|p| p.into_inner()).remove(&(self.registry_key(), handle.to_string())) else {
-            return json!({ "ok": false, "error": format!("no question « {handle} » is waiting: answered already, past its delay, or unknown") });
+            // Lost means that no continuation is resolvable in THIS host. It
+            // does not invent a durable history, nor promise to resume a run.
+            return json!({ "ok": false, "error_kind": "lost", "resumed": false,
+                "error": format!("no question « {handle} » is waiting in this host: answered already, past its delay, unknown, or lost when the host restarted; the run was not resumed") });
         };
         if !w.choices.is_empty() {
             let given = answer.as_str().map(str::to_string).unwrap_or_else(|| answer.to_string());
@@ -116,7 +140,7 @@ impl DaemonHost {
                 return json!({ "ok": false, "error": format!("« {given} » is not among the choices of « {handle} »: {choices}") });
             }
         }
-        if let Err(e) = self.background.answer(handle, answer) {
+        if let Err(e) = self.background.answer(&w.registry_handle, answer) {
             return json!({ "ok": false, "error": e });
         }
         next_event(self.registry_key(), w.events)
