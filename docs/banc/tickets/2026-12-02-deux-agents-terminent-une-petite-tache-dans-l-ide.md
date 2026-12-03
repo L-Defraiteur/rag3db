@@ -137,3 +137,7 @@ Dernière archive PC/tablette : banc-daily-demo-visible-20261203-5560e1f4e9,97fi
 ## Raccord B2 sur parcours gardé —3décembre
 
 FD désormais intégré554dfab1a0, retrouvé landed ; base du runtime B2 reçu130444de4b, rapport d’Archi d33aab1f3e relu. Reprise dans une nouvelle branche banc/03-12-2026-b2-parcours-garde, anciennes branches intactes. [Rapport02](../03-12-2026/02-raccord-b2-au-parcours-ide-garde.md) : rouge IDE sans politique racine constaté puis diagnostiqué dans la trace8ec693666c, enfant refusé avant HTTP. Montage2f6e6f96ac déclare les bornes et un Metered unique par client, registre synthétique distinct, gardes capture/identité conservées. Qualification effective en cours, aucun Vertex ni modification du runtime d’Archi ; filiation réelle non encore acquise.
+
+### Rouge de provenance auxiliaire — source6694a586ca
+
+[Rapport02, résultat](../03-12-2026/02-raccord-b2-au-parcours-ide-garde.md) : A17 fichier/UI acquis mais1FAIL/0ignored21.75s, Common validation-4y0rpx1k ROUGE.12lignes/6paires : parent3 et enfant2 ont identités contrôleur/filiation attendues ; appel scripted-auxiliary1 a agent/session/run vides (human=false, non gratuit). Blocage avant qualification globale et Vertex. Porteur du raccord runtime : Archi ; banc conserve traces/film/ledger et assertion. Attendu : provenance contrôleur explicite pour l’auxiliaire, sans injection d’un acteur inventé par le harnais ; puis vérifier toutes les identités et refus de borne sur le parcours gardé. Ne pas assimiler succès visible A17 à ce contrat comptable.

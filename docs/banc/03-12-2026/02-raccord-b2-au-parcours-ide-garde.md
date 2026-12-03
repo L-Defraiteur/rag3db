@@ -30,3 +30,15 @@ L’oracle reste A17 seul, source CSV, fichier reports/dispatch.md et résultat/
 WT privé tablette/PC `~/git_workspaces/banc/02-12-2026-equipe-ide-deux-agents`, branche `banc/03-12-2026-b2-parcours-garde`, base130444de4b ; anciennes branches préservées, nouvelle tête poussée2f6e6f96ac. Target unique de session conservé. Passe suivante : banc-b2-ide-metered-20261203-2f6e6f96ac, posteCPU/32G, portée commune, Cargo-j4, lib épinglée2589c50f, sans GPU/service/7991.
 
 Restent à constater : résultat de ce passage, filiation/coût effectifs et refus de borne dans le parcours gardé. Annulation physique silencieuse, reprise durable et campagne réelle demeurent non qualifiées. Le ticket équipe reste ouvert.
+
+## Résultat : A17 obtenu, identité auxiliaire manquante — NON QUALIFIÉ
+
+Source2f6e6f96ac : compilation refusée E0609 (ChatModel prend PreparedBackend, pas ModelSource), aucun appel ; corrigé6694a586ca en prenant le slug parent fixé par son contrat de source, garde d’identité inchangée.
+
+Sur6694a586ca :1FAIL/0ignored,21.75s, validation-4y0rpx1k ROUGE/nettoyée. Le fichier et l’UI contiennent A17, le parent a reçu le vrai retour de l’analyste. Le ledger compte12lignes,6réserves et6règlements :3appels parent,2enfant,1auxiliaire. Le parent a un agent non humain de tâche, une session teammate:<parent>/<slug-tâche>, un run team stable ; les2appels analyste ont le même run enfant, la même session et ancestor_runs=[run-parent]. Ces observations ne suffisent pas à rendre le test vert.
+
+**Blocage précis : les2lignes scripted-auxiliary ont caller={agent:"",session:"",run:"",human:false}.** L’appel précède les appels de tâche dans le registre. Il n’est pas exempté et son coût n’est pas effacé, mais son auteur/origine manque. Assertion conservée : aucune identité de fixture injectée pour maquiller ce défaut. Archi porte le raccord runtime ; le banc garde le rouge et attend un correctif/contrat de provenance pour cet appel auxiliaire. Le scénario A17 ne qualifie donc pas toutes les fabriques facturées.
+
+Attention supplémentaire pour la reprise du harnais : la session du contrôleur contient le **slug de tâche de l’URL**, tandis que task.id utilisé par journal_des_runs est l’identité backend. L’assertion de correspondance doit comparer aux composants d’URL déjà lus, pas confondre ces identités. Ce point de harnais n’est pas la cause du premier échec6694 (arrêt avant, sur identité auxiliaire vide).
+
+Dossier PC : banc-b2-ide-metered2-20261203-6694a586ca. Aucun rejeu avant diagnostic/correction. Aucun Vertex. Le refus de borne dans le parcours complet reste également à acquérir après résolution de ce rouge.
