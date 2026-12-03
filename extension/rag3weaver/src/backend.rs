@@ -2064,21 +2064,26 @@ impl PreparedBackend {
     /// défaut est prudent : un outil inconnu, un graphe qui ne s'instancie pas ou un nœud non
     /// marqué est une écriture (rangée, jamais perdue ni appliquée à tort comme lecture).
     pub fn reads_only(&self, operation: &str, arguments: &Value) -> bool {
-        let (Some(tool), Some(attachment)) = (self.tools.get(operation), self.manifest.tools.get(operation)) else { return false };
-        let policy = attachment.policy;
-        if policy.write_files || policy.run_commands || policy.call_models || policy.attach_worktrees || policy.declare_tables {
-            return false;
-        }
-        if !attachment.harness.before.is_empty() || !attachment.harness.after.is_empty() || !attachment.harness.on_accept.is_empty() {
-            return false;
-        }
+        let Some(tool) = self.reading_graph(operation) else { return false };
         let mut resolved = arguments.as_object().cloned().unwrap_or_default();
-        resolved.extend(attachment.bindings.clone());
+        resolved.extend(self.manifest.tools[operation].bindings.clone());
         let Ok(definition) = tool.instantiate(&Value::Object(resolved)) else { return false };
-        if !self.nodes.snapshot_safe(&definition) {
-            return false;
-        }
-        self.after_hooks.get(operation).is_none_or(|hook| self.nodes.snapshot_safe(hook.template()))
+        self.nodes.snapshot_safe(&definition)
+    }
+
+    /// Common policy/harness/hook guard for a read, with actual or not-yet-known arguments.
+    fn reading_graph(&self, operation: &str) -> Option<&GraphTool> {
+        let (Some(tool), Some(attachment)) = (self.tools.get(operation), self.manifest.tools.get(operation)) else { return None };
+        let policy = attachment.policy;
+        if policy.write_files || policy.run_commands || policy.call_models || policy.attach_worktrees || policy.declare_tables { return None; }
+        if !attachment.harness.before.is_empty() || !attachment.harness.after.is_empty() || !attachment.harness.on_accept.is_empty() { return None; }
+        if self.after_hooks.get(operation).is_some_and(|hook| !self.nodes.snapshot_safe(hook.template())) { return None; }
+        Some(tool)
+    }
+
+    /// A model may choose any arguments: only an unconditionally safe template proves a dry read.
+    fn reads_only_template(&self, operation: &str) -> bool {
+        self.reading_graph(operation).is_some_and(|tool| self.nodes.snapshot_safe(tool.template()))
     }
 
     /// Compile transport-independent search verbs without opening or querying a DB.
@@ -4700,7 +4705,20 @@ impl PreparedBackend {
         // The model nodes played, whose calls the answer counts.
         let mut model_nodes = Vec::new();
         for node in &mut plan.nodes {
-            let nature = self.nodes.dry_run(&node.node_type, &node.config).unwrap_or(DryRun::Undeclared);
+            let nature = if node.node_type == "AgentTurnNode" {
+                let table = crate::dataflow::agent_turn_node::agents_table(None);
+                let agent = node.config["agent"].as_str().unwrap_or("teammate");
+                let capability = AGENT_ADAPTERS_OF_CALL.with(|c| c.borrow().as_ref().and_then(|a| a(agent)).map(|a| a.capabilities()))
+                    .filter(|v| !v.is_null()).unwrap_or_else(|| table["agents"][agent].clone());
+                let wired = def.edges.iter().any(|e| e.to_node == node.name && e.to_port == "tools");
+                let actual_reads = crate::dataflow::agent_turn_node::bounded_tools(&node.config, &capability)
+                    .ok().flatten().is_some_and(|names| names.iter().all(|n| self.reads_only_template(n)));
+                if actual_reads {
+                    crate::dataflow::agent_turn_node::turn_dry_run(&node.config, &capability, &table["reading_tools"], wired)
+                } else { DryRun::Effect("write") }
+            } else {
+                self.nodes.dry_run(&node.node_type, &node.config).unwrap_or(DryRun::Undeclared)
+            };
             if nature == DryRun::Model && models {
                 model_nodes.push(node.name.clone());
             }
@@ -14265,5 +14283,22 @@ fn base_de_verification(base: &Path) -> Result<Box<dyn DbConnection>, String> {
     #[cfg(not(feature = "rag3db-native"))]
     {
         Err(format!("vérifier les fichiers demande la feature rag3db-native ({})", base.display()))
+    }
+}
+
+
+impl Backend {
+    /// A snapshot of this backend's configured sparse model, without keeping the backend locked during ranking.
+    #[cfg(all(feature = "daemon", feature = "rag3db-native"))]
+    pub(crate) fn tool_output_searcher(&self) -> Option<Arc<dyn crate::tool_outputs::OutputSearch>> {
+        #[cfg(feature = "code")]
+        {
+            let services = self.build_services(&self.prepared());
+            Some(Arc::new(crate::tool_outputs::HybridOutputSearch {
+                sparse: services.get::<Arc<dyn crate::embedder::SparseEmbedder>>("sparse_embedder").cloned(),
+            }))
+        }
+        #[cfg(not(feature = "code"))]
+        { None }
     }
 }

@@ -1061,6 +1061,21 @@ Le budget de cette option est commun aux sorties JSON/Markdown :96Kio,200nœuds,
 à granularité ligne ne garantissent ni parent AST, ni appartenance, ni héritage.
 
 
+### Tools of a delegated code teammate
+
+`AgentTurnNode` uses the authorized backend/workspace catalog when `tools` is omitted.
+An explicit `tools: []` offers no tool. A role's `tools` is an upper bound; an explicit
+node list (or its connected `tools` port) intersects that bound and the actual catalog.
+A name absent from the advertised catalog cannot be called. The host's existing command,
+workspace, view and reading-fingerprint guards still apply; delegation grants no new roots
+or permissions. Use a specialized role to restrict a general-purpose teammate.
+
+The backend verifies the actual tools' policies, harnesses, hooks and snapshot-safe graphs;
+a reading name alone is not a read-only guarantee. A dry run may call the model for a
+statically bounded read-only role/list or an explicit
+empty list. An unbounded omission or a connected `tools` port is treated as an effect and
+stands in, even if a read-only list also appears in the node's configuration.
+
 `search_in_files` finds passages in one to eight named files using a question.
 It ranks all line blocks with BM25 and adds the configured sparse model's signal
 within `deadline_ms` (default 5000). A slow or unavailable sparse call leaves
@@ -1071,8 +1086,15 @@ for exact patterns and `search_code` for an indexed repository. The code workspa
 snapshot and atelier manifests expose it; the atelier requires an explicit
 repository context. Sparse work is limited to one call per model and eight calls
 in flight across the process; a provider that never returns retains its slot.
-Search over `output:` handles and a `search` argument on other tools are not yet
-part of this first lot.
+In agent chats and teammate steps, it also searches one to eight `output:`
+handles kept in that same scope, separately from file paths. Passages retain the
+original handle and line ranges: `read_result` retrieves those lines even when
+the passage was absent from the displayed cut. Unknown, expired and foreign-scope
+handles are refused. The `search` question on other tools searches their whole
+immediate response before truncation; the wrapper consumes this argument and
+runs the original tool once. A tool's native `search` parameter takes precedence.
+Output searches use the agent backend's sparse model when configured, with the
+same deadline/cache and explicit lexical fallback as file searches.
 
 
 Tool outputs that exceed the chat or teammate context bound are kept whole on
@@ -1080,5 +1102,4 @@ disk under scoped `output:chat/…` or `output:task/…` handles. The cut names 
 handle and the next line; `read_result` reads a bounded range of lines (200 by
 default, offsets from zero), including after a host restart. The retention is
 configured by `output_ttl_s` in `dataflow/agent_results.json` (seven days by
-default). Graph `result:` handles keep their own units. Searching these outputs
-remains a separate follow-up to `search_in_files`.
+default). Graph `result:` handles keep their own units. Searching these outputs is available through `search_in_files` within their owning scope.

@@ -1,6 +1,6 @@
 # Terminer search_in_files hybride
 
-- **État** : en cours, lot1 intégré par PR1217 ; sorties d’outils et échantillon du Banc restent à traiter
+- **État** : en cours, lot1 intégré ; lot2 en reprise r3 sur PR1236 intégrée, qualification composée en cours ; Banc ensuite
 - **Famille** : produit
 - **Gravité** : planification, recherche de passages dans les fichiers et sorties volumineuses
 - **Atteignable en service** : oui pour le lot1 livré dans les catalogues code/snapshot/atelier ; sorties d’outils encore en attente
@@ -180,3 +180,316 @@ puis échantillon/mesure de qualité du Banc. Le train FD vient seulement d'êtr
 pris ; ce départ ne constitue pas un atterrissage ni un déblocage. Attendre le
 signal Archi puis vérifier fusion/ascendance et les dépendances effectives
 avant toute reprise du lot2 ; ne pas créer de stockage concurrent à OutputKeep.
+
+## Départ du lot2 après intégration des poignées
+
+Signal Lucie : tool-output-handles-2 source85adb322e3 intégré PR1225,
+landed36ed0f29ccce2079d9eb98d6cb44509393a1c2b9. Ligne landed relue sur PC,
+ascendance origin/master vérifiée. Nouvelle branche cx-codeparsers-output-search-03dec-r1,
+worktree codeparsers/03-12-2026-output-search depuis ce master.
+Les refus navigateur ancre/worker et leurs diagnostics restent distincts,
+conservés dans le ticket2026-12-03-deux-refus-navigateur-du-train-poignees-et-backend.md
+sur cx-codeparsers-handles-browser-diagnostic-03dec ; aucun ancien vert réassigné.
+
+Portée lot2 : search_in_files sur poignées output: du keep actif, même moteur
+BM25+sparse sous échéance/cache ; option search sur les sorties des outils,
+sans transmettre cette option à l'outil d'origine ni contourner ses droits.
+Réutiliser OutputKeep et read_result ; refuser autre scope/expiration sans
+recherche sur un chemin ambiant. Le résolveur ne reçoit aucune autorité sur
+un autre keep. Le wrapper sert les sorties de l'agent ; les chemins de fichiers
+restent aux graphes déclarés et à leurs politiques.
+Témoins rouges sur SHA publié avant correctif : récupération d'un passage
+absent de la coupe, exposition/consommation de search, expiration ; puis
+parcours réel de l'équipier utilisant le catalogue livré et read_result.
+Qualification PC sous poste32G/timeout, target CP unique et features exact-head.
+Le parent reste ouvert pour le Banc ; pas de clôture sur un simple dépôt.
+
+
+Rouges lot2 : aedfa64ebb donne3FAIL/0PASS/0ignored,rc101 : passage masqué
+introuvable, option non exposée, expiration non vérifiée à la lecture.
+Preuves PC output-search-20261203/red/. Premier témoin d'équipier b7edac9814
+rougit sur sa précondition « passage hors coupe », pas sur la recherche :
+5000 lignes numériques courtes tenaient encore dans le préfixe. Ce rouge de
+fixture est conservé dans red-tool/ ; les lignes sont allongées (sortie totale
+sous1Mio) pour rendre la précondition vraie, sans toucher à la borne produit.
+Rejouer ce seul témoin publié avant d'attribuer son prochain rouge au produit.
+
+Deuxième rouge de fixture3f9ccda6ff, red-tool-hidden/ : même précondition.
+Lecture affinée du brut : la commande elle-même est recopiée dans la sortie,
+et contenait le marqueur en clair. Le shell construit désormais le marqueur
+par concaténation de deux littéraux awk ; le marqueur complet n'est présent
+que dans stdout à la ligne5000, pas dans l'en-tête de commande. Les deux
+rouges de fixture restent conservés ; aucune borne produit modifiée.
+
+
+Rouge fonctionnel du vrai outil enfin constaté sur c9338804b7 :1FAIL,rc101,
+précondition hors coupe vérifiée ; search_in_files refuse la poignée comme
+chemin absent de la source. Preuves red-tool-source/. Le correctif compose
+un résolveur OutputKeep scoped/expirant avec une capacité de classement
+injectée au wrapper ; modèle sparse du backend de l'agent, BM25/cache/délai
+communs au lot1. Les appels fichiers gardent leur graphe et politique ; les
+appels mêlant fichiers et poignées sont refusés explicitement pour ne pas
+confondre ces autorités. Option search consommée avant outil, erreur conservée,
+sortie entière gardée pour relire les lignes des passages ; aucune portée globale.
+
+
+Premier correctif a9344e9119 :2PASS/2FAIL,rc101 dans core-green/ (nom historique,
+pas un verdict vert). Unitaire : passage trouvé4996–5007 mais assertion cherchait
+la chaîne5000 ; l'assertion vérifie désormais la plage structurée qui contient
+5000, sans toucher au découpage. Équipier : zéro passage pour le marqueur du
+pipeline de fixture ; commande unique awk et lecture du keep près de5000
+vérifient maintenant que la sortie source contient bien le marqueur AVANT
+l'assertion de recherche. Aucun vert déclaré sur ces deux rouges conservés.
+
+
+## Lot2 : qualification ciblée verte
+
+Sur54705a1555,50PASS/0FAIL/0ignored,17.70s hors compilation, poste CPU32G,
+8jobs, timeout30min, target CP unique et lib2589c50f6b. Le vrai parcours
+d'équipier prend une commande awk unique, vérifie que le marqueur est absent
+de la coupe et présent vers la5000e ligne du keep, appelle search_in_files,
+puis read_result avec le chemin/la plage du passage rendu ; récupération vérifiée.
+Les6 tests output_search couvrent passage caché, schéma/consommation de search,
+expiration, refus scope/manquant/mixte sans dispatch, lien sortant, modèle sparse
+et réutilisation de cache. Sont aussi verts : poignées historiques, context_rewrite,
+résultats bornés, fabriques/ports et recherche des fichiers/invariants du lot1.
+Garde des3 catalogues Python verte. Aucun des refus navigateur historiques
+ancre/worker n'est rejoué ni requalifié par ces tests.
+
+Preuves PC : ~/.cache/codeparsers-notes/output-search-20261203/targeted-final/
+{head.txt,test.log,test.rc}. Les sous-dossiers red/,red-tool/,red-tool-hidden/,
+red-tool-source/,core-green/ conservent tous les rouges, y compris les défauts
+corrigés de fixture ; core-green/ est rouge2PASS/2FAIL malgré son nom.
+README, descriptions des gabarits et nouveautés explicitent portée, unités,
+option search et refus des sources mixtes. Le commit suivant ne modifie que
+ce constat et des commentaires/espaces : mêmes instructions Rust qualifiées.
+Étape restante avant dépôt : check_features sur sa tête exacte et propre,
+preuves final-features/ à lire avant toute reprise. Le parent reste ouvertBanc.
+
+Relecture avant dépôt : la recherche garde le brut puis borne les passages.
+Si ces passages dépassent eux-mêmes la borne, keep réutilise run/tool/call et
+peut remplacer le brut par sa vue classée. Nouveau témoin de double coupure
+publié avant correction ; attestation commencée sur cca1988860 reste attachée
+à cette tête, ne pourra pas servir après correction. Ajouter l'identité de
+contenu au nom du fichier évite cette confusion brut/vue tout en réutilisant
+OutputKeep et ses anciennes poignées lisibles ; pas de stockage parallèle.
+
+
+Rouge double coupure11d04b29f8 confirmé :1FAIL/0PASS/0ignored,rc101,
+assertion « a second cut must never replace the whole original output with its
+ranked view ». Preuves red-double-cut/. Correction dans la primitive keep :
+clé de fichier run/outil-appel-empreinte(contenu). Brut et vue restent distincts,
+les anciennes poignées sans empreinte restent lisibles ; même namespace,
+même portée et même durée de vie. Aucune prétention de vert sur ce changement
+avant qualification ciblée et nouvelle attestation exact-head.
+
+## Lot2 : qualification finale après double coupure
+
+Sur16cefb3187,52PASS/0FAIL/0ignored,25.53s hors compilation, poste CPU32G,
+8jobs, timeout30min, même lib/target. Le nouveau témoin de double coupure
+vérifie que la réponse classée reste bornée ET que le brut entier existe
+encore. Un témoin backend supplémentaire monte son modèle sparse publié
+puis appelle le vrai wrapper : le signal sparse est actif, ses appels sont
+comptés et le passage garde sa poignée scoped d'origine. Le parcours réel
+commande→search_in_files→read_result et les50 témoins précédents restent verts.
+Preuves : output-search-20261203/targeted-final-r2/{head.txt,test.log,test.rc}.
+
+La tête suivant ce constat ne change que le ticket. Dernière attestation à
+produire sur cette tête exacte/propre : final-features-r2/. Le9/9 précédent
+sur cca1988860 reste conservé mais ne sert pas au dépôt final. Garde des trois
+catalogues inchangée et README livrés ; le parent reste ouvert pour l'atterrissage
+puis l'échantillon du Banc. Les refus navigateur ancre/worker ne sont ni effacés
+ni rejoués dans cette qualification ciblée du lot de recherche.
+
+## Refus du lot2 le3décembre à09:20:19 : contrat de preuve
+
+Source refusée05ef51342a conservée sur cx-codeparsers-output-search-03dec-r1.
+Train955a9e6672 puis isolé2e4a8f8dc7 sur b0ca44922d : tous deux0PASS/1FAIL/0ignored,
+respectivement7.48s/7.21s, assertion tool_output_search.rs:73 « the target passage
+must be outside what the model saw ». Les passes n'atteignent donc pas les
+assertions de recherche/récupération. Lot rendu officiellement à09:20:19.
+Archives intégrales des deux répertoires pusher-20261203-091759-464-search-in-files-2{+1,}
+sur PC : ~/.cache/codeparsers-notes/output-search-refusal-20261203-092019/,
+6 fichiers avec manifeste SHA256 ; originaux conservés. Aucun rejeu avant lecture.
+
+La source du témoin est identique (SHA25670226fd6c58e69ebe62940b263ea8a289f5aae92ef28e6cad83aff699f304b94)
+entre auteur05ef et isolé2e4 ; la table before_model_call et run.mmd sont aussi
+inchangés. Le brut ne journalise pas le texte de la coupe au moment du refus :
+ne pas inventer quel fragment contenait le marqueur, ni nommer un fournisseur
+comme cause observée.
+
+Cause établie du défaut de PREUVE : la fixture utilise la table livrée qui
+active tool_output.summary et résout le modèle small via l'hôte. Elle exige
+l'absence d'un marqueur dans TOUT le texte du modèle, alors que le résumé peut
+légalement le citer. ToolOutputOffload::spill ajoute explicitement ce résumé ;
+le témoin context_rewrite a_huge_output_reaches_the_model_cut_with_its_raw_path_and_a_summary
+et LIGHT_SUMMARY montrent déjà ce contrat (résumé citant un passage hors coupe).
+L'absence n'est donc pas garantie par la fixture ; ni bug de recherche ni flake
+ne sont établis par ces deux refus.
+
+Reprise sur branche/worktree neufs cx-codeparsers-output-search-03dec-r2 depuis
+b0ca44922d. Réconciliation du lot refusé sans changement de runtime ; contrôler
+uniquement sa table isolée : summary off, pas de modèle small externe, mêmes
+seuils et coupe on. Capturer les observations avant assertions, vérifier que
+le marqueur existe dans le brut conservé, est hors du texte livré et se récupère
+par les vrais outils. Qualification contrôlée seulement APRÈS ce diagnostic.
+Le parent reste ouvert pour atterrissage/Banc ; refus navigateur distincts inchangés.
+
+## Reprise r2 : qualifications après diagnostic
+
+Source0890e17f6e8cd24287aa701f42330b56acf224d6, arbre propre : même runtime
+que2e4a8f8dc7 (diff vérifié hors ticket et témoin). La fixture hérite des seuils
+et de la coupe livrés, mais summary=off et light_model.models=[] dans le dossier
+code-roots/config propre à ce témoin ; l'assertion vérifie que l'hôte lit effectivement cette table.
+Les trois résultats observés sont journalisés AVANT les assertions.
+
+Runner officiel run_e2e.sh --lib avec le même jeu que le refus, sans token-count
+ni navigateur :1PASS/0FAIL/0ignored,2.13s,rc0, confinement VERT validation-___mond6.
+L'ancien auteur utilisait token-count/navigateur en plus : différence conservée,
+pas déclarée cause par elle-même (le délestage estime les caractères/4).
+Observations capturées : coupe17123 octets sans zirconneedle, passage4996–5007,
+read_result retrouve le marqueur. L'original conservé est aussi vérifié.
+
+Puis52PASS/0FAIL/0ignored,27.13s, même jeu officiel, poste CPU32G,8jobs,
+timeout30min, confineur validation-k5wxptog VERT. Les contrôles scope/expiration,
+double coupure, cache/modeles et registres restent verts. La garde des trois
+catalogues est verte. Preuves PC output-search-refusal-20261203-092019/
+{controlled-witness,targeted}/{head.txt,test.log,test.rc} ; validations conservées.
+Les deux refus officiels et leurs validations sont copiés sur les deux postes :
+16 fichiers de official-manifest.json vérifiés, aucun écart. Ni ces rouges ni
+le contenu ancien non capturé ne sont remplacés par les nouvelles observations.
+
+La tête suivant ce constat ne change que le ticket. Dernière étape avant
+dépôt : check_features sur cette tête exacte/propre, journaux final-features/.
+L'ancienne attestation de r1 ne sera pas fournie. Le parent reste ouvert pour
+l'atterrissage et le Banc ; les refus navigateur restent distincts.
+
+
+## Verdict officiel10:35:30 : témoin vert, lib expirée
+
+Source031e7f9dfac73ed81552844badecf246cf1b7e04, train66069dc543 sur88bfee518a.
+Journal officiel relu : ROUGE lib(code=124), passe rc1, lot rendu à10:35:30 ;
+source r2 dans returned.tsv, absente de queue.tsv et landed.tsv. Pas d'OOM
+ni de cause du dépassement attribués à partir de ce seul code.
+Le témoin nommé du lot est VERT1PASS/0FAIL/0ignored,6.01s sur cette même passe.
+Les e2e lectures30/0 et code36/0 sont également verts ; ils ne qualifient pas
+la lib entière, dont aucun résultat final PASS n'est annoncé.
+
+Archive PC : ~/.cache/codeparsers-notes/output-search-lib-timeout-20261203-103530/,
+répertoire complet pusher-20261203-095819-095-search-in-files-2 copié,
+pusher-log.tsv,returned.tsv,manifest.json (11 fichiers au premier inventaire).
+Les preuves du témoin et du verdict restent ensemble, distinctes de la précédente
+archive09:20 des deux refus de fixture et de ses qualifications auteur.
+
+### Relevé Embar avant expiration, distinct du verdict final
+
+[Rapport RO Embar60c2a35d86](https://github.com/L-Defraiteur/rag3db/blob/60c2a35d86/docs/embarquement/03-12-2026/05-attente-du-test-profil-etranger.md),
+branche cx-emb-activation-ro-20261203-r1, parent activation du12novembre.
+À10:25:34, lib2554485 vivante, thread2708149 model_source en wait4,
+fixture Python2708151 en poll ; pas de verdict à cette borne du relevé.
+Stderr de fixture : SystemExit dans stop puis RuntimeError release unlocked lock.
+Le site précis et la causalité ne sont pas établis : Command.output du binaire
+exact ET Drop/waitpid de fixture sont deux sites source possibles ; lectures
+pile/syscall refusées, aucun contournement. L'ancien ticket13novembre concernait
+une panique de connexion AVANT enfant : pas de réouverture ni de cause commune
+inférées. L'attente ne prouve pas une régression search_in_files.
+
+Archive Embar PC archives/emb-activation-ro-20261203-101944,13 fichiers,
+manifeste51c3869193485fc3dd12b2a611f5a1110aeab415dd12eb291dd25bebfbde5762,
+copie portable vérifiée selon Embar. Ce relevé RO antérieur n'est pas présenté
+comme un verdict de passe ni comme un diagnostic causal complet.
+
+### Condition de reprise à confirmer avec Embar
+
+Porteur activation/fixture : Embar. Clarifier le site d'attente et le cycle de
+vie de l'enfant sur les preuves conservées, puis identifier la correction ou
+le changement externe qualifié nécessaire. Définir les témoins pertinents et
+la preuve de fin/fermeture bornée avec le porteur, avant une nouvelle passe du
+lot de recherche ; vérifier ensuite le parent compatible et son ascendance.
+Tant que cette condition n'est pas établie, aucun redépôt identique de031e7f9dfa,
+aucun transfert du vert du témoin à la lib. CP ne lance ni fournisseur, ni signal,
+ni rejeu de ce test d'activation dans ce mandat de coordination.
+Ce suivi vit sur une branche documentaire séparée ; tête refusée et file
+préservées. Le ticket reste ouvert pour lot2/Banc ; refus navigateur distincts.
+
+
+### Condition concertée avec Embar après témoin privé
+
+Embar a reproduit un mécanisme sur la fixture exacte66069dc543/Python3.14.10,
+témoin2600c3f079 sous poste CPU32G et timeout20s : SIGTERM ordinaire sort
+rc0 avec arrete ; SIGTERM injecté pendant Condition._acquire_restore/Thread.start
+produit SystemExit puis release unlocked lock, absorbé par socketserver,
+fixture encore vivante sans arrete après0.6s. Le reproducer retourne rc0 car
+il constate le défaut : ce n'est PAS une correction verte. Mécanisme compatible
+avec les traces, site Rust historique wait4 toujours non prouvé.
+
+[Ticket propriétaire Embar](https://github.com/L-Defraiteur/rag3db/blob/c8f9a56a88/docs/embarquement/tickets/2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md),
+branche cx-emb-activation-ro-20261203-r1, rapport05 complété surc8f9a56a88.
+Embar confirme les critères de sortie : correction préservant l'intention
+d'arrêt, juge sortie bornée + événement arrete rouge puis vert, puis le Rust
+exact profil_etranger_entre_processus_est_refuse sur un parent composé compatible.
+Un bornage qui masquerait un enfant survivant ne suffit pas. Aucune correction
+n'est encore qualifiée ; pas de simple rerun/redépôt de031 ni train complet.
+L'en-tête du ticket propriétairec8f9 est encore hors format check_tickets :
+porteur averti de le mettre en conformité avant son dépôt, sans importer ce
+fichier dans la branche CP ni modifier sa preuve.
+
+Preuves Embar finales17 fichiers selon son signal, vérifiées sur deux postes,
+manifeste bb3715e05507fb2e53fba6541ba05166c0022bb503bc1a39f9a9cf9d76da9e27.
+L'archive CP du verdict, témoin, validations officielles et relevé60c2a35d86
+copié contient42 pièces dans complete-manifest.json, vérifiées sur PC et
+sur tablette, aucun écart. Le manifeste Embar13 du relevé initial a été relu
+avec l'empreinte51c386…5762 attendue. Observation du témoin OFFICIEL conservée :
+summary off, coupe17162 octets sans marqueur, passage5005–5016, marqueur relu.
+Ces observations qualifient le témoin, jamais la lib124 ; aucun appel fournisseur,
+signal ou rejeu CP de l'activation n'a été exécuté dans cette coordination.
+
+## Reprise r3 après intégration officielle de l'arrêt de fixture
+
+Signal Lucie : PR1236 VERT rc0, source23bc7477cc1f48b851920e754bd7ceb70d8b97ab,
+landed b60d1dc733f93435445adea22fe5c00547857e38. Fetch master puis ascendance
+vérifiés, lignes de rejeu11:34:37 VERT et push11:35:45 relues sur luciepc.
+Nouveau worktree codeparsers/03-12-2026-output-search-r3 et branche
+cx-codeparsers-output-search-03dec-r3 depuis ce master intégré, pas depuis031.
+
+Vérifier la composition du lot r2 et la conservation des fichiers du correctif
+Embar ; exercer sur CETTE version le témoin de passage caché, le test Rust exact
+profil_etranger_entre_processus_est_refuse et le témoin d'arrêt pendant démarrage
+de thread, puis contrôles ciblés et attestation des features sur tête exacte.
+Redéposer normalement seulement après verts, sans requalifier le passé.
+Les archives du timeout42 pièces restent préservées sur les deux postes,
+et les précédents refus de preuve/navigateur restent distincts. Le parent
+reste ouvert pour l'atterrissage et le Banc.
+
+
+Composition préparée sans conflit : patch r2 repris depuis b0ca44922d..031e7f9dfa,
+base r3 b60d1dc733. Quatre fichiers activation/fixture identiques octet pour octet
+au pin Embar23bc7477cc (parent-files.json) ; implémentations tool_outputs/search_in_files
+et témoin de passage caché identiques à031. Archive timeout42 pièces revérifiée
+sur tablette, aucun écart. États d'application et patch conservés sous
+~/.cache/codeparsers-notes/output-search-composed-20261203/. Aucun ancien vert
+réassigné : les tests d'intégration sont à jouer sur cette nouvelle composition.
+
+## r3 : tests sur la composition b3171d54ff
+
+Jeu officiel sans token-count/navigateur, lib2589c50f6b, target CP unique,
+poste CPU32G,8jobs, timeout25min/confineur900s. Trois filtres EXACTS,
+3PASS/0FAIL/0ignored en2.92s :
+- daemon_host::teammate_tests::tool_output_search::a_hidden_command_passage_is_searched_by_the_exposed_tool_and_read_back ;
+- model_source::activation::tests::profil_etranger_entre_processus_est_refuse ;
+- model_source::activation::tests::residence_fixture_stops_during_request_thread_start.
+Confinement VERT validation-9ve9iqlt. Puis les52 contrôles recherche/sorties,
+cache/scope/expiration/double coupure, registres et context_rewrite :
+52PASS/0FAIL/0ignored,27.27s, timeout30min/confineur1200s,
+confinement VERT validation-n1po6vs5. Pas de service distant réel sélectionné.
+Garde des3 catalogues Python verte. Aucun ancien vert réassigné à r3.
+
+Preuves PC : ~/.cache/codeparsers-notes/output-search-composed-20261203/
+{exacts,targeted}/{head.txt,test.log,test.rc,validation/}, plus parent-files.json
+et états/patch de composition. Les archives du timeout restent intactes et
+séparées. Ces tests vérifient la reprise sur parent intégré ; ils ne changent
+pas l'attribution historique du wait4.
+La tête suivant ce constat ne change que ce ticket : mêmes octets Rust testés.
+Étape restante avant dépôt : check_features sur cette tête propre exacte,
+journal final-features/ à lire avant toute reprise ; redépôt normal seulement
+si vert. Le parent reste ouvert jusqu'à atterrissage et pour le Banc.

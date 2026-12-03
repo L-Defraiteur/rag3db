@@ -1061,7 +1061,7 @@ impl DaemonHost {
                     // **The notes received during the turn, at the head of the next tool result** (28 Nov 2026), as a
                     // teammate's step delivers its mailbox (`Step::deliver`).
                     let livre = NotesInTheTurn { inner: &attente, notes: notes.clone(), texts: self.prompt_texts() };
-                    let tour = Tour { prepared: b.prepared(), mode: b.mode_declarations(), dans_une_tache, bus: Some(b.bus_de_publication()), boite: &livre, ecrivent: &outils.ecrivent, repli: None };
+                    let tour = Tour { prepared: b.prepared(), mode: b.mode_declarations(), dans_une_tache, bus: Some(b.bus_de_publication()), boite: &livre, output_search: b.tool_output_searcher(), ecrivent: &outils.ecrivent, repli: None };
                     self.run_chat_turn(tour, backend_id, &hosted.manifest, &run_id, &mut session, message, annule, arrete_par, None)
                 })
                 .and_then(|r| r),
@@ -1386,6 +1386,9 @@ impl DaemonHost {
             Some(s) => crate::tool_outputs::OutputKeep::new(s.files.dir.join("tool-outputs"), format!("task/{backend_id}")),
             None => crate::tool_outputs::OutputKeep::new(self.chats_root.join("tool-outputs").join(backend_id), format!("chat/{backend_id}")),
         };
+        let output_search = tour.output_search.clone();
+        #[cfg(feature = "code")]
+        let output_search = Some(output_search.unwrap_or_else(|| Arc::new(crate::tool_outputs::HybridOutputSearch::default())));
         let rewriting = step.zip(policy.clone()).filter(|(_, p)| p.rewrites()).map(|(s, p)| super::context_rewrite::RewritingLlm {
             inner: llm.as_ref(),
             rewrite: super::context_rewrite::ContextRewrite::new(p, self.prompt_texts(), light.clone()),
@@ -1418,6 +1421,7 @@ impl DaemonHost {
                 retry_budget: Some(if step.is_some() { crate::llm::BUDGET_DES_RECULS_DE_L_EQUIPIER } else { crate::llm::BUDGET_DES_RECULS_DU_CHAT }),
                 tool_output_spill: offload.as_ref().map(|o| o as &(dyn crate::agent::ToolOutputSpill + Sync)),
                 tool_output_keep: Some(&keep),
+                tool_output_search: output_search.as_deref(),
                 // A teammate's step: the message is the host's instruction, never a person's (D3b, 30 Nov 2026).
                 user_metadata: step.map(|_| serde_json::json!({ "origin": "host_instruction" })),
             },
@@ -1498,6 +1502,7 @@ pub(super) struct Tour<'a> {
     pub dans_une_tache: bool,
     pub bus: Option<crate::events::EventBus>,
     pub boite: &'a (dyn crate::agent::ToolBox + Sync),
+    pub output_search: Option<Arc<dyn crate::tool_outputs::OutputSearch>>,
     pub ecrivent: &'a HashSet<String>,
     /// Les replis du tour, que la boîte étanche note (aucun pour le chat).
     pub repli: Option<&'a Mutex<Vec<String>>>,

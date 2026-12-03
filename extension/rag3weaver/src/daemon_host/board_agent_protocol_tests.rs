@@ -141,7 +141,7 @@ fn a_delegated_agent_can_read_the_same_project_tickets() {
     let backend=host.hosted(&manifest).unwrap();
     host.with_backend(&backend,|_|()).unwrap();
     let adapter=(host.agent_adapters(&backend.id))("teammate").expect("real teammate adapter");
-    let input=TurnInput{prompt:"Qu’est-ce qui est prêt à être déployé ? Périmètre : tickets de ce projet, du 2 au 3 décembre 2026. Lecture seule.".into(),tools:vec!["list_tickets".into(),"read_ticket".into()],limits:json!({"max_steps":4}),..Default::default()};
+    let input=TurnInput{prompt:"Qu’est-ce qui est prêt à être déployé ? Périmètre : tickets de ce projet, du 2 au 3 décembre 2026. Lecture seule.".into(),tools:Some(vec!["list_tickets".into(),"read_ticket".into()]),limits:json!({"max_steps":4}),..Default::default()};
     let out=adapter.turn(&input);
     let events=observed.lock().unwrap().clone();
     let proof=json!({"backend_id":backend.id,"project_root":repo,"input":input,"model_kind":"scripted","actual_model_calls":false,"observations":events,"output":out});
