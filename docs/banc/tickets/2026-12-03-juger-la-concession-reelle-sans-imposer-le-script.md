@@ -209,3 +209,28 @@ négatif modifiait aussi son oracle. Correction du harnais par copie indépendan
 sans assouplir les conditions du juge. Les deux sorties sont conservées dans
 R/banc-concession-normalization-20261203/{red.log,green.log} ; les contrôles
 restent unitaires, jamais présentés comme une réexécution native livrée.
+
+### Découvrabilité observée, sans souffler la solution
+
+Précision Lucie : demande minimale prévue conservée (but observable et chemins
+des deux pièces). Si brief ultérieur, seulement chemin d'un brief métier sans
+conception. Aucun nom de nœud, schéma, backend, procédure ou règle ajoutés au
+prompt utilisateur OU système. Les descriptions/docs produit génériques restent
+accessibles normalement. La solution de référence et attendu restent juge seuls.
+Système générique baseline, rendu exact et outils offerts par rôle conservés.
+
+Après tentative, rapprocher par call_id/acteur/run : catalogue de capacités
+réellement offert, recherches/lectures effectuées, réponses effectives, premier
+manque éventuel. Le récapitulatif cherchable des possibilités du backend est une
+hypothèse à vérifier sur cette trace, pas un préalable ni un motif pour un appel
+payant supplémentaire. Aucun guidage concession ajouté pour compenser une
+capacité mal découverte. Film/trace/coût restent conservés même au rouge.
+
+Coordination TTY : aucun bundle DB réel annoncé à tort ; pas encore de catalogue
+réel concession. Première qualification de l'exécuteur sur contrôle natif
+synthétique persisté et négatif mémorisant le vieux stock, étiquetés contrôles.
+Futur bundle figé, invocation nommée et bindings de DONNÉES seront ceux du vrai
+livrable observé ; le juge ne reconstruira ni transformation ni taux depuis
+les appels inline historiques. Une base neuve de copie suffit à une règle pure
+qui ne dépend pas des données historiques : aucune copie DB supplémentaire
+imposée sans nécessité.
