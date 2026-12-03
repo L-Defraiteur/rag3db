@@ -37,3 +37,5 @@ La comparaison de trace a aussi été réparée, rougepuisvert, pour les champs 
 ## Prévol du3décembre : parents actualisés
 
 [Rapport du prévol réel à deux](../03-12-2026/03-prevol-du-premier-essai-reel-a-deux.md) : master36ed0f29cc, A1a021 et declare-schema00a7 intégrés ; ED/files2 c5b intégré PR1226/36ed pendant le prévol. A2 created-backend-param-2/3c8639b425 rendu pour conflit extension/rag3weaver/README.md lors de la repose sur36ed,04:51:18 horloge pousseur, porteurTTY. Ne pas rejouer sans résolution/redépôt. La fonction du témoin1 reste absente de master, b5eb et sondee961 nonancêtres ; aucun dépôt indépendant annoncé. Après A2 intégré, banc reprend ici la repose/dépôt sans parents selon la recette ci-dessus. L’ordre§4 ne permet pas de présenter la sonde comme le dépôt requis avant l’essai réel ; prévol sans appel payé.
+
+TTY confirme le rendu README et une consigne directe Lucie de préserver A2 intact. Banc retire sa demande de redépôt/rejeu au titre du prévol, sans modifier tête3c863 ni présumer une levée de consigne. La reprise du magasin reste conditionnée à la livraison effective de sa dépendance ; pas de décision de dérogation ici.
