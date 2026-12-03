@@ -332,3 +332,49 @@ fn preflight_public_examples_declare_reload_and_invoke_a_neutral_typescript_node
     let result:Value=serde_json::from_str(&played.content).unwrap();assert_eq!(result["result"],42,"neutral node must execute via the newly exposed tool");
     assert_eq!(a.providers.load(Ordering::SeqCst),0);a.fixture.finish().unwrap();
 }
+
+#[test]
+fn preflight_private_home_indexes_models_with_explicit_public_assets() {
+    let proof=root();
+    let counter=crate::tokens::counter("granite-278m");
+    save(&proof,"tokenizer-resolution.json",&json!({"home":std::env::var_os("HOME"),
+        "explicit_tokenizer":std::env::var_os("RAG3WEAVER_GRANITE_278M_TOKENIZER"),
+        "error":counter.as_ref().err(),"loaded":counter.is_ok()}));
+    assert!(counter.is_ok(),"private HOME must retain the explicitly resolved public Granite tokenizer: {:?}",counter.err());
+    let binary=navigateur_ou_saut("concession-private-assets").expect("public browser required");
+    assert!(binary.is_absolute());
+    assert_eq!(Some(binary.as_os_str()),std::env::var_os("RAG3WEAVER_NAVIGATEUR").as_deref());
+    let mut browser=Navigateur::lancer(&binary);
+    browser.aller("about:blank","document.readyState === 'complete'");
+    save(&proof,"browser-resolution.json",&json!({"binary":binary,"opened":true,"home":std::env::var_os("HOME")}));
+    drop(browser);
+    let film=Film::new(&proof.join("guarded-film"),"Private HOME offline asset preflight");
+    let mut a=prepare(&proof,&film,false);
+    let until=Instant::now()+Duration::from_secs(120);
+    let indexed=loop {
+        let observation=a.fixture.host.with_backend_id(&a.fixture.task_id,|b| {
+            let source=b.file_source().expect("task working tree");
+            let cat=b.catalog.lock().unwrap();
+            let files=crate::watch::indexed_files(&cat,source.as_ref()).unwrap();
+            let target=cat.resolve_search_target(crate::code::SCOPE).unwrap();
+            let rows=cat.execute_raw(&format!("MATCH (s:{}) WHERE s.file_path ENDS WITH 'pieces/modeles.json' RETURN s.id",target.parent_table)).unwrap();
+            json!({"file_hash":files.get("pieces/modeles.json"),"scopes":rows.rows.len()})
+        }).unwrap();
+        if observation["file_hash"].is_string() && observation["scopes"].as_u64().unwrap()>0 {break observation;}
+        if Instant::now()>=until {save(&proof,"index-not-ready.json",&observation);panic!("modeles.json not indexed within existing index wait");}
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    let response=a.fixture.host.with_backend_id(&a.fixture.task_id,|b|{
+        use crate::agent::ToolBox;
+        let inner=crate::backend_tools::BackendTools{backend:b};
+        let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
+        let tools=super::chat::OutilsDuChat::de(b,&declared,true);
+        tools.call(&crate::llm::ToolCall::new("private-assets-read","read_file",json!({"path":"pieces/modeles.json"}).to_string()))
+    }).unwrap();
+    save(&proof,"indexed-models-read.json",&json!({"indexed":indexed,"response":response,
+        "sources":a.fixture.sources,"provider_constructions":a.providers.load(Ordering::SeqCst)}));
+    assert!(response.content.contains("Peugeot")||response.content.contains("peugeot"),"actual model catalogue readback: {}",response.content);
+    assert!(!response.content.contains("l'index n'est pas prêt"),"readback still warns about an unready index: {}",response.content);
+    assert_eq!(a.providers.load(Ordering::SeqCst),0);
+    a.fixture.finish().unwrap();
+}
