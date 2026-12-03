@@ -66,15 +66,21 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
   // again by itself every few seconds until the host serves it (Lucie, 30 November 2026).
   const TOO_OLD = "L'hôte ne sert pas encore le fil de tâche (version trop ancienne) ; il se relira seul quand il sera à jour.";
   const [tooOld, setTooOld] = useState(false);
-  const loadThread = () =>
-    fetch(`/ide/teammate/thread?${new URLSearchParams({ backend, task, verbosity })}`)
+  // Reads are ordered by issuance, not network completion. An initial empty snapshot may arrive
+  // after live actions; page/verbosity cleanup also revokes reads belonging to the former view.
+  const threadRead = useRef(0);
+  const loadThread = () => {
+    const generation = ++threadRead.current;
+    return fetch(`/ide/teammate/thread?${new URLSearchParams({ backend, task, verbosity })}`)
       .then(async (r) => {
+        if (generation !== threadRead.current) return;
         const json = (r.headers.get("Content-Type") ?? "").includes("json");
         if (!r.ok || !json) {
           setTooOld(true);
           return;
         }
         const v = await r.json();
+        if (generation !== threadRead.current) return;
         setTooOld(false);
         if (v.ok) {
           setItems(v.result.items ?? []);
@@ -82,9 +88,11 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
           setError(null);
         } else setError(v.error ?? "le fil ne se lit pas");
       })
-      .catch(() => setTooOld(true));
+      .catch(() => { if (generation === threadRead.current) setTooOld(true); });
+  };
   useEffect(() => {
     void loadThread();
+    return () => { threadRead.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend, task, verbosity]);
   useEffect(() => {
@@ -152,7 +160,7 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
       off();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifest, task]);
+  }, [manifest, backend, task, verbosity]);
   // **An answer to what waits** (the terminal's o / n): `answer`, in reply to the waiting line; `approved` for an
   // approval or a held command.
   const answer = async (to: Record<string, unknown>, text: string, approved?: boolean) => {
