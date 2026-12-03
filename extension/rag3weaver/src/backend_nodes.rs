@@ -185,6 +185,12 @@ impl Node for EntityRecordNode {
             .service::<HashMap<String, Arc<jsonschema::Validator>>>("backend_validators")
             .and_then(|m| m.get(entity))
             .ok_or("validator missing")?;
+        let secret_entity=ctx.service::<HashMap<String,JsonSchemaMapping>>("backend_mappings")
+            .and_then(|m|m.get(entity)).is_some_and(|m|m.fields.values().any(|f| f.field_type==crate::config::FieldType::Secret));
+        let validation_refusal=|e:jsonschema::ValidationError<'_>| {
+            if secret_entity { format!("Secret record schema refused at {} (value omitted)",e.instance_path()) }
+            else { e.to_string() }
+        };
         // **Lire par la vue** (lot L4) : `get` ne prend pas le mutex que tient
         // un écrivain, quand la vue vaut pour la cellule de l'appel.
         if self.config["action"] == "get" {
@@ -293,7 +299,7 @@ impl Node for EntityRecordNode {
                     o.entry(champ.to_string()).or_insert(json!(1));
                 }
             }
-            validator.validate(&a_valider).map_err(|e| e.to_string())?;
+            validator.validate(&a_valider).map_err(&validation_refusal)?;
             let mut data = mapping.record(&input)?;
             cell.stamp(&mut data);
             let report = cat.ingest_entities(entity, vec![data]).map_err(|e| e.to_string())?;
@@ -308,7 +314,8 @@ impl Node for EntityRecordNode {
         if policy.mask_secrets {
             let patterns = ctx.service::<std::sync::Arc<Vec<crate::script::secrets::Pattern>>>(crate::backend::SECRETS_SERVICE).cloned().unwrap_or_else(|| std::sync::Arc::new(crate::script::secrets::shipped_patterns().to_vec()));
             if let Some(fields) = input.as_object_mut() {
-                for v in fields.values_mut() {
+                for (field,v) in fields.iter_mut() {
+                    if config.fields.get(field).is_some_and(|f|f.field_type==crate::config::FieldType::Secret) { continue; }
                     if let Some(text) = v.as_str() {
                         let (masked, n) = crate::script::secrets::mask_secrets(text, &patterns);
                         if n > 0 {
@@ -410,7 +417,7 @@ impl Node for EntityRecordNode {
                     stamp
                 };
         }
-        validator.validate(&input).map_err(|e| e.to_string())?;
+        validator.validate(&input).map_err(&validation_refusal)?;
         // **Le fichier d'abord, la ligne ensuite** (lot M2 de la mémoire) : une
         // entité qui déclare `files` a son fichier écrit avant que la ligne ne
         // soit ingérée ; une ingestion qui échoue laisse le fichier en avance

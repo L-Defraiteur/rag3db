@@ -41,7 +41,8 @@ impl ColumnType {
             | FieldType::Text
             | FieldType::Json
             | FieldType::Tags
-            | FieldType::Choice => ColumnType::Text,
+            | FieldType::Choice
+            | FieldType::Secret => ColumnType::Text,
             FieldType::Int64 | FieldType::Integer => ColumnType::Int64,
             FieldType::Double | FieldType::Number => ColumnType::Double,
             FieldType::Boolean => ColumnType::Boolean,

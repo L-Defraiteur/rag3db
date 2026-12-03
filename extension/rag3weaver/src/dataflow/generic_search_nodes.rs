@@ -3097,6 +3097,18 @@ impl Node for ResolveParentNode {
             signals
         };
 
+        // A public search is a normal read too: its declared Secret fields are handles,
+        // even when an engine fetched the physical columns directly.
+        let view=vue_de(ctx);
+        let secret_configs=ctx.service::<HashMap<String,crate::config::EntityConfig>>("secret_field_configs");
+        for result in &mut search_results {
+            let entity=result.entity.as_deref().unwrap_or(result_entity);
+            let config=view.as_ref().and_then(|v|v.entity_configs().get(entity))
+                .or_else(||secret_configs.and_then(|m|m.get(entity)));
+            if let (Some(config),Some(data))=(config,result.data.as_mut()) {
+                crate::secret_fields::project_row(config,entity,data).map_err(|e|e.to_string())?;
+            }
+        }
         let enriched: Vec<UnifiedResult> = search_results
             .into_iter()
             .zip(signals)
