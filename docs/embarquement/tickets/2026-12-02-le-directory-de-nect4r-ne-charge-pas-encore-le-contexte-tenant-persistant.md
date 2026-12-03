@@ -67,3 +67,16 @@ sdk-ci-nect4r-20261202. Publication/accès/activation restent à Lucie ; qualifi
 native sur le runner ensuite. Garder PR41 brouillon et ce ticket ouvert jusque-là.
 Les mesures cache/capacité et le raccord opérateur du plan restent à faire ;
 512Mio de fixture ne les remplacent pas. KeyUsage/réservations restent lot5.
+
+## Adaptateur au port Services qualifié le3décembre
+
+Préparation distincte PR46, tête3e1845f00e75e92df12340ce0e9421ea837b04fb ;
+codeaa29924 :137natifs/122sans feature verts,0ignoré. Le port ServiceDirectory
+d'Arbre et la console principale sont conservés ; budget/limits/date réellement
+persistés, contrôle dans la transaction, ancien modèle incomplet refusé avec
+migration. Codec commun pour la pleine plageu64 Key/Service, sans changement HTTP.
+
+Voir le rapport03-12-2026/02-adaptateur-services-persistant.md et le ticket
+2026-12-03-le-backend-persistant-doit-respecter-le-port-services.md.
+La branche PR41 reste intacte ; choisir le couple final avant intégration.
+Dépendances SDK/CI native réservées à Lucie inchangées, lot5 toujours distinct.
