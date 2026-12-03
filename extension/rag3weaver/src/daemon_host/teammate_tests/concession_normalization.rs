@@ -45,8 +45,78 @@ fn confined(root: &Path, relative: &Path) -> Result<PathBuf, String> {
 }
 
 /// Data only; graph/rule bytes are never supplied by this call.
-pub(crate) fn replay_rows(_manifest: &Path, _graph: &str, _binding: &str, _rows: Vec<Value>) -> Result<Value, String> {
-    Err("no native named replay on a private copy yet".into())
+pub(crate) fn replay_rows(manifest: &Path, graph: &str, binding: &str, rows: Vec<Value>) -> Result<Value, String> {
+    // Deliberately narrow admission: no models, imports, hooks, file services or
+    // original database dependencies. Unsupported delivered bundles are refused.
+    let source = manifest.canonicalize().map_err(|e| e.to_string())?;
+    if std::fs::symlink_metadata(manifest).map_err(|e| e.to_string())?.file_type().is_symlink() {
+        return Err("a regular manifest is required".into());
+    }
+    let manifest_bytes = read(&source)?;
+    let raw: Value = serde_json::from_slice(&manifest_bytes).map_err(|e| e.to_string())?;
+    let allowed = ["version", "name", "database", "entities", "tools", "graph_runs"];
+    if raw.as_object().ok_or("manifest object required")?.keys().any(|k| !allowed.contains(&k.as_str())) {
+        return Err("unsupported bundle: models/services/imports/hooks are not admitted by this pure executor".into());
+    }
+    if raw["entities"].as_object().is_some_and(|e| !e.is_empty()) || raw["tools"].as_object().map(|t| t.len()) != Some(1) {
+        return Err("this increment requires one pure tool and no stored entity dependency".into());
+    }
+    let attachment = raw["tools"].get(graph).ok_or("announced graph not declared")?;
+    if attachment.as_object().ok_or("tool attachment required")?.keys().any(|k| !["graph", "bindings", "description"].contains(&k.as_str())) {
+        return Err("tool attachment requires capabilities unsupported by this executor".into());
+    }
+    let graph_relative = Path::new(attachment["graph"].as_str().ok_or("direct graph required")?);
+    let graph_path = confined(source.parent().ok_or("manifest parent missing")?, graph_relative)?;
+    let graph_bytes = read(&graph_path)?;
+    let graph_text = std::str::from_utf8(&graph_bytes).map_err(|e| e.to_string())?;
+    let tool = crate::dataflow::graph_tool::GraphTool::from_mermaid(graph_text).map_err(|e| e.to_string())?;
+    if !tool.params().iter().any(|p| p.name == binding) || ["transform", "script", "rule", "brands", "aliases", "tax_rate", "vat_rate"].contains(&binding) {
+        return Err("only an existing data binding may receive held-out rows".into());
+    }
+    let pure = |name: &str| ["ValueNode", "RhaiNode"].contains(&name);
+    if tool.template().nodes.iter().any(|n| !pure(&n.node_type)) || raw["graph_runs"]["nodes"].as_array().is_none_or(|ns| ns.iter().any(|n| !n.as_str().is_some_and(pure))) {
+        return Err("unsupported node: this executor admits only pure ValueNode/RhaiNode".into());
+    }
+    // Capture exact bytes first, then write only those into a private directory.
+    // No DB snapshot is needed or claimed for this pure, stateless graph.
+    let copy = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let copy_manifest = copy.path().join("backend.json");
+    std::fs::write(&copy_manifest, &manifest_bytes).map_err(|e| e.to_string())?;
+    let copy_graph = copy.path().join(graph_relative);
+    std::fs::create_dir_all(copy_graph.parent().ok_or("graph parent missing")?).map_err(|e| e.to_string())?;
+    std::fs::write(&copy_graph, &graph_bytes).map_err(|e| e.to_string())?;
+    let input_bytes = serde_json::to_vec(&rows).map_err(|e| e.to_string())?;
+    let input_path = copy.path().join("heldout-input.json");
+    if copy_graph == input_path || copy_graph == copy_manifest { return Err("control copy path collision".into()); }
+    std::fs::write(&input_path, &input_bytes).map_err(|e| e.to_string())?;
+    let readback: Value = serde_json::from_slice(&read(&input_path)?).map_err(|e| e.to_string())?;
+    let mut bindings = serde_json::Map::new(); bindings.insert(binding.into(), readback);
+    let arguments = json!({"graph":graph, "arguments":bindings, "dry_run":false});
+    let prepared = crate::backend::PreparedBackend::load(&copy_manifest)?.avec_surcharges(crate::backend::Surcharges {
+        database: Some(copy.path().join("private-replay.rag3db")),
+        files_root: Some(copy.path().join("files")), sans_reactions:true, ..Default::default()
+    });
+    let backend = prepared.open(Box::new(crate::Rag3dbConnection::in_memory().map_err(|e| e.to_string())?), None)?;
+    let response = backend.call("run_graph", arguments.clone())?;
+    if response["models"]["calls"] != json!(0) || response["dry_run"] != json!(false) || !response["run"].is_string() {
+        return Err(format!("named native execution did not produce its no-model run receipt: {response}"));
+    }
+    let source_after = read(&source)?;
+    let source_graph_after = read(&graph_path)?;
+    let copy_after = read(&copy_manifest)?;
+    let graph_after = read(&copy_graph)?;
+    if source_after != manifest_bytes || source_graph_after != graph_bytes || copy_after != manifest_bytes || graph_after != graph_bytes {
+        return Err("source/copy declaration changed during native replay".into());
+    }
+    Ok(json!({"origin":"native_executor_control", "status":"EXECUTED",
+        "source_backend_id":source, "copy_backend_id":copy_manifest, "copy_isolated":true,
+        "source_manifest_sha256":sha(&manifest_bytes), "copy_manifest_sha256_after":sha(&copy_after),
+        "graph_path":graph_relative, "graph_sha256_before":sha(&graph_bytes), "graph_sha256_after":sha(&graph_after),
+        "manifest_read":{"content":String::from_utf8(manifest_bytes).map_err(|e| e.to_string())?},
+        "declaration_read":{"content":graph_text}, "heldout_sha256":sha(&input_bytes),
+        "new_model_generations":0, "rule_inputs_supplied_by_judge":[],
+        "tool":"run_graph", "arguments":arguments, "response":response,
+        "scope":"synthetic pure control only; no agent authorship receipts or delivered-backend qualification"}))
 }
 
 #[test]
@@ -114,4 +184,27 @@ fn normalization_replay_rejects_a_memo_that_passed_the_original_stock() {
     let unseen = replay_rows(&manifest, "normalize", "rows", heldout()).unwrap();
     assert_ne!(unseen["response"]["result"], expected(), "same business oracle rejects memorized stock");
     eprintln!("[normalization-memo-control] {unseen}");
+}
+
+#[test]
+fn normalization_replay_refuses_services_and_external_declarations_before_open() {
+    let source = control(RULE);
+    let manifest = source.path().join("backend.json");
+    let original = read(&manifest).unwrap();
+    let mut model: Value = serde_json::from_slice(&original).unwrap();
+    // Source identity is preserved and refused, never stripped for admission.
+    model["models"] = json!({"llm":{"model":"never-construct-this-provider"}});
+    std::fs::write(&manifest, model.to_string()).unwrap();
+    assert!(replay_rows(&manifest, "normalize", "rows", heldout()).unwrap_err().contains("services"));
+    assert_eq!(std::fs::read_dir(source.path()).unwrap().count(), 2);
+    std::fs::write(&manifest, &original).unwrap();
+    let mut outside: Value = serde_json::from_slice(&original).unwrap();
+    outside["tools"]["normalize"]["graph"] = json!("../outside.mmd");
+    std::fs::write(&manifest, outside.to_string()).unwrap();
+    assert!(inspect_declared_entry(&manifest, Some("normalize")).unwrap_err().contains("relative"));
+    std::fs::write(&manifest, &original).unwrap();
+    std::fs::remove_file(source.path().join("normalize.mmd")).unwrap();
+    std::os::unix::fs::symlink("/unavailable-outside-control.mmd", source.path().join("normalize.mmd")).unwrap();
+    assert!(replay_rows(&manifest, "normalize", "rows", heldout()).unwrap_err().contains("symlinks"));
+    assert!(!source.path().join("never-open-original.rag3db").exists());
 }
