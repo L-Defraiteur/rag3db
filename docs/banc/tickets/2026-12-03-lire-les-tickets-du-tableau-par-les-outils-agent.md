@@ -1,6 +1,6 @@
 # Lire les tickets du tableau de projet par les outils agent
 
-- **État** : en cours — inspection et témoin d’accès, aucune qualification de démo
+- **État** : en cours — blocage agent prouvé, catalogue et appel de lecture du tableau absents
 - **Famille** : produit
 - **Gravité** : blocage de la démo interne « Qu’est-ce qui est prêt à être déployé ? » si le tableau reste inaccessible aux agents
 - **Atteignable en service** : à établir depuis le catalogue et les appels réels de l’agent
@@ -23,3 +23,12 @@ Archi confirme aucune réservation tickets.rs/board.rs ; TTY confirme que sa pre
 ## Critères de fin
 
 Catalogue visible et appels réels de liste/recherche/ouverture/relecture ; mutation jetable observée sans cache périmé ; refus hors projet et absence de mutation via outils ; mêmes sources board/UI et agent. Si raccord manquant : témoin rouge causal acquis avant correctif, propriétaire coordonné et raccord minimal qualifié. Puis scénario métier scripté et oracle séparé, film HD, preuves/limites et rapport daté. Un premier blocage prouvé reste ouvert.
+
+
+## Premier blocage prouvé — 3 décembre
+
+[Rapport09](../03-12-2026/09-acces-agent-au-tableau-du-projet.md). Vrai chat_turn sur sourcea3599b24d9,22outils réellement reçus par le double ; list_tickets{} retourne {error:unexposed tool list_tickets}. Rouge0/1/0,0.92s, Commonvalidation-8m9iuxx4ROUGE101/restes[]/nettoyé. Boardhost évolue après mutationcontrôlée de sa copie, mais ouverture/relectureagent NONATTEINTES. Refuspréalable02cd du manifesteRO+edit_file conservé et corrigé par retraitcapacités, pasrelâchementRO.
+
+Archi disponible pourrevuecontrat/raccordminimal ; scénario/testsBanc. Liste/recherche+lectureID sous autoritébackend/rootcapturés, aucunboardglobal niIDrésoluparbasename, aucuneécriture ni grep. Prévoirexplicitement consultationdesclos depuislemêmelecteur : P0PR1231clos horsboardopen, pasdeverdictpose déduit. Nomslist_tickets/read_ticket proposés, pasAPIproduitannoncée. AttributionfichiersruntimeàfixeravecArchi avantdiffpartagé.
+
+Deuxarchives26piècesPC/tablette0écart : manifestb74c241ef9a279dd9457e7584747d8cd71446dfff47921982112d3d740735a3c et99678844f4982cff5e90ba46abc4f26060e4dd5addfba91ab7f45096062a02bf, cheminsrapport09. Aucunappelpayé/filmmétier encore ; A17etconcessionpréservés. Suite aprèsraccord : compléterouverture/relecture/négatifs, puis métierpreuves/oraclejuge etvraiIDEHD ; actuelgatecataloguenesuffitpasàclorelamission.
