@@ -88,3 +88,12 @@ pas de doublon créé, ancien vert A2 non transféré. Banc confirme la récepti
 du blocage et attend doubles complets avant capture concession ; fichiers
 Banc préservés. Demande de prise corrective adressée à Archi avec source,
 refus brut et manifeste ; réception/capacité compatible encore attendues.
+
+Archi accuse réception et reprend la lecture/classification RO, distincte du
+raccord live et de sa qualification en cours ; aucun correctif concurrent
+présumé. Contexte transmis sur preuve logs/preflight.log:346 de l'archive1750 :
+tâche concession backendfc65169e4d21 (agent:concession-ba99cc), backend créé
+0f48aac0a945/atelier-vo ; manifeste jetable sous code-roots/config/backends/
+atelier-vo/templates/backends/donnees/backend.json. results[1] et results[4]
+ainsi que child_results sont conservés dans le même objet brut. Backend de
+l'adaptateur candidat, pas cause démontrée ni accès/persistance qualifiés.
