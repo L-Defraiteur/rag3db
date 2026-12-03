@@ -1,0 +1,103 @@
+# Une ancre de fil peut manquer le message monté après sa tentative unique
+
+- **État** : en cours le 3 décembre 2026 ; rouge navigateur acquis, correction partagée publiée, qualification à produire.
+- **Famille** : produit
+- **Gravité** : le lien du journal ouvre le bon message sans la surbrillance attendue.
+- **Atteignable en service** : oui, ouverture d'une tâche par #msg-id.
+- **Touche rag3weaver** : oui, Thread.useAnchor partagé avec TaskThread.
+- **Pour** : everything declarative, en coordination Archi.
+- **Signalé par** : Lucie ; rouge navigateur M1 03:27:33 et diagnostic Archi cd41f92082.
+
+Le train M1 ad59a58577 refuse dataset.lit à navigateur.log542, 116/1/0.
+Le message a été trouvé et son texte lu avant l'assertion : ce n'est pas le
+non-montage du champ de conversation, ni la fermeture d'une carte d'accord.
+Archi cd41f92082 avait conservé la même signature dans e3a9cc4f23 ; son autre
+refus des sept onglets reste distinct. L'ancien ticket FD est maintenant clos
+pour sa propre correction ; il ne ferme pas ce défaut d'ancrage.
+
+28 fichiers sauvés avant rotation dans journaux-ed/highlight-diagnostic-20261203-1,
+avec manifeste tailles/SHA : train, trois isolés automatiques, queue/log/landed.
+Isolés : deux rouges (26,16s/24,47s), un vert (2,63s). Aucune causalité du
+produit M1 établie, aucun rejeu manuel ou changement de file.
+
+Source exacte : useAnchor programme une tentative après150ms, puis seulement
+hashchange ; si le nœud manque, il retourne sans attendre son montage. Le hook
+TaskThread se monte avant la réponse asynchrone qui appelle setItems. Mécanisme
+candidat : DOM disponible après tentative, sans changement de hash. Une autre
+hypothèse est une surbrillance déjà expirée avant observation (2500ms), ou un
+nœud remplacé ; les anciens journaux n'enregistrent pas ces transitions.
+
+Préparer une sonde CPU contrôlée du corps exact du hook extrait par AST,
+source SHA imposé : nœud disponible à100 vs200ms, tentative150ms, puis
+hashchange. Elle démontrera le mécanisme sous cet ordre, pas les instants
+historiques du navigateur ni une qualification de correctif. Aucun Rust,
+serveur, navigateur, provider ou lot L1 modifié par cette sonde.
+
+## Diagnostic discriminant acquis
+
+Rapport03-12/02-diagnostic-ancre-fil.md : source exacte et témoins bruts
+comparés, instrumentation PR1197 présente mais aucune pile liée à cette
+assertion ; la seule capture est le contrôle volontaire bloquee/2s.
+Trois premiers retours thread de208/220/223ms, avant leurs messages visibles.
+
+Sonde CPU publiée5f849 avant exécution : disponibilité100ms donne lit=true ;
+200ms manque la tentative150ms et reste sans scroll/surbrillance jusqu'à3000ms ;
+hashchange la déclenche. Mécanisme intrinsèque démontré, pas attribution
+exclusive du rouge historique ni verdict vert de correctif/React/navigateur.
+40 fichiers de preuves réhachés PC/local ; manifeste final SHA256
+4c91a3fcc8e52095aaa1ee7661bea1340f79f020e709cee9b4d6205bc92f7150.
+
+Archi confirme ticket dédié distinct du FD clos/PR1222, sans édition UI active.
+Aucune édition Thread/TaskThread, build Cargo, rejeu navigateur ou mutation de
+file. L1 reste en attente Usage. Le ticket reste ouvert pour le vrai témoin
+navigateur discriminant, puis correction événementielle/DOM de la primitive.
+
+## Prise corrective autorisée — occurrence 03:45:42 conservée
+
+Lucie confie le vrai témoin déterministe puis la correction partagée, sans
+rejeu manuel du train ni modification de file. Branche/WT neufs
+cx-ed-anchor-arrival-r1, base d4a3b27e25. Archi confirme Thread/useAnchor,
+TaskThread, déclaration daemon_host et témoins libres ; patches FD intégrés
+préservés. L1/Usage restent séparés et inchangés.
+
+Nouvelle occurrence : train8808d1cc0c, navigateur.log551 de
+pusher-20261203-032949-452-memoire-secret-fields-m1+1, 116/1/0, même lit absent.
+18 fichiers copiés avant rotation avec manifeste dans
+journaux-ed/anchor-fix-20261203-occurrence2. Bissection automatique laissée seule.
+
+Témoin prévu : vrai serveur et route HTTP mailbox de la fixture existante et vrai Chrome ;
+les vraies réponses HTTP thread sont retenues jusqu'à la première recherche
+infructueuse du hook. L'attente du témoin ne recherche pas elle-même l'id ;
+observateur natif de diagnostic enregistre recherche/libération/insertion/lit.
+Aucun sleep pour fabriquer l'ordre, aucune doublure de contenu ni attribution
+historique inventée. Deux autres témoins couvrent cible déjà présente,
+changement de hash, annulation de l'ancienne cible, puis démontage (timer et
+observation débranchés, aucune réaction ultérieure). Publier et voir rouge
+AVANT correctif ; rebâtir et qualifier les deux consommateurs après correction.
+
+Premier lancement 87c17f82e3 : rc101/0 succès/3 échecs AVANT navigateur,
+atelier_fichiers.rs857 refuse le découpage granite-278m sans compteur de jetons.
+Le profil minimal natif/code/daemon/navigateur omettait token-count ; le
+pousseur canonique l'a via burn-embedder. Ce rouge de prérequis est conservé
+dans anchor-arrival-20261203-red ; il ne prouve aucun comportement de l'ancre.
+Correction de recette SEULE : ajouter token-count explicitement. Ne pas
+modifier le gabarit/compteur ni ignorer les témoins pour contourner ce refus.
+Toujours aucun correctif de Thread/useAnchor avant le vrai rouge déterministe.
+
+## Rouge navigateur causal puis correction partagée
+
+Source2edb1e590c (produit identique87c17), recette token-count corrigée :
+0/3/0 en32,16s, résultat EXPECTED_RED. Message monté après la première
+recherche, surbrillance jamais observée ; cible précédente encore lit=true
+après changement de hash ; timer2500ms encore présent après démontage.
+Journaux red2 distincts du refus de prérequis, aucun rejeu du train.
+
+Correctif uniquement useAnchor (signature et consommateurs inchangés) :
+recherche immédiate, observer DOM tant que l'id manque, childList/id ;
+déconnexion dès qu'il arrive, generation protège callbacks périmés ;
+une seule cible et une seule expiration possédées ; hashchange/popstate et
+reprise d'effet après changement de chemin/query ; cleanup annule timer,
+observer, listeners et marque visuelle. Durée2500ms inchangée, pas de polling.
+Le témoin qualifie aussi la navigation interne sans hashchange ; son capteur
+de timers laisse désormais tous les timers non concernés intacts. Aucun
+contenu HTTP ni marque data-lit ne sont fabriqués par l'instrumentation.

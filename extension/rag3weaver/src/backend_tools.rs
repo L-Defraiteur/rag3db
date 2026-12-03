@@ -177,6 +177,10 @@ impl crate::agent::ToolBox for BackendTools<'_> {
             .unwrap_or_default()
     }
 
+    fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
+        crate::events::pendant_le_run(run, || self.call(call))
+    }
+
     fn call(&self, call: &ToolCall) -> Turn {
         match self.execute(call) {
             Ok((texte, ui, metadata)) => Turn { ui, metadata, ..Turn::tool_result(&call.id, &call.name, texte) },
