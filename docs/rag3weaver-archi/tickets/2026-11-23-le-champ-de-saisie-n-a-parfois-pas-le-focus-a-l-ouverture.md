@@ -151,3 +151,9 @@ les transitions discriminantes. Pas de polling ni sommeil correctif, et aucun
 run/build/rejeu manuel demandé par cette trace. Les trois verts automatiques
 ne réparent pas le journal rouge ; la seconde passe automatique reste seule
 responsable de son propre résultat.
+
+ED confirme sur d56 versus sa base1b6f que UI et bundle sont inchangés.
+reloadState réussi avec backends[] n'arme aucun retry (seul catch le fait),
+et onEtat peut remplacer l'état sans ordre garanti avec fetch. ED rejoint la
+nuance de recherche sur k2 sous await et le manque de relevés discriminants.
+Aucun correctif UI ni rejeu n'a été exécuté par les deux propriétaires consultés.
