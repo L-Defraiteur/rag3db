@@ -228,3 +228,21 @@ La classification finale de file n'était pas encore observée à la
 transmission : aucun rendu déduit du seul résultat de passe, aucun
 rejeu ou redépôt manuel. Source corrective et qualification antérieures
 inchangées ; aucune clôture ni attribution au lot lexical.
+
+
+### Train lexical — occurrence officielle 07:05:52
+
+Transmission EMB : train 0ebdc5515d, navigateur 115/2/0.
+Même témoin historique hive_task_thread, log:581-582 : dataset.lit du
+message 369bf5f6f434/le-fil:0 non observé pendant 20 secondes ; en vol []
+et erreurs []. Le refus relais/cible_effective (log:532-533) est un PRETE
+avant relais, transmis à CP/TTY ; aucune cause commune établie.
+
+Archive PC transmise : 18 fichiers,
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-train-20261203-070552/manifest.json,
+SHA e5de6d360417bf191a082171b68e2c03d0ac1f2bca14b32c5c01be4daada1c34,
+scope validation-got1qa2j. Référence sur transmission du propriétaire,
+sans réhachage indépendant ED. Isolé automatique 6c4090abde démarré à
+07:05:56, encore en cours à la transmission : aucun verdict anticipé.
+Source corrective 66 absente de ce train, aucun de ses verts transféré,
+aucun test, redépôt manuel ou changement de file pour ce rattachement.
