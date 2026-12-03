@@ -119,3 +119,21 @@ Ce diagnostic ne bloque pas son prévol réel déjà mandaté et ne lui ajoute a
 Aucun appel payant, aucune mutation de file, aucun dépôt du combiné carte/ancre. La suite code doit
 commencer par publier puis constater le rouge discriminant sur une branche compatible, avec les
 fichiers de fixtures coordonnés auprès de Banc ; aucun vert nouveau n'est annoncé ici.
+
+## Rouge discriminant acquis avant raccord
+
+Composition `592759dd86` : montage Banc8bf/B2/ownership + combiné ancre/carteedab, fusion sans conflit.
+Module indépendant `delegation_live_tests.rs`, aucune fixture réservée Banc modifiée.
+Source `ded78587e1` : **1 succès / 1 échec / 0 ignoré, 13.63s**,
+`validation-hvm05dj_` ROUGE101. Le CSV est réellement lu (A17/B04/C21 dans le résultat `read_file`),
+la seconde réponse enfant est retenue par condition variable ; aucune fin de pas parent avant libération.
+Au point d'observation : aucun élément DOM acteur analyste/read_file et aucun RunStarted analyste sur le bus.
+Après libération, step_done est reçu. Le contrôle budget0 passe, sans callback ni ligne de facturation enfant.
+Journal PC `~/.cache/rag3weaver-build/archi-live-causal-red.log`, instantanés dans
+`archi-live-causal-red-proof/{live,refusal}.json` ; copie locale du rouge et de live.json dans
+`archi-live-red-evidence-v1`. Le rouge est acquis avant tout changement de production.
+
+Préparations conservées séparément : poste mesure refusé (pousseur actif), initialisation du sous-module
+privé manquante, erreur de typage du délai du double surbf7a, puis assert de démarrage erronée surc953
+(ouvrir la page avait déjà repris la demande). Ces essais ne sont pas des rouges causaux de visibilité.
+La dernière correction de harnais accepte cette reprise réelle ; l'oracle acteur/lecture n'a pas été affaibli.
