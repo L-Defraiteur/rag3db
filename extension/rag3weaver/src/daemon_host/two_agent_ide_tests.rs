@@ -849,11 +849,13 @@ fn run_delivery_summary(refuse_child: bool) {
     if readable_take() && !refuse_child {
         n.evaluer("document.querySelector('[data-conclusion]').scrollIntoView({block:'center'}); true");
         hold_frame(&mut n, 5);
-        // Reload the actual task review so its file diff includes the freshly written report.
-        n.aller(&format!("{base}{uri}"), "!!document.querySelector('[data-path=\"reports/dispatch.md\"]')");
-        n.evaluer("(() => { const e=document.querySelector('[data-path=\"reports/dispatch.md\"]'); for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true; e.scrollIntoView({block:'center'}); return true; })()");
-        assert!(n.evaluer("document.querySelector('[data-path=\"reports/dispatch.md\"]').innerText").as_str().unwrap().contains("A17"));
-        hold_frame(&mut n, 8);
+        // A completed in-place task has already committed its file: the review diff is empty.
+        // Read actual repository files through the IDE file view, never inject a report into the DOM.
+        for (file, expected, seconds) in [("notes/deliveries.csv","A17",5), ("reports/dispatch.md","A17",8)] {
+            n.aller(&format!("{base}/ide/code/{}/fichier/{file}",parts[at-1]), "!!document.querySelector('#L1')");
+            assert!(n.evaluer("document.body.innerText").as_str().unwrap().contains(expected), "{file} must be readable in the actual file view");
+            hold_frame(&mut n, seconds);
+        }
     }
     n.film_checkpoint()
         .expect("final rendered A17 result is persisted in the film");
