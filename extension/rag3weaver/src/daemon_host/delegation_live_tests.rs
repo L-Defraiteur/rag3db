@@ -83,7 +83,7 @@ fn fixture(refuse: bool) {
                     let mut state=held.state.lock().unwrap();
                     state.0=true; state.2=json!({"read":read.content,"turns":turns}); held.changed.notify_all();
                     let (state,_)=held.changed.wait_timeout_while(state,Duration::from_secs(45),|s| !s.1).unwrap();
-                    if !state.1 { return Err("test barrier timed out".into()); }
+                    if !state.1 { return Err(crate::llm::LlmError::Model("test barrier timed out".into())); }
                     MockLlm::new("A17 — notes/deliveries.csv").generate(turns,opts,sink)
                 } else {
                     MockLlm::new("").with_tool_calls(vec![("read_file",r#"{"path":"notes/deliveries.csv"}"#)]).generate(turns,opts,sink)
