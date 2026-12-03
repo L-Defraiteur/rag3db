@@ -75,3 +75,23 @@ entrées PRETE des témoins liens/accords, rattachées au ticket navigation CP
 avec le présent problème. Isolé378b2755ab116/1/0 refuse ensuite l'ancre seule,
 sans effacer ce groupe rouge. Lot rendu06:18:14/sorti de file. Aucun rejeu
 manuel, redépôt ou correction produit ; porteur Recherche/ED en appui UI.
+
+## Occurrence Embar transmise — 3 décembre07:20:35
+
+Embar rapporte le verdict isolé AUTOMATIQUE6c4090abde :115PASS/2FAIL/0ignored,
+lot rendu, queue[]/landed[]. Son source438 reste figé ; aucun run, rejeu,
+redépôt ou changement SDK rapporté. La présente note rattache le signal,
+sans constituer un réempreintage indépendant Recherche de ces nouvelles preuves.
+
+Même témoin the_input_takes_the_focus_when_the_chat_is_ready_before_it_is_mounted :
+navigateur.log530-531 attend #message présent ET non désactivé pendant20s ;
+vue conversation inconnue17b47ff80c81, en_vol[]/erreurs[]. L'assertion de focus
+n'est pas atteinte. Signature comparable au nonmontage Money/schedules ;
+ni cause fine commune ni causalité du lot lexical ne sont établies.
+
+Archive annoncée par Embar sur PC : archives/emb-lexical-browser-isolated-20261203-072035/,
+18preuves, manifest.json SHA25647b820831d3823e70500ec9831e21d1818c3411d867af2ac0d22b940c7785341,
+validation-20_5bis0 entière conservée. Préfixe absolu de cette archive non
+vérifié ici ; conserver le pointeur du porteur, pas de chemin absolu inventé.
+L'autre refus arbrePRETE de six_onglets, log507, est distinct et transmis à CP.
+Aucun doublon de ticket ni transfert de qualification entre ces deux refus.
