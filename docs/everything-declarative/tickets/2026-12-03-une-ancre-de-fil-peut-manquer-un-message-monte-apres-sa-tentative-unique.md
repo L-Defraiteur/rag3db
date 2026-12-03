@@ -159,3 +159,26 @@ copie PC/local réhachée sans écart. Les snapshots intermédiaires restent
 conservés. Aucun rejeu manuel ni changement de file ; correction ancre66
 et correction carte edab restent des pins qualifiés distincts, non déduits
 de ces verdicts historiques.
+
+
+### Occurrence Recherche — verdict officiel 06:18:14
+
+Recherche transmet le rendu hors file de son lot : isolé 378b2755ab,
+116 verts/1 rouge/0 ignoré. Même assertion historique hive_task_thread :
+message présent, dataset.lit non observé pendant 20 secondes. Chronologie
+DOM précise non capturée ici ; aucune causalité commune ni qualification
+du correctif 66efd990ed déduite.
+
+Selon le relevé transmis par Recherche, archive isolated-061814 : 16 fichiers,
+tailles/SHA PC et local conformes, manifeste
+baf8614a9d68705c97fd3ff7d4116d4943040de7f3a8d28f2e8d85994e0f3dfb.
+Ces preuves sont référencées sur transmission du propriétaire ; pas de
+nouveau réhachage indépendant ED. Le train 23e415, distinct, est 114/3/0 :
+deux refus PRETE avant scénario (coordination CP/TTY) et un focus avant
+montage (ticket Recherche). Son manifeste transmis est
+c4212aa0973fb877666d8dea1c07c8d4c93b07d3bc2c538c1a0d9a9045a4eeb8.
+Ces signatures ne sont pas assimilées à l'ancre.
+
+Recherche attend une base corrigée compatible, sans redépôt identique.
+Aucun run mandaté par ce rattachement, aucun vert auteur transféré, aucun
+changement de file ; correction ancre et ses preuves antérieures conservées.
