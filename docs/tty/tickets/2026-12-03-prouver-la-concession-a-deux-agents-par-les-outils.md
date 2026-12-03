@@ -1,6 +1,6 @@
 # Prouver la concession à deux agents par les outils
 
-- **État** : en cours — pièces déterministes et inspection parent prouvées ; lecture enfant non exposée, coordination runtime attendue
+- **État** : en cours — deux verrous XLSX/portée et ticket réel verts ; construction arrêtée sur read_declaration non exposé, composition outillage à qualifier
 - **Famille** : produit
 - **Gravité** : parcours de démonstration ; aucune réussite sans outils et livrable réellement vérifiés
 - **Atteignable en service** : oui, équipe construisant un backend de données depuis ses pièces
@@ -229,3 +229,42 @@ le ticket restent ouverts. Suite : l'équipier doit lire les déclarations du
 backend créé avant d'y publier ses graphes catalogue/fiche ; éprouver l'outil
 réel read_declaration, préserver son refus exact si absent, sans injecter le
 manifeste généré par le juge ni écraser sa base par un manifeste supposé.
+
+
+## Ticket créé et affecté par les outils, puis premier blocage de construction
+
+Après les deux verrous verts, source142a355176 : **1PASS/0FAIL/0ignored**,
+20,47s,validation-ecwtpv42 VERT. Le modèle orchestrateur crée le Markdown
+par edit_file, lit, affecte Pour=dealer-inspector par un deuxième edit_file,
+puis relit. Le juge retrouve le ticket par titre/contenu et champ Pour dans
+la table canonique, et sa carte dans host.board. Aucun fichier promu ou écrit
+par le juge ; ticket ouvert, vrai plan restant bloqué, pas de catalogue livré.
+Le nom choisi par le modèle n'est pas imposé au juge.
+
+Archive PC/local vérifiée :10fichiers269722octets,
+archives/tty-concession-ticket-20261203-142a355176 ; manifeste
+5d60c8dd2e9503c3e2d838cb7b329b96e3397641f53846283b9a2339ef02357b.
+Trace de l'hôte,board réel,table tickets et effets conservés.
+
+Incrément suivant sur **79bff007349492732789283e7bc250d1b7ee2979** :
+**0PASS/1FAIL/0ignored**,20,03s,validation-vcd9fd2h ROUGE. Après ce même
+vrai ticket, l'équipier est rappelé pour lire la déclaration du backend créé
+avant de publier catalogue et fiche. Appel réel read_declaration(path=backend.json)
+explicitement demandé ; retour brut `{"error":"unexposed tool read_declaration"}`.
+Quatre appels modèle enfant au total (inspection puis tentative de lecture).
+Statut outils correctement en erreur, même si boucle finished. Travail reste
+ouvert ; le juge ne transmet pas son propre readback du manifeste au modèle.
+
+Archive PC/local10fichiers265573octets,taille/SHA sans écart :
+archives/tty-concession-builder-read-20261203-79bff00734 ; manifeste
+18212223da56d2d1a05b1809dba284cae6dd088c31264f38573dec4c73d276f2.
+C'est un nouveau refus d'opération, pas un reclassement du routage document_range.
+
+Lecture source du lot généraliste EDd7bde1f62c03c84eb5c90afaca0e86158ce3cdac :
+DeclarationTools est placé dans son enveloppe OutilsDuChat. Cette dépendance
+n'est pas encore composée dans notre46+fixture. Avant d'annoncer un nouveau
+correctif, coordonner avec ED/Archi un pin compatible des DEUX mécanismes et
+rejouer ce témoin sur source figée ; aucune copie d'adaptateur ou second routage.
+Laisser la base réelle inchangée plutôt qu'écraser backend.json à partir d'une
+structure supposée. Catalogue,filtre+fiche,retourcorrectif et clôture encore à
+faire par les outils. Aucun Vertex et aucun dépôt de cette source rouge.
