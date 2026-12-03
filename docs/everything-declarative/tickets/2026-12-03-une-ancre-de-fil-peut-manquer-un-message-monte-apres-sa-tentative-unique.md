@@ -1,0 +1,34 @@
+# Une ancre de fil peut manquer le message monté après sa tentative unique
+
+- **État** : ouvert, diagnostic du 3 décembre 2026 ; aucun correctif produit engagé.
+- **Famille** : produit
+- **Gravité** : le lien du journal ouvre le bon message sans la surbrillance attendue.
+- **Atteignable en service** : oui, ouverture d'une tâche par #msg-id.
+- **Touche rag3weaver** : oui, Thread.useAnchor partagé avec TaskThread.
+- **Pour** : everything declarative, en coordination Archi.
+- **Signalé par** : Lucie ; rouge navigateur M1 03:27:33 et diagnostic Archi cd41f92082.
+
+Le train M1 ad59a58577 refuse dataset.lit à navigateur.log542, 116/1/0.
+Le message a été trouvé et son texte lu avant l'assertion : ce n'est pas le
+non-montage du champ de conversation, ni la fermeture d'une carte d'accord.
+Archi cd41f92082 avait conservé la même signature dans e3a9cc4f23 ; son autre
+refus des sept onglets reste distinct. L'ancien ticket FD est maintenant clos
+pour sa propre correction ; il ne ferme pas ce défaut d'ancrage.
+
+28 fichiers sauvés avant rotation dans journaux-ed/highlight-diagnostic-20261203-1,
+avec manifeste tailles/SHA : train, trois isolés automatiques, queue/log/landed.
+Isolés : deux rouges (26,16s/24,47s), un vert (2,63s). Aucune causalité du
+produit M1 établie, aucun rejeu manuel ou changement de file.
+
+Source exacte : useAnchor programme une tentative après150ms, puis seulement
+hashchange ; si le nœud manque, il retourne sans attendre son montage. Le hook
+TaskThread se monte avant la réponse asynchrone qui appelle setItems. Mécanisme
+candidat : DOM disponible après tentative, sans changement de hash. Une autre
+hypothèse est une surbrillance déjà expirée avant observation (2500ms), ou un
+nœud remplacé ; les anciens journaux n'enregistrent pas ces transitions.
+
+Préparer une sonde CPU contrôlée du corps exact du hook extrait par AST,
+source SHA imposé : nœud disponible à100 vs200ms, tentative150ms, puis
+hashchange. Elle démontrera le mécanisme sous cet ordre, pas les instants
+historiques du navigateur ni une qualification de correctif. Aucun Rust,
+serveur, navigateur, provider ou lot L1 modifié par cette sonde.
