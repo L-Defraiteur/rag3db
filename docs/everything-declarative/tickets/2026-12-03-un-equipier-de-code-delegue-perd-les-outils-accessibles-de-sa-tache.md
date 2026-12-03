@@ -125,3 +125,21 @@ sur master frais, même produit mode/OID que459a, historique condensé sans
 nom de session, provenance et rouges conservés dans le présent ticket.
 Requalification sur nouveau SHA et nouvel ID de dépôt, pas force-push,
 pas modification manuelle de file ni redépôt d'une tête identique.
+
+
+### Dépôt ordinaire accepté —11:25:05
+
+Source d7bde1f62c03c84eb5c90afaca0e86158ce3cdac,
+cx-ed-delegated-tools-r3 : 12/0/0 produit (12,13s), 5/0/0 régressions
+(1,19s), 1/0/0 nature dry_run, features9/9/tête exacte/arbre propre.
+Scope validation-kx5jiuff VERT0/restes[]/nettoyé, SDK inchangé, scan exe/cwd
+trouvé vide (pas absence globale FD/GPU). Paquet r3 :35fichiers PC/local
+réhachés0écart, manifeste34f89b258f52aaf6fa18e798be1b5e60b055852045ae603614863dc6f68e02c8.
+R2/119preuves et rouges conservés séparément ; aucune réassignation de verts.
+Audit10533entrées mode/type/OID : seul ce ticket diffère de459a, même produit.
+
+Pousseur : ed-delegated-code-tools-2 déposé/accepté à11:25:05, lib, sans
+parent en attente. Aucun pin landed encore observé : ticket ouvert, pas
+qualification globale ou livraison déduite. [Rapport/reprise et réserves
+union](../03-12-2026/05-outils-des-equipiers-delegues.md). Sur rouge du
+pousseur : archive puis diagnostic, aucun redépôt identique ou rejeu manuel.
