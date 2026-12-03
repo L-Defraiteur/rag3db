@@ -1,0 +1,46 @@
+# Le fil ouvert tôt ne montre pas la lecture déléguée
+
+- **État** : ouvert — rouge acquis sur a125b1dea8 ; raccord à coordonner avec Archi
+- **Famille** : produit
+- **Gravité** : activité déléguée invisible dans une prise IDE alors que les outils exécutent
+- **Atteignable en service** : oui, ouverture du vrai fil pendant le démarrage de tâche
+- **Touche rag3weaver** : oui, chargement/abonnement de TaskThread et état initial de tâche
+- **Pour** : Archi, diagnostic et plus petit raccord partagé ; Banc conserve le témoin
+- **Signalé par** : Banc, 3 décembre 2026
+
+Parent : [lecture board et démo métier](2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md).
+
+## Rouge et preuves
+
+Source a125b1dea8, composition métier/live d107 + drainage navigateur borné671c.
+Les doubles ont réellement appelé list_tickets, trois read_ticket, list_files et
+huit read_file. Le fil natif montre seulement la demande et le report d’ouverture,
+« l’équipier attend », aucun appel de l’analyste. Le contrôle DOM renvoie null.
+Une lecture externe RO de l’API DU MÊME hôte/projet/tâche renvoie pourtant les
+14 lignes outil (deployment_review +13 lectures) dont acteur, run, call et chemin
+analyste_deploiement/read_file/evidence/pusher-recopy.log.
+La barrière expire ensuite, sans retour autorisé : aucune réussite globale déduite.
+
+Preuves privées PC : ~/.cache/rag3weaver-build/banc-deployability-ide-20261203-a125b1dea8/
+model-observations.json, live-thread-external.json, live-poll.json,
+navigation-progress.json, guarded-film/, run.log et validation/.
+L’hôte jetable était 127.0.0.1:36949, tâche deploiement-instantane,
+parent e0d09877b02f, backend tâche 3dfe1a0a338a ; aucun service partagé.
+L’API fut lue en verbose avec le jeton synthétique du test, aucun identifiant réel.
+
+## Hypothèse source à prouver
+
+TaskThread ne s’abonne aux événements qu’après obtention de manifest (backend
+réel de la tâche). Si la première lecture arrive avant que ce backend soit prêt,
+le retour initial peut laisser manifest absent ; aucun abonnement ne relance
+alors cette lecture. La prise précédente671c, plus tardive, avait affiché les
+mêmes appels et passé cinq contrôles métier, avant un autre refus de clic hâtif.
+Ceci est une hypothèse de cause, pas une preuve d’état initial backend=null.
+
+## Fin attendue
+
+Témoin discriminant avec ouverture avant backend prêt, puis démarrage réel :
+activité visible sans rechargement correctif injecté par le juge ; API/DOM mêmes
+acteur/run/call, isolation autre tâche et capability=false conservées. Reprendre
+ensuite la même preuve métier, oracle séparé, film HD, coût réel inchangé.
+Aucun contournement par polling du juge, aucun statut métier injecté.
