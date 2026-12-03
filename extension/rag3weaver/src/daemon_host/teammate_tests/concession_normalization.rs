@@ -54,9 +54,17 @@ pub(crate) fn replay_rows(manifest: &Path, graph: &str, binding: &str, rows: Vec
     }
     let manifest_bytes = read(&source)?;
     let raw: Value = serde_json::from_slice(&manifest_bytes).map_err(|e| e.to_string())?;
-    let allowed = ["version", "name", "database", "entities", "tools", "graph_runs"];
+    let allowed = ["version", "name", "database", "entities", "tools", "graph_runs", "embeddings"];
     if raw.as_object().ok_or("manifest object required")?.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err("unsupported bundle: models/services/imports/hooks are not admitted by this pure executor".into());
+    }
+    // Backend preparation requires embedding identity even for a graph which
+    // never embeds. Admit metadata only; open(..., None) keeps it explicitly absent.
+    let embedding = raw["embeddings"].as_object().ok_or("inert embedding metadata required by backend preparation")?;
+    if embedding.keys().any(|k| !["model", "dimensions"].contains(&k.as_str())) ||
+        !embedding.get("model").is_some_and(Value::is_string) ||
+        !embedding.get("dimensions").is_some_and(|d| d.as_u64().is_some_and(|v| v > 0)) {
+        return Err("only inert embedding identity/dimensions are admitted, never a service".into());
     }
     if raw["entities"].as_object().is_some_and(|e| !e.is_empty()) || raw["tools"].as_object().map(|t| t.len()) != Some(1) {
         return Err("this increment requires one pure tool and no stored entity dependency".into());
@@ -142,7 +150,7 @@ fn control(rule: &str) -> tempfile::TempDir {
     let d = tempfile::tempdir().unwrap();
     std::fs::write(d.path().join("normalize.mmd"), GRAPH).unwrap();
     std::fs::write(d.path().join("backend.json"), json!({"version":1,"name":"synthetic-control-not-agent-delivery",
-        "database":"never-open-original.rag3db", "entities":{},
+        "database":"never-open-original.rag3db", "embeddings":{"model":"control-embedding-absent","dimensions":4}, "entities":{},
         "tools":{"normalize":{"graph":"normalize.mmd","bindings":{"rule":rule}}},
         "graph_runs":{"nodes":["ValueNode","RhaiNode"]}}).to_string()).unwrap();
     d
