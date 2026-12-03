@@ -1302,7 +1302,7 @@ mod tests {
     fn residence_fixture_stops_during_request_thread_start() {
         let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures/residence/test_stop.py");
-        let output = Command::new("timeout")
+        let output = std::process::Command::new("timeout")
             .args(["--kill-after=2s", "25s", "python3"])
             .arg(script)
             .output()
