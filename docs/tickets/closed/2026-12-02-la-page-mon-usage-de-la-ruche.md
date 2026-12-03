@@ -1,6 +1,6 @@
 # Terminer le relais et construire la page « mon usage » de la ruche
 
-- **État** : ouvert, relais propre déposé ; page bloquée sur deux atterrissages
+- **État** : corrigé, page b1562b54bd2bd83558f320d9c23ad6ded98b0034 qualifiée ; publication atomique du code et de cette clôture
 - **Famille** : produit
 - **Gravité** : capacité manquante — le client de la ruche ne voit pas encore son usage nect4r dans l'IDE
 - **Atteignable en service** : non, le relais est en file et la vue n'existe pas
@@ -57,3 +57,53 @@ leurs commits réellement présents sur master. La dépendance « hive-usage-pag
 consigne initiale désigne maintenant le redépôt propre ci-dessus. `Usage.tsx` reste à
 commencer seulement après les deux atterrissages, dans un nouveau worktree depuis le
 master courant. Les décisions de domaine et de recharge réservées à Lucie restent en attente.
+
+
+## Déblocage réel du lot B, 3 décembre
+
+Queue/log/landed relus sur luciepc : train ide-i18n-base+1 VERT à00:51:31,
+PR1201 et1202 MERGED vérifiées. I18n posé b3b8d64c7622cf1ef5349643551d32edc5587aca ;
+relais posé c4f1da484aaff08ff23d6310ba44850144aa57c8. Ce dernier et son parent
+sont ancêtres de origin/master ; les deux lignes landed relient les têtes
+publiées b527f1e894 et d85fd1219e au train posé. Les fichiers i18n/nect4r_relay
+ont été relus sur master. Aucune reprise d'une tête en file.
+
+Nouveau worktree luciepc `~/git_workspaces/nect4r-main/03-12-2026-hive-usage-view`,
+branche `hive-usage-view-03-12` depuis origin/master. Construire Usage.tsx et
+les liens configurables de l'hôte ; témoins navigateur séparés contre faux
+nect4r tiny_http et clé synthétique uniquement. Ne pas lire de clé réelle.
+Les décisions commerciales de Lucie restent en attente ; liens absents sans
+adresse inventée. Le privé nect4r Services a ses propres preuves/CI, indépendantes.
+
+
+## Lot B réalisé et qualification
+
+Source83bafebc2b, rapport `docs/nect4r-main/03-12-2026/03-page-usage-ruche.md`.
+3 vrais navigateurs+3 tests liens verts sans ignoré, contrôles Node et bundle
+verts. Red840b51cda9 observé avant implémentation. Liens absents/sûrs,
+mode jour/tâche/mois, trial, erreurs et clé synthétique chez l'hôte prouvés.
+Le détail paginé est explicitement partiel ; suite suivie au ticket
+2026-12-03-usage-pagination-beyond-relay.md. Aucun contournement de whitelist,
+aucune donnée remplacée par zéro. Attestation9 et pousseur restent requis.
+
+
+## Code et clôture publiés dans le même arbre
+
+Code qualifié : b1562b54bd2bd83558f320d9c23ad6ded98b0034, Native3/3 et liens3/3
+sans ignoré, Node usage/i18n, bundle byte-à-byte et CHECK_FEATURES VERT9/9 sur
+la tête propre. Les deux dépendances ont été livrées auparavant, PR1201/1202
+vérifiées et présentes sur master.
+
+La proposition de clôture docs héritait du code et a été classée Rust par le
+pousseur ; elle n'a pas été déposée. Le code et ce déplacement sont regroupés
+dans le même lot Rust hive-usage-view-03-12, avec nouvelle attestation exacte.
+La clôture ne peut devenir visible sur master qu'avec le code, après le verdict
+d'intégration du pousseur. Aucune garde supprimée, aucun lot voisin modifié.
+Les attentes écrites plus haut sont les étapes historiques de la reprise.
+
+Suite pagination explicite : docs/nect4r-main/tickets/2026-12-03-usage-pagination-beyond-relay.md,
+toujours ouverte ; la vue signale le détail partiel. Défaut du lecteur
+d'attributs multiligne du pousseur au ticket orchestration séparé, toujours
+ouvert ; le lot garde de vrais tests navigateur. Aucun paiement, déploiement,
+donnée ou clé réelle. Les cibles commerciales restent des réglages de Lucie,
+absents par défaut.

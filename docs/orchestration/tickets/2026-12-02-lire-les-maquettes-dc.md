@@ -90,3 +90,35 @@ sans verdict propre après le rouge séparé de t0w3r. Aucun retrait/remplacemen
 manuel de file ni redépôt anticipé. Ticket ouvert ; pas d'atterrissage déduit du
 vert auteur. Cette mise à jour documentaire impose une attestation de features
 sur la nouvelle tête avant dépôt ; elle ne change pas le correctif testé.
+
+
+### Rendu officiel de hive-design-reader-2 — 3 décembre, 08:46:16
+
+Source bac97d84d5fc128977aeaae600e9b0524fad687d préservée avec ses
+preuves ciblées. Log du pousseur relu : pris 08:46:08, train de deux ;
+rendu rouge 08:46:16 pour conflit de repose sur master b5352c2e50,
+premier conflit déclaré extension/rag3weaver/src/ide.rs. Chemins annoncés :
+ide.rs, app.css, app.js, bundle.json, host.ts et main.tsx. Aucun résultat
+de test nouveau n'est déduit de ce conflit ; lot absent de queue/landed
+au contrôle. L'ancien rouge test_create_design et le vert auteur restent
+deux verdicts conservés, sans transformation en vert du train.
+
+Diagnostic statique sur branche/WT neufs cx-ed-design-reader-repose-diagnostic-r2,
+base b5352c2e50 : merge-tree de la tête complète trouve des conflits dans
+nouveautes.md, app.js et bundle.json ; ide.rs/host.ts/main.tsx s'assemblent
+par cette opération. Ce contrôle n'est PAS la repose commit par commit du
+pousseur et ne contredit pas son premier conflit ide.rs. Aucun runtime lancé.
+
+Depuis la base commune 9a63d251b4847633cafc6d41150e869680ce220d, master
+porte le flux muet/reconnexion/heartbeat et les contrats de langue/préférence
+hôte. La route /ide/design du lot doit être composée avec ces acquisitions,
+les routes existantes préservées, les générés reconstruits depuis cette union.
+Ne pas remplacer main/host/ide ou les générés par leurs versions historiques.
+Les maquettes de référence 07599a6ef9, intégrées via PR1210, restent distinctes
+du présent diagnostic ; aucune édition du lot documentaire réservé à Lucie.
+
+Suite : reprise corrective sur nouvelle branche depuis master frais, audit
+des routes et des contrats de flux/langue, vraie qualification ciblée du
+lecteur/MCP/HTTP et des suites requises avant tout redépôt. Les preuves bac97
+restent historiques, non transférées à une future union. Aucun changement de
+file, déploiement, accès secret, clôture ou redépôt effectué pour ce diagnostic.

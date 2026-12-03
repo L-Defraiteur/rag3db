@@ -1,0 +1,63 @@
+{
+  "source": "83bafebc2b3be3c8544a3a665b33d1bc010352b9",
+  "host": "luciepc",
+  "root": "/home/lucied/.cache/rag3weaver-build/nect4r-main-usage",
+  "artifacts": [
+    {
+      "file": "red.log",
+      "sha256": "46efe49ba844b92e45b5d9c03c10e684cfc0166d255f980b97adc10fb9a85c80"
+    },
+    {
+      "file": "red-2.log",
+      "sha256": "df794174407e29237952ad57e373cbeb948d17da1d1bf0905658fe2508a227a3"
+    },
+    {
+      "file": "green-1.log",
+      "sha256": "c19a8e4395b657be425c85679bb1de50a3daf081fa76cde6e2a2445a22bdc86a"
+    },
+    {
+      "file": "green-final.log",
+      "sha256": "697fdd93c51e559a76e57d60a6df1b8515feefbd56d95cb82dc351366c37a3f9"
+    },
+    {
+      "file": "ui-build-1.log",
+      "sha256": "6de9aab64d9278f5defb991f9a4598cff1d33a765083fe2321901232fbe3788c"
+    },
+    {
+      "file": "ui-final.log",
+      "sha256": "7d72de9761d7be54247cb8a32e712bfd01b2c5b91a0e1552da21353ec6bf32fe"
+    },
+    {
+      "file": "check-features.log",
+      "sha256": "c9f6f51088cc93d32b016f67dd5fb7c8dfe83e523025a9b9d50d9b3dc35b0b3b",
+      "head": "3491f2dc9cb53174a394cc82a1dac107f056164c",
+      "result": "VERT 9/9; deposit refused by multiline test attribute guard"
+    },
+    {
+      "file": "deposit-green.log",
+      "sha256": "5dfc78b7e9b89f52303826f5233774c4254a27ba7cdfec94bd42a5b41a89664f"
+    },
+    {
+      "file": "check-features-2.log",
+      "sha256": "94a337685cf144ba229f0a47ee2bb9d6ba833582386b011a84bdc1d52f293f97"
+    },
+    {
+      "file": "check-features-3.log",
+      "sha256": "8b96a9e112181ebe01efb5bf82a97b743130ec85be624f5ea1f757cc602f7fae"
+    },
+    {
+      "file": "tickets-deposit.log",
+      "sha256": "c8bf273c23b0fec5309af1379737185947fd96dacbbc03773aa73bc18f8677d9"
+    },
+    {
+      "file": "enqueue.log",
+      "sha256": "4ced497c895276500521e7c99d566d1774caa221c02cd2a0d199bb7af2f5939a"
+    }
+  ],
+  "validated_head": "b1562b54bd2bd83558f320d9c23ad6ded98b0034",
+  "publication_contract": {
+    "lot": "hive-usage-view-03-12",
+    "kind": "rust",
+    "ticket_closure": "same tree as the code; requires the integration verdict"
+  }
+}

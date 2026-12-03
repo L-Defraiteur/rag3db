@@ -73,6 +73,11 @@ if (check) {
     console.error("ROUGE : les langues de l'IDE (lib/i18n.test.mjs)");
     process.exit(1);
   }
+  const usage = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", join(here, "lib", "usage.test.mjs")], { stdio: "inherit" });
+  if (usage.status !== 0) {
+    console.error("ROUGE : le contrat Customer de la page d'usage (lib/usage.test.mjs)");
+    process.exit(1);
+  }
   let differ = [];
   for (const f of ["app.js", "app.css", "flux-worker.js"]) {
     const a = join(out, f), b = join(target, f);
