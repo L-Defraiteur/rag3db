@@ -1,6 +1,6 @@
 # Le profil Vertex se connecte à l'ouverture avant la garde de capture
 
-- **État** : ouvert — rouge natif359d311056, avant tout appel payé concession
+- **État** : ouvert — correctif natif f6d0021287 qualifié, composition/prévol Banc et intégration à confirmer ; rouge359d conservé
 - **Famille** : produit
 - **Gravité** : bloque le lancement gardé sans autoriser une connexion brute hors campagne
 - **Atteignable en service** : oui, ouverture d'un backend avec models.llm
@@ -65,3 +65,7 @@ Rouge causal `423c8d273b` : 0/1/0 1.12s, `validation-t8u7hy5n`, assertion de mé
 Contrôle Ledger renforcé211d0e7940 : 2/0/0 2.41s, `validation-f2vcp16x` VERT. L'Arc hôte est déjà transmis sur l'invocation testée ; aucun correctif de registre supplémentaire inventé. Régressions `211d` : 58/1/0 61.81s, `validation-2t29mqnp`. Le rouge est le garde statique des constructeurs payants : `campaign_registry.rs:354` duplique le constructeur Vertex hors model_source/regime ; la campagne l'enveloppe déjà dans connect_llm_with_vertex et UN Metered. Correction coordonnée : extraire le constructeur/env canonique de model_source pour réemploi par les deux chemins, without_retry conservé, pas d'exemption/allow ni second compteur. Alignement cfg de from_banc_declaration sur son seul consommateur navigateur/Linux ; méthode d'injection interne limitée à daemon. Ajout du contrôle de réouverture native sans construction, pas de rejeu payé.
 
 E2881c7381 : 58/1/0 64.44s, `validation-j87pmuna`. Garde des constructeurs désormais verte ; seul refus du nouveau montage de réouverture, API close sans session (`unknownSession:true`). Témoin corrigé avec vraie session ouverte, garde produit inchangée. Aucun provider/ADC appelé ; les autres58 juges sont verts, pas de qualification globale déduite avant passe finale.
+
+## Livraison runtime qualifiée
+
+Produit EXACT `f6d002128756e30eeab13d277e4453e6b6f4eda5`, `cx-archi-backend-model-binding-03dec-r1`. **59/0/0 natifs45.91s +F9exact9/9**, confinement `validation-2vlsghb3` VERT0/restes[]/nettoyé. [Rapport Archi16](../../rag3weaver-archi/03-12-2026/16-modeles-gardes-avant-ouverture-et-etat-du-chat.md). Preuves PC `archi-backend-model-binding-proofs-v1`, manifest `be694531eef64eef69e966894e894464c2ceaae6986b2786e793007be1f3a5d4`. API ModeleNomme/with_modele_nomme existante préservée et réutilisée avant opener ; chat_state sans construction, Scope invocation et uniqueMetered. Source transmise à Banc/TTY ; aucun prévol/provider/ADC ou dépôt exécuté par Archi. Le ticket reste ouvert pour composition/prévol/intégration et les rouges sont conservés.
