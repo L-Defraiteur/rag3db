@@ -123,3 +123,38 @@ sans lancer de passe ni agir sur le pousseur. Sous-dossier distinct prévu :
 `isolated-4b066cee62`. À réception, joindre le verdict puis la disposition
 réelle de la file ; un seul retour à Lucie au changement de disposition.
 Aucun rejeu manuel, redépôt, relance L1 ou mutation A2.
+
+
+## Isolé08:30:12 et disposition finale de cette seconde passe
+
+SHA isolé4b066cee62d71ea41a75ac7a024244fe2ae1dc39 :116PASS/1FAIL/0ignored,
+109,33s, peak13266731008. Le seul échec est **différent de celui du train** :
+`daemon_host::worktrees::tests::un_worktree_attache_parait_sous_depots_sans_recharger_la_page`,
+navigateur.log:504-505, entrée chat PRETE20s AVANT changement de vue,
+envoi,attachement et assertion de non-rechargement. Source exacte4b066
+worktrees.rs:1074-1077 relue et archivée. Doccomplete,ancienfalse,
+Prêt,en_vol[],erreurs[],deux chat HTTP20052/53ms. Conjoints send/lien non
+départagés ; aucune causalité fine ni absence SSE établie.
+
+L'ancre n'est pas dans les échecs de cet isolé : aucune correction déduite.
+Rattachements distincts sur les tickets existants : ancre du train44d075
+au ticket ED ; nouveau nom PRETE de l'isolé4b066 au ticket commun CP.
+Aucune attribution du refus à TTY/Usage ; Usage poursuit sa propre passe.
+
+Sous-dossier `isolated-4b066cee62`,24fichiers1972502octets hors manifeste,
+validation-tye9bsaq entière. Manifeste :
+`5cc4e65f135948b58642840a65f028ebfa4bd72b0c0c95d1f597e618e00c1690`.
+Sous-dossier `disposition-083012` : nouvelles copies log/queue/landed/returned/
+unstable et source exacte du témoin. Il ne remplace pas les conditions prises
+à réception du verdict. Manifeste racine couvrant les deux SHA et les conditions
+finales :57fichiers5428373octets hors manifeste racine, copie PC/local
+vérifiée sans écart taille/SHA, empreinte
+`14acb5f4cc20e77b04c85e877782562918b45012256724288180ab439b12d735`.
+
+**Disposition officielle08:30:12 : rendu, second rouge de la même tête, sans
+rejeu.** La source35647c87d53b674936b12d3eccfa4bb234383640 figure dans
+returned.tsv, absente de queue.tsv et de landed.tsv. Le classement précédent
+instable1/2 n'est donc plus l'état courant. Usage est pris à08:30:22 puis
+reposé6fcb59d8da à08:30:40 : cela ne constitue pas un verdict Usage.
+Aucun rejeu manuel, redépôt, relance L1 ou changement A2. Seule la documentation
+est complétée et poussée ; aucun nouveau lot n'est déposé dans la file.
