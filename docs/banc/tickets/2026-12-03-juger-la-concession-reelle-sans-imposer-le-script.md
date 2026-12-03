@@ -172,3 +172,32 @@ sondes : [frontière de connexion avant capture](2026-12-03-le-profil-vertex-se-
 Archi frontière runtime/TTY helper à coordonner ; Banc ne passe pas d'ADC à la
 connexion brute pour transformer le refus en vert. Zéro appel concession,
 marqueur première tentative absent. Aucune réussite métier exigée pour dépenser.
+
+## Livrable de normalisation : déclaration agent, persistance et généralisation
+
+Demande directe Lucie relayée à la reprise : séparer le résultat catalogue de la
+preuve que les agents écrivent, déclarent et conservent leurs propres règles
+au gabarit du backend. Le double TTY fournit TRANSFORM, alias, en-têtes et HT×1.2
+en arguments d'un run_graph inline load_stock. Aucun de ces éléments ni attendu
+ne doit être accessible au réel, y compris via recherche du dépôt. Le réel ne
+reçoit que but et deux pièces, puis choisit ses règles par lecteurs génériques.
+La référence scriptée reste historique inchangée, pas un livrable prêté au réel.
+
+Verdicts indépendants : catalogue filtre/fiches/recherche ; délégation ;
+normalisation déclarée/persistée par l'agent ; généralisation à données inédites.
+Des prix corrects sur le stock d'origine ne prouvent pas la dernière propriété.
+Juge hors conversation : relire déclaration effectivement livrée par outil,
+rapprocher l'écriture/declare réelle et le contenu relu ; figer son SHA ; rejouer
+SUR COPIE par graphe nommé conservé, sans fournir transform/alias/taux depuis le
+juge et sans réintervention d'un modèle. Lignes inédites de même schéma : prix
+TTC/HT nécessitant conversion, prix sur demande ≠ zéro, références nouvelles.
+Négatif requis : déclaration qui réussirait par réponse mémorisée sur l'ancien
+stock mais échoue aux lignes inédites. Un graphe inline non conservé est une
+absence de preuve de persistance, même si les 14 annonces étaient correctes.
+
+Banc porte contrat/verdict ; TTY sollicité pour exécution native réutilisable de
+la déclaration sur copie et témoins locaux, sans modifier la référence ni lancer
+un fournisseur. Conserver les reçus de déclaration/lecture/exécution avec IDs,
+backend/copie, SHAs avant-après et réserve/génération modèle zéro. Aucun verdict
+injecté dans l'IDE/tickets produit. Qualification du juge sans repayer ; aucune
+nouvelle dépense réelle lancée pendant cette préparation.
