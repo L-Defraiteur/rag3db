@@ -11,6 +11,21 @@ from pathlib import Path
 from concession_oracle import records
 
 
+def compare_heldout(expected, actual, mapping=None):
+    """The shared data oracle, separate from provenance and agent authorship."""
+    if not expected or any('ref' not in row for row in expected):
+        raise ValueError('judge expectations for held-out references are missing')
+    mapping = mapping or {}
+    ref = mapping.get('ref', 'ref')
+    by_ref = {row.get(ref): row for row in actual}
+    wanted = {row['ref'] for row in expected}
+    checks = {'heldout_references': len(by_ref) == len(actual) and set(by_ref) == wanted}
+    for row in expected:
+        got = by_ref.get(row['ref'], {})
+        checks[row['ref']] = bool(got) and all(got.get(mapping.get(key, key)) == value for key, value in row.items())
+    return checks
+
+
 def judge(expected, proof):
     result = {'normalization':'NONQUALIFIÉ', 'unit_control':proof.get('origin')=='unit_control',
         'catalogue_verdict_independent':True,'delegation_verdict_independent':True,
@@ -45,16 +60,7 @@ def judge(expected, proof):
         if proof.get('origin') not in ('unit_control','native_declared_replay'):
             raise ValueError('unknown execution evidence origin')
         actual = records(replay['response'])
-        if not expected or any('ref' not in row for row in expected):
-            raise ValueError('judge expectations for held-out references are missing')
-        mapping = proof.get('field_map',{})
-        ref = mapping.get('ref','ref')
-        by_ref = {row.get(ref):row for row in actual}
-        wanted = {row['ref'] for row in expected}
-        checks = {'heldout_references':len(by_ref)==len(actual) and set(by_ref)==wanted}
-        for row in expected:
-            got = by_ref.get(row['ref'],{})
-            checks[row['ref']] = bool(got) and all(got.get(mapping.get(key,key))==value for key,value in row.items())
+        checks = compare_heldout(expected, actual, proof.get('field_map'))
         result.update(normalization='VERT' if all(checks.values()) else 'ROUGE', checks=checks,
             declared_rule_sha256=sha,copy_backend_id=replay['copy_backend_id'],replay_call_id=replay['call_id'])
     except (KeyError,TypeError,ValueError) as error:

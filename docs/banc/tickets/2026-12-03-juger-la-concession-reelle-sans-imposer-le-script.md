@@ -381,3 +381,12 @@ Frontière « declarations=machinerieIDE, ne modifier que pourbackend demandé �
 notée sans prétendre une causalité du choix Python. Rapport16 distingue tout.
 Native14-véhicules/mêmescolonnes encore portéTTY (061c96ea15 en qualification),
 pas acquis par le contrôle toyOLD120 ; aucun paid pour cette extension.
+
+Complément TTYe275ef81db1bfe25ae7de48d0b39ac9e95d33c69 qualifié5/0/0,0.28s,
+Commonawmyu2daVERT : vraisheadersXLSX,15lignes/14refs ;3clones modifient seulement
+Réf/Prix. PositifpersistéHT12345→14814,TTC23456,inconnuabsent/null. MÉMO14sorties
+originales intégrales passe ancienstock/ancienattendu puis échoue inédits.
+Référence,runner et4pièces inchangés ; gettertest-only ne donne rien au modèle.
+Le banc extrait le comparateur de données DÉJÀ utilisé par son juge pour appliquer
+EXACTEMENT le même calcul à ces reçus natifs, sans copier le normaliseur ni
+fabriquer un auteur/callid agent. Source/manifestes/graphes/runID restent natifs.
