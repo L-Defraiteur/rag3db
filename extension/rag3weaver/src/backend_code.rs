@@ -548,7 +548,7 @@ const BASE_NODES: &[&str] = &[
 
 // Le balayage lit les fichiers de la source : il demande le même droit que
 // `read` et `grep` — c'est pour lui que `search_code` déclare `read_files`.
-const READ_NODES: &[&str] = &["ReadFileNode", "GrepNode", "ListFilesNode", "GlobNode", "ScanFilesNode", "LireFichierNode", "SymbolNavigationNode"];
+const READ_NODES: &[&str] = &["ReadFileNode", "GrepNode", "ListFilesNode", "GlobNode", "ChunkTextNode", "SparseRankNode", "ScanFilesNode", "LireFichierNode", "SymbolNavigationNode"];
 const WRITE_NODES: &[&str] = &["EditFileNode", "EcrireFichierNode"];
 const RUN_NODES: &[&str] = &["RunCommandNode"];
 /// `AgentTurnNode` (30 Nov 2026): one turn of an agent calls its model; the tools it is offered keep their own policy.

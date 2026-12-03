@@ -82,6 +82,13 @@
       },
       "freshness": true
     },
+    "search_in_files": {
+      "graph": "../../tools/search_in_files.mmd",
+      "description": "Find passages in one to eight named files using a question: BM25 immediately, sparse ranking within a deadline, cached and resumable. Returns passages with file and line ranges, coverage and pagination. Use grep_files for an exact pattern.",
+      "policy": {
+        "read_files": true
+      }
+    },
     "grep_files": {
       "graph": "../../tools/grep.mmd",
       "description": "For an exact string only: one you already know appears verbatim (an error message, a literal, an exact identifier). Regex over the workspace files; above its threshold it refuses and says where to narrow with path_prefix. For a question of meaning, or a name you are not sure of, use search_code first.",
