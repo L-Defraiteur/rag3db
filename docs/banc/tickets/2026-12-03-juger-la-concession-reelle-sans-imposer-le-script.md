@@ -165,3 +165,10 @@ Lucie (pas certificat G), chemin commun inchangé, sans retry, un seul Metered.
 Profil3b injecté AVANT copies/résolution ; toutes fabriques brutes remplacées
 explicitement, gardes capture/source hors client paresseux. Capture réelle sans
 ralentissement artificiel. Publication avant qualification et avant tout payé.
+
+Raccord Vertex359d311056 publié, compile réussie ; prévol0/1/0,0.16s,Cargo101.
+Nouveau blocage réel identifié à l'ouverture models.llm, distinct des anciennes
+sondes : [frontière de connexion avant capture](2026-12-03-le-profil-vertex-se-connecte-a-l-ouverture-avant-la-garde-capture.md).
+Archi frontière runtime/TTY helper à coordonner ; Banc ne passe pas d'ADC à la
+connexion brute pour transformer le refus en vert. Zéro appel concession,
+marqueur première tentative absent. Aucune réussite métier exigée pour dépenser.
