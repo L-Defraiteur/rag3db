@@ -542,3 +542,31 @@ trace observed.json et oracle27b7, sans éditer les fixtures TTY en parallèle.
 Pas de Vertex concession avant parcours/cadrage/prévol qualifiés. Le présent
 rapport et le ticket distinguent ce qui est réalisé de la capture et des
 capacités persistantes encore à faire. La garde des tickets du dépôt est verte.
+
+
+## Contrat du helper de capture partagé avec Banc
+
+Base commune acceptée :521970dd8a0c34f30dfefb0c9a2600fa8aa53938,
+source historique qualifiée9ea et oracle27b7 intacts. Branche personnelle PC
+cx-tty-concession-capture-helper-03dec ; même worktree et target tty. Banc
+accepte le montage d’une vraie tâche inactive, puis son initiation uniquement
+par textarea/Envoyer de l’UI, capture et identités prêtes avant génération.
+
+Extraction test-only dans le module TTY :prepare_complete(wrap_chat,wrap_named)
+retourne un propriétaire du sandbox, hôte vivant, manifeste/parent/tâche,
+question et observations partagées. Les wrappers reçoivent les ModelSource
+résolues avant construction des fabriques gardées. Le montage ne publie pas
+la question, ne lance pas run_teammate et ne crée aucun ticket/backend/livrable.
+Snapshot observe sans shutdown ; judge_complete réutilise le même oracle et
+les assertions9ea ; finish sépare la fermeture de l’observation et du jugement.
+Le wrapper natif reste responsable de son ancien lancement/attente/join.
+
+Les identités de source du montage seront explicites et inertes : racine
+concession-orchestrator-double, enfant dealer-test-only dont model correspond
+au CallbackLlm concession-inspector-double ; large vide garde la fabrique
+ChatModel racine. Leur résolution réelle précède les wrappers. Aucun accès
+fournisseur, nouveau runtime, adaptateur ou backend préconstruit. Source du
+helper à qualifier de nouveau ; aucun vert du pin9ea transféré au refactor.
+Rouge persistance359ni3e1 conservé séparément, pas affaibli. Banc ne modifie
+pas les fixtures TTY et reprend son raccord Film après réception du nouveau pin.
+Tout travail, preuve et qualification restent exclusivement sur luciepc.
