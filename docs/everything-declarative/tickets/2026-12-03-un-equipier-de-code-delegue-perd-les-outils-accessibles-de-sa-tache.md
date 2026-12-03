@@ -159,3 +159,18 @@ et nouveautés doivent rester présents, pas seulement disparition des marqueurs
 L'historique final sera condensé sur branche neuve pour ne pas rejouer le
 commit README conflictuel avant sa résolution. Qualification exacte12+5+1
 et features9 avant nouveau dépôt ordinaire, aucune union routageRO importée.
+
+
+### Redépôt accepté —12:10:29
+
+ed-delegated-code-tools-2, source839cd28d9578aba8d476f441d21ef5aab3ca031c,
+cx-ed-delegated-tools-r5 surmaster10ef90e2bb. 12+5+1tests verts/0ignoré,
+features9/9 sur tête propre, scope validation-nc4jlqr9 VERT0/restes[]/nettoyé.
+33preuves PC/local0écart, manifeste
+c29681ce43f6f4cec5cecfc0c1bfc784275c09e471fd351bf2383547b26fe9f6.
+Archive précédent rendu23SHA conforme ; CP rattachement b8e1257dce.
+[Rapport courant et signatures séparées](../03-12-2026/07-repose-outils-apres-conflit-readme.md).
+Fusion statique avec acf153 sans conflit, deux apports README/nouveautés
+préservés, pas qualification runtime du train CP+ED prétendue.
+Ticket toujours ouvert, aucun landed encore observé. Composition RO9605
+et qualification TTY read_declaration distinctes, autorisation transmise.

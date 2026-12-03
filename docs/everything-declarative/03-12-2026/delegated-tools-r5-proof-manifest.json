@@ -1,0 +1,167 @@
+[
+  {
+    "path": "agent-turn.log",
+    "size": 21348,
+    "sha256": "2834abf8c2f9a23e3e491ace3ebd2f10508cb3bb6a8cbeda7c6b4cf92ba8935d"
+  },
+  {
+    "path": "composition-audit.json",
+    "size": 713,
+    "sha256": "782ba502ad8bc2b8a78707dadee17665be3e8f49c05718e14b63ef8ad529dcf7"
+  },
+  {
+    "path": "deposit-landed.tsv",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "deposit-queue.tsv",
+    "size": 253,
+    "sha256": "50519ff8cbd388fe9ec2c27d8dabae06181c4bfb8975fcced398e844a2e45064"
+  },
+  {
+    "path": "deposit.log",
+    "size": 1315,
+    "sha256": "c527466ab84444f77d0d4ebed7667df6bff1e6d5b751c6871c7082c28909351a"
+  },
+  {
+    "path": "dry-run.log",
+    "size": 14671,
+    "sha256": "591060f506c1c94faf87729fd426c63a6b3f59f227a003b88b786e3114f44d28"
+  },
+  {
+    "path": "features/daemon.log",
+    "size": 311,
+    "sha256": "38101e86b606345c420ffb382554c775620cd141748af319ab13da1229eff045"
+  },
+  {
+    "path": "features/nect4r.log",
+    "size": 188,
+    "sha256": "704b62d542dbaf8b83f6ac5aea145d57af15a66ae255678bad1468aee5d0e5a2"
+  },
+  {
+    "path": "features/rag3db-native+burn-embedder+burn-ocr+code+daemon+postgres+openai-llm+anthropic-llm.log",
+    "size": 14433,
+    "sha256": "a1a0ab25831f093c2b935d2660b500e2bd844f2579668fb4f6d27766c8956c67"
+  },
+  {
+    "path": "features/rag3db-native+burn-embedder+burn-ocr+code+daemon+postgres.log",
+    "size": 15194,
+    "sha256": "958c4d776797d330f0797390c22ba2e9643c2b1fd16e48c08bf2bb71ac33de91"
+  },
+  {
+    "path": "features/rag3db-native+code+daemon+openai-llm.log",
+    "size": 15194,
+    "sha256": "a347ed3a0ba3cfe381a82fc65f35054393e5f06eff54ed3f001fe6e840f97ce4"
+  },
+  {
+    "path": "features/rag3db-native+code.log",
+    "size": 14556,
+    "sha256": "dff85c5cb17013b054cb95bf575d32f6ae4de9b375b764dfdcd6ecad7c06c9c7"
+  },
+  {
+    "path": "features/rag3db-native+daemon.log",
+    "size": 14783,
+    "sha256": "b9c22f8051d151ecb7e4dbf77432abe21c484a0b0c7a37b56d1a91e12ccaa661"
+  },
+  {
+    "path": "features/rag3db-native.log",
+    "size": 14556,
+    "sha256": "8d9598523f119c2474c499485ff40fa6ffcba11e89a288296a96fd4ce68f3600"
+  },
+  {
+    "path": "features/sans-feature.log",
+    "size": 432,
+    "sha256": "6f1a454c54a68c7c7b0f87edb59ded7beecee8fc20e532b1f9ef2af7f1540107"
+  },
+  {
+    "path": "features.log",
+    "size": 2706,
+    "sha256": "e90565a68270cbba1e9eab32534ac7fa54130512f6380404cc3b112c00f0b724"
+  },
+  {
+    "path": "outer.log",
+    "size": 188,
+    "sha256": "8a7a3177a47a2e1c4dd7d62e339b48fa7079360eb3f67034c4981691851b7b90"
+  },
+  {
+    "path": "qualification.json",
+    "size": 636,
+    "sha256": "5ec40e567960e1a48ca8fbd786ac0424ba0cbce9f2c6072fb6533e2fac392e35"
+  },
+  {
+    "path": "quiescence.json",
+    "size": 129,
+    "sha256": "c07922212449bca4bdb7cb87f7f1de78bcb211daa25dd42c0cb4ccb987fac7b4"
+  },
+  {
+    "path": "result",
+    "size": 10,
+    "sha256": "c07fa8565f4ab2be6b38ca3d4d997280211064c49e2aeaf352848af20454f460"
+  },
+  {
+    "path": "run.sh",
+    "size": 2196,
+    "sha256": "44ae57ce241a08af2d3e003ba628998cdba8a90c0efd52dc5921db5526efabc5"
+  },
+  {
+    "path": "sdk-after.log",
+    "size": 697,
+    "sha256": "22b08adcda58d7b1c95b1d48143d9ecbc6d3cd0e6013d80a86aacb49a4529a6c"
+  },
+  {
+    "path": "sdk-before.sha",
+    "size": 925,
+    "sha256": "b3fe31307e38661c9b8e955a2c661bdbe73ffad2fa4b336c010b4e60c6f41022"
+  },
+  {
+    "path": "sdk.log",
+    "size": 448,
+    "sha256": "64528d2445d45ac2a8e6af3f30b007b53040dacf7ed74ce78f5fd278448d05d4"
+  },
+  {
+    "path": "status-final",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "superviseur/validation-nc4jlqr9/autorite.json",
+    "size": 459,
+    "sha256": "92f90f39207d62a25553873eca9ef51aa45451be01ba00d9558b435e188b7dc6"
+  },
+  {
+    "path": "superviseur/validation-nc4jlqr9/bus.xml",
+    "size": 239,
+    "sha256": "b7509cf046ecbd75647557e110dd09e480f946f21f3d81e7aabd989e1af49425"
+  },
+  {
+    "path": "superviseur/validation-nc4jlqr9/enfants.json",
+    "size": 219642,
+    "sha256": "e696623edc35b22db349e95427f2efd280fe6a85e3e084d358b5bb46efbb4bac"
+  },
+  {
+    "path": "superviseur/validation-nc4jlqr9/recette.json",
+    "size": 732,
+    "sha256": "345f63daeaae9281bae1e8f6868facff4c2fffc3a4c69a2aa653aad35d8760e9"
+  },
+  {
+    "path": "superviseur/validation-nc4jlqr9/verdict.json",
+    "size": 121,
+    "sha256": "85e2948f7c895c5944d252b953a6e242f8cf2339031e4e9bc7d635cfa033d8c6"
+  },
+  {
+    "path": "target-guard.log",
+    "size": 218,
+    "sha256": "aefa9711f564f34d7960e6ef4eeceaecb9597c5f944240118dff1311fd4bf4fe"
+  },
+  {
+    "path": "target-maintenance.log",
+    "size": 331,
+    "sha256": "d79a2637162ef712d9aa285a1aa5f3aaffb8e004219eaaef482f1fe2a31d7249"
+  },
+  {
+    "path": "witnesses.log",
+    "size": 64397,
+    "sha256": "8e0ebfb76d24ed9e74c6b929cf2dd529e2a2df1db24370398e771c621fb18676"
+  }
+]

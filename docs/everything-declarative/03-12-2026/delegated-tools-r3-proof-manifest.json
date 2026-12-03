@@ -1,0 +1,177 @@
+[
+  {
+    "path": "agent-turn.log",
+    "size": 21353,
+    "sha256": "3f8dfade91beaa97cfc561f653d3594b6e4130a06ba9c0054a9f9906627b3bb9"
+  },
+  {
+    "path": "deposit-landed.tsv",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "deposit-queue.tsv",
+    "size": 253,
+    "sha256": "ce19a73425e9fd58c346a3ea5eda36d603976acc244bcb3ece01903d63ab0a4f"
+  },
+  {
+    "path": "deposit.log",
+    "size": 123,
+    "sha256": "3b335dbab43ef6ea6795defac65334e99d3bd6cc33d87467348423412e4ec945"
+  },
+  {
+    "path": "dry-run.log",
+    "size": 14671,
+    "sha256": "0b799d0b9320fda2fa1818cddc33dd41e2cfef38d809b574a1402077effdda30"
+  },
+  {
+    "path": "features/daemon.log",
+    "size": 311,
+    "sha256": "3e810d4915d5a7c3960a96da5958a3d295b81734b8876ce139d166a2f8cf699d"
+  },
+  {
+    "path": "features/nect4r.log",
+    "size": 188,
+    "sha256": "b92fc28c13c9deaea9fcd9d24587ed53f4bdb6ac6be065ecc5ce9d595e7e0087"
+  },
+  {
+    "path": "features/rag3db-native+burn-embedder+burn-ocr+code+daemon+postgres+openai-llm+anthropic-llm.log",
+    "size": 14433,
+    "sha256": "54e12ad932828a550c59b72bf342d8e4d4dd416bd0d5076350f548121f4d77b3"
+  },
+  {
+    "path": "features/rag3db-native+burn-embedder+burn-ocr+code+daemon+postgres.log",
+    "size": 15194,
+    "sha256": "61ea08d1e500ddcd42247b788c3cfebc3a4f17d6ec759d447d2bd075c56d2451"
+  },
+  {
+    "path": "features/rag3db-native+code+daemon+openai-llm.log",
+    "size": 15194,
+    "sha256": "70eeb10e67ebbcfc0a94487ee13abf71ee9a7a9a6953dcc875f91c53131cea78"
+  },
+  {
+    "path": "features/rag3db-native+code.log",
+    "size": 14556,
+    "sha256": "bd634f85b2bdcbf23ef1d24eb7a34c4458ef51f2edca4d9866d5293167cc8652"
+  },
+  {
+    "path": "features/rag3db-native+daemon.log",
+    "size": 14783,
+    "sha256": "7cf9e36d50c145174c001bd6f13ca03ce6817c77369d9f11848fafd800c7ece4"
+  },
+  {
+    "path": "features/rag3db-native.log",
+    "size": 14556,
+    "sha256": "dea323b86fe6624b661c26e2791827ae137ef48e5b616de6fa4d70e2adaab17f"
+  },
+  {
+    "path": "features/sans-feature.log",
+    "size": 432,
+    "sha256": "b04735b1d9213650264e3b007229213b3554f8b281414f2a7abeccac77696974"
+  },
+  {
+    "path": "features.log",
+    "size": 2706,
+    "sha256": "bc03d60919666cdba70f471ba3b2157911abae1f586523c13657e3325d9e04a7"
+  },
+  {
+    "path": "first-deposit-refusal.tsv",
+    "size": 201,
+    "sha256": "43c6d836a50b83f4a88c3a1462a0b3255b480f69afb801396d7ad296afff41bf"
+  },
+  {
+    "path": "outer.log",
+    "size": 188,
+    "sha256": "e9081469fcfa498c7bf4375c1a055e2c36b960909fa2ec1a9c9b4040487fb696"
+  },
+  {
+    "path": "qualification.json",
+    "size": 510,
+    "sha256": "0bbdb3dd8e7bb3bd7f5a45501237aa642d586809b34e1f08b89c747f53bae7f5"
+  },
+  {
+    "path": "quiescence.json",
+    "size": 129,
+    "sha256": "74340a3f860a392b55718d94ba334c3147300f26df1b83b50eb70a349381ac00"
+  },
+  {
+    "path": "resources.json",
+    "size": 449,
+    "sha256": "c8a3e1911e71b4c5cfcc4935ba3130043182b709ab0f5bd43a9061f49cab4786"
+  },
+  {
+    "path": "result",
+    "size": 10,
+    "sha256": "c07fa8565f4ab2be6b38ca3d4d997280211064c49e2aeaf352848af20454f460"
+  },
+  {
+    "path": "run.sh",
+    "size": 2196,
+    "sha256": "2c6df4bd44ae7da23cf0ef0aa80d9fa47c289a702544435cfd3e8cfbb2676274"
+  },
+  {
+    "path": "sdk-after.log",
+    "size": 697,
+    "sha256": "22b08adcda58d7b1c95b1d48143d9ecbc6d3cd0e6013d80a86aacb49a4529a6c"
+  },
+  {
+    "path": "sdk-before.sha",
+    "size": 925,
+    "sha256": "b3fe31307e38661c9b8e955a2c661bdbe73ffad2fa4b336c010b4e60c6f41022"
+  },
+  {
+    "path": "sdk.log",
+    "size": 448,
+    "sha256": "64528d2445d45ac2a8e6af3f30b007b53040dacf7ed74ce78f5fd278448d05d4"
+  },
+  {
+    "path": "status-final",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "superviseur/validation-kx5jiuff/autorite.json",
+    "size": 459,
+    "sha256": "cc4740ef9622cf44cabb50d5cc3f2cda39acfca27a3d3da89db73db6a094e202"
+  },
+  {
+    "path": "superviseur/validation-kx5jiuff/bus.xml",
+    "size": 239,
+    "sha256": "3da466f86e779d4c52e637ddabe6576dc270a19c244ae80db103d0489c522ddf"
+  },
+  {
+    "path": "superviseur/validation-kx5jiuff/enfants.json",
+    "size": 248253,
+    "sha256": "95dbbd6b21facf227cfd8660d83807b7794890b619d6bf2e7932bf90599e0204"
+  },
+  {
+    "path": "superviseur/validation-kx5jiuff/recette.json",
+    "size": 732,
+    "sha256": "61bab26f8943031287df119debc2fe2ade9ad0e0a042e1f749f4e1c524a1adac"
+  },
+  {
+    "path": "superviseur/validation-kx5jiuff/verdict.json",
+    "size": 121,
+    "sha256": "377ef76d4b7f5bf0a524eb38785e411b2c9c6d8ccd254c0607c0280161944fcd"
+  },
+  {
+    "path": "target-guard.log",
+    "size": 218,
+    "sha256": "1d2fafb9a59079d8c7254734c13ce02590c3893a7f710a1250a6b404ed92b0fe"
+  },
+  {
+    "path": "target-maintenance.log",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "tree-equivalence.json",
+    "size": 395,
+    "sha256": "09793424f92faa3dc1a89807239668e0cb0ed02c4a00ecc46dd562ee1f52b701"
+  },
+  {
+    "path": "witnesses.log",
+    "size": 64677,
+    "sha256": "f728bb7fb938bfdfceab389189d61c09549115361feb54592d2f585a7f8e5db9"
+  }
+]
