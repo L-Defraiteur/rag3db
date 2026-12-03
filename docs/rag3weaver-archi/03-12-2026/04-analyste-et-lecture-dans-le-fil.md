@@ -177,3 +177,9 @@ Un contrôle complémentaire de non-régression de l'arbre surfbcd8a32e9 échoue
 validation-3sm9e76n : le tri par profondeur seul inverse des frères lors des insertions en tête.
 Le tri conserve maintenant aussi l'ordre des frères, par indice inverse à profondeur égale.
 Le rouge est conservé dans archi-live-sibling-red.log ; aucune réattribution aux anciens films.
+
+## Raccord qualifié — source1dbbf644b1
+
+Voir [rapport05](05-raccord-live-delegation.md) :14/0/0 navigateur,72/0/0 CPU,
+F9exact9/9 ; validation-5efeigh3 VERT0/restes[]/nettoyé. Preuves copiées/réhashées,
+source figée, transmission Banc/ED ; aucune intégration ni capacité concession déduite.
