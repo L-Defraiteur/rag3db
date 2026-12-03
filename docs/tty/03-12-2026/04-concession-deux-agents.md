@@ -2,6 +2,10 @@
 
 ## Reprendre
 
+Dernier pin helper/hook qualifié :8a4c8fc0ba6cf03e4c63573809e66b0ff0644a9a,
+3contrats natifs verts21,05s ; API prepare_complete_with_host documentée
+en fin de rapport. Les pins a6d44/4b98 plus bas sont les étapes précédentes.
+
 Reprise capture actuelle :branche cx-tty-concession-capture-helper-03dec,
 source qualifiée a6d44d5e0d6610d22d90c6a28c816ee223c5f600. API et validations
 du helper en fin de ce rapport. Le pin521970 plus bas est sa base commune
@@ -684,3 +688,60 @@ contracts=8afe60bacb0eb1e350084139128aa914a73124e78b40074df6afb2ed4e76ac03.
 Le rouge avant correction (8tentativesfabrique refusées) reste distinct des
 verts. Les anciennes archives9ea sont intactes. Code/docs poussés sur branche
 personnelle ; aucun changement non publiable relevé dans ce périmètre.
+
+
+## Hook de configuration d’hôte demandé par Banc
+
+Base partagée4b98, ticketBanc405d7cf29c. Banc doit pouvoir installer son
+Ledger synthétique explicite unique, token et racine de runs avant Arc et
+se_connaitre. Ajout test-only prepare_complete_with_host(wrap_chat,wrap_named,
+configure_host), configure_host:FnOnce(DaemonHost)->DaemonHost ; l’ancienne API
+restera un délégué identité. Le hook ne lance aucun appel. Aucun changement
+runtime/Nav/fixturesBanc ni duplication de Scope.reserve ou Metered.
+Contrat natif prépublié :configuration une seule fois avant soi, même Arc<Ledger>
+que le caller, token/runs préservés, préparation et snapshot sans génération.
+Un premier refus du contrat doit être conservé avant raccordement du hook.
+
+
+### Hook ignoré : rouge fonctionnel puis raccord
+
+Source1197694653 :0/1/0 en1,84s,validation-h_kbf679. Configuration attendue
+une fois mais observée zéro fois ; refus du contrat, pas échec de compilation.
+Le hook est désormais transmis jusqu’au DaemonHost possédé, après les fabriques
+wrappées et valeurs par défaut, avant Arc et se_connaitre. L’ancienne API
+passe l’identité. Le host rendu déjà enregistré est refusé explicitement.
+Aucun Metered/Scope ajouté ; le caller peut conserver le même Arc<Ledger>
+que celui installé par son hook. Bruts préservés sur PC, qualification neuve
+à obtenir ; aucun modèle, film, backend métier ou Vertex lancé par ce contrat.
+
+
+## Hook d’hôte qualifié pour Banc — 8a4c8fc0ba
+
+Source exacte8a4c8fc0ba6cf03e4c63573809e66b0ff0644a9a,
+3/0/0 en21,05s,validation-dmbp1xbf. Zéro ignoré. Le nouveau contrat prouve
+hook appelé1fois sur DaemonHost possédé, soi absent pendant le hook puis
+présent après préparation, Arc::ptr_eq entre Ledger du caller et celui du
+getter host.ledger(), token et journal privé préservés, préparation et
+snapshot à zéro génération. Les deux contrats existants repassent :préparation
+inactive et parcours complet après lancement natif aux identités exactes.
+Le rouge antérieur1197694653/0-1-0/1,84s reste séparé et conservé.
+
+API supplémentaire :prepare_complete_with_host(wrap_chat,wrap_named,configure_host),
+configure_host:FnOnce(DaemonHost)->DaemonHost. Le hook est le dernier réglage
+d’hôte avant Arc et se_connaitre ; il ne doit lancer ni modèle ni outil et
+ne doit pas enregistrer soi. L’ancienne prepare_complete délègue avec identité.
+Caller Banc peut installer son même Arc<Ledger> dans host.ledger (visibilité
+interne au module daemon_host), puis donner ce même Arc à son unique Metered.
+with_ledger(Ledger) recrée une enveloppe Arc ; le contrat vérifie l’identité
+stricte de l’Arc fourni par le caller, sans dépendre d’un défaut cfg(test).
+Scope, Metered et gardes de capture ne sont pas modifiés dans ce lot.
+
+Ce contrat inactif ne prétend pas qualifier l’intégration budgétaire ou filmée
+Banc :celle-ci reste à jouer avec ses vraies gardes et sa capture. Aucun film,
+Vertex, enqueue ou nouveau runtime. Ancien rouge persistance359 intact.
+Code et docs sur branche personnelle cx-tty-concession-capture-helper-03dec.
+Nouvelle preuve unique PC :journaux-tty/2026-12-03-concession/capture-host-*.{log,source,remote,rc,full.log}
+et validations correspondantes. Aucun transfert vers tablette ni archive groupée.
+
+capture-host-before.log : 23310octets, SHA319985c26892e2f223e96ef675a5d6a0920ccd1519e4fd9e532eafff43bcb1cd
+capture-host-contracts.log : 266120octets, SHAc3d977f1a17acd636ebe484a29c122c861a24f5fb9a78adc57784bbdbaf947f4
