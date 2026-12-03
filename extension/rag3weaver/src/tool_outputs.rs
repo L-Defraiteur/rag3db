@@ -42,7 +42,8 @@ impl OutputKeep {
     /// **Keeps `text` whole**: its handle and its file. The files older than the declared lifetime leave first.
     pub fn keep(&self, run: &str, tool: &str, call_id: &str, text: &str) -> Result<(String, PathBuf), String> {
         self.sweep();
-        let rel = format!("{}/{}-{}", safe(if run.is_empty() { "run" } else { run }), safe(tool), safe(call_id));
+        // A call's raw output and its ranked view are different contents: a second cut must not overwrite the raw file.
+        let rel = format!("{}/{}-{}-{}", safe(if run.is_empty() { "run" } else { run }), safe(tool), safe(call_id), crate::hash::content_hash(text));
         let path = self.dir.join(format!("{rel}.txt"));
         std::fs::create_dir_all(path.parent().unwrap_or(&self.dir)).and_then(|_| std::fs::write(&path, text)).map_err(|e| format!("{} : {e}", path.display()))?;
         Ok((format!("{PREFIX}{}/{rel}", self.scope), path))
