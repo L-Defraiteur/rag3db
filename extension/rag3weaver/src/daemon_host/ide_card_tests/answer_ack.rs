@@ -164,14 +164,14 @@ fn an_accepted_answer_closes_its_card_before_the_delayed_mailbox_read() {
     let after_old = f.snapshot();
     drop(f);
     assert_eq!(
-        after_old["active"],
-        json!(false),
-        "an old mailbox reply must not reopen an acknowledged card: {after_old}"
-    );
-    assert_eq!(
         seen["active"],
         json!(false),
         "an accepted answer closes its card even while the mailbox GET is held: {seen}"
+    );
+    assert_eq!(
+        after_old["active"],
+        json!(false),
+        "an old mailbox reply must not reopen an acknowledged card: {after_old}"
     );
     assert!(
         seen["cards"]
