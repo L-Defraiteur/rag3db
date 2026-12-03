@@ -10,6 +10,8 @@ pub(crate) struct Links {
 #[cfg(test)]
 pub(crate) static TEST_LINKS: std::sync::Mutex<Option<Links>> = std::sync::Mutex::new(None);
 
+// Unreachable until the route is implemented; the red witnesses must compile first.
+#[allow(dead_code)]
 pub(crate) fn configured() -> Links {
     #[cfg(test)]
     if let Some(links) = TEST_LINKS.lock().unwrap().as_ref() { return links.clone(); }
