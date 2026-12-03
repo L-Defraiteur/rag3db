@@ -51,3 +51,26 @@ Archi confirme ticket dédié distinct du FD clos/PR1222, sans édition UI activ
 Aucune édition Thread/TaskThread, build Cargo, rejeu navigateur ou mutation de
 file. L1 reste en attente Usage. Le ticket reste ouvert pour le vrai témoin
 navigateur discriminant, puis correction événementielle/DOM de la primitive.
+
+## Prise corrective autorisée — occurrence 03:45:42 conservée
+
+Lucie confie le vrai témoin déterministe puis la correction partagée, sans
+rejeu manuel du train ni modification de file. Branche/WT neufs
+cx-ed-anchor-arrival-r1, base d4a3b27e25. Archi confirme Thread/useAnchor,
+TaskThread, déclaration daemon_host et témoins libres ; patches FD intégrés
+préservés. L1/Usage restent séparés et inchangés.
+
+Nouvelle occurrence : train8808d1cc0c, navigateur.log551 de
+pusher-20261203-032949-452-memoire-secret-fields-m1+1, 116/1/0, même lit absent.
+18 fichiers copiés avant rotation avec manifeste dans
+journaux-ed/anchor-fix-20261203-occurrence2. Bissection automatique laissée seule.
+
+Témoin prévu : vrai serveur/MCP mailbox de la fixture existante et vrai Chrome ;
+les vraies réponses HTTP thread sont retenues jusqu'à la première recherche
+infructueuse du hook. L'attente du témoin ne recherche pas elle-même l'id ;
+observateur natif de diagnostic enregistre recherche/libération/insertion/lit.
+Aucun sleep pour fabriquer l'ordre, aucune doublure de contenu ni attribution
+historique inventée. Deux autres témoins couvrent cible déjà présente,
+changement de hash, annulation de l'ancienne cible, puis démontage (timer et
+observation débranchés, aucune réaction ultérieure). Publier et voir rouge
+AVANT correctif ; rebâtir et qualifier les deux consommateurs après correction.
