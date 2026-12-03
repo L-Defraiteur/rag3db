@@ -61,13 +61,17 @@ fn exercise(delegate: bool) -> Evidence {
     };
     // Both factories are local doubles. A named-model path cannot fall back to a real provider.
     let child_calls = Arc::new(AtomicUsize::new(0));
+    let child_seen = Arc::new(Mutex::new(Vec::<String>::new()));
     let named: super::super::chat::ModeleNomme = {
         let count = child_calls.clone();
+        let observed = child_seen.clone();
         Arc::new(move |_| {
             let count = count.clone();
+            let observed = observed.clone();
             Ok(Arc::new(CallbackLlm::new("concession-inspector-double", 32768, move |turns, opts, sink| {
                 count.fetch_add(1, Ordering::SeqCst);
                 let results = tool_results(turns);
+                *observed.lock().unwrap() = results.clone();
                 if results.is_empty() {
                     answer(turns, opts, sink, "Je vérifie le prix dans le classeur fourni.", calls(&[("document_range", json!({"path": EXPORT, "sheet": "Stock VO", "start": 0, "limit": 30}))]))
                 } else {
@@ -104,7 +108,7 @@ fn exercise(delegate: bool) -> Evidence {
     played.expect("the real teammate loop runs");
     let results = seen.lock().unwrap().clone();
     let offered = offered.lock().unwrap().clone();
-    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst)}));
+    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone()}));
     Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst) }
 }
 
@@ -134,7 +138,7 @@ fn a_concession_delegation_keeps_a_child_for_the_supervisors_failed_verification
     let turn: Value = serde_json::from_str(&evidence.results[4]).expect("the real graph response");
     assert_eq!(turn["result"]["status"]["state"], "finished", "first delegation blocker: {turn}");
     assert!(turn["result"]["trace"].as_array().is_some_and(|t| t.iter().any(|c| c["tool"] == "document_range" && c["outcome"] == "ok")), "the child must really inspect the same delivered workbook before testing its lifecycle: {turn}");
-    assert!(turn["result"]["report"].as_str().is_some_and(|s| s.contains("prix sur demande")), "the child must report its actual observation: {turn}");
+    assert_eq!(turn["result"]["report"], "Le classeur porte un prix sur demande ; ce n'est pas zéro.", "the child must report the positive observation, not a negated claim: {turn}");
     assert!(evidence.child_calls >= 2, "the child inspected by a real tool, then reported");
     // A synchronous report is not a child task that the supervisor can send back to work.
     assert!(evidence.agents.to_string().contains("dealer-inspector"), "no persistent child in the hive to receive a failed verification: {}", evidence.agents);
