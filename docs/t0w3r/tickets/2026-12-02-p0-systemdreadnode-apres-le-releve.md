@@ -1,6 +1,6 @@
 # Construire le nœud de lecture systemd après le relevé P0
 
-- **État** : en cours, lot r2 rendu rouge le 3 décembre à 01:22:40, reprise r3
+- **État** : en cours, lot r2 rendu rouge le 3 décembre à 01:22:40, reprise r4
 - **Famille** : produit
 - **Gravité** : capacité manquante — P0 ne peut pas encore observer les unités de nos hôtes par le graphe
 - **Atteignable en service** : non sur master ; nœud construit dans le lot rendu rouge
@@ -78,3 +78,9 @@ Le registre de master contient maintenant GlobNode, ChunkTextNode et SparseRankN
 présence des trois nœuds amont. La reprise conserve les comptes indépendants et la
 configuration minimale explicite, sans écraser les apports amont ni supprimer une assertion.
 P0 est indépendant de M1/M2 ; aucune opération de service, clé ou déploiement.
+
+Le filet d'intégration est revu sur le nouveau socle : `780db0c1ed` joue les 26 cas,
+18 verts et huit rouges, aucun ignoré (les sept cas de registre/outils/ports et le compte
+spécifique P0). Journal `r4-red-780db0c1ed.log` sous journaux-t0w3r à luciepc.
+Le compte canonique est porté de 23 à 24 et la configuration minimale explicite de r3
+est restaurée, sans relâcher d'assertion ni modifier les nœuds amont.

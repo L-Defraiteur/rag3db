@@ -1819,7 +1819,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
 /// Nombre de types de nœuds enregistrés par [`register_builtins`] — les tests
 /// de comptage le lisent ici pour suivre les features.
 pub const BUILTIN_NODE_COUNT: usize =
-    84 + if cfg!(feature = "code") { 23 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
+    84 + if cfg!(feature = "code") { 24 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
 /// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
 const DOCUMENT_NODE_COUNT: usize = 4 + if cfg!(feature = "pdf") { 1 } else { 0 };
@@ -2096,6 +2096,7 @@ mod tests {
                 "RhaiNode" => serde_json::json!({"script":"input", "value":{}}),
                 "ValidationRuleNode" => serde_json::json!({"script":"#{valid:true}","code":"test", "message":"failed", "value":{}}),
                 "RunCommandNode" => serde_json::json!({ "command": "true" }),
+                "SystemdReadNode" => serde_json::json!({ "host": "fixture.invalid", "units": ["demo.service"] }),
                 "WaitOutputNode" => serde_json::json!({ "journal": "sortie.log", "pattern": "prêt" }),
                 "WorktreeNode" => serde_json::json!({ "action": "list" }),
                 "InvokeToolNode" => serde_json::json!({"operation":"schema","context":{"target":{"kind":"backend","id":"B"}},"arguments":{}}),
