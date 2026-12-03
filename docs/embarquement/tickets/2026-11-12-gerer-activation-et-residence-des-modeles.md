@@ -749,3 +749,10 @@ Cause et site utilisateur précis non établis, aucun verdict officiel à 10:25:
 Signature distincte de la panique avant sous-processus du ticket fermé du 13 novembre.
 Voir le [rapport et les preuves](../03-12-2026/05-attente-du-test-profil-etranger.md).
 Aucun rejeu, signal ou changement de file ; suivi activation conservé ouvert.
+
+Suite 10:35:30 : verdict officiel ROUGE lib124. Témoin privé discriminant publié
+2600c3f079 : arrêt absorbé si SIGTERM interrompt la restauration du verrou de
+Thread.start ; contrôle normal rc0/arrete. Défaut reproduit, aucune correction.
+[Ticket dédié ouvert](2026-12-03-un-arret-de-fixture-peut-etre-absorbe-pendant-le-demarrage-d-un-thread-http.md).
+Site wait4 historique non prouvé ; aucun train rejoué. Rapport ci-dessus complété
+avec journaux finaux et manifeste17 vérifié sur les deux postes.
