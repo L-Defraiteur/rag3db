@@ -34,3 +34,15 @@ qualification ciblée puis features sur tête exacte avant redépôt normal.
 Fermer après intégration vérifiée ; le ticket hybride parent reste ouvert.
 Le lot suivant output:/ToolOutputLimit.search et l'échantillon du Banc ne sont
 pas inclus ici : ils attendent l'atterrissage de ces poignées.
+
+
+## Repose préparée
+
+Les changements Rust s'appliquent sans conflit sur554dfab1a0 ; seul
+l'ajout en tête de docs/nouveautes.md chevauche les nouvelles entrées, toutes
+conservées. Les contrats actuels chat/context_rewrite et le harnais de fermeture
+Archi sont préservés. Le témoin10000 lignes conserve son shutdown explicite ;
+le marqueur final `(output truncated)` reste compatible avec toolview.tsx.
+README explicite les poignées, leur lecture par lignes et la rétention.
+Preuves : ~/.cache/codeparsers-notes/tool-output-handles-reprise-20261203/
+(source.patch,apply.log,apply.rc,unmerged.txt,conflicted/).
