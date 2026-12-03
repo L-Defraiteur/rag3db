@@ -63,6 +63,7 @@ class Fixture(ThreadingHTTPServer):
         # son `constructeur_demarre`, que les témoins comptent.
         self.log = args.journal.open('a', encoding='utf-8')
         self.stopped = False
+        self.stop_requested = False
         # Les baux d'usage et l'éviction, comme le service réel
         # (src/daemon/embeddings.rs) : numéro -> échéance, calculs en cours,
         # dernière activité, délai d'éviction déclaré par l'activation.
@@ -140,6 +141,13 @@ class Fixture(ThreadingHTTPServer):
             inactif = self.inactif_depuis()
             identity['eviction'] = {'inactivite_s': self.eviction, 'inactif_depuis_ms': int((inactif or 0) * 1000)}
         return identity
+
+    def service_actions(self):
+        # Le signal ne lève rien au milieu d'un verrou de Thread.start :
+        # socketserver pourrait absorber l'exception qui masque SystemExit.
+        # Ce point est hors du traitement d'une requête ; finally ferme la fixture.
+        if self.stop_requested:
+            raise SystemExit(0)
 
     def close(self):
         if not self.stopped:
@@ -318,7 +326,7 @@ def main():
     args = arguments()
     fixture = Fixture(args)
     def stop(_sig, _frame):
-        raise SystemExit(0)
+        fixture.stop_requested = True
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     try:
