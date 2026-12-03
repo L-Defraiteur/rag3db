@@ -626,6 +626,10 @@ weight and age with pinned runs. Since then:
   for its answer until that deadline, then takes its declared default. Without
   an answer or a default, the question is kept as lost and `ListenNode.errors`
   reports `kind: "lost"` with the reason; a late answer is refused.
+- **A question handle is opaque and belongs to its call.** After a host
+  restart, answering an unresolved handle is refused with `error_kind: "lost"`
+  and `resumed: false`; it cannot answer a new question. This diagnoses the
+  missing continuation. Restoring a suspended run is not implemented.
 - **Commands go through the gate.** In a task whose workspace declares a command
   gate, a command the gate holds becomes an approval in the mailbox; the
   workspace's declared scripts are pre-approved. The Landlock sandbox can run
