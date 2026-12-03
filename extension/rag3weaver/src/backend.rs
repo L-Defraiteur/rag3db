@@ -4700,7 +4700,16 @@ impl PreparedBackend {
         // The model nodes played, whose calls the answer counts.
         let mut model_nodes = Vec::new();
         for node in &mut plan.nodes {
-            let nature = self.nodes.dry_run(&node.node_type, &node.config).unwrap_or(DryRun::Undeclared);
+            let nature = if node.node_type == "AgentTurnNode" {
+                let table = crate::dataflow::agent_turn_node::agents_table(None);
+                let agent = node.config["agent"].as_str().unwrap_or("teammate");
+                let capability = AGENT_ADAPTERS_OF_CALL.with(|c| c.borrow().as_ref().and_then(|a| a(agent)).map(|a| a.capabilities()))
+                    .filter(|v| !v.is_null()).unwrap_or_else(|| table["agents"][agent].clone());
+                let wired = def.edges.iter().any(|e| e.to_node == node.name && e.to_port == "tools");
+                crate::dataflow::agent_turn_node::turn_dry_run(&node.config, &capability, &table["reading_tools"], wired)
+            } else {
+                self.nodes.dry_run(&node.node_type, &node.config).unwrap_or(DryRun::Undeclared)
+            };
             if nature == DryRun::Model && models {
                 model_nodes.push(node.name.clone());
             }

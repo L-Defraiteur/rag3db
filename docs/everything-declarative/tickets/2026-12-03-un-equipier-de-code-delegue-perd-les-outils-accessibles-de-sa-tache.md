@@ -64,3 +64,14 @@ et trois arêtes employaient une syntaxe pointée au lieu du label Mermaid.
 Rouge de préparation conservé red2 ; correction fixture seule : retire les
 outils à politique run_commands avec la porte off, câble value:tools selon
 la syntaxe du système. Aucun correctif runtime encore appliqué.
+
+
+Rouge produit réel de001f58e5 : 5PASS/6FAIL/0ignored en6,73s sousposte,
+red3/tests.log ; omission sans catalogue, vide rôle contourné, nom absent du
+catalogue exécuté, rôle lecture dry_run non reconnu et tools câblé qui édite
+sous dry_run sont observés. Produit inchangé avant ce rouge. Correctif :
+Option tools (omission/vide distincts), intersection commune sur les defs de
+OutilsDuChat/DeclarationTools existants, mêmes gardes de tâche et empreintes ;
+dry_plan tient compte des capacités de l'adaptateur réel et du port tools
+câblé (effet conservateur). Aucun routage backend créé ni classement erreur
+Offered modifié : propriété Archi distincte, coordination maintenue.
