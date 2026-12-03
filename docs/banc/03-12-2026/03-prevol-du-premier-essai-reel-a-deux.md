@@ -74,3 +74,11 @@ Aucun job banc actif après la vérification de capture. Reprendre sur le même 
 ## Retour TTY : conserver A2 intact selon sa consigne directe
 
 TTY confirme ED36ed/PR1226 et A2 pris04:51:12 puis rendu04:51:18 ; returned.tsv garde la tête3c863, ce n’est plus un lot en file. Il rapporte une consigne directe de Lucie de conserver A2 intact. **La demande de redépôt adressée par banc au titre du prévol est retirée** : ni rejeu ni modification de ce lot sur cette base. La ligne « tty : résoudre puis redéposer » ci-dessus décrit la dépendance de livraison, pas une autorisation de déroger à cette consigne. TTY garde son périmètre et ses instructions ; banc ne sollicite aucune nouvelle permission ni ne présume leur levée. L’état reste bloquant pour le dépôt indépendant du magasin ; inventaire du budget réel et préparation hors ligne demeurent indépendants.
+
+## Décision C7 transmise par Lucie : registre prospectif unique
+
+Nouvelle décision reçue directement dans ce fil le3décembre : base persistante privée créée à luciepc `/home/lucied/.local/state/rag3weaver/demo-campaign` ; utiliser `Ledger::new(base/usage,base/prices.json)`, même chemin/instance partagé par les hôtes jetables et toutes leurs fabriques. Tout appel démo coordonné passe par banc sur PC ; aucune copie locale concurrente. Ce choix vient de **C7, transmis par Lucie**, pas d’une inférence du banc.
+
+Chemin **prospectif** : aucun solde d’ouverture présumé, aucun registre historique modifié. **G** porte l’inventaire réel des dépenses ET réserves toutes démos/UTC ; la couverture et le solde restent UNKNOWN jusque-là. Banc continue le raccord gardé et la qualification tarifs/limites sur une fixture distincte ; aucun appel avant les critères§4. Contrôle RO : répertoire réel présent, prices.json et usage encore absents ; cette absence ne vaut pas budget disponible.
+
+Proposition technique banc à accorder avec G, distincte de la décision : attestation d’inventaire figée et datéeUTC, coûts antérieurs/réserves explicites et provenance/cutover ; traduire leur charge dans la limite prospective du Ledger existant pour préserver son admission atomique sans second compteur. Aucun schéma d’attestation ou montant réel imposé/écrit avant ce raccord.
