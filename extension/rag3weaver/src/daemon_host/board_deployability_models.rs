@@ -1,5 +1,5 @@
 //! Local LLM doubles for the business demo. They see only actual tool receipts, never the judge oracle.
-use super::chat::{ChatModel, ModeleNomme};
+use crate::daemon_host::chat::{ChatModel, ModeleNomme};
 use crate::llm::{CallbackLlm, Llm, MockLlm, Turn};
 use crate::model_source::ModelSource;
 use serde_json::{json, Value};

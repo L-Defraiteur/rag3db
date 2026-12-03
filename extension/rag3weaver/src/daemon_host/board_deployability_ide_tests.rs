@@ -4,7 +4,6 @@ use super::chat::{ChatModel,ModeleNomme};
 use super::chat_qui_code::{depot_inscrit,hote};
 use super::navigateur::{Navigateur,film::Film,navigateur_ou_saut};
 use super::hive_demo_path_tests::two_agent_ide_tests::factories::Factories;
-use crate::llm::Llm;
 use serde_json::{json,Value};
 use std::collections::BTreeMap;
 use std::path::{Path,PathBuf};
