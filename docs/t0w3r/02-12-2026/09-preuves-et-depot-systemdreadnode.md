@@ -1,5 +1,9 @@
 # Reprise, preuves et dépôt de SystemdReadNode, 2 décembre 2026
 
+**Mise à jour du 3 décembre :** r2 a été rendu rouge en lib, puis r3 avant tests pour
+conflit README à 08:30:30. Le dépôt ci-dessous est historique, pas une intégration.
+Le [portage r4](../03-12-2026/02-portage-systemdreadnode-r4.md) conserve les preuves et les apports amont.
+
 ## Périmètre et lectures
 
 Reprise de t0w3r-main au départ donné par Lucie : passation d'orchestration `03`, amorce `04`

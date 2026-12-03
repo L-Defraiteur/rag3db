@@ -84,3 +84,10 @@ Le filet d'intégration est revu sur le nouveau socle : `780db0c1ed` joue les 26
 spécifique P0). Journal `r4-red-780db0c1ed.log` sous journaux-t0w3r à luciepc.
 Le compte canonique est porté de 23 à 24 et la configuration minimale explicite de r3
 est restaurée, sans relâcher d'assertion ni modifier les nœuds amont.
+
+Vert r4 sur `a2418fe7e3f4077673f639bee510affcb9898135` : les mêmes 26 cas, tous verts,
+aucun ignoré. Preuve README : `r4-README-preservation.json` (empreinte sans la section
+systemd identique à celle du master b5352c2e50). Rapport courant et reprise :
+[`portage r4`](../03-12-2026/02-portage-systemdreadnode-r4.md).
+La tête finale documentaire rejoue les 26 cas puis les neuf jeux de features, sur SHA exact
+et arbre propre, avant le redépôt `t0w3r-p0-systemd-node-r4`. Ticket ouvert jusqu'à atterrissage.
