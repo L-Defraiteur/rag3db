@@ -1,0 +1,115 @@
+# Deux refus navigateur M1 —3décembre04:01:12
+
+Suivi : [ticket M1](../tickets/2026-12-02-livrer-les-champs-secret-chiffres-et-le-refus-sans-cle.md).
+
+Source7c36 gelée ; train isoléf4d398ad41cd5465388cf317ad81e8ce9a0f2150
+sur95014b1aaecfdc984c0ee6fac0d113d4573fab34. Lib3563/0/148,
+navigateur115/2/0. Aucun rejeu manuel ni redépôt identique.
+
+L'ancre attend dataset.lit=true après présence du message ; ED répare
+l'arrivée tardive. La seconde assertion vérifie immédiatement la disparition
+de la carte après observation de step_done/conclusion : true!=false.
+L'ordre complet des réponses HTTP n'est pas enregistré ; la causalité
+proposée par Archi reste à éprouver. Une erreur FTS save_metas lors de
+l'arrêt apparaît près du premier rouge ; sa proximité ne prouve aucun lien.
+
+L'ancien trainad59a58577 avait116/1 navigateur et trois isolations
+automatiques(2rouges/1vert). Le train mixte8808d1cc0c avait116/1 ;
+le second isoléf4d398ad41 porte les deux signatures et est rendu sans
+nouveau rejeu. S3 est rendu par dépendance seulement. Les verts auteur
+et la correction historique554df restent des preuves distinctes.
+
+## Inventaire archivé
+
+Copies PC/local : ~/.cache/rag3weaver-build/cx-preuves-memoire-m1-ui-refus-03dec-040112/.
+85 fichiers réempreintés localement,0écart après copie depuis PC.
+SHA256 du manifeste brut : ce0aa45920a770e6c1e8845e4c59544c6cce5c6a12c42099648a11c36553233b.
+Les snapshots queue/log/landed/returned sont datés, pas un état futur de la file.
+
+```text
+49958bff362adca622a5e026fb628fdfb88ad4fead961bce0093040c10a79d16  capture.json
+4067262ffc60befa955bb5f9124d2076507e93a1490a9cd937ca22f445e88fe9  etat-lecture/landed.tsv
+60541f95c2e980e310e33ff8f3f33ac8ba4e7c4a6233dc42f6007020f4210840  etat-lecture/log.tsv
+bf705a7d5aa5adf99e9852cd4388f221c44c50dfbdfe126978a98ea3ff223416  etat-lecture/queue.tsv
+40394f74666654f0b159a6ca06e34d81b1a1fba79d3fb334acfffddf0d4146ff  etat-lecture/returned.tsv
+f7505005e2127ad93aefceed58683eb45bc5c454d50e2a1a05a7aa0e162364d8  etat-lecture/second-pass.tsv
+1a2ca1cee1f3852de5be4686a109fc108684bf64fba83b1d29f5138ce4832901  pusher-20261203-031313-670-memoire-secret-fields-m1/base
+ff3ced64b83e0cc0571abca9f0ec1f670f7335011cd91b1b9ff9c1dd8c9152f9  pusher-20261203-031313-670-memoire-secret-fields-m1/check_features.log
+ac24522b3421ef16a541d45a7674b3dc26f7cc483dbd52822569200bad5751c0  pusher-20261203-031313-670-memoire-secret-fields-m1/e2e_code.log
+358ceef6d6f5a803e88f11a09277efc3198670053aeb852d29b6ece2407c38bc  pusher-20261203-031313-670-memoire-secret-fields-m1/e2e_code_sync.log
+c9824fe8584b34d3c6fd5c629c319bb74634269b3f4414b2377c2826a082334d  pusher-20261203-031313-670-memoire-secret-fields-m1/e2e_fichiers_entite.log
+09ab42d478276ea6437c28aef4b5fdefd4d4cb910c56287bf81230fe3b2da74b  pusher-20261203-031313-670-memoire-secret-fields-m1/e2e_lectures.log
+8e0e32c5406331e6ae0c2488df76743c1b6efe83b65d9bed259bbcc377fc915c  pusher-20261203-031313-670-memoire-secret-fields-m1/e2e_secret_fields.log
+95f7a3cb1f7bff74559cd2a18c909570d04fdd1d2108f1ee471133cd766a0aaf  pusher-20261203-031313-670-memoire-secret-fields-m1/ide_bundle.log
+d91c72a1e240a636fd8c05c176afd0362b2d644239629ade1b24d94c0e0fa0d9  pusher-20261203-031313-670-memoire-secret-fields-m1/lib.log
+aa73884293fe89fdcb337a11681a31ffbf7d5593495917cefea65553e36b047c  pusher-20261203-031313-670-memoire-secret-fields-m1/money_field.log
+d54afa0014fe70dad7aaa7b436de381e75a36aae8949bc15e68627d7b402989e  pusher-20261203-031313-670-memoire-secret-fields-m1/navigateur.log
+2a9de16adcd1db7e84d16fd7b32fbc69de53d0e3c3590ebf62a8a117655ac986  pusher-20261203-031313-670-memoire-secret-fields-m1/preuve.log
+06d4665b65368ff1315f3e5664239e02422e201c70be90f90183dd0d61a95bee  pusher-20261203-031313-670-memoire-secret-fields-m1/resume.log
+427fb33921af7e273b0dddc107c0131db5bed5ecb455e727fb9cea5526498a2b  pusher-20261203-031313-670-memoire-secret-fields-m1/temoins.log
+1a2ca1cee1f3852de5be4686a109fc108684bf64fba83b1d29f5138ce4832901  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-1/base
+f9bc0fa656c0b3946e1e26ae1ef98b1420674739817394a3f756f688a0cb37c1  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-1/relance.log
+03f74b0b474991ca55556a3c049b29dc71fbf4327e02a61e0f64a57fc2339719  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-1/resume.log
+442f95cfb94d903f430840138066ce466d042b1af912b66c7d7036facde2b2ca  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-1.out
+1a2ca1cee1f3852de5be4686a109fc108684bf64fba83b1d29f5138ce4832901  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-2/base
+cfabf3a3434b1e87eb990770c691cd320ebf0279676ec3ad0cac705d01cef620  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-2/relance.log
+49152300b1bc973c4907cb59c830bee21b09e77fa49a3768f92fe73e7f45f56e  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-2/resume.log
+bf8f4d81388f082cdaf2cfff85a7b2bc059b860c1eb266fd93edd119ed54d739  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-2.out
+1a2ca1cee1f3852de5be4686a109fc108684bf64fba83b1d29f5138ce4832901  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-3/base
+6c23168152cc8b78cb073416732a63d206d1b21cc41b58dfc2eb4cc941c8fe72  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-3/relance.log
+2ef41edc4fb669a23f65a89601bca38c7635130937a3bc22f9e62bf20b9d1784  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-3/resume.log
+3278304c8d040ac01fd4f279c7bb505438a58389c98081576a59d6698302c003  pusher-20261203-031313-670-memoire-secret-fields-m1-relance-3.out
+a289db694e29d46ae4bb4f99c0e4cd3cd7d53a3c218af14294980f3f59658e02  pusher-20261203-031313-670-memoire-secret-fields-m1.out
+b01582f49fd99291def25e14a6a1ec009ec31b700ea7efd3583471b05cbadfbc  pusher-20261203-031313-670-memoire-secret-fields-m1.peak
+36e30a265e645fda536fe198492d121b34a4c13f93a98979f11773d94c54a635  pusher-20261203-032949-452-memoire-secret-fields-m1/base
+87793ba26e98a96996f4fd9681cc6a4e5af206b991f0d057c09bcbae51a71ea7  pusher-20261203-032949-452-memoire-secret-fields-m1/check_features.log
+98dbfa90754a9e4a542170843ba8cca977386f0504b58300225d8a9da805b98c  pusher-20261203-032949-452-memoire-secret-fields-m1/e2e_code.log
+fd33b1d03824493332cd28768ba28805133567ba6d066ce846f44913d5ecc22b  pusher-20261203-032949-452-memoire-secret-fields-m1/e2e_code_sync.log
+d98ab055f9e5b5d16ab0bbbdc2cc5774247d16d9133c952a96ceb25d5090d2bd  pusher-20261203-032949-452-memoire-secret-fields-m1/e2e_fichiers_entite.log
+260f76256c9a9ae1861642c7c1c145527e546125ca7a890a873c734a8064801c  pusher-20261203-032949-452-memoire-secret-fields-m1/e2e_lectures.log
+21ee661e9ba5ebf64624ec10976ededfd7e9097dfb649409cfd724ce0077eb4f  pusher-20261203-032949-452-memoire-secret-fields-m1/e2e_secret_fields.log
+8ef6ca65c08ce7ae0efa24ab0657d82de68380a9a98a2b62efec64cc8ae478ad  pusher-20261203-032949-452-memoire-secret-fields-m1/ide_bundle.log
+ee14f89721dc93d2f318be760774bfffdd5184d37bd1ae702e6550266c0b4343  pusher-20261203-032949-452-memoire-secret-fields-m1/lib.log
+9b05f81e5cbf630b8b8a750d24b98290163e3871148caf71ce9a455f70b2f931  pusher-20261203-032949-452-memoire-secret-fields-m1/money_field.log
+9652607028198bcf0df04c3b51bc2ee59d647de6604aac3a033b754c744f6ab6  pusher-20261203-032949-452-memoire-secret-fields-m1/navigateur.log
+777285c6376241991bc7f7b72eacaf7c4c88925b18ca015c1a5167732df6d38b  pusher-20261203-032949-452-memoire-secret-fields-m1/preuve.log
+768e2a3d8fbe626cf27b1e4ac85e865fca992b9a8e96e6818d7c7b19d3f1231c  pusher-20261203-032949-452-memoire-secret-fields-m1/resume.log
+f72872922d3f659c4f665aeb4cac2f59d63fbfeca89c4179e7d1dd92b1d8d437  pusher-20261203-032949-452-memoire-secret-fields-m1/temoins.log
+36e30a265e645fda536fe198492d121b34a4c13f93a98979f11773d94c54a635  pusher-20261203-032949-452-memoire-secret-fields-m1+1/base
+30ef2e44eb1e2d72cd326f6deef90f938e0ebbdda699d2083d8e98ed83fbb3de  pusher-20261203-032949-452-memoire-secret-fields-m1+1/check_features.log
+788384d47cfa0ff9a3f662db188003fc2863533d412aeb64e24fecf04226a314  pusher-20261203-032949-452-memoire-secret-fields-m1+1/e2e_code.log
+a433b988755f9f01d109e1eb6063812ec51d54ca917733a1160470b42fa62508  pusher-20261203-032949-452-memoire-secret-fields-m1+1/e2e_code_sync.log
+114cf0a9fd93dbfe1622512fc51083f57f641714fb18d55ab8789ade29fc108b  pusher-20261203-032949-452-memoire-secret-fields-m1+1/e2e_fichiers_entite.log
+13576eb8a5c4babe5dce33e87eef7ae8d3aabc9c30bdce264f48a3a91e1e98f2  pusher-20261203-032949-452-memoire-secret-fields-m1+1/e2e_lectures.log
+cd088634174ad62ba58c22b393253fbc89c15d4c08af7bf372d792accc8b0058  pusher-20261203-032949-452-memoire-secret-fields-m1+1/e2e_secret_fields.log
+3c8316aa06ae02a2a7909e6f5e491ebcebddd2895d90464c736e58148165f52b  pusher-20261203-032949-452-memoire-secret-fields-m1+1/ide_bundle.log
+0e238edba65fabf4e9a732d5e7016dd426fbf04c6c002c871e571351206ed11e  pusher-20261203-032949-452-memoire-secret-fields-m1+1/lib.log
+c6ae3e09855196a70a3b4f1136a8b985525154cd8a03b8a64f0c70be47af8ffd  pusher-20261203-032949-452-memoire-secret-fields-m1+1/money_field.log
+e52cbd862339567a420c6504f53f2d52636bf7ce82db0a86cb64370ba45d1f5e  pusher-20261203-032949-452-memoire-secret-fields-m1+1/navigateur.log
+7463cb21abf21318c4a616d326144cb051fc00f5252ec847f7eec2d6862d0e60  pusher-20261203-032949-452-memoire-secret-fields-m1+1/preuve.log
+c6b19e5b60c71270cf00245585761abe2c70f72b9280a9185eaca08354d1009b  pusher-20261203-032949-452-memoire-secret-fields-m1+1/resume.log
+047eca02f986a8ee4da1c4f648eadbf47eb24b53c899fadb419964a16eee8f8e  pusher-20261203-032949-452-memoire-secret-fields-m1+1/temoins.log
+3ae4cd9ff1f56c9c71b1ccb45e2186b392d189ca14f3a40d22d98867bdfc9edf  pusher-20261203-032949-452-memoire-secret-fields-m1+1.out
+3c1de88f88f15617d61b01541e7ec506d8d87cb5613da3eecc59d39aa9011a57  pusher-20261203-032949-452-memoire-secret-fields-m1+1.peak
+4c2ad9b46a685200d69de432b896f50d4f13100c8dbf142be50efbfc90591a80  pusher-20261203-032949-452-memoire-secret-fields-m1.out
+c4b39be2f1a490a6ab504c3b10ef7a7db1c802ab32e354431cd04971aada78a1  pusher-20261203-032949-452-memoire-secret-fields-m1.peak
+201797b3d228ec0d53c3ea0ebb2d2eafa823994ece1581f2c6d9603248bb7c49  sources/extension/rag3weaver/src/daemon_host/hive_task_thread_tests.rs
+4bba35dac391fac9faf1d25166ba3c49eb6bc1edde92d747c224de5eea4b5186  sources/extension/rag3weaver/src/daemon_host/teammate_tests.rs
+2a71285890b519e2c7567bb8c0e815fa254106c9273e21d016d3198fd8b19a8d  sources/extension/rag3weaver/templates/ide/app/bundle.json
+ac5f033b2c31ff7111db2383de441e435e96e862124dead068ae0a8597d594bd  sources/extension/rag3weaver/ui/ide/src/views/TaskThread.tsx
+6f8d53076bc27f5c21ff3892b080e7c003d8dad1ba52182428e2fbbb40a338b3  validations/validation-cix4l_lq/autorite.json
+caa25d416046714bdf0857ceb81df35c78eeac3a1cb7df58fcda951487d8d7ac  validations/validation-cix4l_lq/bus.xml
+839cb022c9333de99fb5dc1de7a5a8a6a92de950e4102987d21661d30d9299d7  validations/validation-cix4l_lq/enfants.json
+4f1f72f1516e8c520376e296df7ee7096b8217cbd15f30fc41b14b43d2e84b18  validations/validation-cix4l_lq/recette.json
+7a8060c2a59e51c260dc4df55dc1b610b351ab278f042bdb3c97730a4ef38bc2  validations/validation-cix4l_lq/verdict.json
+d2325d45f4c5207232f5a8122ce273d736bdedf3f0d7a587628b38ed23991802  validations/validation-l7pgg2xl/autorite.json
+a21d08014c23d20a001dc990740efc310599e24be0752b89ad79fe1d280abe43  validations/validation-l7pgg2xl/bus.xml
+d07af84eabdc1b33339c21845ae16282c9594a4d33e5749361e0eb9eb3b4c7f0  validations/validation-l7pgg2xl/enfants.json
+007642bae7e146714854a0e916f18661fd5d24801b84845c11a05e2d39d13df5  validations/validation-l7pgg2xl/recette.json
+587005b166d7922c5fcccd0822c8cb515d3678731f63e2fb370077d38d0ce891  validations/validation-l7pgg2xl/verdict.json
+1338224cb34d5b8a58cbee61df5d0dd79716a12c2421b0a304e7db1d748fd3b3  validations/validation-s_j_4hsd/autorite.json
+16a32f3761e57ec1084bb0933f61d8e0b2dbc246fe0553f0c1edfe44ee4c5a0d  validations/validation-s_j_4hsd/bus.xml
+cd059c43d59e1008e4c8f3f9108e0273c5ac2053a5dd410d0b6306eda32a4b5a  validations/validation-s_j_4hsd/enfants.json
+5f45c4d6b4a7d270fd27982bc03883e17088f99325c76ab8029133d1ce4f1510  validations/validation-s_j_4hsd/recette.json
+c21acfafe631e445a034f3ff20dbea87970fa016e41b11a57b2b4f97af59f787  validations/validation-s_j_4hsd/verdict.json
+```
