@@ -109,6 +109,7 @@ fn replacing_the_workspace_path_does_not_change_the_captured_authority() {
 }
 
 #[test]
+#[cfg(feature = "code")]
 fn a_creation_period_combines_with_state_and_query_on_declared_dates() {
     let d = tempfile::tempdir().unwrap();
     write(d.path(), "docs/tickets/in.md", &ticket("ouvert").replace("## Evidence", "- **Ouvert le** : 2026-12-03\n\n## Evidence"));
@@ -124,6 +125,7 @@ fn a_creation_period_combines_with_state_and_query_on_declared_dates() {
 }
 
 #[test]
+#[cfg(feature = "code")]
 fn missing_old_or_imprecise_dates_are_unknown_not_guessed_from_names_or_reporters() {
     let d = tempfile::tempdir().unwrap();
     for (name, field) in [
@@ -140,6 +142,7 @@ fn missing_old_or_imprecise_dates_are_unknown_not_guessed_from_names_or_reporter
 }
 
 #[test]
+#[cfg(feature = "code")]
 fn creation_bounds_are_inclusive_and_all_filter_clauses_are_anded() {
     let d = tempfile::tempdir().unwrap();
     write(d.path(), "docs/tickets/x.md", &ticket("ouvert").replace("## Evidence", "- **Ouvert le** : 03/12/2026\n\n## Evidence"));
@@ -153,6 +156,7 @@ fn creation_bounds_are_inclusive_and_all_filter_clauses_are_anded() {
 }
 
 #[test]
+#[cfg(feature = "code")]
 fn invalid_or_unqualified_periods_are_rejected_without_widening_the_query() {
     let d = tempfile::tempdir().unwrap();
     write(d.path(), "docs/tickets/x.md", &ticket("ouvert"));
@@ -166,6 +170,7 @@ fn invalid_or_unqualified_periods_are_rejected_without_widening_the_query() {
 }
 
 #[test]
+#[cfg(feature = "code")]
 fn actor_filters_are_explicitly_unavailable_instead_of_matching_prose_or_current_owner() {
     let d = tempfile::tempdir().unwrap();
     write(d.path(), "docs/tickets/x.md", &format!("{}\nAlice a parlé le 2026-12-03\n", ticket("ouvert")));
@@ -180,6 +185,7 @@ fn actor_filters_are_explicitly_unavailable_instead_of_matching_prose_or_current
 }
 
 #[test]
+#[cfg(feature = "code")]
 fn no_filters_preserves_the_initial_read_contract_and_scope_checks() {
     let d = tempfile::tempdir().unwrap();
     write(d.path(), "docs/tickets/x.md", &ticket("ouvert"));
@@ -190,4 +196,16 @@ fn no_filters_preserves_the_initial_read_contract_and_scope_checks() {
     assert!(before.get("unknown_tickets").is_none());
     let denied = call(&tools, "list_tickets", json!({"filters":[{"kind":"creation","from":"2026-12-03"}],"project":"other"}));
     assert!(denied["error"].is_string());
+}
+
+#[test]
+#[cfg(not(feature = "code"))]
+fn a_build_without_code_keeps_initial_reads_and_refuses_unavailable_filters() {
+    let d = tempfile::tempdir().unwrap();
+    write(d.path(), "docs/tickets/x.md", &ticket("ouvert"));
+    let tools = tools(d.path());
+    let defs = tools.defs();
+    assert!(defs[0].parameters["properties"].get("filters").is_none());
+    assert_eq!(call(&tools, "list_tickets", json!({}))["tickets"].as_array().unwrap().len(), 1);
+    assert_eq!(call(&tools, "list_tickets", json!({"filters":[{"kind":"creation","from":"2026-12-03"}]}))["code"], "unsupported_filter_feature");
 }

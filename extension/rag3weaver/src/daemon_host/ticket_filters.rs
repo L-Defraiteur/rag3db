@@ -1,13 +1,19 @@
 //! Qualified ticket predicates. Unknown evidence is kept apart from proven matches and exclusions.
+#[cfg(feature = "code")]
 use crate::readers::{Read, Readers, by_format, date_cmp};
 use serde_json::{json, Value};
 
+#[cfg(feature = "code")]
 pub(super) struct Filters(Vec<CreationPeriod>);
+#[cfg(not(feature = "code"))]
+pub(super) struct Filters;
+#[cfg(feature = "code")]
 struct CreationPeriod { from: Option<String>, to: Option<String> }
 
 fn error(code: &str, message: &str) -> Value { json!({"ok":false,"code":code,"error":message}) }
 
 /// Reuse the declared date reader, adding the calendar check needed before a business-date comparison.
+#[cfg(feature = "code")]
 fn day(value: &str) -> Option<String> {
     let iso = by_format(value, "YYYY-MM-DD")?;
     if iso != value { return None; }
@@ -21,6 +27,7 @@ fn day(value: &str) -> Option<String> {
     (y > 0 && d <= max).then_some(iso)
 }
 
+#[cfg(feature = "code")]
 impl Filters {
     pub(super) fn parse(value: Option<&Value>) -> Result<Self, Value> {
         let Some(value) = value else { return Ok(Self(Vec::new())); };
@@ -84,5 +91,16 @@ impl Filters {
             else { matches.push(row); }
         }
         json!({"filter_coverage":{"candidates":candidates,"matched":matches.len(),"unknown":unknown.len(),"excluded":excluded},"tickets":matches,"unknown_tickets":unknown,"misfiled":misfiled})
+    }
+}
+
+#[cfg(not(feature = "code"))]
+impl Filters {
+    pub(super) fn parse(value: Option<&Value>) -> Result<Self, Value> {
+        if value.is_none_or(|v| v.as_array().is_some_and(Vec::is_empty)) { return Ok(Self); }
+        Err(error("unsupported_filter_feature", "declared creation-date filters require the code feature; the unfiltered ticket reader remains available"))
+    }
+    pub(super) fn apply(&self, rows: Vec<Value>, misfiled: &Value) -> Value {
+        json!({"tickets":rows,"misfiled":misfiled})
     }
 }
