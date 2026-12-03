@@ -156,6 +156,8 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
         "agents":evidence.agents,"child_calls":evidence.child_calls,"mailbox":evidence.mailbox,
         "transcript":evidence.transcript,"effects":evidence.effects,"child_results":evidence.child_results,
         "child_runs":evidence.child_runs,"scout_calls":evidence.scout_calls,"scout_runs":evidence.scout_runs}));
+    let identities = resolve_live_catalogue_backends(&fixture);
+    save(&proof, "live-backend-identities.json", &identities);
     dealer::judge_complete(&evidence);
     save(&proof, "oracle-review.json", &json!({"verdict":"VERT","shared_judge":"TTY judge_complete",
         "oracle_sha256":"27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c",
@@ -245,4 +247,26 @@ fn the_original_user_message_only_adds_tool_verified_source_paths() {
         "facts_block_only":true,"search_need_added_verbatim":search_need,"methods_or_partition_added":false,"model_factory_attempts":0,"real_attempt_started":false}));
     assert!(fixture.snapshot().mailbox.iter().all(|l|l["kind"]!="request"));
     fixture.finish().unwrap();
+}
+
+/// Judge address book from this exact live host, never from a path hash or callback.
+fn resolve_live_catalogue_backends(fixture: &dealer::DealerFixture) -> Value {
+    use super::created_backend_tools::CreatedBackendAddress;
+    let host = &fixture.host;
+    let origin = host.hosted_by_id(&fixture.task_id).expect("origin registered on the live host");
+    assert_eq!(origin.manifest.canonicalize().unwrap(), fixture.task_manifest.canonicalize().unwrap());
+    host.with_backend_id(&origin.id, |_| ()).expect("origin ID actually opens on this host");
+    let files = host.teammate_files(&fixture.parent_id, &fixture.task_name).unwrap();
+    let created = super::DaemonHost::backends_created_by(&files).into_iter().map(|(name, manifest)| {
+        let named = host.resolve_created_backend(&files, CreatedBackendAddress::Name(&name)).unwrap();
+        let addressed = host.resolve_created_backend(&files, CreatedBackendAddress::Manifest(&manifest)).unwrap();
+        assert!(Arc::ptr_eq(&named, &addressed), "name and mailbox manifest resolve to the SAME hosted instance");
+        assert_eq!(host.hosted_by_id(&named.id).unwrap().manifest, named.manifest);
+        host.with_backend_id(&named.id, |_| ()).expect("created ID actually opens on this host");
+        json!({"name":name,"backend_id":named.id,"manifest":named.manifest,
+            "mailbox_manifest":manifest,"same_host_instance":true,"opened_by_actual_id":true})
+    }).collect::<Vec<_>>();
+    assert!(host.resolve_created_backend(&files, CreatedBackendAddress::Name("unowned-preflight-neighbour")).is_err());
+    json!({"origin":{"backend_id":origin.id,"manifest":origin.manifest,"opened_by_actual_id":true},
+        "created":created,"unowned_name_refused":true,"id_derived_by_judge":false})
 }

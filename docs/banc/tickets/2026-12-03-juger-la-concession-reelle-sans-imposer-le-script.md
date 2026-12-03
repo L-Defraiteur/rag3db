@@ -97,3 +97,12 @@ requête naturelle inchangée, puis raccord du profil réel/fabriques campagne a
 lancement UI gardé. `preflight-verdict.json` BLOCKED, aucun appel payé lancé.
 Les huit contrôles coordination restent utilisables tels quels, aucun audit
 budget global ajouté comme préalable. Ticket site77aa distinct inchangé.
+
+### Raccord des identités sur l'hôte vivant
+
+Raccord natif dans concession_ide_tests : hosted_by_id de la tâche réelle,
+resolve_created_backend avec l'autorité mailbox par nom ET manifeste, même Arc
+hébergé, puis ouverture with_backend_id. Aucun calcul de hash de chemin dans
+le juge, aucun ID Callback. Nom voisin non créé refusé. Rejouer le seul parcours
+scripté déjà disponible permet de vérifier ce raccord ET l'enregistrement des
+prompts/outils707f, sans dépense. Artefact : live-backend-identities.json.
