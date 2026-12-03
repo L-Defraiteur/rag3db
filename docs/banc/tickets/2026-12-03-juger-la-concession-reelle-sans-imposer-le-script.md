@@ -106,3 +106,9 @@ hébergé, puis ouverture with_backend_id. Aucun calcul de hash de chemin dans
 le juge, aucun ID Callback. Nom voisin non créé refusé. Rejouer le seul parcours
 scripté déjà disponible permet de vérifier ce raccord ET l'enregistrement des
 prompts/outils707f, sans dépense. Artefact : live-backend-identities.json.
+
+Première compilation47c : E0277 ToolDef non Serialize dans l'enregistreur707f,
+aucun témoin exécuté/aucun modèle. Correction locale au banc : réutiliser
+ToolDef::to_openai_json, forme offerte au client, sans changer runtime ni outils.
+Refus conservé au dossier banc-concession-live-ids-20261203-1801. Ce refus de
+compilation n'est pas annoncé comme rouge fonctionnel du produit.

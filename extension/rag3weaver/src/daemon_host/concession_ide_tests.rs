@@ -26,13 +26,14 @@ impl Llm for ReadingTime {
         }
         let n = self.sequence.fetch_add(1, Ordering::SeqCst);
         let system = turns.iter().filter(|t|t.role=="system").map(|t|t.content.clone()).collect::<Vec<_>>();
+        let offered = opts.tools.iter().map(|t|t.to_openai_json()).collect::<Vec<_>>();
         let generic = include_str!("../../templates/teammate/prompts/system.md");
         let dir = self.proof.join("model-inputs");
         std::fs::create_dir_all(&dir).unwrap();
         save(&dir, &format!("{n:04}-{}.json",self.role), &json!({"role":self.role,"client":self.inner.name(),
             "system_rendered":system,"system_rendered_sha256":format!("{:x}",sha2::Sha256::digest(serde_json::to_vec(&system).unwrap())),
             "generic_system_source":{"path":"templates/teammate/prompts/system.md","sha256":format!("{:x}",sha2::Sha256::digest(generic.as_bytes()))},
-            "offered_tools":opts.tools,"offered_tools_sha256":format!("{:x}",sha2::Sha256::digest(serde_json::to_vec(&opts.tools).unwrap())),
+            "offered_tools":offered,"offered_tools_sha256":format!("{:x}",sha2::Sha256::digest(serde_json::to_vec(&offered).unwrap())),
             "max_tokens":opts.max_tokens,"messages":turns,"recorded_before_generate":true,"baseline_guidance_unchanged":true}));
         std::thread::sleep(Duration::from_millis(500));
         self.inner.generate(turns, opts, sink)
