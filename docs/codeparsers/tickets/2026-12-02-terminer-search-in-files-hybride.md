@@ -240,3 +240,28 @@ la chaîne5000 ; l'assertion vérifie désormais la plage structurée qui contie
 pipeline de fixture ; commande unique awk et lecture du keep près de5000
 vérifient maintenant que la sortie source contient bien le marqueur AVANT
 l'assertion de recherche. Aucun vert déclaré sur ces deux rouges conservés.
+
+
+## Lot2 : qualification ciblée verte
+
+Sur54705a1555,50PASS/0FAIL/0ignored,17.70s hors compilation, poste CPU32G,
+8jobs, timeout30min, target CP unique et lib2589c50f6b. Le vrai parcours
+d'équipier prend une commande awk unique, vérifie que le marqueur est absent
+de la coupe et présent vers la5000e ligne du keep, appelle search_in_files,
+puis read_result avec le chemin/la plage du passage rendu ; récupération vérifiée.
+Les6 tests output_search couvrent passage caché, schéma/consommation de search,
+expiration, refus scope/manquant/mixte sans dispatch, lien sortant, modèle sparse
+et réutilisation de cache. Sont aussi verts : poignées historiques, context_rewrite,
+résultats bornés, fabriques/ports et recherche des fichiers/invariants du lot1.
+Garde des3 catalogues Python verte. Aucun des refus navigateur historiques
+ancre/worker n'est rejoué ni requalifié par ces tests.
+
+Preuves PC : ~/.cache/codeparsers-notes/output-search-20261203/targeted-final/
+{head.txt,test.log,test.rc}. Les sous-dossiers red/,red-tool/,red-tool-hidden/,
+red-tool-source/,core-green/ conservent tous les rouges, y compris les défauts
+corrigés de fixture ; core-green/ est rouge2PASS/2FAIL malgré son nom.
+README, descriptions des gabarits et nouveautés explicitent portée, unités,
+option search et refus des sources mixtes. Le commit suivant ne modifie que
+ce constat et des commentaires/espaces : mêmes instructions Rust qualifiées.
+Étape restante avant dépôt : check_features sur sa tête exacte et propre,
+preuves final-features/ à lire avant toute reprise. Le parent reste ouvertBanc.
