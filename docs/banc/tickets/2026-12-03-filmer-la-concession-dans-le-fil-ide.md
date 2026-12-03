@@ -106,3 +106,17 @@ Cette suite NE modifie PAS la première tentative en cours de prévol : original
 indice de méthode, découpage ou recette web ajouté. Le futur site n'est pas
 introduit comme préalable implicite à cet essai. Aucun appel réel concession
 encore parti au moment de la clarification.
+
+Ticket canonique du jalon site ultérieur :
+docs/everything-declarative/tickets/2026-12-03-servir-un-site-depuis-un-backend-cree-par-les-agents.md,
+commit77aa864f94 (ED exposition, Banc preuve visiteur). Réutiliser ce ticket,
+aucun doublon de site ni nouveau préalable à la tentative actuelle.
+
+Baseline actuelle conservée : aucune modification des instructions produit ou
+des descriptions d'outils avant observation du réel. Enregistrer par génération
+les vrais messages système rendus et définitions/descriptions d'outils offerts
+par rôle, distincts de templates/teammate/prompts/system.md et de son SHA.
+Si mauvaise orientation observée : ticket produit puis variante générique et
+sensible aux capacités, backend générique avec base et RAG intégrés composables,
+ni définition d'un backend par la recherche ni création systématique imposée.
+Ne pas mettre de recette concession dans le message utilisateur.

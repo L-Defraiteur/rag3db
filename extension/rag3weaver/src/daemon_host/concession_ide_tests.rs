@@ -7,18 +7,38 @@ use crate::llm::{Finish, GenOptions, Llm, LlmError, TokenSink, Turn, Usage};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 // Readability belongs to this local scripted take, never to the real provider path.
-struct ReadingTime(Arc<dyn Llm>);
+struct ReadingTime {
+    inner: Arc<dyn Llm>,
+    role: String,
+    proof: PathBuf,
+    sequence: Arc<AtomicUsize>,
+}
 impl Llm for ReadingTime {
     fn generate(&self, turns: &[Turn], opts: &GenOptions, sink: &mut dyn TokenSink)
         -> Result<(Finish, Usage), LlmError> {
+        use sha2::Digest;
+        if turns.iter().any(|t| t.content.contains("-----BEGIN PRIVATE KEY-----")) {
+            return Err(LlmError::Model("secret material in outgoing messages; not recorded or sent".into()));
+        }
+        let n = self.sequence.fetch_add(1, Ordering::SeqCst);
+        let system = turns.iter().filter(|t|t.role=="system").map(|t|t.content.clone()).collect::<Vec<_>>();
+        let generic = include_str!("../../templates/teammate/prompts/system.md");
+        let dir = self.proof.join("model-inputs");
+        std::fs::create_dir_all(&dir).unwrap();
+        save(&dir, &format!("{n:04}-{}.json",self.role), &json!({"role":self.role,"client":self.inner.name(),
+            "system_rendered":system,"system_rendered_sha256":format!("{:x}",sha2::Sha256::digest(serde_json::to_vec(&system).unwrap())),
+            "generic_system_source":{"path":"templates/teammate/prompts/system.md","sha256":format!("{:x}",sha2::Sha256::digest(generic.as_bytes()))},
+            "offered_tools":opts.tools,"offered_tools_sha256":format!("{:x}",sha2::Sha256::digest(serde_json::to_vec(&opts.tools).unwrap())),
+            "max_tokens":opts.max_tokens,"messages":turns,"recorded_before_generate":true,"baseline_guidance_unchanged":true}));
         std::thread::sleep(Duration::from_millis(500));
-        self.0.generate(turns, opts, sink)
+        self.inner.generate(turns, opts, sink)
     }
-    fn context_len(&self) -> usize { self.0.context_len() }
-    fn name(&self) -> &str { self.0.name() }
+    fn context_len(&self) -> usize { self.inner.context_len() }
+    fn name(&self) -> &str { self.inner.name() }
 }
 fn save(root: &Path, name: &str, data: &Value) {
     std::fs::write(root.join(name), serde_json::to_vec_pretty(data).unwrap()).unwrap();
@@ -51,6 +71,7 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
     let prices_path = ledger_dir.join("prices.json");
     let ledger = Arc::new(crate::usage_ledger::Ledger::new(ledger_dir.join("usage"), &prices_path));
     let factories = Arc::new(OnceLock::<Factories>::new());
+    let input_sequence = Arc::new(AtomicUsize::new(0));
     let owner = |sources: &dealer::DealerSources| -> Factories {
         factories.get_or_init(|| {
             let prices: serde_json::Map<String, Value> = sources.values().map(|s| (s.model.clone(),
@@ -65,18 +86,20 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
             let f = owner(sources);
             let l = ledger.clone();
             let model = sources["orchestrator"].model.clone();
+            let input_proof = proof.clone(); let seq = input_sequence.clone();
             let metered: ChatModel = Arc::new(move |prepared| {
                 Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
-                    Arc::new(ReadingTime(raw(prepared)?)), l.clone(), &model, "synthetic-dealer", true)))
+                    Arc::new(ReadingTime { inner:raw(prepared)?, role:"orchestrator".into(), proof:input_proof.clone(), sequence:seq.clone() }), l.clone(), &model, "synthetic-dealer", true)))
             });
             f.chat(metered)
         },
         |raw, sources| {
             let f = owner(sources);
             let l = ledger.clone();
+            let roles = sources.clone(); let input_proof = proof.clone(); let seq = input_sequence.clone();
             let metered: ModeleNomme = Arc::new(move |source| {
                 Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
-                    Arc::new(ReadingTime(raw(source)?)), l.clone(), &source.model, "synthetic-dealer", true)))
+                    Arc::new(ReadingTime { inner:raw(source)?, role:roles.iter().find(|(_,s)| *s==source).map(|(r,_)|r.clone()).expect("pinned named source"), proof:input_proof.clone(), sequence:seq.clone() }), l.clone(), &source.model, "synthetic-dealer", true)))
             });
             f.named(metered)
         },
