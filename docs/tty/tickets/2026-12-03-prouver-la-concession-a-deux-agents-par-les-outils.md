@@ -323,3 +323,13 @@ et dérive ses entrées uniquement du contenu retourné par cet outil.
 Correction associée des indices header_row :2/0, comme document_nodes.rs
 les définit (depuis zéro). Assertion renforcée :14 annonces effectivement
 ingérées. Aucun résultat de lecture ou ingestion fourni par le juge.
+
+
+### Déclaration de l’entité, source30c12c3bbd
+
+0/1/0,19,66s, validation-kmcvv5xq. Les deux lectures sont maintenant
+réelles et réussies. DeclareEntityNode refuse sa définition : signaux hybrides
+par défaut sans champ de contenu. Le modèle choisit explicitement BM25 pour
+ce catalogue structuré, sans demander d’embarquement ou de service externe.
+Le refus de validation est correct ; ce n’est pas un défaut d’accessibilité.
+Aucun contournement de validation ni résultat DDL simulé.
