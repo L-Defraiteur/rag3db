@@ -160,3 +160,16 @@ Source498b87905f :3 échecs fonctionnels/0 succès/0 ignoré,1.68s ; portée
 validation-vp8idezv ROUGE101/restes[]/nettoyétrue. Les callbacks s'exécutent
 malgré cap0/profondeur0/élargissement ; l'identité enfant/filiation manquent.
 Journal archi-b2-runtime-498b-node-red.log copié PC/local avant raccord.
+
+### Harnais rectifié et rouge fonctionnel acquis avant son report
+
+Correction de compte :498b a2 échecs fonctionnels (cap0/profondeur0) et1
+JSON invalide avant le nœud (identité). L'élargissement n'était pas atteint.
+3bd7 après raccord a55verts/2rouges de harnais, sans régression registre.
+La branche indépendante cx-archi-b2-red-fixture-03dec-r1, source0523f8bf7f,
+dérivée498b SANS raccord, corrige exclusivement les clés JSON citées. Elle a
+ensuite3 échecs fonctionnels/0 succès/0 ignoré en0.66s, portée
+validation-zqv2hwgi ROUGE101/restes[]/nettoyétrue ; le cas identité va bien
+jusqu'au callback puis refuse la filiation absente. Journal
+archi-b2-runtime-valid-fixture-red.log conservé PC/local avant report du
+même fichier de témoins sur la source raccordée. Aucun ancien rouge effacé.
