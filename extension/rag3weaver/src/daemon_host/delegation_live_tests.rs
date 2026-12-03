@@ -109,7 +109,7 @@ fn fixture(refuse: bool) {
     let mut n=Navigateur::lancer(&binary);
     n.aller(&format!("{base}/ide/entrer?jeton=j"),"location.pathname.startsWith('/ide/')");
     n.aller(&format!("{base}/ide/code/{}/taches/live",h.id),"!!document.querySelector('[data-task-thread]')");
-    assert!(host.start_teammate(&h.id,"live"));
+    let _ = host.start_teammate(&h.id,"live"); // Opening the IDE may already have resumed this pending request.
     if !refuse { held.wait(); }
     let until=Instant::now()+Duration::from_secs(8);
     let (dom,api)=loop {
