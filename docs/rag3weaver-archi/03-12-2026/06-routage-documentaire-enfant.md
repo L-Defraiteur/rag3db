@@ -86,3 +86,10 @@ les événements d'agent doivent garder ce flux pour notifier le vrai fil. Les g
 leur backend d'exécution et le lien de parent. Aucun relais ad hoc ni seconde émission d'action.
 Le CSV de contrôle est aussi normalisé en virgules pour juger deux colonnes id/prix distinctes
 et l'égalité sur la même ligne, sans substituer ce CSV au verrou XLSX exact conservé chez TTY.
+
+## Raccord qualifié et verrous concession
+
+Source46ffa64e04 :86CPU+6live/projection sanséchec/ignoré etF9exact9/9,
+validation-w3z16fbv VERT0/restes[]/nettoyé. TTY8f906 sur46 :2verrousXLSX/portée verts,
+source/runtime comparés et verdictxghpmzt_ relu. Voir [rapport07](07-routage-enfant-qualifie.md)
+pour preuves, autorité d'origine, statutoutil, unionED à recouper et limites restantes.
