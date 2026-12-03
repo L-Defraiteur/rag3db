@@ -83,7 +83,8 @@ fn exercise(delegate: bool) -> Evidence {
     std::fs::write(config.join("models/roles.json"), json!({"roles": {"dealer-double": ["dealer-test-only"]}}).to_string()).unwrap();
     std::fs::write(config.join("models/catalog.json"), json!({"models": [{"name": "dealer-test-only", "provider": "openai", "access": "compatible", "model": "dealer-double", "address": "http://127.0.0.1:9"}]}).to_string()).unwrap();
     std::fs::write(config.join("dataflow/agents.json"), json!({"agents": {"dealer-inspector": {"adapter": "teammate", "role": "dealer-double", "resume_session": false, "reports_usage": true, "delegates_writes": false, "streams_events": false}}}).to_string()).unwrap();
-    let host = hote(d.path(), outer).with_modele_nomme(named).with_runs_root(d.path().join("runs"));
+    let host = Arc::new(hote(d.path(), outer).with_modele_nomme(named).with_runs_root(d.path().join("runs")));
+    host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
     host.with_backend(&h, |_| ()).unwrap();
     let task = host.ouvrir_une_tache(&h.id, "concession").unwrap();
