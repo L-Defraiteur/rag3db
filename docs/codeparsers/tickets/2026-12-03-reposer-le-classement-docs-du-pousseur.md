@@ -1,6 +1,6 @@
 # Reposer le classement docs du pousseur
 
-- **État** : en cours, refus conservé ; reprise et qualification isolée avant dépôt
+- **État** : en cours, qualification isolée verte178/178 ; dépôt puis atterrissage/recopie à vérifier
 - **Famille** : produit
 - **Gravité** : blocage des lots de documentation à formats mixtes
 - **Atteignable en service** : oui, admission et repose du pousseur
@@ -58,3 +58,27 @@ Les témoins ajoutent les refus de déplacement docs vers produit et de lot
 mêlant docs et code, avec confirmation par la vraie garde du code.
 Le correctif d'origine de kind_of et push_plain est repris sans affaiblir
 les contrôles ; --no-renames conserve les deux côtés des mouvements.
+
+
+## Qualification verte de la copie isolée
+
+Tête Rust/scripts testée : ed89575e87627f0620f9336563d0b2c7fe9c4022 (arbre commité).
+178 témoins verts,0 rouge,rc0, sous poste CPU32G et timeout12min.
+Même commande et même isolation que le rouge : archive Git du SHA,
+script seul dans cache/pusher.sh sans rangement.txt adjacent, HOME et TMPDIR
+privés, environnement env-i. La seule politique de rangement est celle suivie
+dans le Git de l'origine jetable ; aucun cache ni ressource ambiante de Lucie.
+Les trois derniers cas vérifient refus hors racine, retrait après atterrissage
+du worktree propre/target, conservation du worktree sale et son journal.
+
+Preuves PC : green-ed89575e87627f0620f9336563d0b2c7fe9c4022/head.txt,script.sha256,test.log,test.rc,
+et red-<SHA>/ pour le rouge. Les originaux transmis par orchestration sont
+conservés sous original-qualification/ sur les deux postes : red.log et red2.log
+ont l'empreinte7352dd71bbc09b44915207806c20846b7957a14c8a12c10d9f8fd0c08d5b38ec ;
+green.log e8605a973c5817ef4a30586ab323f432e7c133862d3c351671ecd99ff4aae136.
+Le refus de production est conservé dans refusal.log ; source.patch,
+original-witnesses.txt et les états du conflit restent archivés, avec empreintes.
+
+Le commit qui consigne ce résultat ne change que ce ticket : mêmes octets des
+scripts qualifiés. Déploiement toujours réservé au pousseur. Ne pas déposer
+les maquettes07599a6ef9 avant sa recopie confirmée ; orchestration porte ce lot.
