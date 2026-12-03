@@ -26,6 +26,12 @@
     {
       "file": "ui-final.log",
       "sha256": "7d72de9761d7be54247cb8a32e712bfd01b2c5b91a0e1552da21353ec6bf32fe"
+    },
+    {
+      "file": "check-features.log",
+      "sha256": "c9f6f51088cc93d32b016f67dd5fb7c8dfe83e523025a9b9d50d9b3dc35b0b3b",
+      "head": "3491f2dc9cb53174a394cc82a1dac107f056164c",
+      "result": "VERT 9/9; deposit refused by multiline test attribute guard"
     }
   ]
 }
