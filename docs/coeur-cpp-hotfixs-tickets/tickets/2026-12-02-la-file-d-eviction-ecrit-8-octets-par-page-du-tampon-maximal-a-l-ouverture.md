@@ -115,3 +115,19 @@ inventaire/exécution : empreinteELFJ04, liste native indépendante AVANT invoca
 tousnoms uniques/nombre>0, désactivés nommésNONQUALIFIÉS puis comparaisonXML
 exhaustive des seuls cas exécutables ; aucun skip/échec admis. Pas de rejeu417,
 74vector ouknown-red, ni build/SDK/service. J03/J04/J05restentimmuablesROUGES.
+
+## Premier diagnostic natif J06,3décembre
+
+E2e XML/inventaire rapprochés :1552passés,1failureDropNodeTableReclaim,
+315sautésparfail_fast APRÈScet échec,258désactivés préinventoriés ; aucun nom
+manquant/ajouté/doublé. Assertionnum_pages<=s.numPagesFalseattenduTrue après
+DROP/recreate/COPY/checkpoint, mêmesymptôme déjà au ticket cœur14novembre
+`2026-11-14-apres-un-drop-la-table-recreee-ne-reemploie-pas-les-pages-rendues`.
+Pas de nombres de pages dans les bruts, pas de causalité/régressionRSS ou
+corruption acquise. Les3films sont vérifiés ensuite sur nom/longueur seulement.
+[Diagnostic/limites/qualification](../03-12-2026/01-diagnostic-de-la-passe-file-d-eviction.md).
+Archive43fichiers184711910B surPC+tablette, SHAmanifestabbdd2d6...dd5e7a,
+43réempreintes locales sansécart. PremiersverdictsROUGE etJ06conservés. Aucun
+rejeu/calculnatif/build/SDK/master ; G informé pour arbitrage de qualification,
+libinstalléeconservée. Ticket resteOUVERT,315+258NONQUALIFIÉS ; aucuneexception
+historique convertie en dérogation neuve ni nouvelle qualification moteur.

@@ -1,0 +1,174 @@
+{
+  "artifacts/concurrence_test": {
+    "size": 31908872,
+    "sha256": "5c33e0da6b7398ef8327a67ab650cbc53921a3aa8a6bdd3c46b53c40afe1d823"
+  },
+  "artifacts/e2e_test": {
+    "size": 27255824,
+    "sha256": "3802d4d7360857afbc450c898d33f1014e380d5ecf1d6f8f573e486b161c298a"
+  },
+  "artifacts/rag3db": {
+    "size": 27028864,
+    "sha256": "0c5b417e6b807ca39930ae6a915ff2fadbc5e73d2670ad5d3aaa5c4929990205"
+  },
+  "artifacts/transaction_test": {
+    "size": 32783376,
+    "sha256": "fa1cee0106a0fc18e59915d8e0e5e7cb60762e852d32cda633574238986333ad"
+  },
+  "classification.json": {
+    "size": 125251,
+    "sha256": "6e90c99ff44bd0b1fa28d220bfd5dc17a87b6fc9ca9e3f6a9ed2104999734272"
+  },
+  "control-head.txt": {
+    "size": 41,
+    "sha256": "966d5e1068b0cff6c84d4023f26190c355018889f2680ccef8d0072eb2cf7329"
+  },
+  "file-d-eviction-reprise-02dec-03/controller.log": {
+    "size": 126,
+    "sha256": "27f1de3d881a418953b55a8f40cf4642031ce3fb7e75fb03eb6d1a35c153d3a0"
+  },
+  "file-d-eviction-reprise-02dec-03/head-pass.sh": {
+    "size": 2619,
+    "sha256": "35408924f517e8b14bce06267b94ed4852bcf478de1fee57f3763cddaed9fa39"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/base": {
+    "size": 41,
+    "sha256": "e123543a73eae4f2a523f85383608c2264017a85096790aac18a990e96080850"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/buffer-manager.log": {
+    "size": 17964,
+    "sha256": "84970a225ffab7a4d0323d055ab8c140eaec48b89d33dff2455f582687e62de6"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/buffer-manager.xml": {
+    "size": 3123,
+    "sha256": "08f1934181c64b0dfd82f7df2b57d5d14576fed87a1dfdb9d30e52c8232991ff"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/build-id.log": {
+    "size": 1203,
+    "sha256": "3ad18c66f6019404135e9ac3f24efeeb7d4e442ca1155eacbbca99aa546b0d1f"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/build.log": {
+    "size": 28388,
+    "sha256": "8b0e9c3bb6ca2c3d0bf92916d9752d74b0594728c46269a9bc03d00b66817290"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/resume.log": {
+    "size": 55,
+    "sha256": "2eae2a8a0fd26bca6741d8a4b6e095681f8bc4b7c37da8c9151a48b3b44b339f"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/source.txt": {
+    "size": 48,
+    "sha256": "bd89e42567238c7c00bfb29d4ab19b15f4a3ac93bd68074011de9e76eb1158ec"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/transaction.log": {
+    "size": 53226523,
+    "sha256": "082c21d9cc1eac0ad9b746eef2fdb96207ad5c49ba1dcd42430e7d5b703c953d"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/transaction.xml": {
+    "size": 144201,
+    "sha256": "4dd1b2b18b38f7c1a1d08b2499046483f5b24d3c8d3439cb07d8785757c917a9"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/witness.log": {
+    "size": 651,
+    "sha256": "34acb692096931dd1c261489785b546a14aaa78d45c48a5b99356732a1b49e21"
+  },
+  "file-d-eviction-reprise-02dec-03/pass/witness.xml": {
+    "size": 665,
+    "sha256": "f1b9affaec34b306284e654ff71281a8a03989ceb7b9df663ca43d6bd129ef59"
+  },
+  "file-d-eviction-reprise-02dec-03/source.txt": {
+    "size": 41,
+    "sha256": "2b381a6f7ac78fcc03dfe1185c778045c3f821087a9e222e1b3cb45bff15e433"
+  },
+  "file-d-eviction-reprise-02dec-04/build-id.log": {
+    "size": 349,
+    "sha256": "2573b0d106b28cf31dccf4e985ba0431c0189ea4ef117ebd5d5fcbd3e0a776a5"
+  },
+  "file-d-eviction-reprise-02dec-04/continue.sh": {
+    "size": 3673,
+    "sha256": "0ff0aad2a526a33118d579b29faa304f1954228ef204885b6ad66a5246ffa515"
+  },
+  "file-d-eviction-reprise-02dec-04/controller.log": {
+    "size": 88,
+    "sha256": "5505faec440cc09a7e4a32d8c56b9805b6cd0c5f0bfa24bb8be0264fe9ca8a16"
+  },
+  "file-d-eviction-reprise-02dec-04/known-red.log": {
+    "size": 297,
+    "sha256": "900e4e738182b9d7c80074ba9393881274f2d8c759d8e07c4629fdce5b74dc54"
+  },
+  "file-d-eviction-reprise-02dec-04/prior-and-artifacts.json": {
+    "size": 1391,
+    "sha256": "aff3d1d8714af57043a16276cdbfaac232f6e662778e8c473de2e119634de351"
+  },
+  "file-d-eviction-reprise-02dec-04/resume.log": {
+    "size": 43,
+    "sha256": "fe251a67a6bb30260e63c9b15d5ebd9bb209371fd8719fbb05a16a857b921318"
+  },
+  "file-d-eviction-reprise-02dec-04/vector.log": {
+    "size": 214,
+    "sha256": "ebcb24668be75858c00c10d37b2f502cefc28deecf50ec3a3c4f1705d69b1d8f"
+  },
+  "file-d-eviction-reprise-02dec-04/vector.xml": {
+    "size": 175,
+    "sha256": "1aebaa508dc89cb439b3813ebe168571a632b82abc39af308a2cbcb2ba6094ba"
+  },
+  "file-d-eviction-reprise-03dec-05/controller.log": {
+    "size": 88,
+    "sha256": "2ced987dad4029cab6df102c7a5a71733968fec1c359f021f083bd28c6bbfd02"
+  },
+  "file-d-eviction-reprise-03dec-05/pass/admission.json": {
+    "size": 1110,
+    "sha256": "25454bef375d6f5208acc0e370f8b64b490521e584b253565ffccdf78bf28970"
+  },
+  "file-d-eviction-reprise-03dec-05/pass/resume.log": {
+    "size": 78,
+    "sha256": "cbde709c5b2298483ed5b44129632b81c0e8712e30ea93d44aaeaea63db5b92b"
+  },
+  "file-d-eviction-reprise-03dec-05/pass/vector.log": {
+    "size": 268533,
+    "sha256": "55e8f2c4527b791d23b2a531d24e12d1a7c7c20a320f384a9b94e572794d7614"
+  },
+  "file-d-eviction-reprise-03dec-05/pass/vector.xml": {
+    "size": 20233,
+    "sha256": "6193b08667c88816748655a108becbfea51bd32dd19f7c8e8e865b2f7e66dd9a"
+  },
+  "file-d-eviction-reprise-03dec-06/controller.log": {
+    "size": 58,
+    "sha256": "64b0c23fa5e85d2dd286f65557163bc02cf3ee71312699912165f27e78e62cc3"
+  },
+  "file-d-eviction-reprise-03dec-06/pass/e2e.log": {
+    "size": 10885112,
+    "sha256": "ef5a1205d4718e9c6e5e9ddcf6dc1644cd103749e0382897462bce6c9493526f"
+  },
+  "file-d-eviction-reprise-03dec-06/pass/e2e.xml": {
+    "size": 738332,
+    "sha256": "8dec0b3fd88c381c2050e37421ee635a51ef21d3adbdc7d82f7b97847bca3391"
+  },
+  "file-d-eviction-reprise-03dec-06/pass/inventory.json": {
+    "size": 135005,
+    "sha256": "1fb0cf2773b3c8aa93d3646c2c027b7207e63bfb010cc4df92537e7ebfa60ff6"
+  },
+  "file-d-eviction-reprise-03dec-06/pass/inventory.log": {
+    "size": 63476,
+    "sha256": "33834c5a107a2eac67c9c13f256f04c2905e1ac412d95e823047f63dd05b977c"
+  },
+  "file-d-eviction-reprise-03dec-06/pass/resume.log": {
+    "size": 81,
+    "sha256": "d522addd4ec5cfad76fa18a54049c54e095cd9656d20f82e0157d67caa951248"
+  },
+  "source/src/include/storage/buffer_manager/buffer_manager.h": {
+    "size": 16360,
+    "sha256": "098f1f43804bfb45210796dca71f0c1ce2a6660619c2340218ff17e38d36ea93"
+  },
+  "source/src/storage/buffer_manager/buffer_manager.cpp": {
+    "size": 23624,
+    "sha256": "43a2b2032a728ed88fd3a1e3a9decc478c607ec644f07aba1d28ec668ce938ab"
+  },
+  "source/test/test_files/transaction/ddl/ddl_empty.test": {
+    "size": 23602,
+    "sha256": "5eba098ddfa35a286b74ea89d04a581dabd96b7a417c2ca96ce72259e3a5d843"
+  },
+  "source/test/transaction/eviction_queue_resident_test.cpp": {
+    "size": 2112,
+    "sha256": "a48fe5ab034cdcee287fe3b13312abd88eba0b821061f60fa7996348498eddfd"
+  }
+}

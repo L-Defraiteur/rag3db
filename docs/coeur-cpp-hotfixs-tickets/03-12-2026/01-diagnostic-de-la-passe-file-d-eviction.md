@@ -80,3 +80,70 @@ inventaire natif des cas avant invocation, noms des désactivés explicitement
 figés NONQUALIFIÉS et qualification des seuls cas exécutables ; aucun skip ou
 disabled découvert après coup n'est promu en réussite. Une liste de désactivés
 n'est pas une autorisation d'installer un dépôt ou de contacter des services.
+
+## J06 : premier échec natif expliqué, inventaire et archive conservés
+
+Recette a6a21495313919967c5138ab276fd756f946bb11, source moteur a57 inchangée,
+ELF contrôlé contre J04, aucune reconstruction/requalification des phases déjà
+jouées. L'inventaire natif AVANT invocation fixe2126noms :1868exécutables,
+258désactivés explicitement NONQUALIFIÉS. LeXML contient exactement ces noms,
+sans manquant, ajout ou doublon. Résultat467.291s/processus1 :
+
+| Statut | Nombre | Qualification |
+| --- | --- | --- |
+| run/completed sans failure | 1552 | Cas réellement passés |
+| run/completed avec failure | 1 | DropNodeTableReclaim, échec réel |
+| run/skipped après cet échec | 315 | Corps restants interrompus par --gtest_fail_fast, NONQUALIFIÉS |
+| notrun/suppressed | 258 | Désactivés de l'inventaire préalable, NONQUALIFIÉS |
+
+Le premier FAILED est transaction~ddl~ddl_empty.DropNodeTableReclaim
+(e2e.log:63980 ; total1552passed:65377). Les315lignesSKIPPED apparaissent toutes
+APRÈS ce premier échec ; aucun saut antérieur inconnu ni erreurXML n'est masqué.
+Leur présence n'est pas le premier défaut : la requête d'assertion a échoué.
+Aucun cas sauté ou désactivé n'est compté comme vert, et aucun fichier
+qualification.json de réussite n'est produit pourJ06.
+
+### Assertion et limite du diagnostic
+
+Séquence du cas : COPYmovies→checkpoint→mémorisation file_info().num_pages,
+DROPmovies→checkpoint→recréation/COPY/checkpoint. La comparaison finale
+`num_pages <= s.numPages` renvoieFalse au lieu deTrue. Les nombres de pages
+avant/après ne figurent pas dans le brut : aucune quantité ou fuite en octets
+n'est déduite. file_info.cpp lit getDataFH()->getNumPages ; c'est un contrôle
+de non-croissance du fichier, pas de RSS de la file d'éviction.
+
+La requête suivante sur les noms et longueurs des trois films passe ; cela
+ne prouve pas une intégrité générale ni l'absence de tout défaut de récupération.
+Le premier constat est donc le réemploi/non-croissance des pages non satisfait,
+pas une perte de lignes démontrée ni une corruption attribuée à ce lot.
+
+Même cas/séquence/assertion déjà documentés ouverts dans
+[le ticket cœur du14novembre](../../coeur-cpp/tickets/2026-11-14-apres-un-drop-la-table-recreee-ne-reemploie-pas-les-pages-rendues.md).
+Ce ticket conserve des rouges3/3 sur deux sources antérieures et note qu'il
+était le seul rouge sur1868cas. Le modèle historique noms-apostrophe-pass.sh
+avait une exception nominative admise par c7 le18novembre. Cette histoire
+n'est PAS transformée ici en nouvelle dérogation ou preuve causale : aucune
+comparaison native de référence n'a été exécutée dans ce diagnostic. Ne pas
+attribuer une régression à atomic_ref ni innocenter tout le lot par le seul nom.
+
+### Archive et décision de qualification
+
+Archive nouvelle, hors worktree, conservée sur LuciePC ET tablette :
+`~/.cache/rag3weaver-build/archives/hotfixs-eviction-queue-03dec-diagnostic-j06`.
+43fichiers/184711910octets ; manifesteSHA
+abbdd2d626b3b5a3d1fcb0211d327d3b255c865323a2ca921dcb137a77dd5e7a.
+Manifestes/SHA calculés après copiePC, puis43tailles/SHA revérifiés sur la copie
+locale sans écart. Contient J03/J04/J05/J06, source utile figée et quatre
+exécutables correspondant aux empreintesJ04 ; aucune lib du magasin copiée ou
+modifiée. [Manifeste](proofs/eviction-queue-j06/manifest.json) et
+[classification nominative](proofs/eviction-queue-j06/classification.json) joints.
+Les premiers verdicts/J06resumeROUGE restent immuables, sans effacement/rejeu.
+
+État moteur : ciblés RSS1/BM8, transactions417 et vector74 réellement réussis,
+classementknown-red1/1 acquis ; e2egénéral1552réussis/1échec et315restants NONQUALIFIÉS,
+plus258désactivés. **Qualification moteur complète non acquise ; ticket ouvert.**
+Pas de replay417/74/1552, aucun nouveau test/build pour ce diagnostic. G reçoit
+ce dossier avant toute décision d'intégration ; sa lib installée est conservée.
+Le réemploi des pages relève du ticket cœur existant, sans nouveau doublon ni
+correctif élargi sous couvert de la file d'éviction. Toute suite doit fixer
+explicitement le périmètre encore non qualifié, pas annoncer1868verts.
