@@ -2,6 +2,11 @@
 
 ## Reprendre
 
+Reprise capture actuelle :branche cx-tty-concession-capture-helper-03dec,
+source qualifiée a6d44d5e0d6610d22d90c6a28c816ee223c5f600. API et validations
+du helper en fin de ce rapport. Le pin521970 plus bas est sa base commune
+initiale, pas la tête courante de travail.
+
 **Ordre Lucie : PC uniquement.** Le worktree tablette est conservé sans
 nouvelle mutation. Reprise active sur luciepc :
 `/home/lucied/git_workspaces/tty/21-11-2026-tty-card`, branche personnelle
@@ -597,3 +602,85 @@ aucun backend métier créé, hôte vivant. Le rouge7,08s du démarrage prématu
 reste conservé sous son propre label. Contrat natif de relance et identités
 exactes ajouté avant qualification :il ne représente ni un film HD ni une
 CaptureGate prête ; Banc garde ces vérifications réelles. Aucun vert9ea transféré.
+
+
+## Helper partagé prêt pour la prise IDE scriptée — a6d44d5e0d
+
+Source poussée et jouée :a6d44d5e0d6610d22d90c6a28c816ee223c5f600,
+branche cx-tty-concession-capture-helper-03dec. Huit témoins joués, zéro échec,
+zéro ignoré dans cette sélection ; aucun verdict global ou F9 déduit :
+
+| Contrôle exact | Résultat | Durée | Validation |
+|---|---|---|---|
+| Préparation inactive + lancement natif aux identités exactes |2/0/0|8,21s|apa0z63b|
+| Ancien point d’entrée complet |1/0/0|18,74s|8mc3lkqd|
+| Deux verrous XLSX/portée étrangère |2/0/0|11,15s|7jciuyiv|
+| Audit et effets du maintien ouvert |1/0/0|10,53s|d5b45w9f|
+| Ticket réel créé/attribué/visible |1/0/0|18,71s|efo7i92n|
+| Construction réelle du backend et14annonces |1/0/0|19,67s|d3z9o2uy|
+
+Les deux contrats observent successivement zéro fabrique/génération avant
+retour et snapshot ; puis, après préparation native explicitement terminée,
+20générations racine/14équipier,19retours d’outils réels,filtre1→6, fiches,
+clôture et step_done vrai. Les sources ModelSource et noms des clients sont
+contrôlés exactement sur les deux rôles, sans ajout de Metered ni Scope.reserve.
+Le signal de disponibilité de ce témoin natif NE représente PAS une image
+filmée ni une CaptureGate qualifiée. Les contrôles HD et film restent chez Banc.
+Oracle27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c inchangé.
+
+### API test-only pour Banc
+
+Import depuis un module enfant de daemon_host :
+`super::teammate_tests::concession_two_agents` (module pub(super)).
+
+- prepare_complete(wrap_chat,wrap_named) :chaque wrapper reçoit sa fabrique
+  et &DealerSources, une BTreeMap<String,ModelSource> résolue réellement.
+  Clés orchestrator et dealer-inspector. Cloner les sources pour les gardes ;
+  armer le film avant toute génération. Le helper ne demande ni accord fictif,
+  ni résultat d’outil ou ticket fourni par le juge.
+- DealerFixture garde le sandbox et expose host:Arc<DaemonHost>,manifest,
+  parent_id,task_id,task_manifest,task_name,question,sources. La tâche est réelle
+  et inactive, les deux pièces seulement sont déjà dans son workspace.
+- generation_counts() observe les appels generate, sans démarrer de modèle.
+- snapshot() observe hôte/table tickets/mailbox/effets et journal de chat
+  réellement persisté ; zéro fabrique. Pour juger la fin, attendre la fin du
+  travail réel ; un journal manquant après génération n’est pas assimilé à un
+  transcript vide réussi. Aucun shutdown dans snapshot.
+- judge_complete(&Evidence) est l’unique jugement partagé du complet9ea :
+  même oracle côté juge, protocole de livrable annoncé par l’agent, prix exacts,
+  inconnus non assimilés à zéro, correction et clôture réelle exigées.
+- finish(&mut self)->Result<(),String> :fermer les propriétaires HTTP/film
+  côté Banc puis l’hôte ; le wrapper natif joint son propre worker. Drop garde
+  un filet de fermeture. Aucun hôte personnel ni worktree supprimé.
+
+### Point d’entrée UI à ne pas confondre
+
+RO source TaskThread.tsx180-184 :son textarea et bouton data-thread-send
+sur /ide/code/{parent_id}/taches/{task_name} envoient la demande réelle à
+/ide/teammate/mailbox et lancent la boucle équipier avec B2/StepTools.
+Banc doit agir dans cette UI, jamais faire ce POST depuis le juge.
+Le chat ordinaire /ide/code/{task_id}/chat passe par /ide/chat et
+chat_turn_by(step=None) ; il n’est pas qualifié équivalent au lancement natif.
+Banc averti avant sa prise, aucune capacité UI présumée depuis le natif.
+
+Les capacités héritées de9ea restent resume_session=false,
+streams_events=false,delegates_writes=false. Le helper ne crée pas d’enfant
+Ruche persistant, ne prétend pas livrer son activité live et ne modifie pas
+l’ancien témoin rouge359ni3e1. Aucune édition Nav/fixturesBanc/runtime.
+F9,dépôt,film et Vertex non joués pour ce paquet.
+
+### Reprise et copies
+
+PC exclusivement :worktree /home/lucied/git_workspaces/tty/21-11-2026-tty-card,
+target tty inchangé. Bruts propres à ce travail, uniques sur PC et non copiés
+vers tablette : /home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-03-concession/
+capture-helper-{before,inactive,contracts,legacy,gates,audit,ticket,builder}.*.
+Source/HEAD distant/rc/log/full sont distincts ; validations citées dans
+chaque log et conservées sur PC. Aucune nouvelle archive groupée ni nouveau film.
+
+SHA des journaux bruts :before=90ec986b27ff5e88851644cd0630f9623e8289b30f124405f75c6872177f0312 ;
+inactive=dfd5f95112ce27ddb6e026d13ff2d66117b60af07824c726bda1b614f2825138 ;
+contracts=8afe60bacb0eb1e350084139128aa914a73124e78b40074df6afb2ed4e76ac03.
+Le rouge avant correction (8tentativesfabrique refusées) reste distinct des
+verts. Les anciennes archives9ea sont intactes. Code/docs poussés sur branche
+personnelle ; aucun changement non publiable relevé dans ce périmètre.
