@@ -90,7 +90,7 @@ PC : `~/.cache/rag3weaver-build/journaux-ed/delegated-tools-20261203-r3`.
 Copie locale : `~/.cache/rag3weaver-build/delegated-tools-20261203-r3-local`.
 **35 fichiers**, tailles/SHA réhachés localement, zéro écart ; manifeste
 **34f89b258f52aaf6fa18e798be1b5e60b055852045ae603614863dc6f68e02c8**.
-[Manifeste portable](delegated-tools-proof-manifest.json). Les rouges historiques et la première qualification restent séparément conservés :
+[Manifeste portable](delegated-tools-r3-proof-manifest.json). Les rouges historiques et la première qualification restent séparément conservés :
 paquet r2,119fichiers, SHA fa3d08118c3fc0a1ebf9f01ddca81e0f449c0cafc25fdfe02f56eedc903fe6f9,
 [ancien manifeste](delegated-tools-r2-proof-manifest.json), rapport initial661c99590c.
 Les deux rouges dry-run prouvent modèle joué et tentative d'appel à un outil
