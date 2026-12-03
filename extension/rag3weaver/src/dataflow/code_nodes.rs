@@ -516,6 +516,177 @@ impl NodeFactory for GlobNodeFactory {
     }
 }
 
+// ─── ChunkTextNode, SparseRankNode (search_in_files) ─────────────────────────
+
+/// The most files a search reads at once.
+const MAX_SEARCHED_FILES: usize = 8;
+
+/// The files named, read by the `file_source` (under a view too), cut in overlapping blocks of lines
+/// ([`crate::search_in_files::blocks_of`]). **Output** `blocks` (a list of `{path, start_line, end_line, text}`).
+pub struct ChunkTextNode {
+    node_name: String,
+    paths: serde_json::Value,
+}
+
+impl Node for ChunkTextNode {
+    fn name(&self) -> &str {
+        &self.node_name
+    }
+    fn node_type(&self) -> &'static str {
+        "ChunkTextNode"
+    }
+    fn outputs(&self) -> Vec<PortDef> {
+        crate::dataflow::node_registry::ports_declares(&crate::dataflow::code_nodes::ChunkTextNodeFactory).1
+    }
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        let source = source_service(ctx).ok_or("ChunkTextNode: 'file_source' service not found")?;
+        let paths: Vec<String> = match &self.paths {
+            serde_json::Value::Array(a) => a.iter().filter_map(|x| x.as_str()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(),
+            serde_json::Value::String(s) if !s.trim().is_empty() => vec![s.trim().to_string()],
+            _ => Vec::new(),
+        };
+        if paths.is_empty() {
+            return Err("search_in_files: give the files to search (`paths`, one to eight paths)".into());
+        }
+        if paths.len() > MAX_SEARCHED_FILES {
+            return Err(format!("search_in_files: {} files, at most {MAX_SEARCHED_FILES}; for a whole repository, search_code", paths.len()));
+        }
+        let mut blocks = Vec::new();
+        for p in &paths {
+            let text = source.read(p)?.ok_or_else(|| format!("search_in_files: « {p} » is not in this source (paths are relative to its root)"))?;
+            blocks.extend(crate::search_in_files::blocks_of(p, &text));
+        }
+        ctx.metric("blocks", blocks.len() as f64);
+        ctx.set_output("blocks", PortValue::new(serde_json::to_value(&blocks).map_err(|e| e.to_string())?));
+        Ok(())
+    }
+}
+
+pub struct ChunkTextNodeFactory;
+
+impl NodeFactory for ChunkTextNodeFactory {
+    fn snapshot_safe(&self, _config: &serde_json::Value) -> bool {
+        true
+    }
+    fn create(&self, name: &str, config: &serde_json::Value) -> Result<Box<dyn Node>, String> {
+        Ok(Box::new(ChunkTextNode { node_name: name.to_string(), paths: config.get("paths").cloned().unwrap_or(serde_json::Value::Null) }))
+    }
+    fn node_type(&self) -> &'static str {
+        "ChunkTextNode"
+    }
+    fn schema(&self) -> NodeSchema {
+        NodeSchema {
+            node_type: "ChunkTextNode".into(),
+            description: "Reads the files named from the file source and cuts them in overlapping blocks of lines, each with its lines".into(),
+            inputs: vec![],
+            outputs: vec![PortDef::value("blocks", PortType::Any, false)],
+            config_params: vec![ConfigParam { name: "paths".into(), param_type: ConfigParamType::List, required: false, default: Some(serde_json::json!([])), description: "The files, relative to the source's root (one to eight)".into(), choices: None, json_schema: None }],
+        }
+    }
+}
+
+/// The blocks ranked for a question: BM25 at once, the backend's sparse signal (`sparse_embedder`) under a deadline,
+/// fused, cached ([`crate::search_in_files::search`]). **Output** `result`.
+pub struct SparseRankNode {
+    node_name: String,
+    query: String,
+    deadline_ms: u64,
+    cache_s: u64,
+    offset: usize,
+    limit: usize,
+    format: ToolFormat,
+}
+
+impl Node for SparseRankNode {
+    fn name(&self) -> &str {
+        &self.node_name
+    }
+    fn node_type(&self) -> &'static str {
+        "SparseRankNode"
+    }
+    fn inputs(&self) -> Vec<PortDef> {
+        crate::dataflow::node_registry::ports_declares(&crate::dataflow::code_nodes::SparseRankNodeFactory).0
+    }
+    fn outputs(&self) -> Vec<PortDef> {
+        crate::dataflow::node_registry::ports_declares(&crate::dataflow::code_nodes::SparseRankNodeFactory).1
+    }
+    fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        if self.query.trim().is_empty() {
+            return Err("search_in_files: give the question (`query`)".into());
+        }
+        let blocks: Vec<crate::search_in_files::Block> = ctx
+            .take_input("blocks")
+            .and_then(|v| v.downcast::<serde_json::Value>().map(|v| (*v).clone()))
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(|e| format!("SparseRankNode: the blocks: {e}"))?
+            .unwrap_or_default();
+        let sparse = ctx.service::<Arc<dyn crate::embedder::SparseEmbedder>>("sparse_embedder").cloned();
+        let ask = crate::search_in_files::Ask {
+            query: self.query.trim().to_string(),
+            deadline: std::time::Duration::from_millis(self.deadline_ms.clamp(100, crate::search_in_files::MAX_DEADLINE_MS)),
+            cache: std::time::Duration::from_secs(self.cache_s),
+            offset: self.offset,
+            limit: self.limit,
+        };
+        let found = crate::search_in_files::search(&blocks, &ask, sparse)?;
+        ctx.metric("indexed", found.indexed as f64);
+        ctx.metric("blocks", found.blocks as f64);
+        let value = match self.format {
+            ToolFormat::Markdown => serde_json::Value::String(found.to_markdown()),
+            ToolFormat::Json => serde_json::to_value(&found).map_err(|e| e.to_string())?,
+        };
+        ctx.set_output("result", PortValue::new(value));
+        Ok(())
+    }
+}
+
+pub struct SparseRankNodeFactory;
+
+impl NodeFactory for SparseRankNodeFactory {
+    fn snapshot_safe(&self, _config: &serde_json::Value) -> bool {
+        true
+    }
+    fn create(&self, name: &str, config: &serde_json::Value) -> Result<Box<dyn Node>, String> {
+        let n = |k: &str, d: u64| config.get(k).and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))).unwrap_or(d);
+        let format = match config.get("format").and_then(|v| v.as_str()) {
+            Some(f) => ToolFormat::parse(f).map_err(|e| format!("SparseRankNode: {e}"))?,
+            None => ToolFormat::Markdown,
+        };
+        Ok(Box::new(SparseRankNode {
+            node_name: name.to_string(),
+            query: config.get("query").and_then(|v| v.as_str()).unwrap_or_default().to_string(),
+            deadline_ms: n("deadline_ms", crate::search_in_files::DEFAULT_DEADLINE_MS),
+            cache_s: n("cache_s", crate::search_in_files::DEFAULT_CACHE_S),
+            offset: n("offset", 0) as usize,
+            limit: n("limit", crate::search_in_files::DEFAULT_LIMIT as u64) as usize,
+            format,
+        }))
+    }
+    fn node_type(&self) -> &'static str {
+        "SparseRankNode"
+    }
+    fn schema(&self) -> NodeSchema {
+        fn p(name: &'static str, t: ConfigParamType, d: serde_json::Value, description: &'static str) -> ConfigParam {
+            ConfigParam { name: name.into(), param_type: t, required: false, default: Some(d), description: description.into(), choices: None, json_schema: None }
+        }
+        NodeSchema {
+            node_type: "SparseRankNode".into(),
+            description: "Ranks blocks of text for a question: BM25 at once, the sparse signal under a deadline, fused; the sparse vectors cached".into(),
+            inputs: vec![PortDef::value("blocks", PortType::Any, false)],
+            outputs: vec![PortDef::value("result", PortType::Map, false)],
+            config_params: vec![
+                p("query", ConfigParamType::String, serde_json::json!(""), "The question, in words"),
+                p("deadline_ms", ConfigParamType::Int, serde_json::json!(crate::search_in_files::DEFAULT_DEADLINE_MS), "The time given to the sparse signal (100 ms to 60 s)"),
+                p("cache_s", ConfigParamType::Int, serde_json::json!(crate::search_in_files::DEFAULT_CACHE_S), "How long the sparse vectors stay after their last use"),
+                p("offset", ConfigParamType::Int, serde_json::json!(0), "Passages skipped: the next page"),
+                p("limit", ConfigParamType::Int, serde_json::json!(crate::search_in_files::DEFAULT_LIMIT), "Passages per page (cap 50)"),
+                format_param(),
+            ],
+        }
+    }
+}
+
 // ─── EditFileNode ────────────────────────────────────────────────────────────
 
 /// `edit` : remplace un texte unique (`old` → `new`) ou écrit tout le fichier
