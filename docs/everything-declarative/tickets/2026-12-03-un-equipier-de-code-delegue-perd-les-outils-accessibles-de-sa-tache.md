@@ -1,0 +1,40 @@
+# Un équipier de code délégué perd les outils accessibles de sa tâche
+
+- **État** : ouvert (3 décembre 2026)
+- **Famille** : produit
+- **Gravité** : un enfant généraliste ne peut pas lire, chercher ou modifier dans le workspace autorisé sans répéter la liste dans son graphe.
+- **Atteignable en service** : oui, AgentTurnNode déléguant à teammate et aux rôles de son adaptateur.
+- **Touche rag3weaver** : oui, agent_adapters, contrat AgentTurnNode et son admission/dry_run.
+- **Pour** : everything-declarative, coordination Archi et TTY
+- **Signalé par** : Lucie, mandat explicite du 3 décembre ; refus document_range observé par TTY dans la concession à deux agents.
+
+## Contrat et frontière
+
+Un équipier de code généraliste délégué reçoit sans liste répétée les outils
+réellement accessibles dans le workspace/backend autorisé de sa tâche.
+Liste omise : défaut du catalogue autorisé ; liste vide explicite : aucun
+outil ; rôle spécialisé : borne supplémentaire ; liste explicite : intersection.
+Même contrat pour catalogue affiché, appels exécutables et dry_run, y compris
+rôles et port tools. Un appel hors catalogue reste refusé.
+
+Réutiliser catalogue et gardes existants, sans élargir permissions, racines,
+sources de données ou politiques d'écriture. Pas de deuxième implémentation
+du routage enfant : Archi porte le raccord live/parent/backend en cours.
+
+## Reprise et coordination avant diff
+
+WT propre neuf cx-ed-delegated-tools-r1, base master fraîche b598e3a3e2.
+Coordination immédiate demandée à Archi sur agent_adapters.rs/base live et à
+TTY sur son rouge document_range (ticket concession à deux agents).
+Aucune édition de leurs branches. L1/Usage et le lecteur Design restent
+indépendants et figés. Le pin compatible Archi sera consigné avant code.
+
+## Preuve attendue
+
+Témoin rouge publié avant correctif par le point d'entrée AgentTurnNode,
+vrais appels lecture/recherche/édition autorisée dans un workspace jetable,
+modèle synthétique sans appel payant. Contrôles omission/vide/rôle/intersection,
+port tools, catalogue de la requête modèle, appel hors catalogue refusé,
+dry_run et isolation workspace/backend. Vert sur la tête corrective exacte,
+suites requises et features avant dépôt ordinaire, suivi du verdict officiel.
+Ni statut finished ni trace ok seuls ne qualifient les opérations.
