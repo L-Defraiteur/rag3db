@@ -265,3 +265,26 @@ Archive PC transmise :
 scope validation-20_5bis0. Pas de réhachage indépendant ED. CP, Recherche
 et TTY avisés par EMB ; aucun nouveau rejeu, redépôt ou changement de file.
 Le présent suivi de verdict est terminé, le ticket ancre reste ouvert.
+
+
+### Isolé TTY — occurrence officielle 07:56:01
+
+Transmission TTY mandatée par Lucie : isolé
+d44ad82fb5d38ce70510b1b662932459574449bb, navigateur 116/1/0.
+Seul rouge : témoin historique hive_task_thread, log:541-542,
+dataset.lit non vrai pendant 22 secondes / 20 secondes de calme,
+message humain visible, enVol [] et erreurs []. Aucune causalité TTY
+ou Usage établie.
+
+Archive séparée PC et locale transmise :
+archives/tty-question-restart-isolated-20261203-075601,
+27 fichiers, 1982488 octets, zéro écart selon TTY ; manifeste
+5512e7cd2c32d3bd055975e1c731e35f832c62a9059d10b3f34ed4d6edfed7ff,
+scope validation-2gygrbdr entière. Aucun réhachage indépendant ED déclaré.
+Rapport : docs/tty/03-12-2026/03-preuves-du-train-navigateur-question-usage.md,
+branche tty-restart-browser-proof-03dec, pin 09a3ca8831.
+
+Disposition officielle transmise : maintenu en file à 07:57:29,
+instable 1/2 ; nouveau train 44d075984d avec Usage. Pas de verdict
+anticipé pour ce train, aucun run ou redépôt manuel. A2 inchangé ;
+aucun vert du correctif ancre transféré, ticket toujours ouvert.
