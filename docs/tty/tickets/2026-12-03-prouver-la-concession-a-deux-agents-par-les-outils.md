@@ -1,0 +1,281 @@
+# Prouver la concession à deux agents par les outils
+
+- **État** : en cours — deux verrous XLSX/portée et ticket réel verts ; construction arrêtée sur read_declaration non exposé, composition outillage à qualifier
+- **Famille** : produit
+- **Gravité** : parcours de démonstration ; aucune réussite sans outils et livrable réellement vérifiés
+- **Atteignable en service** : oui, équipe construisant un backend de données depuis ses pièces
+- **Touche rag3weaver** : oui, témoins équipe et fixture demo-concession
+- **Pour** : tty (parcours et preuves), Archi (qualification du routage explicite), ED (outillage généraliste coordonné), Banc (capture IDE)
+- **Signalé par** : Lucie,3décembre ; page05 orchestration du2décembre, §4
+
+## Périmètre et frontières
+
+Préparation ET témoin exécutable concession à deux agents en plusieurs tours,
+en doubles uniquement, aucun Vertex. WT tty/03-12-2026-concession,
+branche cx-tty-concession-two-agents, fichiers distincts du prévol Banc.
+Témoin magasin livré PR1232/da818e1fda, à réutiliser comme précédent d'outillage,
+pas comme backend préconstruit fourni aux agents. A2 atterri reste immuable.
+
+Les agents ne reçoivent que but et pièces demo-concession. attendu.json reste
+côté juge, backend/ historique jamais copié à l'entrée. L'agent inspecte
+réellement le XLSX, découvre les prix sur demande (à ajouter via générateur
+déterministe s'ils manquent), signale ; l'orchestrateur crée puis attribue
+un vrai ticket Ruche. Le backend se construit par les outils, ses noms et son
+découpage sont libres. Déclarer le chemin utile permet au juge de retrouver
+le livrable. Vérifier filtre prix puis ouverture fiche ; si échec, retour à
+l'équipier, réparation puis nouvelle preuve avant clôture du ticket.
+Le script pilote les réponses modèle, jamais sorties d'outil, états ou tickets.
+
+## Incréments exécutables
+
+1. Préflight discriminant des capacités accessibles dans un vrai équipier :
+   inspection XLSX, coordination/ticket et construction déclarative. Prouver
+   le premier manque observable, sans se satisfaire d'une fonction non exposée.
+2. Pièces prix sur demande déterministes, oracle juge séparé, deux agents et
+   plusieurs tours réels avec découverte et attribution dans la Ruche.
+3. Backend construit et catalogue vérifié ; branche de vérification refusée,
+   retour correctif à l'équipier, clôture uniquement après preuve. Capture IDE
+   coordonnée avec Banc après preuve exécutable, sans doublon de prévol.
+
+## Fin et preuves attendues
+
+Témoins prépubliés, rouge observé sur SHA figé pour tout correctif, vert sur
+source poussée ; aucun skip ni zéro test présenté vert. Journaux de vrais
+appels/outils/tickets, trace des deux agents, livrable et oracle séparés,
+preuve filtre+fiche et reprise après refus. Un premier blocage observable
+reste ouvert et est transmis à son propriétaire avec ce ticket et les bruts ;
+les parties non réalisées ne sont pas déclarées livrées. Builds/tests sur
+luciepc sous poste CPU32G, target tty existant, hôte jetable sans données réelles.
+
+
+## Premier blocage observable — source1750bc24a0
+
+Préparation réalisée : variante XLSX séparée à prix sur demande, générateur
+répétable, oracle côté juge ;2tests Python verts après rouge de la cellule
+inconnue. Export/oracle historiques préservés (comparaison séparée).
+Module neuf `daemon_host/teammate_tests/concession_two_agents.rs`.
+Rapport avec chemin déclaré :
+`docs/tty/03-12-2026/04-concession-deux-agents.md`.
+
+Source native1750bc24a0ce4e49e66f6deb98d0cd4fdde3ecf6, poussée avant passe :
+1PASS/1FAIL/0ignored,7,32s. Le parent découvre, crée le backend vide par
+create_backend et inspecte le vrai XLSX. L'enfant nommé est appelé par
+AgentTurnNode, mais son résultat réel est
+`{"error":"unexposed tool document_range"}`. Deux appels modèle enfant,
+statut finished/trace ok insuffisants : le juge exige l'observation positive
+exacte de la cellule et échoue. Les erreurs antérieures de fixture et
+l'assertion trop large33c81 sont distinguées dans le rapport, pas utilisées
+comme preuve d'une capacité produit.
+
+**Porteur attendu pour la capacité manquante : Archi/runtime des adaptateurs**,
+en concertation ED si changement de contexte de backend. Vérifier le backend
+et les outils effectivement prêtés au sous-tour d'un graphe joué sur un
+backend créé par la tâche ; conserver le refus brut et corriger le classement
+ok/finished apparent si nécessaire. Ne pas modifier A2 gelé ni simuler un
+résultat ou une attribution. Après levée, requalifier le même incrément avant
+la suite enfant persistant/ticket/retour correctif. Le streaming live seul ne
+constitue pas delegate/reply/wait, confirmé par Archi.
+
+Preuves58fichiers661172octets sur PC et tablette, copie taille/SHA sans écart,
+archives/tty-concession-preflight-20261203-1750bc24a0,
+manifeste46a7d2200c68a0dee99d46986f5fb564d8665cd466c18057efd80a51bee7c148,
+validation-nay3b4iu. Aucun dépôt d'un lot rouge ; aucun Vertex, capture ou L1.
+Les tickets réels, leur attribution, le backend métier, filtre+fiche, reprise
+après vérification refusée et clôture sur preuve restent à réaliser.
+
+ED confirme absence de ticket équivalent connu pour document_range enfant ;
+pas de doublon créé, ancien vert A2 non transféré. Banc confirme la réception
+du blocage et attend doubles complets avant capture concession ; fichiers
+Banc préservés. Demande de prise corrective adressée à Archi avec source,
+refus brut et manifeste ; réception/capacité compatible encore attendues.
+
+Archi accuse réception et reprend la lecture/classification RO, distincte du
+raccord live et de sa qualification en cours ; aucun correctif concurrent
+présumé. Contexte transmis sur preuve logs/preflight.log:346 de l'archive1750 :
+tâche concession backendfc65169e4d21 (agent:concession-ba99cc), backend créé
+0f48aac0a945/atelier-vo ; manifeste jetable sous code-roots/config/backends/
+atelier-vo/templates/backends/donnees/backend.json. results[1] et results[4]
+ainsi que child_results sont conservés dans le même objet brut. Backend de
+l'adaptateur candidat, pas cause démontrée ni accès/persistance qualifiés.
+
+
+## Précision directe : seuls les modèles sont doublés
+
+Lucie exige les outils réels jusqu'à résolution, juge observateur seulement.
+Auditer maintenant le préflight : conserver les appels réellement enregistrés
+par l'hôte et les effets lus après les outils, puis empêcher le script modèle
+de dire step_done réussi lorsqu'il vient de recevoir un refus enfant. La
+préparation de l'hôte, la demande initiale et ses pièces restent le bootstrap,
+pas un ticket client ou un livrable créé par le juge. Aucune affectation,
+correction, vérification ou clôture ne doit être réalisée par le harnais.
+Banc recevra scénario, trace et même oracle dès le premier parcours complet
+qualifié ; le préflight bloqué ne constitue pas cette livraison.
+
+
+Audit strict qualifié suracceb54679de22c768963bea4cca456f3e33599a :2/1/0,
+6,02s, lecture parent et refus maintenu ouvert verts, lecture enfant toujours
+rouge/unexposed tool document_range. Le vrai but catalogue est conservé.
+Rouge d'audit préalablee12e4c8758/0-1-0,2,21s : step_done réussi à tort,
+corrigé en vrai edit_plan blocked/question puis vrai step_done false.
+Le juge relit host.chat_state,mailbox,manifeste créé,pièces copiées et plan ;
+il n'écrit ni ticket client ni affectation ni livrable. Détails et43preuves
+sur les deux postes au rapport04, archive strict-audit-acceb et manifeste
+f524ad74beeed221bb1153704cd233fd3a531810762082fe50f5a2ce2b5ff2a9.
+
+Archi confirme les pistes de backend capturé/classement erreur en lecture
+source, sans correctif concomitant. Premier parcours complet toujours bloqué,
+pas de qualification globale ou de dépôt rouge. Dès ce complet acquis,
+transmettre immédiatement à Banc scénario+trace+livrable et même oracle
+attendu-sur-demande.json (SHA27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c),
+pour le passage au réel ; seul le modèle reste doublé dans ce parcours-ci.
+
+
+Porteur actuel : ED reçoit le mandat direct de Lucie sur outils généralistes
+AgentTurnNode ; Archi libère AgentAdapters/Node et lui transmet backend capturé
+et classement {error}. Pinacceb/baseb598/testexact et condition explicite
+[document_range] sur donnees créé transmis à ED. Omission/vide et contexte
+backend restent distincts : aucun vert présumé de concession après correction
+généraliste seule. Pas de second routage ni mutation A2 ; ticket ED dédié à
+relier à réception, capacité compatible attendue avant reprise de ce rouge.
+
+
+## Frontière directe de Lucie — routage explicite distinct du généraliste
+
+Le défaut outils généraliste reste chez ED. Le refus de document_range
+EXPLICITEMENT demandé sur le backend créé reste un défaut DISTINCT, à
+qualifier avec Archi sur ce ticket concession. Aucun doublon de ticket ou
+d'implémentation agent_adapters ; aucune reprise de son édition en parallèle.
+La section de portage précédente ne vaut pas transfert de ce défaut à ED.
+
+Après correctif de routage compatible, deux preuves obligatoires avant toute
+attribution de ticket client ou vérification du catalogue :
+
+1. Lecture concrète par l'enfant de la cellule Prix « sur demande » de la même
+   ligne que VO-SUR-DEMANDE, depuis les fichiers du backend réellement créé
+   par la tâche. Garder appel, arguments, retour brut et cellule/ligne lue ;
+   status finished, trace ok et déclaration du modèle ne valent pas preuve.
+2. Refus explicite d'accès à un backend EXISTANT hors portée de cette tâche,
+   préparé par les vrais outils d'une autre tâche pour ce témoin négatif.
+   Vérifier cause de portée et absence de données retournées ; un nom inexistant,
+   une erreur de syntaxe ou un outil absent ne prouvent pas cette frontière.
+
+Conserver le rouge courant et le refus brut avant qualification, puis qualifier
+la source corrigée sous SHA exact. Tant que ces deux preuves ne sont pas vertes,
+pas de poursuite attribution/filtre/fiche/clôture, pas de transmission du
+préflight comme scénario complet à Banc. Aucun Vertex ni mutation A2.
+
+
+## Composition de qualification routage (pas de dépôt)
+
+Archi fournit candidat46ffa64e04,4CPUverts5,84s,base15eeb=masterb598+live1db.
+Branche TTY neuve cx-tty-concession-routing-2, fixture436746 conservée intacte.
+Préparer ici seulement les deux verrous XLSX/portée ; F9 parent encore attendu,
+aucun vert concession transféré des CSV du runtime. Bootstrap racine B2 explicite
+max_depth1,max_usd0.1,timeout_s120 ; politique jamais tirée des ports/session.
+Les deux preuves précèdent toute attribution/vérification métier. Aucun correctif
+agent_adapters concurrent ni nouvelle mutation des anciennes branches/A2.
+
+
+## Deux verrous concession verts après composition routage
+
+Branche neuve cx-tty-concession-routing-2, candidat Archi46ffa64e04 + fixture436746
+intacte, source **8f906440a8f6af099a8a4b9e65113e63e43d983d** :
+**2PASS/0FAIL/0ignored**,13,19s, validation-xghpmzt_ VERT.
+Filtre joué uniquement concession_two_agents::routing_gates : pas qualification
+transférée aux anciennes assertions de persistance ni au parcours complet.
+
+Premier retour XLSX enfant : ligne dont le même objet values contient
+VO-SUR-DEMANDE et colonne Prix/column9 « sur demande », path du vrai classeur.
+Deuxième : backend hors-portee réellement créé par un autre modèle/agent via
+create_backend dans un dépôt de contrôle distinct, existant avant tentative ;
+refus réel « not one this task created », ok=false, status.tools.state=error,
+aucune donnée des deux sentinelles privées retournée. Chaque enfant a deux
+appels modèle, seul celui-ci est doublé.
+
+Le premier essai1807 était0/2/0 avant les conditions de preuve : B2 modifié
+non commité dans le dépôt de déclarations donc perdu à la copie de tâche ;
+puis pièce privée reversée par la tâche de contrôle au dépôt partagé. Ces
+refus de fixture sont archivés et corrigés : bootstrap B2 racine commité avant
+ouverture des tâches, assertion de sa conservation effective ; dépôt étranger
+séparé pour le contrôle réel. Aucun scope forgé depuis TLS/ports/session,
+aucune mutation du runtime pour obtenir ce vert.
+
+Archive PC et copie locale23fichiers632178octets,zéro écart taille/SHA :
+archives/tty-concession-routing-gates-20261203-8f906440a8,
+manifeste f1df09a79c85d38e096463bd9018b8219cbb82c67edc027670e5ef6dc6d99763.
+Rawlogs des deux passes,sources,rc,Common et objets observés conservés. Le
+modèle principal garde son vrai plan ouvert : le catalogue n'est pas résolu.
+
+Ces deux verrous lèvent la borne documentaire pour préparer la suite réelle
+attribution/travail/vérification. Pas de dépôt de composition ni de parent
+pousseur accepté présumé ; F9/régressions du candidat Archi restent distincts.
+Aucun enfant Ruche persistant, ticket client ou catalogue complet qualifié ici.
+
+
+## Incrément suivant autorisé après les deux verrous
+
+Prouver maintenant la découverte devenant un ticket : le modèle orchestrateur
+écrit un vrai Markdown par edit_file, le relit, affecte Pour à l'équipier par
+un second edit_file, puis relit. Le juge lit la table canonique des tickets et
+le board réel, sans écrire ni promouvoir le fichier. Le nom est choisi par
+le modèle scripté ; le juge retrouve le ticket par contenu/affectation, pas
+par nom imposé. Ce test n'est pas encore le travail catalogue ni sa clôture.
+
+
+Incrément ticket sur142a355176 :1/0/0,20,47s,validation-ecwtpv42 VERT.
+Création puis affectation par deux vrais edit_file, lectures réelles et ticket
+visible dans le vrai board ; juge aucun fichier promu/écrit. Le parcours et
+le ticket restent ouverts. Suite : l'équipier doit lire les déclarations du
+backend créé avant d'y publier ses graphes catalogue/fiche ; éprouver l'outil
+réel read_declaration, préserver son refus exact si absent, sans injecter le
+manifeste généré par le juge ni écraser sa base par un manifeste supposé.
+
+
+## Ticket créé et affecté par les outils, puis premier blocage de construction
+
+Après les deux verrous verts, source142a355176 : **1PASS/0FAIL/0ignored**,
+20,47s,validation-ecwtpv42 VERT. Le modèle orchestrateur crée le Markdown
+par edit_file, lit, affecte Pour=dealer-inspector par un deuxième edit_file,
+puis relit. Le juge retrouve le ticket par titre/contenu et champ Pour dans
+la table canonique, et sa carte dans host.board. Aucun fichier promu ou écrit
+par le juge ; ticket ouvert, vrai plan restant bloqué, pas de catalogue livré.
+Le nom choisi par le modèle n'est pas imposé au juge.
+
+Archive PC/local vérifiée :10fichiers269722octets,
+archives/tty-concession-ticket-20261203-142a355176 ; manifeste
+5d60c8dd2e9503c3e2d838cb7b329b96e3397641f53846283b9a2339ef02357b.
+Trace de l'hôte,board réel,table tickets et effets conservés.
+
+Incrément suivant sur **79bff007349492732789283e7bc250d1b7ee2979** :
+**0PASS/1FAIL/0ignored**,20,03s,validation-vcd9fd2h ROUGE. Après ce même
+vrai ticket, l'équipier est rappelé pour lire la déclaration du backend créé
+avant de publier catalogue et fiche. Appel réel read_declaration(path=backend.json)
+explicitement demandé ; retour brut `{"error":"unexposed tool read_declaration"}`.
+Quatre appels modèle enfant au total (inspection puis tentative de lecture).
+Statut outils correctement en erreur, même si boucle finished. Travail reste
+ouvert ; le juge ne transmet pas son propre readback du manifeste au modèle.
+
+Archive PC/local10fichiers265573octets,taille/SHA sans écart :
+archives/tty-concession-builder-read-20261203-79bff00734 ; manifeste
+18212223da56d2d1a05b1809dba284cae6dd088c31264f38573dec4c73d276f2.
+C'est un nouveau refus d'opération, pas un reclassement du routage document_range.
+
+Lecture source du lot généraliste EDd7bde1f62c03c84eb5c90afaca0e86158ce3cdac :
+DeclarationTools est placé dans son enveloppe OutilsDuChat. Cette dépendance
+n'est pas encore composée dans notre46+fixture. Avant d'annoncer un nouveau
+correctif, coordonner avec ED/Archi un pin compatible des DEUX mécanismes et
+rejouer ce témoin sur source figée ; aucune copie d'adaptateur ou second routage.
+Laisser la base réelle inchangée plutôt qu'écraser backend.json à partir d'une
+structure supposée. Catalogue,filtre+fiche,retourcorrectif et clôture encore à
+faire par les outils. Aucun Vertex et aucun dépôt de cette source rouge.
+
+
+## Union autorisée pour qualification exacte
+
+Lucie autorise via ED la reprise de read_declaration sur unionRO9605f8ba3642693f0a2e21aee48ed511ca0cfac3
+avec la fixture TTY. Branche neuve cx-tty-concession-union-3, diff fixture
+46..37801 seulement ; runtime de9605 intact, pas de second adaptateur.
+Archi confirme RO favorable aux quatre invariants et aucun run concurrent.
+Témoin constructeur exact à jouer avant gates XLSX/hors portée, ticket réel
+et audit. Les verts précédents ne sont pas transférés. Pas de dépôt de cette
+composition ; redépôt ED seul indépendant, parent/live/edab préservés.

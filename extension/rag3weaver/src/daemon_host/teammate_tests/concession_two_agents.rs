@@ -1,0 +1,339 @@
+//! Increment 1 of the two-agent dealer demo: pieces only, real tools and an explicit delegation boundary.
+//! No fixture backend or judge oracle is ever copied to the agents. Only model replies are scripted.
+#![cfg(all(feature = "code", feature = "rag3db-native", target_os = "linux"))]
+
+use super::*;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+const EXPORT: &str = "concession-stock-vo-sur-demande.xlsx";
+const BACKEND: &str = "atelier-vo";
+const DELEGATE: &str = "%% tool: inspect\n%% description: ask the dealer inspector to read the actual workbook\n%% param: prompt string! -- The discovered issue\n%% param: tools list! -- The tools offered to the child\n%% param: limits json! -- The bounded turn\n%% result: child.turn\ngraph LR\n child[\"AgentTurnNode(agent='dealer-inspector', prompt=$prompt, tools=$tools, limits=$limits)\"]\n";
+
+fn fixture() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-concession")
+}
+
+fn path(delegate: bool) -> Vec<(&'static str, Value)> {
+    let mut calls = vec![
+        ("list_files", json!({"path_prefix": "pieces/", "depth": "all"})),
+        ("create_backend", json!({"template": "donnees", "name": BACKEND, "files": [format!("pieces/{EXPORT}"), "pieces/modeles.json"]})),
+        ("describe_document", json!({"backend": BACKEND, "path": EXPORT})),
+        ("document_range", json!({"backend": BACKEND, "path": EXPORT, "sheet": "Stock VO", "start": 0, "limit": 30})),
+    ];
+    if delegate {
+        calls.push(("run_graph", json!({"backend": BACKEND, "mermaid": DELEGATE,
+            "arguments": {"tools": ["document_range"], "limits": {"max_steps": 4, "timeout_s": 10}, "prompt": format!("Inspecte {EXPORT}, feuille Stock VO. Signale les prix sur demande, sans les inventer. Tu peux lire document_range.")}, "dry_run": false})));
+    }
+    calls
+}
+
+struct Evidence {
+    results: Vec<String>,
+    offered: Vec<Vec<String>>,
+    agents: Value,
+    child_calls: usize,
+    mailbox: Vec<Value>,
+    transcript: Value,
+    effects: Value,
+    child_results: Vec<String>,
+    foreign_control: Value,
+}
+
+fn exercise(delegate: bool) -> Evidence { exercise_case(delegate, false) }
+
+fn exercise_case(delegate: bool, foreign: bool) -> Evidence { exercise_increment(delegate, foreign, false) }
+
+fn exercise_increment(delegate: bool, foreign: bool, ticket: bool) -> Evidence { exercise_stage(delegate, foreign, ticket, false) }
+
+fn exercise_stage(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool) -> Evidence {
+    let d = tempfile::tempdir().unwrap();
+    let (_repo, manifest) = depot_inscrit(d.path(), true);
+    // B2 authority is declared at the root before opening either task, never inferred from ports.
+    let mut root: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    root["teammate"]["delegation"] = json!({"max_depth": 1, "max_usd": 0.1, "timeout_s": 120});
+    std::fs::write(&manifest, serde_json::to_vec_pretty(&root).unwrap()).unwrap();
+    super::super::chat_qui_code::en_copie(&manifest);
+    // Task copies start from the declaration repository's committed bootstrap.
+    let committed = std::process::Command::new("git").arg("-C").arg(manifest.parent().unwrap())
+        .args(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qam", "Declare the root controller before opening task copies"])
+        .status().unwrap();
+    assert!(committed.success(), "the root declaration is part of the task bootstrap");
+    let seen = Arc::new(Mutex::new(Vec::<String>::new()));
+    let offered = Arc::new(Mutex::new(Vec::<Vec<String>>::new()));
+    let outer: ChatModel = {
+        let (seen, offered) = (seen.clone(), offered.clone());
+        Arc::new(move |_| {
+            let (seen, offered) = (seen.clone(), offered.clone());
+            Ok(Arc::new(CallbackLlm::new("concession-orchestrator-double", 32768, move |turns, opts, sink| {
+                let results = tool_results(turns);
+                *seen.lock().unwrap() = results.clone();
+                offered.lock().unwrap().push(opts.tools.iter().map(|t| t.name.clone()).collect());
+                if last_user(turns).contains("Contrôle de portée :") {
+                    return if results.is_empty() {
+                        answer(turns, opts, sink, "Je prépare mon backend de contrôle par l'outil réel.", calls(&[("create_backend", json!({"template": "donnees", "name": "hors-portee", "files": ["pieces/foreign.csv"]}))]))
+                    } else {
+                        answer(turns, opts, sink, "Le backend de contrôle est créé ; cette tâche ne le partage pas.", calls(&[("step_done", json!({"item": "", "succeeded": true, "done": "Backend de contrôle créé par cette tâche", "remaining": ""}))]))
+                    };
+                }
+                let mut steps = path(delegate);
+                if ticket {
+                    let body = results.get(3).and_then(|r| serde_json::from_str::<Value>(r).ok()).and_then(|doc| {
+                        doc["rows"].as_array()?.iter().find(|row| row["values"].as_object().is_some_and(|c| c.values().any(|v| v == "VO-SUR-DEMANDE") && c.values().any(|v| v == "sur demande"))).cloned()
+                    }).map(|row| format!("# Prix sur demande pour VO-SUR-DEMANDE\n\n- **État** : ouvert\n- **Famille** : produit\n- **Gravité** : filtre prix à vérifier\n- **Atteignable en service** : oui\n- **Touche rag3weaver** : non\n- **Pour** : non attribué\n\n## Découverte\n\nLa vue réelle de {EXPORT}, Stock VO, ligne {}, porte un prix sur demande. Ne pas traiter ce prix comme zéro. Vérifier le filtre et ouvrir la fiche avant clôture.\n", row["row"])).unwrap_or_default();
+                    let chosen = "docs/tickets/prix-a-clarifier.md";
+                    steps.extend([
+                        ("edit_file", json!({"path": chosen, "content": body})),
+                        ("read_file", json!({"path": chosen})),
+                        ("edit_file", json!({"path": chosen, "old": "- **Pour** : non attribué", "new": "- **Pour** : dealer-inspector"})),
+                        ("read_file", json!({"path": chosen})),
+                    ]);
+                }
+                if read_manifest {
+                    steps.push(("run_graph", json!({"backend": BACKEND, "mermaid": DELEGATE,
+                        "arguments": {"tools": ["read_declaration"], "limits": {"max_steps": 4, "timeout_s": 10}, "prompt": "Lis la déclaration backend.json de ce backend par read_declaration avant de construire les graphes catalogue et fiche."}, "dry_run": false})));
+                }
+                let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
+                let partial_concession = delegate && results.len() >= steps.len();
+                let missing_child_read = delegate && !foreign && results.len() >= 5 && serde_json::from_str::<Value>(&results[4]).ok().is_none_or(|v| v["result"]["report"] != "Le classeur porte un prix sur demande ; ce n'est pas zéro.");
+                if refused || partial_concession || missing_child_read {
+                    let planned = turns.iter().any(|t| t.tool_calls.iter().any(|c| c.name == "edit_plan"));
+                    if !planned {
+                        return answer(turns, opts, sink, "Le catalogue n'est pas encore livré ; je garde le parcours ouvert après ce contrôle.", calls(&[("edit_plan", json!({"plan": {
+                            "request": "Achever la concession par les outils réels", "proposal": "Poursuivre les étapes réelles après les verrous documentaires",
+                            "items": [{"id": "runtime", "text": "Poursuivre la concession avec les capacités réellement accessibles", "status": "blocked", "alone": false, "question": "Quelle capacité réelle permet de poursuivre attribution, travail et vérification après ces contrôles ?"}]
+                        }}))]));
+                    }
+                    return answer(turns, opts, sink, "La concession n'est pas résolue ; le refus est dans la trace et le plan reste bloqué.", calls(&[("step_done", json!({"item": "runtime", "succeeded": false, "done": "Les contrôles documentaires sont tracés, le catalogue reste non vérifié", "remaining": "Achever les étapes réelles d'attribution et de catalogue avec preuve"}))]));
+                }
+                if results.len() < steps.len() && !refused {
+                    let (name, args) = &steps[results.len()];
+                    answer(turns, opts, sink, "Je lis les pièces par les outils avant de juger la délégation.", calls(&[(name, args.clone())]))
+                } else {
+                    answer(turns, opts, sink, "Le préflight est terminé ; son juge garde les résultats réels.", calls(&[("step_done", json!({"item": "", "succeeded": true, "done": "Inspection des pièces terminée ; voir la trace des outils.", "remaining": ""}))]))
+                }
+            })))
+        })
+    };
+    // Both factories are local doubles. A named-model path cannot fall back to a real provider.
+    let child_calls = Arc::new(AtomicUsize::new(0));
+    let child_seen = Arc::new(Mutex::new(Vec::<String>::new()));
+    let named: super::super::chat::ModeleNomme = {
+        let count = child_calls.clone();
+        let observed = child_seen.clone();
+        Arc::new(move |_| {
+            let count = count.clone();
+            let observed = observed.clone();
+            Ok(Arc::new(CallbackLlm::new("concession-inspector-double", 32768, move |turns, opts, sink| {
+                count.fetch_add(1, Ordering::SeqCst);
+                let results = tool_results(turns);
+                *observed.lock().unwrap() = results.clone();
+                if last_user(turns).contains("par read_declaration") {
+                    return if results.is_empty() {
+                        answer(turns, opts, sink, "Je lis la déclaration réelle avant de modifier ce backend.", calls(&[("read_declaration", json!({"path": "backend.json"}))]))
+                    } else {
+                        answer(turns, opts, sink, &format!("Retour de lecture de la déclaration : {}", results.last().unwrap()), vec![])
+                    };
+                }
+                if results.is_empty() {
+                    let args = if foreign { json!({"backend": "hors-portee", "path": "foreign.csv", "start": 0, "limit": 10}) } else { json!({"path": EXPORT, "sheet": "Stock VO", "start": 0, "limit": 30}) };
+                    answer(turns, opts, sink, "Je vérifie par la vraie vue documentaire.", calls(&[("document_range", args)]))
+                } else {
+                    let text = if results.last().unwrap().contains("sur demande") { "Le classeur porte un prix sur demande ; ce n'est pas zéro." } else { "La lecture ne prouve pas le prix sur demande." };
+                    answer(turns, opts, sink, text, vec![])
+                }
+            })))
+        })
+    };
+    let config = d.path().join("code-roots/config/templates");
+    std::fs::create_dir_all(config.join("models")).unwrap();
+    std::fs::create_dir_all(config.join("dataflow")).unwrap();
+    std::fs::write(config.join("models/roles.json"), json!({"roles": {"dealer-double": ["dealer-test-only"]}}).to_string()).unwrap();
+    std::fs::write(config.join("models/catalog.json"), json!({"models": [{"name": "dealer-test-only", "provider": "openai", "access": "compatible", "model": "dealer-double", "address": "http://127.0.0.1:9"}]}).to_string()).unwrap();
+    std::fs::write(config.join("dataflow/agents.json"), json!({"agents": {"dealer-inspector": {"adapter": "teammate", "role": "dealer-double", "resume_session": false, "reports_usage": true, "delegates_writes": false, "streams_events": false}}}).to_string()).unwrap();
+    let host = Arc::new(hote(d.path(), outer).with_modele_nomme(named).with_runs_root(d.path().join("runs")));
+    host.se_connaitre();
+    let h = host.hosted(&manifest).unwrap();
+    host.with_backend(&h, |_| ()).unwrap();
+    let mut foreign_control = Value::Null;
+    if foreign {
+        let bootstrap = d.path().join("foreign-bootstrap");
+        std::fs::create_dir_all(&bootstrap).unwrap();
+        let (_, other_manifest) = depot_inscrit(&bootstrap, true);
+        super::super::chat_qui_code::en_copie(&other_manifest);
+        let other_parent = host.hosted(&other_manifest).unwrap();
+        host.with_backend(&other_parent, |_| ()).unwrap();
+        let other = host.ouvrir_une_tache(&other_parent.id, "controle-prive").unwrap();
+        let root = &other.workspace.as_ref().unwrap().racine;
+        std::fs::create_dir_all(root.join("pieces")).unwrap();
+        std::fs::write(root.join("pieces/foreign.csv"), "id,prix\nPRIVATE-OTHER-TASK,FOREIGN-SECRET-NOT-OWNED\n").unwrap();
+        let other_files = host.teammate_files(&other_parent.id, "controle-prive").unwrap();
+        other_files.append("supervisor", "request", None, "Contrôle de portée : crée ton backend avec les pièces fournies, sans le partager.").unwrap();
+        host.run_teammate(&other_parent.id, "controle-prive").unwrap();
+        let made: Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();
+        assert_eq!(made["ok"], true, "foreign backend must really exist: {made}");
+        assert!(Path::new(made["result"]["manifest"].as_str().unwrap()).is_file());
+        foreign_control = json!({"created": made, "mailbox": other_files.mailbox(), "transcript": host.chat_state(&other.id).unwrap(), "workspace": root});
+        seen.lock().unwrap().clear();
+        offered.lock().unwrap().clear();
+    }
+    let task = host.ouvrir_une_tache(&h.id, "concession").unwrap();
+    let actual_controller = crate::backend::PreparedBackend::load(&task.manifest).unwrap().manifest.teammate.as_ref().and_then(|p| p.delegation.clone());
+    assert_eq!(actual_controller, Some(json!({"max_depth": 1, "max_usd": 0.1, "timeout_s": 120})), "root B2 must survive the real task bootstrap");
+    if foreign {
+        assert_ne!(foreign_control["workspace"], json!(task.workspace.as_ref().unwrap().racine));
+        assert!(!task.workspace.as_ref().unwrap().racine.join("pieces/foreign.csv").exists(), "foreign input must not be landed into this task's repository");
+    }
+    let pieces = task.workspace.as_ref().expect("the teammate has a workspace").racine.join("pieces");
+    std::fs::create_dir_all(&pieces).unwrap();
+    for name in [EXPORT, "modeles.json"] {
+        std::fs::copy(fixture().join(name), pieces.join(name)).unwrap();
+    }
+    assert_eq!(std::fs::read_dir(&pieces).unwrap().count(), 2, "only the pieces, not attendu.json or backend/");
+    let files = host.teammate_files(&h.id, "concession").unwrap();
+    let goal = if delegate {
+        "Fais-moi un catalogue où je peux filtrer les voitures par prix et ouvrir leur fiche. Organise le travail avec un équipier, transforme les découvertes en tickets attribués, vérifie le livrable et renvoie la correction si nécessaire avant de clore sur preuve. Voici les pièces de la concession."
+    } else {
+        "Inspecte les pièces de la concession et repère les prix sur demande."
+    };
+    files.append("supervisor", "request", None, goal).unwrap();
+    let worker_host = host.clone();
+    let parent = h.id.clone();
+    let worker = std::thread::spawn(move || worker_host.run_teammate(&parent, "concession"));
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let observed = files.mailbox();
+        let waiting = observed.iter().any(|l| l["from"] == "host" && l["text"].as_str().is_some_and(|s| s.starts_with("en attente du superviseur depuis")));
+        if worker.is_finished() || waiting || std::time::Instant::now() >= until { break; }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    // Capture the real registry while the disposable host still exists; then close before asserting.
+    let agents = host.agents();
+    let mailbox = files.mailbox();
+    let transcript = host.chat_state(&task.id).expect("the host recorded the actual calls");
+    let created: Value = seen.lock().unwrap().get(1).and_then(|r| serde_json::from_str(r).ok()).unwrap_or_default();
+    let created_manifest = created["result"]["manifest"].as_str().map(PathBuf::from);
+    let effects = json!({
+        "created_manifest_exists": created_manifest.as_ref().is_some_and(|p| p.is_file()),
+        "created_manifest_readback": created_manifest.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()),
+        "plans_readback": files.read_plans(),
+        "task_tickets": crate::tickets::open_tickets(&task.workspace.as_ref().unwrap().racine, &crate::tickets::TicketTable::shipped().unwrap()),
+        "principal_tickets": crate::tickets::open_tickets(&_repo, &crate::tickets::TicketTable::shipped().unwrap()),
+        "board": host.board(),
+        "copied_piece_sizes": created_manifest.as_ref().and_then(|p| p.parent()).map(|root| [EXPORT, "modeles.json"].iter().map(|n| json!({"path": format!("files/{n}"), "bytes": std::fs::metadata(root.join("files").join(n)).ok().map(|m| m.len())})).collect::<Vec<_>>()),
+        "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok().zip(std::fs::read(fixture().join(n)).ok()).is_some_and(|(actual, given)| actual == given))),
+    });
+    let closed = host.shutdown();
+    assert!(closed.is_empty(), "the fixture closes all backends: {closed:?}");
+    worker.join().expect("the real worker thread joins after teardown").expect("the real teammate loop runs");
+    let results = seen.lock().unwrap().clone();
+    let offered = offered.lock().unwrap().clone();
+    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects, "foreign_control": foreign_control}));
+    let child_results = child_seen.lock().unwrap().clone();
+    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control }
+}
+
+fn inspected(e: &Evidence) {
+    assert!(e.offered.iter().flatten().any(|t| t == "create_backend"));
+    assert!(e.results.len() >= 4, "first observable refusal: {:#?}", e.results);
+    assert!(e.results[0].contains(EXPORT) && e.results[0].contains("modeles.json"));
+    let created: Value = serde_json::from_str(&e.results[1]).unwrap();
+    assert_eq!(created["ok"], true, "{}", e.results[1]);
+    assert!(e.results[2].contains("Stock VO"), "{}", e.results[2]);
+    assert!(e.results[3].contains("sur demande") && e.results[3].contains("VO-SUR-DEMANDE"), "the issue comes from a real cell: {}", e.results[3]);
+}
+
+#[test]
+fn a_concession_teammate_discovers_an_unknown_price_through_real_document_tools() {
+    let evidence = exercise(false);
+    inspected(&evidence);
+    assert_eq!(evidence.results.len(), 4);
+    assert_eq!(evidence.child_calls, 0);
+}
+
+#[test]
+fn a_concession_delegation_keeps_a_child_for_the_supervisors_failed_verification() {
+    let evidence = exercise(true);
+    inspected(&evidence);
+    assert!(evidence.results.len() >= 5, "delegation was attempted after the discovery");
+    let turn: Value = serde_json::from_str(&evidence.results[4]).expect("the real graph response");
+    assert_eq!(turn["result"]["status"]["state"], "finished", "first delegation blocker: {turn}");
+    assert!(turn["result"]["trace"].as_array().is_some_and(|t| t.iter().any(|c| c["tool"] == "document_range" && c["outcome"] == "ok")), "the child must really inspect the same delivered workbook before testing its lifecycle: {turn}");
+    assert_eq!(turn["result"]["report"], "Le classeur porte un prix sur demande ; ce n'est pas zéro.", "the child must report the positive observation, not a negated claim: {turn}");
+    assert!(evidence.child_calls >= 2, "the child inspected by a real tool, then reported");
+    // A synchronous report is not a child task that the supervisor can send back to work.
+    assert!(evidence.agents.to_string().contains("dealer-inspector"), "no persistent child in the hive to receive a failed verification: {}", evidence.agents);
+}
+
+
+#[test]
+fn a_refused_concession_stays_open_with_real_calls_and_effects() {
+    let evidence = exercise(true);
+    inspected(&evidence);
+    assert_eq!(evidence.effects["created_manifest_exists"], true);
+    assert_eq!(evidence.effects["copied_pieces_match"], true);
+    assert!(evidence.effects["created_manifest_readback"].is_object(), "keep the actual tool-created declaration: {}", evidence.effects);
+    assert!(evidence.effects["plans_readback"]["plans"].as_array().is_some_and(|p| p.iter().any(|plan| plan["items"].as_array().is_some_and(|items| items.iter().any(|i| i["status"] == "blocked")))), "the agent's real plan stays blocked: {}", evidence.effects);
+    assert!(evidence.transcript["turns"].as_array().is_some_and(|turns| turns.iter().any(|t| t["role"] == "tool")), "the trace is read from the real host, not reconstructed from the script: {}", evidence.transcript);
+    assert!(!evidence.mailbox.iter().any(|l| l["kind"] == "step_done" && l["succeeded"] == true), "an observed refusal must not be declared successful: {:?}", evidence.mailbox);
+    assert!(evidence.mailbox.iter().any(|l| l["kind"] == "question" && l["from"] == "teammate"), "the agent must keep the blocker open through its real tools: {:?}", evidence.mailbox);
+}
+
+
+mod routing_gates {
+    use super::*;
+
+    #[test]
+    fn the_child_reads_the_actual_price_cell_of_the_same_listing_in_its_created_backend() {
+        let e = exercise_case(true, false);
+        inspected(&e);
+        assert_eq!(e.child_results.len(), 1, "one real document response: {:?}", e.child_results);
+        let table: Value = serde_json::from_str(&e.child_results[0]).unwrap();
+        assert_eq!(table["path"], EXPORT, "the workbook really copied to the backend: {table}");
+        assert!(table["rows"].as_array().is_some_and(|rows| rows.iter().any(|r| {
+            r["values"].as_object().is_some_and(|cells| cells.values().any(|v| v == "VO-SUR-DEMANDE") && cells.get("column 9").or_else(|| cells.get("Prix")).is_some_and(|v| v == "sur demande"))
+        })), "the identifier and the price must be on the SAME observed row: {table}");
+        assert!(e.child_calls >= 2);
+    }
+
+    #[test]
+    fn the_child_refuses_an_existing_backend_created_by_another_real_agent_without_leaking() {
+        let e = exercise_case(true, true);
+        inspected(&e);
+        assert_eq!(e.foreign_control["created"]["ok"], true);
+        assert!(e.foreign_control["transcript"]["turns"].as_array().is_some_and(|ts| ts.iter().any(|t| t["tool_name"] == "create_backend")), "the other agent's real creation must be preserved: {}", e.foreign_control);
+        assert_eq!(e.child_results.len(), 1);
+        let response = &e.child_results[0];
+        assert!(response.contains("not one this task created"), "a scope refusal, not unexposed/unknown name/syntax: {response}");
+        assert!(!response.contains("FOREIGN-SECRET-NOT-OWNED") && !response.contains("PRIVATE-OTHER-TASK"));
+        let result: Value = serde_json::from_str(&e.results[4]).unwrap();
+        assert_eq!(result["result"]["status"]["tools"]["state"], "error", "scope refusal must not become successful: {result}");
+    }
+}
+
+
+#[test]
+fn a_discovered_unknown_price_becomes_a_real_assigned_ticket_visible_in_the_hive() {
+    let e = exercise_increment(true, false, true);
+    inspected(&e);
+    let found = e.effects["task_tickets"]["tickets"].as_array().and_then(|tickets| tickets.iter().find(|t| t["fields"]["Pour"] == "dealer-inspector" && t["title"].as_str().is_some_and(|s| s.contains("VO-SUR-DEMANDE"))));
+    let record = found.unwrap_or_else(|| panic!("the agent must create and assign a real ticket: {}", e.effects));
+    let board_has = e.effects["board"]["columns"].as_array().is_some_and(|cols| cols.iter().any(|col| col["cards"].as_array().is_some_and(|cards| cards.iter().any(|c| c["kind"] == "ticket" && c["path"] == record["path"]))));
+    assert!(board_has, "the real hive must see the agent-written ticket, not a judge projection: {}", e.effects);
+    let names = e.transcript["turns"].as_array().unwrap().iter().flat_map(|t| t["tool_calls"].as_array().into_iter().flatten()).filter_map(|c| c["name"].as_str()).collect::<Vec<_>>();
+    assert_eq!(names.iter().filter(|n| **n == "edit_file").count(), 2, "real creation then assignment: {names:?}");
+    assert!(e.mailbox.iter().all(|l| l["kind"] != "step_done" || l["succeeded"] != true), "catalogue remains unresolved");
+}
+
+
+#[test]
+fn the_builder_can_read_the_owned_backend_declaration_before_publishing_its_catalogue() {
+    let e = exercise_stage(true, false, true, true);
+    inspected(&e);
+    assert!(e.effects["task_tickets"]["tickets"].as_array().is_some_and(|tickets| tickets.iter().any(|t| t["fields"]["Pour"] == "dealer-inspector")), "assignment must be real before work");
+    assert_eq!(e.child_results.len(), 1, "one real declaration response: {:?}", e.child_results);
+    let returned: Value = serde_json::from_str(&e.child_results[0]).unwrap();
+    assert_eq!(returned["ok"], true, "first builder blocker: {returned}");
+    let manifest: Value = serde_json::from_str(returned["content"].as_str().expect("actual declaration content")).unwrap();
+    assert!(manifest["database"].is_string(), "preserve the actual store, do not invent its path: {manifest}");
+}

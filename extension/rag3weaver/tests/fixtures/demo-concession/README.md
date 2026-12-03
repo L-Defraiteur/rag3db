@@ -28,3 +28,15 @@ The lines of `modeles.csv`, and the versions, energies, bodies, ranges and price
 base « Car Labelling » of the **ADEME** (Agence de l'environnement et de la maîtrise de l'énergie), published on
 data.gouv.fr under the **Licence Ouverte / Open Licence 2.0** (Etalab). They are reused here with this mention of their
 source; the listings themselves are invented.
+
+## Two-agent variant (scripted doubles only)
+
+`python3 -I generer.py --with-on-request` produces the separate
+`concession-stock-vo-sur-demande.xlsx` and `attendu-sur-demande.json`, with
+one extra listing whose price is literally `sur demande`. The six known
+answers stay the same; the unknown price is never zero and must be excluded
+from a numeric price filter. The historical export and oracle stay unchanged.
+
+Give agents only the workbook, the model data and the goal. The oracle is
+judge-only; do not copy this folder's `backend/` into their workspace. The
+executable checks are `python3 -I test_generer.py` (openpyxl3.1.5).
