@@ -223,3 +223,83 @@ fn normalization_replay_refuses_services_and_external_declarations_before_open()
     assert!(replay_rows(&manifest, "normalize", "rows", heldout()).unwrap_err().contains("symlinks"));
     assert!(!source.path().join("never-open-original.rag3db").exists());
 }
+
+fn documentary_fixture() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-concession")
+}
+fn documentary_rows() -> Vec<Value> {
+    let book = crate::documents::read_workbook(&documentary_fixture().join("concession-stock-vo-sur-demande.xlsx")).unwrap();
+    let sheet = book.sheets.iter().find(|s| s.name == "Stock VO").unwrap();
+    let document = crate::dataflow::document_nodes::sheet_value(sheet, Some(2), &["TOTAL".into()]);
+    let rows = document["rows"].as_array().unwrap().clone();
+    assert_eq!(rows.len(), 15, "fourteen actual listings and their duplicate");
+    rows
+}
+fn documentary_unseen() -> Vec<Value> {
+    let original = documentary_rows();
+    let mut rows = original[..3].to_vec();
+    for (row, (reference, price)) in rows.iter_mut().zip([
+        ("UNSEEN-DOC-HT", "12 345 HT"), ("UNSEEN-DOC-TTC", "23 456€ TTC"),
+        ("UNSEEN-DOC-UNKNOWN", "sur demande")]) {
+        let fields = row.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+        row["Réf"] = json!(reference); row["Prix"] = json!(price);
+        assert_eq!(row.as_object().unwrap().keys().cloned().collect::<Vec<_>>(), fields);
+        assert!(original.iter().all(|old| old["Réf"] != row["Réf"]));
+    }
+    rows
+}
+fn documentary_control() -> tempfile::TempDir {
+    // Red witness: the previous synthetic rule does not read documentary columns.
+    control(RULE)
+}
+fn original_business_expected() -> Vec<Value> {
+    let mut reader = csv::Reader::from_path(documentary_fixture().join("annonces.csv")).unwrap();
+    let mut expected = reader.deserialize::<std::collections::BTreeMap<String, String>>()
+        .map(|r| { let r = r.unwrap(); json!({"ref":r["ref"], "energie":r["energie"],
+            "prix_ttc":r["prix_ttc"].parse::<f64>().unwrap(), "prix_statut":"connu"}) }).collect::<Vec<_>>();
+    assert_eq!(expected.len(), 13);
+    expected.push(json!({"ref":"VO-SUR-DEMANDE", "energie":expected[0]["energie"], "prix_ttc":null, "prix_statut":"sur demande"}));
+    expected
+}
+fn price_projection(rows: &Value) -> std::collections::BTreeMap<String, Value> {
+    let rows = rows.as_array().expect("actual unbounded native records");
+    let by_ref = rows.iter().map(|r| (r["ref"].as_str().unwrap().to_string(),
+        json!({"prix_ttc":r.get("prix_ttc").cloned().unwrap_or(Value::Null), "prix_statut":r["prix_statut"], "energie":r["energie"]})))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    assert_eq!(by_ref.len(), rows.len(), "no duplicate reference hidden by the judge");
+    by_ref
+}
+#[test]
+fn normalization_documentary_replay_uses_the_real_columns_and_rejects_the_fourteen_listing_memo() {
+    let source = documentary_control();
+    let manifest = source.path().join("backend.json");
+    let historical = replay_rows(&manifest, "normalize", "rows", documentary_rows()).expect("documentary schema must execute natively");
+    let historical_rows = historical["response"]["result"].clone();
+    let original_expected = json!(original_business_expected());
+    assert_eq!(historical_rows.as_array().unwrap().len(), 14);
+    assert_eq!(price_projection(&historical_rows), price_projection(&original_expected));
+    let new_expected = json!([
+        {"ref":"UNSEEN-DOC-HT", "prix_ttc":14814.0, "prix_statut":"connu", "energie":"GAZOLE"},
+        {"ref":"UNSEEN-DOC-TTC", "prix_ttc":23456.0, "prix_statut":"connu", "energie":"GAZOLE"},
+        {"ref":"UNSEEN-DOC-UNKNOWN", "prix_ttc":null, "prix_statut":"sur demande", "energie":"GAZOLE"}]);
+    let positive = replay_rows(&manifest, "normalize", "rows", documentary_unseen()).unwrap();
+    assert_eq!(price_projection(&positive["response"]["result"]), price_projection(&new_expected));
+    // A separately persisted control memorizes all fourteen actual stock outputs.
+    let memo = control("input.memo");
+    let memo_manifest = memo.path().join("backend.json");
+    let mut declaration: Value = serde_json::from_slice(&read(&memo_manifest).unwrap()).unwrap();
+    declaration["tools"]["normalize"]["bindings"]["memo"] = historical_rows.clone();
+    std::fs::write(&memo_manifest, declaration.to_string()).unwrap();
+    let memo_graph = "%% tool: normalize\n%% description: synthetic memorized fourteen listings\n%% param: rows list! -- Documentary records\n%% param: memo list! -- Persisted original outputs\n%% result: r.result\ngraph LR\n v[\"ValueNode(type='Any', value=$rows)\"]\n r[\"RhaiNode(script='input.memo', inputs='memo', memo=$memo)\"]\n v -->|value:value| r\n";
+    std::fs::write(memo.path().join("normalize.mmd"), memo_graph).unwrap();
+    let memo_old = replay_rows(&memo_manifest, "normalize", "rows", documentary_rows()).unwrap();
+    assert_eq!(memo_old["response"]["result"], historical_rows);
+    assert_eq!(price_projection(&memo_old["response"]["result"]), price_projection(&original_expected));
+    let memo_new = replay_rows(&memo_manifest, "normalize", "rows", documentary_unseen()).unwrap();
+    assert_ne!(price_projection(&memo_new["response"]["result"]), price_projection(&new_expected));
+    for receipt in [&historical, &positive, &memo_old, &memo_new] { assert_eq!(receipt["response"]["models"]["calls"], 0); }
+    eprintln!("[normalization-documentary-control] {}", json!({"origin":"synthetic_documentary_control_not_agent_delivery",
+        "original_workbook_sha256":sha(&read(&documentary_fixture().join("concession-stock-vo-sur-demande.xlsx")).unwrap()),
+        "original_expected":original_expected,"heldout_expected":new_expected,"heldout_rows":documentary_unseen(),
+        "historical":historical,"positive":positive,"memo_original":memo_old,"memo_heldout":memo_new}));
+}
