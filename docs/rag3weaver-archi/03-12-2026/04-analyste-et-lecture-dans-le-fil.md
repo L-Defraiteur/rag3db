@@ -147,3 +147,14 @@ d'appel ; le graphe reste sans parent d'exécution. Le filtre strict est conserv
 transmet le contexte existant pendant_le_run puis le service parent_run jusqu'au runtime, également
 pour les graphes lancés par Offered. Aucun parent n'est pris d'un argument de modèle ou du Scope budgétaire.
 Copie du premier instantané corrigé mais rouge dans archi-live-red-evidence-v1/first-fix-live.json.
+
+## Contrôle de persistance : rouge d'ordre entre sujets
+
+Source794771e6d6, témoin CPU déterministe
+`a_late_graph_parent_does_not_leave_its_child_out_of_the_written_task` :0/1/0,0.25s,
+validation-37pk2mcx ROUGE101. Le journal reçoit le début enfant et sa lecture avant le début
+du graphe parent (sujets agent/dataflow suivis par deux fils). Le live connaît encore ces événements,
+mais le fichier racine écrit après la fin les perd : l'entrée provisoire sous graph n'est pas
+rapatriée quand son parent root devient connu. Ceci est prouvé par ordre imposé, pas déduit
+rétroactivement d'un film. Journal PC archi-live-order.log conservé avant correction.
+Le raccord doit préserver la lecture à travers ce transfert, sans desserrer le filtre de tâche.
