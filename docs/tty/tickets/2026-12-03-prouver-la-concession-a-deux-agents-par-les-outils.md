@@ -943,3 +943,46 @@ Vertex, nouveau prévol/provider ou run TTY pour ce diagnostic RO.
 Pin de code TTY inchangé :3bdbd11ad615840fc83eaf35662581f2110fe83e.
 Reprise de qualification de la campagne après primitive/pin runtime coordonné,
 pas par un contournement du helper ni par fourniture de credentials.
+
+
+## Reprise app de bureau : vérification PC et compatibilité statique
+
+Levée de pause relayée depuis l’app ; reprise confirmée par commandes PC.
+Worktree tty/21-11-2026-tty-card propre, branche personnelle
+cx-tty-concession-capture-helper-03dec. HEAD3a969e157abfcb34885bf0b8b4da36684aaa400d
+vérifié égal au distant au début de reprise. Code helper3bdbd11ad6 conservé ;
+aucun delta de code, provider, composition, build, essai ou film lancé TTY.
+Preuves antérieures conservées sur luciepc, aucune copie vers tablette.
+
+Dépendance exacte relue sur les refs distantes :
+707d33366cb1835f9b3e75c25699529db4c791e5,
+cx-archi-backend-model-binding-03dec-r1, contient le témoin natif et sa
+ déclaration, pas une API/correction qualifiée. Archi reprend sa recette après
+un refus de compilation campaign_registry::from_banc_declaration dead_code
+(profil sans navigateur), communiqué dans son fil ; pas de rouge causal ou
+vert exécuté par TTY à déduire. Rapport RO relu :b8f4d5c16cb8672fbe34cd3821476f16a188e82f,
+docs/rag3weaver-archi/03-12-2026/15-liaison-des-modeles-avant-ouverture.md.
+Banc confirme sa source propre c1dec112c28bd9cb421abeeb9bd54f592421c8b0,
+aucun essai engagé, rouge359d conservé et lancement filmé à lui seul.
+
+Compatibilité STATIQUE, non qualification de composition :
+- le helper écrit le profil avant la copie de tâche et lie les factories
+  gardées avant Arc/se_connaitre/with_backend ; cela correspond à la direction
+  annoncée par Archi :with_modele_nomme également lié au service avant opener ;
+- sur c1dec, concession_vertex_tests.rs59-67 remplace explicitement les deux
+  raws ; sa factory named admet les trois sources exactes, dont orchestrator,
+  puis passe par campaign.model. Le root service backend est donc couvert
+  côté profil réel Banc, sans alias vers un Callback ;
+- le RAW named du défaut scripté TTY reste limité à dealer/small. Cette limite
+  n’est pas à affaiblir pour masquer une demande root par le service modèle ;
+  les callbacks ne deviennent jamais une preuve de client réel ;
+- Ledger caller partagé installé avant Arc, Scope invocation et garde capture
+  doivent rester ceux de la campagne, avec un unique Metered. Aucun nouveau
+  hook helper identifié nécessaire si l’API gardée annoncée est livrée.
+
+Archi sollicité pour pin exact/API qualifiée ; helper et runtime restent
+séparés. À réception, vérifier l’API et ses preuves avant transmettre un pin
+compatible vérifié à Banc. Ne pas composer707d comme un correctif ni rejouer
+le prévol brut pour attendre un autre résultat. Le vrai GET chat_state et le
+service LLM du graphe font partie des barrières à couvrir, pas seulement la
+préparation native. Les sources/provider réels et essais payants restent Banc.
