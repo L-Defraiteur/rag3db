@@ -32,3 +32,22 @@ source SHA imposé : nœud disponible à100 vs200ms, tentative150ms, puis
 hashchange. Elle démontrera le mécanisme sous cet ordre, pas les instants
 historiques du navigateur ni une qualification de correctif. Aucun Rust,
 serveur, navigateur, provider ou lot L1 modifié par cette sonde.
+
+## Diagnostic discriminant acquis
+
+Rapport03-12/02-diagnostic-ancre-fil.md : source exacte et témoins bruts
+comparés, instrumentation PR1197 présente mais aucune pile liée à cette
+assertion ; la seule capture est le contrôle volontaire bloquee/2s.
+Trois premiers retours thread de208/220/223ms, avant leurs messages visibles.
+
+Sonde CPU publiée5f849 avant exécution : disponibilité100ms donne lit=true ;
+200ms manque la tentative150ms et reste sans scroll/surbrillance jusqu'à3000ms ;
+hashchange la déclenche. Mécanisme intrinsèque démontré, pas attribution
+exclusive du rouge historique ni verdict vert de correctif/React/navigateur.
+40 fichiers de preuves réhachés PC/local ; manifeste final SHA256
+4c91a3fcc8e52095aaa1ee7661bea1340f79f020e709cee9b4d6205bc92f7150.
+
+Archi confirme ticket dédié distinct du FD clos/PR1222, sans édition UI active.
+Aucune édition Thread/TaskThread, build Cargo, rejeu navigateur ou mutation de
+file. L1 reste en attente Usage. Le ticket reste ouvert pour le vrai témoin
+navigateur discriminant, puis correction événementielle/DOM de la primitive.
