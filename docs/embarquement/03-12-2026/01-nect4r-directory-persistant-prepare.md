@@ -97,3 +97,7 @@ branche si nécessaire. Ne pas rejouer les verts sans changement ni nouveau
 signal ; le prochain nouveau témoin requis est la vraie CI native après le geste
 réservé à Lucie. Arbre reçoit la tête qualifiée et les limites ; le ticket persistant
 et les compteurs lot5 restent distincts.
+
+Suite préparée après publication du port Services :
+[adaptateur strict, migration et nouveau Reprendre](02-adaptateur-services-persistant.md).
+PR46 qualifiée PC137natifs/122sans feature, PR41 préservée, aucunGO SDK/intégration déduit.
