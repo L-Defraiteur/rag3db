@@ -2,10 +2,13 @@
 
 ## Reprendre
 
-Blocage courant :prévol Banc359d311056 refusé sur connect_llm brut à
-l’ouverture avant capture (ADC absent exprès). Runtime porté Archi sur
-le ticket Banc cité en fin de rapport. Code TTY3bdb inchangé, aucun GO réel,
-aucun nouveau lancement TTY ; ne pas fournir ADC pour contourner ce refus.
+Reprise PC : helper produit3bdb inchangé, compatibilité vérifiée par blob identique
+avec Archi f6d002128756e30eeab13d277e4453e6b6f4eda5 qualifié chez Archi.
+Banc compose seul la liaison gardée et conserve le lancement fournisseur.
+Le rouge359d d'ouverture brute reste historique, sans ADC ajouté pour le masquer.
+Nouveau contrôle indépendant : [rejeu natif de normalisation](05-rejeu-natif-de-la-normalisation.md),
+sourcef18e19c865, quatre contrôles natifs verts, artefacts synthétiques seulement.
+Branche active : cx-tty-concession-capture-helper-03dec dans le worktree PC ci-dessous.
 
 Dernier pin profil injectable :3bdbd11ad615840fc83eaf35662581f2110fe83e,
 5contrats CPU verts25,91s ; API DealerProfile en fin de ce rapport.
