@@ -1,6 +1,6 @@
 {
   "sha256": {
-    "app.js": "5ed513cee17b49730f46eaddb835dd5a111a8606164bd1003f810c7072dad973",
+    "app.js": "a0813f982afcbb0a3d0afeaeb2af072f959fe0e27444ef0281b7281165ca8b58",
     "app.css": "981c7362d77ab91ab9bcd5017a582758b5a4319654b38748d1a1936f882a9ed9",
     "flux-worker.js": "c2c3411364be64e42f5d6480ff79a7af6238289550fd79aec68de3a3fc6391ac"
   },
@@ -35,5 +35,5 @@
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
   },
-  "node": "v26.13.1"
+  "node": "v22.23.3"
 }

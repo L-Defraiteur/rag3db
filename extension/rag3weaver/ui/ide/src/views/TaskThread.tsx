@@ -95,6 +95,7 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
   // A read started before an answer may arrive after the read that closed its card.
   // As with the chat's turn epoch, only the current read may replace the page's state.
   const mailboxRead = useRef(0);
+  const mailboxPage = useRef(0);
   const load = () => {
     const generation = ++mailboxRead.current;
     return fetch(`/ide/teammate?${new URLSearchParams({ backend, task })}`)
@@ -115,8 +116,9 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
       });
   };
   useEffect(() => {
+    mailboxPage.current += 1;
     void load();
-    return () => { mailboxRead.current += 1; };
+    return () => { mailboxPage.current += 1; mailboxRead.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend, task]);
   // **The stream opened again after a silence** (2 December 2026): the task is read again, and the page says it once.
@@ -152,10 +154,21 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
   // **An answer to what waits** (the terminal's o / n): `answer`, in reply to the waiting line; `approved` for an
   // approval or a held command.
   const answer = async (to: Record<string, unknown>, text: string, approved?: boolean) => {
+    const page = mailboxPage.current;
     const body: Record<string, unknown> = { backend, task, kind: "answer", text, reply_to: to.id, from: "ide" };
     if (approved !== undefined) body.approved = approved;
     const r = await (await fetch("/ide/teammate/mailbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
-    if (!r.ok) setError(r.error ?? "la réponse est refusée");
+    if (page !== mailboxPage.current) return;
+    if (!r.ok) { setError(r.error ?? "la réponse est refusée"); return; }
+    // The host's accepted line is already a fact, even while the next mailbox GET is in flight.
+    // Keep its author and identity; close only the question it answers, never a newer one.
+    const accepted: Line | undefined = r.result?.line;
+    if (accepted?.kind === "answer" && accepted.reply_to === to.id && typeof accepted.id === "string") {
+      mailboxRead.current += 1;
+      setLines((current) => current && !current.some((line) => line.id === accepted.id) ? [...current, accepted] : current);
+      setWaiting((current) => current?.id === to.id ? null : current);
+      setError(null);
+    }
     await load();
   };
   const send = async () => {
