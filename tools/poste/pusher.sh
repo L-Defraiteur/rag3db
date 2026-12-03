@@ -107,13 +107,13 @@ remove_from_queue() {
 poste_lourd() { if [ -n "$POSTE" ]; then POSTE_VOIE=pousseur POSTE_MEM_MAX=32G "$POSTE" cpu -- "$@"; else "$@"; fi; }
 poste_push() { if [ -n "$POSTE" ]; then "$POSTE" push pusher -- "$@"; else "$@"; fi; }
 
-# The kind of a lot, from what it changes since master: docs (only .md), cpp (an engine path), rust (what the push
+# The kind of a lot, from what it changes since master: docs (root docs/ and Markdown anywhere), cpp (an engine path), rust (what the push
 # guard counts as code), scripts (the rest: a poste script, a measuring tool).
 kind_of() { # <head>
   local mb files code
   mb=$(g merge-base origin/master "$1") || return 1
-  files=$(g diff --name-only "$mb" "$1")
-  if [ -z "$(echo "$files" | grep -v '\.md$' | grep .)" ]; then echo docs; return; fi
+  if g diff --quiet "$mb" "$1" -- . ':!docs/' ':!*.md'; then echo docs; return; fi
+  files=$(g diff --no-renames --name-only "$mb" "$1") || return 1
   if echo "$files" | grep -qE "$ENGINE_PATHS"; then echo cpp; return; fi
   code=$(cd "$WT" && bash "$GUARD" --code-apporte "$mb" "$1")
   if [ -n "$code" ]; then echo rust; else echo scripts; fi
@@ -737,7 +737,7 @@ push_plain() { # <base> → 0 pushed, 1 master moved with code, 2 refused
     gfetch -q origin master || return 2
     fresh=$(g rev-parse FETCH_HEAD)
     if [ "$fresh" != "$base" ]; then
-      [ -z "$(g diff --name-only "$base" "$fresh" -- . ':!*.md')" ] || return 1
+      g diff --quiet "$base" "$fresh" -- . ':!docs/' ':!*.md' || return 1
       g rebase -q "$fresh" > /dev/null 2>&1 || { g rebase --abort 2>/dev/null; return 1; }
       log "$TRAIN_LABEL" "master a bougé en docs seules" "reposé sur $(g rev-parse --short "$fresh"), sans rejeu"
       base=$fresh
