@@ -97,3 +97,16 @@ tâche concession backendfc65169e4d21 (agent:concession-ba99cc), backend créé
 atelier-vo/templates/backends/donnees/backend.json. results[1] et results[4]
 ainsi que child_results sont conservés dans le même objet brut. Backend de
 l'adaptateur candidat, pas cause démontrée ni accès/persistance qualifiés.
+
+
+## Précision directe : seuls les modèles sont doublés
+
+Lucie exige les outils réels jusqu'à résolution, juge observateur seulement.
+Auditer maintenant le préflight : conserver les appels réellement enregistrés
+par l'hôte et les effets lus après les outils, puis empêcher le script modèle
+de dire step_done réussi lorsqu'il vient de recevoir un refus enfant. La
+préparation de l'hôte, la demande initiale et ses pièces restent le bootstrap,
+pas un ticket client ou un livrable créé par le juge. Aucune affectation,
+correction, vérification ou clôture ne doit être réalisée par le harnais.
+Banc recevra scénario, trace et même oracle dès le premier parcours complet
+qualifié ; le préflight bloqué ne constitue pas cette livraison.

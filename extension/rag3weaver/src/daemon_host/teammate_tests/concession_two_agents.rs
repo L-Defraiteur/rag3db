@@ -33,6 +33,9 @@ struct Evidence {
     offered: Vec<Vec<String>>,
     agents: Value,
     child_calls: usize,
+    mailbox: Vec<Value>,
+    transcript: Value,
+    effects: Value,
 }
 
 fn exercise(delegate: bool) -> Evidence {
@@ -103,13 +106,21 @@ fn exercise(delegate: bool) -> Evidence {
     let played = host.run_teammate(&h.id, "concession");
     // Capture the real registry while the disposable host still exists; then close before asserting.
     let agents = host.agents();
+    let mailbox = files.mailbox();
+    let transcript = host.chat_state(&task.id).expect("the host recorded the actual calls");
+    let created: Value = seen.lock().unwrap().get(1).and_then(|r| serde_json::from_str(r).ok()).unwrap_or_default();
+    let created_manifest = created["result"]["manifest"].as_str().map(PathBuf::from);
+    let effects = json!({
+        "created_manifest_exists": created_manifest.as_ref().is_some_and(|p| p.is_file()),
+        "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok() == std::fs::read(fixture().join(n)).ok())),
+    });
     let closed = host.shutdown();
     assert!(closed.is_empty(), "the fixture closes all backends: {closed:?}");
     played.expect("the real teammate loop runs");
     let results = seen.lock().unwrap().clone();
     let offered = offered.lock().unwrap().clone();
-    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone()}));
-    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst) }
+    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects}));
+    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects }
 }
 
 fn inspected(e: &Evidence) {
@@ -142,4 +153,16 @@ fn a_concession_delegation_keeps_a_child_for_the_supervisors_failed_verification
     assert!(evidence.child_calls >= 2, "the child inspected by a real tool, then reported");
     // A synchronous report is not a child task that the supervisor can send back to work.
     assert!(evidence.agents.to_string().contains("dealer-inspector"), "no persistent child in the hive to receive a failed verification: {}", evidence.agents);
+}
+
+
+#[test]
+fn a_refused_concession_stays_open_with_real_calls_and_effects() {
+    let evidence = exercise(true);
+    inspected(&evidence);
+    assert_eq!(evidence.effects["created_manifest_exists"], true);
+    assert_eq!(evidence.effects["copied_pieces_match"], true);
+    assert!(evidence.transcript["turns"].as_array().is_some_and(|turns| turns.iter().any(|t| t["role"] == "tool")), "the trace is read from the real host, not reconstructed from the script: {}", evidence.transcript);
+    assert!(!evidence.mailbox.iter().any(|l| l["kind"] == "step_done" && l["succeeded"] == true), "an observed refusal must not be declared successful: {:?}", evidence.mailbox);
+    assert!(evidence.mailbox.iter().any(|l| l["kind"] == "question" && l["from"] == "teammate"), "the agent must keep the blocker open through its real tools: {:?}", evidence.mailbox);
 }
