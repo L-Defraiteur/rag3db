@@ -96,3 +96,9 @@ argv[1]=optionXML ne déclenche pas l'enregistrement du runner. Correction de
 recette seulement à figer avant relance des phases nonjouées, aucun rebuild ou
 assouplissement de l'oracle cas>0. J03/J04restentROUGESimmuables ; libGinstallée
 conservée, aucun dépôt moteur/intégration sans preuve et coordination.
+
+Recette corrigée source-publiée avant qualification sous
+03-12-2026/tools/eviction-queue-remaining.sh : filtreargv1, XMLensuite, native
+failfast, cas>0 et aucun skip/disabled/error ; sourcea57 et empreintesJ04inchangées
+exigées, dossierneuf, ni build ni rejeutransactions/known-red ni mutationSDK.
+Syntaxebashseulecontrôlée àpublication ; pas encore résultat de ces phases.
