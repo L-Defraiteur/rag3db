@@ -243,7 +243,7 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
             raw_chat(source)?,
             chat_ledger.clone(),
-            &source.model,
+            "scripted-orchestrator",
             "synthetic-b2",
             true,
         )))
