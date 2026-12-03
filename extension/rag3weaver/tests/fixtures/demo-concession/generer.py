@@ -11,6 +11,7 @@ the tax), a mileage as text or in thousands (« 45k km »), a year as « 01/2022
 `salissures` counts each kind over the data lines, once per line and per kind, on the cell as written, under a stable
 key (`clé`) the cleaning rules declare.
 """
+import argparse
 import csv
 import datetime
 import json
@@ -74,9 +75,12 @@ def line(a: dict, d: dict) -> tuple[list, set]:
         kinds.add("year_in_version")
     if d["energy"] != a["energie"]:
         kinds.add("energy_variant")
-    ttc = int(a["prix_ttc"])
+    ttc = int(a["prix_ttc"]) if d["price"] != "on_request" else 0
     price = {"number": ttc, "text": f"{spaced(ttc)} €", "ttc": f"{ttc}€ TTC"}.get(d["price"])
-    if d["price"] == "ht":
+    if d["price"] == "on_request":
+        price = "sur demande"
+        kinds.add("price_on_request")
+    elif d["price"] == "ht":
         ht = ttc / 1.2
         assert ht == int(ht), f"{a['ref']}: {ttc} € has no whole price before tax"
         price = f"{spaced(int(ht))} HT"
@@ -122,12 +126,24 @@ def fix_the_bytes(path: str) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--with-on-request", action="store_true", help="Separate team-demo pieces with an unknown price; historical outputs are untouched")
+    args = parser.parse_args()
     listings = list(csv.DictReader(open("annonces.csv", encoding="utf-8")))
     models = list(csv.DictReader(open("modeles.csv", encoding="utf-8")))
-    lines, counts = [], {k: 0 for k, _ in KINDS}
+    dirt = dict(DIRT)
+    kinds = list(KINDS)
+    if args.with_on_request:
+        extra = dict(listings[0], ref="VO-SUR-DEMANDE", prix_ttc="", role="piège du prix sur demande")
+        dirt[extra["ref"]] = dict(dirt[listings[0]["ref"]], price="on_request", duplicate=False)
+        listings.append(extra)
+        kinds.append(("price_on_request", "prix sur demande, inconnu : jamais zéro"))
+    export = "concession-stock-vo-sur-demande.xlsx" if args.with_on_request else "concession-stock-vo-sale.xlsx"
+    oracle = "attendu-sur-demande.json" if args.with_on_request else "attendu.json"
+    lines, counts = [], {k: 0 for k, _ in kinds}
     for a in listings:
-        row, kinds = line(a, DIRT[a["ref"]])
-        repeats = 2 if DIRT[a["ref"]].get("duplicate") else 1
+        row, kinds = line(a, dirt[a["ref"]])
+        repeats = 2 if dirt[a["ref"]].get("duplicate") else 1
         for n in range(repeats):
             lines.append(row)
             for k in kinds:
@@ -147,10 +163,10 @@ def main() -> None:
     ws.append(["TOTAL", None, None, f"{len(lines)} lignes"])
     dirt = wb.create_sheet("salissures")
     dirt.append(["salissure", "lignes touchées", "clé", "origine"])
-    for key, label in KINDS:
+    for key, label in kinds:
         dirt.append([label, counts[key], key, "injectée"])
-    wb.save("concession-stock-vo-sale.xlsx")
-    fix_the_bytes("concession-stock-vo-sale.xlsx")
+    wb.save(export)
+    fix_the_bytes(export)
 
     records = [{"cle": m["cle"], "marque": m["marque"], "modele": m["modele"], "version": m["version"], "energie": m["energie"],
                 "carrosserie": m["carrosserie"], "gamme": m["gamme"], "prix_neuf": float(m["prix_neuf"])} for m in models]
@@ -168,10 +184,12 @@ def main() -> None:
         "answers": [{"ref": a["ref"], "prix_ttc": int(a["prix_ttc"])} for a in answers],
         "traps": {a["ref"]: a["role"] for a in listings if a["role"].startswith("piège")},
     }
-    with open("attendu.json", "w", encoding="utf-8") as f:
+    if args.with_on_request:
+        expected["unknown_prices"] = ["VO-SUR-DEMANDE"]
+    with open(oracle, "w", encoding="utf-8") as f:
         json.dump(expected, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    print(f"concession-stock-vo-sale.xlsx : {len(lines)} lignes ; {len(models)} modèles ; salissures {counts}")
+    print(f"{export} : {len(lines)} lignes ; {len(models)} modèles ; salissures {counts}")
 
 
 if __name__ == "__main__":
