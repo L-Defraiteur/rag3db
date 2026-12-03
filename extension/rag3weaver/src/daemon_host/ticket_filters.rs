@@ -60,7 +60,10 @@ impl Filters {
 
     pub(super) fn apply(&self, rows: Vec<Value>, misfiled: &Value) -> Value {
         if self.0.is_empty() { return json!({"tickets":rows,"misfiled":misfiled}); }
-        let readers = Readers::shipped();
+        let readers = match Readers::load() {
+            Ok(readers) => readers,
+            Err(why) => return error("date_reader_unavailable", &why),
+        };
         let candidates = rows.len();
         let (mut matches, mut unknown, mut excluded) = (Vec::new(), Vec::new(), 0usize);
         for mut row in rows {
