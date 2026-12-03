@@ -117,3 +117,27 @@ Aucun train rejoué, aucun changement de file, aucun hôte/service partagé pos�
 Pas de clôture avant intégration réelle ; les lots M1/S3/CP ne sont pas déclarés
 requalifiés par ces témoins. Préserver le chantier ownership/TLS distinct
 d'Archi à toute future repose. L1/Usage ne sont ni modifiés ni empilés ici.
+
+## Occurrence enfant pièces jointes — 05:08:01
+
+Train c2e05319eec90d5cd64f09ee6e516c484b198139 sur36ed0f29cc, journal
+pusher-20261203-045114-923-ed-launch-pieces-2/navigateur.log551 :
+116 succès/2 échecs/0 ignoré. Même attente dataset.lit=true absente, message
+présent/page complète ; ancienne surbrillance, pas preuve de défaut des pièces.
+L'autre assertion « the card goes once answered » true≠false est rattachée
+au ticket carte Archi, commitc3c1f06f86 (pas fusionnée avec cette cause).
+Le groupe rouge est conservé même si les isolés de la carte passent.
+
+05:09:55 : pousseur garde ed-launch-pieces-2 en file, instable2/1 pour les
+rondes portant les deux tests ; ce n'est pas un verdict auteur ni un rendu
+définitif de l'enfant. 05:10:04 : nouvelle passe AUTOMATIQUE avec
+ed-backend-reprise-docs-03dec, tête ed203f68a0 sur21f0fb918c. Suivi en cours,
+pas de clôture enfant ni qualification de ses pièces par nos témoins d'ancre.
+
+Archive child-verdict-followup : journal rouge complet et isolés disponibles
+préservés. Attention : les trois répertoires de relance ont été réutilisés
+par test dans deduction_reruns ; leurs bruts présents ne couvrent que la
+carte (trois1/0/0), pas les relances ancre. L'agrégat officiel2/1 est conservé
+séparément ; bruts ancre manquants non reconstitués. Ticket outillage dédié
+2026-12-03-les-relances-de-plusieurs-temoins-ecrasent-les-journaux-precedents.
+Aucun rejeu, dépôt ou changement de file manuel ; source ancre66 inchangée.
