@@ -436,10 +436,9 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         }) {
             break values;
         }
-        assert!(
-            std::time::Instant::now() < journal_deadline,
-            "task journals missing after conclusion"
-        );
+        if std::time::Instant::now() >= journal_deadline {
+            break values;
+        }
         std::thread::sleep(std::time::Duration::from_millis(20));
     };
     let bindings_after: Vec<_> = binding_paths
@@ -464,6 +463,14 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
             .unwrap();
         serde_json::to_writer_pretty(file, &evidence).unwrap();
     }
+    assert!(
+        journals
+            .iter()
+            .any(|j| j["evenements"].as_array().is_some_and(|events| events
+                .iter()
+                .any(|e| e["kind"] == "ToolCallFinished" && e["tool"] == "step_done"))),
+        "task journals missing after conclusion: {evidence}"
+    );
     assert!(
         output.contains("A17") && output.contains("notes/deliveries.csv"),
         "returned result persisted: {evidence}"
