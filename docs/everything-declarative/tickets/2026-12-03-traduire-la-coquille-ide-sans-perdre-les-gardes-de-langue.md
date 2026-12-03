@@ -73,3 +73,17 @@ du nouveau module *.test.mjs comme des appels applicatifs. Exclusion des
 modules de test, extension de son exclusion i18n.test.mjs existante ; aucun
 fichier runtime exclu, aucune fausse clé ajoutée aux catalogues. Journal
 build/check.log rouge conservé avant cette correction du contrôle.
+
+Rebuild contrôlé après diagnostic : gardes AST synthétiques et sources réelles
+VERTES ; parité/catalogues/montants/repli VERT ; bundle --check octets identiques.
+JS/bundle.json copiés depuis PC, CSS et worker inchangés. Aucun vert navigateur
+correctif anticipé. Les nouvelles chaînes shell.* ne remplacent pas usage.*.
+
+## Autre manque L0 à départager avant qualification
+
+Lecture de i18n.tsx : firstGuess lit la préférence du navigateur ; quand le
+GET hôte répond null (aucun choix de cette personne), l'effet n'adopte rien.
+Un ancien cache fr pourrait donc imposer le français à une personne sans choix,
+contrairement à l'anglais par défaut décidé et à l'autorité hôte. Préparer un
+vrai témoin navigateur cache fr/hôte null avant de corriger ; le reload avec
+cache vidé ne couvre pas ce cas. Pas d'attribution à la persistance hôte.
