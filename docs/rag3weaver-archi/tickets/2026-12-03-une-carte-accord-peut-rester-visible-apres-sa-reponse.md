@@ -62,3 +62,9 @@ historique complet restera joué pour cette garantie distincte.
 Contrôles : POST refusé réellement par texte vide, ancien ACK après un nouvel
 accord, réponses GET antérieures relâchées sans ouvrir à nouveau l'accord.
 Trois fonctions sont publiées avant essai ; aucun correctif TaskThread appliqué.
+
+Avant baseline, parent de fixture ownershipf8b31dab7a composé sans conflit pour
+ne pas mêler l'ancien shutdown auxiliaire à cette causalité UI. TaskThread est
+toujours octet-identique au correctif554df ; useAnchor reste66efd990ed.
+La première assertion juge l'instant après ACK/fil récent, avant toute réponse
+GET relâchée ; l'instant après relâchement des anciens GET est jugé séparément.
