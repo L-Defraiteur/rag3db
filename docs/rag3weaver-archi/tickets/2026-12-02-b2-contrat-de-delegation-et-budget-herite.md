@@ -122,3 +122,25 @@ et les preuves. Archive23 entrées+manifest, PC/tablette réhash0écart :
 bf42ae80bc0d1098742b3d9bff791a0d4f35ea43d6ea288593ef014eda058ea2.
 Le parent et ce ticket restent ouverts pour l'intégration dépendante ; aucun
 chemin réel n'est réputé employer les scopes, aucun provider n'a été appelé.
+
+## Raccord runtime autorisé le 3 décembre, après FD intégré
+
+FD554dfab1a0/PR1221 vérifié ancêtre master ; Codeparsers a accusé réception.
+WT neuf03-12-2026-b2-runtime, branchecx-archi-b2-runtime-03dec-r1, base554dfab1a0.
+Le noyau indépendant est repris sans conflit sur daily_cap intégré, ancien lot conservé.
+Banc garde ses fixtures49e85/5560 ; archi porte le runtime, sans provider réel.
+
+Contrat de raccord : un Scope de contrôleur entre dans le run, capturé par la
+fabrique d'adaptateurs et transmis explicitement aux enfants ; l'argument session
+ou limits du modèle ne fournit jamais l'identité parent. Le Scope courant remplace
+la réserve ordinaire du MeteredLlm unique, avec max_tokens complet sous borne B2.
+Les enfants publient leur run et la filiation au parent, les réservations et les
+règlements gardent la même identité ; refus avant callback en cas de plafond,
+délai expiré, profondeur interdite ou élargissement. Le contrôleur d'équipier lira
+une politique déclarative optionnelle delegation (argent et durée explicites,
+profondeur1 par défaut), une seule autorité pour les pas d'un lancement.
+Les anciens chemins sans politique restent compatibles ; une délégation bornée
+sans autorité parent sera refusée, pas promue racine depuis les ports du graphe.
+Témoins de raccord à publier avant correction, puis rouge conservé. Annulation
+physique d'un fournisseur silencieux et reprise après redémarrage ne seront pas
+inférées des seuls contrôles d'admission : preuve séparée requise avant modèle réel.

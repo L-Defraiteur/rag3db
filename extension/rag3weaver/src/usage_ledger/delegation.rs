@@ -229,3 +229,34 @@ fn spending_for(ledger: &Ledger, prices: &Prices, session: &str, run: &str, held
 
 #[cfg(test)]
 mod tests;
+
+thread_local! {
+    static CURRENT: std::cell::RefCell<Option<Scope>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The controller's scope on this thread. Captured explicitly before a graph crosses threads.
+pub fn current() -> Option<Scope> { CURRENT.with(|s| s.borrow().clone()) }
+
+/// A lexical controller authority; cannot be transferred to another thread.
+pub struct Entered {
+    before: Option<Scope>,
+    _caller: super::Attribution,
+    _local: std::marker::PhantomData<std::rc::Rc<()>>,
+}
+
+impl Scope {
+    pub fn enter(&self) -> Entered {
+        Entered {
+            before: CURRENT.with(|s| s.borrow_mut().replace(self.clone())),
+            _caller: super::attribute(self.caller.clone()),
+            _local: std::marker::PhantomData,
+        }
+    }
+}
+
+impl Drop for Entered {
+    fn drop(&mut self) { CURRENT.with(|s| *s.borrow_mut() = self.before.take()); }
+}
+
+#[cfg(test)]
+mod runtime_tests;
