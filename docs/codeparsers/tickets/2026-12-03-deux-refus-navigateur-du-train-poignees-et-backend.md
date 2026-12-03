@@ -328,3 +328,28 @@ l'entrée chat, AVANT vue, envoi, attachement et observation sans rechargement.
 L'ancre ne figure pas dans les échecs de cet isolé ; cela ne prouve pas sa
 correction. Aucun lien causal TTY/Usage inféré ; provenance et empreintes
 rapportées par TTY, sans réempreintage CP. Aucun run/redépôt/L1/A2 demandé ici.
+
+## Occurrence ED-2 du03/12 à11:52:29
+
+Signal ED : tête13ef0690ef, navigateur115PASS/2FAIL/0ignored :
+fin_index_chat_barre(log503) et worktree_attache(log518), deux signatures
+déjà suivies ci-dessus. Les deux refusent PRETE après20s AVANT leurs scénarios,
+#send non-disabled ET #lien « flux : ouvert » indépartagés ; pages Prêt,
+en_vol[], erreurs[]. Aucune causalité ED/CP déduite.
+
+Selon le pousseur cité par ED à11:53:42, isolés verts×3 ; les trois bruts de
+relance disponibles ne conservent toutefois que le dernier test(attachement).
+Ils ne prouvent PAS trois relectures indépendantes de la fin d'index ; pas de
+bruts reconstruits. Archive ED23 fichiers, manifeste ddd541…f1f7f (empreinte
+abrégée transmise, pas SHA complet vérifié par CP), sous PC journaux-ed/
+delegated-tools-20261203-return-115354, copie locale tailles/SHA sans écart
+selon ED. Rendu final11:53:54 pour conflit README après prise avec
+search-in-files-2 sur10ef : distinct des refus navigateur, sans attribution.
+
+Reprise ED839cd28d9578aba8d476f441d21ef5aab3ca031c,
+branche cx-ed-delegated-tools-r5/base10ef : section README ED avant le bloc
+search_in_files, nouveauté hors insertion d'en-tête CP. Fusion statique annoncée
+acf153ab11+839 sans conflit, tree852996c703, chaque paragraphe et nouveauté
+présent une fois. Ce constat n'est ni une intégration ni un vert runtime commun.
+Qualification ED12+5+1/features en cours au signal, puis dépôt ordinaire par ED ;
+aucun code CP importé selon ED et aucun rejeu de train ou changement de file CP.
