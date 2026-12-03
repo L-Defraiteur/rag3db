@@ -190,7 +190,7 @@ impl TeammateAdapter {
         let Some(host) = self.host.upgrade() else {
             return failed("the host is gone");
         };
-        let Some(origin) = host.hote_par_id(&self.backend_id) else { return failed("the originating backend is gone") };
+        let origin = match host.hote_par_id(&self.backend_id) { Ok(origin) => origin, Err(why) => return failed(why) };
         let owner = host.taches.lock().unwrap_or_else(|p| p.into_inner()).values().find(|t| t.id == self.backend_id).cloned();
         let created = match owner {
             Some(task) => match host.teammate_files(&task.parent, &task.nom) { Ok(f) => Some(f), Err(why) => return failed(why) },
