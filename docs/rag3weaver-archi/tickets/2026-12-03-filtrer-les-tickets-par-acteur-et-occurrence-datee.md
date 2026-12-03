@@ -1,0 +1,38 @@
+# Filtrer les tickets par acteur et occurrence datée
+
+- **État** : ouvert — inventaire et premier incrément en préparation
+- **Famille** : produit
+- **Gravité** : réponse fausse si identité, auteur, affectation ou date sont inférés de la prose
+- **Atteignable en service** : non pour les nouveaux filtres, absents ; lecture initiale non intégrée à ce relevé
+- **Touche rag3weaver** : oui, list_tickets et contrat des sources de tickets
+- **Pour** : Archi (lecture/filtres), ED (coordination persistance acteurs/événements), Banc (parcours agent)
+- **Signalé par** : Lucie, extension du mandat board le 3 décembre 2026
+- **Ouvert le** : 2026-12-03
+
+## Parent, branche et sources figées
+
+Suite du ticket Banc `docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md` (rapport/ticket au SHA `ccb25c8c07`). Premier raccord figé `391aa573efacf094cc6c687de81c4cf67cad2797`, 12CPU/F9 9/9 : ne pas lui attribuer cette extension. Nouvelle branche `cx-archi-ticket-filters-03dec-r1`, WT `~/git_workspaces/archi/03-12-2026-ticket-filters`, issue du seul source initial. Pas de mutation du lot initial, de la file ou de service partagé.
+
+## Inventaire relu avant code
+
+- `templates/tickets/tickets.json` + `tickets::TicketTable` : en-tête canonique, `Pour` et `Ouvert le` facultatifs. `docs/tickets/README.md` définit Pour comme porteur/session attendue, Signalé par comme origine du signalement. Ni l'un ni l'autre n'est l'identité authentifiée d'un créateur. Pas d'historique d'affectation dans cette table.
+- `tickets::all_tickets`/`open_tickets` : état courant du Markdown et emplacement, pas journal de commentaires ni événements ticket. `Ouvert le` est une déclaration métier de date d'ouverture, pas un horodatage de commit ou de fichier. Formats anciens libres ; absence/ambiguïté restent inconnues. Le nom de fichier ne sert pas de repli dans cet incrément ; mtime jamais date métier.
+- `TeammateFiles::append_with` : ligne durable id/at/from/kind/text, extras sans remplacement des champs propres. Identité parfois générique teammate/host ; agents de la ruche sous IDs agent:… et session:…, nom affiché distinct. `agents::contacts` dérive des échanges from/to ; cela ne prouve aucune mention dans un ticket.
+- `JournalDesRuns`/EventBus : runs/acteurs/instants d'exécution, rétention bornée ; aucune relation canonique ticket→création/affectation/commentaire/mention repérée. Un appel edit_file, un auteur Git ou un nom dans une phrase ne prouve pas l'auteur métier d'un commentaire ni une mention structurée.
+- `readers::Readers`, `by_format`, `date_cmp` : primitives déclarées de lecture/comparaison des dates à réutiliser ; vérifier la précision et la validité calendaire avant comparaison. Ne pas modifier le lecteur partagé sans nécessité.
+
+## Contrat cible
+
+Filtres AND combinables : contact mentionné, auteur de commentaire/intervention, créateur, assigné actuel ou passé, période explicitement qualifiée par création/affectation/commentaire/mention. Acteur identifié par ID canonique, pas homonymie de nom affiché. Une occurrence porte type, ticket scoped, id source, acteur, contact ou assigné selon rôle, date/précision/provenance ; historique et couverture connus séparés des valeurs. « Alice a parlé entre A et B » doit trouver UNE occurrence commentaire avec Alice ET sa date dans la période, pas un commentaire Alice ancien plus un commentaire Bob récent. Absence d'histoire ≠ preuve d'absence.
+
+Pas de nouveau registre de faits inventé dans le lecteur. Coordonner avec ED la source déclarée et les points d'écriture authentifiés manquants avant tout raccord de persistance. Ne pas lire toutes les boîtes de l'hôte pour tenter une association par mots.
+
+## Incréments et critères de fin
+
+1. Date de création déclarée : filtre creation au jour, bornes inclusives qualifiées, combinable avec state/query. Source exclusivement Ouvert le reconnu ; résultat inconnu séparé, avec raison et provenance. Arguments invalides/qualificatifs absents refusés. Rouge publié puis vert exact, anciennes régressions conservées.
+2. Identités et source d'occurrences : accord ED sur IDs, couverture, création/affectation/commentaire/mention ; pas de déduction des champs/prose/Git/mtime. À implémenter après contrat canonique disponible.
+3. Filtres personnes : mentions, commentaires/interventions, créateur, assigné courant/historique. Toujours distinguer inconnu, non-correspondance prouvée et correspondance sourcée. NON IMPLÉMENTÉS à l'ouverture du ticket.
+4. Personne+période : contre-exemple deux auteurs/deux dates et même acteur hors période ; AND de rôles distincts permis, contraintes d'un même rôle corrélées dans l'occurrence. NON IMPLÉMENTÉ à l'ouverture.
+5. Banc : vrai catalogue/list_tickets, filtres combinés, ancien ticket inconnu, ouverture des sources et refus hors projet ; aucun modèle payé pour qualification.
+
+Le ticket reste ouvert pour toutes les capacités non livrées ; le premier incrément n'est pas la livraison complète. Remettre contrat/tête et limites au Banc à chaque livraison.
