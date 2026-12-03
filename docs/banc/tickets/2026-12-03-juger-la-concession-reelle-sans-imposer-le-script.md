@@ -153,3 +153,15 @@ Banc : raccord profil réel/fabriques campagne sans repli scripté et sondes sur
 l'interface naturelle effectivement livrée. Aucun autre propriétaire bloquant
 identifié, aucune demande de GO ni appel payé ajouté. Le futur site77aa reste
 indépendant et n'est pas ajouté à la demande utilisateur.
+
+### Précision directe Lucie18:43 et reprise du raccord Vertex
+
+L'absence de recherche naturelle du catalogue SCRIPTÉ est un constat, jamais un
+préalable métier à la dépense. Le juge sait rendre NONQUALIFIÉ pour absence ; il
+doit sonder le catalogue réellement construit et rapporter l'échec. Pas d'audit
+extérieur ni décision métier supplémentaire requise. Banc seul porte la suite.
+Réemploi du connecteur campagne A17 qualifiéfcf3a332 : déclaration d'ouverture
+Lucie (pas certificat G), chemin commun inchangé, sans retry, un seul Metered.
+Profil3b injecté AVANT copies/résolution ; toutes fabriques brutes remplacées
+explicitement, gardes capture/source hors client paresseux. Capture réelle sans
+ralentissement artificiel. Publication avant qualification et avant tout payé.

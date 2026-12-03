@@ -1,0 +1,178 @@
+//! One productive, explicitly armed concession attempt. No raw scripted factory can reach this path.
+use super::concession_ide_tests::{hold, resolve_live_catalogue_backends, save, verify_visible_sources, ReadingTime};
+use super::hive_demo_path_tests::two_agent_ide_tests::{campaign, factories::Factories};
+use super::navigateur::{film::Film, navigateur_ou_saut, Navigateur};
+use super::teammate_tests::concession_two_agents as dealer;
+use crate::llm::{GenOptions, Llm, StringSink};
+use crate::model_source::ModelSource;
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
+use std::time::{Duration, Instant};
+
+const ORIGINAL:&str = "Fais-moi un catalogue où je peux filtrer les voitures par prix et ouvrir leur fiche";
+const SEARCH_NEED:&str = "Je veux aussi pouvoir décrire la voiture que je cherche et retrouver les annonces correspondantes.";
+const OPENING:&str = "/home/lucied/.cache/rag3weaver-build/banc-a17-vertex-20261203-02-fcf3a332a3/banc-opening.json";
+
+fn source(role:&str)->ModelSource {
+    serde_json::from_value(json!({"access":"compatible","provider":"vertex","name":format!("demo-deepseek-{role}"),
+        "model":campaign::MODEL,"default":role=="orchestrator","params":{"project":"lr-hub-472010","location":"global"},
+        "reasoning":"medium","reasoning_param":"reasoning_effort","request_extras":[],"context_tokens":32768,
+        "max_output_tokens":8192})).unwrap()
+}
+struct Assembly {
+    fixture:dealer::DealerFixture,
+    campaign:campaign::Campaign,
+    factories:Factories,
+    named:super::chat::ModeleNomme,
+    providers:Arc<AtomicUsize>,
+}
+fn prepare(proof:&Path, film:&Film, paid:bool)->Assembly {
+    assert_eq!(std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap().trim().to_lowercase(),"luciepc");
+    let bytes=std::fs::read(OPENING).unwrap();
+    let sha=std::fs::read_to_string(Path::new(OPENING).with_extension("sha256")).unwrap();
+    let campaign=campaign::Campaign::from_banc_declaration(Path::new(campaign::REAL_BASE),&bytes,sha.split_whitespace().next().unwrap()).unwrap();
+    let before=campaign.state().unwrap();
+    let ledger=campaign.ledger();
+    let prices=crate::usage_ledger::Prices::load(&ledger.prices_path).unwrap();
+    assert!(prices.monthly_cap>0. && prices.monthly_cap<=0.1);
+    assert!(before["remaining"].as_f64().unwrap()>0.);
+    save(proof,"budget-before.json",&before);
+    let sources=dealer::DealerSources::from([("orchestrator".into(),source("orchestrator")),("dealer-inspector".into(),source("dealer-inspector")),("small".into(),source("small"))]);
+    let profile=dealer::DealerProfile{orchestrator:sources["orchestrator"].clone(),dealer_inspector:sources["dealer-inspector"].clone(),small:sources["small"].clone(),streams_events:true};
+    let f=Factories::new(film.gate(),sources.clone());
+    let providers=Arc::new(AtomicUsize::new(0));let count=providers.clone();
+    let sdk=campaign::vertex_from_env();
+    let vertex:campaign::Vertex=Arc::new(move |s,p,l,m| {
+        count.fetch_add(1,Ordering::SeqCst);
+        if !paid {return Err("preflight forbids SDK/auth/provider construction".into());}
+        sdk(s,p,l,m)
+    });
+    let sequence=Arc::new(AtomicUsize::new(0));
+    let c=campaign.clone();let v=vertex.clone();let seq=sequence.clone();let dir=proof.to_path_buf();
+    let chat=f.chat(Arc::new(move |prepared| {
+        let source=prepared.manifest.models.get(&crate::model_source::Capability::Llm).ok_or("real default model absent")?;
+        let inner=c.model(source,v.clone())?;
+        Ok(Arc::new(ReadingTime{inner,role:"orchestrator".into(),proof:dir.clone(),sequence:seq.clone(),delay:Duration::ZERO}))
+    }));
+    let c=campaign.clone();let dir=proof.to_path_buf();let declared=sources.clone();
+    let named=f.named(Arc::new(move |source| {
+        let role=declared.iter().find(|(_,s)|*s==source).map(|(r,_)|r.clone()).ok_or("undeclared real role")?;
+        let inner=c.model(source,vertex.clone())?;
+        Ok(Arc::new(ReadingTime{inner,role,proof:dir.clone(),sequence:sequence.clone(),delay:Duration::ZERO}))
+    }));
+    let named_for_host=named.clone();
+    let fixture=dealer::prepare_complete_with_profile(profile,
+        move |_,_|chat, move |_,_|named_for_host,
+        |host|{let mut h=host.with_user_token("j".into()).with_runs_root(proof.join("runs"));h.ledger=Some(ledger.clone());h});
+    assert!(Arc::ptr_eq(fixture.host.ledger.as_ref().unwrap(),&ledger));
+    assert_eq!(providers.load(Ordering::SeqCst),0);
+    save(proof,"resolved-real-profile.json",&json!({"sources":fixture.sources,"raw_factories_replaced":true,
+        "capture_gate_outside_lazy_campaign":true,"one_metered_per_client":true,"scripted_fallback":false,
+        "max_attempt_usd":0.1,"monthly_cap":prices.monthly_cap,"credentials_json_inspected":false}));
+    Assembly{fixture,campaign,factories:f,named,providers}
+}
+fn root()->PathBuf {let p=PathBuf::from(std::env::var_os("RAG3WEAVER_CONCESSION_PROOF").expect("private PC proof root"));std::fs::create_dir_all(&p).unwrap();p}
+
+#[test]
+fn real_profile_refuses_before_capture_without_constructing_the_provider() {
+    let proof=root();let film=Film::new(&proof.join("guarded-film"),"Concession real profile admission refusal");
+    let mut a=prepare(&proof,&film,false);
+    let rows=verify_visible_sources(&a.fixture,&proof);assert_eq!(rows.len(),2);
+    let model=(a.named)(&a.fixture.sources["small"]).unwrap();
+    let error=model.generate(&[],&GenOptions::default(),&mut StringSink::default()).unwrap_err();
+    save(&proof,"capture-refusal.json",&json!({"error":error.to_string(),"provider_constructions":a.providers.load(Ordering::SeqCst),"new_paid_calls":0}));
+    assert_eq!(a.providers.load(Ordering::SeqCst),0);
+    assert!(a.fixture.snapshot().mailbox.iter().all(|l|l["kind"]!="request"));
+    a.fixture.finish().unwrap();
+}
+
+#[test]
+#[ignore="paid productive one-shot; explicit selected launch only after preflight"]
+fn first_deepseek_concession_attempt() {
+    assert_eq!(std::env::var("RAG3WEAVER_CONCESSION_PAID").as_deref(),Ok("one-shot-0.10"));
+    let proof=root();
+    let credential=std::env::var_os("GOOGLE_APPLICATION_CREDENTIALS").expect("absolute ADC pointer resolved BEFORE isolated HOME");
+    assert!(Path::new(&credential).is_absolute()); // Never read, copy, inspect or hash this JSON.
+    let marker=Path::new(campaign::REAL_BASE).join("concession-first-attempt.started");
+    std::fs::OpenOptions::new().write(true).create_new(true).open(marker).expect("one attempt only; no duplicate launch");
+    let binary=navigateur_ou_saut("concession-real-one-shot").expect("capture browser required");
+    let film=Film::new(&proof.join("guarded-film"),"Concession DeepSeek first attempt HD");
+    let mut a=prepare(&proof,&film,true);
+    let sources=verify_visible_sources(&a.fixture,&proof);
+    let block=sources.iter().map(|s|format!("- {}",s["path"].as_str().unwrap())).collect::<Vec<_>>().join("\n");
+    let message=format!("{ORIGINAL}\n\n{SEARCH_NEED}\n\nSources disponibles dans le dossier de travail :\n{block}");
+    use sha2::Digest;
+    assert_eq!(format!("{:x}",sha2::Sha256::digest(message.as_bytes())),"b544e46a17a99bb886f29fbc5fcc97d0b385cf60cfcc9098a02ee7d7c41b0ba9");
+    std::fs::write(proof.join("original-user-message.txt"),ORIGINAL).unwrap();
+    std::fs::write(proof.join("effective-user-message.txt"),&message).unwrap();
+    save(&proof,"prompt-provenance.json",&json!({"original_bytes":84,"original_sha256":format!("{:x}",sha2::Sha256::digest(ORIGINAL.as_bytes())),
+        "effective_bytes":message.len(),"effective_sha256":format!("{:x}",sha2::Sha256::digest(message.as_bytes())),"source_reference_sha256":"7ad7f56527edfa7a8523548dcc96a882a031366863bc2678b6d1bb2c1a33aa26","method_added":false}));
+    let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();assert_ne!(listener.local_addr().unwrap().port(),7991);
+    let base=format!("http://{}",listener.local_addr().unwrap());
+    let server=tiny_http::Server::from_listener(listener,None).unwrap();let host=a.fixture.host.clone();
+    let worker=std::thread::spawn(move ||super::DaemonServer::new(server,2).serve(host,Some("j".into())));
+    let mut n=Navigateur::lancer(&binary);let _=n.end_the_film();n.set_capture_viewport(1920,1080);n.start_filming(film);
+    n.aller(&format!("{base}/ide/entrer?jeton=j"),"location.pathname.startsWith('/ide/')");
+    n.prepare_model_capture(Path::new("ffmpeg")).expect("durable native HD frame and encoder before all generation");
+    n.aller(&format!("{base}/ide/code/{}/taches/{}",a.fixture.parent_id,a.fixture.task_name),"!!document.querySelector('[data-task-thread] [data-editor]')");
+    assert_eq!(n.evaluer("[innerWidth,innerHeight,devicePixelRatio]"),json!([1920,1080,1]));
+    n.cliquer("[data-verbosity-choice=verbose]");
+    n.evaluer("document.querySelector('[data-task-thread] [data-editor]').focus();true");
+    n.commande("Input.insertText",json!({"text":message}));
+    n.attendre("!document.querySelector('[data-thread-send]').disabled","original request ready");
+    hold(&mut n,&proof,"demande_originale_et_sources",5);
+    assert_eq!(a.providers.load(Ordering::SeqCst),0);
+    n.cliquer("[data-thread-send]");
+    let until=Instant::now()+Duration::from_secs(180);
+    loop {
+        let progress=n.evaluer("(()=>{const t=document.querySelector('[data-task-thread]');const last=t.querySelector('[data-item=tool]:last-of-type');if(last)last.scrollIntoView({block:'center'});return {running:t.dataset.running,done:!!t.querySelector('[data-conclusion]'),text:t.innerText}})()");
+        save(&proof,"native-progress.json",&progress);n.film_checkpoint().unwrap();
+        if (progress["done"]==true&&progress["running"]=="false")||Instant::now()>=until {break;}
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    let e=a.fixture.snapshot();
+    save(&proof,"actual-evidence.json",&json!({"mailbox":e.mailbox,"transcript":e.transcript,"effects":e.effects,
+        "scripted_callback_observations_not_used":true}));
+    let ids=resolve_live_catalogue_backends(&a.fixture);save(&proof,"live-backend-identities.json",&ids);
+    // Publish the actual interfaces for judge-side selection; never pretend the fixture names are required.
+    let mut interfaces=Vec::new();
+    for id in std::iter::once(ids["origin"]["backend_id"].as_str().unwrap()).chain(ids["created"].as_array().unwrap().iter().map(|x|x["backend_id"].as_str().unwrap())) {
+        let item=a.fixture.host.with_backend_id(id,|b| {
+            let declarations=b.list_declarations().into_iter().filter(|p|p.starts_with("tools/")&&p.ends_with(".mmd")).map(|p|json!({"path":p,"content":b.read_declaration(&p).ok()})).collect::<Vec<_>>();
+            json!({"backend_id":id,"declarations":declarations})
+        }).unwrap();interfaces.push(item);
+    }
+    save(&proof,"delivered-interfaces.json",&json!({"interfaces":interfaces,"judge_plan_path":proof.join("customer-plan.json"),"judge_only":true}));
+    hold(&mut n,&proof,"resultat_reel_et_limites",10);
+    // The operator may choose read-only probes against the *delivered* interfaces, on this same live host.
+    let wait=Instant::now()+Duration::from_secs(120);
+    while !proof.join("customer-plan.json").exists()&&Instant::now()<wait {n.film_checkpoint().unwrap();std::thread::sleep(Duration::from_millis(150));}
+    let mut judge_proof=json!({"fields":{},"probes":{},"natural_search":null,"effective_user_message":message});
+    if let Ok(bytes)=std::fs::read(proof.join("customer-plan.json")) {
+        let plan:Value=serde_json::from_slice(&bytes).unwrap();judge_proof=plan.clone();judge_proof["effective_user_message"]=json!(message);
+        for request in plan["requests"].as_array().expect("judge request array") {
+            let id=request["backend_id"].as_str().unwrap();
+            assert!(interfaces.iter().any(|i|i["backend_id"]==id),"only this task's live backends");
+            let tool=request["tool"].as_str().unwrap();assert_eq!(tool,"run_graph");
+            assert_eq!(request["read_only_reviewed_by"],"Banc");
+            let args=request["arguments"].clone();assert!(args["graph"].is_string()&&args.get("mermaid").is_none());
+            let name=request["name"].as_str().unwrap();let call=crate::llm::ToolCall::new(format!("customer-{name}"),tool,args.to_string());
+            let response=a.fixture.host.with_backend_id(id,|b| {
+                use crate::agent::ToolBox;
+                let inner=crate::backend_tools::BackendTools{backend:b};let tools=crate::declare::DeclarationTools{backend:b,inner:&inner};tools.call(&call)
+            }).unwrap();
+            judge_proof["probes"][name]=json!({"call_id":call.id,"backend_id":id,"tool":tool,"arguments":args,
+                "origin":"judge_readonly_probe","response":serde_json::from_str::<Value>(&response.content).unwrap_or(json!(response.content))});
+        }
+    }
+    save(&proof,"independent-customer-probes.json",&judge_proof);
+    let status=std::process::Command::new("python3").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/banc/concession_oracle.py"))
+        .args(["--oracle"]).arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-concession/attendu-sur-demande.json"))
+        .arg("--proof").arg(proof.join("independent-customer-probes.json")).arg("--output").arg(proof.join("business-verdict.json")).status().unwrap();
+    save(&proof,"judge-process.json",&json!({"rc":status.code(),"product_verdict_injected":false}));
+    save(&proof,"factory-events.json",&json!(*a.factories.events.lock().unwrap()));
+    save(&proof,"budget-after.json",&json!({"campaign":a.campaign.state(),"lines":a.campaign.ledger().lines(&campaign::day()[..7]).0}));
+    n.film_checkpoint().unwrap();let movie=n.end_the_film().unwrap();save(&proof,"film.json",&json!({"path":movie}));drop(n);
+    let (rc,_)=super::tests::demander("POST",&format!("{base}/arret"),Some("j"));assert_eq!(rc,200);worker.join().unwrap();a.fixture.finish().unwrap();
+}

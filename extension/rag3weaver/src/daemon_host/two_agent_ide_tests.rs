@@ -1119,4 +1119,4 @@ fn a_role_resolving_to_another_approved_role_is_refused_before_launch() {
 mod daily_budget;
 
 #[path = "campaign_registry.rs"]
-mod campaign;
+pub(crate) mod campaign;

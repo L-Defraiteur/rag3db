@@ -11,11 +11,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 // Readability belongs to this local scripted take, never to the real provider path.
-struct ReadingTime {
-    inner: Arc<dyn Llm>,
-    role: String,
-    proof: PathBuf,
-    sequence: Arc<AtomicUsize>,
+pub(super) struct ReadingTime {
+    pub(super) inner: Arc<dyn Llm>,
+    pub(super) role: String,
+    pub(super) proof: PathBuf,
+    pub(super) sequence: Arc<AtomicUsize>,
+    pub(super) delay: Duration,
 }
 impl Llm for ReadingTime {
     fn generate(&self, turns: &[Turn], opts: &GenOptions, sink: &mut dyn TokenSink)
@@ -35,16 +36,16 @@ impl Llm for ReadingTime {
             "generic_system_source":{"path":"templates/teammate/prompts/system.md","sha256":format!("{:x}",sha2::Sha256::digest(generic.as_bytes()))},
             "offered_tools":offered,"offered_tools_sha256":format!("{:x}",sha2::Sha256::digest(serde_json::to_vec(&offered).unwrap())),
             "max_tokens":opts.max_tokens,"messages":turns,"recorded_before_generate":true,"baseline_guidance_unchanged":true}));
-        std::thread::sleep(Duration::from_millis(500));
+        std::thread::sleep(self.delay);
         self.inner.generate(turns, opts, sink)
     }
     fn context_len(&self) -> usize { self.inner.context_len() }
     fn name(&self) -> &str { self.inner.name() }
 }
-fn save(root: &Path, name: &str, data: &Value) {
+pub(super) fn save(root: &Path, name: &str, data: &Value) {
     std::fs::write(root.join(name), serde_json::to_vec_pretty(data).unwrap()).unwrap();
 }
-fn hold(n: &mut Navigateur, root: &Path, label: &str, seconds: u64) {
+pub(super) fn hold(n: &mut Navigateur, root: &Path, label: &str, seconds: u64) {
     let at = || SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs_f64();
     let start = at();
     let until = Instant::now() + Duration::from_secs(seconds);
@@ -90,7 +91,7 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
             let input_proof = proof.clone(); let seq = input_sequence.clone();
             let metered: ChatModel = Arc::new(move |prepared| {
                 Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
-                    Arc::new(ReadingTime { inner:raw(prepared)?, role:"orchestrator".into(), proof:input_proof.clone(), sequence:seq.clone() }), l.clone(), &model, "synthetic-dealer", true)))
+                    Arc::new(ReadingTime { inner:raw(prepared)?, role:"orchestrator".into(), proof:input_proof.clone(), sequence:seq.clone(), delay:Duration::from_millis(500) }), l.clone(), &model, "synthetic-dealer", true)))
             });
             f.chat(metered)
         },
@@ -100,7 +101,7 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
             let roles = sources.clone(); let input_proof = proof.clone(); let seq = input_sequence.clone();
             let metered: ModeleNomme = Arc::new(move |source| {
                 Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
-                    Arc::new(ReadingTime { inner:raw(source)?, role:roles.iter().find(|(_,s)| *s==source).map(|(r,_)|r.clone()).expect("pinned named source"), proof:input_proof.clone(), sequence:seq.clone() }), l.clone(), &source.model, "synthetic-dealer", true)))
+                    Arc::new(ReadingTime { inner:raw(source)?, role:roles.iter().find(|(_,s)| *s==source).map(|(r,_)|r.clone()).expect("pinned named source"), proof:input_proof.clone(), sequence:seq.clone(), delay:Duration::from_millis(500) }), l.clone(), &source.model, "synthetic-dealer", true)))
             });
             f.named(metered)
         },
@@ -205,7 +206,7 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
 }
 
 /// Separate judge-side source access check. Nothing is appended to the model's conversation.
-fn verify_visible_sources(fixture: &dealer::DealerFixture, proof: &Path) -> Vec<Value> {
+pub(super) fn verify_visible_sources(fixture: &dealer::DealerFixture, proof: &Path) -> Vec<Value> {
     use crate::agent::ToolBox;
     let command = "file -- pieces/concession-stock-vo-sur-demande.xlsx pieces/modeles.json";
     let (catalogue, listing, opened, root) = fixture.host.with_backend_id(&fixture.task_id, |b| {
@@ -264,7 +265,7 @@ fn the_original_user_message_only_adds_tool_verified_source_paths() {
 }
 
 /// Judge address book from this exact live host, never from a path hash or callback.
-fn resolve_live_catalogue_backends(fixture: &dealer::DealerFixture) -> Value {
+pub(super) fn resolve_live_catalogue_backends(fixture: &dealer::DealerFixture) -> Value {
     use super::created_backend_tools::CreatedBackendAddress;
     let host = &fixture.host;
     let origin = host.hosted_by_id(&fixture.task_id).expect("origin registered on the live host");
