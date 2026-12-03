@@ -76,3 +76,13 @@ que la racine documentaire déclarée est déjà files/. Correction de fixture v
 sans modification de frontière de fichiers ni d'oracle. Ajout du contrôle de non-régression live :
 la vraie action doit parvenir au flux de la tâche propriétaire, pas seulement à celui du backend
 ressource. Aucune qualification globale revendiquée à ce stade.
+
+## Rouge de préservation du flux propriétaire
+
+Source041d714614 :3/1/0,10.88s, validation-z7_xml4x ROUGE. La lecture positive réelle atteint
+maintenant les données du backend créé ; le seul échec est le flux propriétaire vide. L'agent
+appartient toujours à la tâche d'origine même quand ses outils prennent un autre backend :
+les événements d'agent doivent garder ce flux pour notifier le vrai fil. Les graphes-outils gardent
+leur backend d'exécution et le lien de parent. Aucun relais ad hoc ni seconde émission d'action.
+Le CSV de contrôle est aussi normalisé en virgules pour juger deux colonnes id/prix distinctes
+et l'égalité sur la même ligne, sans substituer ce CSV au verrou XLSX exact conservé chez TTY.
