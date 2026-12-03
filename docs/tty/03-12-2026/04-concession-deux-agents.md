@@ -1,0 +1,227 @@
+# Concession à deux agents : préparation et premier incrément exécutable
+
+## Reprendre
+
+Mandat de Lucie : préparation ET témoin du §4 de la page05 orchestration du
+2décembre, au-delà d'un échange, doubles uniquement, aucun Vertex. La page05
+est lue dans l'arbre de Lucie (non suivie sur origin/master au début), en lecture
+seule. Témoin magasin PR1232/da818e1fda acquis dans l'ascendance de la base.
+
+Ticket avant diff :
+`docs/tty/tickets/2026-12-03-prouver-la-concession-a-deux-agents-par-les-outils.md`.
+WT neuf `~/git_workspaces/tty/03-12-2026-concession`, branche
+`cx-tty-concession-two-agents`, base b598e3a3e2. Aucun fichier Banc réservé,
+ni runtime Archi ou A2 modifié. Chaque commit poussé sur cette branche.
+
+## Pièces, pas solution ni oracle donnés aux agents
+
+Le générateur historique ne contenait pas de prix sur demande. Variante
+séparée `python3 -I generer.py --with-on-request` :
+`concession-stock-vo-sur-demande.xlsx`, quinze lignes de données pour quatorze
+annonces (un doublon), treize modèles ; une annonce VO-SUR-DEMANDE porte
+littéralement « sur demande ». Son oracle `attendu-sur-demande.json` garde
+les six réponses connues et ajoute le piège du prix inconnu.
+
+Seuls XLSX et modeles.json sont copiés sous pieces/ dans le workspace des
+agents. Ni attendu*, ni backend/ historique ne s'y trouvent. L'oracle est
+réservé au juge. Le template donnees livré est créé par l'outil create_backend,
+avec copies des pièces, et non préinstallé par le témoin.
+
+Deux tests Python vérifient le prix inconnu et deux générations byte-identiques.
+Le rouge d26bef2bc7 donne None au lieu de « sur demande », avant correction.
+La variante générée est verte après correction du générateur. Un contrôle
+séparé régénère le défaut historique : oracle/modèles mêmes octets, XLSX mêmes
+feuilles et cellules. Le package openpyxl3.1.5 est installé dans un venv de
+cache propre à cet essai ; son absence initiale est un refus de dépendance,
+pas le rouge fonctionnel du prix inconnu.
+
+## Chemin utile déclaré et réellement exécuté
+
+Fichier propre :
+`src/daemon_host/teammate_tests/concession_two_agents.rs`, fonction path(delegate).
+Le script ne produit que les réponses modèle ; les réponses d'outil, registre
+et fichiers sont ceux du produit. Les fabriques chat ET modèles nommés sont
+des doubles locaux, sans repli sur un fournisseur. Le catalogue du rôle enfant
+ne contient que dealer-test-only ; aucun secret, Vertex ou modèle réel appelé.
+
+| Phase | Outil réel | Ce que le juge observe |
+|---|---|---|
+| découverte des pièces | list_files pieces/, depth all | noms XLSX et modèles trouvés |
+| espace de travail déclaratif | create_backend template donnees, files | backend vide créé par l'agent, pièces copiées |
+| inspection XLSX | describe_document | feuille Stock VO annoncée |
+| lecture des cellules | document_range Stock VO,0,30 | VO-SUR-DEMANDE et texte sur demande réellement lus |
+| demande à l'équipier | run_graph, AgentTurnNode dealer-inspector | tour, rapport, trace et registre réels, sans ticket simulé |
+| lecture enfant | document_range, puis rapport | réponse brute conservée, observation positive exacte exigée |
+
+Le premier témoin prouve l'inspection ; le second poursuit jusqu'au premier
+pré-requis manquant. Les noms atelier-vo/dealer-inspector appartiennent à ce
+préflight, pas à l'oracle du catalogue final. Le juge final devra suivre le
+chemin utile déclaré par l'agent vers son livrable (manifeste et interface de
+filtre/fiche), sans imposer noms d'entités, outils ou découpage.
+
+Les premiers refus de délégation étaient des erreurs de fixture, conservées
+séparément : paramètre text au lieu de string, échappement JSON, paramètre json
+au lieu de list, puis hôte sans se_connaitre. Ils ne prouvent aucun défaut de
+capacité. Sur33c81, une assertion trop large acceptait aussi la phrase négative
+« La lecture ne prouve pas le prix sur demande » ; ce témoin n'établit donc pas
+la lecture enfant. Source1750bc24a0 exige désormais le rapport positif exact et
+conserve child_results bruts. Ne pas transférer la conclusion33c81 à cette source.
+
+## Frontière observée et coordination
+
+Source figée **1750bc24a0ce4e49e66f6deb98d0cd4fdde3ecf6** :
+**1PASS/1FAIL/0ignored**,7,32s ; validation-nay3b4iu ROUGE, rcappelant1.
+Inspection parent verte (quatre vrais appels) ; délégation tentée (cinquième
+appel), enfant deux appels modèle. Premier blocage observé, réponse brute
+child_results : `{"error":"unexposed tool document_range"}`.
+Le tour est pourtant marqué finished et sa trace outcome ok. L'assertion du
+rapport positif exact refuse cette réussite apparente. Ce n'est pas le rouge
+de persistance affirmé sur33c81 : la lecture enfant manque plus tôt.
+
+Lecture source, mécanisme candidat à confirmer par le propriétaire :
+teammate.rs branche les adaptateurs sur t.id ; agent_adapters.rs choisit les
+outils du backend de cet adaptateur ; l'appel parent à un backend créé ne
+prouve pas que le contexte du sous-tour soit transporté. Le mauvais marquage
+ok de la trace ne suffit pas à conclure la cause exacte. Aucun changement
+runtime/A2 entrepris pour contourner ce refus.
+
+Preuves PC + copie locale,58fichiers661172octets,zéro écart taille/SHA :
+`~/.cache/rag3weaver-build/archives/tty-concession-preflight-20261203-1750bc24a0/`.
+Manifeste SHA256 :
+`46a7d2200c68a0dee99d46986f5fb564d8665cd466c18057efd80a51bee7c148`.
+Journaux complets, charge,source,rc,validation finale et refus antérieurs
+séparés, tests Python et comparaison historique conservés. Bâti à luciepc,
+poste CPU32G/jobs8/timeout30m-KILL30s, target tty existant. Lib épinglée
+rag3db-build-2589c50f6bcdb556a13d8eb9eb88e19e19235098-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF.
+Aucun provider réel : les deux fabriques sont des doubles locaux. Archi est propriétaire du runtime de délégation :
+sa réponse distingue un tour synchrone AgentTurnNode et une vraie tâche Ruche
+persistante. Son lot de streaming live ne promet pas delegate/reply/wait ni
+cycle de ticket. Le préflight doit arrêter au premier manque réellement observé.
+
+Banc réserve navigateur.rs,browser_film.rs,capture_gate.rs,two_agent_ide_tests.rs,
+team_model_factories.rs,campaign_registry*.rs et ses docs/prévol. Capture HD :
+set_capture_viewport1920x1080 avant start_filming, stabilisation première image,
+verify_hd_file avant agents/export. Aucune capture concession ni L1 lancée ici.
+
+## Non réalisé et critères de la suite
+
+- Deux acteurs persistants dans la Ruche, adressage d'une reprise après refus.
+- Découverte devenant un ticket réel, création puis attribution depuis les outils.
+- Backend métier construit depuis les pièces par le second agent, sans solution fournie.
+- Juge sur livrable libre : filtre prix numérique excluant inconnu, puis ouverture
+  fiche ; confrontation à l'oracle côté juge, pas à la réponse verbale du modèle.
+- Échec de vérification réel, retour au même équipier, réparation puis nouvelle
+  preuve ; clôture du ticket seulement après succès observé.
+- Capture IDE du parcours exécutable coordonnée avec Banc après levée des blocages.
+
+Aucun témoin rouge n'est déposé comme lot qualifié ; pas de check_features ou
+passe globale prétendue verte. Les capacités manquantes restent au ticket,
+avec porteur attendu et preuve, avant transmission et avant nouvelle reprise.
+
+## Retours des propriétaires
+
+ED ne connaît pas de ticket pour document_range inaccessible à l'enfant : le
+ticket concession reste porteur, sans doublon ED créé. L'ancien A2 call_with
+ne prouve pas cette entrée ; son vert n'est pas transféré. Le rapport Archi
+271483e475 sur analyste/lecture traite bus/parent/projection scoped et ne
+qualifie pas l'accès documentaire enfant. Aucun verrou ED sur agent/adapters.
+
+Banc accuse réception du rouge1750 et réserve ses fichiers ; il attend
+l'incrément résolu et les doubles complets avant la capture de cette même
+concession et de son oracle. Aucun GO réel ou verdict concession vert n'en
+est déduit. La tentative magasin/équipe Banc reste indépendante ; aucun de
+ses plafonds, providers, scripts ou fichiers n'est modifié ici.
+
+Contrôle documentaire sur l'arbre commité : check_tickets VERT955 en-têtes,
+391 ouverts/564 fermés ; WT propre après push. Archi sollicité sur le premier
+blocage ; sa prise corrective et sa source compatible restent à recevoir.
+
+
+## Audit strict demandé par Lucie : effets réels, refus non clos
+
+Seule la génération modèle est doublée. Le harnais initialise le dépôt/hôte
+jetable, dépose le but et les deux pièces, puis observe. Il ne crée aucun
+ticket client, affectation, catalogue ou clôture à la place des agents.
+L'arrêt de l'hôte après les observations est le teardown du témoin : il
+n'est pas utilisé comme preuve de résolution ou de clôture du travail.
+
+Un défaut du script de préflight est corrigé : step_done était dit réussi
+même après le refus enfant. Rouge prépublié **e12e4c8758**,0PASS/1FAIL/0ignored,
+2,21s : « an observed refusal must not be declared successful » ; les vrais
+appels et les fichiers copiés étaient déjà conservés. Le script appelle
+maintenant les vrais edit_plan et step_done(succeeded=false), avec question
+ouverte et item blocked ; aucun retour d'outil ou état n'est fabriqué.
+
+Sur **acceb54679de22c768963bea4cca456f3e33599a**, passé après push :
+**2PASS/1FAIL/0ignored**,6,02s, validation-18q4ctc4, rc1.
+Inspection parent et audit de maintien ouvert sont verts. Le témoin de lecture
+enfant reste rouge pour document_range non exposé. Cela ne qualifie pas un
+parcours concession complet ni la future persistance enfant.
+
+Le vrai but catalogue/filtre/fiche/tickets est donné au parcours principal.
+Après le blocage, la trace de l'hôte comporte sept appels parent : list_files,
+create_backend,describe_document,document_range,run_graph,edit_plan,step_done.
+La boîte montre succeeded=false et une question ouverte ; le plan relu est
+blocked. L'autre test vert termine seulement son propre but limité d'inspection,
+pas le catalogue client. La trace vient de host.chat_state ; les effets sont
+relus : manifeste réellement créé, tailles des pièces copiées et égalité avec
+les entrées, contenu du manifeste, contenu du plan. Pas une trace reconstituée
+à partir du chemin scripté. Les réponses enfant brutes sont conservées aussi.
+
+Archive PC et copie locale vérifiée sans écart taille/SHA :
+`~/.cache/rag3weaver-build/archives/tty-concession-strict-audit-20261203-acceb54679/`,
+43fichiers1356122octets hors manifeste ; SHA256
+`f524ad74beeed221bb1153704cd233fd3a531810762082fe50f5a2ce2b5ff2a9`.
+Rawlogs des rouges/verts,preuves Common,source,rc,charge et trois objets observés
+extraits des logs, avec boîte/transcript/effets réels. Les archives1750 et33c81
+restent distinctes et préservées.
+
+Archi confirme en lecture source les deux mécanismes à traiter : fabrique
+capturant le backend de tâche puis non recadrée par l'aiguillage vers donnees ;
+classement Offered.call qui ne reconnaît pas {error:...}. Pas de correctif
+concurrent entrepris, pas de vert runtime transféré depuis le raccord live.
+
+**Passage à Banc** : dès le premier parcours COMPLET qualifié, transmettre
+ensemble scénario/script figé, trace réelle, livrable/chemin utile et le MÊME
+oracle de cette passe. Oracle courant juge-only :
+`tests/fixtures/demo-concession/attendu-sur-demande.json`, SHA256
+`27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c`.
+Banc a reçu cette frontière ; ce préflight rouge n'autorise aucun réel
+concession. Ticket/affectation,travail métier,filtre+fiche,correction et clôture
+restent à exécuter par les outils des agents et à observer jusqu'à résolution.
+Aucun Vertex, L1 ou changement A2 dans ce travail.
+
+## Porteur actuel de la capacité manquante
+
+Lucie confie à ED la politique d'outils généralistes AgentTurnNode
+(omission=accessibles,vide=aucun,rôle borne,explicite intersection). Archi a
+libéré AgentAdapters/Node et transmis les constats de backend capturé et de
+classement {error}. Son live1dbbf644b13777652015a98ed331171a2dc20809 est
+qualifié mais ne contient aucun correctif de contexte/outils pour concession.
+Aucun de ses verts n'est transféré ici.
+
+ED reçoit le pinacceb complet, baseb598e3a3e23f0bf6fa3b2abfd8c1d4396af03fa7,
+chemin du témoin et condition exacte : liste EXPLICITE document_range, graphe
+joué sur le backend créé donnees. Cette condition de contexte reste distincte
+et à vérifier après le correctif omission/vide ; pas de second routage enfant
+créé par TTY ou Archi. Le ticket ED dédié annoncé sera relié à réception.
+Reprise du parcours après capacité corrigée compatible, sans rejouer le même
+refus à l'identique ni modifier A2 gelé.
+
+
+## Précision directe suivante : deux verrous après routage
+
+Lucie distingue explicitement le généraliste ED et le refus document_range
+EXPLICITE du parcours concession : ce dernier reste ici, à qualifier avec
+Archi. Pas de doublon agent_adapters ni de second routage local. Le portage
+ED annoncé plus haut ne doit donc pas être lu comme résolution ou transfert
+de ce défaut explicite.
+
+Avant attribution et vérification métier, exiger après correctif : cellule
+Prix réellement lue par l'enfant depuis le backend créé, sur la ligne de
+VO-SUR-DEMANDE ; puis refus d'un backend existant hors portée, créé par les
+vrais outils d'une autre tâche. Le juge observe la réponse et la portée ;
+il ne crée pas le livrable ni l'affectation. Noms inexistants et échecs de
+syntaxe/exposition ne satisfont pas ce second témoin. Les deux tests devront
+être verts sur source compatible figée avant reprise des étapes suivantes.
+Aucun nouveau rejeu du refus inchangé n'a été lancé pour cette précision.
