@@ -82,8 +82,11 @@ daily_cap10, registre unique /home/lucied/.local/state/rag3weaver/demo-campaign.
 
 Essai : **0.01385112USD**,7règlements. Total jour/mois **0.05758230USD** ;
 restejour **9.94241770**, restemois **0.04241770**, **0réserve ouverte**.
-La borne réservée de l'appel suivant excède ce reste, même si sa facture réelle
-aurait pu être moindre ; refus attendu de la garde, aucun dépassement facturé.
+Au moment du refus, un scout était encore réservé : le total compté diffère du
+solde final ci-dessus. L'[analyse gratuite](02-reservation-et-decouvrabilite-concession.md)
+corrige l'explication initiale :0.06102960comptés+0.04050750demandés=0.10153710.
+Après règlement du scout, cette même demande aurait tenu arithmétiquement ;
+aucune relance permise ou faite, aucun dépassement facturé.
 Pas de relèvement ni de libération manuelle de réserve. Le Ledger natif et la
 somme décimale des lignes réglées sont rapprochés dans budget-final.json.
 

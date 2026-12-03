@@ -469,3 +469,31 @@ Mesurer catalogue/instructions fixes et historique, scénarios de suppression de
 reçus redondants avec appels/réponses appariés, outils TOUS conservés. Une mesure
 contrefactuelle de contexte n'est ni un parcours modèle prouvé ni un changement
 appliqué à l'essai. Les preuves historiques restent immuables, compléments séparés.
+
+### Analyse gratuite terminée : réserve concurrente et poids fixe
+
+[Rapport02](../04-12-2026/02-reservation-et-decouvrabilite-concession.md),
+source5cf497947a,1/0/0/0.02s,validation-70hhnrtf VERT/restes[]/nettoyétrue,
+5réservations réelles recalculées EXACTEMENT. Aucune génération/Ledgerwrite.
+Entrée refusée102257unités Debug+sortie8192→réserve0.04050750USD. Àl'instant
+du refus :0.05541870réglés+0.00561090scoutouvert→0.10153710projetés,refusjuste.
+Le solde FINAL aurait permis cette somme (0.09808980), ce qui corrige une phrase
+initiale du rapport01, pas les preuves/coûts/verdicts historiques. Jamais libérer
+la réserve du scout avant son settle pour faire passer le principal.
+
+Préfixe initial75684unités=74.01%borneentrée ; catalogue41outils62201unités,
+système12156.3listings évités économisent3123unités, insuffisant ; inspection
+backend.json évitée12006, suffisante arithmétiquement, PAS parcours agent prouvé.
+41outils intacts dans toutes les variantes, pas de changement max_tokens/borne.
+Racine effective sans lecteurs documentaires ni run_graph/AgentTurnNode directs,
+mais avec déclaration/création : ne pas confondre disponibilité native TTY et
+découverte depuis ce catalogue. template n'énumère pas les gabarits ; description
+notebook/memory/code. Cas à qualifier gratuitement : discovery générique et
+listing prefix/depth/view, sans ajouter recette métier ni réduire les capacités.
+Le quota n'est pas distant Vertex ; son message arrondi masque les millimes.
+
+UI : coordination séparée acquise avec Archi, frontière projection confirmée
+si reprise attribuée, aucun verrou/diff. Témoin futur exact4077/993,
+mailbox→API→DOM/isolation ; ED à recouper avant modification, useAnchor/ACK à
+préserver. Aucun travail UI implémenté dans cette analyse, aucune troisième
+exécution réelle, registre historique et deux films intacts.
