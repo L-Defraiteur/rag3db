@@ -207,3 +207,21 @@ et à vérifier après le correctif omission/vide ; pas de second routage enfant
 créé par TTY ou Archi. Le ticket ED dédié annoncé sera relié à réception.
 Reprise du parcours après capacité corrigée compatible, sans rejouer le même
 refus à l'identique ni modifier A2 gelé.
+
+
+## Précision directe suivante : deux verrous après routage
+
+Lucie distingue explicitement le généraliste ED et le refus document_range
+EXPLICITE du parcours concession : ce dernier reste ici, à qualifier avec
+Archi. Pas de doublon agent_adapters ni de second routage local. Le portage
+ED annoncé plus haut ne doit donc pas être lu comme résolution ou transfert
+de ce défaut explicite.
+
+Avant attribution et vérification métier, exiger après correctif : cellule
+Prix réellement lue par l'enfant depuis le backend créé, sur la ligne de
+VO-SUR-DEMANDE ; puis refus d'un backend existant hors portée, créé par les
+vrais outils d'une autre tâche. Le juge observe la réponse et la portée ;
+il ne crée pas le livrable ni l'affectation. Noms inexistants et échecs de
+syntaxe/exposition ne satisfont pas ce second témoin. Les deux tests devront
+être verts sur source compatible figée avant reprise des étapes suivantes.
+Aucun nouveau rejeu du refus inchangé n'a été lancé pour cette précision.

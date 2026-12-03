@@ -5,7 +5,7 @@
 - **Gravité** : parcours de démonstration ; aucune réussite sans outils et livrable réellement vérifiés
 - **Atteignable en service** : oui, équipe construisant un backend de données depuis ses pièces
 - **Touche rag3weaver** : oui, témoins équipe et fixture demo-concession
-- **Pour** : tty (parcours), ED (capacité/outils enfant, coordination Archi), Banc (capture IDE)
+- **Pour** : tty (parcours et preuves), Archi (qualification du routage explicite), ED (outillage généraliste coordonné), Banc (capture IDE)
 - **Signalé par** : Lucie,3décembre ; page05 orchestration du2décembre, §4
 
 ## Périmètre et frontières
@@ -137,3 +137,29 @@ et classement {error}. Pinacceb/baseb598/testexact et condition explicite
 backend restent distincts : aucun vert présumé de concession après correction
 généraliste seule. Pas de second routage ni mutation A2 ; ticket ED dédié à
 relier à réception, capacité compatible attendue avant reprise de ce rouge.
+
+
+## Frontière directe de Lucie — routage explicite distinct du généraliste
+
+Le défaut outils généraliste reste chez ED. Le refus de document_range
+EXPLICITEMENT demandé sur le backend créé reste un défaut DISTINCT, à
+qualifier avec Archi sur ce ticket concession. Aucun doublon de ticket ou
+d'implémentation agent_adapters ; aucune reprise de son édition en parallèle.
+La section de portage précédente ne vaut pas transfert de ce défaut à ED.
+
+Après correctif de routage compatible, deux preuves obligatoires avant toute
+attribution de ticket client ou vérification du catalogue :
+
+1. Lecture concrète par l'enfant de la cellule Prix « sur demande » de la même
+   ligne que VO-SUR-DEMANDE, depuis les fichiers du backend réellement créé
+   par la tâche. Garder appel, arguments, retour brut et cellule/ligne lue ;
+   status finished, trace ok et déclaration du modèle ne valent pas preuve.
+2. Refus explicite d'accès à un backend EXISTANT hors portée de cette tâche,
+   préparé par les vrais outils d'une autre tâche pour ce témoin négatif.
+   Vérifier cause de portée et absence de données retournées ; un nom inexistant,
+   une erreur de syntaxe ou un outil absent ne prouvent pas cette frontière.
+
+Conserver le rouge courant et le refus brut avant qualification, puis qualifier
+la source corrigée sous SHA exact. Tant que ces deux preuves ne sont pas vertes,
+pas de poursuite attribution/filtre/fiche/clôture, pas de transmission du
+préflight comme scénario complet à Banc. Aucun Vertex ni mutation A2.
