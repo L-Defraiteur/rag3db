@@ -1,0 +1,18 @@
+{
+  "source_commit": "2a5b5c0153cbb92a5a2344f0ac89f0e464b78b0e",
+  "kind": "faithful Markdown snapshot; test data only, no disposition labels",
+  "files": [
+    {
+      "fixture": "open.md",
+      "board_path": "docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md",
+      "bytes": 5244,
+      "sha256": "dae5f0224f35ee22e8d15da95bcab0913625563bfc682a9d53883ad60dd6b461"
+    },
+    {
+      "fixture": "closed.md",
+      "board_path": "docs/tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md",
+      "bytes": 7950,
+      "sha256": "4af53c0bc4974f12c44299ce299402814c2735a6c3b011ddd2feed1d0881df8e"
+    }
+  ]
+}

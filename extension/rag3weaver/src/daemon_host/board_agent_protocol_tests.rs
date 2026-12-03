@@ -44,7 +44,7 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     let model:ChatModel=Arc::new(move |_|->Result<Arc<dyn Llm>,String>{
         let (events,barrier,foreign,steps)=(events.clone(),barrier.clone(),foreign.clone(),steps.clone());
         let (own,closed)=(own.clone(),closed.clone());
-        Ok(Arc::new(CallbackLlm::new("scripted-board-protocol",65536,move|turns,opts,sink|{
+        Ok(Arc::new(CallbackLlm::new("scripted-board-protocol",16384,move|turns,opts,sink|{
             let step=steps.fetch_add(1,Ordering::SeqCst);
             let observation=json!({"step":step,"catalogue":opts.tools.iter().map(|t|t.name.clone()).collect::<Vec<_>>(),"turns":turns});
             events.lock().unwrap().push(observation.clone());

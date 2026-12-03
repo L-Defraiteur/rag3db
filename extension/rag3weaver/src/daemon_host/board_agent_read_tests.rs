@@ -7,8 +7,8 @@ use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 
 pub(super) const SAMPLES: [(&str, &str); 2] = [
-        ("docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md"))),
-        ("docs/tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md"))),
+        ("docs/banc/tickets/2026-12-03-lire-les-tickets-du-tableau-par-les-outils-agent.md", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/agent-paths/board-snapshot-20261203/open.md"))),
+        ("docs/tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/agent-paths/board-snapshot-20261203/closed.md"))),
     ];
 
 pub(super) fn project_fixture(d: &std::path::Path) -> (std::path::PathBuf, std::path::PathBuf) {
