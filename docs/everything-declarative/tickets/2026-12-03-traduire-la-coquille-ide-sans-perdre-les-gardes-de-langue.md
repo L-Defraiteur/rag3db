@@ -1,6 +1,6 @@
 # Traduire la coquille IDE et compléter ses gardes de langue
 
-- **État** : ouvert, diagnostic et témoins à préparer le 3 décembre 2026.
+- **État** : en cours le 3 décembre 2026 ; source L1 qualifiée, union après Usage et intégration attendues.
 - **Famille** : produit
 - **Gravité** : l'IDE annonce anglais mais sa coquille reste française ; deux engagements L0 manquent.
 - **Atteignable en service** : oui, navigation, bandeaux et sélecteur de langue.
