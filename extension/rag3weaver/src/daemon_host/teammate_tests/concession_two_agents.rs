@@ -113,7 +113,12 @@ fn exercise(delegate: bool) -> Evidence {
     }
     assert_eq!(std::fs::read_dir(&pieces).unwrap().count(), 2, "only the pieces, not attendu.json or backend/");
     let files = host.teammate_files(&h.id, "concession").unwrap();
-    files.append("supervisor", "request", None, "Inspecte les pièces de la concession, repère les prix sur demande puis consulte un équipier. Ce préflight ne prétend pas livrer le catalogue.").unwrap();
+    let goal = if delegate {
+        "Fais-moi un catalogue où je peux filtrer les voitures par prix et ouvrir leur fiche. Organise le travail avec un équipier, transforme les découvertes en tickets attribués, vérifie le livrable et renvoie la correction si nécessaire avant de clore sur preuve. Voici les pièces de la concession."
+    } else {
+        "Inspecte les pièces de la concession et repère les prix sur demande."
+    };
+    files.append("supervisor", "request", None, goal).unwrap();
     let worker_host = host.clone();
     let parent = h.id.clone();
     let worker = std::thread::spawn(move || worker_host.run_teammate(&parent, "concession"));
