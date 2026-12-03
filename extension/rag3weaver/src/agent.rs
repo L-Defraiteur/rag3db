@@ -251,6 +251,8 @@ pub struct ToolOutputLimit<'a> {
     pub max_bytes: usize,
     pub spill: Option<&'a (dyn ToolOutputSpill + Sync)>,
     pub keep: Option<&'a crate::tool_outputs::OutputKeep>,
+    /// Ranking supplied by the agent's backend; absent, no output-search extension.
+    pub search: Option<&'a dyn crate::tool_outputs::OutputSearch>,
 }
 impl ToolOutputLimit<'_> {
     fn bound(&self, call: &ToolCall, run: &str, mut result: Turn) -> Turn {
@@ -311,27 +313,99 @@ fn cut_with_handle(text: &str, max_bytes: usize, handle: &str) -> String {
     let shown = head.lines().count();
     format!("{head}{}", marker(shown))
 }
+impl ToolOutputLimit<'_> {
+    fn error(call: &ToolCall, error: impl Into<String>) -> Turn {
+        Turn::tool_result(&call.id, &call.name, serde_json::json!({"ok":false,"error":error.into()}).to_string())
+    }
+
+    fn search_kept(&self, call: &ToolCall, run: &str) -> Option<Turn> {
+        let (keep, search) = (self.keep?, self.search?);
+        if call.name != "search_in_files" { return None; }
+        let args: serde_json::Value = serde_json::from_str(&call.arguments).ok()?;
+        let paths = args["paths"].as_array()?;
+        if !paths.iter().any(|p| p.as_str().is_some_and(|s| s.starts_with(crate::tool_outputs::PREFIX))) { return None; }
+        let found = (|| {
+            if paths.is_empty() || paths.len() > 8 { return Err("search_in_files: give one to eight output handles".to_string()); }
+            let mut sources = Vec::new();
+            for path in paths {
+                let path = path.as_str().ok_or("search_in_files: paths must be strings")?;
+                if !path.starts_with(crate::tool_outputs::PREFIX) {
+                    return Err("search_in_files: search output handles separately from files (files use the backend's declared source)".into());
+                }
+                sources.push((path.to_string(), keep.load(path)?));
+            }
+            search.search(&sources, &args)
+        })();
+        Some(match found { Ok(text) => self.bound(call, run, Turn::tool_result(&call.id, &call.name, text)), Err(e) => Self::error(call, e) })
+    }
+
+    fn call_using(&self, call: &ToolCall, run: &str, invoke: impl FnOnce(&ToolCall) -> Turn) -> Turn {
+        if let Some(t) = self.search_kept(call, run) { return t; }
+        let mut clean = call.clone();
+        let mut query = None;
+        if self.keep.is_some() && self.search.is_some() && !self.inner.tool_defs().iter().any(|d| d.name == call.name && d.parameters["properties"].get("search").is_some()) {
+            if let Ok(mut args) = serde_json::from_str::<serde_json::Value>(&call.arguments) {
+                if let Some(value) = args.as_object_mut().and_then(|o| o.remove("search")) {
+                    let Some(q) = value.as_str().filter(|s| !s.trim().is_empty()) else { return Self::error(call, "search must be a non-empty question string"); };
+                    query = Some(q.to_string());
+                    clean.arguments = args.to_string();
+                }
+            }
+        }
+        let result = self.read_kept(&clean).unwrap_or_else(|| invoke(&clean));
+        if let Some(query) = query {
+            // Errors are not hidden by a successful search over their text.
+            if serde_json::from_str::<serde_json::Value>(&result.content).ok().is_some_and(|v| v["ok"] == false || v.get("error").is_some()) { return result; }
+            let keep = self.keep.expect("query requires a keep");
+            let search = self.search.expect("query requires a searcher");
+            let content = (|| {
+                let source = if clean.name == crate::tool_outputs::READ_RESULT {
+                    match crate::tool_outputs::read_args(&clean.arguments).filter(|(h, _, _)| h.starts_with(crate::tool_outputs::PREFIX)) {
+                        Some((h, _, _)) => { let text = keep.load(&h)?; (h, text) },
+                        None => { let (h, _) = keep.keep(run, &clean.name, &clean.id, &result.content)?; (h, result.content.clone()) },
+                    }
+                } else {
+                    let (h, _) = keep.keep(run, &clean.name, &clean.id, &result.content)?;
+                    (h, result.content.clone())
+                };
+                search.search(&[source], &serde_json::json!({"query":query}))
+            })();
+            return match content {
+                Ok(text) => { let mut found = result; found.content = text; self.bound(&clean, run, found) },
+                Err(e) => Self::error(call, e),
+            };
+        }
+        self.bound(&clean, run, result)
+    }
+}
+
 impl ToolBox for ToolOutputLimit<'_> {
     fn tool_defs(&self) -> Vec<ToolDef> {
         let mut defs = self.inner.tool_defs();
         if self.keep.is_some() && !defs.iter().any(|d| d.name == crate::tool_outputs::READ_RESULT) {
             defs.push(crate::tool_outputs::read_result_def());
         }
+        if self.keep.is_some() && self.search.is_some() {
+            if !defs.iter().any(|d| d.name == "search_in_files") { defs.push(crate::tool_outputs::output_search_def()); }
+            for d in &mut defs {
+                if d.name == "search_in_files" {
+                    d.description.push_str(" Also accepts output: handles kept in this chat/task, searched separately from files; returns original source lines for read_result.");
+                    continue;
+                }
+                if let Some(props) = d.parameters.get_mut("properties").and_then(|v| v.as_object_mut()) {
+                    props.entry("search".to_string()).or_insert_with(|| serde_json::json!({"type":"string","description":"Search the whole immediate output for this question instead of receiving its prefix. The original tool runs once; returns passages and output: handles/line ranges readable with read_result."}));
+                }
+            }
+        }
         defs
     }
     fn is_async(&self, tool: &str) -> bool { self.inner.is_async(tool) }
     fn call(&self, call: &ToolCall) -> Turn { self.call_in(call, "") }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
-        if let Some(t) = self.read_kept(call) {
-            return t;
-        }
-        self.bound(call, run, self.inner.call_in(call, run))
+        self.call_using(call, run, |c| self.inner.call_in(c, run))
     }
     fn call_with(&self, call: &ToolCall, run: &str, inv: &ToolInvocation) -> Turn {
-        if let Some(t) = self.read_kept(call) {
-            return t;
-        }
-        self.bound(call, run, self.inner.call_with(call, run, inv))
+        self.call_using(call, run, |c| self.inner.call_with(c, run, inv))
     }
 }
 

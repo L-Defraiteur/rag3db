@@ -26,7 +26,8 @@ fn output_search_recovers_a_hidden_passage_from_a_scoped_handle() {
     let d = tempfile::tempdir().unwrap();
     let keep = OutputKeep::new(d.path(), "chat/search-test");
     let inner = Large { seen: Mutex::new(Vec::new()) };
-    let tools = ToolOutputLimit { inner: &inner, max_bytes: 4096, spill: None, keep: Some(&keep) };
+    let search = crate::tool_outputs::HybridOutputSearch::default();
+    let tools = ToolOutputLimit { search: Some(&search), inner: &inner, max_bytes: 4096, spill: None, keep: Some(&keep) };
     let cut = tools.call_in(&ToolCall::new("dump", "dump", "{}"), "run").content;
     assert!(!cut.contains("needle_zircon"));
     let h = handle(&cut);
@@ -40,7 +41,8 @@ fn search_option_is_exposed_and_not_forwarded_to_the_underlying_tool() {
     let d = tempfile::tempdir().unwrap();
     let keep = OutputKeep::new(d.path(), "chat/search-option");
     let inner = Large { seen: Mutex::new(Vec::new()) };
-    let tools = ToolOutputLimit { inner: &inner, max_bytes: 4096, spill: None, keep: Some(&keep) };
+    let search = crate::tool_outputs::HybridOutputSearch::default();
+    let tools = ToolOutputLimit { search: Some(&search), inner: &inner, max_bytes: 4096, spill: None, keep: Some(&keep) };
     let defs = tools.tool_defs();
     assert_eq!(defs.iter().find(|d| d.name == "dump").unwrap().parameters["properties"]["search"]["type"], "string", "search must be advertised by the actual wrapper");
     let found = tools.call_in(&ToolCall::new("dump", "dump", r#"{"search":"needle_zircon"}"#), "run");
