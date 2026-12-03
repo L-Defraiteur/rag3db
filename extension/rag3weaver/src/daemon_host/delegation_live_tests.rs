@@ -78,7 +78,7 @@ fn fixture(refuse: bool) {
         let held=child_hold.clone();
         let raw: Arc<dyn Llm>=if source.model=="live-aux" { Arc::new(MockLlm::new(r#"{"knows":1,"queries":[],"usages":""}"#)) } else {
             Arc::new(CallbackLlm::new("live-child",32768,move |turns,opts,sink| {
-                if let Some(read)=turns.iter().find(|t| t.role=="tool" && t.name.as_deref()==Some("read_file")) {
+                if let Some(read)=turns.iter().find(|t| t.role=="tool" && t.tool_name.as_deref()==Some("read_file")) {
                     assert!(read.content.contains("A17") && read.content.contains("B04"),"real read_file result: {}",read.content);
                     let mut state=held.state.lock().unwrap();
                     state.0=true; state.2=json!({"read":read.content,"turns":turns}); held.changed.notify_all();
