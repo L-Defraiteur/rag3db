@@ -114,3 +114,23 @@ Export HD du premier rouge disponible PC :
 ~/.cache/rag3weaver-build/démos/2026-12-03/concession-deepseek-699c0be587-premier-rouge-HD.webm,
 SHA8085d891f9563d012dc6d323535c15faa223d2ac60de9f0c669b1001b3021f1a,
 notice de lecture voisine. Aucun nouveau film ou appel réel pour les contrôles.
+
+## Complément documentaire TTY rapproché sans rejeu
+
+Source TTY e275ef81db1bfe25ae7de48d0b39ac9e95d33c69, natifs5/0/0,
+validation-awmyu2da VERT. Reçus réels consommés par le comparateur partagé du
+juge326b5c0861 :14références historiques VERT,3lignes inédites de MÊME schéma
+XLSX VERT (HT12345→14814,TTC23456,inconnu absent/null). Seules Réf/Prix changent.
+Mémo des14sorties :VERT sur stock réel et6réponses de l'ancien oracle,ROUGE sur
+les3inédites. Conversion fautive et inconnu=0 sont rejetés. Manifestes/graphes
+lus et SHA avant/après, arguments de données seuls, copies isolées et runID
+rapprochés ; aucune règle fournie au replay, aucun modèle appelé.
+
+Preuve PC : ~/.cache/rag3weaver-build/banc-concession-normalization-20261203/
+documentary-native-judgements.json, SHA256
+104738e891cfad29966e623b13504d2072293defbd26ef617a23ee16cc6d6209.
+Reçu source normalization-documentary.receipt.json SHA256
+ac09da4f2f5fed5cc3fd2d91b9ed8888e3b99d54817b820a46c21713323520ea.
+Cela remplace l'attente du complément documentaire ci-dessus, pas ses bornes :
+origine synthetic_documentary_control_not_agent_delivery ; auteur/livrable
+agent du premier réel toujours NONQUALIFIÉ. Aucun faux reçu declare/read.

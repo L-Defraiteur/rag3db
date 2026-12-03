@@ -41,3 +41,13 @@ ce changement ne modifie PAS le parcours agent, donc ne suffit pas à lui donner
 une chance différente. Avant tout autre payé, un changement effectif qualifié
 hors ligne du parcours/capacités ou correction d'infrastructure doit être décrit
 séparément, mêmes caps/film, aucune hausse de seuil. Le premier essai reste figé.
+
+## Correction qualifiée sur branche
+
+Rapport [17](../03-12-2026/17-observation-provisoire-et-fin-attestee.md).
+Rouge f429171a61 :0/1/0 ; correction6129476518 puis raccordf552a1a272,
+1/0/0,9.97s,rc0,validation-29cft3kl VERT. Early provisional/running/pending,
+final ended/nonrunning/persisted avec late-write et rapport relu vérifiés.
+Fenêtre de collecte existante réutilisée sans nouveau délai/modèle/Scope.
+Aucun deuxième fournisseur lancé. Ticket garde l'intégration à suivre ;
+le défaut est corrigé/qualifié sur branche, pas déclaré posé sur master.
