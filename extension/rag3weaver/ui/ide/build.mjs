@@ -67,6 +67,13 @@ const manifest = {
 writeFileSync(join(out, "bundle.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 if (check) {
+  for (const script of ["i18n-visible.test.mjs", "i18n-visible.mjs"]) {
+    const visible = spawnSync(process.execPath, [join(here, "lib", script)], { stdio: "inherit" });
+    if (visible.status !== 0) {
+      console.error(`ROUGE : visible text guard (${script})`);
+      process.exit(1);
+    }
+  }
   // The IDE's languages (lib/i18n.test.mjs): played here so that it never stays aside.
   const langues = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", join(here, "lib", "i18n.test.mjs")], { stdio: "inherit" });
   if (langues.status !== 0) {
