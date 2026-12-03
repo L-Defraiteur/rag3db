@@ -19,7 +19,7 @@
   "usage.grouping": "Grouper l’usage",
   "usage.input_tokens": "Jetons d’entrée",
   "usage.invalid_response": "Les données d’usage sont incomplètes ou ne peuvent pas être représentées exactement. Aucun montant de remplacement.",
-  "usage.lead": "Tes crédits et ce que tu paies pour ton usage. Les montants viennent de l’hôte, jamais d’une estimation du coût fournisseur.",
+  "usage.lead": "Tes crédits et les montants facturés pour ton propre usage.",
   "usage.loading": "Lecture…",
   "usage.month": "Mois",
   "usage.no_task": "Sans tâche",
