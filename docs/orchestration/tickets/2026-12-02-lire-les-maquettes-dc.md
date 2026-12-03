@@ -65,3 +65,28 @@ ses paquets plateforme @esbuild dans son workspace, puis crée le lien .bin inte
 Le compilateur autonome fourni sur PATH reste copié comme avant. Aucun changement
 au manifeste, aux permissions, à l'environnement minimal ni au parcours MCP ; les
 assertions de publication et de relecture restent intégrales. Pas de skip/doublure.
+
+### Preuve ciblée et qualification auteur
+
+Correctif185e1adc6fe6062cd5406a9caa980a5746e237a4 : quatre tests
+MCP/publication verts en0,606s puis cinq tests lecteur verts en0,331s, aucun
+ignoré. Le backend installé, le lanceur et l'ELF esbuild ainsi que Node ont les
+mêmes SHA avant/après. Le vrai outil crée deux planches, refuse la seconde
+publication et son reçu est relu avec le vrai CLI ; aucun backend simulé ajouté.
+Paquet de preuves externe ciblé targeted-proof.json et journaux red/green copiés
+localement dans design-reader-diagnostic-20261203-1-local.
+
+Sur cette tête propre : CHECK_FEATURES VERT8/8 (huit jeux déclarés par cette
+source, pas neuf supposés), puis route HTTP réelle
+`daemon_host::tests::the_ide_enters_by_the_token_and_its_cookie_opens_its_routes`
+1/0/0 en0,22s. Sous-module82df8c08f833fb6fe4a1362dfba7c7288bc7c27f.
+Target propre à la reprise target-ed-design-reader-env ; poste CPU32GiB/j8,
+borne2400s ; SDK fc64aca6f33a64e40ac4ed1b296629ef2fa6e2c5 du magasin, jamais
+rebâti ni remplacé. Les suites obligatoires par chemin ne demandent ni tty ni
+code_sync. La lib entière demeure du ressort du pousseur.
+
+Le lot initial hive-design-reader est encore en file lors de cette consignation,
+sans verdict propre après le rouge séparé de t0w3r. Aucun retrait/remplacement
+manuel de file ni redépôt anticipé. Ticket ouvert ; pas d'atterrissage déduit du
+vert auteur. Cette mise à jour documentaire impose une attestation de features
+sur la nouvelle tête avant dépôt ; elle ne change pas le correctif testé.
