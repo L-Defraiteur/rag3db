@@ -1,5 +1,9 @@
 # S3 requalifié et redéposé le 3 décembre
 
+**État plus récent :** S3 a été rendu à 04:01:12 pour parent M1 rouge, sans rejeu de S3.
+Lire [l'attente du parent](03-attente-du-parent-m1.md) avant de reprendre. Le présent relevé conserve
+la qualification et le dépôt de 03:35.
+
 ## Diagnostic et composition
 
 Le rendu de 03:13:14 est un conflit Cargo lors de la composition de M1 puis S3 sur master `554dfab1a0`.
