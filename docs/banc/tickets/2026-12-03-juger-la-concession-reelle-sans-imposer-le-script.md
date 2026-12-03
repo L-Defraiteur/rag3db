@@ -264,3 +264,9 @@ R/banc-concession-normalization-20261203/generic-guidance-review.json. Gabarit
 donnees autorise RhaiNode, PAS LlmNode ; ne pas ajouter le repère LLM de Lucie
 comme capacité disponible de ce gabarit. Récapitulatif cherchable reste hypothèse,
 pas préalable de réussite. Texte utilisateur et baseline système inchangés.
+
+## Diagnostic runtime hors ligne du premier rouge shorttmp
+
+[Rapport Archi17](../../rag3weaver-archi/03-12-2026/17-premier-rouge-concession-sortie-json-et-delai.md), source699c0be587/runtimef6d. Sortie effective8192/8192, provider_finish length/MaxTokens à l'itération10, write call_0adc3d3d2bd441df8da75550 inachevé6927octets, EOFcol6927. Arguments inchangés depuis Finish assemblé jusqu'au chat, SHA7fb0eff46e1ef0d5c1057f9eec5605e4f2c2d6b5adc13133a3b80c8751feadc9 ; raw est un snapshot Agent, pas des trames SSE, ces dernières manquent pour valider totalement l'assemblage. Délai déclaré120s du contrôleur racine, pas d'enfant attesté : dernier appel engagé avant échéance dure98.155s, puis admission suivante refusée ; premier run200082ms ne signifie pas seuil200s ou annulation à120. Pas2/3 échouent sans nouveau LlmCall/charge.
+
+Suite justifiée : témoins SSE gratuits complet/incomplet+length, classification de sortie tronquée sans mutation/réparation JSON, et refus terminal du Scope expiré sans remise à zéro avant nouveau pas. Contrôles spécifiés NON joués ; aucun provider/rejeu/build/test/seuil/file modifié. Dérivé PC `archi-concession-first-offline-20261203/diagnostic.json`, SHAe8fee3448bfc1a8d132c064065c0061243f4fd6d03c4cc58b2162b9f5a77e898. Snapshot actual-evidence180s distinct de la preuve finale persistée ; film/verdict/coût Banc conservés.
