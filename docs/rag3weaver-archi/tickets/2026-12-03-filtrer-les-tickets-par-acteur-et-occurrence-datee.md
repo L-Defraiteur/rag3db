@@ -109,3 +109,18 @@ Source `66543032dff640a0a4a8bb8c44a0477e4aef746a`, branche `cx-archi-ticket-boar
 Qualification exacte : rouge e0b 0/2/0 avant correctif ; fc2 2/0/0 ; source finale 46/0/0 code (28,66 s), 7/0/0 sans code (0,01 s), F9 9/9 arbre propre. Portées validation-2wvdnv2f et validation-qzehw0uq VERT0/restes[]/nettoyétrue. Les 46 couvrent 5 nouveaux, 12 outils tickets, 4 board, 2 lecteur, 12 politique ED, 11 moteur commun/intégration backend. Pas 53 témoins distincts : 6 anciens sont joués dans les deux profils.
 
 Preuves 43 pièces / 729149 octets plus manifeste SHA256 `620fad0d5377487a00daa5559ee7aac9bb07d3024eb630806605ae892cb56370`, `~/.cache/rag3weaver-build/archi-ticket-board-search-proofs-v1`, réhash PC/tablette zéro écart. Source391 et664 inchangées ; aucune UI/gabarit/lock/gitlink/C++ modifiés par rapport à master978. Aucun provider réel, film, lib entière, dépôt/file/master/retrait. Banc et CP reçoivent contrat/source ; la démo initiale reste indépendante.
+
+## Orientation architecture de Lucie : modèle ticket déclaré et instancié
+
+Le métier (identité/relations/étapes/actions/recherche) doit venir d'un gabarit déclaré puis de son instance. Vue et outils consomment le même contrat ; les lignes en base résultent de l'instance et des données, pas d'un modèle créé à l'ouverture de la vue. [Évaluation des primitives, source de vérité et compatibilité](../03-12-2026/11-cible-declaree-du-modele-ticket.md), lecture/documentation seules. Ne pas prolonger les cas particuliers Rust avant cette évaluation et le premier gabarit/instance vérifiable.
+
+Les prototypes391/664/665 ne sont pas une cible déclarative livrée. Notebook fournit schémas/identité/lifecycle/EntityRecordNode, memory relations/sources, validated-result harnais/actions, search_structured le graphe commun, boutique les routes liées aux outils, create_backend l'instanciation explicite. À assembler/éprouver pour tickets, pas réimplémenter par branches Rust. Limites relevées : writes.author n'est pas automatiquement créateur, transition_dates n'est pas historique complet, EntityRecordNode annonce atomic:false et ne prouve pas la transaction ticket+occurrence+affectation.
+
+- [x] Consigner l'orientation, inventorier les primitives et distinguer leurs garanties des preuves ticket.
+- [ ] Déclarer un gabarit métier ticket et une instance explicite : identité indépendante du chemin, relations/étapes/actions/recherche et autorité.
+- [ ] Définir la liaison de la vue et des outils au MÊME contrat d'instance ; GET n'invente pas de modèle, d'ID ni de ligne métier.
+- [ ] Choisir la source de données déclarée et le sens des miroirs ; protocole de mutation/idempotence/reprise et couverture d'histoire à qualifier.
+- [ ] Prouver parité instance/API/vue et rechargement A→B réel avant toute nouvelle primitive générique si elle manque.
+- [ ] Compatibilité Markdown conservée par défaut ; import/migration seulement explicites et qualifiés séparément, sans dater/attribuer rétroactivement les inconnus.
+
+Aucun Rust, gabarit, ligne en base, migration, modèle réel, test runtime, dépôt ou opération de file dans cette passe documentaire. Pas de nouveau préalable aux démos en cours. Les capacités acteurs/historique restent ouvertes.
