@@ -56,3 +56,13 @@ du backend EXISTANT hors portée créé par les vrais outils d'une autre tâche.
 verrous sous la source compatible. Le contrôleur du montage avec B2 doit déclarer sa racine dans
 teammate.delegation au bootstrap ; aucune racine ne provient de session/ports et aucun allow.
 Aucun modèle réel ni dépense chez Archi ; A2, ED et Banc préservés.
+
+## Rouge causal publié avant correctif
+
+Source45c61ebf7f : **1/3/0,12.15s**, validation-jq96yyh0 ROUGE.
+Les deux backends sont réellement créés par l'outil de deux tâches réelles ; la seconde cible existe.
+Le positif enfant ne reçoit pas les cellules, le négatif ne reçoit pas une cause de portée,
+JSON error reste trace ok ; la liste de rôle vide reste refusée. Les quatre retours bruts sont
+conservés PC dans archi-routing-baseline-proof, le journal archi-routing-baseline.log est aussi
+copié localement avant tout changement de production. La première compilation c3d a refusé
+un chemin de type Tache erroné dans le harnais ; ce n'est pas le rouge causal.
