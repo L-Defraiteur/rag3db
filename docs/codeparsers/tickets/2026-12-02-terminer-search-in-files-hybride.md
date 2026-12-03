@@ -180,3 +180,11 @@ puis échantillon/mesure de qualité du Banc. Le train FD vient seulement d'êtr
 pris ; ce départ ne constitue pas un atterrissage ni un déblocage. Attendre le
 signal Archi puis vérifier fusion/ascendance et les dépendances effectives
 avant toute reprise du lot2 ; ne pas créer de stockage concurrent à OutputKeep.
+
+## Refus navigateur CP seul du03/12 à12:09:45
+
+Train fd0ae15f21 : 116/1/0, attente de conclusion du parcours démo.
+[Diagnostic et archive avant rotation](2026-12-03-le-parcours-demo-attend-sa-conclusion-dans-le-train-recherche.md).
+Concertation Banc effectuée ; cause non établie. Lot conservé instable1/2,
+CP+ED pris12:11:46 selon verdict transmis par Lucie ; qualification ciblée
+recherche et verdict global restent distincts. Aucun rejeu manuel/file modifiée.
