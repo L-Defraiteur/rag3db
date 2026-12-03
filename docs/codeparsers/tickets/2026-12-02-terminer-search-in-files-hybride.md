@@ -334,3 +334,32 @@ seuils et coupe on. Capturer les observations avant assertions, vérifier que
 le marqueur existe dans le brut conservé, est hors du texte livré et se récupère
 par les vrais outils. Qualification contrôlée seulement APRÈS ce diagnostic.
 Le parent reste ouvert pour atterrissage/Banc ; refus navigateur distincts inchangés.
+
+## Reprise r2 : qualifications après diagnostic
+
+Source0890e17f6e8cd24287aa701f42330b56acf224d6, arbre propre : même runtime
+que2e4a8f8dc7 (diff vérifié hors ticket et témoin). La fixture hérite des seuils
+et de la coupe livrés, mais summary=off et light_model.models=[] dans SON
+config/code-roots ; l'assertion vérifie que l'hôte lit effectivement cette table.
+Les trois résultats observés sont journalisés AVANT les assertions.
+
+Runner officiel run_e2e.sh --lib avec le même jeu que le refus, sans token-count
+ni navigateur :1PASS/0FAIL/0ignored,2.13s,rc0, confinement VERT validation-___mond6.
+L'ancien auteur utilisait token-count/navigateur en plus : différence conservée,
+pas déclarée cause par elle-même (le délestage estime les caractères/4).
+Observations capturées : coupe17123 octets sans zirconneedle, passage4996–5007,
+read_result retrouve le marqueur. L'original conservé est aussi vérifié.
+
+Puis52PASS/0FAIL/0ignored,27.13s, même jeu officiel, poste CPU32G,8jobs,
+timeout30min, confineur validation-k5wxptog VERT. Les contrôles scope/expiration,
+double coupure, cache/modeles et registres restent verts. La garde des trois
+catalogues est verte. Preuves PC output-search-refusal-20261203-092019/
+{controlled-witness,targeted}/{head.txt,test.log,test.rc} ; validations conservées.
+Les deux refus officiels et leurs validations sont copiés sur les deux postes :
+16 fichiers de official-manifest.json vérifiés, aucun écart. Ni ces rouges ni
+le contenu ancien non capturé ne sont remplacés par les nouvelles observations.
+
+La tête suivant ce constat ne change que le ticket. Dernière étape avant
+dépôt : check_features sur cette tête exacte/propre, journaux final-features/.
+L'ancienne attestation de r1 ne sera pas fournie. Le parent reste ouvert pour
+l'atterrissage et le Banc ; les refus navigateur restent distincts.
