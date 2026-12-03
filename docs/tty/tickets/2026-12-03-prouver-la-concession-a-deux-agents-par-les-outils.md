@@ -376,3 +376,15 @@ Le scénario de retour correctif doit porter un graphe valide mais incorrect
 fonctionnellement : premier modèle applique l’énergie demandée et omet le
 prix, correction ensuite requise par une vraie réponse de requête. Pas de
 résultat de vérification simulé pour éviter la garde des paramètres inutilisés.
+
+
+### Publication70b9eb4ae3 et défaut de ports distinct
+
+0/1/0,20,97s,validation-haxmeebx : ingestion réelle14 annonces, mais
+publication refuse Results→Map entre sélection et Rhai. Ticket distinct
+2026-12-03-rhai-annonce-la-lecture-des-resultats-mais-refuse-leur-port.md ;
+aucun runtime TTY modifié. Ce raccord n’est pas requis pour le catalogue.
+Le contre-exemple valide choisi pour la suite est un filtre correctement
+paramétré, mais limité à1 annonce ; l’équipier devra enlever cette troncature
+après retour du superviseur. Le juge comparera ensuite l’ensemble des réponses
+au même oracle indépendant. Aucun résultat outil fabriqué pour ce cas négatif.

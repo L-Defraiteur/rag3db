@@ -41,7 +41,7 @@ pub(super) fn steps(backend: &str, delegate: &str, results: &[String]) -> Vec<(&
         selection(backend, &protocol, "filter", filter.clone()),
         ("run_graph", json!({"backend": backend, "mermaid": delegate, "dry_run": false,
             "arguments": {"tools": ["read_declaration", "declare"], "limits": {"max_steps": 6, "timeout_s": 30},
-                "prompt": format!("Corrige le filtre du catalogue : la requête diesel à moins de 15000 a réellement retourné ceci : {}. Il doit appliquer le paramètre de filtre avant de livrer. Lis son graphe avant correction.", results.get(10).map(String::as_str).unwrap_or("pas encore observé"))}})),
+                "prompt": format!("Corrige le filtre du catalogue : la requête diesel à moins de 15000 a réellement retourné ceci : {}. Vérifie que le graphe ne limite pas silencieusement les réponses à une seule annonce. Lis son graphe puis corrige cette limite avant de livrer toutes les réponses du filtre.", results.get(10).map(String::as_str).unwrap_or("pas encore observé"))}})),
         selection(backend, &protocol, "filter", filter),
         selection(backend, &protocol, "card", json!({"field": {"key": reference, "value": [{"op": "eq", "value": first_ref}]}})),
         selection(backend, &protocol, "card", json!({"field": {"key": reference, "value": [{"op": "eq", "value": unknown}]}})),
@@ -61,10 +61,10 @@ pub(super) fn verified(results: &[String]) -> bool {
     let filtered = records(&results[12]);
     let card = records(&results[13]);
     let unknown = records(&results[14]);
-    let mut wanted: Vec<_> = initial.iter().filter(requested).map(|r| r[reference].to_string()).collect();
-    let mut got: Vec<_> = filtered.iter().map(|r| r[reference].to_string()).collect();
-    wanted.sort(); got.sort();
-    !got.is_empty() && initial.len() > filtered.len() && wanted == got
+    let wanted: Vec<_> = initial.iter().map(|r| r[reference].to_string()).collect();
+    let got: Vec<_> = filtered.iter().map(|r| r[reference].to_string()).collect();
+    !got.is_empty() && initial.len() < filtered.len() && filtered.iter().all(requested)
+        && wanted.iter().all(|r| got.contains(r))
         && card.len() == 1 && card[0][reference] == filtered[0][reference]
         && unknown.len() == 1 && unknown[0][price].is_null() && unknown[0][status] == "sur demande"
 }

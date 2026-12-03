@@ -6,13 +6,9 @@ pub(super) const FILTER_GRAPH: &str = "catalogue_vo";
 pub(super) const CARD_GRAPH: &str = "fiche_vo";
 
 pub(super) fn query_graph(fixed: bool, card: bool) -> String {
-    if !fixed && !card {
-        // A valid but incomplete first implementation: energy applied, price omitted.
-        return format!("%% tool: {FILTER_GRAPH}\n%% description: Filter the dealer catalogue\n%% param: filter json! -- The selection requested by the caller\n%% result: r.result\ngraph LR\n s[\"SelectRecordsNode(entity='{ENTITY}', filter={{}}, limit=0)\"]\n r[\"RhaiNode(script='input.value.filter(|hit| hit.data.energie == input.filter.must[0].field.value[0].value)', inputs='filter', filter=$filter)\"]\n s -->|results:value| r\n");
-    }
     let name = if card { CARD_GRAPH } else { FILTER_GRAPH };
-    let filter = if fixed || card { "$filter" } else { "{}" };
-    format!("%% tool: {name}\n%% description: {}\n%% param: filter json! -- The selection requested by the caller\n%% result: s.results\ngraph LR\n s[\"SelectRecordsNode(entity='{ENTITY}', filter={filter}, limit=0)\"]\n", if card { "Open a vehicle card" } else { "Filter the dealer catalogue" })
+    let limit = if fixed || card { 0 } else { 1 };
+    format!("%% tool: {name}\n%% description: {}\n%% param: filter json! -- The selection requested by the caller\n%% result: s.results\ngraph LR\n s[\"SelectRecordsNode(entity='{ENTITY}', filter=$filter, limit={limit})\"]\n", if card { "Open a vehicle card" } else { "Filter the dealer catalogue" })
 }
 
 fn graph(backend: &str, mermaid: String, arguments: Value) -> (String, Value) {
