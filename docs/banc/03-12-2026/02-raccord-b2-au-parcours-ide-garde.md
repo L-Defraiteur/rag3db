@@ -2,7 +2,7 @@
 
 ## État
 
-Qualification en cours, doubles locaux exclusivement. Le témoin quotidien indépendant reste acquis dans [le rapport01](01-cumul-quotidien-sur-registre-de-demo.md) ; il ne prouve pas à lui seul la filiation du parcours IDE. Aucun Vertex.
+**Qualification globale bloquée par le journal du pas, après correction de la provenance scout.** Doubles locaux exclusivement. Le témoin quotidien indépendant reste acquis dans [le rapport01](01-cumul-quotidien-sur-registre-de-demo.md) ; il ne prouve pas à lui seul la filiation du parcours IDE. Aucun Vertex.
 
 Source runtime reçue d’Archi :130444de4b8b41e92fd75fafa2b6c0fffec62368, rapport publié sur d33aab1f3e : `docs/rag3weaver-archi/03-12-2026/01-b2-raccord-admission.md`. Ses57 tests ne sont pas assimilés au parcours IDE. FD554dfab1a0 est ancêtre de notre branche ; FD et daily75c2 retrouvés dans landed.tsv à luciepc. Aucun fichier runtime d’Archi modifié ici.
 
@@ -69,3 +69,15 @@ A17 fichier/UI et film acquis ;12lignes/6paires. Le scout porte exactement le ca
 Archive PC/tablette banc-b2-ide-scout-20261203-987f436d05 :281fichiers/10 339 336octets vérifiés taille/SHA, manifeste bdb17e9899fa471185ff93330353c5a1ce11e7c9ac0e71281cad86e639ab343a. Rouge6694 conservé. Aucun Vertex.
 
 Source de témoin suivante b7889c6a8a : même parcours, variante enfant max_usd0, attend zéro HTTP et zéro ligne enfant, raison explicite de budget retournée au parent, échec visible et absence de rapport fabriqué ; contrôle renforcé de l’identité exacte du scout. Première qualification de cette variante en cours dans banc-b2-ide-cap-20261203-b7889c6a8a. Ne pas la présenter comme acquise avant résultat.
+
+## Refus enfant acquis, mais nouveau groupe rouge sur le journal
+
+b7889c6a8a isolé :1PASS/0FAIL/0ignored,11.83s, validation-j5nnzpzl VERT0/restes[]/nettoyétrue. Plafond enfant0, borne effective512tokens=0.000512USD refusée avant HTTP,0ligne enfant, retour explicite delegation max_usd reached, échec visible et fichier résultat absent. Parent+scout3appels/6lignes réglées0.000022USD synthétiques, aucune réserve ouverte. La capture précède aussi la tentative refusée ; admission capture ne signifie pas génération fournisseur. Film final du refus inspecté visuellement.
+
+Archive PC/tablette banc-b2-ide-cap-20261203-b7889c6a8a :117fichiers/3 998 827octets, manifeste cf577ce89f69d9cbcb3e8c519dfef30ca0c643d0783d925306359014ae30278b, toutes tailles/SHA vérifiées.
+
+**La passe groupée suivante n’est pas verte :11PASS/2FAIL/0ignored,47.56s**, validation-w0tix0ov ROUGE. Les deux parcours ont résultat/retour et ledger corrects mais ne trouvent pas ToolCallFinished/step_done dans les journaux sous task.id après10s. Le groupe12vert987 était antérieur au rétablissement de cette assertion explicite de journal ; il ne qualifie donc pas cette garantie. Les premiers échecs333c/8ec signalaient déjà cette absence intermittente. On ne la masque pas avec une attente infinie ou en retirant l’assertion.
+
+Archive groupée rouge PC/tablette banc-b2-ide-final-20261203-b7889c6a8a :341fichiers/11 495 875octets, manifeste0ec08d6c84a7bc65053e51d4470e160cfa078897c7baef4175b1b94fb612aad3, toutes tailles/SHA vérifiées.
+
+Diagnostic instrumenté7db0415265 : conserver toutes les partitions du journal privé et les résumés en attente avant assertion, distinguer perte d’événement/achèvement et erreur de rattachement. Passe dans banc-b2-journal-diag-20261203-7db0415265, ciblée sur A17 ; aucun changement runtime ni assouplissement d’oracle. Piste de source encore hypothétique : abonnement journal sur catalog.event_bus à l’ouverture, publication chat depuis la vue qui porte une cellule org/project ; examiner leur concordance avant de conclure. Cette cellule de routage n’est pas le Scope de ressources B2. Archi prévenu du rouge et de cette distinction.
