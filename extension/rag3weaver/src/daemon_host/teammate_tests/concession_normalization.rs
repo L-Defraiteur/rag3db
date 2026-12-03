@@ -102,7 +102,8 @@ pub(crate) fn replay_rows(manifest: &Path, graph: &str, binding: &str, rows: Vec
     let arguments = json!({"graph":graph, "arguments":bindings, "dry_run":false});
     let prepared = crate::backend::PreparedBackend::load(&copy_manifest)?.avec_surcharges(crate::backend::Surcharges {
         database: Some(copy.path().join("private-replay.rag3db")),
-        files_root: Some(copy.path().join("files")), sans_reactions:true, ..Default::default()
+        files_root: Some(copy.path().join("files")), dossier_de_tache: Some(copy.path().join("task")),
+        sans_reactions:true, ..Default::default()
     });
     let backend = prepared.open(Box::new(crate::Rag3dbConnection::in_memory().map_err(|e| e.to_string())?), None)?;
     let response = backend.call("run_graph", arguments.clone())?;
@@ -134,6 +135,7 @@ fn normalization_replay_reports_absent_without_inventing_a_rule() {
     // Historical interface has filter/card only; no normalizer delivery.
     std::fs::write(&manifest, json!({"tools": {"catalogue_vo": {}, "fiche_vo": {}}}).to_string()).unwrap();
     let proof = inspect_declared_entry(&manifest, None).expect("absence is an observation, not an invented graph");
+    eprintln!("[normalization-absent-control] {proof}");
     assert_eq!(proof["status"], "ABSENT");
     assert_eq!(proof["database_opened"], false);
     assert_eq!(proof["model_generations"], 0);
@@ -199,6 +201,11 @@ fn normalization_replay_refuses_services_and_external_declarations_before_open()
     let source = control(RULE);
     let manifest = source.path().join("backend.json");
     let original = read(&manifest).unwrap();
+    assert!(replay_rows(&manifest, "normalize", "rule", heldout()).unwrap_err().contains("data binding"));
+    let mut forbidden: Value = serde_json::from_slice(&original).unwrap();
+    forbidden["graph_runs"]["nodes"] = json!(["ValueNode", "RhaiNode", "LlmNode"]);
+    std::fs::write(&manifest, forbidden.to_string()).unwrap();
+    assert!(replay_rows(&manifest, "normalize", "rows", heldout()).unwrap_err().contains("unsupported node"));
     let mut model: Value = serde_json::from_slice(&original).unwrap();
     // Source identity is preserved and refused, never stripped for admission.
     model["models"] = json!({"llm":{"model":"never-construct-this-provider"}});
