@@ -80,3 +80,34 @@ Voir le rapport03-12-2026/02-adaptateur-services-persistant.md et le ticket
 2026-12-03-le-backend-persistant-doit-respecter-le-port-services.md.
 La branche PR41 reste intacte ; choisir le couple final avant intégration.
 Dépendances SDK/CI native réservées à Lucie inchangées, lot5 toujours distinct.
+
+## Historique lexical conservé de la branche e9a7e5b2b6 (2 décembre)
+
+Le pin364a49362e et origin/master au début de la reprise exigent encore
+models.embed/embeddings même sans signal vectoriel. C'est le ticket existant
+2026-12-02-un-backend-qui-n-embarque-rien-doit-declarer-un-service-d-embarquement.md,
+porté alors par emb-nect4r-mesure-bases12e2 (depuis atterri PR1189/d076b4f280). Pas de modèle inventé
+ni d'adresse factice pour le contourner. Un témoin pur du vrai loader et un
+témoin natif privé de réouverture sont publiés avant correction dans
+backend_optional_embedding_tests.rs. La capacité dense absente doit rejoindre
+Catalog::without_embedding_model, déjà existant, sans source/signature/dette
+dense inventée ; les déclarations explicites et signaux denses restent contrôlés.
+Cette correction commune précède le pin du backend nect4r.
+
+Le témoin natif du loader lexical, source342b2a11eb/SDK2589, ouvre le
+catalogue sans modèle puis refuse sa première insertion sous buffer_pool16Mio
+(tampon plein, réouverture requise). Ce rouge est conservé dans
+emb-lexical-backend-20261202-native ; il ne qualifie pas la réouverture. Le
+témoin suivant prend128Mio, borne d'essai et non politique par tenant. Le coût
+PK déjà suivi et la file d'éviction restent des dépendances moteur distinctes.
+
+## Reprise du lot lexical après verdict officiel du3décembre05:29:08
+
+Lot emb-lexical-backend-02-12/e9a7e5b2b6 rendu rouge pour conflit de repose sur
+b5352c2e50 dans ce ticket ; absent de queue/landed à la reprise. Le rouge n'est
+pas un échec du témoin : aucune qualification composée n'est acquise par lui.
+Nouvelle branche cx-emb-lexical-backend-20261203-r2 depuis b5352c2e50 ; correctif
+repris en3fichiers sans conflit de code. Le corps récent de master est conservé
+intégralement, avec les préparations PR41/46, les preuves et les limites SDK/lot5 ;
+les informations lexicales de l'ancienne branche sont ajoutées ci-dessus.
+Requalification sur tête publiée avant redépôt, sans changer SDK ni PR privées.
