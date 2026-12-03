@@ -162,3 +162,41 @@ pusher-20261203-065026-061-emb-lexical-backend-02-12, sur b5352c2e50.
 Son verdict n'est pas encore connu à cette consignation. La conservation de ses
 traces sera faite au verdict, sans remplacer cette archive de train par l'isolé.
 Aucun rejeu ou redépôt manuel, aucune modification de file ou de source produit.
+
+## Isolé suivant et retour officiel — 07:20:35
+
+Le pousseur a inscrit l'isolé6c4090abde ROUGE navigateur,115PASS/2FAIL/0ignored,
+puis « rouge — second rouge de la même tête, sans rejeu ». Le lot est rendu :
+aucune ligne emb-lexical-backend-02-12 dans queue/landed à la lecture qui suit.
+Aucun redépôt manuel n'est effectué. Lib3563PASS/0FAIL/148ignored ; les ignorés
+ne sont pas des réussites.
+
+La paire d'échecs est différente de celle du train07:05 :
+
+- navigateur::six_onglets_ouverts_laissent_une_septieme_vue_se_rendre,
+  navigateur.log:506-507 : prérequis de la vue arbre non observé20s,
+  `#vue li a.length > 0 && window.__ide?.flux?.readyState === 1`, avec
+  documentcomplete/ancienfalse. La vue montre arbre/main.rs/5lignes,
+  en_vol[] et erreurs[]. Ce refus avant le scénario ne prouve pas une
+  dégradation quand sept vues sont ouvertes. CP/TTY ont reçu cette observation
+  pour le suivi des prérequis, sans départager ses termes ni cause fine.
+- open_folder_chat_tests::the_input_takes_the_focus_when_the_chat_is_ready_before_it_is_mounted,
+  navigateur.log:530-531 : champ #message présent/non-disabled non observé20s,
+  vue « conversation inconnue :17b47ff80c81 », en_vol[] et erreurs[].
+  Le scénario n'atteint pas le jugement de focus. Recherche a reçu les
+  références pour son ticket distinct focus/montage, sans assimilation à
+  l'ancre ni au relais.
+
+L'ancre et le relais ne figurent pas dans ces échecs. Cette variation ne prouve
+pas une correction, un vert transférable d'ED ou une cause commune du lexical,
+de TTY et de ces différents prérequis.
+
+Archive séparée prise immédiatement au verdict :
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-isolated-20261203-072035/manifest.json,
+18fichiers avec la portée complète validation-20_5bis0, SHA256
+47b820831d3823e70500ec9831e21d1818c3411d867af2ac0d22b940c7785341.
+Copie portable ~/.cache/embarquement-notes/browser-isolated-20261203-072035,
+18tailles/SHA vérifiés. Les archives de07:05 et07:20 restent distinctes de
+celles de06:34 et06:48. Toutes les traces sont conservées sans reconstruire
+de bruts par-test manquants. Source produit438c49fe8c et préparations privées
+inchangées, aucune commande Cargo/navigateur ou modification de file par EMB.
