@@ -233,6 +233,10 @@ impl Node for InsertRecordNode {
         let scope = ctx.service::<crate::scope::Scope>("scope").cloned().unwrap_or_default();
         for rec in &mut items {
             scope.stamp(&mut rec.data);
+            if let Some(config)=ctx.service::<HashMap<String,crate::config::EntityConfig>>("entity_configs").and_then(|c|c.get(&rec.entity_name)).filter(|c|c.fields.values().any(|f| f.field_type==crate::config::FieldType::Secret)) {
+                let uuid=rec.data.get("_uuid").and_then(|v|v.as_str()).ok_or("Secret sink: missing uuid")?.to_string();
+                crate::secret_fields::protect_row(config,&rec.entity_name,&uuid,&scope,&mut rec.data,crate::secret_fields::WriteInput::Internal).map_err(|e|e.to_string())?;
+            }
         }
 
         let conn = ctx.service::<Arc<dyn DbConnection>>("conn").cloned()
@@ -4357,7 +4361,7 @@ impl Node for UpdateRecordNode {
             .ok_or("UpdateRecordNode: missing 'updates' input")?;
 
         // ─── Merge duplicate updates for same (entity_name, uuid) ───
-        let items: Vec<UpdateRecord> = {
+        let mut items: Vec<UpdateRecord> = {
             let mut seen: HashMap<(String, String), usize> = HashMap::new();
             let mut merged: Vec<UpdateRecord> = Vec::new();
             let mut merge_count = 0usize;
@@ -4389,6 +4393,12 @@ impl Node for UpdateRecordNode {
             .ok_or("UpdateRecordNode: 'config' service not registered")?;
         let entity_configs = ctx.service::<HashMap<String, crate::config::EntityConfig>>("entity_configs").cloned()
             .ok_or("UpdateRecordNode: 'entity_configs' service not registered")?;
+        let scope=ctx.service::<crate::scope::Scope>("scope").cloned().unwrap_or_default();
+        for update in &mut items {
+            if let Some(config)=entity_configs.get(&update.entity_name) {
+                crate::secret_fields::protect_row(config,&update.entity_name,&update.uuid,&scope,&mut update.data,crate::secret_fields::WriteInput::Internal).map_err(|e|e.to_string())?;
+            }
+        }
         let results_svc = ctx.service::<Arc<Mutex<Vec<UpdateResult>>>>("update_results").cloned()
             .ok_or("UpdateRecordNode: 'update_results' service not registered")?;
         

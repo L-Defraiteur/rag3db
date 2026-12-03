@@ -1481,8 +1481,28 @@ impl EntityConfig {
         out
     }
 
+    /// The same confidentiality rules for registered entities, legacy definitions and metadata reloads.
+    pub(crate) fn validate_secrets(&self) -> Result<(),String> {
+        for (name,f) in &self.fields {
+            if !f.field_type.contains_secret() { continue; }
+            validate_payload_type(&f.field_type,0)?;
+            if f.is_title || f.is_content || f.title_for.is_some() || f.content_for.is_some()
+                || f.raw_of.is_some() || f.kind.is_some() || f.values.is_some() {
+                return Err(format!("{name}: Secret is not indexed, a link, an original value or a declared vocabulary"));
+            }
+            if self.hashsafe.as_ref().is_none_or(|fields|fields.is_empty() || fields.iter().any(|field|self.fields.get(field).is_none_or(|f| f.field_type.contains_secret()))) || self.derived.is_some() {
+                return Err(format!("{name}: Secret requires an explicit identity of non-secret fields (no derived Secret entity)"));
+            }
+            if self.fields.values().any(|other|other.raw_of.as_deref()==Some(name.as_str())) {
+                return Err(format!("{name}: a Secret cannot have an unencrypted rawOf copy"));
+            }
+        }
+        Ok(())
+    }
+
     /// Validate field definitions (mutual exclusivity of is_title/title_for, is_content/content_for).
     pub fn validate(&self) -> Result<(), String> {
+        self.validate_secrets()?;
         for (name, field) in &self.fields {
             validate_payload_type(&field.field_type, 0)?;
             field.money_spec().map_err(|e| format!("{name}: {e}"))?;
