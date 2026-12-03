@@ -6176,3 +6176,7 @@ mod rendez_vous_tests;
 
 #[cfg(all(test, unix, feature = "code"))]
 mod witness_owner_tests;
+
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
+#[path = "daemon_host/delegation_live_tests.rs"]
+mod delegation_live_tests;
