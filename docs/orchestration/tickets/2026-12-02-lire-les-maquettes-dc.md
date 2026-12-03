@@ -153,3 +153,23 @@ avant toute reprise. Aucun fournisseur de modèle réel ou service partagé.
 Dépôt ordinaire uniquement après vert sur la tête à déposer et contrôle
 Usage : pin intégré compatible ou parent de file explicite selon procédure.
 Aucun doublon Usage autonome ni L1 porté ; maquettes de référence inchangées.
+
+
+### Union qualifiée, dépôt en attente de disposition Usage
+
+Source exacte 139390cd8254be77bba8ebd79bca30004f36a9ca,
+cx-ed-design-reader-union-r3, base master b535, bac97 et Usage55e25
+préservés et composés. Bundle rebâti/--check vert. Qualification : lecteur5,
+MCP réel4, Node navigateur canonique1, HTTP réel1, Usage navigateur3, tous
+verts sans ignoré ; features9/9 sur tête propre. L'appel Usage 0/0/3 et
+les rouges de préparation/Chromium complet restent conservés séparément.
+113 fichiers de preuves PC/local réhachés sans écart, manifeste
+1a6c2861f2cb0b87b5c8fd54c8bc88f2600151069007303a71ff581266bb3111.
+Les 23 chemins maquettes de référence sont inchangés. Rapport et reprise :
+[04-reprise-lecteur-design-usage](../../everything-declarative/03-12-2026/04-reprise-lecteur-design-usage.md).
+
+Usage rendu officiellement à 09:00:44, pas de pin intégré ni parent de file
+valide ; son propriétaire confirme de ne pas le déposer indirectement.
+Aucun dépôt de l'union effectué. Ticket ouvert, L1 en attente, source bac97
+et ses verdicts historiques intacts. Le refus du témoin avec Chromium complet
+157 fait l'objet d'un ticket distinct, sans être repeint par le vert headless.
