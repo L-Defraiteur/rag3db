@@ -33,7 +33,7 @@ observés par Banc. Aucun snapshot DB réel n'est disponible aujourd'hui.
 
 PC : /home/lucied/git_workspaces/tty/21-11-2026-tty-card ; branche
 cx-tty-concession-capture-helper-03dec. Référence historique 3bdbd11ad6 conservée.
-Contrôles qualifiés sur f18e19c86531065b1774e156911af3338db71bc7 : 4/0/0 natifs, validation-0u44kkl0 VERT. Preuves uniquement PC sous
+Contrôles qualifiés sur e275ef81db1bfe25ae7de48d0b39ac9e95d33c69 : 5/0/0 natifs, validation-awmyu2da VERT. Les quatre contrôles initiaux f18e19c865 sont conservés sans changement. Preuves uniquement PC sous
 ~/.cache/rag3weaver-build/journaux-tty/2026-12-03-concession.
 
 
@@ -57,3 +57,10 @@ Le mémo doit conserver les quatorze sorties du stock d'origine validées contre
 ses données attendues, puis échouer sur les trois références/prix inédits.
 Aucun de ces artefacts n'est fourni aux modèles ou présenté comme agent_write.
 Le runner reste inchangé et ne reconstruit aucune règle pour un vrai livrable.
+
+
+Complément réalisé : schéma du XLSX lu nativement, trois clones Réf/Prix seuls,
+TRANSFORM historique inchangé persisté pour contrôle, mémo des quatorze sorties
+passe les attendus d'origine (quatorze refs/prix/énergies et filtre six réponses)
+puis échoue sur les inédits. Reçus et SHA dans le rapport05, uniquement sur PC.
+Ce contrôle ne qualifie ni auteur agent, ni livraison réelle, ni parcours IDE.

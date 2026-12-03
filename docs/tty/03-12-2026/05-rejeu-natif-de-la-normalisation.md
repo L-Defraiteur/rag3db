@@ -4,7 +4,9 @@
 
 PC exclusivement : `/home/lucied/git_workspaces/tty/21-11-2026-tty-card`, branche
 `cx-tty-concession-capture-helper-03dec`. Source qualifiée :
-`f18e19c86531065b1774e156911af3338db71bc7`. Aucun dépôt de lot ni lancement
+`e275ef81db1bfe25ae7de48d0b39ac9e95d33c69`, 5/0/0 natifs en 0,28s
+(validation-awmyu2da). Le pin f18e19c865 plus bas qualifie les quatre contrôles
+initiaux, conservés sans changement. Aucun dépôt de lot ni lancement
 fournisseur. Banc conserve le juge métier et seul le lancement réel.
 
 Module réutilisable :
@@ -91,3 +93,65 @@ le blob `concession_two_agents.rs` est identique sur ce pin et notre branche :
 3bdbd11ad615840fc83eaf35662581f2110fe83e ; aucun hook supplémentaire nécessaire.
 Banc a reçu le constat et compose seul le runtime avant son prévol/lancement.
 Aucune composition concurrente, ADC ou connexion fournisseur chez TTY.
+
+
+## Complément qualifié : colonnes documentaires et mémo du stock réel
+
+Le schéma initial `{ref,base,prix}` et OLD/120 restent des contrôles synthétiques ;
+ils ne prouvaient ni le schéma documentaire ni le mémo des quatorze annonces.
+Le nouveau contrôle lit le XLSX original par `read_workbook` et `sheet_value`
+natifs, en-tête2 et exclusion TOTAL : quinze lignes, dont le doublon, quatorze
+annonces. Trois clones conservent leurs colonnes et toutes leurs cellules sauf
+Réf/Prix. Ils portent de nouvelles références, 12 345 HT, 23 456€ TTC et
+sur demande : résultats attendus 14 814, 23 456 et prix absent/null.
+
+Le contrôle persiste le TRANSFORM et les alias du plan historique, sans les
+modifier, ainsi que la pièce modeles.json réellement lue. Un nœud Rhai de pure
+représentation emballe les lignes dans `{sheets:[{name:"Stock VO",rows:...}]}` ;
+il ne contient aucune normalisation métier. Seules les lignes entrent ensuite
+par le paramètre rows des appels natifs nommés. Le runner et les quatre contrôles
+initiaux sont identiques au pin f18e19c865 ; le fichier de référence historique
+et les quatre pièces XLSX/JSON/CSV/oracle ont été comparés octet pour octet.
+
+L'oracle de contrôle rapproche les quatorze références, prix/statuts et énergies
+des annonces.csv plus la ligne sur demande du générateur. Il vérifie également
+les six réponses/prix du filtre de l'ancien attendu-sur-demande.json. Le mémo
+conserve ensuite les quatorze sorties complètes effectivement obtenues : son
+rejeu sur le stock d'origine rend exactement ces sorties et satisfait ces mêmes
+attendus ; sur les trois clones inédits, il renvoie encore l'ancien stock et
+échoue. Ce n'est pas une nouvelle exécution complète du parcours catalogue IDE
+ni un verdict d'auteur agent. Tous les artefacts sont synthétiques test-only.
+
+Le seul ajout à concession_two_agents.rs est un accesseur de six lignes aux
+constantes du plan historique, sans exécuter aucun appel ni fabriquer de reçu.
+Les fabriques, le profil et les helpers de préparation sont inchangés. Le constat
+antérieur de blob strictement identique avec Archi était exact sur le pin f18 ;
+le nouvel accesseur change ce blob sans changer leur comportement/API.
+
+### Qualification et preuves PC
+
+- 061c96ea15 : 0/1/0, ancien contrôle laisse quinze sorties au lieu de quatorze ;
+  validation-84z20jmb, normalization-documentary-before.log conservé.
+- 082a93a2bb : 4/1/0, comparateur JSON entier/décimal (11300/11300.0) ;
+  validation-wn7h0nkp, normalization-documentary-after.log conservé.
+- d7c934485e : 4/1/0, liaison rule résiduelle du mémo refusée ;
+  validation-spt4tmj8, normalization-documentary-numeric-comparison.log conservé.
+- e275ef81db : 5/0/0, 0,28s, aucun ignoré, validation-awmyu2da VERT.
+  Correction de comparaison numérique seulement, sans tolérance, parsing de
+  texte ni conversion prix inconnu→zéro ; artefact mémo corrigé, runner inchangé.
+
+Sous le même dossier de journaux PC : `normalization-documentary.receipt.json`
+contient les quatre appels réels historiques/positif/mémo-original/mémo-inédit,
+leurs runID, arguments données seuls, contenus lus et SHA avant/après, plus les
+attendus et trois lignes inédites. Les quatre reçus sont également extraits en
+`normalization-documentary-{historical,positive,memo_original,memo_heldout}.receipt.json`.
+Chaque réponse native compte zéro appel modèle. Aucun faux ID declare/read ni
+attribution agent ; les artefacts ne sont jamais fournis au parcours réel.
+
+`normalization-documentary.provenance.json` consigne les SHA des quatre pièces
+et le contrôle d'identité du runner/référence. Index de dix fichiers :
+`normalization-documentary-proof-sha256.txt`, SHA256
+`3f089d9dcf1bd5ae33e882b72c9799e9f966f958655b37029aca81da9b1135fc`.
+Journal final `normalization-documentary-final.log`, SHA256
+`ad6146bfcd5e4834f4787c2b83c45b8282a821dd0cd36d1a044f5257b7c309bc`.
+Aucun provider, ADC, paid, dépôt de lot ni copie de preuve vers tablette.
