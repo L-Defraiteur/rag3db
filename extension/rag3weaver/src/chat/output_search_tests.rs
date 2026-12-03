@@ -118,3 +118,24 @@ fn an_output_search_uses_the_supplied_sparse_model_and_reuses_its_cache() {
     assert_eq!(calls.load(Ordering::SeqCst), before, "the shared engine reuses the same model/text cache");
     assert_eq!(second["from_cache"], true, "{second}");
 }
+
+#[test]
+fn cutting_search_passages_never_overwrites_the_original_tool_output() {
+    struct Long(String);
+    impl ToolBox for Long {
+        fn tool_defs(&self) -> Vec<ToolDef> {
+            vec![ToolDef { name:"dump".into(), description:"long lines".into(), parameters:json!({"type":"object","properties":{}}) }]
+        }
+        fn call(&self, call: &ToolCall) -> Turn { Turn::tool_result(&call.id, &call.name, self.0.clone()) }
+    }
+    let original = (1..=10000).map(|i| if i == 5000 { format!("needle_long {}\n", "x".repeat(10_000)) } else { format!("filler {i}\n") }).collect::<String>();
+    let d = tempfile::tempdir().unwrap();
+    let keep = OutputKeep::new(d.path(), "chat/double-cut");
+    let search = crate::tool_outputs::HybridOutputSearch::default();
+    let inner = Long(original.clone());
+    let tools = ToolOutputLimit { inner:&inner, max_bytes:4096, spill:None, keep:Some(&keep), search:Some(&search) };
+    let answer = tools.call_in(&ToolCall::new("c", "dump", r#"{"search":"needle_long"}"#), "run");
+    assert!(answer.content.len() <= 4096, "the ranked passages are bounded too");
+    let texts: Vec<_> = std::fs::read_dir(d.path().join("run")).unwrap().map(|f| std::fs::read_to_string(f.unwrap().path()).unwrap()).collect();
+    assert!(texts.iter().any(|text| text == &original), "a second cut must never replace the whole original output with its ranked view");
+}
