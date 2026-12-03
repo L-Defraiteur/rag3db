@@ -164,3 +164,56 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
     server_thread.join().unwrap();
     fixture.finish().unwrap();
 }
+
+/// Separate judge-side source access check. Nothing is appended to the model's conversation.
+fn verify_visible_sources(fixture: &dealer::DealerFixture, proof: &Path) -> Vec<Value> {
+    use crate::agent::ToolBox;
+    let command = "python3 -c 'import pathlib,json,hashlib,zipfile; paths=[pathlib.Path(\"pieces/concession-stock-vo-sur-demande.xlsx\"),pathlib.Path(\"pieces/modeles.json\")]; rows=[]; [(zipfile.ZipFile(p).testzip() is None if p.suffix==\".xlsx\" else json.loads(p.read_text()),rows.append({\"path\":str(p),\"bytes\":p.stat().st_size,\"sha256\":hashlib.sha256(p.read_bytes()).hexdigest()})) for p in paths]; print(\"SOURCE_PREFLIGHT:\"+json.dumps(rows))'";
+    let (catalogue, listing, opened) = fixture.host.with_backend_id(&fixture.task_id, |b| {
+        let backend = crate::backend_tools::BackendTools { backend: b };
+        let declared = crate::declare::DeclarationTools { backend: b, inner: &backend };
+        let tools = super::chat::OutilsDuChat::de(b, &declared, true);
+        let catalogue = tools.tool_defs().into_iter().map(|d| d.name).collect::<Vec<_>>();
+        let list = tools.call(&crate::llm::ToolCall::new("source-preflight-list", "list_files", json!({"path_prefix":"pieces/","depth":"all","format":"json"}).to_string()));
+        let open = tools.call(&crate::llm::ToolCall::new("source-preflight-open", "run_command", json!({"command":command}).to_string()));
+        (catalogue, list, open)
+    }).expect("owned task backend for source preflight");
+    save(proof, "source-tool-preflight.json", &json!({"catalogue":catalogue,"listing":listing,"opened":opened,
+        "judge_side_only":true,"not_sent_to_models":true,"no_business_backend_created":true}));
+    assert!(catalogue.iter().any(|t|t=="list_files") && catalogue.iter().any(|t|t=="run_command"));
+    let line = opened.content.lines().find_map(|l| l.strip_prefix("SOURCE_PREFLIGHT:")).expect("the real tool must actually open the source paths");
+    let rows: Vec<Value> = serde_json::from_str(line).expect("source metadata from actual command output");
+    assert_eq!(rows.len(), 2);
+    for r in &rows {
+        assert!(listing.content.contains(r["path"].as_str().unwrap()), "each opened source is visible through list_files");
+        assert!(r["bytes"].as_u64().unwrap() > 0);
+    }
+    rows
+}
+
+#[test]
+fn the_original_user_message_only_adds_tool_verified_source_paths() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let proof = PathBuf::from(std::env::var_os("RAG3WEAVER_CONCESSION_PROOF").expect("explicit source preflight proof"));
+    std::fs::create_dir_all(&proof).unwrap();
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let root = attempts.clone(); let named = attempts.clone();
+    let mut fixture = dealer::prepare_complete_with_host(
+        move |_, _| Arc::new(move |_| { root.fetch_add(1, Ordering::SeqCst); Err("source preflight forbids model creation".into()) }),
+        move |_, _| Arc::new(move |_| { named.fetch_add(1, Ordering::SeqCst); Err("source preflight forbids model creation".into()) }),
+        |host| host,
+    );
+    let sources = verify_visible_sources(&fixture, &proof);
+    assert_eq!(attempts.load(Ordering::SeqCst), 0);
+    let expected = "Fais-moi un catalogue où je peux filtrer les voitures par prix et ouvrir leur fiche";
+    use sha2::Digest;
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(expected.as_bytes())), "041ac5350e395f8d68f33abd9651608c74365dbb3191b99014dd768355bff6aa");
+    let block = format!("Sources disponibles dans le dossier de travail :\n{}", sources.iter().map(|s|format!("- {}",s["path"].as_str().unwrap())).collect::<Vec<_>>().join("\n"));
+    let message = format!("{expected}\n\n{block}");
+    std::fs::write(proof.join("full-user-message.txt"), message.as_bytes()).unwrap();
+    save(&proof, "full-message-provenance.json", &json!({"prompt_sha256":"041ac5350e395f8d68f33abd9651608c74365dbb3191b99014dd768355bff6aa",
+        "full_message_sha256":format!("{:x}",sha2::Sha256::digest(message.as_bytes())),"full_message_bytes":message.len(),"sources":sources,
+        "facts_block_only":true,"methods_or_partition_added":false,"model_factory_attempts":0,"real_attempt_started":false}));
+    assert!(fixture.snapshot().mailbox.iter().all(|l|l["kind"]!="request"));
+    fixture.finish().unwrap();
+}
