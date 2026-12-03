@@ -56,3 +56,57 @@ page, aucune attestation recyclée après un changement de tête. Ticket ouvert
 jusqu'à qualification et décision d'intégration distincte ; pas de dépôt en
 file autorisé par le présent mandat. Le nouveau diagnostic ownership/TLS
 conduit par Archi reste indépendant, aucun de ses helpers n'est repris ici.
+
+## Qualification auteur acquise — source figée
+
+Tête EXACTE66efd990ed14e230e374a9b189070d57d445e54e,
+branche cx-ed-anchor-arrival-r1, propre aux deux postes. Les preuves sont
+publiées sur branche séparée cx-ed-anchor-arrival-proofs-r1 ; les deux seuls
+changements de cette dernière sont des documents, pas une nouvelle source
+produit qualifiée. Aucun dépôt, PR ou intégration n'est déduit de ces preuves.
+
+| Étape | Verdict réel |
+| --- | --- |
+| Nouveau module hive_anchor_tests | 3/0/0, 11,64s : arrivée tardive ; cible présente/hash/popstate ; cleanup présent et pending après démontage. |
+| Historique fil/mailbox/envoi | 1/0/0, 10,80s ; ancienne assertion lit observée puis instruction réellement envoyée/relue sans reload. |
+| Historique raccourci de carte | 1/0/0, 8,25s ; parcours réel jusqu'au fil. |
+| Bundle --check | VERT, octets cohérents ; CSS et worker inchangés. |
+| check_features | VERT9/9, chaque jeu de la source vérifié par son nom ; tête66/arbre propre. |
+| SDK | Quatre SHA identiques avant/après ; SDK du magasin2589c50f complet inchangé. |
+
+Cinq fonctions navigateur distinctes, aucun ignoré ; pas une lib/NAV entière.
+Ordre réel capturé en ms dans la page : recherche absente53,10 ; réponse
+libérée1338,80 ; message monté1358,20 ; lit1358,30. Les assertions portent
+sur cet ordre causal et le vrai attribut, sans fabriquer le rendu. Le contrôle
+observe le véritable DOM ; les deux cas de cleanup injectent un élément témoin
+pour vérifier l'absence de réaction après changement de cible/démontage, pas
+pour simuler un message métier réussi.
+
+Portée CPU32GiB/j8/timeout2400s terminée rc0 ; aucun processus correspondant
+au WT/target par exe/cwd lors du scan final. Ce scan limité n'atteste pas
+l'absence GPU ni les FD ni une sécurité de reprise future du target. Aucun
+provider/service/hôte partagé lancé ou modifié. Les assets du compteur sont
+ceux de la fixture ; l'embarquement absent n'est pas présenté comme qualifié.
+
+58 pièces référencées + reçu, réhachés et tailles comparées PC/local zéro écart.
+Paquet PC journaux-ed/anchor-arrival-20261203-proofs/qualification.json,
+SHA2565257e0b559b7b28ec3cc04f6391da8478e87599d5dc7c02c79a668416b623323.
+Copie portable anchor-arrival-20261203-proofs-local ; sources exactes, scope.diff,
+occurrence03:45:42, refus du profil incomplet, rouge causal et verts conservés.
+Les anciens rouges des trains et de la sonde ne sont jamais remplacés.
+
+## Reprendre / intégration distincte
+
+Source66 reste immuable, WT local rag3db-cx-ed-anchor-arrival-r1 et PC
+ed/03-12-2026-anchor-arrival, target-ed-anchor-arrival conservé. Pas de processus
+de qualification actif. Rapport/preuves sur branche cx-ed-anchor-arrival-proofs-r1.
+La file n'a pas été modifiée : Lucie l'interdit dans ce mandat. Ne pas déposer
+la tête documentaire comme si elle avait l'attestation66 ; une tête qui change
+réclame sa propre qualification selon procédure. Aucun rejeu manuel M1/S3/CP.
+
+Archi conserve le chantier ownership/TLS et ses helpers ; à une future repose,
+préserver ce patch et la déclaration module ancre (seul delta daemon_host.rs ici).
+Le déblocage réel des lots rendus demandera l'intégration effective de l'ancre,
+puis leur qualification sur parent compatible selon orchestration. Les cinq
+verts auteur ne requalifient ni Secret Fields ni les poignées ni les autres
+refus de carte d'accord/worker. L1 reste3fc49f327a, en attente Usage, séparé.

@@ -1,6 +1,6 @@
 # Une ancre de fil peut manquer le message monté après sa tentative unique
 
-- **État** : en cours le 3 décembre 2026 ; rouge navigateur acquis, correction partagée publiée, qualification à produire.
+- **État** : en cours le 3 décembre 2026 ; correction et qualification auteur acquises, intégration distincte attendue.
 - **Famille** : produit
 - **Gravité** : le lien du journal ouvre le bon message sans la surbrillance attendue.
 - **Atteignable en service** : oui, ouverture d'une tâche par #msg-id.
@@ -101,3 +101,19 @@ observer, listeners et marque visuelle. Durée2500ms inchangée, pas de polling.
 Le témoin qualifie aussi la navigation interne sans hashchange ; son capteur
 de timers laisse désormais tous les timers non concernés intacts. Aucun
 contenu HTTP ni marque data-lit ne sont fabriqués par l'instrumentation.
+
+## Qualification finale sans dépôt
+
+Source66efd990ed14e230e374a9b189070d57d445e54e figée ; preuve documentaire
+sur branche séparée. Trois nouveaux témoins3/0/0 + historique fil1/0/0 +
+historique raccourci1/0/0, cinq fonctions distinctes sans ignoré. Recherche
+absente53,10ms < libération1338,80 < montage1358,20 <= lit1358,30 ; timer,
+observer et listeners contrôlés par les scénarios de navigation/démontage.
+Bundle contrôlé et features9/9, source propre ; SDK quatre SHA inchangés.
+58 pièces PC/local + reçu conformes, SHA5257e0b559b7b28ec3cc04f6391da8478e87599d5dc7c02c79a668416b623323.
+Détail et reprise : rapport03-12/03-correctif-ancre-arrivee.md.
+
+Aucun train rejoué, aucun changement de file, aucun hôte/service partagé posé.
+Pas de clôture avant intégration réelle ; les lots M1/S3/CP ne sont pas déclarés
+requalifiés par ces témoins. Préserver le chantier ownership/TLS distinct
+d'Archi à toute future repose. L1/Usage ne sont ni modifiés ni empilés ici.
