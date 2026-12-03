@@ -67,10 +67,16 @@ la convention lue ne permet que moteur/produit, champ corrigé puis check_ticket
 Le nouveau dépôt est accepté à01:44:21, témoin et suite navigateur exacts.
 Les3tests ont aussi été reconnus par la sélection de temoins_navigateur.sh.
 
-La clôture, le manifeste complété et les liens de reprise sont déposés dans un
-lot docs enfant de hive-usage-view-03-12. Le mécanisme parent du pousseur garde
-les docs derrière le Rust en file ; si le parent rougit, ses enfants sont
-retirés. Ne pas modifier le lot en file ; lire queue/log/landed, PR et ancêtre
-master avant d'annoncer l'intégration. Le source et les preuves sont conservés.
-Ce rapport ne prétend pas disposer à l'avance du SHA de repose ni d'un verdict
-d'intégration. La pagination et la garde multiligne gardent leurs tickets ouverts.
+Le candidat docs de clôture hérite du code : la garde de type lit toute la
+branche depuis master et le classe Rust, à raison. Ce candidat n'est pas
+entré en file. Avant toute prise du lot de code et sans enfant en file, seule
+notre entrée a été retirée. Code et clôture sont regroupés par avance rapide
+(pas de rebase ni force) dans un seul lot Rust, pour une publication atomique
+et une seule passe d'intégration. Aucune modification du corps des tests ou
+du runtime dans ce regroupement ; les3+3preuves restent celles du code qualifié.
+Une nouvelle attestation exacte est requise et sera fournie au redépôt.
+
+Ne pas modifier le lot une fois repris en file ; lire queue/log/landed, PR et
+ancêtre master avant d'annoncer l'intégration. Le source et les preuves sont
+conservés. Ce rapport ne préjuge pas du SHA de repose ou du verdict du pousseur.
+La pagination et la garde multiligne gardent leurs tickets ouverts.
