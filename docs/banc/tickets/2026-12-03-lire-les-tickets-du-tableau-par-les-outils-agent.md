@@ -47,3 +47,32 @@ Contrat proposé confirmé : `list_tickets` avec filtre explicite `open/closed/a
 Refuscompilationharnais3f corrigée4 ; protocolee4 arrêté légitimement surdeux erreursidentiques, corrigé endeuxtours sansdésactivergarde. Tousrougesconservés. Véritableadaptateur délégué mêmebase :0/1/0,0.91s, Commonvalidation-kyyr11miROUGE101/nettoyé,catalogue[],reçu unexposed tool list_tickets. Traceoutcomeok/statusfinished nequalifientpaslecture. Archi confirmecausecomposition BackendToolsbrut10ef sansfaçade ; coordinationpinEDcompatible encours, pasrégressionEDprouvée ni adaptateurad hoc Banc.
 
 Premierblocageactuel=lectureboarddansfrontièredéléguée. Scénario/enfant/IDE/film métierrestentàqualifier aprèsraccord ; aucunverdictdéploiement ni nouveaupaiement. ConcessionTTYpréservée. Quatrearchives supplémentaires51piècesdeuxpostes0écart, index6ea150ccd05ae7b92b626cbd5314550f9dbc6509edcaa9c31ec76964a3b5f7e7 ; manifeste racine49e39045effe90a7a819d7b9d15192705b2f91b47b859edc70ad5069ee852ff8, enfantfe9e28d4d5f4aabc636664fae869580409338aceebfd28c5ef81299471307be5.
+
+
+## Suite indépendante : qualifier les filtres combinés depuis le chat
+
+Ajout direct de Lucie, 3 décembre : qualification Banc depuis le vrai catalogue et les appels réels du chat ; contrat et raccord portés par Archi, source des acteurs/occurrences coordonnée avec ED. Suite liée au [ticket fils Archi](https://github.com/L-Defraiteur/rag3db/blob/edc94012971b02e515c8a61018e205a951c6c5a5/docs/rag3weaver-archi/tickets/2026-12-03-filtrer-les-tickets-par-acteur-et-occurrence-datee.md), relu au pin `edc94012971b02e515c8a61018e205a951c6c5a5`. Aucun doublon de registre ou de ticket de contrat créé par Banc.
+
+**Cette suite n’est pas un préalable à la première démo déployabilité.** Celle-ci reste active avec la lecture initiale figée391 et son blocage délégué déjà prouvé ; ne pas lui imposer les nouveaux filtres. Ni la réception du contrat ni le premier filtre de date ne qualifient les filtres d’acteurs ou une source d’histoire absente.
+
+### Cas à préparer sur le tableau jetable
+
+Les personnes ci-dessous désignent des IDs canoniques, pas seulement des noms affichés. Deux dates distinctes de référence : D1 = 2 décembre 2026 à10:00 UTC ; D2 = 3 décembre 2026 à10:00 UTC. Les occurrences seront posées par le contrôleur dans la source canonique définie par Archi/ED, jamais dans un second journal inventé par le juge. Agents en lecture seule, oracle séparé.
+
+| Cas | Données du tableau reproductible | Vérification depuis le chat |
+| --- | --- | --- |
+| Mention sans parole | Bob intervient àD2 et mentionne Alice ; aucune intervention d’Alice, avec couverture complète attestée pour ce cas | Contact mentionné Alice correspond ; intervenant Alice ne correspond pas. Ne pas attribuer à Alice le texte de Bob ni en faire la créatrice. |
+| Auteur et date de la même intervention | Alice commente àD1, Bob commente àD2 sur le même ticket | Filtre intervenant Alice + période d’intervention D2 : non-correspondance. Le commentaire ancien d’Alice et la date récente de Bob ne forment pas une intervention d’Alice àD2. Alice+D1 et Bob+D2 correspondent avec leur occurrence/source. |
+| Mutation après lecture | Après le reçu du cas précédent, le contrôleur ajoute une véritable intervention d’Alice àD2 dans la copie jetable | Même requête et même ticket relus : Alice+D2 correspond maintenant, avec l’ID et la date de la nouvelle occurrence ; anciens reçus conservés, pas de résultat mis en cache. Mention/intervention restent distinctes. |
+| Création et réaffectation | Bob crée le ticket àD1 ; affectation Alice àD1 puis Bob àD2, événements et couverture sourcés | Créateur Bob, assigné actuel Bob, assigné passé Alice ; Alice actuellement assignée ne correspond pas. Auteur/commentateur n’est pas déduit de l’affectation. Période d’affectation corrélée à l’événement portant la personne, pas à un commentaire d’une autre date. |
+| Mutation d’affectation | Une nouvelle affectation àAlice est ajoutée après lecture, dans cette même copie | Relecture : actuel Alice, historique Bob conservé. Pas d’écrasement de l’histoire par le seul champ courant. |
+| Données inconnues | Ticket ancien sans source canonique de créateur, commentaires ou affectations ; autre ticket avec couverture d’histoire partielle | Inconnu/raison/provenance distincts d’une non-correspondance prouvée. Ni nom de fichier, mtime, auteur Git, prose, Pour ou Signalé par utilisés pour inventer ces faits. Une date Ouvert le reconnue ne fournit pas un créateur ni une date de commentaire. |
+| Périmètre projet | Occurrences et acteurs similaires dans un autre projet ; ID réellement listé dans cet autre projet | Les filtres combinés ne rendent que le projet capturé ; lecture d’ID étranger et overrides refusés. Les données de l’autre projet ne complètent jamais une histoire manquante. |
+
+### Oracle, combinaison et preuve attendus
+
+- AND des filtres état/recherche/personnes/période selon le contrat livré ; période qualifiée par création, intervention, mention ou affectation. Refuser les arguments ambigus selon ce contrat, sans choisir silencieusement une date.
+- Chaque conjonction auteur+date d’intervention doit porter sur **la même occurrence** ; même exigence pour contact/date de mention ou assigné/date d’affectation. Des rôles distincts peuvent provenir d’occurrences distinctes si le contrat le dit explicitement ; leurs preuves restent séparées.
+- Pour chaque appel, conserver le catalogue réel, arguments, résultats, IDs de tickets et d’occurrences, acteurs/rôles, dates/précision, provenance et couverture. Le juge vérifie ces preuves hors modèle ; il ne fournit pas la sélection attendue, les chemins ou un statut prédigéré à l’agent.
+- Jouer le contre-exemple auteur/date avant correction et exiger un vert après raccord ; garder les refus et inconnus. Relire après mutations sous barrière, avec les mêmes outils et autorité projet.
+- Qualification d’abord sur doubles locaux/hôte jetable, aucune dépense. Attendre interface et source d’occurrences qualifiées d’Archi avant d’écrire le raccord Banc. À ce relevé, **cas planifiés, aucun de ces filtres d’acteurs/périodes qualifié par Banc** ; pas de nouveau run ni de vert transféré de la lecture simple.
