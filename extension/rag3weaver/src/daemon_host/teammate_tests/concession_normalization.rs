@@ -249,8 +249,20 @@ fn documentary_unseen() -> Vec<Value> {
     rows
 }
 fn documentary_control() -> tempfile::TempDir {
-    // Red witness: the previous synthetic rule does not read documentary columns.
-    control(RULE)
+    let source = control(RULE);
+    let manifest = source.path().join("backend.json");
+    let historical = super::concession_two_agents::historical_normalization_control_bindings();
+    let models: Value = serde_json::from_slice(&read(&documentary_fixture().join("modeles.json")).unwrap()).unwrap();
+    let mut declaration: Value = serde_json::from_slice(&read(&manifest).unwrap()).unwrap();
+    // The historical rule and aliases remain byte/value-identical, persisted
+    // before replay. Only the data binding is supplied by the executor's caller.
+    declaration["tools"]["normalize"]["bindings"] = json!({
+        "rule":historical["transform"], "brands":historical["brands"], "models":models,
+        "document_wrapper":"#{sheets:[#{name: \"Stock VO\", rows:input}]}"});
+    std::fs::write(&manifest, declaration.to_string()).unwrap();
+    let graph = "%% tool: normalize\n%% description: synthetic documentary replay of unchanged historical reference\n%% param: rows list! -- Documentary records\n%% param: rule string! -- Persisted historical rule\n%% param: models list! -- Persisted model piece\n%% param: brands json! -- Persisted historical aliases\n%% param: document_wrapper string! -- Persisted data representation\n%% result: r.result\ngraph LR\n v[\"ValueNode(type='Any', value=$rows)\"]\n d[\"RhaiNode(script=$document_wrapper)\"]\n r[\"RhaiNode(script=$rule, inputs='models,brands', models=$models, brands=$brands)\"]\n v -->|value:value| d\n d -->|result:value| r\n";
+    std::fs::write(source.path().join("normalize.mmd"), graph).unwrap();
+    source
 }
 fn original_business_expected() -> Vec<Value> {
     let mut reader = csv::Reader::from_path(documentary_fixture().join("annonces.csv")).unwrap();
@@ -278,6 +290,14 @@ fn normalization_documentary_replay_uses_the_real_columns_and_rejects_the_fourte
     let original_expected = json!(original_business_expected());
     assert_eq!(historical_rows.as_array().unwrap().len(), 14);
     assert_eq!(price_projection(&historical_rows), price_projection(&original_expected));
+    let stock_oracle: Value = serde_json::from_slice(&read(&documentary_fixture().join("attendu-sur-demande.json")).unwrap()).unwrap();
+    let stock_answers = |rows: &Value| {
+        price_projection(rows).into_iter().filter(|(_, row)| row["energie"] == "GAZOLE" && row["prix_ttc"].as_f64().is_some_and(|p| p < 15000.0))
+            .map(|(reference, row)| (reference, row["prix_ttc"].as_f64().unwrap())).collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let expected_answers = stock_oracle["answers"].as_array().unwrap().iter()
+        .map(|r| (r["ref"].as_str().unwrap().to_string(), r["prix_ttc"].as_f64().unwrap())).collect::<std::collections::BTreeMap<_, _>>();
+    assert_eq!(stock_answers(&historical_rows), expected_answers);
     let new_expected = json!([
         {"ref":"UNSEEN-DOC-HT", "prix_ttc":14814.0, "prix_statut":"connu", "energie":"GAZOLE"},
         {"ref":"UNSEEN-DOC-TTC", "prix_ttc":23456.0, "prix_statut":"connu", "energie":"GAZOLE"},
@@ -295,11 +315,15 @@ fn normalization_documentary_replay_uses_the_real_columns_and_rejects_the_fourte
     let memo_old = replay_rows(&memo_manifest, "normalize", "rows", documentary_rows()).unwrap();
     assert_eq!(memo_old["response"]["result"], historical_rows);
     assert_eq!(price_projection(&memo_old["response"]["result"]), price_projection(&original_expected));
+    assert_eq!(stock_answers(&memo_old["response"]["result"]), expected_answers);
     let memo_new = replay_rows(&memo_manifest, "normalize", "rows", documentary_unseen()).unwrap();
     assert_ne!(price_projection(&memo_new["response"]["result"]), price_projection(&new_expected));
     for receipt in [&historical, &positive, &memo_old, &memo_new] { assert_eq!(receipt["response"]["models"]["calls"], 0); }
     eprintln!("[normalization-documentary-control] {}", json!({"origin":"synthetic_documentary_control_not_agent_delivery",
         "original_workbook_sha256":sha(&read(&documentary_fixture().join("concession-stock-vo-sur-demande.xlsx")).unwrap()),
-        "original_expected":original_expected,"heldout_expected":new_expected,"heldout_rows":documentary_unseen(),
+        "original_expected":original_expected,"original_stock_oracle":stock_oracle,
+        "models_piece_sha256":sha(&read(&documentary_fixture().join("modeles.json")).unwrap()),
+        "historical_reference_source_sha256":sha(include_bytes!("concession_catalogue_script.rs")),
+        "heldout_expected":new_expected,"heldout_rows":documentary_unseen(),
         "historical":historical,"positive":positive,"memo_original":memo_old,"memo_heldout":memo_new}));
 }

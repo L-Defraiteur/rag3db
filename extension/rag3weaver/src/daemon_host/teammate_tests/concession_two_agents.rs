@@ -7,6 +7,12 @@ mod catalogue_script;
 #[path = "concession_verification_script.rs"]
 mod verification_script;
 
+/// Constants of the historical scripted plan for a synthetic replay control.
+/// No call is executed and no read/agent receipt is manufactured here.
+pub(super) fn historical_normalization_control_bindings() -> serde_json::Value {
+    catalogue_script::build("synthetic-control-not-agent-delivery", &[])[3].1["arguments"].clone()
+}
+
 use super::*;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
