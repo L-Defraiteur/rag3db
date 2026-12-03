@@ -48,3 +48,19 @@ produisent aucun journal durable après2s, contrairement aux ajouts directs.
 Journal archi-witness-owner-13c1-red.log conservé PC/local avant correction.
 Ce mécanisme de fixture est prouvé ; sa causalité dans le rouge IDE Banc reste
 à confirmer par son nouveau couple, sans réattribuer rétroactivement les traces.
+
+## Correctif et qualification publiés
+
+Source f8b31dab7a8fc9ec9f509655a23dfe5e67c3b13a : OnceLockThreadId en
+cfgtest/Unix/code conserve le premier fil propriétaire ; un auxiliaire ne
+s'inscrit plus comme propriétaire de fermeture.13/0/0 incluent2nouveaux,
+10journal etFDoriginal,8.35s ; validation-te3oo73x VERT0/restes[]/nettoyétrue.
+Attestation exacte tête/arbre propre : check_features9/9/code0.
+Preuves28fichiers deuxhôtes, manifeste
+4f71d478580c4f9fcf38b8f53f0ed3e479eef387b698b90dfd9e257ce0db8970.
+
+Rapport ../03-12-2026/02-journal-et-proprietaire-du-temoin.md : frontières,
+source, anciens rouges, archives et Reprendre. Nouveau couple Banc4cc3793906
+13/0/0 puis2/0/0 et journaux agent durables ; qualification finale de sa
+correction de double scout b56 en cours, non déduite. Dépôt/intégration de ce
+lot non annoncés ; ticket reste ouvert jusqu'à atterrissage vérifié.
