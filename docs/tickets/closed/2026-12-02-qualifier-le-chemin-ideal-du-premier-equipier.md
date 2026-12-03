@@ -50,4 +50,3 @@ Qualification sur base intégrée : témoin magasin 1/0/0 et aligneur 2/0/0 ; vo
 ## Clôture après intégration
 
 Lucie confirme PR1232 fusionnée ; contrôle RO surluciepc : landed.tsv associe source4d240bbb863dde6c1a191db67ad584a63a67b278 àda818e1fdac2f87a9e27559a9f252a562e374294, ancêtre confirmé deorigin/master88bfee518aea18ba3efda6e864770b1fc37857a9. Témoin magasin1/0/0, aligneur2/0/0 et F9exact9/9 conservés au rapport05. Le témoin magasin est clos ; la première tentative réelle àdeux reste portée par son ticket équipe distinct, sans condition d’audit global supplémentaire.
-

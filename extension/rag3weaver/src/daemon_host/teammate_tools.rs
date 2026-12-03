@@ -587,3 +587,7 @@ mod list_files_fallback_tests {
 #[cfg(all(test, unix, feature = "code"))]
 #[path = "created_backend_call_tests.rs"]
 mod created_backend_call_tests;
+
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
+#[path = "delegated_created_backend_tests.rs"]
+mod delegated_created_backend_tests;
