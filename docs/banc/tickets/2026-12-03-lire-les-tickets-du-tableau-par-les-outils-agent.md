@@ -1,6 +1,6 @@
 # Lire les tickets du tableau de projet par les outils agent
 
-- **État** : en cours — blocage agent prouvé, catalogue et appel de lecture du tableau absents
+- **État** : en cours — lecture racine qualifiée sur branche, accès délégué encore rouge
 - **Famille** : produit
 - **Gravité** : blocage de la démo interne « Qu’est-ce qui est prêt à être déployé ? » si le tableau reste inaccessible aux agents
 - **Atteignable en service** : à établir depuis le catalogue et les appels réels de l’agent
@@ -38,3 +38,12 @@ Deuxarchives26piècesPC/tablette0écart : manifestb74c241ef9a279dd9457e7584747d8
 Archi confirme prendre la préparation du raccord runtime lecture/autorité : module neuf `daemon_host/ticket_tools.rs`, primitive commune `tickets.rs`, points potentiels `chat.rs`, `teammate_tools.rs`, `agent_adapters.rs` après vérification des réservations ED. Banc garde `board_agent_read_tests.rs`, le scénario et le film ; aucun diff concurrent de ces interfaces.
 
 Contrat proposé confirmé : `list_tickets` avec filtre explicite `open/closed/all` (défaut open), `read_ticket(id retourné)`, contenu exact sans statut « déployé » inféré, autorité root capturée et confinement canonique. Fermés consultables sur demande explicite ; pas de second registre ni mutation. Avant tout vert : liste→ID→ouverture, barrière de mutation→lecture fraîche, closed explicite, refus autre projet/traversal/symlink, absence d’outil d’écriture. Aucun runtime encore publié au moment de cet accord ; Banc reprend sur le pin/interface qualifié communiqué par Archi.
+
+
+## Reprise après raccord391 — racine verte, frontière enfant rouge
+
+[Rapport10](../03-12-2026/10-lecture-du-tableau-racine-et-frontiere-deleguee.md), source exécutée2a5b5c0153 composée avec391 figé, aucun filtre acteur/période nouveau importé. Vrai chat racine :24outils dont list/read tickets ; catalogue/liste1/0/0 (1.26s) et protocole complet1/0/0 (4.15s), Commonvalidation-j6hj79bsVERT/code0/restes[]/nettoyé. IDs issus des listes, ouverture exacte, mêmeID relu après mutationcopie, closedP0/all explicites, ID réellement listé dans autreprojet de mêmebasename/lien sortant/overrides/écriture refusés.11générations/11reçus, modèlesdoubles seulement.
+
+Refuscompilationharnais3f corrigée4 ; protocolee4 arrêté légitimement surdeux erreursidentiques, corrigé endeuxtours sansdésactivergarde. Tousrougesconservés. Véritableadaptateur délégué mêmebase :0/1/0,0.91s, Commonvalidation-kyyr11miROUGE101/nettoyé,catalogue[],reçu unexposed tool list_tickets. Traceoutcomeok/statusfinished nequalifientpaslecture. Archi confirmecausecomposition BackendToolsbrut10ef sansfaçade ; coordinationpinEDcompatible encours, pasrégressionEDprouvée ni adaptateurad hoc Banc.
+
+Premierblocageactuel=lectureboarddansfrontièredéléguée. Scénario/enfant/IDE/film métierrestentàqualifier aprèsraccord ; aucunverdictdéploiement ni nouveaupaiement. ConcessionTTYpréservée. Quatrearchives supplémentaires51piècesdeuxpostes0écart, index6ea150ccd05ae7b92b626cbd5314550f9dbc6509edcaa9c31ec76964a3b5f7e7 ; manifeste racine49e39045effe90a7a819d7b9d15192705b2f91b47b859edc70ad5069ee852ff8, enfantfe9e28d4d5f4aabc636664fae869580409338aceebfd28c5ef81299471307be5.

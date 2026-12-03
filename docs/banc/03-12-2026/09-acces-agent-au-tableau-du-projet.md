@@ -52,3 +52,8 @@ Sous `~/.cache/rag3weaver-build/`, PC et tablette, **26 fichiers** vérifiés ta
 | banc-board-agent-red-20261203-a3599b24d9 | 18 | 99678844f4982cff5e90ba46abc4f26060e4dd5addfba91ab7f45096062a02bf |
 
 Le second contient `witness/agent-board-gate.json`, `observation-summary.json`, source des lecteurs et du témoin au pin exécuté, run/lib épinglée, verdict Common et relevés du pousseur. Répertoires temporaires exclus. Exécution luciepc sous poste CPU/32G/timeout ; même target Banc, aucun GPU, service partagé, 7991, authentification ou JSON d’identifiants. Aucun film métier ni verdict de disposition revendiqué tant que cette première porte manque.
+
+
+## Suite datée
+
+Le [rapport10](10-lecture-du-tableau-racine-et-frontiere-deleguee.md) conserve ce rouge historique et décrit la reprise : catalogue/protocole racine verts sur une composition séparée, accès délégué encore rouge. Aucun verdict du présent rapport au pin a359 n’est réécrit.
