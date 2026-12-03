@@ -260,3 +260,31 @@ impl Drop for Entered {
 
 #[cfg(test)]
 mod runtime_tests;
+
+impl Limits {
+    /// A declaration can only narrow its controller's bounds. A root needs explicit money and time.
+    pub fn from_value(v: &serde_json::Value, parent: Option<&Limits>) -> Result<Self, String> {
+        if !v.is_null() && !v.is_object() { return Err("delegation limits must be an object".into()); }
+        let integer = |key: &str| -> Result<Option<u64>, String> {
+            match v.get(key) { None => Ok(None), Some(n) => n.as_u64().map(Some).ok_or_else(|| format!("delegation {key} must be a nonnegative integer")) }
+        };
+        let max_depth = match integer("max_depth")? {
+            Some(n) => usize::try_from(n).map_err(|_| "delegation max_depth overflows")?,
+            None => parent.map_or(1, |p| p.max_depth),
+        };
+        let max_usd = match v.get("max_usd") {
+            Some(n) => n.as_f64().ok_or("delegation max_usd must be a number")?,
+            None => parent.map(|p| p.max_usd).ok_or("delegation root needs explicit max_usd")?,
+        };
+        let timeout = match integer("timeout_s")? {
+            Some(n) => Duration::from_secs(n),
+            None => parent.map(|p| p.timeout).ok_or("delegation root needs explicit timeout_s")?,
+        };
+        let limits = Self { max_depth, max_usd, timeout };
+        validate_limits(&limits)?;
+        if parent.is_some_and(|p| max_depth > p.max_depth || max_usd > p.max_usd || timeout > p.timeout) {
+            return Err("delegation cannot widen max_depth, max_usd or timeout_s".into());
+        }
+        Ok(limits)
+    }
+}

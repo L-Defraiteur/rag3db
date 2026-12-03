@@ -1184,11 +1184,21 @@ impl Llm for MeteredLlm {
             Some(seen) => seen.min(opts.max_tokens as u64),
             None => opts.max_tokens as u64,
         };
+        #[cfg(unix)]
+        let scope = delegation::current();
+        #[cfg(not(unix))]
+        let scope: Option<()> = None;
+        // B2 reserves an upper bound, not an observation of earlier calls.
+        let output = if scope.is_some() { opts.max_tokens as u64 } else { output };
         let bound = Tokens { input: input_bound(turns, opts), output, ..Default::default() };
-        let r = self
-            .ledger
-            .reserve(&self.slug, &self.provider, self.private, bound, &current_caller(), false)
-            .map_err(|message| LlmError::Unavailable { status: None, quota: Quota::Exhausted, retries: 0, waited_ms: 0, message })?;
+        #[cfg(unix)]
+        let reservation = match &scope {
+            Some(scope) => scope.reserve(&self.ledger, &self.slug, &self.provider, self.private, bound, false),
+            None => self.ledger.reserve(&self.slug, &self.provider, self.private, bound, &current_caller(), false),
+        };
+        #[cfg(not(unix))]
+        let reservation = self.ledger.reserve(&self.slug, &self.provider, self.private, bound, &current_caller(), false);
+        let r = reservation.map_err(|message| LlmError::Unavailable { status: None, quota: Quota::Exhausted, retries: 0, waited_ms: 0, message })?;
         let out = self.inner.generate(turns, opts, sink);
         let tokens = match &out {
             Ok((_, u)) => Tokens::from_usage(u),
