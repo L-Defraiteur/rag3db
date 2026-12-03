@@ -321,3 +321,14 @@ Le catalogue initial ignore volontairement le filtre : un parcours complet
 devra observer ce défaut par requête réelle, retourner à l’équipier, puis
 vérifier le correctif avant clôture. Ce stade reste ouvert ; aucun GO réel,
 aucun Vertex ni dépôt de composition.
+
+
+### Premier refus de construction, a10cf97090
+
+0/1/0 en7,15s, validation-klhc05l_ : read_declaration réussit, puis
+ReadDocumentNode(path=files/modeles.json) retourne No such file or directory.
+Diagnostic source backend.rs/a_document_is_read_by_bounded_views_never_whole
+et document_nodes.rs : le chemin est déjà relatif à la racine files du backend.
+Le script modèle doublait ce préfixe. Correction des deux chemins documentaires
+dans les réponses modèle uniquement ; aucun correctif runtime ni vert produit
+présumé. Log brut, source,rc,full et validation conservés séparément.
