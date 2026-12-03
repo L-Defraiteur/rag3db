@@ -116,6 +116,10 @@ impl crate::agent::ToolBox for Offered<'_> {
             .filter(|d| self.allowed.contains(&d.name))
             .collect()
     }
+    fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
+        crate::events::pendant_le_run(run, || self.call(call))
+    }
+
     fn call(&self, call: &ToolCall) -> Turn {
         let target: String = call.arguments.chars().take(200).collect();
         if let Some(Err(why)) = self.scope.as_ref().map(Scope::check) {

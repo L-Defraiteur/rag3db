@@ -137,3 +137,13 @@ Préparations conservées séparément : poste mesure refusé (pousseur actif), 
 privé manquante, erreur de typage du délai du double surbf7a, puis assert de démarrage erronée surc953
 (ouvrir la page avait déjà repris la demande). Ces essais ne sont pas des rouges causaux de visibilité.
 La dernière correction de harnais accepte cette reprise réelle ; l'oracle acteur/lecture n'a pas été affaibli.
+
+## Premier raccord encore rouge : parentage du graphe perdu
+
+Sourcece527834d3 :1/1/0,13.97s, validation-rbketufj ROUGE. Les événements réels enfant
+RunStarted/ToolCallStarted/Finished existent, parent=graph-…, mais le fil scoped n'a pas son acteur.
+BackendTools n'implémente pas call_in(run), et les services du Backend ne reprennent pas le run
+d'appel ; le graphe reste sans parent d'exécution. Le filtre strict est conservé. Le complément
+transmet le contexte existant pendant_le_run puis le service parent_run jusqu'au runtime, également
+pour les graphes lancés par Offered. Aucun parent n'est pris d'un argument de modèle ou du Scope budgétaire.
+Copie du premier instantané corrigé mais rouge dans archi-live-red-evidence-v1/first-fix-live.json.

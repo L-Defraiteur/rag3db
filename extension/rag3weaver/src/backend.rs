@@ -7316,6 +7316,9 @@ impl Backend {
                 None => self.catalog.lock().unwrap().register_search_services(&mut services),
             },
         }
+        // A backend tool reached through ToolBox::call_in retains its caller's execution run,
+        // even when its graph moves to another thread. Never inferred from arguments or session ports.
+        if let Some(parent) = crate::events::run_du_fil() { services.register("parent_run", parent); }
         services.register("catalog", self.catalog.clone());
         // The secrets' patterns (`writes.mask_secrets`): checked at load, so the fallback never serves.
         services.register(SECRETS_SERVICE, std::sync::Arc::new(prepared.manifest.secret_patterns().unwrap_or_default()));
