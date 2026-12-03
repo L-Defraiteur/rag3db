@@ -19,3 +19,9 @@ Passe à luciepc, posteCPU/32G, portée commune/bornes, cible unique de session 
 ## Suite
 
 Déposer sans parent si témoins/F9 verts, garder le ticket ouvert jusqu’à intégration et ascendance vérifiées. L’inventaire Vertex UNKNOWN et le registre prospectif sont indépendants : aucun appel payé, aucun accès aux identifiants, aucun registre historique modifié. Le lot deux agents/campagne reste dans son propre worktree/branche, non repris ici.
+
+## Qualification de la composition
+
+Source 0ac3cb3ae5ca56750a56e3c578f9004ae5c04fd6 : témoin réel **1/0/0, 2.53s**, aligneur CLI **2/0/0**. Portée validation-4tkf4g08 VERT/code0/restes[]/nettoyétrue. Grille : 12 appels modèle scripté et 12 outils ; oracle conservé. Les 218106 tokens entrée et 10457 sortie sont des estimations, aucune facturation.
+
+Preuves privées PC et copie locale : `~/.cache/rag3weaver-build/banc-magasin-20261203-0ac3cb3ae5`, manifeste SHA256 `653a0d088cb37bf9d25c95760401a76b2fec943d496e103696fef31cf26c61ba`. F9 exact et admission du dépôt restent à obtenir sur la tête documentaire finale.
