@@ -1,0 +1,21 @@
+# Témoin magasin : reprise indépendante après intégration A2
+
+## Reprise autorisée et base
+
+Lucie demande le3décembre de reprendre le témoin magasin, qualifier son vrai chemin d’outils et déposer normalement si vert. A2/created-backend-param-4/ace502408e et ownershipf8b sont intégrés dans b0ca44922d47ec182a5ede11d3d0b58493c8e5fb, PR1230/1229 ; landed.tsv et ascendance origin/master vérifiés. TTY a confirmé les contrats : seuls les backends créés par la tâche sont accessibles par nom, voisin refusé, backend absent garde le parent, métadonnées enrichies une fois, vrai Etanche::call_with raccordé. Aucun changement de son lot ni de ses sources.
+
+WT neuf `~/git_workspaces/banc/03-12-2026-magasin-temoin-1`, branche `banc/03-12-2026-magasin-temoin-1`, baseb0ca. Seuls huit commits da5343e9..b5ebd1df du témoin, puis e961863b83 (pieces/ et depthall),878b91083d/91203956ee (comptage des tokens du journal) ont été reportés ; aucun des anciens parents A1/A2/ED/schema n’est empilé. Avant cet ajout documentaire : sourceeb660089c4. Les branches précédentes sont intactes.
+
+## Oracle et validation prévue
+
+Témoin `daemon_host::teammate_tests::a_teammate_builds_a_data_backend_from_a_dirty_export::a_teammate_builds_a_data_backend_from_a_dirty_export_and_answers_by_tools_only`. Modèle Callback scripté ; vrais outils list_files/read_file/create_backend/describe_document/document_range/run_graph/step_done, sur la vraie tâche et le backend données qu’elle crée depuis donnees. Seize produits, seize relevés, seize liens sans orphelin ; cinq bonnes réponses et aucun piège de attendu.json, réponse dite dans la boîte.
+
+Le modèle joue le chemin déclaré à côté de la fixture ; ses grilles sont des estimations par caractères, pas des tokens facturés. Les deux tests CLI de l’aligneur contrôlent prompt_tokens/completion_tokens et la compatibilité des anciens relevés.
+
+Rouges antérieurs conservés : path_prefix valide mais depth1 ne montrait que le dossier, sondeae129 réellement rouge1/0ignored1.98s ; correctione961 verte1/0ignored7.27s, preuves banc-reprise-20261202-*. Le comptage Python a son rouge878 puis vert912. Ne pas rejouer le même défaut déjà diagnostiqué : la nouvelle passe qualifie la composition corrigée sur le master intégré, sans changer l’oracle.
+
+Passe à luciepc, posteCPU/32G, portée commune/bornes, cible unique de session `~/.cache/rag3weaver-build/target-banc/02-12-2026-equipe`, lib magasin épinglée. Jeu natif/code/daemon/token-count, **sans fournisseur LLM réel**. Ensuite F9 exact sur la tête à déposer et suites exigées par les chemins ; pas de lib/e2e complète d’auteur redondante, le pousseur la joue. Rien n’est qualifié avant le verdict réel.
+
+## Suite
+
+Déposer sans parent si témoins/F9 verts, garder le ticket ouvert jusqu’à intégration et ascendance vérifiées. L’inventaire Vertex UNKNOWN et le registre prospectif sont indépendants : aucun appel payé, aucun accès aux identifiants, aucun registre historique modifié. Le lot deux agents/campagne reste dans son propre worktree/branche, non repris ici.

@@ -32,3 +32,9 @@ Sonde figée ae129bb52bb25d625f922feb4ac73597b770ed13, vrai témoin1joué/1FAIL/
 e961863b835df957ee5d0800661544ae85a2bfd7 :1PASS/0FAIL/0ignored/3440filtered,7.27s ; rcappelant0 et validation-ef61peg9 VERT0/restes[]/nettoyé. Grille12modèle/12outils,205926/10457jetons estimés parcaractères, sansmodèleréel. Oracle16liens/cinqréponses/pièges inchangé. Lespreuves rouges et vertes sont conservées sur deuxpostes et manifestées dans docs/banc/02-12-2026/03-preuves-reprise-temoin-1.md.
 
 La comparaison de trace a aussi été réparée, rougepuisvert, pour les champs réels prompt_tokens/completion_tokens : ticket voisin 2026-12-02-l-aligneur-ignore-les-jetons-du-journal-reel.md. Le lot complet n'est pas atterri : les trois dépendances ED/files,A2,declare-schema restent enfile, donc reposé/master/dépôt/DeepSeek restent à faire. Aucune nouvelle attente de permission Lucie n'est inventée, le blocage est l'atterrissage réel.
+
+## Reprise indépendante autorisée —3décembre après A2 intégré
+
+Lucie lève la dépendance§4 : A2-4/ace502 et ownership intégrés b0ca44922d (PR1230/1229), landed et ascendance vérifiés. TTY coordonné, contrats d’accès aux seuls backends créés/refusvoisin/repliparent/call_with confirmés, aucune mutation de ses lots. [Rapport05](../03-12-2026/05-reprise-du-temoin-magasin-sur-master.md).
+
+WT/branche neufs banc/03-12-2026-magasin-temoin-1 depuisb0ca, seuls huit commits du témoin +correctionsdepth/comptage reportés, sans aucun ancien parent. Sourceavantdocseb660089c4, poussée. Rouges historiques de découverte et de comptage conservés ; la passe à venir qualifie la composition corrigée sur master via les vrais outils, puis F9 exact/suites requises avant dépôt sans parent. Le ticket reste ouvert jusqu’à landed/ascendance du témoin lui-même. Aucun Vertex : inventaire/coupure UNKNOWN indépendants, pas de dépense induite par cette levée.
