@@ -15,3 +15,38 @@ Les trois maquettes comportent un canvas v3 et des pages DC interactives. Les ag
 Les témoins du lecteur ont rougi avant l’ajout de la commande, puis le témoin JSX a rougi avant l’ajout de la compilation. Les cinq passent sur le lecteur livré. Chromium a affiché les 18 planches (10 Ruche, 6 nect4r, 2 t0w3r) dans la vue Design du bundle. Les trois téléchargements avaient les mêmes octets que les fichiers importés. Une sélection de staging change la décision affichée dans la console t0w3r. Hors ligne, un clic sur une planche JSX de vote passe le compteur de 0 à 1.
 
 Le projet de backend de design déclare deux outils, `save_design_draft` et `create_design`. Le témoin appelle le serveur MCP dans un projet temporaire, récupère le reçu et relit le HTML publié. Le dossier produit contient aussi le canvas et les pages sources. Le ticket reste ouvert pour suivre l’intégration par le pousseur.
+
+## Diagnostic ED du 3 décembre — environnement du témoin MCP
+
+Mandat Lucie : diagnostic/correction du lecteur ; le lot documentaire des
+maquettes reste à Lucie. Aucun changement de file, déploiement ou accès secret.
+Train6c894d4093 : test_reader vert puis test_create_design rouge AVANT lib.
+Neuf journaux/états copiés avant rotation dans journaux-ed/design-reader-diagnostic-20261203-1,
+avec manifeste tailles/SHA ; copie portable suffixe-local conservée.
+
+La première cause n'est pas le rc : le vrai tools/call create_design rend isError
+sur Detail.dc.html, Node26.13.1 ne trouve pas le module esbuild. tools/list et
+save_design_draft ont réussi ; trois des quatre tests create passent. La fixture
+copie uniquement node_modules/.bin/esbuild dans son projet isolé. Dans le
+pousseur c'est un script JS9350octets, pas le binaire autonome : il appelle
+require.resolve('esbuild') puis le paquet natif @esbuild/linux-x64. npm ci
+--ignore-scripts du rebâti laisse ce lanceur, dont la fermeture est perdue par
+copy2. Le lecteur exécuté dans le vrai dépôt garde cette fermeture et passe.
+
+Métadonnées sans exécution/secret : backend réel /home/lucied/.local/bin/rag3weaver-backend
+ELF SHA3c29b5d7b89521b17b9f7a509b6f6fb28f5694a473853de93dbba887ebd8dc01 ;
+lanceuresbuild SHA183d6ead2dbc3af51aec767d5395f86fe54fbbc2d2aa8e54feb4e31d76a62f7e,
+paquet0.28.2, ELF plateforme SHAe1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100.
+Le Node résolu par SSH/fnm22 n'est pas présenté comme celui du pousseur : la
+trace réelle dit26 ; reproduction prévue avec PATH explicite /usr/bin:/bin.
+Le témoin MCP conserve son HOME/TMP privés et son environnement minimal
+PATH/HOME/TMPDIR/PYTHONDONTWRITEBYTECODE/pool256MiB. Aucun environnement global
+ni secret hérité pour masquer le défaut. La commande déclarée reste
+python3-B tools/design/create.py, vraie routeMCP puis vrai compilateur/render.
+
+Correctif prévu sur branche/WT neufs cx-ed-design-reader-env-r1 : conserver
+l'installation réelle du compilateur par un lien vers son chemin résolu,
+au lieu de déplacer un morceau du paquet. Aucune doublure de backend ou de
+compilateur, aucun skip. Reproduire le défaut sur8ffd avec le lanceur JS avant
+fix ; puis les cinq tests lecteur et quatre MCP/publication, qualification de
+la tête exacte avant redépôt seulement après disposition officielle du pousseur.
