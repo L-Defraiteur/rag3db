@@ -179,3 +179,13 @@ pusher-20261203-061821-143-emb-lexical-backend-02-12+1/navigateur.log,
 541-542 ancre,568-569 entrée chat. Documentation EMB annoncée dans
 cx-emb-browser-observations-20261203-r1, sans tête publiée fournie au signal ;
 aucun verdict isolé6ce1 observé ni rejeu/redépôt.
+
+Rapport EMB publié, documentation seule844cbf11ae sur
+cx-emb-browser-observations-20261203-r1 :
+[deux observations du train navigateur](https://github.com/L-Defraiteur/rag3db/blob/844cbf11ae/docs/embarquement/03-12-2026/04-deux-observations-du-train-navigateur.md).
+Précision du prédicat du cas carte, selon EMB : __temoin_ancien=false et
+document complete ; observation de #lien « flux : ouvert » manquante.
+#send n'est PAS jugé par cette trace (ne pas lui transposer la conjonction
+des autres cas PRETE). Toujours aucune cause fine, commune ou régression de
+carte attribuée. Isolé6ce1 encore à l'étape lib à06:44:57 au signal EMB,
+rapport non déposé en file avant son verdict, aucun rejeu manuel.
