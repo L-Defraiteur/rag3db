@@ -389,19 +389,38 @@ fn two_disposable_hosts_keep_one_campaign_ledger_for_all_guarded_role_factories(
     browser.aller("data:text/html,<body><h1>Campaign fixture, not real spending</h1><pre id=state>Before any provider</pre></body>","!!document.getElementById('state')");
     browser.prepare_model_capture(Path::new("ffmpeg")).unwrap();
     let mut states = Vec::new();
-    for attempt in ["host-a", "host-b"] {
+    for attempt in ["host-a", "host-b", "unknown-opening", "capture-not-ready"] {
         let home = tempfile::tempdir_in(temporary.path()).unwrap();
         let host_path = home.path().to_path_buf();
-        let p = policy.clone();
-        let c = campaign.clone();
+        let refused = matches!(attempt, "unknown-opening" | "capture-not-ready");
+        let p = if attempt == "capture-not-ready" {
+            gates(crate::daemon_host::navigateur::film::CaptureGate::default())
+        } else {
+            policy.clone()
+        };
+        let c = if attempt == "unknown-opening" {
+            Campaign::new(&base, None)
+        } else {
+            campaign.clone()
+        };
         let v = vertex.clone();
         let root_source = role_source("orchestrator");
         let empty: crate::daemon_host::chat::ChatModel = Arc::new(|_| Err("not connected".into()));
         let workshop = super::super::atelier_avec_hote(
             home.path(),
             empty,
-            |m| m["models"]["llm"] = serde_json::to_value(&root_source).unwrap(),
-            move |h| p.campaign_host(h, c, v),
+            |m| {
+                // A raw backend models.llm is eagerly connected by Backend::open, outside host factories.
+                // This profile resolves its parent through large; graph LLM services remain undeclared.
+                m["models"].as_object_mut().unwrap().remove("llm");
+                m["roles"]["large"] = json!([root_source.name.clone().unwrap()]);
+            },
+            move |h| {
+                let config = h.racines_de_code().unwrap().config.join("templates/models");
+                std::fs::create_dir_all(&config).unwrap();
+                std::fs::write(config.join("catalog.json"),json!({"models":[role_source("orchestrator"),role_source("analyste"),role_source("auxiliary")]}).to_string()).unwrap();
+                p.campaign_host(h, c, v)
+            },
         );
         assert_eq!(workshop.host.ledger().dir, campaign.ledger().dir);
         assert_eq!(
@@ -423,8 +442,43 @@ fn two_disposable_hosts_keep_one_campaign_ledger_for_all_guarded_role_factories(
         )
         .unwrap();
         let before = campaign.state().unwrap();
+        let connections_before = server.connections.load(Ordering::SeqCst);
+        let constructors_before = constructors.load(Ordering::SeqCst);
+        let lines_before = campaign.ledger().lines(&day()[..7]).0.len();
+        let mut outcomes = Vec::new();
+        workshop
+            .host
+            .with_backend(&workshop.h, |b| {
+                assert!(b
+                    .prepared()
+                    .manifest
+                    .models
+                    .get(&crate::model_source::Capability::Llm)
+                    .is_none());
+                let resolved = workshop.host.large_model(&b.prepared()).unwrap();
+                policy.verify("orchestrator", &resolved).unwrap();
+            })
+            .unwrap();
+        // Separately exercise the guarded ChatModel contract without opening a raw Vertex backend.
+        let prepared_chat = if attempt == "host-a" {
+            let mut manifest: Value =
+                serde_json::from_slice(&std::fs::read(&workshop.h.manifest).unwrap()).unwrap();
+            manifest["models"]["llm"] = serde_json::to_value(&root_source).unwrap();
+            let path = workshop
+                .h
+                .manifest
+                .parent()
+                .unwrap()
+                .join("guarded-chat-source.json");
+            std::fs::write(&path, manifest.to_string()).unwrap();
+            Some(crate::backend::PreparedBackend::load(&path).unwrap())
+        } else {
+            None
+        };
         for role in ["orchestrator", "analyste", "auxiliary"] {
-            let model = if role == "orchestrator" {
+            let model = if role == "orchestrator" && prepared_chat.is_some() {
+                (workshop.host.chat_model)(prepared_chat.as_ref().unwrap()).unwrap()
+            } else if role == "orchestrator" {
                 workshop
                     .host
                     .with_backend(&workshop.h, |b| {
@@ -455,10 +509,24 @@ fn two_disposable_hosts_keep_one_campaign_ledger_for_all_guarded_role_factories(
             } else {
                 parent.enter()
             };
-            call(model.as_ref()).unwrap();
+            let result = call(model.as_ref());
+            if refused {
+                assert!(result.is_err(), "{attempt}/{role} must refuse");
+            } else {
+                assert!(result.is_ok(), "{attempt}/{role}: {result:?}");
+            }
+            outcomes.push(json!({"role":role,"ok":result.is_ok(),"error":result.err()}));
+        }
+        if refused {
+            assert_eq!(
+                server.connections.load(Ordering::SeqCst),
+                connections_before
+            );
+            assert_eq!(constructors.load(Ordering::SeqCst), constructors_before);
+            assert_eq!(campaign.ledger().lines(&day()[..7]).0.len(), lines_before);
         }
         let after = campaign.state().unwrap();
-        states.push(json!({"attempt":attempt,"before":before,"after":after}));
+        states.push(json!({"attempt":attempt,"before":before,"after":after,"outcomes":outcomes,"backend_declares_no_raw_llm":true,"root_from_large_named_role":attempt!="host-a"}));
         assert!(workshop.host.shutdown().is_empty());
         drop(workshop);
         drop(home);
