@@ -1,0 +1,40 @@
+# Filmer la concession depuis le fil IDE avec le scénario partagé
+
+- **État** : en cours — helper natif qualifié disponible, prise IDE à qualifier
+- **Famille** : produit
+- **Gravité** : preuve de bout en bout requise avant nouvelle tentative réelle concession
+- **Atteignable en service** : à qualifier par les vrais outils et l'UI
+- **Touche rag3weaver** : oui, montage de qualification IDE et capture
+- **Pour** : Banc ; TTY conserve la fixture et son jugement partagé
+- **Signalé par** : mandat de Lucie, paquet TTY4b98 reçu le3décembre
+
+Parent équipe : 2026-12-02-deux-agents-terminent-une-petite-tache-dans-l-ide.md.
+Scénario porteur : docs/tty/tickets/2026-12-03-prouver-la-concession-a-deux-agents-par-les-outils.md.
+
+## Contrat et source
+
+Base distincte4b98f3f9228bebffe5f132e846c28d64de23fde3, code helper
+ a6d44d5e0d6610d22d90c6a28c816ee223c5f600. Huit contrôles natifs verts annoncés
+et rapportTTY04 relu ; aucun vert IDE transféré. Banc ne duplique pas la fixture.
+prepare_complete reçoit wrappers des fabriques et sources réellement résolues ;
+préparation et snapshot inactifs, zéro génération. Même oracle juge-only SHA
+27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c.
+
+## Preuve attendue
+
+Hôte jetable PC hors7991 ; gardes exactes de sources et noms clients, film
+1920×1080 natif et première image/encodeur prêts avant toute génération.
+Taper la question dans le vrai FIL DE TÂCHE puis data-thread-send : chemin
+/ide/teammate/mailbox et vraie boucle B2/StepTools ; aucun POST du juge.
+Attendre résultat et employer snapshot/judge_complete existants : vrais outils
+lecture→ticket/affectation→construction/ingestion→filtre faux→retour équipier→
+filtre corrigé/fiches→clôture. Le juge n'écrit aucun livrable ni ticket.
+Comparer reçus au chemin déclaré, conserver échecs et film ; vérifier export et
+images à taille normale. Aucun paiement à cette étape.
+
+streams_events=false et resume_session=false hérités : ne pas inventer d'activité
+enfant live ou de persistance Ruche. Le rouge historique359ni3e1 reste séparé.
+Le défaut board de fil initial figé reste sur l'autre branche/ticket ; aucun
+rechargement de juge ne doit masquer un défaut rencontré dans cette prise.
+Toutes commandes, target et preuves sur PC uniquement. Target Banc partagé
+séquentiellement, aucune qualification lourde concurrente dans ce target.
