@@ -142,3 +142,21 @@ présenter comme empreintes complètes vérifiées ici).
 La troisième signature open_folder/focus (conversation inconnue, champ non
 monté) reste sur le ticket focus distinct porté par recherche. Aucun run
 mandaté ; attendre une base corrigée compatible avant tout nouveau dépôt.
+
+## Rapprochement EMB : entrée chat avant carte d'avancement
+
+Signal EMB relayé par TTY : train du03/12 à06:34:05,
+pusher-20261203-061821-143-emb-lexical-backend-02-12+1,
+tête8d1bc3cc69, navigateur115PASS/2FAIL/0ignored.
+Selon les bruts lus par EMB, worktrees::tests::la_carte_de_l_avancement_glisse_sous_l_appel_et_reparait_au_rechargement,
+navigateur.log:568-569, refuse l'entrée chat / lien « flux : ouvert » après20s,
+AVANT l'assertion de carte. L'URL vise /code/251a…/chat mais la vue relevée
+est atelier/chat atelier ; trois requêtes /ide/chat finies, en_vol[], erreurs[].
+À consigner comme prérequis non satisfait, sans attribuer ce décalage d'URL/vue
+à une cause précise ni rouvrir l'ancien ticket carte du22novembre sur ce seul refus.
+
+L'autre échec dataset.lit (log:541-542) reste distinct ; aucune cause commune
+établie. EMB conserve l'archive PC complète et validation-qxat7h2x ; le nom exact
+de cette archive reste à obtenir avant de prétendre une copie vérifiée par CP.
+Isolé automatique6ce1aeae4a encore en cours au signal. Aucun run, rejeu,
+redépôt ou changement de file ; A2 reste suspendu selon TTY.
