@@ -131,3 +131,14 @@ Archive43fichiers184711910B surPC+tablette, SHAmanifestabbdd2d6...dd5e7a,
 rejeu/calculnatif/build/SDK/master ; G informé pour arbitrage de qualification,
 libinstalléeconservée. Ticket resteOUVERT,315+258NONQUALIFIÉS ; aucuneexception
 historique convertie en dérogation neuve ni nouvelle qualification moteur.
+
+## Reprise après levée de pause depuis l'app, LuciePC exclusivement
+
+[État de reprise et dépendances](../03-12-2026/02-reprise-sur-luciepc-et-dependances.md).
+Worktree propre, HEAD4a97561526031abbef3639d2aadfdb0869b57ff8 == tête distante
+vérifiée ; lot non intégré. Master fraisae0c379e21f1895c1f58032ba5c178e8f959b489
+conserve le ticketcœur14nov réemploi despages OUVERT. Qualification complète
+non acquise : arbitrage propriétaire/résolution de ce rouge et périmètre des
+315cas encore non jugés nécessaires avant suite. Pas d'exception historique
+appliquée, pas de passe identique relancée. Libfc64installée conservée ; aucun
+build/test/archive/transferttablette/nettoyage à cette reprise. Ticket ouvert.
