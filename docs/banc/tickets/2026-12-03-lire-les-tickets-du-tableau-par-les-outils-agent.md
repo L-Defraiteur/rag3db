@@ -141,3 +141,22 @@ Périmètre minimal à figer : vrais tickets du pousseur recopié, P0SystemdRead
 Archi confirme aucun couple d81+391+live existant ; Banc reste seul porteur de la composition métier sur41 +live1dbbf. Préserver la façade ED/Option/intersection, Scope racine/enfant, événements/projection/IDs d’appels/ancre. Archi relit le delta avant qualification, pas d’union concurrente. Aucun filtre date/acteur/colonne/hybride nouveau importé ni exigé pour cette première démo.
 
 Le mandat concession TTY aecf0bcab4/source9eaaf77557 est reçu, oracle27b7inchangé ; prise à enchaîner selon les ressources depuis son paquet, sans doublon de fixture ni mutation concurrente TTY. Ancien témoin d’enfant Ruche persistant rouge séparé : trois tours du même acteur déclaré ne le prouvent pas. Aucune qualification de persistance ni aucun GO réel déduits des témoins de lecture ou construction.
+
+### Prise métier IDE : refus conservés, diagnostic en cours
+
+Composition métier/live distincte de la lecture enfant qualifiée `41a026b6c9`.
+Sur `3aeab05193`, l'ouverture de tâche reprenait le HEAD déclaratif sans les
+modèles et le graphe encore non commités : refus de modèle par la fabrique,
+correction du montage seule `e84b498e01` (déclaration versionnée avant clonage).
+Sur cette correction, les vrais outils ont listé puis ouvert les trois tickets,
+et lu le catalogue de provenance et sept pièces externes. Une image HD montre
+l'analyste et les chemins lus avant retour. Cependant la barrière de capture n'a
+pas libéré le retour en 50 s et la validation a dû être arrêtée par son confineur
+(signal TERM, aucun OOM, pic 7,6 Gio). Aucun verdict métier vert ni film final
+n'est déduit de ces lectures. Instrumentation native suivante `49499d55e1` pour
+localiser précisément le blocage avant tout nouveau raccord runtime.
+Preuves privées PC : `~/.cache/rag3weaver-build/banc-deployability-ide-20261203-{3aeab05193,e84b498e01}` ;
+refus et images initiaux conservés, zéro appel payé.
+Les livraisons Archi `66543032df` (colonnes/recherche) et `c786254df7`
+(cible gabarit instancié, documentation) restent distinctes, sans import ni
+préalable supplémentaire à cette première démo.
