@@ -1,0 +1,25 @@
+{
+  "scope": "previously unplayed e2e only",
+  "source": "d443eade59ebb37e96837f7b5efddf5e026c383c",
+  "engine_header": "4fa6173db71ad5c002ca6418505c497b2f63accf",
+  "root_tests": 2126,
+  "passed": 1552,
+  "failed": [
+    "transaction~ddl~ddl_empty.DropNodeTableReclaim"
+  ],
+  "disabled": 258,
+  "skipped_after_fail_fast": 315,
+  "qualification_accepted": false,
+  "native_code": 1,
+  "logs_pc": "/home/lucied/.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc-e2e",
+  "file_sha256": {
+    "e2e/stdout.log": "014f23838865db20075deb1b758a6879ac2a9ee5934789f0566511731cebc67e",
+    "e2e/result.xml": "94086b384047fc83f90bc66eeffe30ed2b73657f926ad16120c3d3ff86646e59",
+    "e2e/exit.json": "6f0cfbcc0b279f0f43ef1c4ebcbef6974626a2945f68065c90e87970c985d11a",
+    "e2e/outcome.json": "e53051eba36ba8b326c07fc4ab71acedebb2b6aa57db9227337cce1c103525b4",
+    "final.json": "4fbfb7293bd248a1999161fd2027436739980ac65c56b440130d4abaae2145d7",
+    "first-refusal.json": "d8d0b1010999648309edb515b6d29e967c2fe3a22d299dd9a645abbb484d83e4",
+    "artifact-pins.json": "c40557bb7f6bf17100f1c448b727ffba45c646b3e8efc6d4c3eec088590418ad"
+  },
+  "retry": false
+}

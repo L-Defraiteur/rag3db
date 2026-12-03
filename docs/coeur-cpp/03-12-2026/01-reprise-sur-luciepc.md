@@ -29,3 +29,19 @@ Le runner et la branche étaient poussés/vérifiés au départ. Acquisition32G/
 Diagnostic : -SKIP historique depuis2025, cas d'installation à serveur HTTP local. Ticket `docs/coeur-cpp/tickets/2026-12-03-vector-qualification-includes-disabled-official-installer.md` créé avant poursuite. Pas de modification des tests/désactivations, pas de relance vectorielle ; état global reste incomplet.
 
 Poursuite de la seule phase e2e jamais jouée : runner --e2e-only, répertoire neuf resume-20261203-pc-e2e, plafond7320s incluant arrêt (phase7200s/MINEND),32G/swap0 sous poste cpu. Le reçu garde explicitement le résultat vectoriel non vert ; même un e2e vert ne le transforme pas en qualification globale. Aucun build ni reprise des témoins antérieurs.
+
+## Fin de la portée e2e : rouge connu, aucune relance
+
+Source d443/engine4fa conservés,32G/swap0/cpu500000/100000 effectifs. Binaire code1 sans timeout en510,687577s, portée fin510,719140s :2126cas XML,1552passés/1échec/258désactivés/315sautés après fail_fast. Le seul échec exécuté est transaction~ddl~ddl_empty.DropNodeTableReclaim, test_runner.cpp198 : False attendu True, sur `call file_info() with num_pages match (s:stats) where s.id = 0 return num_pages <= s.numPages`. Le ticket existant du14novembre porte exactement cette signature et ses rouges de master ; fixture et comparateur inchangés entre la base8320445baf et d443. Aucun nouveau ticket de moteur ni attribution au cache, aucune assertion/filtre modifié pour verdir.
+
+Preuves complètes exclusivement PC : `~/.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc-e2e/` ; empreintes/XML/comptes dans e2e-result.json. Les trois artefacts natifs ont leurs empreintes inchangées après arrêt, source suivie toujours propre. Attente/reap0résidu ; mémoire unité1332850688octets/swap0/oom0. La place CPU propre à cette reprise est rendue. D'autres places peuvent appartenir à d'autres sessions : aucune interruption d'un processus tiers.
+
+**Lot cache non déposé, non prêt à livraison.** Décisions/dépendances : ticket DROP existant (cause/correctif ou portée de qualification arbitrée par orchestration), ticket périmètre installateur désactivé créé dans ce lot,315e2e non joués et258désactivés jamais qualifiés verts. Les témoins anciens/419transactions/concurrence restent les preuves historiques positives ; aucun red-then-green ou tour complet rejoué. Les travaux lot2 et livraison du prototype restent dans leur périmètre/dépendances, pas repris par substitution.
+
+### Pin de reprise PC
+
+- Branche personnelle `cx-core-replay-pc-20261203`, worktree `/home/lucied/git_workspaces/coeur/03-12-2026-replay-pc` ; HEAD final à lire sur cette branche (ce bilan est poussé avec elle).
+- Source qualifiée/artefacts figés : d443eade59ebb37e96837f7b5efddf5e026c383c dans `/home/lucied/git_workspaces/coeur/01-12-2026-rejeu`, build/release ; moteur4fa6173db71ad5c002ca6418505c497b2f63accf.
+- Preuves nouvelles : les deux répertoires resume-20261203-pc et resume-20261203-pc-e2e ci-dessus ; préservation des3fichiers non suivis sous reprise-pc-20261203-preservation.
+- Les copies PC inspectées sont préservées, aucun fichier/worktree supprimé. Les éventuels fichiers uniques restés sur tablette n'ont pas été inventoriés : aucun accès de projet à la tablette n'est entrepris pour lever cette incertitude.
+- Avant reprise native : diagnostiquer/arbitrer les tickets et définir le périmètre restant ; aucune commande de relance automatique ne découle de ce rapport. Aucun service/base Lucie/lib posée/master modifié.

@@ -38,3 +38,9 @@ aucun test : `PASSED 0 tests` n'est pas un vert.
   master. Les suspects sont les lots qui touchent l'allocation des pages : le retrait des
   générations V2-2, `retireStorage`, et les pages d'un COPY journalisé écrites au point de reprise.
 - Puis la cause, le correctif, et le cas vert.
+
+## Reprise cache de balayage, 3 décembre2026
+
+Même signature observée sans rejeu : source d443eade59/engine4fa, qualification e2e interrompue au premier rouge par fail_fast. DropNodeTableReclaim répond False au lieu deTrue pour le contrôle num_pages<=s.numPages (test_runner.cpp198). Fixture et comparateur identiques à la base8320445baf ; aucun nouveau lien causal avec le cache établi. Code1 sans timeout,1552cas passés avant/avec cette portée,1échec,315cas ensuite sautés et258désactivés. Aucun cas sauté n'est vert.
+
+Bilan/provenance : docs/coeur-cpp/03-12-2026/01-reprise-sur-luciepc.md et e2e-result.json ; logs/XML complets uniquement à luciepc dans ~/.cache/rag3db-moteur-notes/rejeu/resume-20261203-pc-e2e. Scope32G/swap0, attente/reap0résidu, mémoire unité1,33Go/oom0, poste rendu510,719140s. Pas de relance, filtre retirant le cas, assouplissement d'attendu, nouveau correctif ou pose de moteur. Le lot cache reste non prêt ; cause/correctif ou périmètre de qualification à arbitrer séparément.

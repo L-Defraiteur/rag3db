@@ -146,3 +146,5 @@ plus longue. La prochaine ouverture lente se lira ainsi.
 ## Reprise moteur sur PC, 3 décembre
 
 Voir `docs/coeur-cpp/03-12-2026/01-reprise-sur-luciepc.md`. Rapport2décembre/Reprendre et pousseur relus. Lot cache repris sur branche personnelle PC `cx-core-replay-pc-20261203`, arbres C++ identiques àd443/moteur4fa, ancien arbre/proofs/fichiers non suivis préservés. Seules qualifications vector/e2e manquantes sont prévues, sans rebuild, nouveau rouge fictif ou copie vers tablette. Résultat à consigner avant toute livraison ; ticket global reste ouvert.
+
+La reprise PC du3décembre a exécuté les phases manquantes une fois : vector74passés+1installateur historiquement désactivé, puis e2e1552passés/1rouge connu DropNodeTableReclaim/315sautés après fail_fast/258désactivés. Les deux refus sont diagnostiqués dans le rapport cœur03-12 et les tickets concernés ; aucun résultat sauté n'est vert, aucune répétition des phases antérieures. Code/doc poussés sur cx-core-replay-pc-20261203, preuves uniquement PC, poste rendu. Le cache reste non déposé/non livrable et le présent ticket ouvert.
