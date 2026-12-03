@@ -1050,3 +1050,12 @@ repository context. Sparse work is limited to one call per model and eight calls
 in flight across the process; a provider that never returns retains its slot.
 Search over `output:` handles and a `search` argument on other tools are not yet
 part of this first lot.
+
+
+Tool outputs that exceed the chat or teammate context bound are kept whole on
+disk under scoped `output:chat/…` or `output:task/…` handles. The cut names its
+handle and the next line; `read_result` reads a bounded range of lines (200 by
+default, offsets from zero), including after a host restart. The retention is
+configured by `output_ttl_s` in `dataflow/agent_results.json` (seven days by
+default). Graph `result:` handles keep their own units. Searching these outputs
+remains a separate follow-up to `search_in_files`.

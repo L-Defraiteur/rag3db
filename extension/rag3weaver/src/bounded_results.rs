@@ -21,6 +21,13 @@ pub struct Limits {
     pub store_max_bytes: usize,
     pub read_max_items: usize,
     pub read_max_chars: usize,
+    /// A graph's value read without a limit: this many elements (or characters).
+    pub read_default_items: usize,
+    /// A kept tool output read without a limit: this many lines ([`crate::tool_outputs`]).
+    pub read_default_lines: usize,
+    pub read_max_lines: usize,
+    /// How long a kept tool output stays on disk.
+    pub output_ttl_s: u64,
 }
 
 /// The bounds in force: the user's table in its place, else the shipped one.
@@ -39,6 +46,10 @@ pub fn limits() -> Limits {
         store_max_bytes: n("store_max_bytes", 64 << 20),
         read_max_items: n("read_max_items", 50),
         read_max_chars: n("read_max_chars", 8000),
+        read_default_items: n("read_default_items", 20),
+        read_default_lines: n("read_default_lines", 200),
+        read_max_lines: n("read_max_lines", 2000),
+        output_ttl_s: t["output_ttl_s"].as_u64().unwrap_or(7 * 86_400),
     }
 }
 
@@ -150,6 +161,9 @@ fn bound_at(v: Value, handle: &str, l: &Limits) -> Value {
 /// sheets, from `offset`, at most `limit` (and the table's cap), each element bounded in its turn; with how many remain.
 pub fn read_result(handle: &str, offset: usize, limit: usize) -> Result<Value, String> {
     let l = limits();
+    if handle.starts_with(crate::tool_outputs::PREFIX) {
+        return Err(format!("read_result: the handle « {handle} » is a tool's output kept for an agent's session: read it with read_result in that session"));
+    }
     let value = resolve_handle(handle).ok_or_else(|| {
         format!("read_result: the handle « {handle} » is unknown or expired (a result is kept {} s)", l.ttl_s)
     })?;
@@ -163,7 +177,7 @@ pub fn read_result(handle: &str, offset: usize, limit: usize) -> Result<Value, S
             .map(|(at, x)| bound_at(x, &format!("{handle}/{at}"), &l))
             .collect();
         let remaining = n.saturating_sub(offset + slice.len());
-        json!({"handle": handle, "kind": kind, "offset": offset, "items": slice, "remaining": remaining})
+        json!({"handle": handle, "kind": kind, "unit": if kind == "document" { "sheets" } else { "items" }, "offset": offset, "items": slice, "remaining": remaining})
     };
     Ok(match value {
         Value::Object(ref o) if o.get("sheets").is_some_and(Value::is_array) => {
@@ -176,7 +190,7 @@ pub fn read_result(handle: &str, offset: usize, limit: usize) -> Result<Value, S
             let count = s.chars().count();
             let text: String = s.chars().skip(offset).take(limit.min(l.read_max_chars)).collect();
             let remaining = count.saturating_sub(offset + text.chars().count());
-            json!({"handle": handle, "kind": "text", "offset": offset, "text": text, "remaining": remaining})
+            json!({"handle": handle, "kind": "text", "unit": "chars", "offset": offset, "text": text, "remaining": remaining})
         }
         other => json!({"handle": handle, "kind": "value", "value": other}),
     })
