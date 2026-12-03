@@ -1,6 +1,6 @@
 # Filtrer les tickets par acteur et occurrence datée
 
-- **État** : ouvert — incrément 1 création qualifié ; acteurs/historique et autres incréments à implémenter
+- **État** : ouvert — création, colonnes et recherche qualifiées séparément ; acteurs/historique et parcours Banc restants
 - **Famille** : produit
 - **Gravité** : réponse fausse si identité, auteur, affectation ou date sont inférés de la prose
 - **Atteignable en service** : non pour l’extension non intégrée ; création qualifiée en isolation, filtres acteurs/histoire absents
@@ -94,3 +94,18 @@ Témoins source204dc7d5b4 publiés avant code : compilation du harnais refusée 
 Rouge fonctionnel e0b5d3a992 : 0/2/0, 1,38 s, portée validation-bkyzknul ROUGE101/restes[]/nettoyé. Vrai chat : board.columns absent ; search_tickets reçu unexposed. Correctif ensuite : contexte hôte injecté dans façade commune, projection du VRAI board scoped root, sélection unique avant moteur CP, hash du texte courant et revalidation de la sélection après classement. Pas de nouvelle règle de colonne, pas de reclassement après limit.
 
 Source fc242d500d : deux témoins réels chat VERT2/0/0, 2,06 s, portée validation-a6djesys VERT0/restes[]/nettoyé. Vérifications supplémentaires publiées avant exécution : reformulation via faux sparse mais moteur commun réel, oracle global dominant hors périmètre et audit de corpus avant limit1, changement de source pendant classement (aucun ancien passage sous hash nouveau). Elles ne prétendent pas qualifier un modèle sémantique réel ni les acteurs non implémentés.
+
+## Livraison colonnes et recherche commune — source figée
+
+Source `66543032dff640a0a4a8bb8c44a0477e4aef746a`, branche `cx-archi-ticket-board-search-03dec-r1`, base master978 + incrément dates664/docs2a8, rapport [10](../03-12-2026/10-colonnes-effectives-et-recherche-des-tickets.md).
+
+- [x] Colonnes réelles relues depuis host.board(), IDs/libellés/ordre/nombre libres, état indépendant ; carte absente = column:null, clos toujours consultable. Contexte absent/invalide ne devient pas une colonne supposée.
+- [x] search_tickets compose moteur commun CP sur le seul corpus admissible ; query de list_tickets reste contains explicite. Périmètre/état/colonne/création avant classement et limit1, pagination de passages et compte distinct des tickets.
+- [x] ID scoped, texte/lignes/hash BLAKE3 du fichier source et relecture courante ; sélection entière revalidée après classement, erreur ticket_sources_changed plutôt qu'ancien passage sous nouveau hash.
+- [x] Faux sparse + moteur réel : reformulation sans recouvrement lexical ; oracle global préfère réellement une source étrangère, audit de corpus avant limite ; acteurs indisponibles refusés avant le moteur.
+- [ ] Filtres positifs d'acteurs par rôle/historique : toujours NON implémentés, contrat ED et faits typés manquants inchangés. Aucun vert de combinaison acteurs inventé.
+- [ ] Banc : nouvelle composition API/DOM/IDE et A/B métier, preuve binaire/lib/bundle/corpus inchangés autour de la mutation de déclaration ; aucun vert UI prêté aux CPU.
+
+Qualification exacte : rouge e0b 0/2/0 avant correctif ; fc2 2/0/0 ; source finale 46/0/0 code (28,66 s), 7/0/0 sans code (0,01 s), F9 9/9 arbre propre. Portées validation-2wvdnv2f et validation-qzehw0uq VERT0/restes[]/nettoyétrue. Les 46 couvrent 5 nouveaux, 12 outils tickets, 4 board, 2 lecteur, 12 politique ED, 11 moteur commun/intégration backend. Pas 53 témoins distincts : 6 anciens sont joués dans les deux profils.
+
+Preuves 43 pièces / 729149 octets plus manifeste SHA256 `620fad0d5377487a00daa5559ee7aac9bb07d3024eb630806605ae892cb56370`, `~/.cache/rag3weaver-build/archi-ticket-board-search-proofs-v1`, réhash PC/tablette zéro écart. Source391 et664 inchangées ; aucune UI/gabarit/lock/gitlink/C++ modifiés par rapport à master978. Aucun provider réel, film, lib entière, dépôt/file/master/retrait. Banc et CP reçoivent contrat/source ; la démo initiale reste indépendante.
