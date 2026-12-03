@@ -23,3 +23,23 @@ contenus agent/hôte (L5), routes, sélecteurs DOM et comportement du flux.
 Rebâtir le bundle sur PC, anglais puis français dans la même page, préférence
 hôte après reload/cache vidé ; attestation exacte puis dépôt selon procédure.
 Aucun run ou vert anticipé à l'ouverture du ticket.
+
+## Premiers rouges et correction du harnais avant correctif produit
+
+Source dda9 publiée avant exécution : le vrai navigateur refuse les noms
+visibles (English absent) et la coquille française (Hive attendu). Le cleanup
+du nouveau harnais utilise à tort close(None), route publique exigeant une
+session : refus unknownSession après les assertions causales. Les deux erreurs
+sont conservées ; correction du harnais SEULE pour appeler close_slot interne
+sur sa fixture possédée après arrêt du serveur, et préserver le premier panic.
+Rejouer les seuls témoins après ce diagnostic avant de modifier les textes.
+
+Guard AST33ac publié avant implémentation : ERR_MODULE_NOT_FOUND attendu et
+conservé (garde absente). Archive Git du seul UI sous logs guard-red, aucun
+changement du WT pendant sa compilation navigateur. Pas présenté comme un
+refus AST déjà fonctionnel ; les mutants seront vérifiés après implémentation.
+
+Compatibilité de L1 : de nombreux témoins attendent le texte français exact
+« flux : ouvert ». La coquille traduite doit garder data-flux=ouvert et les
+attentes lire cet état stable ; le témoin de langue contrôlera les textes
+anglais/français. Aucun fonctionnement SSE ni assertion métier supprimé.

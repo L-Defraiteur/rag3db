@@ -99,7 +99,10 @@ fn with_language_browser(check: impl FnOnce(&mut crate::daemon_host::navigateur:
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
     thread.join().unwrap();
-    let closed = workshop.host.close(None, &workshop.h.manifest);
-    assert_eq!(closed["ok"], json!(true), "close the fixture even after a red: {closed}");
-    if let Err(panic) = result { std::panic::resume_unwind(panic); }
+    let cleanup = workshop.host.close_slot(&workshop.h, &mut workshop.h.backend.write().unwrap());
+    if let Err(panic) = result {
+        if let Err(error) = cleanup { eprintln!("fixture cleanup also failed: {error}"); }
+        std::panic::resume_unwind(panic);
+    }
+    assert!(cleanup.is_ok(), "close the owned fixture: {cleanup:?}");
 }
