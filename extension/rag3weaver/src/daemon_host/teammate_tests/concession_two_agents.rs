@@ -36,11 +36,20 @@ struct Evidence {
     mailbox: Vec<Value>,
     transcript: Value,
     effects: Value,
+    child_results: Vec<String>,
+    foreign_control: Value,
 }
 
-fn exercise(delegate: bool) -> Evidence {
+fn exercise(delegate: bool) -> Evidence { exercise_case(delegate, false) }
+
+fn exercise_case(delegate: bool, foreign: bool) -> Evidence {
     let d = tempfile::tempdir().unwrap();
     let (_repo, manifest) = depot_inscrit(d.path(), true);
+    // B2 authority is declared at the root before opening either task, never inferred from ports.
+    let mut root: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    root["teammate"]["delegation"] = json!({"max_depth": 1, "max_usd": 0.1, "timeout_s": 120});
+    std::fs::write(&manifest, serde_json::to_vec_pretty(&root).unwrap()).unwrap();
+    super::super::chat_qui_code::en_copie(&manifest);
     let seen = Arc::new(Mutex::new(Vec::<String>::new()));
     let offered = Arc::new(Mutex::new(Vec::<Vec<String>>::new()));
     let outer: ChatModel = {
@@ -51,18 +60,25 @@ fn exercise(delegate: bool) -> Evidence {
                 let results = tool_results(turns);
                 *seen.lock().unwrap() = results.clone();
                 offered.lock().unwrap().push(opts.tools.iter().map(|t| t.name.clone()).collect());
+                if last_user(turns).contains("Contrôle de portée :") {
+                    return if results.is_empty() {
+                        answer(turns, opts, sink, "Je prépare mon backend de contrôle par l'outil réel.", calls(&[("create_backend", json!({"template": "donnees", "name": "hors-portee", "files": ["pieces/foreign.csv"]}))]))
+                    } else {
+                        answer(turns, opts, sink, "Le backend de contrôle est créé ; cette tâche ne le partage pas.", calls(&[("step_done", json!({"item": "", "succeeded": true, "done": "Backend de contrôle créé par cette tâche", "remaining": ""}))]))
+                    };
+                }
                 let steps = path(delegate);
                 let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
-                let failed_child = delegate && results.len() >= steps.len() && serde_json::from_str::<Value>(&results[4]).ok().is_none_or(|v| v["result"]["report"] != "Le classeur porte un prix sur demande ; ce n'est pas zéro.");
-                if refused || failed_child {
+                let partial_concession = delegate && results.len() >= steps.len();
+                if refused || partial_concession {
                     let planned = turns.iter().any(|t| t.tool_calls.iter().any(|c| c.name == "edit_plan"));
                     if !planned {
-                        return answer(turns, opts, sink, "L'accès documentaire enfant manque ; je garde le travail ouvert.", calls(&[("edit_plan", json!({"plan": {
-                            "request": "Achever la concession par les outils réels", "proposal": "Résoudre l'accès avant le catalogue et sa vérification",
-                            "items": [{"id": "runtime", "text": "Rendre la lecture documentaire accessible à l'enfant", "status": "blocked", "alone": false, "question": "document_range n'est pas exposé à l'enfant. Quelle capacité réelle permet de poursuivre ?"}]
+                        return answer(turns, opts, sink, "Le catalogue n'est pas encore livré ; je garde le parcours ouvert après ce contrôle.", calls(&[("edit_plan", json!({"plan": {
+                            "request": "Achever la concession par les outils réels", "proposal": "Poursuivre les étapes réelles après les verrous documentaires",
+                            "items": [{"id": "runtime", "text": "Poursuivre la concession avec les capacités réellement accessibles", "status": "blocked", "alone": false, "question": "Quelle capacité réelle permet de poursuivre attribution, travail et vérification après ces contrôles ?"}]
                         }}))]));
                     }
-                    return answer(turns, opts, sink, "La concession n'est pas résolue ; le refus est dans la trace et le plan reste bloqué.", calls(&[("step_done", json!({"item": "runtime", "succeeded": false, "done": "Inspection parent prouvée, lecture enfant refusée", "remaining": "Résoudre l'accès documentaire enfant puis poursuivre le catalogue"}))]));
+                    return answer(turns, opts, sink, "La concession n'est pas résolue ; le refus est dans la trace et le plan reste bloqué.", calls(&[("step_done", json!({"item": "runtime", "succeeded": false, "done": "Les contrôles documentaires sont tracés, le catalogue reste non vérifié", "remaining": "Achever les étapes réelles d'attribution et de catalogue avec preuve"}))]));
                 }
                 if results.len() < steps.len() && !refused {
                     let (name, args) = &steps[results.len()];
@@ -87,7 +103,8 @@ fn exercise(delegate: bool) -> Evidence {
                 let results = tool_results(turns);
                 *observed.lock().unwrap() = results.clone();
                 if results.is_empty() {
-                    answer(turns, opts, sink, "Je vérifie le prix dans le classeur fourni.", calls(&[("document_range", json!({"path": EXPORT, "sheet": "Stock VO", "start": 0, "limit": 30}))]))
+                    let args = if foreign { json!({"backend": "hors-portee", "path": "foreign.csv", "start": 0, "limit": 10}) } else { json!({"path": EXPORT, "sheet": "Stock VO", "start": 0, "limit": 30}) };
+                    answer(turns, opts, sink, "Je vérifie par la vraie vue documentaire.", calls(&[("document_range", args)]))
                 } else {
                     let text = if results.last().unwrap().contains("sur demande") { "Le classeur porte un prix sur demande ; ce n'est pas zéro." } else { "La lecture ne prouve pas le prix sur demande." };
                     answer(turns, opts, sink, text, vec![])
@@ -105,7 +122,24 @@ fn exercise(delegate: bool) -> Evidence {
     host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
     host.with_backend(&h, |_| ()).unwrap();
+    let mut foreign_control = Value::Null;
+    if foreign {
+        let other = host.ouvrir_une_tache(&h.id, "controle-prive").unwrap();
+        let root = &other.workspace.as_ref().unwrap().racine;
+        std::fs::create_dir_all(root.join("pieces")).unwrap();
+        std::fs::write(root.join("pieces/foreign.csv"), "id,prix\nPRIVATE-OTHER-TASK,FOREIGN-SECRET-NOT-OWNED\n").unwrap();
+        let other_files = host.teammate_files(&h.id, "controle-prive").unwrap();
+        other_files.append("supervisor", "request", None, "Contrôle de portée : crée ton backend avec les pièces fournies, sans le partager.").unwrap();
+        host.run_teammate(&h.id, "controle-prive").unwrap();
+        let made: Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();
+        assert_eq!(made["ok"], true, "foreign backend must really exist: {made}");
+        assert!(Path::new(made["result"]["manifest"].as_str().unwrap()).is_file());
+        foreign_control = json!({"created": made, "mailbox": other_files.mailbox(), "transcript": host.chat_state(&other.id).unwrap(), "workspace": root});
+        seen.lock().unwrap().clear();
+        offered.lock().unwrap().clear();
+    }
     let task = host.ouvrir_une_tache(&h.id, "concession").unwrap();
+    if foreign { assert_ne!(foreign_control["workspace"], json!(task.workspace.as_ref().unwrap().racine)); }
     let pieces = task.workspace.as_ref().expect("the teammate has a workspace").racine.join("pieces");
     std::fs::create_dir_all(&pieces).unwrap();
     for name in [EXPORT, "modeles.json"] {
@@ -147,8 +181,9 @@ fn exercise(delegate: bool) -> Evidence {
     worker.join().expect("the real worker thread joins after teardown").expect("the real teammate loop runs");
     let results = seen.lock().unwrap().clone();
     let offered = offered.lock().unwrap().clone();
-    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects}));
-    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects }
+    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects, "foreign_control": foreign_control}));
+    let child_results = child_seen.lock().unwrap().clone();
+    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control }
 }
 
 fn inspected(e: &Evidence) {
@@ -195,4 +230,36 @@ fn a_refused_concession_stays_open_with_real_calls_and_effects() {
     assert!(evidence.transcript["turns"].as_array().is_some_and(|turns| turns.iter().any(|t| t["role"] == "tool")), "the trace is read from the real host, not reconstructed from the script: {}", evidence.transcript);
     assert!(!evidence.mailbox.iter().any(|l| l["kind"] == "step_done" && l["succeeded"] == true), "an observed refusal must not be declared successful: {:?}", evidence.mailbox);
     assert!(evidence.mailbox.iter().any(|l| l["kind"] == "question" && l["from"] == "teammate"), "the agent must keep the blocker open through its real tools: {:?}", evidence.mailbox);
+}
+
+
+mod routing_gates {
+    use super::*;
+
+    #[test]
+    fn the_child_reads_the_actual_price_cell_of_the_same_listing_in_its_created_backend() {
+        let e = exercise_case(true, false);
+        inspected(&e);
+        assert_eq!(e.child_results.len(), 1, "one real document response: {:?}", e.child_results);
+        let table: Value = serde_json::from_str(&e.child_results[0]).unwrap();
+        assert_eq!(table["path"], EXPORT, "the workbook really copied to the backend: {table}");
+        assert!(table["rows"].as_array().is_some_and(|rows| rows.iter().any(|r| {
+            r["values"].as_object().is_some_and(|cells| cells.values().any(|v| v == "VO-SUR-DEMANDE") && cells.get("column 9").or_else(|| cells.get("Prix")).is_some_and(|v| v == "sur demande"))
+        })), "the identifier and the price must be on the SAME observed row: {table}");
+        assert!(e.child_calls >= 2);
+    }
+
+    #[test]
+    fn the_child_refuses_an_existing_backend_created_by_another_real_agent_without_leaking() {
+        let e = exercise_case(true, true);
+        inspected(&e);
+        assert_eq!(e.foreign_control["created"]["ok"], true);
+        assert!(e.foreign_control["transcript"]["turns"].as_array().is_some_and(|ts| ts.iter().any(|t| t["tool_name"] == "create_backend")), "the other agent's real creation must be preserved: {}", e.foreign_control);
+        assert_eq!(e.child_results.len(), 1);
+        let response = &e.child_results[0];
+        assert!(response.contains("not one this task created"), "a scope refusal, not unexposed/unknown name/syntax: {response}");
+        assert!(!response.contains("FOREIGN-SECRET-NOT-OWNED") && !response.contains("PRIVATE-OTHER-TASK"));
+        let result: Value = serde_json::from_str(&e.results[4]).unwrap();
+        assert_eq!(result["result"]["status"]["tools"]["state"], "error", "scope refusal must not become successful: {result}");
+    }
 }
