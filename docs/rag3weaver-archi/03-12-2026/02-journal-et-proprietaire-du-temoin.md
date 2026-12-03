@@ -99,3 +99,18 @@ auxiliaire {} était invalide pour le schéma du scout (log toléré) ; elle don
 maintenant knows1/queries[]/usagesvide conformément au contrat. Sa qualification
 finale précède son archive ; ce rapport ne la déclare pas déjà verte. Aucun
 produit ou provider réel ajouté dans ce delta.
+
+## Bilan final reçu et dépôt confirmé
+
+Banc a publié52e2e8eea5 après qualification de la sourceb56ef59dc5 :13/0/0,
+34.84s, validation-n1tgw7tv VERT0/restes[]/nettoyétrue, aucun log scout invalide.
+Les journaux agent sont durables pour A17 et refus enfant0, aucun agent pending.
+Archive619fichiers PC/tablette identiques selon vérification intégrale du Banc,
+manifestee3620736eb583dba778c7a3321755025530dd1df4d1b010dcb9ea51fc3466b3.
+Ce bilan final du couple ne remplace ni les rouges archivés ni une attestation
+F9 complète du couple ; aucun modèle réel ou prévol réel n'en est déduit.
+
+Lucie confirme le dépôt par orchestration : archi-witness-owner-03dec,
+queue.tsv sourcef8b31dab7a8fc9ec9f509655a23dfe5e67c3b13a, témoin CPU/lib
+et attestation exacte0af467fc...a5acd. Le ticket reste ouvert jusqu'à
+intégration/ascendance vérifiées. Aucune autre opération de file ici.

@@ -64,3 +64,13 @@ source, anciens rouges, archives et Reprendre. Nouveau couple Banc4cc3793906
 13/0/0 puis2/0/0 et journaux agent durables ; qualification finale de sa
 correction de double scout b56 en cours, non déduite. Dépôt/intégration de ce
 lot non annoncés ; ticket reste ouvert jusqu'à atterrissage vérifié.
+
+## Dépôt et bilan final, sans clôture anticipée
+
+Dépôt confirmé par Lucie/orchestration : archi-witness-owner-03dec en queue,
+sourcef8b31dab7a8fc9ec9f509655a23dfe5e67c3b13a, témoin CPU/lib et F9exact.
+Banc52e2e8eea5 publie sourceb56ef59dc5,13/0/0 avec2journaux agent durables,
+aucun agent pending ni erreur scout ;619preuves2hôtes, manifeste
+ee3620736eb583dba778c7a3321755025530dd1df4d1b010dcb9ea51fc3466b3.
+Ticket toujours ouvert jusqu'à intégration et ascendance vérifiées, aucun
+atterrissage ni clôture ou provider réel déduits de ce dépôt/bilan.
