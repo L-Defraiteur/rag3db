@@ -720,7 +720,9 @@ impl Navigateur {
                     reseau
                 );
             }
-            while self.recevoir(Duration::from_millis(100)).is_some() {}
+            // A continuous screencast need not become silent: recheck the condition
+            // after each event instead of starving it while draining an endless stream.
+            let _ = self.recevoir(Duration::from_millis(100));
         }
     }
 }
