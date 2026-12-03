@@ -200,3 +200,15 @@ Copie portable ~/.cache/embarquement-notes/browser-isolated-20261203-072035,
 celles de06:34 et06:48. Toutes les traces sont conservées sans reconstruire
 de bruts par-test manquants. Source produit438c49fe8c et préparations privées
 inchangées, aucune commande Cargo/navigateur ou modification de file par EMB.
+
+### Rattachements canoniques confirmés
+
+Pour le train07:05, CP a consigné le refus avant relais dansb66203e873 et ED
+l'occurrence d'ancre dans62ee81098a, sur leurs branches documentaires respectives.
+Pour l'isolé07:20, CP a consigné le prérequis arbre dansb3f8e9cd04, même ticket
+commun ; Recherche a consigné le refus avant focus dans59d33148e4, branche
+recherche/reprise-02dec-2026, ticket canonique porté par Recherche :
+`docs/rag3weaver-archi/tickets/2026-11-23-le-champ-de-saisie-n-a-parfois-pas-le-focus-a-l-ouverture.md`.
+La copie portable18fichiers et son préfixe absolu ont été transmis ; les autres
+porteurs ne revendiquent pas un réhachage qu'ils n'ont pas effectué. Le refus
+arbre, le refus avant focus et l'ancre restent des observations séparées.
