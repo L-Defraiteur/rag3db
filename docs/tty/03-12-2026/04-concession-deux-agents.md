@@ -2,6 +2,16 @@
 
 ## Reprendre
 
+Dernier pin profil injectable :3bdbd11ad615840fc83eaf35662581f2110fe83e,
+5contrats CPU verts25,91s ; API DealerProfile en fin de ce rapport.
+Les pins3cdb/5c255 plus bas sont les étapes précédentes ; aucun GO Vertex
+ou verdict du juge réel n’est donné par cette qualification.
+
+Dernier pin profil auxiliaire :5c25548a5aaf95f184678476bf5901e40a12db6a,
+4contrats CPU verts24,25s. DealerSources a3clés dont small. Les pins8a4/a6
+plus bas sont les étapes antérieures. Limites pipeline scout et juge métier
+libre consignées en fin de ce rapport ; aucun GO réel ou film déduit.
+
 Dernier pin helper/hook qualifié :8a4c8fc0ba6cf03e4c63573809e66b0ff0644a9a,
 3contrats natifs verts21,05s ; API prepare_complete_with_host documentée
 en fin de rapport. Les pins a6d44/4b98 plus bas sont les étapes précédentes.
@@ -639,7 +649,7 @@ Import depuis un module enfant de daemon_host :
 
 - prepare_complete(wrap_chat,wrap_named) :chaque wrapper reçoit sa fabrique
   et &DealerSources, une BTreeMap<String,ModelSource> résolue réellement.
-  Clés orchestrator et dealer-inspector. Cloner les sources pour les gardes ;
+  Clés orchestrator et dealer-inspector, puis small depuis5c25548a5a. Cloner les sources pour les gardes ;
   armer le film avant toute génération. Le helper ne demande ni accord fictif,
   ni résultat d’outil ou ticket fourni par le juge.
 - DealerFixture garde le sandbox et expose host:Arc<DaemonHost>,manifest,
@@ -794,3 +804,152 @@ client dédié et refuse tout autre descripteur, y compris adresse modifiée.
 Les compteurs scout sont observationnels, séparés du tuple public racine/
 équipier ; aucun Metered ni Scope.reserve ajouté. La qualification native
 ne présume pas l’intégration des prix synthétiques ou du film Banc.
+
+
+## Profil small qualifié CPU — 5c25548a5a
+
+Source exacte5c25548a5aaf95f184678476bf5901e40a12db6a,
+4/0/0 en24,25s,validation-a34r4xn9. Contrat CPU source/client/protocole,
+préparation inactive, hook d’hôte/ArcLedger et complet natif aux identités
+exactes repassés, sans ignoré. Nouveau protocole effectivement généré :
+{"knows":1,"queries":[],"usages":""}. Le contrat vérifie aussi le refus d’un
+modèle inconnu et d’une adresse différente, sans génération supplémentaire.
+Red1a094/1,78s/r7l24fxb conservé avant correction :small Google hors profil.
+
+DealerSources comporte désormais orchestrator,dealer-inspector,small.
+Pour small :name=model=client concession-scout-double, contexte4096,
+compatible/openai, adresse inerte127.0.0.1:9. Banc confirme cette clé.
+Sa policy et son Ledger synthétique explicite doivent inclure le rôle et
+prix du scout ; aucun prix réel ou garde Metered n’est modifié par TTY.
+generation_counts() conserve son tuple parent/enfant ; scout_generation_count()
+et Evidence.scout_calls/scout_runs donnent les observations auxiliaires,
+sans ajouter de compteur budgétaire ou Scope.reserve.
+
+### Ce qui n’est pas encore prouvé par ces CPU
+
+Le contrat dédié observe1génération réelle du double scout. Dans le complet
+natif, le client small est construit et son identité contrôlée, mais son
+compteur generate est0 et aucune ligne mailbox host.scout n’est observée.
+Parent20/enfant14 restent les générations de ce complet. Ne pas confondre
+admission/client construit avec exécution du pipeline scout. Aucune cause
+fine inventée pour cette absence ; Banc reçoit cette borne avec les bruts.
+Sa prise IDE/profil3rôles/prix/métriques/film reste à qualifier avant de lever
+ses2refus avant fabrique. Aucun vert de ce film transféré depuis les CPU.
+Table at_turn_start,modeblocking,threshold et graphe scout restent intacts.
+
+Autre borne portée par Banc :ticket1bcffc9f36,
+docs/banc/tickets/2026-12-03-juger-la-concession-reelle-sans-imposer-le-script.md.
+judge_complete est encore l’oracle du SCÉNARIO DOUBLÉ, couplé aux positions
+9/12/18 et au retour correctif prévu. Malgré ses noms de colonnes/graphes
+lus dans le protocole agent, ce n’est PAS encore un juge métier à découpage
+libre ou un verdict d’un parcours réel plus court correct. L’oracle de
+données27b7 est inchangé ; réemploi indépendant des positions/prompts à
+préparer côté Banc. Le juge de scénario reste intact dans ce lot ; aucun
+élargissement de scope ni qualification réelle proclamée par TTY.
+
+### Bruts et reprise PC
+
+Bruts uniques PC :journaux-tty/2026-12-03-concession/capture-scout-{before,contracts}.*,
+avec source/remote/rc/log/full et validations séparés. Pas d’archive groupée,
+film ou copie vers tablette. SHA logs :
+before=0fe8aa43ec2cdd54c61a76033b4a5dea396efa2106a72d85b964c1dc6b33d85b ;
+contracts=62df5584b360161b74fa397bfbcdf8b6c798b9cc3ad1c73de578fae1c5e53d1f.
+ModuleTTY et docs seuls changés ; oracle/scripts de construction, runtime,
+Nav/filmBanc et rouge de persistance359 préservés. Aucun Vertex,F9 ou dépôt.
+
+
+## Profil déclaratif injectable — contrat coordonné avant diff
+
+Base3cdb19 confirmée avec Banc. DealerProfile utilise trois ModelSource
+existantes (orchestrator,dealer_inspector,small) et streams_events:bool.
+Nouvelle prepare_complete_with_profile(profile,wrap_chat,wrap_named,configure_host) ;
+les anciennes API garderont Default identique au script5c255. Sources/capacité
+écrites avant copie de tâche, résolution et wrappers ; aucune mutation après
+préparation. Le profil de test alternatif reste entièrement inerte, loopback.
+
+Point anti-faux-réel validé avec Banc :sources non scriptées doivent faire
+refuser TOUTES les fabriques scriptées brutes, tant que Banc ne les remplace
+pas explicitement par ses clients gardés. Ne jamais renommer un CallbackLlm
+en client Vertex. Sources scriptées par défaut + streams_events=true sont
+permises pour une future capture live, sans déduire une persistance Ruche.
+Aucun appel réel/Vertex dans cette qualification ; juge_complete reste intact.
+Contrat CPU prépublié avant injection :résolutions fidèles jusque dans la
+tâche clonée et wrappers, capacités réelles de l’adaptateur, refus des raws
+sur profil alternatif, et zéro génération avant retour.
+
+
+### Profil ignoré reproduit puis injection et refus des raws
+
+Sourcec82d0d8e16 :0/1/0 en1,94s,validation-aqja9gi6. Les Sources de tâche
+restaient celles du défaut au lieu du profil alternatif ; refus avant tout
+modèle ou outil. Correction :Root ModelSource posée avant commit/copie ;
+rôles/catalogue et streams_events posés avant hébergement/résolution ; les
+sources réellement résolues doivent égaler toutes les déclarations du profil
+avant passage aux wrappers. Noms de catalogue partagés acceptés seulement
+pour une source identique ; pas de collision masquée.
+
+Default reprend exactement les3descripteurs scriptés et streams_events=false.
+Seules ces3sources exactes peuvent utiliser les raws scriptés, même avec
+streams_events=true. Dès qu’une source du profil change, TOUTES les fabriques
+brutes refusent avant génération ; wrappers explicites restent autorisés à
+les remplacer. Les callbacks ne sont jamais renommés. Le contrat utilise des
+sources alternatives LOOPBACK inertes et des erreurs marqueurs de remplacement,
+aucun client ou appel Vertex. Capacités de l’adaptateur et sources réelles
+sont relues après clonage ; resume_session/delegates_writes restent faux.
+
+
+## Profil injectable qualifié CPU — 3bdbd11ad6
+
+Code exact3bdbd11ad615840fc83eaf35662581f2110fe83e,
+5/0/0 en25,91s,validation-tclaox0j. Contrat profil alternatif, trois anciens
+contrats de montage/identités/hôte et scout repassés ; aucun ignoré.
+Rougec82d0d8e16/1,94s/aqja9gi6 conservé. Aucun Vertex ou client réel créé.
+
+API test-only supplémentaire :
+prepare_complete_with_profile(profile,wrap_chat,wrap_named,configure_host).
+DealerProfile a4champs :orchestrator:ModelSource,dealer_inspector:ModelSource,
+small:ModelSource,streams_events:bool. Default est le profil scripté précédent
+à3sources, streams=false. prepare_complete et prepare_complete_with_host
+restent des délégués Default. Les noms de catalogue des rôles viennent de
+Modeles::nom, pas d’alias codés en dur ; la résolution réelle doit retrouver
+les3descripteurs complets déclarés, avant wrappers et avant génération.
+RootModelSource est relue depuis la vraie déclaration de tâche clonée.
+L’adaptateur réel rend streams=true si déclaré ; resume_session et
+ delegates_writes restent faux. Cela ne qualifie pas encore un film live.
+
+### Refus d’un faux réel
+
+La fabrique brute ne se met jamais au nom d’un profil fourni. Une différence
+dans les3sources par rapport au défaut fait refuser TOUTES les fabriques
+scriptées. Seuls les descripteurs du défaut exact peuvent employer ces
+callbacks ; leur drapeau de streaming peut être vrai. Le contrat observe les
+refus root/dealer/small avant génération, puis le passage à des factories
+explicitement remplacées par le caller (erreurs marqueurs locales, aucun
+fournisseur joint). Le caller Banc devra fournir ses vrais clients gardés
+pour un profil réel. Aucun Callback renommé Vertex, Metered ou Scope ajouté.
+L’ancien complet scripté, le scout, le hook Ledger et la préparation inactive
+restent couverts sur ce même pin. Juge de scénario strict conservé inchangé.
+
+### Observations et future prise réelle
+
+Banc averti :results/offered/generation_counts/scout_runs sont observés DANS
+les callbacks SCRIPTÉS. Leur remplacement par d’autres clients ne transforme
+pas ces compteurs en preuve de génération réelle. created_manifest_readback
+est aussi encore dérivé de seen[1] scripté. Pour son juge indépendant1bc,
+Banc doit suivre le transcript persisté réel, les lignes mailbox created_backend,
+les tables de tickets/board et ses propres événements Ledger/Metered. Ne pas
+interpréter un seen vide comme une absence d’activité réelle. Le présent lot
+porte uniquement le profil ; ni snapshot ni juge réel ne sont élargis ici.
+Aucun verdict du futur client, budget réel, capture ou juge métier libre déduit.
+
+### Passation et bruts PC
+
+Branche cx-tty-concession-capture-helper-03dec ; worktree et target PC inchangés.
+Sources alternatives testées uniquement sur loopback inerte ; aucun secret
+ou profil Vertex concret publié. Bruts uniques PC dans
+journaux-tty/2026-12-03-concession/capture-profile-{before,contracts}.*,
+avec source/remote/rc/log/full et validations séparés. Aucune copie vers
+ tablette, archive groupée, nouveau film ou suppression de fichier personnel.
+
+capture-profile-before.log :25052octets,SHA0f650ae433f68d094cc7f3446bd323c9f72245b6cc2165faacbc0ffb96a5ff77
+capture-profile-contracts.log :283791octets,SHA93e592a40a24f90eb4c272316a11d82ab717d6a0870b3685dcdac9516c4665d4
