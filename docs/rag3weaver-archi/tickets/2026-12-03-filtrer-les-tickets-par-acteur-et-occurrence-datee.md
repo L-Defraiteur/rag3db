@@ -36,3 +36,11 @@ Pas de nouveau registre de faits inventé dans le lecteur. Coordonner avec ED la
 5. Banc : vrai catalogue/list_tickets, filtres combinés, ancien ticket inconnu, ouverture des sources et refus hors projet ; aucun modèle payé pour qualification.
 
 Le ticket reste ouvert pour toutes les capacités non livrées ; le premier incrément n'est pas la livraison complète. Remettre contrat/tête et limites au Banc à chaque livraison.
+
+## Inventaire mesuré et premier rouge
+
+Relevé lecture seule au SHA `af368ebc35` via `check_tickets.entete`/classement canonique, chemins suivis Git : 956 tickets ; 803 sans Ouvert le, 152 valeurs libres, 1 ISO complet. Pour présent 644 fois, Signalé par 413 fois ; aucun champ d’en-tête auteur/créateur/mention/affectation/commentaire trouvé par cette recherche bornée. Aucun de ces compteurs ne donne une identité ou un événement métier.
+
+ED confirme RO : Tache.agent_key/agent_key_of_backend est la clé durable agent, distincte du nom ; Directory.Owner est éphémère, MemoryTurn.author ne désigne pas un créateur de ticket. Mailbox at est la date du message, pas une date métier ticket. Aucun lien canonique Ticket↔occurrence trouvé. Frontière convenue : pas de nouveau journal avant contrat, futur filtre corrélé EXISTS occurrence(actor ET date) ; pas deux EXISTS disjoints. Les IDs actuels des tickets (namespace racine:path) ne sont pas immuables sous git mv, à résoudre avant histoire durable.
+
+Témoins source `af368ebc35b5d9b835cef9df85325c94bebfdb38` publiés avant exécution : 7 PASS / 5 FAIL / 0 ignored, 0,01 s ; filtres rejetés par l’API initiale, erreurs exactes conservées. Portée `validation-hbthrpbf` ROUGE101/restes[]/nettoyé ; pas un échec compilation. Correctif incrément 1 ensuite : uniquement dates de création déclarées, filtres AND, inconnus séparés et refus explicite unsupported_filter pour acteurs/histoire. Les formats libres français non reconnus par Readers restent inconnus dans cet incrément ; pas de parsing opportuniste.
