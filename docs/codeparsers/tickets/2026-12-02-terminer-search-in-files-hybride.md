@@ -3,7 +3,7 @@
 - **État** : en cours, lot1 intégré ; lot2 en reprise r3 sur PR1236 intégrée, qualification composée en cours ; Banc ensuite
 - **Famille** : produit
 - **Gravité** : planification, recherche de passages dans les fichiers et sorties volumineuses
-- **Atteignable en service** : oui pour le lot1 livré dans les catalogues code/snapshot/atelier ; sorties d’outils encore en attente
+- **Atteignable en service** : oui, fichiers dans les catalogues code/snapshot/atelier et sorties conservées via output:/search
 - **Touche rag3weaver** : oui, recherche hybride et nœuds de graphe
 - **Pour** : codeparsers
 - **Signalé par** : Lucie ; docs/codeparsers/02-12-2026/01-rapport-de-la-session.md, sections En cours et Reprendre
@@ -493,3 +493,35 @@ La tête suivant ce constat ne change que ce ticket : mêmes octets Rust testés
 Étape restante avant dépôt : check_features sur cette tête propre exacte,
 journal final-features/ à lire avant toute reprise ; redépôt normal seulement
 si vert. Le parent reste ouvert jusqu'à atterrissage et pour le Banc.
+
+## Lot2 intégré : vérification du03/12/2026 après PR1238
+
+Lecture directe de landed.tsv sur luciepc : `search-in-files-2`, source
+`acf153ab11a1686d7562cd2da2acff01235cb98a`, tête intégrée
+`d81e1f10aa6226a7dc5efdf0be03823046301a62`.
+Le journal officiel indique repose sur10ef90e2bb à12:11:52,
+train CP+ED VERT rc0 à12:27:25, puis [PR1238](https://github.com/L-Defraiteur/rag3db/pull/1238)
+poussée à12:28:36. Après fetch, d81e1f10aa est ancêtre de origin/master.
+Le verdict complète la qualification ciblée de la source ; il ne remplace pas
+les traces des refus précédents ni une mesure du Banc.
+
+La capacité intégrée permet à l’agent d’interroger les résultats conservés
+`output:` par `search_in_files`, de chercher via l’argument `search` des outils
+éligibles, puis de récupérer le passage avec `read_result`, même si la sortie
+initiale est tronquée. Le témoin exposé
+`a_hidden_command_passage_is_searched_by_the_exposed_tool_and_read_back`
+a exercé ce parcours. Les limites de portée, expiration et disponibilité des
+sorties conservées restent celles d’OutputKeep.
+
+Banc et Embar reçoivent ce verdict et ce parent intégré. La dépendance d’arrêt
+de fixture PR1236 est conservée dans cette composition ; l’archive du timeout
+lib124 et le relevé Embar60c2a35d86 restent préservés.
+Le refus navigateur fd0ae15f21 du12:09:45 (attente de conclusion de démo,
+116/1/0) reste suivi séparément : diagnostic documentaire1372685422,
+`docs/codeparsers/tickets/2026-12-03-le-parcours-demo-attend-sa-conclusion-dans-le-train-recherche.md`
+sur `cx-codeparsers-handles-browser-diagnostic-03dec` ; non intégré à ce stade.
+Le vert ultérieur du train ne démontre pas sa cause ni une correction de ce refus.
+
+Le parent reste **ouvert pour les suites du Banc** : échantillon représentatif,
+mesure de qualité et verdicts fondés sur leurs propres preuves. L’intégration
+des lots de recherche ne ferme aucune de ces suites et ne leur transfère aucun vert.
