@@ -82,3 +82,9 @@ manifeste46a7d2200c68a0dee99d46986f5fb564d8665cd466c18057efd80a51bee7c148,
 validation-nay3b4iu. Aucun dépôt d'un lot rouge ; aucun Vertex, capture ou L1.
 Les tickets réels, leur attribution, le backend métier, filtre+fiche, reprise
 après vérification refusée et clôture sur preuve restent à réaliser.
+
+ED confirme absence de ticket équivalent connu pour document_range enfant ;
+pas de doublon créé, ancien vert A2 non transféré. Banc confirme la réception
+du blocage et attend doubles complets avant capture concession ; fichiers
+Banc préservés. Demande de prise corrective adressée à Archi avec source,
+refus brut et manifeste ; réception/capacité compatible encore attendues.

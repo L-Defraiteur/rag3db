@@ -117,3 +117,21 @@ verify_hd_file avant agents/export. Aucune capture concession ni L1 lancée ici.
 Aucun témoin rouge n'est déposé comme lot qualifié ; pas de check_features ou
 passe globale prétendue verte. Les capacités manquantes restent au ticket,
 avec porteur attendu et preuve, avant transmission et avant nouvelle reprise.
+
+## Retours des propriétaires
+
+ED ne connaît pas de ticket pour document_range inaccessible à l'enfant : le
+ticket concession reste porteur, sans doublon ED créé. L'ancien A2 call_with
+ne prouve pas cette entrée ; son vert n'est pas transféré. Le rapport Archi
+271483e475 sur analyste/lecture traite bus/parent/projection scoped et ne
+qualifie pas l'accès documentaire enfant. Aucun verrou ED sur agent/adapters.
+
+Banc accuse réception du rouge1750 et réserve ses fichiers ; il attend
+l'incrément résolu et les doubles complets avant la capture de cette même
+concession et de son oracle. Aucun GO réel ou verdict concession vert n'en
+est déduit. La tentative magasin/équipe Banc reste indépendante ; aucun de
+ses plafonds, providers, scripts ou fichiers n'est modifié ici.
+
+Contrôle documentaire sur l'arbre commité : check_tickets VERT955 en-têtes,
+391 ouverts/564 fermés ; WT propre après push. Archi sollicité sur le premier
+blocage ; sa prise corrective et sa source compatible restent à recevoir.
