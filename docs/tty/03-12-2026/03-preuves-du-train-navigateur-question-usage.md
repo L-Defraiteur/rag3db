@@ -69,3 +69,31 @@ Demander à CP le rattachement au ticket commun, avec cette archive et les noms
 exacts. Attendre le verdict automatique d44ad82fb5, préserver ses bruts avant
 rotation, puis distinguer train et isolé sans attribuer par voisinage.
 Aucun changement de code,délai,ressource,file,pause ni action A2 dans ce mandat.
+
+
+## Isolé officiel07:56:01 : ancre seule, archive séparée
+
+Sur d44ad82fb5d38ce70510b1b662932459574449bb, navigateur116PASS/1FAIL/0ignored,
+112,70s, code1, peak12706021376. Unique échec :
+`daemon_host::hive_task_thread_tests::a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction`,
+navigateur.log:541-542. Predicate dataset.lit du message ancré jamais vrai en
+22s (20s de calme). Message humain visible, documentcomplete,ancienfalse,
+en_vol[],erreurs[]. Cette signature est distincte des trois PRETE du train.
+
+Ticket d'ancre existant relu sur cx-ed-anchor-arrival-proofs-r1 :
+`docs/everything-declarative/tickets/2026-12-03-une-ancre-de-fil-peut-manquer-un-message-monte-apres-sa-tentative-unique.md`.
+Rattacher cette occurrence à ED sur ce ticket ; ne pas créer un doublon ni
+confondre les verts auteur du correctif avec son intégration sur cette base.
+
+Archive PC et copie locale tablette distinctes :
+`~/.cache/rag3weaver-build/archives/tty-question-restart-isolated-20261203-075601/`,
+27fichiers,1982488octets hors manifeste, copie taille/SHA vérifiée sans écart.
+Manifeste SHA256 :
+`5512e7cd2c32d3bd055975e1c731e35f832c62a9059d10b3f34ed4d6edfed7ff`.
+Isolé complet,sortie/peak,conditions queue/log/landed/returned/unstable,
+validation-2gygrbdr entière et pins sauvés. L'archive train073839 reste intacte.
+
+Classement officiel relu log.tsv :07:57:29 **reste en file, instable(1/2)** ;
+ni retrait ni landed déduits. Nouvelle tête composée avec Usage à07:57:51 :
+44d075984d8b9f5f19c135afd63f5189fbce549e. Aucun verdict anticipé de cette passe.
+Pas d'attribution TTY/Usage, pas de rejeu/redépôt manuel ; A2 inchangé.
