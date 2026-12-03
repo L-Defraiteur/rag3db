@@ -24,6 +24,8 @@ mod factories;
 use crate::daemon_host::navigateur::film::{CaptureGate, Film};
 use crate::model_source::{Capability, ModelSource};
 use factories::Factories;
+#[path = "scripted_live_capture.rs"]
+mod live_capture;
 use std::collections::BTreeMap;
 
 fn root_source() -> ModelSource {
@@ -71,12 +73,15 @@ fn named_double() -> crate::daemon_host::chat::ModeleNomme {
 }
 
 // Observed inside the unique meter: an admission refused by the ledger never increments this.
-fn observe_model(model: Arc<dyn Llm>, calls: Arc<Mutex<Vec<String>>>) -> Arc<dyn Llm> {
+fn observe_model(model: Arc<dyn Llm>, calls: Arc<Mutex<Vec<String>>>, held: Option<Arc<live_capture::ReadHold>>) -> Arc<dyn Llm> {
     Arc::new(CallbackLlm::new(
         model.name().to_string(),
         model.context_len(),
         move |turns, opts, sink| {
             calls.lock().unwrap().push(model.name().to_string());
+            if model.name() == "scripted-analyst" {
+                if let Some(h) = &held { h.after_source(turns)?; }
+            }
             // Reading time belongs to local doubles, never to the real provider path.
             if readable_take() { std::thread::sleep(std::time::Duration::from_secs(4)); }
             model.generate(turns, opts, sink)
@@ -271,6 +276,7 @@ fn run_delivery_summary(refuse_child: bool) {
         "IDE two agents with guarded model factories",
     );
     let gate = film.gate();
+    let held = Arc::new(live_capture::ReadHold::default());
     let analyst = fake_sse::FakeServer::start_sequence(analyst_replies());
     let gates = policy(gate, &analyst.url);
     let host_gates = gates.clone();
@@ -301,7 +307,7 @@ fn run_delivery_summary(refuse_child: bool) {
     let chat_ledger = ledger.clone();
     let metered_chat: ChatModel = Arc::new(move |source| {
         Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
-            observe_model(raw_chat(source)?, chat_generated.clone()),
+            observe_model(raw_chat(source)?, chat_generated.clone(), None),
             chat_ledger.clone(),
             "scripted-orchestrator",
             "synthetic-b2",
@@ -310,9 +316,10 @@ fn run_delivery_summary(refuse_child: bool) {
     });
     let raw_named = named_double();
     let named_ledger = ledger.clone();
+    let named_hold = held.clone();
     let metered_named: crate::daemon_host::chat::ModeleNomme = Arc::new(move |source| {
         Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
-            observe_model(raw_named(source)?, named_generated.clone()),
+            observe_model(raw_named(source)?, named_generated.clone(), if readable_take() {Some(named_hold.clone())} else {None}),
             named_ledger.clone(),
             &source.model,
             "synthetic-b2",
@@ -436,6 +443,7 @@ fn run_delivery_summary(refuse_child: bool) {
     n.set_capture_viewport(1920,1080);
     assert_eq!(n.evaluer("[innerWidth, innerHeight, devicePixelRatio]"), json!([1920,1080,1]), "demo viewport must be native HD before filming");
     n.start_filming(film);
+    let _release_on_failure = live_capture::ReleaseOnDrop(held.clone());
     let set = |n: &mut Navigateur, selector: &str, value: &str| {
         n.evaluer(&format!("(() => {{ const e = document.querySelector({}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, {}); e.dispatchEvent(new Event('input', {{bubbles:true}})); return true; }})()", serde_json::to_string(selector).unwrap(), serde_json::to_string(value).unwrap()));
     };
@@ -500,7 +508,7 @@ fn run_delivery_summary(refuse_child: bool) {
             .unwrap();
     verify_hd_file(&capture_dir.join("000000.jpg"), &proof_dir.join("first-image-probe.json"));
     set(&mut n, "[data-ask]", REQUEST);
-    if readable_take() { hold_frame(&mut n, 4); }
+    if readable_take() { live_capture::stage(&mut n,&proof_dir,&capture_dir,"demande",4); }
     n.cliquer("[data-launch]");
     let card = "[...document.querySelectorAll('#board [data-card-kind=\"task\"]')].find(c => (c.querySelector('[data-card-title]')?.textContent ?? '').includes('Which deliveries'))";
     n.attendre(
@@ -514,6 +522,27 @@ fn run_delivery_summary(refuse_child: bool) {
     if readable_take() {
         n.attendre("!!document.querySelector('[data-verbosity-choice=verbose]')", "thread verbosity");
         n.cliquer("[data-verbosity-choice=verbose]");
+        if !refuse_child {
+            let wait_until = std::time::Instant::now()+std::time::Duration::from_secs(18);
+            let row = loop {
+                let value=n.evaluer("(() => {const e=document.querySelector('[data-task-thread] [data-actor=analyste][data-tool=read_file]');if(!e)return null;e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return {text:e.innerText,actor:e.dataset.actor,run:e.dataset.run,call_id:e.dataset.callId,outcome:e.dataset.outcome,visible:b.width>0&&b.height>0&&b.top>=0&&b.bottom<=innerHeight};})()");
+                if held.held() && value["visible"]==true {break value;}
+                if std::time::Instant::now()>=wait_until {break value;}
+                n.film_checkpoint().unwrap();std::thread::sleep(std::time::Duration::from_millis(100));
+            };
+            let path=n.evaluer("location.pathname").as_str().unwrap().to_string();let parts:Vec<_>=path.split('/').filter(|p|!p.is_empty()).collect();let at=parts.iter().position(|p|*p=="taches").unwrap();
+            let response=crate::daemon_host::tests::demander("GET",&format!("{base}/ide/teammate/thread?backend={}&task={}&verbosity=verbose",parts[at-1],parts[at+1]),Some("j"));
+            let api:Value=serde_json::from_str(&response.1).unwrap();
+            let conclusion=n.evaluer("!!document.querySelector('[data-task-thread] [data-conclusion]')");
+            let before=json!({"dom":row,"api":api,"held_after_actual_read":held.held(),"child_http_requests_before_release":analyst.connections.load(std::sync::atomic::Ordering::SeqCst),"parent_conclusion":conclusion});
+            std::fs::write(proof_dir.join("live-before-return.json"),serde_json::to_vec_pretty(&before).unwrap()).unwrap();
+            assert!(held.held() && row["visible"]==true && row["actor"]=="analyste" && row["text"].as_str().is_some_and(|s|s.contains("notes/deliveries.csv")),"native analyst/read_file/path must be visible BEFORE its return: {before}");
+            assert_eq!(conclusion,json!(false));
+            assert_eq!(analyst.connections.load(std::sync::atomic::Ordering::SeqCst),1,"second local HTTP answer not entered before reading pause");
+            assert!(api["result"]["items"].as_array().unwrap().iter().any(|i|i["actor"]=="analyste" && i["tool"]=="read_file" && i["run"]==row["run"] && i["call_id"]==row["call_id"]),"same native action in DOM/API");
+            live_capture::stage(&mut n,&proof_dir,&capture_dir,"analyste_lit_avant_retour",8);
+            assert!(held.held());held.release();
+        }
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
         loop {
             n.evaluer("(() => { const e=document.querySelector('[data-tool=ask_delivery_analyst]'); if(e) {e.open=true; e.scrollIntoView({block:'center'});} return true; })()");
@@ -522,7 +551,7 @@ fn run_delivery_summary(refuse_child: bool) {
             assert!(std::time::Instant::now()<deadline, "readable task did not conclude");
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
-        hold_frame(&mut n, 6);
+        live_capture::stage(&mut n,&proof_dir,&capture_dir,"retour",6);
     } else {
         n.attendre("!!document.querySelector('[data-task-thread] [data-conclusion]')", "task conclusion");
     }
@@ -859,13 +888,13 @@ fn run_delivery_summary(refuse_child: bool) {
     assert!(n.erreurs.is_empty(), "IDE errors: {:?}", n.erreurs);
     if readable_take() && !refuse_child {
         n.evaluer("document.querySelector('[data-conclusion]').scrollIntoView({block:'center'}); true");
-        hold_frame(&mut n, 5);
+        live_capture::stage(&mut n,&proof_dir,&capture_dir,"resultat",5);
         // A completed in-place task has already committed its file: the review diff is empty.
         // Read actual repository files through the IDE file view, never inject a report into the DOM.
         for (file, expected, seconds) in [("notes/deliveries.csv","A17",5), ("reports/dispatch.md","A17",8)] {
             n.aller(&format!("{base}/ide/code/{}/fichier/{file}",parts[at-1]), "!!document.querySelector('#L1')");
             assert!(n.evaluer("document.body.innerText").as_str().unwrap().contains(expected), "{file} must be readable in the actual file view");
-            hold_frame(&mut n, seconds);
+            live_capture::stage(&mut n,&proof_dir,&capture_dir,file,seconds);
         }
     }
     n.film_checkpoint()
