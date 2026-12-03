@@ -452,3 +452,20 @@ FilmHD251.48s vérifié/exporté ; arrêt quota non visible dans le cadrage fina
 Premier essai/film/marqueur intacts, second marqueur conservé, aucune troisième
 tentative engagée. Prochaine analyse gratuite : volume fixe/réservation et accès
 aux lecteurs génériques depuis le catalogue offert, sans recette concession.
+
+### Analyse gratuite des réservations et entrées — reprise
+
+Banc seul, aucune troisième tentative, pas de fournisseur ni modification de
+plafond/réserve. Rejouer uniquement le calcul input_bound sur les Turn et ToolDef
+capturés, comparer aux5réservations orchestrateur réellement écrites avant de
+conclure pour l'entrée refusée. La représentation utilisée est le Debug Rust
+(donc octets), PAS un comptage réel de tokens. response_format absent du relevé :
+cas orchestrateur None à recouper par la construction d'options et les5calibrages ;
+les scouts restent hors conclusion exacte si ce champ ne peut être restauré.
+
+Reconstituer aussi le Ledger à l'INSTANT du refus, pas seulement après tous les
+settle : un scout encore ouvert peut immobiliser plus que sa facture finale.
+Mesurer catalogue/instructions fixes et historique, scénarios de suppression de
+reçus redondants avec appels/réponses appariés, outils TOUS conservés. Une mesure
+contrefactuelle de contexte n'est ni un parcours modèle prouvé ni un changement
+appliqué à l'essai. Les preuves historiques restent immuables, compléments séparés.

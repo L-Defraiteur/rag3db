@@ -1252,3 +1252,6 @@ mod shipped_prices_tests;
 #[cfg(test)]
 #[path = "usage_ledger/tariff_tiers_tests.rs"]
 mod tariff_tiers_tests;
+
+#[cfg(test)]
+mod concession_input_review;
