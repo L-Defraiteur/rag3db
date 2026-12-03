@@ -1,6 +1,6 @@
 # Qualifier le chemin idéal du premier équipier
 
-- **État** : en cours, reprise le 2 décembre 2026 après le départ donné par Lucie
+- **État** : fermé — intégré da818e1fdac2f87a9e27559a9f252a562e374294, PR1232, vérifié le 3 décembre 2026
 - **Famille** : produit
 - **Gravité** : planification ; prouver le parcours d'outils avant sa comparaison au vrai modèle
 - **Atteignable en service** : oui, création déclarative d'un backend par un équipier
@@ -35,8 +35,12 @@ La comparaison de trace a aussi été réparée, rougepuisvert, pour les champs 
 
 ## Reprise indépendante autorisée —3décembre après A2 intégré
 
-Lucie lève la dépendance§4 : A2-4/ace502 et ownership intégrés b0ca44922d (PR1230/1229), landed et ascendance vérifiés. TTY coordonné, contrats d’accès aux seuls backends créés/refusvoisin/repliparent/call_with confirmés, aucune mutation de ses lots. [Rapport05](../03-12-2026/05-reprise-du-temoin-magasin-sur-master.md).
+Lucie lève la dépendance§4 : A2-4/ace502 et ownership intégrés b0ca44922d (PR1230/1229), landed et ascendance vérifiés. TTY coordonné, contrats d’accès aux seuls backends créés/refusvoisin/repliparent/call_with confirmés, aucune mutation de ses lots. [Rapport05](../../banc/03-12-2026/05-reprise-du-temoin-magasin-sur-master.md).
 
 WT/branche neufs banc/03-12-2026-magasin-temoin-1 depuisb0ca, seuls huit commits du témoin +correctionsdepth/comptage reportés, sans aucun ancien parent. Sourceavantdocseb660089c4, poussée. Rouges historiques de découverte et de comptage conservés ; la passe à venir qualifie la composition corrigée sur master via les vrais outils, puis F9 exact/suites requises avant dépôt sans parent. Le ticket reste ouvert jusqu’à landed/ascendance du témoin lui-même. Aucun Vertex : inventaire/coupure UNKNOWN indépendants, pas de dépense induite par cette levée.
 
 Qualification sur base intégrée : témoin magasin 1/0/0 et aligneur 2/0/0 ; voir rapport05 du3décembre pour source, oracle et manifeste. F9 exact puis dépôt restent à obtenir ; ticket ouvert jusqu’à intégration vérifiée. Aucun Vertex.
+
+## Clôture après intégration
+
+Lucie confirme PR1232 fusionnée ; contrôle RO surluciepc : landed.tsv associe source4d240bbb863dde6c1a191db67ad584a63a67b278 àda818e1fdac2f87a9e27559a9f252a562e374294, ancêtre confirmé deorigin/master88bfee518aea18ba3efda6e864770b1fc37857a9. Témoin magasin1/0/0, aligneur2/0/0 et F9exact9/9 conservés au rapport05. Le témoin magasin est clos ; la première tentative réelle àdeux reste portée par son ticket équipe distinct, sans condition d’audit global supplémentaire.
