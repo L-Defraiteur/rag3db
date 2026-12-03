@@ -55,3 +55,5 @@ construire reste un résultat à mesurer, pas un préalable de ce correctif.
 ## Implémentation attribuée par Lucie à 20:53
 
 WT neuf PC `~/git_workspaces/archi/03-12-2026-backend-model-binding-impl`, branche `cx-archi-backend-model-binding-03dec-r1`, base b8f4. Témoin natif hermétique publié avant correction : source compatible strictement loopback, fabrique gardée/constructeur/callback comptés, registre privé injecté (aucun registre utilisateur), ouverture + vrai chat_state sans construction, vrai graphe LlmNode refusé avant capture, puis deux identités Scope distinctes et une seule paire réserve/solde par génération. Aucun provider réel/ADC ni prévol Banc lancé par Archi.
+
+707d conservé : `validation-bi2kd1_4` refuse compilation car profil sans navigateur laisse Campaign::from_banc_declaration inutilisé ; recette corrigée avec navigateur, filtre natif seul. `validation-0ky__xo8` joue 0/1/0 en0.10s et refuse la déclaration LlmNode sans response_schema : correction de montage par schéma JSON objet, aucun changement produit. Rouge causal toujours attendu après ces deux diagnostics.

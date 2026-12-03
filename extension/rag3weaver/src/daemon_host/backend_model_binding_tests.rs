@@ -17,7 +17,7 @@ fn backend_and_chat_metadata_do_not_construct_a_model_before_admission() {
     m["roles"]["large"] = json!(["bound-offline"]);
     m["tools"]["bound_probe"] = json!({"graph":"bound_probe.mmd","policy":{"call_models":true}});
     std::fs::write(&manifest, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
-    std::fs::write(manifest.parent().unwrap().join("bound_probe.mmd"), "%% tool: bound_probe\n%% description: model binding probe\n%% result: m.text\ngraph LR\n v[\"ValueNode(type='Any', value={\"prompt\":\"say bound\"})\"]\n m[\"LlmNode(max_tokens=8)\"]\n v -->|value:value| m\n").unwrap();
+    std::fs::write(manifest.parent().unwrap().join("bound_probe.mmd"), "%% tool: bound_probe\n%% description: model binding probe\n%% param: schema json = {\"type\": \"object\"} -- The required response shape\n%% result: m.text\ngraph LR\n v[\"ValueNode(type='Any', value={\"prompt\":\"say bound\"})\"]\n m[\"LlmNode(response_schema=$schema, max_tokens=8)\"]\n v -->|value:value| m\n").unwrap();
     let price = d.path().join("prices.json");
     std::fs::write(&price, json!({"currency":"USD","monthly_cap":100,"daily_cap":10,"free_private_hosts":false,"prices":{"bound-offline":[{"from":"2020-01-01","input":0,"output":1}]}}).to_string()).unwrap();
     let ledger = Arc::new(crate::usage_ledger::Ledger::new(
@@ -48,7 +48,7 @@ fn backend_and_chat_metadata_do_not_construct_a_model_before_admission() {
                 8192,
                 move |turns, opts, sink| {
                     cb.fetch_add(1, Ordering::SeqCst);
-                    MockLlm::new("bound").generate(turns, opts, sink)
+                    MockLlm::new(r#"{"answer":"bound"}"#).generate(turns, opts, sink)
                 },
             ));
             Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
