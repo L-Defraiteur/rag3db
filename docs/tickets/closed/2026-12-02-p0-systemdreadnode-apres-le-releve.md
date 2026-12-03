@@ -1,9 +1,9 @@
 # Construire le nœud de lecture systemd après le relevé P0
 
-- **État** : en cours, lot r2 rendu rouge le 3 décembre à 01:22:40, reprise r4
+- **État** : fait, 0470610d6b93d579c9ce9092fc8b742011a1199d (PR1231, train da818e1fda), clôturé le 3 décembre 2026
 - **Famille** : produit
-- **Gravité** : capacité manquante — P0 ne peut pas encore observer les unités de nos hôtes par le graphe
-- **Atteignable en service** : non sur master ; nœud construit dans le lot rendu rouge
+- **Gravité** : capacité manquante résolue — relevé systemd disponible par un graphe déclaré
+- **Atteignable en service** : oui, nœud enregistré sous la feature code, accessible aux graphes déclarés ; lectures SSH soumises à la garde
 - **Touche rag3weaver** : oui (`extension/rag3weaver`, nœud d'infrastructure)
 - **Pour** : t0w3r-main
 - **Signalé par** : rapport `docs/t0w3r/02-12-2026/07-rapport-de-la-session.md`, suite de la phase 0 de t0w3r
@@ -88,6 +88,30 @@ est restaurée, sans relâcher d'assertion ni modifier les nœuds amont.
 Vert r4 sur `a2418fe7e3f4077673f639bee510affcb9898135` : les mêmes 26 cas, tous verts,
 aucun ignoré. Preuve README : `r4-README-preservation.json` (empreinte sans la section
 systemd identique à celle du master b5352c2e50). Rapport courant et reprise :
-[`portage r4`](../03-12-2026/02-portage-systemdreadnode-r4.md).
+[`portage r4`](../../t0w3r/03-12-2026/02-portage-systemdreadnode-r4.md).
 La tête finale documentaire rejoue les 26 cas puis les neuf jeux de features, sur SHA exact
 et arbre propre, avant le redépôt `t0w3r-p0-systemd-node-r4`. Ticket ouvert jusqu'à atterrissage.
+
+## Clôture sur livraison vérifiée, 3 décembre 2026
+
+- PR1231 fusionnée : https://github.com/L-Defraiteur/rag3db/pull/1231 ; commit P0
+  `0470610d6b93d579c9ce9092fc8b742011a1199d`, inclus dans la tête de train
+  `da818e1fda`. Landed et log confirment le lot r4 livré à 09:56:24.
+- PR1233 fusionnée : https://github.com/L-Defraiteur/rag3db/pull/1233 ; suivi documentaire
+  `88bfee518aea18ba3efda6e864770b1fc37857a9`, livré à 09:57:11.
+  Ces trois commits sont vérifiés ancêtres de master. Le code infra, le registre et la
+  section systemd du README sont identiques à la tête auteur qualifiée `3149c57f54`.
+- Qualification auteur : 26 témoins ciblés verts, aucun ignoré, features 9/9.
+  Seconde passe automatique du pousseur : verdict VERT sur da818e1fda à 09:55:08,
+  lib 3576 verts / 0 échec / 148 ignorés dans cette étape, navigateur 117 verts / 0 échec /
+  0 ignoré, e2e lectures 30 et code 36 verts, features 9/9, zéro test non jugé au résumé.
+  Aucun nouveau run n'est lancé pour cette clôture documentaire.
+- Preuves finales copiées et vérifiées par SHA256 à luciepc dans
+  `~/.cache/rag3weaver-build/archives/t0w3r-p0-r4-landed-20261203-095624/` :
+  passe complète, sortie et peak, résumés, landed/log, boîte et confirmations des deux PR.
+  Les archives des rouges r2, du conflit r3 et du navigateur de 09:37 restent conservées.
+
+La capacité demandée est livrée ; ce ticket est fermé. Le [ticket navigateur distinct](../../everything-declarative/tickets/2026-11-07-des-tests-de-la-lib-rougissent-sous-charge.md)
+reste ouvert : les trois verts isolés et la seconde passe verte ne prouvent pas la cause
+ni la correction de cette instabilité. Aucun service réel, clé ou déploiement n'est touché.
+Cette clôture n'engage ni P1 ni le coffre M1/M2.

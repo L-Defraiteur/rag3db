@@ -2,7 +2,7 @@
 
 ## Verdict conservé
 
-Prise du ticket [SystemdReadNode](../tickets/2026-12-02-p0-systemdreadnode-apres-le-releve.md).
+Prise du ticket [SystemdReadNode](../../tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md).
 À 08:30:30, r3 (`e284dafd8a`) est rendu avant tests pour conflit sur le README, master
 `b5352c2e50ea7752ed1f968028500274dc45b043`. `returned.tsv` confirme et la file ne contient plus r3.
 Ce retour n'invalide pas les preuves locales r3, mais ne vaut pas qualification du nouveau socle.
@@ -66,3 +66,11 @@ aucune suite supplémentaire, attestation exacte obligatoire. Après dépôt, li
 et la boîte ; confirmer PR fusionnée et commit ancêtre de master avant de fermer le ticket.
 
 P0 est indépendant du coffre M1/M2. Aucun service réel, clé ou déploiement n'est touché.
+
+## Livré et ticket clôturé le 3 décembre 2026
+
+P0 livré par PR1231 (commit 0470610d6b, train da818e1fda), suivi par PR1233
+(88bfee518a), tous ancêtres vérifiés de master. La seconde passe du pousseur est VERT,
+dont 117 témoins navigateur verts. Le [ticket P0](../../tickets/closed/2026-12-02-p0-systemdreadnode-apres-le-releve.md)
+est clos avec les preuves ; le ticket navigateur reste distinct et ouvert.
+Aucun nouveau test, service, clé, déploiement ou chantier engagé pour cette clôture.
