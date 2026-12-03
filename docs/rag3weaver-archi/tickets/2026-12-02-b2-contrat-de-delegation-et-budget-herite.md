@@ -1,6 +1,6 @@
 # B2 : contrat indépendant de délégation et budget hérité
 
-- **État** : en cours, contrat et témoins synthétiques avant raccordement réel
+- **État** : en cours — raccord admission qualifié, parcours gardé et bornes physiques/durables ouverts
 - **Famille** : produit
 - **Gravité** : blocage de la qualification réelle de l'équipe ; coût enfant non attribué au plafond parent
 - **Atteignable en service** : oui pour AgentTurnNode ; les bornes B2 ne sont pas encore raccordées
@@ -173,3 +173,13 @@ validation-zqv2hwgi ROUGE101/restes[]/nettoyétrue ; le cas identité va bien
 jusqu'au callback puis refuse la filiation absente. Journal
 archi-b2-runtime-valid-fixture-red.log conservé PC/local avant report du
 même fichier de témoins sur la source raccordée. Aucun ancien rouge effacé.
+
+### Raccord admission qualifié et transmis au Banc
+
+Code130444de4b8b41e92fd75fafa2b6c0fffec62368 :57/0/0,4.42s,
+validation-c_dx4acm VERT0/restes[]/nettoyétrue ; sansfeatures et native/daemon
+check--tests rc0. Rapport ../03-12-2026/01-b2-raccord-admission.md : interface,
+preuves49 fichiers/2hôtes, correction du compte de rouges, limites et Reprendre.
+Banc a reçu la source et le hook teammate.delegation. Ticket et parent restent
+ouverts pour parcours gardé, corrélation parent/enfant, arrêt physique silencieux
+et reprise durable ; aucun modèle réel ni B2 complet revendiqué.

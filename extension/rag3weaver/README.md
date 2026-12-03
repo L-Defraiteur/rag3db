@@ -637,6 +637,12 @@ weight and age with pinned runs. Since then:
 - **Each step starts a fresh thread**, carrying the request, the last 20 step
   results, the mailbox and the plan — a long task no longer drags its whole
   history into every call.
+- **A controller can bound delegated calls.** The backend's
+  `teammate.delegation` declares `max_depth` (default 1), explicit `max_usd` and
+  `timeout_s`. Delegated turns inherit the controller's identity and budget;
+  their calls count once towards their parent's cap. The deadline refuses new
+  calls and tools; physical interruption of a silent model and durable resume
+  still require separate qualification.
 - **A question waits for its answer.** An unanswered question or approval
   suspends the teammate without calling the model; the mailbox says since when,
   and the step counts neither as done nor as failed.
