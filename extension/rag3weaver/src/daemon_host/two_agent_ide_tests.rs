@@ -543,13 +543,21 @@ fn run_delivery_summary(refuse_child: bool) {
             journal_inventory.push(json!({"backend":backend,"run":run,"value":workshop.host.journal_des_runs().lire(&backend,&run)}));
         }
     }
+    let event_bus_scopes = workshop
+        .host
+        .with_backend_id(&task.id, |b| {
+            let catalog = b.catalog.lock().unwrap().event_bus();
+            let publication = b.bus_de_publication();
+            json!({"catalog":catalog.scope(),"publication":publication.scope()})
+        })
+        .unwrap();
     let journal_pending = workshop
         .host
         .journal_des_runs()
         .resumes_en_attente(&task.id);
     let (billing_lines, billing_bad) = ledger.lines(&utc_day[..7]);
     let billing_report = ledger.report(&utc_day[..7], &utc_day);
-    let evidence = json!({"journal_pending":journal_pending,"journal_inventory":journal_inventory,"task_backend_id":task.id,"task_url":uri,"billing":{"lines":billing_lines,"unreadable":billing_bad,"report":billing_report},"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
+    let evidence = json!({"event_bus_scopes":event_bus_scopes,"journal_pending":journal_pending,"journal_inventory":journal_inventory,"task_backend_id":task.id,"task_url":uri,"billing":{"lines":billing_lines,"unreadable":billing_bad,"report":billing_report},"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
         "ui":visible, "output":output, "orchestrator":seen.lock().unwrap().clone(), "analyst_requests":requests,
         "resolved_roles":resolved,"factory_events":gates.events.lock().unwrap().clone(),"capture_ready":capture_ready,
         "model_admissions":std::fs::read_to_string(capture_dir.join("model-admissions.jsonl")).unwrap(),
