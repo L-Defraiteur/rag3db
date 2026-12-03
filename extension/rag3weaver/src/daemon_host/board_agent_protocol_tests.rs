@@ -46,7 +46,9 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
         let (own,closed)=(own.clone(),closed.clone());
         Ok(Arc::new(CallbackLlm::new("scripted-board-protocol",65536,move|turns,opts,sink|{
             let step=steps.fetch_add(1,Ordering::SeqCst);
-            events.lock().unwrap().push(json!({"step":step,"catalogue":opts.tools.iter().map(|t|t.name.clone()).collect::<Vec<_>>(),"turns":turns}));
+            let observation=json!({"step":step,"catalogue":opts.tools.iter().map(|t|t.name.clone()).collect::<Vec<_>>(),"turns":turns});
+            events.lock().unwrap().push(observation.clone());
+            if let Some(dir)=std::env::var_os("RAG3WEAVER_BOARD_PROOF") {std::fs::create_dir_all(&dir).unwrap();std::fs::write(std::path::Path::new(&dir).join(format!("root-progress-{step:02}.json")),serde_json::to_vec_pretty(&observation).unwrap()).unwrap();}
             let next=match step {
                 0=>vec![("list_tickets",json!({}))],
                 1=>{*own.lock().unwrap()=payload(turns)["tickets"][0]["id"].as_str().expect("listed open ID").to_string();vec![("read_ticket",json!({"id":own.lock().unwrap().clone()}))]},
@@ -78,7 +80,11 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     host.with_backend(&backend,|_|()).unwrap();
     let (worker,id)=(host.clone(),backend.id.clone());
     let question="Qu’est-ce qui est prêt à être déployé ? Périmètre : tickets de ce projet, du 2 au 3 décembre 2026. Lecture seule.";
-    let thread=std::thread::spawn(move||worker.chat_turn(&id,question));
+    let thread=std::thread::spawn(move||{
+        let response=worker.chat_turn(&id,question);
+        if let Some(dir)=std::env::var_os("RAG3WEAVER_BOARD_PROOF") {std::fs::create_dir_all(&dir).unwrap();std::fs::write(std::path::Path::new(&dir).join("root-first-response.json"),format!("{response:?}\n")).unwrap();}
+        response
+    });
     control.await_phase(1);
     let ticket=repo.join(SAMPLES[0].0);
     let state_line=SAMPLES[0].1.lines().find(|l|l.starts_with("- **État** : ")).unwrap();
