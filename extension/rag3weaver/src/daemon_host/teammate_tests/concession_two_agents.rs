@@ -61,7 +61,7 @@ fn exercise_build(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
 }
 
 fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool, build: bool, complete: bool) -> Evidence {
-    let mut fixture = prepare_case(delegate, foreign, ticket, read_manifest, build, complete, |m, _| m, |m, _| m);
+    let mut fixture = prepare_case(delegate, foreign, ticket, read_manifest, build, complete, |m, _| m, |m, _| m, |host| host);
     fixture.start_native();
     fixture.wait_native();
     let e = fixture.snapshot();
@@ -78,18 +78,17 @@ where
     C: FnOnce(ChatModel, &DealerSources) -> ChatModel,
     N: FnOnce(super::super::chat::ModeleNomme, &DealerSources) -> super::super::chat::ModeleNomme,
 {
-    prepare_case(true, false, true, false, true, true, wrap_chat, wrap_named)
+    prepare_complete_with_host(wrap_chat, wrap_named, |host| host)
 }
 
 /// Host configuration belongs before Arc/se_connaitre; no model/tool may run in this hook.
-pub(crate) fn prepare_complete_with_host<C, N, H>(wrap_chat: C, wrap_named: N, _configure_host: H) -> DealerFixture
+pub(crate) fn prepare_complete_with_host<C, N, H>(wrap_chat: C, wrap_named: N, configure_host: H) -> DealerFixture
 where
     C: FnOnce(ChatModel, &DealerSources) -> ChatModel,
     N: FnOnce(super::super::chat::ModeleNomme, &DealerSources) -> super::super::chat::ModeleNomme,
     H: FnOnce(super::super::DaemonHost) -> super::super::DaemonHost,
 {
-    // RED CONTRACT: the old preparation has no place to apply the caller's owned host configuration.
-    prepare_complete(wrap_chat, wrap_named)
+    prepare_case(true, false, true, false, true, true, wrap_chat, wrap_named, configure_host)
 }
 
 pub(crate) struct DealerFixture {
@@ -116,10 +115,11 @@ pub(crate) struct DealerFixture {
     _sandbox: tempfile::TempDir,
 }
 
-fn prepare_case<C, N>(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool, build: bool, complete: bool, wrap_chat: C, wrap_named: N) -> DealerFixture
+fn prepare_case<C, N, H>(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool, build: bool, complete: bool, wrap_chat: C, wrap_named: N, configure_host: H) -> DealerFixture
 where
     C: FnOnce(ChatModel, &DealerSources) -> ChatModel,
     N: FnOnce(super::super::chat::ModeleNomme, &DealerSources) -> super::super::chat::ModeleNomme,
+    H: FnOnce(super::super::DaemonHost) -> super::super::DaemonHost,
 {
     let d = tempfile::tempdir().unwrap();
     let (_repo, manifest) = depot_inscrit(d.path(), true);
@@ -282,7 +282,10 @@ where
     };
     let outer = wrap_chat(outer, &sources);
     let named = wrap_named(named, &sources);
-    let host = Arc::new(hote(d.path(), outer).with_modele_nomme(named).with_runs_root(d.path().join("runs")));
+    let owned_host = hote(d.path(), outer).with_modele_nomme(named).with_runs_root(d.path().join("runs"));
+    let owned_host = configure_host(owned_host);
+    assert!(owned_host.soi.get().is_none(), "configure_host must return an owned host before se_connaitre");
+    let host = Arc::new(owned_host);
     host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
     host.with_backend(&h, |_| ()).unwrap();

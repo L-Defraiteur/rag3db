@@ -645,3 +645,15 @@ runtime/Nav/fixturesBanc ni duplication de Scope.reserve ou Metered.
 Contrat natif prépublié :configuration une seule fois avant soi, même Arc<Ledger>
 que le caller, token/runs préservés, préparation et snapshot sans génération.
 Un premier refus du contrat doit être conservé avant raccordement du hook.
+
+
+### Hook ignoré : rouge fonctionnel puis raccord
+
+Source1197694653 :0/1/0 en1,84s,validation-h_kbf679. Configuration attendue
+une fois mais observée zéro fois ; refus du contrat, pas échec de compilation.
+Le hook est désormais transmis jusqu’au DaemonHost possédé, après les fabriques
+wrappées et valeurs par défaut, avant Arc et se_connaitre. L’ancienne API
+passe l’identité. Le host rendu déjà enregistré est refusé explicitement.
+Aucun Metered/Scope ajouté ; le caller peut conserver le même Arc<Ledger>
+que celui installé par son hook. Bruts préservés sur PC, qualification neuve
+à obtenir ; aucun modèle, film, backend métier ou Vertex lancé par ce contrat.
