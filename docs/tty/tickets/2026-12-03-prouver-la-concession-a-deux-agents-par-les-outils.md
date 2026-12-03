@@ -1,6 +1,6 @@
 # Prouver la concession à deux agents par les outils
 
-- **État** : en cours — hook hôte et contrats natifs verts8a4c8fc0ba ; prise IDE Banc à faire, enfant Ruche persistant distinct toujours rouge
+- **État** : en cours — profil small et contrats CPU verts5c25548a5a ; prise IDE Banc et juge métier libre à qualifier, persistance distincte toujours rouge
 - **Famille** : produit
 - **Gravité** : parcours de démonstration ; aucune réussite sans outils et livrable réellement vérifiés
 - **Atteignable en service** : oui, équipe construisant un backend de données depuis ses pièces
@@ -583,7 +583,7 @@ Import depuis un module enfant de daemon_host :
 
 - prepare_complete(wrap_chat,wrap_named) :chaque wrapper reçoit sa fabrique
   et &DealerSources, une BTreeMap<String,ModelSource> résolue réellement.
-  Clés orchestrator et dealer-inspector. Cloner les sources pour les gardes ;
+  Clés orchestrator et dealer-inspector, puis small depuis5c25548a5a. Cloner les sources pour les gardes ;
   armer le film avant toute génération. Le helper ne demande ni accord fictif,
   ni résultat d’outil ou ticket fourni par le juge.
 - DealerFixture garde le sandbox et expose host:Arc<DaemonHost>,manifest,
@@ -738,3 +738,55 @@ client dédié et refuse tout autre descripteur, y compris adresse modifiée.
 Les compteurs scout sont observationnels, séparés du tuple public racine/
 équipier ; aucun Metered ni Scope.reserve ajouté. La qualification native
 ne présume pas l’intégration des prix synthétiques ou du film Banc.
+
+
+## Profil small qualifié CPU — 5c25548a5a
+
+Source exacte5c25548a5aaf95f184678476bf5901e40a12db6a,
+4/0/0 en24,25s,validation-a34r4xn9. Contrat CPU source/client/protocole,
+préparation inactive, hook d’hôte/ArcLedger et complet natif aux identités
+exactes repassés, sans ignoré. Nouveau protocole effectivement généré :
+{"knows":1,"queries":[],"usages":""}. Le contrat vérifie aussi le refus d’un
+modèle inconnu et d’une adresse différente, sans génération supplémentaire.
+Red1a094/1,78s/r7l24fxb conservé avant correction :small Google hors profil.
+
+DealerSources comporte désormais orchestrator,dealer-inspector,small.
+Pour small :name=model=client concession-scout-double, contexte4096,
+compatible/openai, adresse inerte127.0.0.1:9. Banc confirme cette clé.
+Sa policy et son Ledger synthétique explicite doivent inclure le rôle et
+prix du scout ; aucun prix réel ou garde Metered n’est modifié par TTY.
+generation_counts() conserve son tuple parent/enfant ; scout_generation_count()
+et Evidence.scout_calls/scout_runs donnent les observations auxiliaires,
+sans ajouter de compteur budgétaire ou Scope.reserve.
+
+### Ce qui n’est pas encore prouvé par ces CPU
+
+Le contrat dédié observe1génération réelle du double scout. Dans le complet
+natif, le client small est construit et son identité contrôlée, mais son
+compteur generate est0 et aucune ligne mailbox host.scout n’est observée.
+Parent20/enfant14 restent les générations de ce complet. Ne pas confondre
+admission/client construit avec exécution du pipeline scout. Aucune cause
+fine inventée pour cette absence ; Banc reçoit cette borne avec les bruts.
+Sa prise IDE/profil3rôles/prix/métriques/film reste à qualifier avant de lever
+ses2refus avant fabrique. Aucun vert de ce film transféré depuis les CPU.
+Table at_turn_start,modeblocking,threshold et graphe scout restent intacts.
+
+Autre borne portée par Banc :ticket1bcffc9f36,
+docs/banc/tickets/2026-12-03-juger-la-concession-reelle-sans-imposer-le-script.md.
+judge_complete est encore l’oracle du SCÉNARIO DOUBLÉ, couplé aux positions
+9/12/18 et au retour correctif prévu. Malgré ses noms de colonnes/graphes
+lus dans le protocole agent, ce n’est PAS encore un juge métier à découpage
+libre ou un verdict d’un parcours réel plus court correct. L’oracle de
+données27b7 est inchangé ; réemploi indépendant des positions/prompts à
+préparer côté Banc. Le juge de scénario reste intact dans ce lot ; aucun
+élargissement de scope ni qualification réelle proclamée par TTY.
+
+### Bruts et reprise PC
+
+Bruts uniques PC :journaux-tty/2026-12-03-concession/capture-scout-{before,contracts}.*,
+avec source/remote/rc/log/full et validations séparés. Pas d’archive groupée,
+film ou copie vers tablette. SHA logs :
+before=0fe8aa43ec2cdd54c61a76033b4a5dea396efa2106a72d85b964c1dc6b33d85b ;
+contracts=62df5584b360161b74fa397bfbcdf8b6c798b9cc3ad1c73de578fae1c5e53d1f.
+ModuleTTY et docs seuls changés ; oracle/scripts de construction, runtime,
+Nav/filmBanc et rouge de persistance359 préservés. Aucun Vertex,F9 ou dépôt.
