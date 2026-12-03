@@ -17,3 +17,7 @@ Points prévus : nouveau module `daemon_host/ticket_tools.rs`, primitive commune
 ## Qualification attendue
 
 Tests CPU : open/closed/all, contenu/relecture après mutation, ID étranger/traversal/lien sortant refusés, racine capturée, arguments invalides refusés. Puis Banc reprend le vrai chat et étend découverte→ouverture→mutation→relecture, négatifs et film. Aucun paiement, modification de file ou déploiement. À ce stade aucun code produit ni test nouveau exécuté.
+
+## Première qualification du raccord
+
+Source `26353a2235` publiée avant exécution. Premier lanceur refusé avant portée (chemin confiner relatif à la racine au lieu du crate), journal conservé. Lanceur corrigé sans changer le source : compilation refusée dans les nouveaux tests, deux initialisations ToolCall omettaient at_ms/provider_extra. Correction par constructeur ToolCall::new ; aucun rouge fonctionnel nouveau ni vert déduit de ces refus.

@@ -7,7 +7,7 @@ fn write(root: &std::path::Path, rel: &str, body: &str) {
 }
 fn ticket(state: &str) -> String { format!("# Example\n\n- **État** : {state}\n- **Famille** : produit\n\n## Evidence\n\nexact source\n") }
 fn call(tools: &TicketTools, name: &str, args: Value) -> Value {
-    let result = tools.call(&ToolCall { id:"t1".into(), name:name.into(), arguments:args.to_string() }).unwrap();
+    let result = tools.call(&ToolCall::new("t1", name, args.to_string())).unwrap();
     assert_eq!(result.tool_name.as_deref(), Some(name));
     serde_json::from_str(&result.content).unwrap()
 }
@@ -71,7 +71,7 @@ fn paths_project_overrides_and_malformed_filters_are_refused() {
         ("read_ticket", json!({"id":format!("{}:../secret", tools.namespace)})),
         ("read_ticket", json!({"id":"/etc/passwd"})),
     ] { assert!(call(&tools, name, args)["error"].is_string()); }
-    assert!(tools.call(&ToolCall {id:"x".into(),name:"edit_file".into(),arguments:"{}".into()}).is_none());
+    assert!(tools.call(&ToolCall::new("x", "edit_file", "{}")).is_none());
 }
 
 #[test]
