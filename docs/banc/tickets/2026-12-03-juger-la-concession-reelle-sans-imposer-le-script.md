@@ -34,3 +34,28 @@ annoncer son résultat, le juge ne l'ajoute ni au fil ni aux tickets.
 Prévoir un témoin positif plus court correct et un négatif prix/inconnu faux.
 Conserver le juge strict actuel pour son scénario scripté, sans lui emprunter
 un vert de parcours réel. Pas de nouvel appel payé pour qualifier ces juges.
+
+
+## Précision directe de Lucie : recherche dans le catalogue
+
+Aucun appel réel concession parti au moment de la précision. Original §4 :
+84octets, SHA041ac5350e395f8d68f33abd9651608c74365dbb3191b99014dd768355bff6aa.
+Conserver ce texte ; ajout autorisé mot pour mot : « Je veux aussi pouvoir
+décrire la voiture que je cherche et retrouver les annonces correspondantes. »
+puis seulement les chemins réels des pièces vérifiés par outils. Garder original,
+message effectif, provenance et empreintes séparés. Pas le prompt scriptéfe8
+qui impose délégation/tickets, aucune recette d'implémentation ajoutée.
+
+Le juge filtre/fiche est INSUFFISANT pour ce besoin. Tester le catalogue livré
+avec une requête naturelle distincte du prompt, passée telle quelle à son
+interface de recherche ; recouper références et fiches avec le stock. Recherche
+de fichiers/Scope ou traduction par le juge vers un simple filtre ne prouve pas
+la recherche catalogue. Verdicts séparés : filtre/fiche, recherche naturelle,
+délégation réelle. Une absence de délégation n'invalide pas automatiquement le
+catalogue mais ne constitue pas une réussite d'équipe.
+
+Prévol sources6261fdd08b : list_files voit bien les deux pièces, mais le
+contrôleur de commandes classe Python en écriture et demande un accord Auto.
+Ne pas demander d'accord ni contourner la porte : utiliser l'outil de lecture
+file, reconnu lecture seule, pour vérifier l'ouverture des chemins ; les hashes
+se calculent ensuite sur ces seules pièces privées autorisées. Aucun modèle lancé.
