@@ -81,6 +81,17 @@ where
     prepare_case(true, false, true, false, true, true, wrap_chat, wrap_named)
 }
 
+/// Host configuration belongs before Arc/se_connaitre; no model/tool may run in this hook.
+pub(crate) fn prepare_complete_with_host<C, N, H>(wrap_chat: C, wrap_named: N, _configure_host: H) -> DealerFixture
+where
+    C: FnOnce(ChatModel, &DealerSources) -> ChatModel,
+    N: FnOnce(super::super::chat::ModeleNomme, &DealerSources) -> super::super::chat::ModeleNomme,
+    H: FnOnce(super::super::DaemonHost) -> super::super::DaemonHost,
+{
+    // RED CONTRACT: the old preparation has no place to apply the caller's owned host configuration.
+    prepare_complete(wrap_chat, wrap_named)
+}
+
 pub(crate) struct DealerFixture {
     pub(crate) host: Arc<super::super::DaemonHost>,
     pub(crate) manifest: PathBuf,
@@ -619,5 +630,33 @@ fn the_capture_helper_keeps_the_complete_scenario_after_native_start_with_exact_
     assert!(used.iter().any(|u| u["role"] == "orchestrator"));
     assert!(used.iter().any(|u| u["role"] == "dealer-inspector"));
     eprintln!("[concession-capture-helper] {}", json!({"model_identities": used, "generation_counts": fixture.generation_counts(), "results": evidence.results, "transcript": evidence.transcript, "effects": evidence.effects, "child_runs": evidence.child_runs, "mailbox": evidence.mailbox}));
+    fixture.finish().unwrap();
+}
+
+#[test]
+fn the_capture_helper_configures_the_owned_host_before_arc_and_se_connaitre_without_a_model() {
+    let private = tempfile::tempdir().unwrap();
+    let ledger = Arc::new(crate::usage_ledger::Ledger::new(private.path().join("usage"), private.path().join("prices.json")));
+    let installed = ledger.clone();
+    let configured = Arc::new(AtomicUsize::new(0));
+    let observed = configured.clone();
+    let journal = Arc::new(AtomicUsize::new(0));
+    let journal_in_hook = journal.clone();
+    let runs = private.path().join("runs");
+    let mut fixture = prepare_complete_with_host(|m, _| m, |m, _| m, move |mut host| {
+        assert!(host.soi.get().is_none(), "configure before se_connaitre registers the self reference");
+        observed.fetch_add(1, Ordering::SeqCst);
+        host.ledger = Some(installed);
+        host = host.with_user_token("dealer-native-private-token".into()).with_runs_root(runs);
+        journal_in_hook.store(Arc::as_ptr(host.journal_des_runs()) as usize, Ordering::SeqCst);
+        host
+    });
+    assert_eq!(configured.load(Ordering::SeqCst), 1, "the caller's configuration must be applied exactly once");
+    assert!(Arc::ptr_eq(&fixture.host.ledger(), &ledger), "host Scope and caller Metered must be able to share the exact same Arc<Ledger>");
+    assert_eq!(fixture.host.user_token.as_deref(), Some("dealer-native-private-token"));
+    assert_eq!(Arc::as_ptr(fixture.host.journal_des_runs()) as usize, journal.load(Ordering::SeqCst));
+    assert!(fixture.host.soi.get().is_some(), "register only after the caller configured the owned host");
+    assert_eq!(fixture.generation_counts(), (0, 0));
+    assert!(fixture.snapshot().results.is_empty());
     fixture.finish().unwrap();
 }

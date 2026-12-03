@@ -684,3 +684,16 @@ contracts=8afe60bacb0eb1e350084139128aa914a73124e78b40074df6afb2ed4e76ac03.
 Le rouge avant correction (8tentativesfabrique refusées) reste distinct des
 verts. Les anciennes archives9ea sont intactes. Code/docs poussés sur branche
 personnelle ; aucun changement non publiable relevé dans ce périmètre.
+
+
+## Hook de configuration d’hôte demandé par Banc
+
+Base partagée4b98, ticketBanc405d7cf29c. Banc doit pouvoir installer son
+Ledger synthétique explicite unique, token et racine de runs avant Arc et
+se_connaitre. Ajout test-only prepare_complete_with_host(wrap_chat,wrap_named,
+configure_host), configure_host:FnOnce(DaemonHost)->DaemonHost ; l’ancienne API
+restera un délégué identité. Le hook ne lance aucun appel. Aucun changement
+runtime/Nav/fixturesBanc ni duplication de Scope.reserve ou Metered.
+Contrat natif prépublié :configuration une seule fois avant soi, même Arc<Ledger>
+que le caller, token/runs préservés, préparation et snapshot sans génération.
+Un premier refus du contrat doit être conservé avant raccordement du hook.
