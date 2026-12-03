@@ -413,3 +413,28 @@ marqueur create_new concession-second-attempt.started ; pas de suppression,
 renommage, paramètre arbitraire ou contournement du premier. Film/traces du
 second dans un dossier distinct ; son prévol et ses refus également distincts.
 Plafond effectif=min(0.10USD,solde mensuel,solde journalier) sans modifier prices.
+
+### Prévol second acquis, hypothèse figée avant client
+
+Source4077ea7c51,1/0/0,3.29s,validation-dtkywcl4 VERT. Vrai search_code
+mode indexed/BM25 retourne1passage de pieces/modeles.json ; pas un scan ni une
+recherche dans le futur catalogue. Avertissement de lecture eventual pendant
+écriture conservé : passage validé présent, pas de prétention dense/instantané
+sans écriture. Source/132lignes relues,0fournisseur. Capture réellement encodée
+1920×1080/25fps/2.24s,frame durable avant provider. Le VRAI launch.sh exporte
+les deux assets avant HOME et l'entrée paid revérifie les chemins déclarés.
+Prévol : R/banc-concession-second-preflight-20261203-utc/preflight-verdict.json.
+
+Ledger relève encore2026-12-03UTC,16appels réglés,0réserve :0.04373118USD
+jour/mois ; restejour9.95626882,restemois0.05626882,capmensuel0.1inchangé.
+Le maximum effectif de cette tentative est donc0.05626882USD, jamais0.1de plus.
+Pas de remise à zéro à minuit Paris, pas de modification prices/ancienLedger.
+
+Hypothèse mesurable : avec la MÊME demande et une pièce indexée/retrouvable,
+le modèle utilise-t-il cette disponibilité puis livre-t-il un catalogue et une
+recherche naturelle vérifiables ? La réponse peut rester négative. Aucune
+nouvelle aide produit, recette métier ou consigne de déléguer n'est fournie.
+Différence d'infrastructure démontrée, pas de causalité du premier choix Python.
+Un SEUL essai explicite second est prévu, dossier distinct
+R/banc-concession-deepseek-second-20261203-utc ; premier marqueur/film immuables.
+Même8192/120s,modèle/région/medium/without_retry,guards/capture/juge inchangés.
