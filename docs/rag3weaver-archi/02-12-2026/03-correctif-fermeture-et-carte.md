@@ -86,7 +86,7 @@ Pas de force push, aucun arbre principal changé, aucun target/verrou d'autrui
 repris. Les anciennes branches et le WT g0 restent préservés.
 
 Ticket ouvert :
-`docs/rag3weaver-archi/tickets/2026-12-02-reprendre-les-deux-refus-de-witness-hosts-close.md`.
+`docs/tickets/closed/2026-12-02-reprendre-les-deux-refus-de-witness-hosts-close.md`.
 Après check_features final, déposer au pousseur avec témoin FD/lib et suites
 supplémentaires e2e_demon_hote,e2e_tty. Relire tout refus avant un nouveau dépôt.
 Codeparsers est averti mais reste bloqué : vrai déblocage seulement après ligne
