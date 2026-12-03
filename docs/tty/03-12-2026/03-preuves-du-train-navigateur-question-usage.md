@@ -61,6 +61,9 @@ Ses tickets Usage pagination et garde des attributs sont distincts :
 `docs/nect4r-main/tickets/2026-12-03-usage-pagination-beyond-relay.md`,
 `docs/orchestration/tickets/2026-12-03-pusher-rejects-multiline-test-attributes.md`.
 Ils ne reçoivent pas ces refus comme défauts démontrés d'Usage.
+nect4r-main relève ses trois témoins natifs verts dans navigateur.log:677-679 ;
+ces trois lignes sont relues aussi dans la copie TTY. Ce vert ciblé ne
+requalifie pas les trois scénarios navigateur arrêtés avant leur entrée.
 
 Demander à CP le rattachement au ticket commun, avec cette archive et les noms
 exacts. Attendre le verdict automatique d44ad82fb5, préserver ses bruts avant
