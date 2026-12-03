@@ -14,6 +14,7 @@
 #include "common/exception/runtime.h"
 #include "common/exception/transaction_manager.h"
 #include "common/string_format.h"
+#include "common/test_hooks.h"
 #include "common/types/types.h"
 #include "main/client_context.h"
 #include "storage/local_storage/local_node_table.h"
@@ -351,7 +352,27 @@ void NodeTable::initScanState(Transaction* transaction, TableScanState& scanStat
         KU_UNREACHABLE;
     }
     }
+    TestHooks::countNodeGroupScanStateInit();
     nodeScanState.initState(transaction, nodeGroup);
+}
+
+NodeGroup* NodeTable::getScanNodeGroup(const Transaction* transaction, TableScanSource source,
+    node_group_idx_t nodeGroupIdx) const {
+    switch (source) {
+    case TableScanSource::COMMITTED:
+        return nodeGroupIdx < nodeGroups->getNumNodeGroups() ?
+                   nodeGroups->getNodeGroup(nodeGroupIdx) :
+                   nullptr;
+    case TableScanSource::UNCOMMITTED: {
+        const auto localTable = transaction->getLocalStorage()->getLocalTable(tableID);
+        if (localTable == nullptr) {
+            return nullptr;
+        }
+        return localTable->cast<LocalNodeTable>().getNodeGroup(nodeGroupIdx);
+    }
+    default:
+        return nullptr;
+    }
 }
 
 void NodeTable::initScanState(Transaction* transaction, TableScanState& scanState,

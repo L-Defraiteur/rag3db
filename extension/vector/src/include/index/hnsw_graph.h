@@ -11,7 +11,11 @@
 namespace rag3db {
 namespace storage {
 struct NodeTableScanState;
-}
+struct NodeGroupScanState;
+class NodeGroup;
+class NodeTable;
+enum class TableScanSource : uint8_t;
+} // namespace storage
 namespace vector_extension {
 
 struct EmbeddingColumnInfo {
@@ -117,8 +121,44 @@ public:
     storage::NodeTableScanState& getScanState() { return *scanState; }
     common::DataChunk& getScanChunk() { return scanChunk; }
 
+    // Points the scan state at (source, nodeGroupIdx) of `nodeTable`. A search under an index walks
+    // from neighbour to neighbour across every node group: rebuilding the scan state of a group at
+    // each change (NodeTable::initScanState) cost 84 % of the replay of a WAL at open (ticket « un
+    // arrêt laisse le catalogue ouvert et l'ouverture rejoue seize minutes »). In a write
+    // transaction, or in the replay of the WAL at open (a recovery transaction), the states of the
+    // groups already read are kept, each with the fingerprint of its group when it was built (the
+    // group itself, its rows, its chunked groups), and taken back only while that fingerprint
+    // holds: an append to the group, or another group object at that index, rebuilds it. No
+    // checkpoint can replace the chunked groups of a group while a write transaction runs. A
+    // read-only transaction keeps one state, rebuilt at each change, as before.
+    void moveTo(transaction::Transaction* transaction, storage::NodeTable& nodeTable,
+        storage::TableScanSource source, common::node_group_idx_t nodeGroupIdx);
+
 private:
+    struct GroupFingerprint {
+        const storage::NodeGroup* nodeGroup = nullptr;
+        common::row_idx_t numRows = 0;
+        common::node_group_idx_t numChunkedGroups = 0;
+        bool operator==(const GroupFingerprint&) const = default;
+    };
+    struct KeptGroupState {
+        storage::TableScanSource source;
+        common::node_group_idx_t nodeGroupIdx;
+        GroupFingerprint fingerprint;
+        storage::NodeGroup* nodeGroup;
+        std::shared_ptr<storage::NodeGroup> nodeGroupKeepAlive;
+        std::unique_ptr<storage::NodeGroupScanState> nodeGroupScanState;
+        std::vector<common::column_id_t> columnIDs;
+    };
+    static GroupFingerprint fingerprintOf(const transaction::Transaction* transaction,
+        const storage::NodeTable& nodeTable, storage::TableScanSource source,
+        common::node_group_idx_t nodeGroupIdx);
+    void keepCurrentState();
+
     std::unique_ptr<storage::NodeTableScanState> scanState;
+    // The fingerprint of the group the scan state points at, and the states kept for the others.
+    GroupFingerprint currentFingerprint;
+    std::vector<KeptGroupState> keptStates;
     common::DataChunk scanChunk;
 
     // Used for managing used space in the output list data vector
