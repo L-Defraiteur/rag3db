@@ -1,6 +1,6 @@
 # Qualifier la préférence de langue gardée par l'hôte
 
-- **État** : en cours, reprise le 2 décembre 2026 après le départ donné par Lucie.
+- **État** : fermé le 3 décembre 2026 ; qualification acquise et PR1213 fusionnée.
 - **Famille** : produit
 - **Gravité** : planification ; débloque la langue anglaise par défaut et le choix français conservé.
 - **Atteignable en service** : oui, par GET/POST /ide/preferences après intégration du lot.
@@ -91,3 +91,20 @@ tête258df3f81df44ddab35d30bcb7b9a33e6a55a7d9, témoin lib, attestation
 exacte de reprise4. Ligne queue relue. nect4r-main reçoit le déblocage source
 qualifiée/dépôt accepté, distinct d'une fusion master ou d'une pose hôte.
 Ticket toujours ouvert jusqu'à PR fusionnée et contrôle d'ancêtre.
+
+## Atterrissage vérifié le 3 décembre
+
+PR1213 fusionnée : landed.tsv associe ed-ide-preferences-2/source
+258df3f81df44ddab35d30bcb7b9a33e6a55a7d9 à
+6c66ec06efdf28de588c0cbfc2c18b0383171873, ancêtre du master relu.
+Le pousseur a rejoué la tête reposée : VERT rc0 à01:59:35 ; les anciens
+rouges fonctionnel, recette et fixture demeurent conservés. Le suivi de
+qualification est terminé, aucune pose sur l'hôte vivant n'est déduite.
+
+Socle ide-i18n-base/sourceb527f1e894ef6e260a4574a5c4898b939cd77649
+atterri c4f1da484aaff08ff23d6310ba44850144aa57c8, également ancêtre.
+Les deux pins et la présence réelle sur master ont été transmis à nect4r-main.
+Suite autorisée : premier lot L1 ouvert du plan IDE anglais, après relecture
+des changements et réservations. Usage55e25c72cd7be6c82fe270a014617c92be7cf5c9
+reste réservé à nect4r-main (route/tab, vue, usage.*, juges et relais).
+Le suivi événementiel hive-design-reader-2 reste séparé et actif.
