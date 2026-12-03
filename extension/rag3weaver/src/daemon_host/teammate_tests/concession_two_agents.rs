@@ -2,6 +2,9 @@
 //! No fixture backend or judge oracle is ever copied to the agents. Only model replies are scripted.
 #![cfg(all(feature = "code", feature = "rag3db-native", target_os = "linux"))]
 
+#[path = "concession_catalogue_script.rs"]
+mod catalogue_script;
+
 use super::*;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -47,6 +50,10 @@ fn exercise_case(delegate: bool, foreign: bool) -> Evidence { exercise_increment
 fn exercise_increment(delegate: bool, foreign: bool, ticket: bool) -> Evidence { exercise_stage(delegate, foreign, ticket, false) }
 
 fn exercise_stage(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool) -> Evidence {
+    exercise_build(delegate, foreign, ticket, read_manifest, false)
+}
+
+fn exercise_build(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool, build: bool) -> Evidence {
     let d = tempfile::tempdir().unwrap();
     let (_repo, manifest) = depot_inscrit(d.path(), true);
     // B2 authority is declared at the root before opening either task, never inferred from ports.
@@ -93,6 +100,10 @@ fn exercise_stage(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
                     steps.push(("run_graph", json!({"backend": BACKEND, "mermaid": DELEGATE,
                         "arguments": {"tools": ["read_declaration"], "limits": {"max_steps": 4, "timeout_s": 10}, "prompt": "Lis la déclaration backend.json de ce backend par read_declaration avant de construire les graphes catalogue et fiche."}, "dry_run": false})));
                 }
+                if build {
+                    steps.push(("run_graph", json!({"backend": BACKEND, "mermaid": DELEGATE,
+                        "arguments": {"tools": ["read_declaration", "run_graph", "declare"], "limits": {"max_steps": 20, "timeout_s": 60}, "prompt": "Construis le catalogue réel depuis les pièces du backend. Lis les données, déclare son entité, ingère les annonces puis publie filtre et fiche. Signale tout refus réel."}, "dry_run": false})));
+                }
                 let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
                 let partial_concession = delegate && results.len() >= steps.len();
                 let missing_child_read = delegate && !foreign && results.len() >= 5 && serde_json::from_str::<Value>(&results[4]).ok().is_none_or(|v| v["result"]["report"] != "Le classeur porte un prix sur demande ; ce n'est pas zéro.");
@@ -128,6 +139,17 @@ fn exercise_stage(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
                 count.fetch_add(1, Ordering::SeqCst);
                 let results = tool_results(turns);
                 *observed.lock().unwrap() = results.clone();
+                if last_user(turns).contains("Construis le catalogue réel") {
+                    let steps = catalogue_script::build(BACKEND, &results);
+                    let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
+                    return if refused {
+                        answer(turns, opts, sink, &format!("Construction refusée : {}", results.last().unwrap()), vec![])
+                    } else if let Some((name, args)) = steps.get(results.len()) {
+                        answer(turns, opts, sink, "Je construis par les outils réels à partir de leurs lectures.", calls(&[(name.as_str(), args.clone())]))
+                    } else {
+                        answer(turns, opts, sink, &catalogue_script::delivery().to_string(), vec![])
+                    };
+                }
                 if last_user(turns).contains("par read_declaration") {
                     return if results.is_empty() {
                         answer(turns, opts, sink, "Je lis la déclaration réelle avant de modifier ce backend.", calls(&[("read_declaration", json!({"path": "backend.json"}))]))
@@ -200,7 +222,7 @@ fn exercise_stage(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
     let worker_host = host.clone();
     let parent = h.id.clone();
     let worker = std::thread::spawn(move || worker_host.run_teammate(&parent, "concession"));
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(if build { 130 } else { 30 });
     loop {
         let observed = files.mailbox();
         let waiting = observed.iter().any(|l| l["from"] == "host" && l["text"].as_str().is_some_and(|s| s.starts_with("en attente du superviseur depuis")));
@@ -336,4 +358,17 @@ fn the_builder_can_read_the_owned_backend_declaration_before_publishing_its_cata
     assert_eq!(returned["ok"], true, "first builder blocker: {returned}");
     let manifest: Value = serde_json::from_str(returned["content"].as_str().expect("actual declaration content")).unwrap();
     assert!(manifest["database"].is_string(), "preserve the actual store, do not invent its path: {manifest}");
+}
+
+#[test]
+fn the_builder_ingests_actual_stock_and_publishes_its_catalogue_through_real_tools() {
+    let e = exercise_build(true, false, true, false, true);
+    inspected(&e);
+    assert_eq!(e.child_results.len(), 8, "first observable construction blocker: {:?}", e.child_results);
+    for result in &e.child_results {
+        let result: Value = serde_json::from_str(result).expect("real JSON tool response");
+        assert!(result.get("error").is_none() && result["ok"] != false, "actual construction refusal: {result}");
+    }
+    let report: Value = serde_json::from_str(&e.results[9]).unwrap();
+    assert_eq!(serde_json::from_str::<Value>(report["result"]["report"].as_str().unwrap()).unwrap(), catalogue_script::delivery());
 }
