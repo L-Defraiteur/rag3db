@@ -128,3 +128,26 @@ HTTP n'est donc pas preuve d'absence de tout événement d'état. Recherche et E
 ont reçu le lien de ce ticket pour recouper ces chemins, en lecture seule et
 sans nouveau test. La divergence de montage est constatée ; son mécanisme
 complet n'est pas encore établi par ces seules observations.
+
+### Recoupement RO avec recherche, propriétaire du témoin
+
+Recherche a relu la tête exacte d56ac8b15e et rehashé les deux bruts (14af/ba789),
+concordants. Constat confirmé : précondition de montage manquante, pas assertion
+de focus perdue. Porteur du témoin : recherche ; ED en appui sur App/main/host/worker.
+La perte rare de focus observée le23novembre n'est pas assimilée au non-montage
+constaté le3décembre.
+
+Nuance discriminante de recherche : le second chat à20043ms peut suivre un
+statut de flux ouvert, qui lance reloadChat ET reloadState. L'interception k2
+peut alors être encore sous sa temporisation1s, AVANT l'appel fetch et donc
+avant toute ressource HTTP/en_vol visible au moment du constat. Un seul
+/ide/etat relevé ne prouve donc PAS que k2 n'a jamais été invoqué. Les bruts
+ne capturent ni compteur de l'interception avant await, ni statut du flux,
+ni corps chat ; la cause fine demeure NON ÉTABLIE, et Money non incriminé.
+
+Prochaine preuve à concevoir par recherche avec ED : ordre explicite
+chat.on constaté → délivrance du second état → champ monté → focus, en relevant
+les transitions discriminantes. Pas de polling ni sommeil correctif, et aucun
+run/build/rejeu manuel demandé par cette trace. Les trois verts automatiques
+ne réparent pas le journal rouge ; la seconde passe automatique reste seule
+responsable de son propre résultat.
