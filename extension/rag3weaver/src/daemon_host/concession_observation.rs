@@ -3,8 +3,34 @@ use super::teammate_tests::concession_two_agents as dealer;
 use serde_json::{json,Value};
 
 pub(super) fn take(fixture:&dealer::DealerFixture)->Value {
+    let running_before=fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name);
     let e=fixture.snapshot();
-    json!({"phase":"final","transcript":e.transcript,"mailbox":e.mailbox,"deliverables":[]})
+    let running=fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name);
+    let ended=e.mailbox.iter().any(|m|m.get("kind").and_then(Value::as_str)==Some("ended"));
+    let terminal=!running_before && !running && ended;
+    let mut deliverables=Vec::new();
+    if terminal {
+        // Read only safe textual files attested by the product's merge receipt.
+        for m in &e.mailbox {
+            if m.get("kind").and_then(Value::as_str)!=Some("merged") {continue;}
+            let Some(root)=m.get("into").and_then(Value::as_str).and_then(|p|std::fs::canonicalize(p).ok()) else {continue;};
+            for path in m.get("paths").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
+                let relative=std::path::Path::new(path);
+                if relative.components().any(|c|!matches!(c,std::path::Component::Normal(_)))
+                    || relative.components().any(|c|c.as_os_str().to_string_lossy().starts_with('.'))
+                    || !matches!(relative.extension().and_then(|x|x.to_str()),Some("md"|"txt"|"csv")) {continue;}
+                let Ok(full)=root.join(relative).canonicalize() else {continue;};
+                if !full.starts_with(&root) || !full.metadata().is_ok_and(|m|m.is_file()&&m.len()<=1_048_576) {continue;}
+                if let Ok(content)=std::fs::read_to_string(&full) {
+                    deliverables.push(json!({"path":path,"content":content,"source":"product_merge_receipt_readback"}));
+                }
+            }
+        }
+    }
+    json!({"phase":if terminal {"final"} else {"provisional"},
+        "terminal_attested":terminal,"running":running,"ended_receipt":ended,
+        "chat_persistence":if e.transcript.get("not_started")==Some(&Value::Bool(true)){"pending"}else{"available"},
+        "transcript":e.transcript,"mailbox":e.mailbox,"deliverables":deliverables})
 }
 
 #[test]
