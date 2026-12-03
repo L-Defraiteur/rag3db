@@ -120,3 +120,9 @@ appels client séparés après livraison, run_graph sur l'ID résolu, déclarati
 publiée relue et contrat fixture SelectRecordsNode seul vérifié avant appel.
 Filtre+deux fiches ; pas de recherche naturelle inventée. Ces noms/champs sont
 ceux du scénario scripté, PAS une hypothèse imposée au futur modèle réel.
+
+Sondes produit b8b : l'appel réel du juge rencontre AttributeError sur
+natural_search:null. Témoin à publier : absence explicite de recherche et
+absence de tous reçus doivent rendre NONQUALIFIÉ, pas lever une exception ni
+inventer un faux ROUGE par ensemble de backends vide. Portage Banc, sans appel
+modèle supplémentaire. Refus brut judge.log conservé dans dossier sondes.

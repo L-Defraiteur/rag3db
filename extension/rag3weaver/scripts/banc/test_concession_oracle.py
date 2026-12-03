@@ -42,6 +42,11 @@ class OracleControls(unittest.TestCase):
     def test_filter_and_cards_alone_do_not_qualify_natural_search(self):
         p = control(); del p["probes"]["natural_search"]
         self.assertEqual(judge(ORACLE, p)["verdict"], "NONQUALIFIÉ")
+    def test_explicit_missing_search_and_no_receipts_are_unqualified(self):
+        p = control(); p["natural_search"] = None
+        self.assertEqual(judge(ORACLE, p)["verdict"], "NONQUALIFIÉ")
+        p = control(); p["probes"] = {}; p["natural_search"] = None
+        self.assertEqual(judge(ORACLE, p)["verdict"], "NONQUALIFIÉ")
     def test_code_search_is_not_catalogue_search(self):
         p = control(); p["probes"]["natural_search"]["tool"] = "search_code"
         self.assertEqual(judge(ORACLE, p)["verdict"], "NONQUALIFIÉ")
