@@ -67,6 +67,9 @@ fn two_agents_answer_deployability_from_real_board_tickets_in_the_ide(){
     m["teammate"]["delegation"]=json!({"max_depth":1,"max_usd":0.1,"timeout_s":120});m["teammate"]["step_context_tokens"]=json!(65536);
     m["tools"]["deployment_review"]=json!({"graph":"deployment_review.mmd","description":"Confier à l'analyste le recoupement des tickets du tableau et des preuves de pose, sans modification.","policy":{"read_files":true,"call_models":true}});
     std::fs::write(&manifest,serde_json::to_vec_pretty(&m).unwrap()).unwrap();std::fs::write(manifest.parent().unwrap().join("deployment_review.mmd"),models::GRAPH).unwrap();
+    for args in [vec!["add","backend.json","deployment_review.mmd"],vec!["-c","user.name=Personne Test","-c","user.email=personne@example.org","commit","-qm","declare read-only deployment analysis"]] {
+        assert!(std::process::Command::new("git").arg("-C").arg(manifest.parent().unwrap()).args(args).status().unwrap().success(),"task must clone the committed model and declared graph");
+    }
     let config=d.path().join("code-roots/config/templates");std::fs::create_dir_all(config.join("models")).unwrap();std::fs::create_dir_all(config.join("dataflow")).unwrap();
     std::fs::write(config.join("models/catalog.json"),json!({"models":[models::source("analyst"),models::source("auxiliary")]}).to_string()).unwrap();
     std::fs::write(config.join("models/roles.json"),json!({"roles":{"large":[],"deployment-analyst":["scripted-deploy-analyst"],"small":["scripted-deploy-auxiliary"],"vision":["scripted-deploy-auxiliary"]}}).to_string()).unwrap();
