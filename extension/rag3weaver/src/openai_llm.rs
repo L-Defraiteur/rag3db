@@ -3448,6 +3448,6 @@ mod tests {
     }
 }
 
-#[cfg(all(test, feature = "code", feature = "rag3db-native"))]
+#[cfg(all(test, unix, feature = "daemon", feature = "code", feature = "rag3db-native"))]
 #[path = "openai_llm/concession_stream_controls.rs"]
 mod concession_stream_controls;

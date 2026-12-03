@@ -53,7 +53,25 @@ fn assembled(arguments: &str, reason: &str) -> (Finish, crate::llm::Usage) {
     );
     (finish, usage)
 }
-fn backend(root: &std::path::Path) -> crate::backend::Backend {
+struct Rig {
+    host: std::sync::Arc<crate::daemon_host::DaemonHost>,
+    id: String,
+}
+impl Rig {
+    fn call(&self, call: &crate::llm::ToolCall) -> crate::llm::Turn {
+        self.host
+            .with_backend_id(&self.id, |backend| {
+                crate::backend_tools::BackendTools { backend }.call(call)
+            })
+            .unwrap()
+    }
+}
+impl Drop for Rig {
+    fn drop(&mut self) {
+        self.host.shutdown();
+    }
+}
+fn backend(root: &std::path::Path) -> Rig {
     let workspace = root.join("workspace");
     std::fs::create_dir_all(&workspace).unwrap();
     let graph =
@@ -64,13 +82,24 @@ fn backend(root: &std::path::Path) -> crate::backend::Backend {
         "tools":{"write":{"graph":graph,"policy":{"write_files":true}}}});
     let path = root.join("backend.json");
     std::fs::write(&path, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
-    crate::backend::PreparedBackend::load(&path)
-        .unwrap()
-        .open(
-            Box::new(crate::Rag3dbConnection::in_memory().unwrap()),
-            None,
-        )
-        .unwrap()
+    let host = std::sync::Arc::new(
+        crate::daemon_host::DaemonHost::new()
+            .with_racines_de_code(crate::code_tree::Roots {
+                config: root.join("config"),
+                data: root.join("data"),
+            })
+            .with_background(std::sync::Arc::new(
+                crate::dataflow::background::Registry::new(),
+            ))
+            .with_runs_root(root.join("runs"))
+            .closes_with_its_witness(),
+    );
+    host.se_connaitre();
+    let session = host.open_session("offline-stream-control", None, vec![], None);
+    let opened = host.open(Some(&session), &path);
+    assert_eq!(opened["ok"], true, "{opened}");
+    let id = opened["result"]["id"].as_str().unwrap().to_string();
+    Rig { host, id }
 }
 #[test]
 fn a_complete_fragmented_write_reaches_the_real_file_node() {
@@ -81,8 +110,7 @@ fn a_complete_fragmented_write_reaches_the_real_file_node() {
     let (finish, usage) = assembled(&args, "tool_calls");
     assert_eq!(finish.reason, FinishReason::ToolCall);
     assert_eq!(usage.provider_finish, Some("tool_calls"));
-    let result =
-        crate::backend_tools::BackendTools { backend: &backend }.call(&finish.tool_calls[0]);
+    let result = backend.call(&finish.tool_calls[0]);
     eprintln!(
         "[offline-stream-complete] {}",
         json!({"finish":format!("{:?}",finish.reason),"arguments_bytes":args.len(),"result":result.content})
@@ -107,8 +135,7 @@ fn an_incomplete_length_write_keeps_its_bytes_and_is_refused_before_mutation() {
     assert_eq!(usage.provider_finish, Some("length"));
     assert_eq!(usage.completion_tokens, 8192);
     assert!(serde_json::from_str::<Value>(&finish.tool_calls[0].arguments).is_err());
-    let result =
-        crate::backend_tools::BackendTools { backend: &backend }.call(&finish.tool_calls[0]);
+    let result = backend.call(&finish.tool_calls[0]);
     let error: Value = serde_json::from_str(&result.content).unwrap();
     assert!(
         error["error"]
