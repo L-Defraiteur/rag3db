@@ -51,3 +51,27 @@ Un champ inséré pendant que le chat est prêt n'est pas désactivé, et `autoF
 le focus. La cause est ailleurs : un remontage désactivé (`chat.on` qui repasse à faux pendant une relecture), ou un
 autre élément qui prend le focus. Les deux témoins du focus disent maintenant, quand ils rougissent, les requêtes avec
 leurs instants, l'élément focalisé avec son chemin et l'état du champ. Le prochain rouge départagera.
+
+## Occurrence distincte du train rendez-vous — 3 décembre06:02:35
+
+Le train automatique23e415fc539f479c877dc9c1a7fe4a3e2d7b3c96,
+pusher-20261203-054647-356-recherche-schedules-per-account+1, refuse
+114/3/0. Le témoin the_input_takes_the_focus_when_the_chat_is_ready_before_it_is_mounted
+refuse AVANT assertion de focus : attente montage+activation20s, vue
+conversation inconnue67b90ef24e21, champ non monté, documentcomplete,
+ancienfalse/en_vol[]/erreurs[]. Un étatHTTP200 puis chats à57ms et20041ms.
+
+À rapprocher du diagnostic Money b6454615fb sur ce même ticket, sans causalité
+Money ou schedules : la deuxième lecture d'état peut être invoquée puis encore
+retenue1s en JS, donc absente du journal HTTP. Statuts du flux et compteur
+interception préawait manquent ; la source ne permet pas de trancher la cause
+fine du nonmontage. Aucun focus perdu d'un champ présent n'est prouvé ici.
+
+Archive PC recherche/proofs-schedules-browser-20261203-train-060235,
+16fichiers699026B, manifeste c4212aa0973fb877666d8dea1c07c8d4c93b07d3bc2c538c1a0d9a9045a4eeb8 ;
+copie locale -pc-local16/16sizeSHA0écart. Les deux autres refus sont des
+entrées PRETE des témoins liens/accords, rattachées au ticket navigation CP
+2026-12-03-deux-refus-navigateur-du-train-poignees-et-backend.md ; pas fusionnées
+avec le présent problème. Isolé378b2755ab116/1/0 refuse ensuite l'ancre seule,
+sans effacer ce groupe rouge. Lot rendu06:18:14/sorti de file. Aucun rejeu
+manuel, redépôt ou correction produit ; porteur Recherche/ED en appui UI.

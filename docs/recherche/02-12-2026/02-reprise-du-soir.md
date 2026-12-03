@@ -209,3 +209,67 @@ ni une faute du worker ; source comparative1bd170faef. ED conserve ancre à part
 Reste à recevoir et vérifier le verdict officiel de23e415 avant toute conclusion
 sur le lot. Cause fine/flake/culpabilité schedules ou TTY non établis.
 Aucun nouveau ticket ni copie parallèle de code, correctif ou rejeu engagé.
+
+## Verdict officiel final du lot — 3 décembre06:18:14
+
+La seconde tentative automatique est terminée : le pousseur rend
+recherche-schedules-per-account ROUGE navigateur, « second rouge de la même
+tête, sans rejeu ». Absence du lot confirmée dans queue.tsv ; aucune entrée
+landed pour l'enfant. La source déposée1b5c reste figée, propre et publiée.
+Aucun redépôt identique. Attendre une base corrigée compatible puis une
+qualification exacte fraîche avant toute nouvelle proposition.
+
+Deux groupes STRICTEMENT séparés, archivés sur PC puis réempreintés localement :
+
+| Passe | Tête composée | Verdict navigateur | Archive sous ~/.cache/rag3weaver-build/recherche/ | Fichiers / octets | SHA256 manifeste |
+|---|---|---|---|---|---|
+| train +1,06:02:35 | 23e415fc539f479c877dc9c1a7fe4a3e2d7b3c96 | 114/3/0,rc1,116,96s | proofs-schedules-browser-20261203-train-060235 | 16 / 699026 | c4212aa0973fb877666d8dea1c07c8d4c93b07d3bc2c538c1a0d9a9045a4eeb8 |
+| isolé,06:18:14 | 378b2755aba758929442f4556abe633239066661 | 116/1/0,rc1,112,40s | proofs-schedules-browser-20261203-isolated-061814 | 16 / 698634 | baf8614a9d68705c97fd3ff7d4116d4943040de7f3a8d28f2e8d85994e0f3dfb |
+
+Sources pusher-20261203-054647-356-recherche-schedules-per-account avec/sans
++1 ; validations respectives validation-z6qauwzk/validation-zk1132s7. Les16
+fichiers de chaque manifeste sont comparés source avant/après/destination.
+Copie locale de chacune suffixée -pc-local,16/16tailleSHA sans écart.
+Extra archive.json/manifest.json/official-events.tsv : métadonnées séparées
+du nombre de preuves. Première passe05:44, ses25preuves et ses isolés ancre
+restent intacts, jamais fusionnés avec les nouveaux groupes.
+
+### Attribution bornée, propriétaires coordonnés
+
+Le train +1 a trois refus différents de l'isolé :
+
+- chat::tests::resolved_links::the_chat_links_only_a_path_that_exists :
+  n.aller(chat,ready) refuse20s AVANT le message « où est le code ? » ;
+  aucune résolution/liens de chemin n'est exercée par cet échec.
+- chat_contextuel::une_fenetre_qui_n_est_pas_le_chat_compte_les_accords_en_attente :
+  n.aller(chat,PRETE) refuse20s AVANT message, seconde fenêtre ou carte.
+  Ce n'est pas une carte qui manque ou un compteur d'accords éprouvé.
+- open_folder_chat_tests::the_input_takes_the_focus_when_the_chat_is_ready_before_it_is_mounted :
+  conversation inconnue67b90ef24e21, champ absent, attente de montage/activation
+  non satisfaite ; l'assertion de focus n'est pas atteinte.
+
+Les deux premiers ont même conjonction #send présent/non désactivé et #lien
+texte exact « flux : ouvert », non départagée par les bruts. PagePrêt,
+documentcomplete,ancienfalse,en_vol[],erreurs[],HTTP200 ne prouvent pas lequel
+fait défaut, ni l'absence de SSE du worker. Source23e415 lue, pas seulement
+le nom du test. Rapprochement transmis à CP/TTY pour le ticket navigation
+existant cité plus haut ; aucune cause commune déduite avec l'ancre/focus.
+
+Focus : ticket existant docs/rag3weaver-archi/tickets/2026-11-23-le-champ-de-saisie-n-a-parfois-pas-le-focus-a-l-ouverture.md,
+porteur Recherche ; rapprochement avec l'occurrence Money b6454615fb
+NON causal, HTTPchat57ms puis20041ms peut être ouverture/relecture tardive
+avec k2 encore retenu dans JavaScript ; absence de ressource k2 ne démontre
+pas absence d'appel k2. Diagnostic partagé, pas de polling/sleep ajouté.
+
+L'isolé final ne refuse PLUS ces trois préconditions dans ce groupe, mais
+uniquement hive_task_thread::a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction
+sur dataset.lit=true : message0présent, pagecomplète, calme20s. Ticket ancre ED
+existant et source66efd cités, propriétaire informé du verdict exact. Ni ses
+verts locaux ni une bissection ne démontrent la cause propre aux rendez-vous.
+Le premier groupe et ses trois refus ne sont pas effacés par l'isolé.
+
+TTY reste en queue avec Embar selon queue/log, aucun changement de leur lot
+ou de la file. Aucune commande de build, navigateur, retry, redépôt, rebase
+ou nettoyage engagée par Recherche dans ce suivi. Aucun GO d'intégration ni
+clôture du ticket de tick. Suites d'auteur22/22 et F8 restent historiques sur
+1b5c : elles ne qualifient ni la nouvelle base à préparer ni un navigateur vert.

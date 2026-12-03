@@ -63,3 +63,13 @@ ancre sur ticket ED cité dans le rapport Recherche02-12/02.
 Seconde passe AUTO23e415fc53 encore en cours au relevé ; aucun verdict final
 anticipé, aucun rejeu/redépôt manuel et aucune attribution au changement de tick.
 Le présent suivi est sur la branche documentaire, source1b5c inchangée en file.
+
+## Retour officiel définitif du dépôt, 3 décembre06:18:14
+
+Le lot est RENDU ROUGE navigateur, sorti de file, non atterri. Train23e415
+114/3/0 (deux entrées PRETE avant scénarios et champ focus non monté) ; isolé
+378b2755ab116/1/0 (dataset.lit de l'ancre). Archives distinctes16fichiers
+chacune PC+local sans écart, hashes et tickets propriétaires dans rapport
+Recherche02-12/02. Aucun de ces refus n'établit une cause du changement de tick.
+Aucun redépôt identique ; attendre correction/base compatible et qualification
+exacte avant nouvelle proposition. TTY poursuit sa file, non touchée ici.
