@@ -65,7 +65,7 @@ pusher-20261203-032949-452-memoire-secret-fields-m1+1, 116/1/0, même lit absent
 18 fichiers copiés avant rotation avec manifeste dans
 journaux-ed/anchor-fix-20261203-occurrence2. Bissection automatique laissée seule.
 
-Témoin prévu : vrai serveur/MCP mailbox de la fixture existante et vrai Chrome ;
+Témoin prévu : vrai serveur et route HTTP mailbox de la fixture existante et vrai Chrome ;
 les vraies réponses HTTP thread sont retenues jusqu'à la première recherche
 infructueuse du hook. L'attente du témoin ne recherche pas elle-même l'id ;
 observateur natif de diagnostic enregistre recherche/libération/insertion/lit.
@@ -74,3 +74,12 @@ historique inventée. Deux autres témoins couvrent cible déjà présente,
 changement de hash, annulation de l'ancienne cible, puis démontage (timer et
 observation débranchés, aucune réaction ultérieure). Publier et voir rouge
 AVANT correctif ; rebâtir et qualifier les deux consommateurs après correction.
+
+Premier lancement 87c17f82e3 : rc101/0 succès/3 échecs AVANT navigateur,
+atelier_fichiers.rs857 refuse le découpage granite-278m sans compteur de jetons.
+Le profil minimal natif/code/daemon/navigateur omettait token-count ; le
+pousseur canonique l'a via burn-embedder. Ce rouge de prérequis est conservé
+dans anchor-arrival-20261203-red ; il ne prouve aucun comportement de l'ancre.
+Correction de recette SEULE : ajouter token-count explicitement. Ne pas
+modifier le gabarit/compteur ni ignorer les témoins pour contourner ce refus.
+Toujours aucun correctif de Thread/useAnchor avant le vrai rouge déterministe.
