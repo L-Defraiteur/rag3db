@@ -20,3 +20,15 @@ Le 2 décembre, le manifeste de la sonde (deux entités, `signals: []` partout, 
 1. Un témoin rouge : un manifeste sans aucun signal dense et sans service d'embarquement se charge et s'ouvre, sans
    avertissement de vecteurs en dette.
 2. N'exiger la déclaration que si `needs_embeddings()` le demande.
+
+## Correctif et reprise autorisée
+
+Correctif lexical e9a7e5b2b6 :4témoins natifs et check_features9/9 verts sur
+l'ancienne base ; rouge logique source1b850455d8 avant correctif conservé.
+Verdict officiel3décembre05:29:08 : lot rendu pour conflit de repose dans le
+ticket Directory persistant sur b5352c2e50, absent de queue/landed. Reprise
+autorisée par Lucie sur branche neuve cx-emb-lexical-backend-20261203-r2 ;
+composition qui préserve les informations récentes des deux branches puis
+requalification exacte avant redépôt normal. Ce ticket reste ouvert en attendant
+l'intégration ; aucun modèle factice, SDK ou préparation PR41/46 modifié.
+Rapport docs/embarquement/03-12-2026/03-repose-du-lot-lexical.md.
