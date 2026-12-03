@@ -41,3 +41,15 @@ automatique du lot seul. Garder les journaux complets et le premier contexte,
 ne pas déclarer flake ni responsabilité exclusive sur ces seules signatures.
 Aucun changement de code, timeout, file, pause ou limite de ressources ici.
 Le lot recherche output: reste bloqué par l'atterrissage des poignées.
+
+## Coordination ED et worker
+
+ED confirme le ticket d'ancre sur sa branche non intégrée :
+[preuve et correctif d'ancre](https://github.com/L-Defraiteur/rag3db/blob/66efd990ed/docs/everything-declarative/tickets/2026-12-03-une-ancre-de-fil-peut-manquer-un-message-monte-apres-sa-tentative-unique.md),
+branche cx-ed-anchor-arrival-r1, tête66efd990ed (diagnostic seul7922d6933e).
+Son rouge déterministe et ses verts locaux ne valent ni atterrissage ni
+résolution du présent train. Pas de mutation de file autorisée pour ce mandat.
+Pour le second, le PRETE est une conjonction : #send.disabled, texte du lien
+et état du flux sont à distinguer avant attribution. La page visible « Prêt »
+ne suffit pas à identifier lequel manque ; aucun défaut TTY n'est établi.
+TTY a reçu ce ticket et les bruts, demande de confirmation du portage en cours.
