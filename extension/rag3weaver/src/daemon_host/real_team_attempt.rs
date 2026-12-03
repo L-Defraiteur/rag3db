@@ -34,6 +34,7 @@ fn attempt(paid: bool) {
     let binary=crate::daemon_host::navigateur::navigateur_ou_saut("a17-real-recipe").expect("browser required");
     let d=tempfile::tempdir().unwrap();
     let proof_dir=std::env::var_os("RAG3WEAVER_TEAM_PROOF").map(std::path::PathBuf::from).unwrap_or_else(||d.path().join("proof"));
+    let proof_dir=if paid {proof_dir}else{proof_dir.join("local-real-recipe")};
     std::fs::create_dir_all(&proof_dir).unwrap();
     let film=Film::new(&proof_dir.join("guarded-film"),"A17 first real recipe");
     let gates=Factories::new(film.gate(),["orchestrator","analyste","auxiliary"].into_iter().map(|r|(r.to_string(),role_source(r))).collect());
