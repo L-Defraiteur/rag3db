@@ -66,6 +66,18 @@ fn named_double() -> crate::daemon_host::chat::ModeleNomme {
     })
 }
 
+// Observed inside the unique meter: an admission refused by the ledger never increments this.
+fn observe_model(model: Arc<dyn Llm>, calls: Arc<Mutex<Vec<String>>>) -> Arc<dyn Llm> {
+    Arc::new(CallbackLlm::new(
+        model.name().to_string(),
+        model.context_len(),
+        move |turns, opts, sink| {
+            calls.lock().unwrap().push(model.name().to_string());
+            model.generate(turns, opts, sink)
+        },
+    ))
+}
+
 fn write_refusal(name: &str, evidence: Value) {
     eprintln!("[team-refusal] {evidence}");
     if let Some(root) = std::env::var_os("RAG3WEAVER_TEAM_PROOF") {
@@ -256,11 +268,14 @@ fn run_delivery_summary(refuse_child: bool) {
         ledger_root.join("usage"),
         prices,
     ));
+    let generated = Arc::new(Mutex::new(Vec::new()));
+    let chat_generated = generated.clone();
+    let named_generated = generated.clone();
     let raw_chat = orchestrator(seen.clone());
     let chat_ledger = ledger.clone();
     let metered_chat: ChatModel = Arc::new(move |source| {
         Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
-            raw_chat(source)?,
+            observe_model(raw_chat(source)?, chat_generated.clone()),
             chat_ledger.clone(),
             "scripted-orchestrator",
             "synthetic-b2",
@@ -271,7 +286,7 @@ fn run_delivery_summary(refuse_child: bool) {
     let named_ledger = ledger.clone();
     let metered_named: crate::daemon_host::chat::ModeleNomme = Arc::new(move |source| {
         Ok(Arc::new(crate::usage_ledger::MeteredLlm::new(
-            raw_named(source)?,
+            observe_model(raw_named(source)?, named_generated.clone()),
             named_ledger.clone(),
             &source.model,
             "synthetic-b2",
@@ -557,7 +572,8 @@ fn run_delivery_summary(refuse_child: bool) {
         .resumes_en_attente(&task.id);
     let (billing_lines, billing_bad) = ledger.lines(&utc_day[..7]);
     let billing_report = ledger.report(&utc_day[..7], &utc_day);
-    let evidence = json!({"event_bus_scopes":event_bus_scopes,"journal_pending":journal_pending,"journal_inventory":journal_inventory,"task_backend_id":task.id,"task_url":uri,"billing":{"lines":billing_lines,"unreadable":billing_bad,"report":billing_report},"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
+    let actual_generations = generated.lock().unwrap().clone();
+    let evidence = json!({"actual_local_generations":actual_generations,"event_bus_scopes":event_bus_scopes,"journal_pending":journal_pending,"journal_inventory":journal_inventory,"task_backend_id":task.id,"task_url":uri,"billing":{"lines":billing_lines,"unreadable":billing_bad,"report":billing_report},"scenario":"team-dispatch", "model_kind":"scripted", "actual_model_calls":false, "journals": journals,
         "ui":visible, "output":output, "orchestrator":seen.lock().unwrap().clone(), "analyst_requests":requests,
         "resolved_roles":resolved,"factory_events":gates.events.lock().unwrap().clone(),"capture_ready":capture_ready,
         "model_admissions":std::fs::read_to_string(capture_dir.join("model-admissions.jsonl")).unwrap(),
@@ -585,7 +601,7 @@ fn run_delivery_summary(refuse_child: bool) {
         .collect();
     assert_eq!(
         reservations.len(),
-        if refuse_child { 3 } else { 6 },
+        actual_generations.len(),
         "one reservation per actual scripted generation: {evidence}"
     );
     assert_eq!(
@@ -593,6 +609,20 @@ fn run_delivery_summary(refuse_child: bool) {
         reservations.len(),
         "every reservation settled: {evidence}"
     );
+    for slug in [
+        "scripted-orchestrator",
+        "scripted-analyst",
+        "scripted-auxiliary",
+    ] {
+        assert_eq!(
+            reservations.iter().filter(|l| l.slug == slug).count(),
+            actual_generations
+                .iter()
+                .filter(|s| s.as_str() == slug)
+                .count(),
+            "actual calls and reservations match per model: {evidence}"
+        );
+    }
     for r in &reservations {
         let matches: Vec<_> = settlements.iter().filter(|l| l.id == r.id).collect();
         assert_eq!(matches.len(), 1, "unique settlement: {evidence}");
@@ -661,12 +691,13 @@ fn run_delivery_summary(refuse_child: bool) {
         .iter()
         .filter(|l| l.slug == "scripted-auxiliary")
         .collect();
-    assert_eq!(auxiliaries.len(), 1);
-    assert_eq!(
-        &auxiliaries[0].caller, parent,
-        "scout keeps exact controller across threads: {evidence}"
-    );
-    assert!(auxiliaries[0].ancestor_runs.is_empty());
+    for auxiliary in auxiliaries {
+        assert_eq!(
+            &auxiliary.caller, parent,
+            "every actual scout keeps exact controller across threads: {evidence}"
+        );
+        assert!(auxiliary.ancestor_runs.is_empty());
+    }
     assert!(
         journals
             .iter()
