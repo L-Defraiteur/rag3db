@@ -51,3 +51,67 @@ Un champ inséré pendant que le chat est prêt n'est pas désactivé, et `autoF
 le focus. La cause est ailleurs : un remontage désactivé (`chat.on` qui repasse à faux pendant une relecture), ou un
 autre élément qui prend le focus. Les deux témoins du focus disent maintenant, quand ils rougissent, les requêtes avec
 leurs instants, l'élément focalisé avec son chemin et l'état du champ. Le prochain rouge départagera.
+
+## Nouveau rouge du 3 décembre — passage Money, avant l'assertion de focus
+
+Porteur du diagnostic UI : recherche, avec ED pour le chemin d'état/flux de
+l'IDE. Trace relevée par G à la demande de Lucie ; aucun rejeu manuel.
+Le lot produit Money reste figé sur `a29913e91c87ef7ea6668f29943c551653121c17`.
+La composition M1/Money est un autre sujet, repris séparément par mémoire.
+
+### Trace exacte du pousseur (heures du journal PC)
+
+- 02:01:44 : Money seul reposé sur `1b6f2a1677bcfb9aebdde42be1896f3c3b7bec93`,
+  tête jouée `d56ac8b15e2e3f7d0c30fd1ea58b9f7af9a3a86c`.
+- 02:16:32 : passe `pusher-20261203-020139-186-money-field-20261202`
+  ROUGE navigateur, 115 passés, 1 échec, 0 ignoré ; pic 22 199 078 912 octets.
+  Les six témoins Money, code_sync27, code36, lectures30 et features9/9 ont passé.
+  La lib annonce3545 passés/147 ignorés : ces ignorés ne sont pas qualifiés.
+- 02:17:36 : le pousseur constate le même test vert seul×3 (chaque relance :
+  1 passé, 0 échec/ignoré, 2.52s) et garde Money en file pour une seconde passe.
+- 02:17:45–53 : deuxième passe automatique en train avec search-in-files,
+  tête composée `0c441ea2a19b55b2074f763ae6a5e62ffcedee69` sur la même base.
+  Aucun résultat de cette seconde passe n'est déduit des trois relances.
+
+### Ce que dit réellement navigateur.log
+
+Test `daemon_host::open_folder_chat_tests::the_input_takes_the_focus_when_the_chat_is_ready_before_it_is_mounted`,
+attente levée dans `src/daemon_host/navigateur.rs:655`, avant l'assertion finale
+sur document.activeElement du témoin :
+
+> the input mounted, the chat ready : « !!document.querySelector('#message') && !document.querySelector('#message').disabled » jamais vraie en 20 s (20 s de calme)
+
+La vue est `conversation inconnue : 2d3c9f8d64a5`, en_vol=[], erreurs=[].
+Le document est complete. Ressources relevées : `/ide/etat` à35ms/durée24ms,
+`/ide/chat?backend=2d3c9f8d64a5` à61ms puis20043ms (HTTP200). Le relevé ne
+montre qu'une lecture d'état, donc pas de seconde réponse d'état ramenant le
+backend masqué par l'instrumentation. Il ne contient pas les corps des deux
+réponses chat : HTTP200 ne prouve pas leur champ on.
+
+Le témoin remplace volontairement backends par[] au premier `/ide/etat` et
+retarde la deuxième lecture d'une seconde. Il suppose cette deuxième lecture,
+mais ne la déclenche pas dans l'interception. `Chat.tsx` sélectionne le backend
+par state.backends.find, puis rend « conversation inconnue » si absent. Cette
+trace situe le blocage avant le montage du champ ; elle ne prouve pas une perte
+de focus d'un champ monté. Piste à départager avec le propriétaire UI : comment
+la seconde lecture est-elle déclenchée et appliquée dans le chemin événementiel,
+et quelles transitions expliquent les trois verts isolés ? Pas de polling ni
+sleep ajouté pour masquer le défaut, pas de correction produit engagée par G.
+
+Aucune modification de UI/bundle/témoin navigateur dans le diff propre de Money.
+Cela ne suffit pas à exclure un effet indirect ; aucune causalité Money n'est
+établie par le journal. Ce rouge ne doit être ni rebaptisé défaut Money ni effacé
+par les trois verts isolés. Le ticket reste ouvert pour le diagnostic UI.
+
+### Preuves conservées
+
+Sur luciepc sous `~/.cache/rag3weaver-build/` :
+`pusher-20261203-020139-186-money-field-20261202/{navigateur.log,resume.log}`,
+`pusher-20261203-020139-186-money-field-20261202-relance-{1,2,3}/{relance.log,resume.log}`.
+Validation rouge : `validations/validation-tu9tftgc`.
+
+- navigateur.log SHA256 : `14af0634605cf91b93c70a3c4d383047d8fd44138eda9b1e4b8293542e529cf1`
+- resume.log SHA256 : `ba78988ed36a03c2b063f5c3a73eb1e2febb53c8701de10448290f5410755212`
+
+La trace n'autorise aucun rejeu manuel ni changement du lot Money en cours de
+passe. Mémoire peut demander son pin à G pour M1 ; ne pas mêler les deux causes.
