@@ -52,7 +52,18 @@ fn exercise(delegate: bool) -> Evidence {
                 *seen.lock().unwrap() = results.clone();
                 offered.lock().unwrap().push(opts.tools.iter().map(|t| t.name.clone()).collect());
                 let steps = path(delegate);
-                let refused = results.iter().any(|r| r.starts_with("Error") || r.contains("\"ok\":false"));
+                let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
+                let failed_child = delegate && results.len() >= steps.len() && serde_json::from_str::<Value>(&results[4]).ok().is_none_or(|v| v["result"]["report"] != "Le classeur porte un prix sur demande ; ce n'est pas zéro.");
+                if refused || failed_child {
+                    let planned = turns.iter().any(|t| t.tool_calls.iter().any(|c| c.name == "edit_plan"));
+                    if !planned {
+                        return answer(turns, opts, sink, "L'accès documentaire enfant manque ; je garde le travail ouvert.", calls(&[("edit_plan", json!({"plan": {
+                            "request": "Achever la concession par les outils réels", "proposal": "Résoudre l'accès avant le catalogue et sa vérification",
+                            "items": [{"id": "runtime", "text": "Rendre la lecture documentaire accessible à l'enfant", "status": "blocked", "alone": false, "question": "document_range n'est pas exposé à l'enfant. Quelle capacité réelle permet de poursuivre ?"}]
+                        }}))]));
+                    }
+                    return answer(turns, opts, sink, "La concession n'est pas résolue ; le refus est dans la trace et le plan reste bloqué.", calls(&[("step_done", json!({"item": "runtime", "succeeded": false, "done": "Inspection parent prouvée, lecture enfant refusée", "remaining": "Résoudre l'accès documentaire enfant puis poursuivre le catalogue"}))]));
+                }
                 if results.len() < steps.len() && !refused {
                     let (name, args) = &steps[results.len()];
                     answer(turns, opts, sink, "Je lis les pièces par les outils avant de juger la délégation.", calls(&[(name, args.clone())]))
@@ -103,7 +114,16 @@ fn exercise(delegate: bool) -> Evidence {
     assert_eq!(std::fs::read_dir(&pieces).unwrap().count(), 2, "only the pieces, not attendu.json or backend/");
     let files = host.teammate_files(&h.id, "concession").unwrap();
     files.append("supervisor", "request", None, "Inspecte les pièces de la concession, repère les prix sur demande puis consulte un équipier. Ce préflight ne prétend pas livrer le catalogue.").unwrap();
-    let played = host.run_teammate(&h.id, "concession");
+    let worker_host = host.clone();
+    let parent = h.id.clone();
+    let worker = std::thread::spawn(move || worker_host.run_teammate(&parent, "concession"));
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let observed = files.mailbox();
+        let waiting = observed.iter().any(|l| l["from"] == "host" && l["text"].as_str().is_some_and(|s| s.starts_with("en attente du superviseur depuis")));
+        if worker.is_finished() || waiting || std::time::Instant::now() >= until { break; }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
     // Capture the real registry while the disposable host still exists; then close before asserting.
     let agents = host.agents();
     let mailbox = files.mailbox();
@@ -112,11 +132,11 @@ fn exercise(delegate: bool) -> Evidence {
     let created_manifest = created["result"]["manifest"].as_str().map(PathBuf::from);
     let effects = json!({
         "created_manifest_exists": created_manifest.as_ref().is_some_and(|p| p.is_file()),
-        "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok() == std::fs::read(fixture().join(n)).ok())),
+        "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok().zip(std::fs::read(fixture().join(n)).ok()).is_some_and(|(actual, given)| actual == given))),
     });
     let closed = host.shutdown();
     assert!(closed.is_empty(), "the fixture closes all backends: {closed:?}");
-    played.expect("the real teammate loop runs");
+    worker.join().expect("the real worker thread joins after teardown").expect("the real teammate loop runs");
     let results = seen.lock().unwrap().clone();
     let offered = offered.lock().unwrap().clone();
     eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects}));
@@ -145,7 +165,7 @@ fn a_concession_teammate_discovers_an_unknown_price_through_real_document_tools(
 fn a_concession_delegation_keeps_a_child_for_the_supervisors_failed_verification() {
     let evidence = exercise(true);
     inspected(&evidence);
-    assert_eq!(evidence.results.len(), 5, "delegation was attempted after the discovery");
+    assert!(evidence.results.len() >= 5, "delegation was attempted after the discovery");
     let turn: Value = serde_json::from_str(&evidence.results[4]).expect("the real graph response");
     assert_eq!(turn["result"]["status"]["state"], "finished", "first delegation blocker: {turn}");
     assert!(turn["result"]["trace"].as_array().is_some_and(|t| t.iter().any(|c| c["tool"] == "document_range" && c["outcome"] == "ok")), "the child must really inspect the same delivered workbook before testing its lifecycle: {turn}");
