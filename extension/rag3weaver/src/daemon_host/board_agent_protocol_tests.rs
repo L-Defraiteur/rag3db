@@ -44,7 +44,7 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     let model:ChatModel=Arc::new(move |_|->Result<Arc<dyn Llm>,String>{
         let (events,barrier,foreign,steps)=(events.clone(),barrier.clone(),foreign.clone(),steps.clone());
         let (own,closed)=(own.clone(),closed.clone());
-        Ok(Arc::new(CallbackLlm::new("scripted-board-protocol",16384,move|turns,opts,sink|{
+        Ok(Arc::new(CallbackLlm::new("scripted-board-protocol",65536,move|turns,opts,sink|{
             let step=steps.fetch_add(1,Ordering::SeqCst);
             events.lock().unwrap().push(json!({"step":step,"catalogue":opts.tools.iter().map(|t|t.name.clone()).collect::<Vec<_>>(),"turns":turns}));
             let next=match step {
@@ -118,34 +118,88 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     for e in &events {let cat=e["catalogue"].as_array().unwrap();assert!(cat.contains(&json!("list_tickets"))&&cat.contains(&json!("read_ticket")));assert!(!cat.contains(&json!("edit_file"))&&!cat.contains(&json!("write_ticket"))&&!cat.contains(&json!("run_command")));}
 }
 
-/// The team demo also needs a delegated agent, not just the root chat's facade.
+/// Keep the adapter gate distinct from the real graph entry, and preserve the original red pin.
 #[test]
-fn a_delegated_agent_can_read_the_same_project_tickets() {
+fn a_delegated_agent_can_read_the_same_project_tickets() { delegated_board_read(false); }
+
+#[test]
+fn a_graph_delegates_project_ticket_reading_without_write_capability() { delegated_board_read(true); }
+
+fn delegated_board_read(through_graph:bool) {
     use crate::dataflow::agent_turn_node::TurnInput;
     let d=tempfile::tempdir().unwrap();
-    let (repo,manifest)=project_fixture(d.path());
+    let (repo,manifest)=project_fixture(&d.path().join("project"));
+    let (_other_repo,other_manifest)=project_fixture(&d.path().join("other-project"));
+    let question="Qu’est-ce qui est prêt à être déployé ? Périmètre : tickets de ce projet, du 2 au 3 décembre 2026. Lecture seule.";
+    if through_graph {
+        let graph=format!("%% tool: board_review\n%% description: read this project's tickets with a delegated agent\n%% result: child.turn\ngraph LR\n child[\"AgentTurnNode(agent='teammate', prompt='{question}', tools=[\"list_tickets\",\"read_ticket\"], limits={{\"max_steps\":8}})\"]\n");
+        std::fs::write(manifest.parent().unwrap().join("board_review.mmd"),graph).unwrap();
+        let mut m:Value=serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+        m["graph_runs"]=json!({"nodes":["AgentTurnNode"]});
+        m["tools"]["board_review"]=json!({"graph":"board_review.mmd","policy":{"read_files":true,"call_models":true}});
+        std::fs::write(&manifest,serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    }
     let models=d.path().join("code-roots/config/templates/models");
     std::fs::create_dir_all(&models).unwrap();
     std::fs::write(models.join("roles.json"),json!({"roles":{"small":["scripted-board-child"]}}).to_string()).unwrap();
     std::fs::write(models.join("catalog.json"),json!({"models":[{"name":"scripted-board-child","access":"compatible","provider":"openai","model":"scripted-board-child","address":"http://127.0.0.1:1"}]}).to_string()).unwrap();
     let observed=Arc::new(Mutex::new(Vec::<Value>::new()));
-    let recorded=observed.clone();
+    let foreign_id=Arc::new(Mutex::new(String::new()));
+    let own_id=Arc::new(Mutex::new(String::new()));
+    let closed_id=Arc::new(Mutex::new(String::new()));
+    let steps=Arc::new(AtomicUsize::new(0));
+    let (recorded,foreign,own,closed,counter)=(observed.clone(),foreign_id.clone(),own_id.clone(),closed_id.clone(),steps.clone());
     let host=Arc::new(hote(d.path(),Arc::new(|_|Err("parent model must not be called in child gate".into()))).with_modele_nomme(Arc::new(move |_| {
-        let recorded=recorded.clone();
-        Ok(Arc::new(CallbackLlm::new("scripted-board-child",8192,move|turns,opts,sink|{
-            recorded.lock().unwrap().push(json!({"catalogue":opts.tools.iter().map(|t|t.name.clone()).collect::<Vec<_>>(),"turns":turns}));
-            if turns.last().is_some_and(|t|t.role=="tool") {return MockLlm::new("Lecture du tableau enfant non qualifiée ; vérifier le reçu.").generate(turns,opts,sink);}
-            MockLlm::new("").with_tool_calls(vec![("list_tickets","{}")]).generate(turns,opts,sink)
+        let (recorded,foreign,own,closed,counter)=(recorded.clone(),foreign.clone(),own.clone(),closed.clone(),counter.clone());
+        Ok(Arc::new(CallbackLlm::new("scripted-board-child",65536,move|turns,opts,sink|{
+            let step=counter.fetch_add(1,Ordering::SeqCst);
+            recorded.lock().unwrap().push(json!({"step":step,"catalogue":opts.tools.iter().map(|t|t.name.clone()).collect::<Vec<_>>(),"turns":turns}));
+            let next=match step {
+                0=>vec![("list_tickets",json!({}))],
+                1=>{let v=payload(turns);let Some(id)=v["tickets"][0]["id"].as_str() else {return MockLlm::new("Liste non qualifiée ; vérifier le reçu.").generate(turns,opts,sink)};*own.lock().unwrap()=id.to_string();vec![("read_ticket",json!({"id":id}))]},
+                2=>vec![("read_ticket",json!({"id":foreign.lock().unwrap().clone()}))],
+                3=>vec![("list_tickets",json!({"project":"other-project"}))],
+                4=>vec![("read_ticket",json!({"id":own.lock().unwrap().clone(),"path":"../../outside.md"}))],
+                5=>vec![("list_tickets",json!({"state":"closed"}))],
+                6=>{let v=payload(turns);let Some(id)=v["tickets"][0]["id"].as_str() else {return MockLlm::new("Clos non qualifié ; vérifier le reçu.").generate(turns,opts,sink)};*closed.lock().unwrap()=id.to_string();vec![("read_ticket",json!({"id":id}))]},
+                7=>return MockLlm::new("Lecture des tickets du projet terminée ; aucun déploiement inféré.").generate(turns,opts,sink),
+                _=>panic!("unexpected child generation {step}")
+            };
+            let args:Vec<_>=next.iter().map(|(_,a)|a.to_string()).collect();
+            MockLlm::new("").with_tool_calls(next.iter().zip(&args).map(|((n,_),a)|(*n,a.as_str())).collect()).generate(turns,opts,sink)
         })))
     })));
+    let other=host.hosted(&other_manifest).unwrap();
+    let foreign_receipt=host.with_backend(&other,|b|{
+        let inner=crate::backend_tools::BackendTools{backend:b};let tools=OutilsDuChat::de(b,&inner,false);
+        tools.call(&call("foreign-list","list_tickets",json!({})))
+    }).expect("another project opens");
+    let foreign_list:Value=serde_json::from_str(&foreign_receipt.content).unwrap();
+    *foreign_id.lock().unwrap()=foreign_list["tickets"][0]["id"].as_str().expect("actual foreign listed ID").to_string();
     let backend=host.hosted(&manifest).unwrap();
-    host.with_backend(&backend,|_|()).unwrap();
-    let adapter=(host.agent_adapters(&backend.id))("teammate").expect("real teammate adapter");
-    let input=TurnInput{prompt:"Qu’est-ce qui est prêt à être déployé ? Périmètre : tickets de ce projet, du 2 au 3 décembre 2026. Lecture seule.".into(),tools:Some(vec!["list_tickets".into(),"read_ticket".into()]),limits:json!({"max_steps":4}),..Default::default()};
-    let out=adapter.turn(&input);
+    let input=TurnInput{prompt:question.into(),tools:Some(vec!["list_tickets".into(),"read_ticket".into()]),limits:json!({"max_steps":8}),..Default::default()};
+    let out:Result<Value,String>=if through_graph {
+        crate::backend::with_agent_adapters(Some(host.agent_adapters(&backend.id)),||host.with_backend(&backend,|b|b.call("board_review",json!({})))).and_then(|r|r)
+    } else {
+        host.with_backend(&backend,|_|()).map(|_|{
+            let adapter=(host.agent_adapters(&backend.id))("teammate").expect("real teammate adapter");
+            serde_json::to_value(adapter.turn(&input)).unwrap()
+        })
+    };
     let events=observed.lock().unwrap().clone();
-    let proof=json!({"backend_id":backend.id,"project_root":repo,"input":input,"model_kind":"scripted","actual_model_calls":false,"observations":events,"output":out});
-    if let Some(dir)=std::env::var_os("RAG3WEAVER_BOARD_PROOF") {std::fs::create_dir_all(&dir).unwrap();std::fs::write(std::path::Path::new(&dir).join("agent-board-child-gate.json"),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();}
-    let catalogue=events.first().expect("actual delegated model invocation")["catalogue"].as_array().unwrap();
-    assert!(catalogue.contains(&json!("list_tickets"))&&catalogue.contains(&json!("read_ticket")),"delegated model has no project-board tools: {catalogue:?}; output={out:?}");
+    let proof=json!({"through_graph":through_graph,"backend_id":backend.id,"project_root":repo,"input":input,"model_kind":"scripted","actual_model_calls":false,"foreign_list_receipt":foreign_receipt,"observations":events,"output":out});
+    if let Some(dir)=std::env::var_os("RAG3WEAVER_BOARD_PROOF") {std::fs::create_dir_all(&dir).unwrap();let name=if through_graph {"agent-board-child-graph.json"} else {"agent-board-child-gate.json"};std::fs::write(std::path::Path::new(&dir).join(name),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();}
+    assert!(out.is_ok(),"real delegated entry refused: {out:?}");
+    assert!(!events.is_empty(),"no actual delegated model invocation: {out:?}");
+    for e in &events {assert_eq!(e["catalogue"],json!(["list_tickets","read_ticket"]),"actual child catalogue");}
+    assert_eq!(steps.load(Ordering::SeqCst),8);
+    let receipts:Vec<Value>=events.last().unwrap()["turns"].as_array().unwrap().iter().filter(|t|t["role"]=="tool").map(|t|serde_json::from_str(t["content"].as_str().unwrap()).unwrap()).collect();
+    assert_eq!(receipts.len(),7);
+    assert_eq!(receipts[0]["tickets"].as_array().unwrap().len(),1);
+    assert_eq!(receipts[1]["content"],json!(SAMPLES[0].1),"real child read in origin project");
+    for i in 2..5 {assert!(receipts[i]["error"].is_string(),"project-bound refusal {i}: {}",receipts[i]);}
+    assert_eq!(receipts[5]["tickets"].as_array().unwrap().len(),1);
+    assert_eq!(receipts[6]["content"],json!(SAMPLES[1].1),"closed ticket read in origin project");
+    assert_eq!(std::fs::read_to_string(repo.join(SAMPLES[0].0)).unwrap(),SAMPLES[0].1);
+    assert_eq!(std::fs::read_to_string(repo.join(SAMPLES[1].0)).unwrap(),SAMPLES[1].1);
 }
