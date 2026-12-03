@@ -267,3 +267,27 @@ branche recherche/reprise-02dec-2026. Ses données d'archive sont une transmissi
 EMB, pas un réempreintage recherche. CP a effectivement listé et lu le résumé de
 /home/lucied/.cache/rag3weaver-build/archives/emb-lexical-browser-isolated-20261203-072035/pusher-20261203-065026-061-emb-lexical-backend-02-12/navigateur.log ;
 cela confirme ce préfixe absolu, sans vérifier le manifeste complet.
+
+## Train TTY+Usage07:38:39 : trois entrées chat refusées
+
+Signal TTY sur mandat Lucie : train592eddb2dcf6d081344d79538d1e41c0eb113366,
+navigateur117PASS/3FAIL/0ignored. Trois signatures à rapprocher du prérequis :
+- atelier_fichiers::the_context_gauge_says_what_weighs_on_hover, log724-725 ;
+- worktrees::tests::la_carte_de_l_avancement_glisse_sous_l_appel_et_reparait_au_rechargement, log740-741 ;
+- worktrees::tests::la_fin_de_l_index_se_dit_dans_le_chat_de_l_atelier_et_la_barre, log755-756.
+Toutes refusent n.aller(chat, PRETE) AVANT leurs actions ; source exacte
+vérifiée par TTY pour fin d'index:1160-1163 et carte:1253-1256. Document
+complete, ancien=false, en_vol[], erreurs[], deux requêtes chat HTTP200 pour
+chaque cas ; #send et #lien restent indépartagés. Ne pas attribuer défaut de
+jauge, de carte ou de notification d'index à partir de ces prérequis manquants.
+
+Archive PC selon TTY : ~/.cache/rag3weaver-build/archives/tty-question-restart-train-20261203-073839,
+32 fichiers,2513423 octets, copie locale tailles/SHA sans écart, manifeste SHA256
+728f4fda0d4aa9fe2d9d23fea17501e4d93bc59eb26766d6dd02c1e267cd7578.
+[Rapport TTY](https://github.com/L-Defraiteur/rag3db/blob/46a337ecfa/docs/tty/03-12-2026/03-preuves-du-train-navigateur-question-usage.md),
+branche tty-restart-browser-proof-03dec. Ces références sont une transmission
+TTY, sans vérification intégrale CP revendiquée.
+Après concertation TTY/nect4r, les trois tests Usage sont ok(log677-679),
+preuve distincte ; pas de ticket navigateur supplémentaire. Isolé automatique
+TTYd44ad82fb5 en cours au signal, aucun verdict anticipé, run ou redépôt manuel.
+A2 reste distinct et suspendu selon TTY ; aucune cause commune déduite.
