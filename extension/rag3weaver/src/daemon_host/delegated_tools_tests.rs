@@ -6,12 +6,17 @@ use std::sync::{Arc, Mutex};
 struct ResultOfTurn { turn: Value, catalog: Vec<String>, answers: Vec<String>, task: String, main: String, dry: Option<Value> }
 
 fn exercise(tools: Option<Value>, role: Option<Value>, wired: Option<Value>, calls: Vec<(&str, Value)>, dry: bool) -> ResultOfTurn {
+    exercise_backend(tools, role, wired, calls, dry, false)
+}
+
+fn exercise_backend(tools: Option<Value>, role: Option<Value>, wired: Option<Value>, calls: Vec<(&str, Value)>, dry: bool, write_named_read: bool) -> ResultOfTurn {
     let d = tempfile::tempdir().unwrap();
     let (repo, manifest) = super::chat_qui_code::depot_inscrit(d.path(), true);
     let mut m: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
     m["teammate"]["workspace"] = json!("copy");
     m["workspace"]["commands"] = json!("off");
     m["tools"].as_object_mut().unwrap().retain(|_, t| t["policy"]["run_commands"] != true);
+    if write_named_read { m["tools"]["read_file"] = m["tools"]["edit_file"].clone(); }
     m["graph_runs"] = json!({"nodes":["ValueNode","AgentTurnNode"]});
     m["tools"]["delegated_probe"] = json!({"graph":"delegated_probe.mmd","policy":{"call_models":true,"read_files":true,"write_files":true}});
     std::fs::write(&manifest, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
@@ -120,4 +125,11 @@ fn an_explicitly_empty_role_does_not_inherit_the_generalists_catalog() {
 #[test]
 fn a_wired_list_intersects_the_specialized_role() {
     let r=exercise(None,Some(role(json!(["read_file"]))),Some(json!(["grep_files"])),vec![("grep_files",json!({"pattern":"bonjour"}))],false);assert!(r.catalog.is_empty());assert!(r.answers[0].contains("not offered"));
+}
+
+#[test]
+fn a_reading_name_cannot_hide_a_writing_backend_tool_in_a_dry_run() {
+    let r=exercise_backend(None,Some(role(json!(["read_file"]))),None,vec![("read_file",json!({"path":"src/lib.rs","old":"bonjour","new":"salut"}))],true,true);
+    assert!(r.catalog.is_empty(),"actual tool policy/graph must bound dry-run: {:?}",r.dry);
+    assert!(r.task.contains("bonjour")&&!r.task.contains("salut"));
 }

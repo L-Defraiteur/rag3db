@@ -94,3 +94,13 @@ aucune suite supplémentaire pour ces chemins. Pas de lib entière auteur.
 Target ED connu conservé ; ménage local par helper commun si plafond/volume
 l'impose, aucun SDK rebâti. Dépôt indépendant sur master, pas parent live,
 ni Usage/L1, ni correction du routage document_range.
+
+
+Contre-exemple complémentaire avant finalisation : un backend peut donner
+le nom read_file à un graphe d'édition autorisé. La table reading_tools ne
+suffit pas à qualifier ce catalogue réel pour dry_run. Nouveau juge publié
+avant correction : rôle borné read_file, même nom sur graphe/politique write,
+dry_run doit remplacer le tour avant le modèle et laisser le fichier intact.
+Réutiliser reads_only/snapshot_safe et la politique réelles du catalogue,
+aucun routage supplémentaire. La passe 2080 est conservée comme étape,
+pas qualification de la future tête comportant ce nouveau juge.
