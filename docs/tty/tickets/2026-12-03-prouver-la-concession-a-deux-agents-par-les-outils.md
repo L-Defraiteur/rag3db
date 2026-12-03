@@ -1,6 +1,6 @@
 # Prouver la concession à deux agents par les outils
 
-- **État** : en cours — profil CPU qualifié3bdb ; prévol réel bloqué par connect_llm brut avant capture, primitive runtime portée Archi
+- **État** : en cours — profil CPU qualifié3bdb ; liaison gardée Archi f6d qualifiée, suite réelle portée Banc, normalisation agent restant à observer
 - **Famille** : produit
 - **Gravité** : parcours de démonstration ; aucune réussite sans outils et livrable réellement vérifiés
 - **Atteignable en service** : oui, équipe construisant un backend de données depuis ses pièces

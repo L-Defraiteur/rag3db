@@ -1,6 +1,12 @@
 # Rejouer la normalisation déclarée sur copie
 
-État : ouvert
+- **État** : en cours — contrôles synthétiques qualifiés, livrable agent non disponible
+- **Famille** : produit
+- **Gravité** : preuve de généralisation absente sans règle persistée rejouable
+- **Atteignable en service** : oui, construction d’un catalogue depuis un export
+- **Touche rag3weaver** : oui, exécuteur natif test-only et preuves de normalisation
+- **Pour** : tty (exécution), Banc (oracle métier et livraison réelle)
+- **Signalé par** : Lucie via Banc, 3 décembre
 
 ## Contrat et frontière
 
