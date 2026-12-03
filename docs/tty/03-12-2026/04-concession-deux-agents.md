@@ -190,3 +190,20 @@ Banc a reçu cette frontière ; ce préflight rouge n'autorise aucun réel
 concession. Ticket/affectation,travail métier,filtre+fiche,correction et clôture
 restent à exécuter par les outils des agents et à observer jusqu'à résolution.
 Aucun Vertex, L1 ou changement A2 dans ce travail.
+
+## Porteur actuel de la capacité manquante
+
+Lucie confie à ED la politique d'outils généralistes AgentTurnNode
+(omission=accessibles,vide=aucun,rôle borne,explicite intersection). Archi a
+libéré AgentAdapters/Node et transmis les constats de backend capturé et de
+classement {error}. Son live1dbbf644b13777652015a98ed331171a2dc20809 est
+qualifié mais ne contient aucun correctif de contexte/outils pour concession.
+Aucun de ses verts n'est transféré ici.
+
+ED reçoit le pinacceb complet, baseb598e3a3e23f0bf6fa3b2abfd8c1d4396af03fa7,
+chemin du témoin et condition exacte : liste EXPLICITE document_range, graphe
+joué sur le backend créé donnees. Cette condition de contexte reste distincte
+et à vérifier après le correctif omission/vide ; pas de second routage enfant
+créé par TTY ou Archi. Le ticket ED dédié annoncé sera relié à réception.
+Reprise du parcours après capacité corrigée compatible, sans rejouer le même
+refus à l'identique ni modifier A2 gelé.

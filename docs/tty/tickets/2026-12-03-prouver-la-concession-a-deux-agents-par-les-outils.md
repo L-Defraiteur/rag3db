@@ -5,7 +5,7 @@
 - **Gravité** : parcours de démonstration ; aucune réussite sans outils et livrable réellement vérifiés
 - **Atteignable en service** : oui, équipe construisant un backend de données depuis ses pièces
 - **Touche rag3weaver** : oui, témoins équipe et fixture demo-concession
-- **Pour** : tty, coordination Banc pour capture IDE ; propriétaires des capacités manquantes à solliciter sur preuve
+- **Pour** : tty (parcours), ED (capacité/outils enfant, coordination Archi), Banc (capture IDE)
 - **Signalé par** : Lucie,3décembre ; page05 orchestration du2décembre, §4
 
 ## Périmètre et frontières
@@ -128,3 +128,12 @@ pas de qualification globale ou de dépôt rouge. Dès ce complet acquis,
 transmettre immédiatement à Banc scénario+trace+livrable et même oracle
 attendu-sur-demande.json (SHA27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c),
 pour le passage au réel ; seul le modèle reste doublé dans ce parcours-ci.
+
+
+Porteur actuel : ED reçoit le mandat direct de Lucie sur outils généralistes
+AgentTurnNode ; Archi libère AgentAdapters/Node et lui transmet backend capturé
+et classement {error}. Pinacceb/baseb598/testexact et condition explicite
+[document_range] sur donnees créé transmis à ED. Omission/vide et contexte
+backend restent distincts : aucun vert présumé de concession après correction
+généraliste seule. Pas de second routage ni mutation A2 ; ticket ED dédié à
+relier à réception, capacité compatible attendue avant reprise de ce rouge.
