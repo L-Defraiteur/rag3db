@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 const EXPORT: &str = "concession-stock-vo-sur-demande.xlsx";
 const BACKEND: &str = "atelier-vo";
-const DELEGATE: &str = "%% tool: inspect\n%% description: ask the dealer inspector to read the actual workbook\n%% param: prompt string! -- The discovered issue\n%% result: child.turn\ngraph LR\n child[\"AgentTurnNode(agent='dealer-inspector', prompt=$prompt, tools=[\\\"document_range\\\"], limits={\\\"max_steps\\\": 4, \\\"timeout_s\\\": 10})\"]\n";
+const DELEGATE: &str = "%% tool: inspect\n%% description: ask the dealer inspector to read the actual workbook\n%% param: prompt string! -- The discovered issue\n%% param: tools json! -- The tools offered to the child\n%% param: limits json! -- The bounded turn\n%% result: child.turn\ngraph LR\n child[\"AgentTurnNode(agent='dealer-inspector', prompt=$prompt, tools=$tools, limits=$limits)\"]\n";
 
 fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-concession")
@@ -23,7 +23,7 @@ fn path(delegate: bool) -> Vec<(&'static str, Value)> {
     ];
     if delegate {
         calls.push(("run_graph", json!({"backend": BACKEND, "mermaid": DELEGATE,
-            "arguments": {"prompt": format!("Inspecte {EXPORT}, feuille Stock VO. Signale les prix sur demande, sans les inventer. Tu peux lire document_range.")}, "dry_run": false})));
+            "arguments": {"tools": ["document_range"], "limits": {"max_steps": 4, "timeout_s": 10}, "prompt": format!("Inspecte {EXPORT}, feuille Stock VO. Signale les prix sur demande, sans les inventer. Tu peux lire document_range.")}, "dry_run": false})));
     }
     calls
 }
@@ -132,6 +132,8 @@ fn a_concession_delegation_keeps_a_child_for_the_supervisors_failed_verification
     assert_eq!(evidence.results.len(), 5, "delegation was attempted after the discovery");
     let turn: Value = serde_json::from_str(&evidence.results[4]).expect("the real graph response");
     assert_eq!(turn["result"]["status"]["state"], "finished", "first delegation blocker: {turn}");
+    assert!(turn["result"]["trace"].as_array().is_some_and(|t| t.iter().any(|c| c["tool"] == "document_range" && c["outcome"] == "ok")), "the child must really inspect the same delivered workbook before testing its lifecycle: {turn}");
+    assert!(turn["result"]["report"].as_str().is_some_and(|s| s.contains("prix sur demande")), "the child must report its actual observation: {turn}");
     assert!(evidence.child_calls >= 2, "the child inspected by a real tool, then reported");
     // A synchronous report is not a child task that the supervisor can send back to work.
     assert!(evidence.agents.to_string().contains("dealer-inspector"), "no persistent child in the hive to receive a failed verification: {}", evidence.agents);
