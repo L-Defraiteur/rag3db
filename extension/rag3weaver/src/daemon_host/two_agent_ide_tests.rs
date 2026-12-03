@@ -568,7 +568,7 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         "controller-issued session: {evidence}"
     );
     assert!(
-        parent.session.ends_with(&format!("/{}", task.id)),
+        parent.session == format!("teammate:{}/{}", parts[at - 1], parts[at + 1]),
         "actual task identity: {evidence}"
     );
     assert!(

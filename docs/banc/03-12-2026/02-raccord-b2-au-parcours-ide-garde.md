@@ -42,3 +42,18 @@ Sur6694a586ca :1FAIL/0ignored,21.75s, validation-4y0rpx1k ROUGE/nettoyée. Le fi
 Attention supplémentaire pour la reprise du harnais : la session du contrôleur contient le **slug de tâche de l’URL**, tandis que task.id utilisé par journal_des_runs est l’identité backend. L’assertion de correspondance doit comparer aux composants d’URL déjà lus, pas confondre ces identités. Ce point de harnais n’est pas la cause du premier échec6694 (arrêt avant, sur identité auxiliaire vide).
 
 Dossier PC : banc-b2-ide-metered2-20261203-6694a586ca. Aucun rejeu avant diagnostic/correction. Aucun Vertex. Le refus de borne dans le parcours complet reste également à acquérir après résolution de ce rouge.
+
+## Archives vérifiées et arrêt sur le défaut
+
+Manifestes SHA256, copies PC/tablette recontrôlées intégralement taille/SHA, sans écrasement :
+
+| Dossier | Fichiers | SHA256 proof-manifest.json |
+|---|---:|---|
+| banc-b2-ide-red-20261203-333c883c4b |124|195701df5bd7ff053aa34c4411389b6d615551469cf6d97f0f4020c7a1e6436e|
+| banc-b2-ide-diag-20261203-8ec693666c |114|5512f18cda8964117346ad6086fc64fa37dcf95a2651f0c8d96fb0b89695a5f6|
+| banc-b2-ide-metered-20261203-2f6e6f96ac |8|7093486894239415d7a4950972cf56a8df8f58f86dd6872a365dc95cef8de5ff|
+| banc-b2-ide-metered2-20261203-6694a586ca |128|7a837e33d0532c40d0e4d540394a080adc4e1df593338ff8fce7c2a5cca5539f|
+
+Dernière archive4 722 430octets ; trace.json contient résultat, UI, appels HTTP analyste, événements des fabriques, reçu/admissions capture, journaux et lignes/report de facturation. Film et JPEG conservés même après échec. Contrôle tickets :948en-têtes valides,387ouverts/561fermés.
+
+Archi averti avec le ticket et la source516c2383a6. Aucun travail runtime concurrent. Seule correction de harnais après ce rouge : comparer la session au parent/slug de l’URL, pas à l’identité backend task.id ; non rejouée tant que la provenance auxiliaire manque. Les assertions d’identité restent strictes. Prochaine action dépendante : intégrer une source runtime gelée qui traite cet auteur manquant, puis rejouer en conservant ce rouge et vérifier le refus de borne.
