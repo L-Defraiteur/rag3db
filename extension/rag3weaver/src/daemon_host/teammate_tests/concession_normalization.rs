@@ -275,8 +275,15 @@ fn original_business_expected() -> Vec<Value> {
 }
 fn price_projection(rows: &Value) -> std::collections::BTreeMap<String, Value> {
     let rows = rows.as_array().expect("actual unbounded native records");
-    let by_ref = rows.iter().map(|r| (r["ref"].as_str().unwrap().to_string(),
-        json!({"prix_ttc":r.get("prix_ttc").cloned().unwrap_or(Value::Null), "prix_statut":r["prix_statut"], "energie":r["energie"]})))
+    let by_ref = rows.iter().map(|r| {
+        // Numeric representation only: 11300 and 11300.0 are the same price.
+        // No parsing, tax rule, epsilon or unknown-to-zero conversion here.
+        let price = match r.get("prix_ttc") {
+            None | Some(Value::Null) => Value::Null,
+            Some(number) => json!(number.as_f64().expect("a known price must be numeric, never text")),
+        };
+        (r["ref"].as_str().unwrap().to_string(), json!({"prix_ttc":price, "prix_statut":r["prix_statut"], "energie":r["energie"]}))
+    })
         .collect::<std::collections::BTreeMap<_, _>>();
     assert_eq!(by_ref.len(), rows.len(), "no duplicate reference hidden by the judge");
     by_ref
