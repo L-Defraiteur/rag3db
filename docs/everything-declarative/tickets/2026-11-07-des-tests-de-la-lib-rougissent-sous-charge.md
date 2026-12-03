@@ -80,3 +80,31 @@ seule borne est une limite de sûreté de 600 s, qui dit ses secondes quand elle
 seul en 2 s ; le juge est la lib entière sous charge, chez le pousseur.
 
 **Restent** les autres lignes du tableau.
+
+
+## Occurrence P0 r4 du 3 décembre, 09:37 : page rendue, attente modèle/flux
+
+Relevé de t0w3r-main à la demande de Lucie, sans nouveau run :
+`daemon_host::chat::tests::le_chat_se_mene_et_s_arrete_dans_la_page` est le seul rouge
+sur 117 témoins navigateur de `4dfbd27d20` (base b0ca44922d, moteur 2589c50f6).
+La condition #model attendu ET #lien « flux : ouvert » reste fausse en 20s de calme.
+Cette fois la vue est RENDUE, document complete, app.js et chat à 200, en_vol=[] et
+erreurs=[]. Les valeurs exactes de chaque terme DOM/état worker ne sont pas relevées.
+Ce n'est donc pas la signature des tickets fermés de page vide/app.js absent,
+ni une preuve de retour du tour lent ou de la relecture tardive. Cause fine non établie.
+
+Le pousseur a obtenu trois verts isolés sur le même commit (17,40 / 17,41 / 17,40s),
+a conservé P0 en file à 09:38:53 puis repris automatiquement avec magasin à 09:39.
+Ces verts n'effacent pas le brut et ne prouvent pas à eux seuls une cause de charge.
+Aucun rejeu manuel, changement de délai ni correction UI demandé ou exécuté ici.
+
+Preuves et suivi courant : [rapport P0 existant](../../t0w3r/02-12-2026/09-preuves-et-depot-systemdreadnode.md).
+Archive PC `~/.cache/rag3weaver-build/archives/t0w3r-p0-r4-browser-20261203-093702/`,
+29 fichiers vérifiés par SHA256SUMS : passe entière terminée, trois relances automatiques,
+sorties et instantanés pusher. Le lot P0 et sa tête restent inchangés.
+
+Le présent ticket conserve son périmètre ED. Le [recoupement déjà documenté par recherche](../../rag3weaver-archi/tickets/2026-11-23-le-champ-de-saisie-n-a-parfois-pas-le-focus-a-l-ouverture.md)
+nomme recherche porteur du témoin et ED en appui main/host/worker ; ce relevé leur est
+rattaché au titre de ces rôles, sans attribuer à leur ancien défaut une identité causale
+non prouvée. La prochaine preuve discriminante relève séparément #model, #lien et les
+transitions du flux dans leur diagnostic ; aucune expérience nouvelle n'est lancée ici.
