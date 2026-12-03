@@ -38,3 +38,23 @@ plus toute la suite de rangement. Déposer par procédure seulement après vert.
 Déploiement et recopie restent au pousseur. Prévenir orchestration au dépôt
 puis au verdict ; maquettes07599a6ef9 attendent recopie confirmée.
 Fermer après atterrissage et recopie réellement vérifiés.
+
+
+## Diagnostic et rouge sur la reprise
+
+Le conflit reproduit ne porte que sur le décor initial : master ajoute la
+copie de rangement.txt depuis Git, le lot enrichit la ligne lib.rs avec les
+noms Main.dc.html/canvas.json/icon.png. Les deux sont composés, sans retirer
+la table ni aucun des cas de rangement76. Archive apply.log, apply.rc,
+unmerged.txt et conflicted-test_pusher.sh conservée hors worktree.
+
+Témoins reposés et complétés sur df7626d738 : copie Git exportée à luciepc,
+script seul dans cache/pusher.sh sans sidecar, HOME et TMPDIR privés,
+environnement vidé (env -i), poste CPU32G, timeout12min.
+Rouge fonctionnel rc1 : « le lot est scripts, pas docs » puis
+« les maquettes HTML, JSON et image sous docs/ doivent entrer dans la voie docs ».
+Ce rouge est conservé dans red-<SHA>/test.log et test.rc ; pas un échec d'installation.
+Les témoins ajoutent les refus de déplacement docs vers produit et de lot
+mêlant docs et code, avec confirmation par la vraie garde du code.
+Le correctif d'origine de kind_of et push_plain est repris sans affaiblir
+les contrôles ; --no-renames conserve les deux côtés des mouvements.
