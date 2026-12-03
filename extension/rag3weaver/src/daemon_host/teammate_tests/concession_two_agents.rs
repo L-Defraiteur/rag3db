@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 const EXPORT: &str = "concession-stock-vo-sur-demande.xlsx";
 const BACKEND: &str = "atelier-vo";
-const DELEGATE: &str = "%% tool: inspect\n%% description: ask the dealer inspector to read the actual workbook\n%% param: prompt text! -- The discovered issue\n%% result: child.turn\ngraph LR\n child[\"AgentTurnNode(agent='dealer-inspector', prompt=$prompt, tools=[\\\"document_range\\\"], limits={\\\"max_steps\\\": 4, \\\"timeout_s\\\": 10})\"]\n";
+const DELEGATE: &str = "%% tool: inspect\n%% description: ask the dealer inspector to read the actual workbook\n%% param: prompt string! -- The discovered issue\n%% result: child.turn\ngraph LR\n child[\"AgentTurnNode(agent='dealer-inspector', prompt=$prompt, tools=[\\\"document_range\\\"], limits={\\\"max_steps\\\": 4, \\\"timeout_s\\\": 10})\"]\n";
 
 fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-concession")
