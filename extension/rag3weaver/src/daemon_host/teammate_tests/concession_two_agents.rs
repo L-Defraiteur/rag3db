@@ -4,6 +4,8 @@
 
 #[path = "concession_catalogue_script.rs"]
 mod catalogue_script;
+#[path = "concession_verification_script.rs"]
+mod verification_script;
 
 use super::*;
 use std::path::{Path, PathBuf};
@@ -41,6 +43,7 @@ struct Evidence {
     effects: Value,
     child_results: Vec<String>,
     foreign_control: Value,
+    child_runs: Value,
 }
 
 fn exercise(delegate: bool) -> Evidence { exercise_case(delegate, false) }
@@ -54,6 +57,10 @@ fn exercise_stage(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
 }
 
 fn exercise_build(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool, build: bool) -> Evidence {
+    exercise_full(delegate, foreign, ticket, read_manifest, build, false)
+}
+
+fn exercise_full(delegate: bool, foreign: bool, ticket: bool, read_manifest: bool, build: bool, complete: bool) -> Evidence {
     let d = tempfile::tempdir().unwrap();
     let (_repo, manifest) = depot_inscrit(d.path(), true);
     // B2 authority is declared at the root before opening either task, never inferred from ports.
@@ -104,6 +111,21 @@ fn exercise_build(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
                     steps.push(("run_graph", json!({"backend": BACKEND, "mermaid": DELEGATE,
                         "arguments": {"tools": ["read_declaration", "run_graph", "declare"], "limits": {"max_steps": 20, "timeout_s": 60}, "prompt": "Construis le catalogue réel depuis les pièces du backend. Lis les données, déclare son entité, ingère les annonces puis publie filtre et fiche. Signale tout refus réel."}, "dry_run": false})));
                 }
+                if complete {
+                    steps.extend(verification_script::steps(BACKEND, DELEGATE, &results));
+                    if verification_script::verified(&results) {
+                        let proof = format!("- **État** : clos\n\n## Preuves de résolution\n\nFiltre corrigé et fiches ouverts par les vrais outils :\n{}\n{}\n{}\n", results[12], results[13], results[14]);
+                        steps.extend([
+                            ("edit_file", json!({"path": "docs/tickets/prix-a-clarifier.md", "old": "- **État** : ouvert", "new": proof})),
+                            ("run_command", json!({"command": "mkdir -p docs/tickets/closed"})),
+                            ("run_command", json!({"command": "mv docs/tickets/prix-a-clarifier.md docs/tickets/closed/prix-a-clarifier.md"})),
+                            ("read_file", json!({"path": "docs/tickets/closed/prix-a-clarifier.md"})),
+                        ]);
+                        if results.len() == steps.len() && results.last().is_some_and(|r| r.contains("État** : clos") && r.contains("Preuves de résolution")) && !results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false)) {
+                            return answer(turns, opts, sink, "Le catalogue est corrigé, les fiches sont vérifiées et le ticket clos sur leurs preuves.", calls(&[("step_done", json!({"item": "", "succeeded": true, "done": "Catalogue livré : filtre prix corrigé et fiches ouvertes ; ticket clos avec preuves.", "remaining": ""}))]));
+                        }
+                    }
+                }
                 let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
                 let partial_concession = delegate && results.len() >= steps.len();
                 let missing_child_read = delegate && !foreign && results.len() >= 5 && serde_json::from_str::<Value>(&results[4]).ok().is_none_or(|v| v["result"]["report"] != "Le classeur porte un prix sur demande ; ce n'est pas zéro.");
@@ -129,16 +151,31 @@ fn exercise_build(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
     // Both factories are local doubles. A named-model path cannot fall back to a real provider.
     let child_calls = Arc::new(AtomicUsize::new(0));
     let child_seen = Arc::new(Mutex::new(Vec::<String>::new()));
+    let child_history = Arc::new(Mutex::new(Vec::<Value>::new()));
     let named: super::super::chat::ModeleNomme = {
         let count = child_calls.clone();
         let observed = child_seen.clone();
+        let history = child_history.clone();
         Arc::new(move |_| {
             let count = count.clone();
             let observed = observed.clone();
+            let history = history.clone();
             Ok(Arc::new(CallbackLlm::new("concession-inspector-double", 32768, move |turns, opts, sink| {
                 count.fetch_add(1, Ordering::SeqCst);
                 let results = tool_results(turns);
                 *observed.lock().unwrap() = results.clone();
+                history.lock().unwrap().push(json!({"prompt": last_user(turns), "results": results, "tools": opts.tools.iter().map(|t| t.name.clone()).collect::<Vec<_>>()}));
+                if last_user(turns).contains("Corrige le filtre du catalogue") {
+                    let steps = [
+                        ("read_declaration", json!({"path": "tools/catalogue_vo.mmd"})),
+                        ("declare", json!({"path": "tools/catalogue_vo.mmd", "content": catalogue_script::query_graph(true, false), "reason": "Apply the requested filter after the supervisor observed the wrong real selection"})),
+                    ];
+                    return if let Some((name, args)) = steps.get(results.len()) {
+                        answer(turns, opts, sink, "Je relis puis corrige le graphe réellement livré.", calls(&[(name, args.clone())]))
+                    } else {
+                        answer(turns, opts, sink, "Le graphe est corrigé ; revérifie son filtre et ouvre les fiches par les outils.", vec![])
+                    };
+                }
                 if last_user(turns).contains("Construis le catalogue réel") {
                     let steps = catalogue_script::build(BACKEND, &results);
                     let refused = results.iter().any(|r| r.starts_with("Error") || serde_json::from_str::<Value>(r).ok().is_some_and(|v| v.get("error").is_some() || v["ok"] == false));
@@ -250,9 +287,9 @@ fn exercise_build(delegate: bool, foreign: bool, ticket: bool, read_manifest: bo
     worker.join().expect("the real worker thread joins after teardown").expect("the real teammate loop runs");
     let results = seen.lock().unwrap().clone();
     let offered = offered.lock().unwrap().clone();
-    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects, "foreign_control": foreign_control}));
+    eprintln!("[concession-preflight] {}", json!({"delegate": delegate, "tools": offered, "results": results, "agents": agents, "child_calls": child_calls.load(Ordering::SeqCst), "child_results": child_seen.lock().unwrap().clone(), "mailbox": mailbox, "transcript": transcript, "effects": effects, "foreign_control": foreign_control, "child_runs": child_history.lock().unwrap().clone()}));
     let child_results = child_seen.lock().unwrap().clone();
-    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control }
+    Evidence { results, offered, agents, child_calls: child_calls.load(Ordering::SeqCst), mailbox, transcript, effects, child_results, foreign_control, child_runs: json!(child_history.lock().unwrap().clone()) }
 }
 
 fn inspected(e: &Evidence) {
@@ -373,4 +410,24 @@ fn the_builder_ingests_actual_stock_and_publishes_its_catalogue_through_real_too
     assert_eq!(ingestion["result"]["processed"], 14, "all actual listings including the unknown price: {ingestion}");
     let report: Value = serde_json::from_str(&e.results[9]).unwrap();
     assert_eq!(serde_json::from_str::<Value>(report["result"]["report"].as_str().unwrap()).unwrap(), catalogue_script::delivery());
+}
+
+#[test]
+fn two_dealer_agents_correct_a_real_failed_filter_and_close_their_ticket_on_verified_cards() {
+    let e = exercise_full(true, false, true, false, true, true);
+    inspected(&e);
+    assert!(verification_script::verified(&e.results), "first observable full-run blocker: {:?}", e.results);
+    let oracle: Value = serde_json::from_slice(&std::fs::read(fixture().join("attendu-sur-demande.json")).unwrap()).unwrap();
+    let selected = verification_script::records(&e.results[12]);
+    let mut actual: Vec<_> = selected.iter().map(|r| r["ref"].as_str().unwrap().to_string()).collect();
+    let mut expected: Vec<_> = oracle["answers"].as_array().unwrap().iter().map(|r| r["ref"].as_str().unwrap().to_string()).collect();
+    actual.sort(); expected.sort();
+    assert_eq!(actual, expected, "the unchanged judge oracle is never an agent input");
+    for r in &selected {
+        let expected = oracle["answers"].as_array().unwrap().iter().find(|x| x["ref"] == r["ref"]).unwrap();
+        assert_eq!(r["prix_ttc"].as_f64(), expected["prix_ttc"].as_f64());
+    }
+    assert!(e.child_runs.as_array().unwrap().iter().any(|r| r["prompt"].as_str().is_some_and(|p| p.contains("Corrige le filtre")) && r["results"].as_array().is_some_and(|rs| rs.len() == 2)), "actual return to the same declared teammate must be preserved");
+    assert!(e.results.get(18).is_some_and(|r| r.contains("État** : clos") && r.contains("Preuves de résolution")), "closure must be read back through the agent's real tool");
+    assert!(e.mailbox.iter().any(|r| r["kind"] == "step_done" && r["succeeded"] == true), "finish only after real verification and closure");
 }
