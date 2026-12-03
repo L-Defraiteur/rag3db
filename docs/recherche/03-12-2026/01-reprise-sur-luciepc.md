@@ -70,3 +70,40 @@ corrigée compatible et sa qualification exacte dans le périmètre autorisé.
 Les gestes réservés à Lucie restent réservés. La bascule PC n'est aucun GO
 implicite d'exécution ou d'intégration. Les futurs builds/tests passent sur PC
 par poste CPU/GPU selon leur ressource, timeout, plafond et preuve appropriés.
+
+## Reprise après levée de pause depuis l'app — 3 décembre
+
+Commande de reprise effectivement jouée sur PC : fetch origin master et des
+branches de reprise/source, lecture de queue/log/landed.tsv, status des deux
+WT, puis inspection RO de useAnchor dans le master fraîchement fetché.
+Aucun run, build, test, archive, transfert de preuve ou dépôt dans cette reprise.
+
+Résultats précis :
+
+- origin/master = ae0c379e21f1895c1f58032ba5c178e8f959b489 ;
+- suivi PC090069fa3d propre, égal à sa branche publiée avant cette note ;
+- source1b5c2830ab6326f5ed9ed58d5a9c74a58cc53fd9 inchangée et propre ;
+- queue.tsv vide (en-tête seulement), aucun nouveau dépôt de notre lot ;
+- dernier verdict Recherche inchangé : retour rouge06:18:14, pas de landed enfant.
+
+La dépendance navigateur du lot le plus avancé n'est PAS satisfaite.
+Master porte encore ui/ide/src/views/Thread.tsx::useAnchor avec
+setTimeout(go,150), retour si l'id manque, écouteur hashchange ; il n'observe
+pas l'arrivée ultérieure du nœud. Ce constat est une lecture de source, pas
+une nouvelle mesure ni une démonstration de la cause fine de tous les refus.
+Branche ED publiée cx-ed-anchor-arrival-r1 =
+66efd990ed14e230e374a9b189070d57d445e54e ; branche de preuves publiée
+cx-ed-anchor-arrival-proofs-r1 =0a3416325b8772a688088793101f5f51830c5ffc.
+Aucune entrée anchor/ancre de landed ne qualifie ce correctif sur master.
+
+Suite : intégration effective de la correction ED et identification d'une base
+compatible, en gardant PRETE et le nonmontage du champ comme sujets séparés
+avec TTY/CP et Recherche. Les verts propres à ED ne sont pas ceux du lot
+rendez-vous. Aucun redépôt identique ni changement d'un lot d'autrui. Après
+satisfaction des dépendances seulement : nouveau WT/branche PC si repose,
+qualification exacte fraîche et procédure actuelle du pousseur. Ne pas
+réutiliser comme nouvelle attestation les anciens F8/22/27 sur1b5c.
+
+La levée de pause autorise la reprise du périmètre, pas les gestes réservés
+à Lucie. Les preuves restent sur PC et l'état bloqué est consigné au lieu
+de consommer une passe identique. Aucune modification non publiée connue.
