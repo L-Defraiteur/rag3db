@@ -83,6 +83,18 @@ fn the_language_selector_shows_each_languages_name_beside_its_flag() {
     });
 }
 
+/// A browser's old cache is not the next person's host preference.
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "témoin navigateur : --features navigateur")]
+fn a_browser_language_cache_does_not_override_a_person_without_a_host_choice() {
+    with_language_browser(|n, base| {
+        n.evaluer("localStorage.setItem('rag3weaver.lang', 'fr')");
+        n.aller(&format!("{base}/ide/"), "!!document.querySelector('[data-language-flags]') && performance.getEntriesByType('resource').some(r => new URL(r.name).pathname === '/ide/preferences')");
+        assert_eq!(n.evaluer("fetch('/ide/preferences').then(r => r.json()).then(v => v.result.lang)"), serde_json::Value::Null);
+        assert_eq!(n.evaluer("document.documentElement.lang"), json!("en"), "English until this person chooses at the host, regardless of an old browser cache");
+    });
+}
+
 fn with_language_browser(check: impl FnOnce(&mut crate::daemon_host::navigateur::Navigateur, &str)) {
     use crate::daemon_host::navigateur::{navigateur_ou_saut, Navigateur};
     let Some(binary) = navigateur_ou_saut("the IDE shell's language") else { return; };
