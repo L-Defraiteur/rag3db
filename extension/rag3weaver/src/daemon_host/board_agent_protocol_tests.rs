@@ -27,7 +27,7 @@ impl Control {
 fn payload(turns: &[crate::llm::Turn]) -> Value {
     serde_json::from_str(&turns.last().expect("tool receipt").content).expect("JSON ticket tool receipt")
 }
-fn call(id:&str,name:&str,args:Value)->ToolCall {ToolCall{id:id.into(),name:name.into(),arguments:args.to_string()}}
+fn call(id:&str,name:&str,args:Value)->ToolCall {ToolCall::new(id,name,args.to_string())}
 
 #[test]
 fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_ids() {
