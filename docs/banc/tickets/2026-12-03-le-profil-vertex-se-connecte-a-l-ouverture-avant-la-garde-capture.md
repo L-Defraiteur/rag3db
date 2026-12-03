@@ -51,3 +51,7 @@ construire reste un résultat à mesurer, pas un préalable de ce correctif.
 ## Revue Archi de la frontière
 
 [Rapport Archi 15](../../rag3weaver-archi/03-12-2026/15-liaison-des-modeles-avant-ouverture.md) : chemin brut open_slot→opener→open_with_reason→connect_llm confirmé sur359d ; seconde porte chat_state→llm_du_chat confirmée. Proposition de liaison modèle/source avant ouverture et façade aux métadonnées sans constructeur, fabriques gardées communes et Scope à l'invocation, compteur unique. API/prototype/témoins supplémentaires NON implémentés/NON joués. Archi garde runtime, TTY helper, Banc lancement ; pas d'ADC ni override tardif du service admis comme correction.
+
+## Implémentation attribuée par Lucie à 20:53
+
+WT neuf PC `~/git_workspaces/archi/03-12-2026-backend-model-binding-impl`, branche `cx-archi-backend-model-binding-03dec-r1`, base b8f4. Témoin natif hermétique publié avant correction : source compatible strictement loopback, fabrique gardée/constructeur/callback comptés, registre privé injecté (aucun registre utilisateur), ouverture + vrai chat_state sans construction, vrai graphe LlmNode refusé avant capture, puis deux identités Scope distinctes et une seule paire réserve/solde par génération. Aucun provider réel/ADC ni prévol Banc lancé par Archi.

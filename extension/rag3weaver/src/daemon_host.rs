@@ -6261,3 +6261,7 @@ mod delegated_tools_tests;
 mod concession_ide_tests;
 #[cfg(all(test, feature="code", feature="rag3db-native", feature="openai-llm", feature="navigateur", target_os="linux"))]
 mod concession_vertex_tests;
+
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native", feature = "openai-llm"))]
+#[path = "daemon_host/backend_model_binding_tests.rs"]
+mod backend_model_binding_tests;
