@@ -1,6 +1,6 @@
 # Un arrêt de fixture peut être absorbé pendant le démarrage d'un thread HTTP
 
-- **État** : ouvert — défaut reproduit, aucune correction qualifiée
+- **État** : ouvert — correction qualifiée localement, attestation et intégration au pousseur en attente
 - **Famille** : produit
 - **Gravité** : haute pour la validation : une fixture survivante peut immobiliser la lib jusqu’au timeout global
 - **Atteignable en service** : non pour ce mécanisme reproduit, fixture CPU de test uniquement
@@ -49,3 +49,12 @@ Le nouveau test Rust `residence_fixture_stops_during_request_thread_start`
 exécute ce juge sous timeout global25s/kill-after2s, sans service réel.
 Test Rust activation et qualification de tête composée en cours ; aucun dépôt
 ni succès du test Rust historique ne sont encore déduits de ce vert Python.
+
+## Qualification locale acquise
+
+Source `a5f2d0ce4e`, base masterb598 : trois cas Python verts, nouveau test Rust
+exact1/0/0 et profil étranger exact1/0/0, aucun survivant. Sélection activation
+38 réussis/1 ignoré (fournisseur réel distant explicitement non qualifié).
+Le premier rouge de compilation Command est corrigé et conservé avec ses preuves.
+[Rapport de correction et conditions CP](../03-12-2026/06-correctif-arret-fixture-activation.md).
+Attestation finale puis dépôt normal du seul correctif ; pas de redépôt CP.
