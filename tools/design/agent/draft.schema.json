@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "required": ["draft"],
+  "properties": {
+    "draft": {
+      "type": "object", "required": ["name", "pages"], "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9]", "not": {"pattern": "[^a-z0-9_-]"}},
+        "title": {"type": "string"},
+        "pages": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "x", "y", "w", "h"],
+            "properties": {
+              "name": {"type": "string", "description": "Local board filename ending in .dc.html."},
+              "title": {"type": "string"},
+              "x": {"type": "number"}, "y": {"type": "number"},
+              "w": {"type": "number", "exclusiveMinimum": 0}, "h": {"type": "number", "exclusiveMinimum": 0},
+              "template": {"type": "string", "minLength": 1, "description": "Inner markup of x-dc, e.g. <h1>{{title}}</h1>."},
+              "renderVals": {"type": "string", "description": "Body of renderVals(), e.g. return {title: 'Hello'};"},
+              "jsx": {"type": "string", "minLength": 1, "description": "Full class Component extends DCLogic defining render() with JSX."}
+            },
+            "oneOf": [
+              {"required": ["template"], "not": {"required": ["jsx"]}},
+              {"required": ["jsx"], "not": {"anyOf": [{"required": ["template"]}, {"required": ["renderVals"]}]}}
+            ]
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

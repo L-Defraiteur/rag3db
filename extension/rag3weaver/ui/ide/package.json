@@ -6,7 +6,8 @@
   "description": "La page de l'IDE rag3weaver en React (shadcn/ui, lucide) ; le bundle est commité sous templates/ide/app et servi par l'hôte.",
   "scripts": {
     "build": "node build.mjs",
-    "check": "node build.mjs --check"
+    "check": "node build.mjs --check",
+    "test:design": "node --test design-reader.test.mjs"
   },
   "dependencies": {
     "@tiptap/extension-image": "3.34.0",
@@ -38,6 +39,7 @@
     "@types/react": "19.2.0",
     "@types/react-dom": "19.2.0",
     "esbuild": "0.28.2",
+    "playwright-core": "1.61.0",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
   }

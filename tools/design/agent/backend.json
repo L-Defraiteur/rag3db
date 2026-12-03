@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "design",
+  "database": "data/design.rag3db",
+  "embeddings": {"model": "bge-m3", "dimensions": 1024},
+  "workspace": {
+    "source": "working_tree",
+    "root": "../../..",
+    "commands": "standard",
+    "scripts": [
+      {"name": "create_design", "command": ["python3", "-B", "tools/design/create.py"]}
+    ]
+  },
+  "entities": {},
+  "scripts": {"design_receipt": "receipt.rhai"},
+  "tools": {
+    "save_design_draft": {
+      "graph": "save_design_draft.mmd",
+      "policy": {"write_files": true},
+      "harness": {"input_schema": "draft.schema.json"}
+    },
+    "create_design": {
+      "graph": "create_design.mmd",
+      "policy": {"write_files": true, "run_commands": true}
+    }
+  }
+}

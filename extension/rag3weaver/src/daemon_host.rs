@@ -5718,6 +5718,8 @@ mod tests {
         assert!(entree.contains("Location: /ide/"), "{entree}");
         assert!(entree.contains("Set-Cookie: rag3weaver_ide=le-bon; HttpOnly; SameSite=Lax; Path=/ide"), "{entree}");
         let cookie = "Cookie: autre=1; rag3weaver_ide=le-bon\r\n";
+        let design = brut(&adresse, &format!("GET /ide/design HTTP/1.1\r\nHost: x\r\n{cookie}Connection: close\r\n\r\n"), "</html>");
+        assert!(design.starts_with("HTTP/1.1 200") && design.contains("/ide/app.js"), "the design reader loads the Hive app");
         let page = brut(&adresse, &format!("GET /ide/code/b/fichier/src/lib.rs HTTP/1.1\r\nHost: x\r\n{cookie}Connection: close\r\n\r\n"), "</html>");
         // Toute vue sert une page : la neuve (React, page 08) pour une vue portée — le
         // fichier l'est —, l'ancienne pour les autres ; chacune charge son script.

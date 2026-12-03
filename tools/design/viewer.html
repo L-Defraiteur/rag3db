@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="hive-design" content="1">
+<title>Hive · Design</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e9e9ee;background:#20212a;font:16px system-ui,sans-serif}
+header{display:flex;align-items:center;gap:1em;padding:.6em 1em;flex-wrap:wrap}
+select,button{font:inherit;color:inherit;background:#302f3c;border:1px solid #656275;border-radius:5px;padding:.3em .6em}
+iframe{width:100%;height:calc(100dvh - 3.4em);display:block;border:0;background:white}
+[hidden]{display:none}#map{position:relative;margin:1.2em;max-width:70rem}
+#map button{position:absolute;text-align:left;overflow:auto}#error{background:#622136;white-space:pre-wrap}
+</style>
+<header><strong id="title"></strong><button id="overview">Canvas</button><select id="boards" aria-label="Board"></select></header>
+<p role="alert" id="error" hidden></p><div id="map" hidden></div>
+<iframe id="board" sandbox="allow-scripts" title="Design preview" referrerpolicy="no-referrer"></iframe>
+<!--DESIGN-->
+<script type="text/plain" id="library">/*PREACT*/</script>
+<script type="text/plain" id="runtime">
+function mountBoard(page, ComponentClass) {
+  const {h, render} = preact;
+  const binding = /{{\s*([\w.$]+)\s*}}/g;
+  const lookup = (path, scope) => path.split(".").reduce((v, k) => v?.[k], scope);
+  function value(source, scope) {
+    const exact = /^{{\s*([\w.$]+)\s*}}$/.exec(source);
+    if (exact) return lookup(exact[1], scope);
+    return source.replace(binding, (_, path) => lookup(path, scope) ?? "");
+  }
+  function expand(node, scope) {
+    if (typeof node === "string") return value(node, scope);
+    const [tag, attrs, children] = node;
+    if (tag === "sc-if") return value(attrs.value, scope) && children.map(child => expand(child, scope));
+    if (tag === "sc-for") {
+      const rows = value(attrs.list, scope);
+      if (!Array.isArray(rows)) throw Error("Expected a list for " + attrs.list);
+      return rows.map(row => children.map(child => expand(child, {...scope, [attrs.as]: row})));
+    }
+    if (tag === "helmet") return children.map(child => expand(child, scope));
+    if (tag === "link") return null;
+    const props = {};
+    for (const [k, raw] of Object.entries(attrs)) {
+      if (k.startsWith("hint-") || ["target", "ping", "srcset", "formaction", "action"].includes(k)) continue;
+      const v = value(raw, scope);
+      if (k.startsWith("on")) {
+        if (typeof v === "function") {
+          const key = k === "onchange" && tag === "input" && !["checkbox","radio"].includes(attrs.type)
+            ? "oninput" : k;
+          props[key] = v;
+        }
+      } else if (k === "href" && tag === "a") {
+        if (typeof v === "string" && (v.startsWith("#") || v.endsWith(".dc.html"))) props.href = v;
+      } else if (k === "src") {
+        if (tag === "img" && typeof v === "string" && v.startsWith("data:image/")) props.src = v;
+      } else props[k] = v;
+    }
+    return h(tag, props, children.map(child => expand(child, scope)));
+  }
+  const defaults = Object.fromEntries(Object.entries(page.props)
+    .filter(([name]) => !name.startsWith("$")).map(([k, spec]) => [k, spec.default]));
+  class Board extends ComponentClass {
+    render() {
+      const scope = this.renderVals();
+      return page.tree.map(node => expand(node, scope));
+    }
+  }
+  document.addEventListener("submit", event => event.preventDefault());
+  document.addEventListener("click", event => {
+    const href = event.target.closest?.("a")?.getAttribute("href");
+    if (href && !href.startsWith("#")) {
+      event.preventDefault();
+      parent.postMessage({openBoard: href}, "*");
+    }
+  });
+  render(h(page.jsx ? ComponentClass : Board, defaults), document.body);
+}
+</script>
+<script>
+const {canvas, pages} = JSON.parse(document.getElementById("design").textContent);
+const frame = document.getElementById("board"), select = document.getElementById("boards");
+const map = document.getElementById("map"), error = document.getElementById("error");
+document.title = document.getElementById("title").textContent = canvas.title || "Hive design";
+const safeJson = value => JSON.stringify(value).replaceAll("<", "\\u003c");
+const script = js => "<script>" + js + "<\/script>";
+const lib = document.getElementById("library").textContent;
+const runtime = document.getElementById("runtime").textContent;
+function openBoard(name) {
+  if (!Object.hasOwn(pages, name)) return;
+  select.value = name;
+  error.hidden = map.hidden = true;
+  frame.hidden = false;
+  const {logic, tree, props, jsx} = pages[name];
+  frame.title = canvas.boards[name].title || name;
+  frame.srcdoc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; form-action \'none\'; base-uri \'none\'"><body>' +
+    script('addEventListener("error", e => parent.postMessage({boardError:String(e.message)}, "*"));') +
+    script(lib) + script('class DCLogic extends preact.Component {}\n' + logic + '\n' + runtime +
+      '\nmountBoard(' + safeJson({tree, props, jsx}) + ', Component);');
+}
+addEventListener("message", event => {
+  if (event.source !== frame.contentWindow) return;
+  if (typeof event.data?.openBoard === "string") openBoard(event.data.openBoard);
+  if (typeof event.data?.boardError === "string") {
+    error.textContent = select.value + " · " + event.data.boardError;
+    error.hidden = false;
+  }
+});
+const boards = canvas.order.map(name => canvas.boards[name]);
+const left = Math.min(...boards.map(b => b.x)), topEdge = Math.min(...boards.map(b => b.y));
+const width = Math.max(...boards.map(b => b.x+b.w)) - left;
+const height = Math.max(...boards.map(b => b.y+b.h)) - topEdge;
+map.style.aspectRatio = width + " / " + height;
+for (const name of canvas.order) {
+  const b = canvas.boards[name], label = b.title || name;
+  select.add(new Option(label, name));
+  const button = document.createElement("button");
+  button.textContent = label;
+  button.style.left = (b.x-left)/width*100 + "%";
+  button.style.top = (b.y-topEdge)/height*100 + "%";
+  button.style.width = b.w/width*100 + "%";
+  button.style.height = b.h/height*100 + "%";
+  button.onclick = () => openBoard(name);
+  map.append(button);
+}
+select.onchange = () => openBoard(select.value);
+document.getElementById("overview").onclick = () => {
+  map.hidden = false; frame.hidden = error.hidden = true;
+  frame.srcdoc = ""; select.selectedIndex = -1;
+};
+openBoard(canvas.order[0]);
+</script></html>

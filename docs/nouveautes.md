@@ -14,6 +14,8 @@
 
 - 2 décembre 2026 — **Une réponse HTTP ancienne ne réouvre pas une carte d'accord fermée.** Le fil d'une tâche
   écarte les lectures de boîte dépassées par une lecture plus récente, leurs erreurs comprises.
+- 2 décembre 2026 — **La Ruche lit des designs interactifs.** Un agent peut préparer les planches et leur canvas, les valider et les exporter dans un HTML. L’onglet Design ouvre ce fichier et permet de le télécharger pour un collègue, qui peut aussi le consulter hors ligne.
+
 - 2 décembre 2026 — **rag3weaver passe à lucivy 4.6.0.** Un fragment qui n'a rien reçu n'écrit plus rien à un commit,
   `.managed.json` est durable une fois par commit, et l'écrivain recréé après un retour hérite du verrou : un retour
   après un commit en erreur ne bute plus sur un verrou hérité par un sous-processus. La garde d'ouverture lit la
