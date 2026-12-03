@@ -307,3 +307,24 @@ Classement officiel07:57:29 : maintien en file, instable(1/2), puis nouveau
 train44d075984d avec Usage pris à07:57:51, en cours au signal. Agrégat distinct
 d'une preuve par test ; aucune attribution TTY/Usage ou correction PRETE
 inférée. Aucun run/redépôt manuel ; A2 inchangé selon TTY.
+
+## Rendu final TTY08:30:12 : attachement non atteint
+
+Disposition officielle transmise par TTY à08:30:12 : lot rendu au second
+rouge de même tête sans rejeu manuel ; source35647 présente dans returned,
+absente de queue/landed. Rapport3d61481c59, tty-restart-browser-proof-03dec.
+Deux SHA conservés ensemble dans l'archive PC et sa copie locale :
+~/.cache/rag3weaver-build/archives/tty-question-restart-round2-20261203-081345,
+57 fichiers,5428373 octets, tailles/SHA sans écart selon TTY ; manifeste SHA256
+14acb5f4cc20e77b04c85e877782562918b45012256724288180ab439b12d735.
+
+Train44d075984d à08:13:45 :119PASS/1FAIL/0ignored, ancre20s ; renvoi au
+ticket d'ancre ED existant, sans nouveau diagnostic causal ici.
+Isolé4b066cee62d71ea41a75ac7a024244fe2ae1dc39 à08:30:12 :116PASS/1FAIL/0ignored,
+nouveau nom worktrees::tests::un_worktree_attache_parait_sous_depots_sans_recharger_la_page,
+navigateur.log:504-505. Selon source1074-1077 relue par TTY, refus PRETE à
+l'entrée chat, AVANT vue, envoi, attachement et observation sans rechargement.
+#send/#lien restent indépartagés : aucun défaut d'attachement/non-reload établi.
+L'ancre ne figure pas dans les échecs de cet isolé ; cela ne prouve pas sa
+correction. Aucun lien causal TTY/Usage inféré ; provenance et empreintes
+rapportées par TTY, sans réempreintage CP. Aucun run/redépôt/L1/A2 demandé ici.
