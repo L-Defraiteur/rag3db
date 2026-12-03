@@ -251,16 +251,20 @@ fn attempt(paid: bool) {
         let (lines,bad)=ledger.lines(&campaign::day()[..7]);
         let trace=json!({"paid":paid,"goal":GOAL,"ui":visible,"output":output,"journals":journals,"billing":{"lines":lines,"bad":bad,"report":ledger.report(&campaign::day()[..7],&campaign::day())},"factory_events":gates.events.lock().unwrap().clone(),"elapsed_s":launch.elapsed().unwrap().as_secs_f64()});
         std::fs::write(proof_dir.join("trace.json"),serde_json::to_vec_pretty(&trace).unwrap()).unwrap();
-        assert!(output.contains("A17")&&output.contains("notes/deliveries.csv")&&!output.contains("B04")&&!output.contains("C21"),"A17 oracle failed; judge does not grant product success");
-        assert!(visible["text"].as_str().unwrap().contains("A17"),"result must be visible");
-        assert!(lines.iter().any(|l|l.kind=="settle"&&l.caller.agent=="analyste"&&!l.ancestor_runs.is_empty()),"two-agent cooperation required");
-        let child:Value=serde_json::from_str(visible["child_return"].as_str().expect("actual delegated tool return missing")).expect("delegated return JSON");
-        assert_eq!(child["result"]["status"]["state"],"finished");
-        assert!(child["result"]["trace"].as_array().unwrap().iter().any(|e|e["tool"]=="read_file" && e["outcome"]=="ok" && e["target"].as_str().is_some_and(|t|t.contains("notes/deliveries.csv"))),"child source read must be effective, not a judge assumption");
-        assert!(bad.is_empty());
-        for (file,seconds) in [("notes/deliveries.csv",5),("reports/dispatch.md",8)] {
-            n.aller(&format!("{base}/ide/code/{}/fichier/{file}",parts[at-1]),"!!document.querySelector('#L1')");hold_frame(&mut n,seconds);
+        // Save/read the product's actual files even if the judge later rejects the answer.
+        if !output.is_empty() {
+            for (file,seconds) in [("notes/deliveries.csv",5),("reports/dispatch.md",8)] {
+                n.aller(&format!("{base}/ide/code/{}/fichier/{file}",parts[at-1]),"!!document.querySelector('#L1')");hold_frame(&mut n,seconds);
+            }
         }
+        let judged=std::process::Command::new("timeout").args(["10","python3","-B"])
+            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/team_dispatch_oracle.py"))
+            .arg(proof_dir.join("trace.json"))
+            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/team-dispatch/deliveries.csv"))
+            .output().expect("offline source judge available");
+        std::fs::write(proof_dir.join("oracle-review.json"),&judged.stdout).unwrap();
+        assert!(judged.status.success(),"offline judge rejected: {} {}",String::from_utf8_lossy(&judged.stdout),String::from_utf8_lossy(&judged.stderr));
+        assert!(bad.is_empty());
     }));
     n.film_checkpoint().ok();
     let movie_result=n.end_the_film().unwrap();
