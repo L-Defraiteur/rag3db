@@ -149,7 +149,10 @@ fn the_shared_dealer_scenario_finishes_from_the_real_task_composer_under_capture
         .and_then(|a|a["path"].as_str().map(str::to_string)).expect("actual agent's last read_file path");
     n.aller(&format!("{base}/ide/code/{}/fichier/{path}",fixture.task_id), "!!document.querySelector('#L1')");
     hold(&mut n, &proof, "ticket_clos_ouvert_dans_vraie_ui", 10);
-    save(&proof, "factory-events.json", &json!(*factories.get().unwrap().events.lock().unwrap()));
+    let events = factories.get().unwrap().events.lock().unwrap().clone();
+    save(&proof, "factory-events.json", &json!(events));
+    assert!(events.iter().all(|e| e["ok"] == true), "every requested role must belong to the pinned profile: {events:?}");
+    assert!(evidence.scout_calls > 0, "this take must exercise the actual at_turn_start scout, not only resolve its client");
     save(&proof, "synthetic-ledger.json", &json!({"lines":ledger.lines(&crate::host_log::now_iso()[..7]).0,"new_real_calls":0}));
     n.film_checkpoint().unwrap();
     let movie = n.end_the_film().unwrap().unwrap();

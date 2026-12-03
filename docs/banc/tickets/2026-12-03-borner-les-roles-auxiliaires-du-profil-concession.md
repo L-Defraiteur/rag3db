@@ -48,3 +48,11 @@ ni suppression de garde ou désactivation du scout pour faire disparaître le re
 Conserver le refus initial. Pour le futur profil Vertex, résoudre et épingler
 tous les rôles effectifs, même modèle/région autorisés et registre réel partagé,
 monthly_cap/borne tentative/total jour disponibles ; aucun appel payé avant ce prévol.
+
+
+5c25548a5a TTY qualifie4contratsCPU (24,25s/a34r4xn9) : source small dédiée,
+client/protocole exacts, refus source inconnue/adresse altérée. Banc compose
+89a0895e27 avec les mêmes scripts/oracle et prix synthétiques issus dynamiquement
+des3sources. Prochaine prise exige zéro demande hors profil ET une génération
+scout effective dans at_turn_start ; le seul client résolu ne suffira pas.
+Les deux refus5279 restent historiques, aucun appel réel ne les rejoue.
