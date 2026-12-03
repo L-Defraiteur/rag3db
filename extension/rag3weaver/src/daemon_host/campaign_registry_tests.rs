@@ -320,7 +320,8 @@ fn no_controller_scope_and_wrong_vertex_identity_refuse_before_network() {
 
 fn role_source(role: &str) -> ModelSource {
     let mut s = source();
-    s.name = format!("demo-deepseek-{role}");
+    s.name = Some(format!("demo-deepseek-{role}"));
+    s.default = role == "orchestrator";
     s
 }
 fn gates(gate: crate::daemon_host::navigateur::film::CaptureGate) -> super::super::Factories {
