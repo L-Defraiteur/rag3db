@@ -168,10 +168,27 @@ pub enum FieldType {
     Tags,
     #[serde(alias = "Choice")]
     Choice,
+    /// Exact minor units and currency; the field declares the scale separately.
+    #[serde(alias = "Money")]
+    Money,
+    /// An authenticated secret value. Never an identity or indexed text.
+    Secret,
     /// Native typed array. Legacy `Tags` remains text for compatibility.
     List(Box<FieldType>),
     /// Fixed, named object fields; deterministic ordering is part of its type.
     Struct(std::collections::BTreeMap<String, FieldType>),
+}
+
+impl FieldType {
+    /// Whether a value's declared shape contains a confidential field.
+    pub fn contains_secret(&self) -> bool {
+        match self {
+            Self::Secret=>true,
+            Self::List(item)=>item.contains_secret(),
+            Self::Struct(fields)=>fields.values().any(Self::contains_secret),
+            _=>false,
+        }
+    }
 }
 
 impl Default for FieldType {
@@ -180,9 +197,20 @@ impl Default for FieldType {
     }
 }
 
+impl FieldType {
+    /// The physical fields of money, shared by storage and structured paths.
+    pub fn money_fields() -> &'static BTreeMap<String, FieldType> {
+        static FIELDS: std::sync::LazyLock<BTreeMap<String, FieldType>> = std::sync::LazyLock::new(|| BTreeMap::from([
+            ("currency".into(), FieldType::String), ("minor".into(), FieldType::Int64),
+        ]));
+        &FIELDS
+    }
+}
+
 pub fn validate_payload_type(ty: &FieldType, depth: usize) -> Result<(), String> {
     if depth > 32 { return Err("payload type nesting exceeds 32".into()); }
     match ty {
+        FieldType::Secret if depth > 0 => Err("nested Secret fields are not supported; declare a top-level Secret".into()),
         FieldType::List(item) => validate_payload_type(item, depth + 1),
         FieldType::Struct(fields) => {
             if fields.is_empty() { return Err("empty struct: use explicit Json for open objects".into()); }
@@ -201,6 +229,19 @@ pub fn validate_payload_type(ty: &FieldType, depth: usize) -> Result<(), String>
 pub fn normalize(ty: &FieldType, v: &Json) -> Result<Value, String> {
     if v.is_null() { return Ok(Value::Null); }
     Ok(match ty {
+        FieldType::Money => {
+            let obj = v.as_object().ok_or("money requires {minor, currency}")?;
+            if obj.len() != 2 || !obj.contains_key("minor") || !obj.contains_key("currency") {
+                return Err("money requires exactly minor and currency; scale belongs to the field".into());
+            }
+            let minor = obj["minor"].as_i64().ok_or("money minor must be a signed INT64")?;
+            let currency = obj["currency"].as_str().filter(|s| s.len() == 3 && s.bytes().all(|b| b.is_ascii_uppercase()))
+                .ok_or("money currency must be three capital letters")?;
+            Value::Map(BTreeMap::from([
+                ("currency".into(), Value::String(currency.into())),
+                ("minor".into(), Value::Int(minor)),
+            ]))
+        }
         FieldType::Struct(fields) => {
             let obj = v.as_object().ok_or("expected object")?;
             if let Some(k) = obj.keys().find(|k| !fields.contains_key(*k)) { return Err(format!("undeclared field {k}")); }

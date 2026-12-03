@@ -62,9 +62,16 @@ impl JsonSchemaMapping {
             .into_iter()
             .map(|(k, field_type)| {
                 let values = vocabulary(&k);
-                (k, SimpleFieldDef { field_type, values, ..Default::default() })
+                let mut field = SimpleFieldDef { field_type, values, ..Default::default() };
+                if field.field_type == FieldType::Money {
+                    let schema = props.and_then(|p| p.get(&k)).and_then(|s| resolve(root, s, 0)).ok_or("missing money declaration")?;
+                    field.currency = schema.get("currency").and_then(Value::as_str).map(str::to_owned);
+                    field.scale = schema.get("scale").map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()).ok_or("money scale must be an integer up to 9")).transpose()?;
+                    field.money_spec()?;
+                }
+                Ok((k, field))
             })
-            .collect();
+            .collect::<Result<_, String>>()?;
         Ok(Self { fields, filter_fields, opaque_paths })
     }
 
@@ -74,7 +81,14 @@ impl JsonSchemaMapping {
     pub fn record(&self, value: &Value) -> Result<BTreeMap<String, CypherValue>, String> {
         let fields = self.fields.iter().map(|(k,v)| (k.clone(), v.field_type.clone())).collect();
         match normalize(&FieldType::Struct(fields), value)? {
-            CypherValue::Map(m) => Ok(m),
+            CypherValue::Map(m) => {
+                for (name, field) in &self.fields {
+                    if field.field_type == FieldType::Money {
+                        field.normalize(value.get(name).unwrap_or(&Value::Null)).map_err(|e| format!("{name}: {e}"))?;
+                    }
+                }
+                Ok(m)
+            }
             _ => Err("record must be an object".into()),
         }
     }
@@ -96,6 +110,11 @@ fn map_type(root: &Value, s: &Value, path: &mut Vec<String>, opaque: &mut Vec<Ve
         }
     }
     if s.get("allOf").is_some() { return Err(err("allOf must be resolved before mapping")); }
+    if s.get("format").and_then(Value::as_str) == Some("money") {
+        if s.get("type").and_then(Value::as_str) != Some("object") { return Err(err("money is an object {minor, currency}")); }
+        if path.len() != 1 { return Err(err("money currency and scale must be declared on an entity field")); }
+        return Ok(FieldType::Money);
+    }
     let typename = match s.get("type") {
         Some(Value::String(t)) => t.as_str(),
         Some(Value::Array(types)) => {
@@ -179,6 +198,10 @@ pub fn range_bound(ty: &FieldType) -> Option<&FieldType> {
 
 fn describe(ty: &FieldType, path: Vec<String>, scopes: Vec<Vec<String>>, out: &mut Vec<FilterField>) {
     let ops: &[&str] = match ty {
+        FieldType::Money => {
+            for (k,v) in FieldType::money_fields() { let mut p = path.clone(); p.push(k.clone()); describe(v,p,scopes.clone(),out); }
+            return;
+        }
         // A range is one field for the agent, with its operator; its two bounds stay reachable by `path`.
         FieldType::Struct(fields) if range_bound(ty).is_some() => {
             out.push(FilterField { path: path.clone(), field_type: ty.clone(), nested_scopes: scopes.clone(), operators: vec!["overlaps".into(), "is_null".into()], values: None, example: None });
@@ -193,7 +216,7 @@ fn describe(ty: &FieldType, path: Vec<String>, scopes: Vec<Vec<String>>, out: &m
             let mut scopes = scopes; scopes.push(path.clone());
             describe(item,path,scopes,out); return;
         }
-        FieldType::Json | FieldType::Tags => return,
+        FieldType::Secret | FieldType::Json | FieldType::Tags => return,
         FieldType::List(item) if matches!(item.as_ref(), FieldType::Json | FieldType::List(_)) => return,
         FieldType::List(_) => &["has_any", "has_all", "has_none", "is_null", "is_empty", "values_count"],
         FieldType::Int64 | FieldType::Integer | FieldType::Double | FieldType::Number => &["eq", "neq", "gt", "gte", "lt", "lte", "in", "is_null"],
@@ -602,7 +625,11 @@ fn validate_condition(c: &crate::filter::FilterCondition, root: &FieldType, nest
         if path.is_empty() { return Err("empty filter path".into()); }
         for part in path {
             crate::schema::validate_identifier(part, "filter path").map_err(|e|e.to_string())?;
-            let FieldType::Struct(fields) = ty else { return Err(format!("{part}: object expected; enter arrays with nested")); };
+            let fields = match ty {
+                FieldType::Money => FieldType::money_fields(),
+                FieldType::Struct(fields) => fields,
+                _ => return Err(format!("{part}: object expected; enter arrays with nested")),
+            };
             ty = fields.get(part).ok_or_else(||format!("unknown filter path component {part}"))?;
         }
         Ok(ty)
@@ -620,6 +647,7 @@ fn validate_condition(c: &crate::filter::FilterCondition, root: &FieldType, nest
     }
 }
 fn validate_filter_value(ty: &FieldType, value: &crate::filter::FilterValue) -> Result<(), String> {
+    if matches!(ty,FieldType::Secret) { return Err("Secret value filters are unsupported".into()); }
     use crate::filter::{FilterOp as O, FilterValue as V};
     let check = |t: &FieldType, v: &CypherValue| normalize(t,&serde_json::to_value(v).map_err(|e|e.to_string())?).map(|_|());
     match value {

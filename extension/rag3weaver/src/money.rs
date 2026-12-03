@@ -77,6 +77,41 @@ fn is_code(s: &str) -> bool {
     s.len() == 3 && s.bytes().all(|b| b.is_ascii_uppercase())
 }
 
+/// A field's monetary unit. Resolving a declaration never rescales a value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MoneyField {
+    pub currency: String,
+    pub scale: u8,
+}
+
+impl MoneyField {
+    pub fn from_declaration(ty: &crate::config::FieldType, currency: Option<&str>, scale: Option<u8>) -> Result<Option<Self>, String> {
+        if *ty != crate::config::FieldType::Money {
+            return if currency.is_some() || scale.is_some() {
+                Err("currency and scale are only valid on a money field".into())
+            } else { Ok(None) };
+        }
+        let currency = currency.ok_or("a money field requires one currency")?;
+        static CURRENCIES: std::sync::OnceLock<Result<Currencies, String>> = std::sync::OnceLock::new();
+        let exponent = CURRENCIES.get_or_init(Currencies::shipped).as_ref().map_err(Clone::clone)?.exponent(currency)
+            .ok_or_else(|| format!("unknown money currency « {currency} »"))?;
+        let scale = scale.unwrap_or(exponent);
+        if scale > MAX_SCALE { return Err(format!("money scale must be at most {MAX_SCALE}")); }
+        Ok(Some(Self { currency: currency.into(), scale }))
+    }
+
+    /// Check exact units and the declared currency, without parsing decimals or converting.
+    pub fn normalize(&self, value: &serde_json::Value) -> Result<rag3weaver_ir::Value, String> {
+        let value = rag3weaver_ir::normalize(&crate::config::FieldType::Money, value)?;
+        if let rag3weaver_ir::Value::Map(fields) = &value {
+            if fields["currency"].as_str() != Some(self.currency.as_str()) {
+                return Err(format!("money currency must be {}; conversion must be explicit", self.currency));
+            }
+        }
+        Ok(value)
+    }
+}
+
 /// An exact decimal: a sign, digits, a point and digits; no grouping, no exponent. Its mantissa and its decimals.
 fn decimal(text: &str) -> Option<(i128, u32)> {
     let (negative, body) = match text.strip_prefix('-') {

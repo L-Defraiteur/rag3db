@@ -34,6 +34,8 @@ pub fn entity_config_from_def(def: &EntityDef) -> EntityConfig {
                 name.clone(),
                 SimpleFieldDef {
                     field_type: f.field_type.clone(),
+                    currency: f.currency.clone(),
+                    scale: f.scale,
                     title_for: f.title_for.clone(),
                     content_for: f.content_for.clone(),
                     ..Default::default()

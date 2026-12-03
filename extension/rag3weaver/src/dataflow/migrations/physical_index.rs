@@ -653,7 +653,7 @@ fn validate_program(
                     .get(name)
                     .ok_or_else(|| invalid(format!("undeclared initial field {entity}.{name}")))?;
                 let json = serde_json::to_value(value).map_err(storage)?;
-                rag3weaver_ir::normalize(&field.field_type, &json).map_err(invalid)?;
+                field.normalize(&json).map_err(invalid)?;
             }
             if config.fields.keys().any(|name| !record.contains_key(name)) {
                 return Err(invalid("initial records require every declared field"));

@@ -250,7 +250,10 @@ wasmi = { version = "2.0.2", optional = true, default-features = false, features
 # sous Linux, getentropy sous macOS, ProcessPrng sous Windows) ; déjà dans
 # l'arbre par ring et rand. Vu au cycle du démon sous Windows, 12 octobre 2026 :
 # /dev/urandom n'y existe pas, l'hôte refusait de démarrer.
-getrandom = { version = "0.3", optional = true }
+getrandom = "0.3"
+chacha20poly1305 = "0.10.1"
+zeroize = "1"
+hmac = "0.12"
 
 # PostgreSQL/Supabase backend (feature flag)
 tokio-postgres = { version = "0.7", optional = true }
@@ -341,7 +344,7 @@ vulkan = ["burn/vulkan"]
 # Au-delà des tests, c'est la première brique de ce qu'un terminal interrogera,
 # et de « savoir démarrer un serveur » — ce dont la boucle étrange aura besoin
 # pour qu'un agent monte un backend (doc 08).
-daemon = ["dep:tiny_http", "dep:ureq", "dep:base64", "dep:getrandom", "dep:image"]
+daemon = ["dep:tiny_http", "dep:ureq", "dep:base64", "dep:image"]
 # LLM distant derrière un endpoint compatible OpenAI : OpenAI, Vertex AI
 # (.../endpoints/openapi), Gemini AI Studio (/v1beta/openai), Mistral,
 # llama.cpp --server, vLLM, Ollama, OpenRouter. Un seul client les couvre.
@@ -721,6 +724,9 @@ path = "tests/sonde_tampon_et_blobs.rs"
 [[test]]
 name = "structured_payloads"
 path = "tests/structured_payloads.rs"
+[[test]]
+name = "money_field"
+path = "tests/money_field.rs"
 [[test]]
 name = "usages_rendu"
 path = "tests/usages_rendu.rs"

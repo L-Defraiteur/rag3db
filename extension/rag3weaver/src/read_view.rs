@@ -859,7 +859,10 @@ impl ReadCatalog for ReadView {
         if result.is_empty() {
             return Ok(None);
         }
-        let ligne = ligne_en_dictionnaire(&result.columns, &result.rows[0]);
+        let mut ligne = ligne_en_dictionnaire(&result.columns, &result.rows[0]);
+        if let Some(config)=self.entity_configs.get(entity_name) {
+            crate::secret_fields::project_row(config,entity_name,&mut ligne).map_err(|e|CatalogError::ValidationFailed(e.to_string()))?;
+        }
         // Une ligne d'une autre génération n'est pas rendue (2a′).
         Ok(self.generations.as_ref().is_none_or(|v| v.admet(&ligne)).then_some(ligne))
     }
@@ -873,7 +876,13 @@ impl ReadCatalog for ReadView {
             .conn
             .execute_with_params(&cypher, &[QueryParam::new("value", value)])
             .map_err(|e| CatalogError::DbError(e.to_string()))?;
-        let lignes = result.rows.iter().map(|row| ligne_en_dictionnaire(&result.columns, row)).collect();
+        let lignes = result.rows.iter().map(|row| {
+            let mut data=ligne_en_dictionnaire(&result.columns,row);
+            if let Some(config)=self.entity_configs.get(entity_name) {
+                crate::secret_fields::project_row(config,entity_name,&mut data).map_err(|e|CatalogError::ValidationFailed(e.to_string()))?;
+            }
+            Ok(data)
+        }).collect::<Result<Vec<_>,CatalogError>>()?;
         Ok(crate::generations::garder_les_visibles(self.generations.as_ref(), entity_name, lignes, &ajoutes))
     }
     fn relation_names(&self) -> Vec<String> {

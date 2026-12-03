@@ -47,6 +47,27 @@ pub struct ValidationResult {
 pub fn validate_schema(config: &CatalogConfig) -> ValidationResult {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
+    for (name,def) in &config.entities {
+        if def.fields.values().any(|f|f.field_type.contains_secret()) {
+            if def.derived_from.is_some() || def.fields.values().any(|f|f.field_type.contains_secret() && f.default_value.is_some()) {
+                errors.push(format!("{name}: Secret defaults and derived Secret entities are unsupported"));
+            }
+            if let Err(error)=crate::derived_kb::entity_config_from_def(def).validate_secrets() {
+                errors.push(format!("{name}: {error}"));
+            }
+        }
+    }
+
+    for (entity, def) in &config.entities {
+        for (name, field) in &def.fields {
+            if let Err(e) = field.money_spec() { errors.push(format!("{entity}.{name}: {e}")); }
+        }
+    }
+    for (relation, def) in &config.relations {
+        for (name, field) in def.properties.iter().flatten() {
+            if let Err(e) = field.money_spec() { errors.push(format!("{relation}.{name}: {e}")); }
+        }
+    }
 
     // Phase 1: collect KBs from all entity fields
     let kbs = collect_kbs(config, &mut errors);
@@ -186,7 +207,7 @@ mod tests {
     use crate::config::*;
 
     fn make_field(ft: FieldType) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: ft,
             title_for: None,
             content_for: None,
@@ -197,7 +218,7 @@ mod tests {
     }
 
     fn make_title_field(kb: &str) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: FieldType::Text,
             title_for: Some(kb.to_string()),
             content_for: None,
@@ -208,7 +229,7 @@ mod tests {
     }
 
     fn make_content_field(kbs: &[&str]) -> FieldDef {
-        FieldDef {
+        FieldDef { currency: None, scale: None,
             field_type: FieldType::Text,
             title_for: None,
             content_for: Some(kbs.iter().map(|s| s.to_string()).collect()),
