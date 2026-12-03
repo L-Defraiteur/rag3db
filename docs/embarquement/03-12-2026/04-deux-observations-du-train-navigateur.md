@@ -111,3 +111,19 @@ Copie portable ~/.cache/embarquement-notes/browser-isolated-20261203-064843 :
 18tailles/SHA revérifiés. Aucun résultat de relance n'est déduit ou reconstitué.
 Les deux archives train/isolé sont conservées séparément. Toujours aucune
 commande de test, modification de file ou redépôt manuel par EMB.
+
+## Décision de file officielle — 06:50:15
+
+Le journal du pousseur inscrit « reste en file — instable (1/2), seul dans son
+train » puis une seconde passe automatique. À06:50:24 le lot est repris et à
+06:50:30 le train lexical+TTY est reposé en0ebdc5515d,
+pusher-20261203-065026-061-emb-lexical-backend-02-12+1 sur b5352c2e50.
+Le nouveau résultat reste inconnu. Source auteur438c49fe8c gelée, aucune nouvelle
+commande de test ou de dépôt manuel n'a été exécutée par EMB.
+
+L'agrégat officiel instable(1/2) n'est pas réinterprété comme un résultat indépendant
+par témoin. Les archives prises avant cette analyse restent inchangées. ED a
+consigné l'isolé au ticket ancre dans8dd8aaf8fc687071e61c7bc7b7f6e3e66b2fbae2 ;
+CP a consigné le nouveau témoin arrêté avant jauge dansace7ae323e, même ticket
+commun PRETE. Les deux propriétaires ont ensuite reçu la décision de file et le
+nouveau pin automatique. Aucun verdict futur, rendu ou intégration n'est anticipé.
