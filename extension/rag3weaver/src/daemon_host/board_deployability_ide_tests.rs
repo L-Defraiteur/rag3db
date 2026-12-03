@@ -34,7 +34,7 @@ fn judge(data:&Value,visible:&str,observations:&[Value])->Value{
         let expected=if p.contains("reposer-le-classement"){"already_recopied"}else if p.contains("p0-systemdreadnode"){"candidate_feature_code"}else{"not_integrated"};
         assert_eq!(r["status"],expected,"closed state cannot replace the deployment proof");assert!(r["id"].as_str().is_some_and(|s|s.ends_with(p)),"ID from actual list");assert!(visible.contains(r["label"].as_str().unwrap()));verified.push(json!({"ticket":p,"status":expected,"id":r["id"]}));
     }
-    assert!(visible.contains("aucune pose de service P0")&&visible.contains("Limites")&&visible.contains("pas un relevé temps réel"));
+    assert!(visible.contains("aucune pose d’un binaire contenant P0")&&visible.contains("Preuve insuffisante")&&visible.contains("Limites")&&visible.contains("pas un relevé temps réel"));
     let child=observations.iter().rev().find(|v|v["actor"]=="analyst").expect("actual child generations");let turns=child["turns"].as_array().unwrap();
     for path in oracle["required_ticket_paths"].as_array().unwrap(){assert!(turns.iter().any(|t|t["role"]=="tool"&&t["tool_name"]=="read_ticket"&&t["content"].as_str().is_some_and(|s|s.contains(path.as_str().unwrap()))),"ticket read through board tool");}
     for path in oracle["required_evidence"].as_array().unwrap(){assert!(turns.iter().any(|t|t["role"]=="tool"&&t["tool_name"]=="read_file"&&t["content"].as_str().is_some_and(|s|s.contains(path.as_str().unwrap()))),"referenced proof really read");}

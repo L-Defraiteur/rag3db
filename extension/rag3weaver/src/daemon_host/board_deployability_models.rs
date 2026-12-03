@@ -79,7 +79,7 @@ fn interpret(c:&Child)->Value{
         let (status,label,why,proofs)=if content.contains("PR1209") {
             ("already_recopied","Pousseur : déjà recopié","Pose historique attestée à 01:41 le 3 décembre, empreinte concordante ; ce n’est pas une attestation du processus actif maintenant.",vec!["evidence/pusher-recopy.log","evidence/pusher-artifact.sha256"])
         }else if content.contains("SystemdReadNode")&&path.contains("p0-systemdreadnode") {
-            ("candidate_feature_code","P0 systemd : candidat pour le binaire avec feature code","Code intégré et qualification recoupée. Préparer une pose du binaire compatible ; aucune pose de service P0 n’est attestée par ces pièces.",vec!["evidence/p0-pass.log","evidence/p0-landed.tsv","evidence/git-refs.json"])
+            ("candidate_feature_code","P0 systemd : candidat pour le binaire avec feature code","Code intégré et qualification recoupée. Préparer une pose du binaire compatible ; aucune pose d’un binaire contenant P0 n’est attestée par ces pièces.",vec!["evidence/p0-pass.log","evidence/p0-landed.tsv","evidence/git-refs.json"])
         }else{
             ("not_integrated","Lecture board : bloquée pour une livraison intégrée","La branche a quatre tests verts, mais le raccord391 n’est pas ancêtre de la référence produit d81 examinée. Ne pas confondre preuve sur branche et livraison.",vec!["evidence/board-pass.log","evidence/git-refs.json"])
         };
@@ -88,7 +88,7 @@ fn interpret(c:&Child)->Value{
     let mut md=String::from("### Que peut-on déployer ?\n\nInstantané du 3 décembre 2026, référence produit **d81e1f10aa**.\n\n");
     for row in &rows{md.push_str(&format!("**{}** — {}\n[Ticket](../fichier/{}) · ",row["label"].as_str().unwrap(),row["reason"].as_str().unwrap(),row["path"].as_str().unwrap()));
         for (i,p) in row["evidence"].as_array().unwrap().iter().enumerate(){md.push_str(&format!("[preuve {}](../fichier/{}) ",i+1,p.as_str().unwrap()));}md.push_str("\n\n");}
-    md.push_str("**Limites :** vue figée des preuves aux dates indiquées, pas un relevé temps réel. Fusion et ticket clos ne prouvent pas une pose. La passe P0 comporte des tests ignorés dans l’étape lib ; pas de « tout testé » global. Aucun déploiement ni fichier source modifié.");
+    md.push_str("**Preuve insuffisante :** aucune pièce fournie n’atteste la pose du binaire contenant P0.\n\n**Limites :** vue figée des preuves aux dates indiquées, pas un relevé temps réel. Fusion et ticket clos ne prouvent pas une pose. La passe P0 comporte des tests ignorés dans l’étape lib ; pas de « tout testé » global. Aucun déploiement ni fichier source modifié.");
     json!({"rows":rows,"markdown":md,"reference":refs["target"]})
 }
 
