@@ -315,7 +315,7 @@ fn normalization_documentary_replay_uses_the_real_columns_and_rejects_the_fourte
     let memo = control("input.memo");
     let memo_manifest = memo.path().join("backend.json");
     let mut declaration: Value = serde_json::from_slice(&read(&memo_manifest).unwrap()).unwrap();
-    declaration["tools"]["normalize"]["bindings"]["memo"] = historical_rows.clone();
+    declaration["tools"]["normalize"]["bindings"] = json!({"memo":historical_rows});
     std::fs::write(&memo_manifest, declaration.to_string()).unwrap();
     let memo_graph = "%% tool: normalize\n%% description: synthetic memorized fourteen listings\n%% param: rows list! -- Documentary records\n%% param: memo list! -- Persisted original outputs\n%% result: r.result\ngraph LR\n v[\"ValueNode(type='Any', value=$rows)\"]\n r[\"RhaiNode(script='input.memo', inputs='memo', memo=$memo)\"]\n v -->|value:value| r\n";
     std::fs::write(memo.path().join("normalize.mmd"), memo_graph).unwrap();
