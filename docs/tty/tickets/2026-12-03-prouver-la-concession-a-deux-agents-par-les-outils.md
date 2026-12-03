@@ -110,3 +110,21 @@ pas un ticket client ou un livrable créé par le juge. Aucune affectation,
 correction, vérification ou clôture ne doit être réalisée par le harnais.
 Banc recevra scénario, trace et même oracle dès le premier parcours complet
 qualifié ; le préflight bloqué ne constitue pas cette livraison.
+
+
+Audit strict qualifié suracceb54679de22c768963bea4cca456f3e33599a :2/1/0,
+6,02s, lecture parent et refus maintenu ouvert verts, lecture enfant toujours
+rouge/unexposed tool document_range. Le vrai but catalogue est conservé.
+Rouge d'audit préalablee12e4c8758/0-1-0,2,21s : step_done réussi à tort,
+corrigé en vrai edit_plan blocked/question puis vrai step_done false.
+Le juge relit host.chat_state,mailbox,manifeste créé,pièces copiées et plan ;
+il n'écrit ni ticket client ni affectation ni livrable. Détails et43preuves
+sur les deux postes au rapport04, archive strict-audit-acceb et manifeste
+f524ad74beeed221bb1153704cd233fd3a531810762082fe50f5a2ce2b5ff2a9.
+
+Archi confirme les pistes de backend capturé/classement erreur en lecture
+source, sans correctif concomitant. Premier parcours complet toujours bloqué,
+pas de qualification globale ou de dépôt rouge. Dès ce complet acquis,
+transmettre immédiatement à Banc scénario+trace+livrable et même oracle
+attendu-sur-demande.json (SHA27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c),
+pour le passage au réel ; seul le modèle reste doublé dans ce parcours-ci.

@@ -135,3 +135,58 @@ ses plafonds, providers, scripts ou fichiers n'est modifié ici.
 Contrôle documentaire sur l'arbre commité : check_tickets VERT955 en-têtes,
 391 ouverts/564 fermés ; WT propre après push. Archi sollicité sur le premier
 blocage ; sa prise corrective et sa source compatible restent à recevoir.
+
+
+## Audit strict demandé par Lucie : effets réels, refus non clos
+
+Seule la génération modèle est doublée. Le harnais initialise le dépôt/hôte
+jetable, dépose le but et les deux pièces, puis observe. Il ne crée aucun
+ticket client, affectation, catalogue ou clôture à la place des agents.
+L'arrêt de l'hôte après les observations est le teardown du témoin : il
+n'est pas utilisé comme preuve de résolution ou de clôture du travail.
+
+Un défaut du script de préflight est corrigé : step_done était dit réussi
+même après le refus enfant. Rouge prépublié **e12e4c8758**,0PASS/1FAIL/0ignored,
+2,21s : « an observed refusal must not be declared successful » ; les vrais
+appels et les fichiers copiés étaient déjà conservés. Le script appelle
+maintenant les vrais edit_plan et step_done(succeeded=false), avec question
+ouverte et item blocked ; aucun retour d'outil ou état n'est fabriqué.
+
+Sur **acceb54679de22c768963bea4cca456f3e33599a**, passé après push :
+**2PASS/1FAIL/0ignored**,6,02s, validation-18q4ctc4, rc1.
+Inspection parent et audit de maintien ouvert sont verts. Le témoin de lecture
+enfant reste rouge pour document_range non exposé. Cela ne qualifie pas un
+parcours concession complet ni la future persistance enfant.
+
+Le vrai but catalogue/filtre/fiche/tickets est donné au parcours principal.
+Après le blocage, la trace de l'hôte comporte sept appels parent : list_files,
+create_backend,describe_document,document_range,run_graph,edit_plan,step_done.
+La boîte montre succeeded=false et une question ouverte ; le plan relu est
+blocked. L'autre test vert termine seulement son propre but limité d'inspection,
+pas le catalogue client. La trace vient de host.chat_state ; les effets sont
+relus : manifeste réellement créé, tailles des pièces copiées et égalité avec
+les entrées, contenu du manifeste, contenu du plan. Pas une trace reconstituée
+à partir du chemin scripté. Les réponses enfant brutes sont conservées aussi.
+
+Archive PC et copie locale vérifiée sans écart taille/SHA :
+`~/.cache/rag3weaver-build/archives/tty-concession-strict-audit-20261203-acceb54679/`,
+43fichiers1356122octets hors manifeste ; SHA256
+`f524ad74beeed221bb1153704cd233fd3a531810762082fe50f5a2ce2b5ff2a9`.
+Rawlogs des rouges/verts,preuves Common,source,rc,charge et trois objets observés
+extraits des logs, avec boîte/transcript/effets réels. Les archives1750 et33c81
+restent distinctes et préservées.
+
+Archi confirme en lecture source les deux mécanismes à traiter : fabrique
+capturant le backend de tâche puis non recadrée par l'aiguillage vers donnees ;
+classement Offered.call qui ne reconnaît pas {error:...}. Pas de correctif
+concurrent entrepris, pas de vert runtime transféré depuis le raccord live.
+
+**Passage à Banc** : dès le premier parcours COMPLET qualifié, transmettre
+ensemble scénario/script figé, trace réelle, livrable/chemin utile et le MÊME
+oracle de cette passe. Oracle courant juge-only :
+`tests/fixtures/demo-concession/attendu-sur-demande.json`, SHA256
+`27b7e53d506dbd8ed9e3df2b96206efaaaac209ce5617e3521ca12e241b9fc8c`.
+Banc a reçu cette frontière ; ce préflight rouge n'autorise aucun réel
+concession. Ticket/affectation,travail métier,filtre+fiche,correction et clôture
+restent à exécuter par les outils des agents et à observer jusqu'à résolution.
+Aucun Vertex, L1 ou changement A2 dans ce travail.
