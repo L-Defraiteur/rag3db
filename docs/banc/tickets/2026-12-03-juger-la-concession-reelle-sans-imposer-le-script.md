@@ -241,3 +241,15 @@ Avant première dépense : garde Banc supplémentaire compare le PREMIER request
 persisté du vrai fil au message303octets autorisé, avant tout SDK ; aucun texte
 ou règle ajouté. Contrôle Composer réel sans capture armée : la boîte doit
 conserver exactement ce message et toutes générations restent refusées.
+
+Contrôle Composer13f2 :1PASS/1FAIL,7.18s,aucun fournisseur. Diagnostic : collage
+multiligne natif sérialisé par Tiptap en paragraphes Markdown ; six sauts de ligne
+supplémentaires, aucun mot ni chemin changé. La contrainte303 était une
+hypothèse du banc sur la représentation, pas une instruction métier de Lucie.
+Ne pas modifier l'éditeur produit ni injecter le message par POST du juge.
+Conserver le brouillon303/B544 et la charge réellement envoyée DISTINCTS :
+original84 exact, cinq lignes non vides exactes dans le même ordre, seuls
+paragraphes vides du sérialiseur tolérés ; tout ajout de méthode est refusé.
+Garde vérifie cette identité de contenu avant SDK, conserve texte/SHA réels
+et écrit effective-user-message.txt depuis le mailbox, pas depuis le brouillon.
+Le refus13f2 reste archivé, pas d'appel payé pour régler la représentation.

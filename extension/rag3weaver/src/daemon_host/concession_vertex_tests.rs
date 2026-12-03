@@ -23,6 +23,11 @@ fn source(role:&str)->ModelSource {
 fn user_message()->String {
     format!("{ORIGINAL}\n\n{SEARCH_NEED}\n\nSources disponibles dans le dossier de travail :\n- pieces/concession-stock-vo-sur-demande.xlsx\n- pieces/modeles.json")
 }
+// The native Markdown editor separates its paragraph nodes with blank lines.
+// Keep every nonempty line byte-exact; never accept an added instruction or changed source.
+fn authorized_request(text:&str)->bool {
+    text.lines().filter(|l|!l.is_empty()).eq(user_message().lines().filter(|l|!l.is_empty()))
+}
 struct RequestGate {
     inner:Arc<dyn Llm>,
     request:Arc<OnceLock<super::teammate::TeammateFiles>>,
@@ -36,8 +41,9 @@ impl Llm for RequestGate {
         let first=files.mailbox().into_iter().find(|r|r["kind"]=="request").unwrap_or(Value::Null);
         let text=first["text"].as_str().unwrap_or("");
         use sha2::Digest;
-        save(&self.proof,"actual-first-request.json",&json!({"text":text,"sha256":format!("{:x}",sha2::Sha256::digest(text.as_bytes())),"before_provider":true,"matches_authorized_message":text==user_message()}));
-        if text!=user_message(){return Err(crate::llm::LlmError::Model("actual first user request differs; refused before provider".into()));}
+        save(&self.proof,"actual-first-request.json",&json!({"text":text,"sha256":format!("{:x}",sha2::Sha256::digest(text.as_bytes())),"before_provider":true,"matches_authorized_content":authorized_request(text),"draft_bytes":user_message().len(),"actual_bytes":text.len(),"native_paragraph_serialization":true}));
+        if !authorized_request(text){return Err(crate::llm::LlmError::Model("actual first user request differs; refused before provider".into()));}
+        std::fs::write(self.proof.join("effective-user-message.txt"),text).map_err(|e|crate::llm::LlmError::Model(e.to_string()))?;
         self.inner.generate(turns,opts,sink)
     }
 }
@@ -133,9 +139,9 @@ fn first_deepseek_concession_attempt() {
     use sha2::Digest;
     assert_eq!(format!("{:x}",sha2::Sha256::digest(message.as_bytes())),"b544e46a17a99bb886f29fbc5fcc97d0b385cf60cfcc9098a02ee7d7c41b0ba9");
     std::fs::write(proof.join("original-user-message.txt"),ORIGINAL).unwrap();
-    std::fs::write(proof.join("effective-user-message.txt"),&message).unwrap();
+    std::fs::write(proof.join("draft-user-message.txt"),&message).unwrap();
     save(&proof,"prompt-provenance.json",&json!({"original_bytes":84,"original_sha256":format!("{:x}",sha2::Sha256::digest(ORIGINAL.as_bytes())),
-        "effective_bytes":message.len(),"effective_sha256":format!("{:x}",sha2::Sha256::digest(message.as_bytes())),"source_reference_sha256":"7ad7f56527edfa7a8523548dcc96a882a031366863bc2678b6d1bb2c1a33aa26","method_added":false}));
+        "draft_bytes":message.len(),"draft_sha256":format!("{:x}",sha2::Sha256::digest(message.as_bytes())),"source_reference_sha256":"7ad7f56527edfa7a8523548dcc96a882a031366863bc2678b6d1bb2c1a33aa26","method_added":false}));
     let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();assert_ne!(listener.local_addr().unwrap().port(),7991);
     let base=format!("http://{}",listener.local_addr().unwrap());
     let server=tiny_http::Server::from_listener(listener,None).unwrap();let host=a.fixture.host.clone();
@@ -225,7 +231,11 @@ fn preflight_composer_preserves_the_authorized_request_without_provider() {
     let until=Instant::now()+Duration::from_secs(10);
     let first=loop{if let Some(row)=files.mailbox().into_iter().find(|r|r["kind"]=="request"){break row;}assert!(Instant::now()<until);std::thread::sleep(Duration::from_millis(50));};
     save(&proof,"composer-first-request.json",&first);
-    assert_eq!(first["text"],user_message(),"actual mailbox request bytes, not DOM text");
+    let actual=first["text"].as_str().unwrap();
+    assert!(authorized_request(actual),"only native blank paragraph spacing may differ: {actual}");
+    assert!(actual.starts_with(ORIGINAL));
+    assert!(!authorized_request(&(actual.to_string()+"\nUtilise RhaiNode")),"added method must be refused");
+    std::fs::write(proof.join("effective-user-message.txt"),actual).unwrap();
     assert_eq!(a.providers.load(Ordering::SeqCst),0);
     drop(n);let (rc,_)=super::tests::demander("POST",&format!("{base}/arret"),Some("j"));assert_eq!(rc,200);worker.join().unwrap();a.fixture.finish().unwrap();
 }
