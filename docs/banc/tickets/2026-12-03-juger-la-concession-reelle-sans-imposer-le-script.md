@@ -126,3 +126,30 @@ natural_search:null. Témoin à publier : absence explicite de recherche et
 absence de tous reçus doivent rendre NONQUALIFIÉ, pas lever une exception ni
 inventer un faux ROUGE par ensemble de backends vide. Portage Banc, sans appel
 modèle supplémentaire. Refus brut judge.log conservé dans dossier sondes.
+
+### Bilan PC après sondes et correction du juge
+
+Source b8b84c9502 : témoin natif1/0/0,83.98s,rc0. Dossier privé PC :
+`~/.cache/rag3weaver-build/banc-concession-customer-probes-20261203-1801/`.
+live-backend-identities.json prouve les IDs réellement ouverts ;
+independent-customer-probes.json contient 3nouveaux appels client et leurs vraies
+réponses, indépendants du transcript agent et des résultats Callback. Le juge
+corrigé1030add9a4 rend filter/known_card/unknown_card/same_backend tous vrais,
+verdict global NONQUALIFIÉ car recherche naturelle absente. La délégation de
+ces seules sondes est NONOBSERVÉE : ce n'est pas une négation du témoin équipe.
+
+Régression juge65c116 : 8PASS/1ERROR attendu sur null ; correction1030 :9/0/0.
+Le refus de compilation47c et l'exception juge initiale restent conservés.
+Export de ce passage vérifié ffprobe1920×1080 ; pas de nouvelle qualification
+visuelle du travail enfant ni reprise persistante prétendue. 35générations
+locales seulement ; registre campagne SHA b75f27168ed62a08db0eec948ee5ee5d0927995113288417a26c52bfaa6e4b41
+inchangé. Observation fraîche : six appels A17 réglés, aucun engagement ouvert,
+0.00953016USD du jour, reste journalier9.99046984USD ; monthly_cap0.1 borne
+la marge actuelle à0.09046984USD. Ne pas relever ce plafond.
+
+Nouveau prévol : `preflight-verdict.json` dans dossier sondes ; le verdict16:53
+n'est plus le point de reprise. IDs et sondes structurées acquis. Suite toujours
+Banc : raccord profil réel/fabriques campagne sans repli scripté et sondes sur
+l'interface naturelle effectivement livrée. Aucun autre propriétaire bloquant
+identifié, aucune demande de GO ni appel payé ajouté. Le futur site77aa reste
+indépendant et n'est pas ajouté à la demande utilisateur.
