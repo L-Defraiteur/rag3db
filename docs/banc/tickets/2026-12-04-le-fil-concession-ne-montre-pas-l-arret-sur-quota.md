@@ -22,3 +22,7 @@ Archi/TTY et ne déclenche pas d'implémentation parallèle.
 Suite gratuite si reprise : témoin local de refus terminal, reçu ended réel,
 projection DOM du motif et de l'état terminé, isolation autre tâche ; rouge
 avant correction. Aucun provider, nouveau seuil ou augmentation de budget.
+
+## Reprise Archi — témoin avant correction
+
+Source4077+ticket993, produit identique vérifié ; WT neuf PC `~/git_workspaces/archi/04-12-2026-task-terminal-quota`, branche `cx-archi-task-terminal-quota-04dec-r1`. ED confirme aucun verrou actif sur TaskThread/projection/gabarit/daemon_host ; Banc garde Nav et film. Nouveau module séparé `task_thread_terminal_tests.rs`, publié avant exécution sous poste CPU : vrai refus monthly cap d'un Ledger temporaire, Callback/fournisseur0, vrai ended, metadata et API conversation/verbose puis DOM sans reload et autre tâche du même backend isolée. Aucun reçu fabriqué, aucun quota de campagne modifié. Le libellé attesté est « quota épuisé / spending cap reached » ; la classe monthly_cap ne doit pas être recherchée comme chaîne littérale obligatoire. ACK/ancre/useAnchor préservés.

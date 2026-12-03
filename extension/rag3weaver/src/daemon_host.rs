@@ -6273,3 +6273,7 @@ mod concession_observation;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native", feature = "openai-llm"))]
 #[path = "daemon_host/backend_model_binding_tests.rs"]
 mod backend_model_binding_tests;
+
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native", feature = "openai-llm"))]
+#[path = "daemon_host/task_thread_terminal_tests.rs"]
+mod task_thread_terminal_tests;
