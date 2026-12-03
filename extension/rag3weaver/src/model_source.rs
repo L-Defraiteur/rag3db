@@ -26,6 +26,10 @@ use serde::{Deserialize, Serialize};
 #[path = "model_source/activation.rs"]
 pub mod activation;
 
+#[path = "model_source/llm_binding.rs"]
+mod llm_binding;
+pub use llm_binding::{bind_llm, LlmFactory};
+
 /// Ce qu'un modèle sait faire. Le nom est celui de la clé du manifeste
 /// (`models.<nom>`) et de la variable d'environnement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -1048,11 +1052,15 @@ pub fn connect_ocr(source: &ModelSource) -> Result<(std::sync::Arc<dyn crate::oc
 /// llama-server, donc `compatible` à une adresse locale.
 #[cfg(feature = "openai-llm")]
 pub fn connect_llm(source: &ModelSource) -> Result<(std::sync::Arc<dyn crate::llm::Llm>, Origin), String> {
-    connect_llm_with_vertex(source, crate::usage_ledger::user_ledger(), |project, location, model| {
-        let tokens = crate::gcp_auth::TokenSource::from_env()
-            .map_err(|e| format!("jeton Vertex : {e}"))?;
-        Ok(crate::openai_llm::OpenAiLlm::vertex_with_source(project, location, std::sync::Arc::new(tokens), model))
-    })
+    connect_llm_with_vertex(source, crate::usage_ledger::user_ledger(), vertex_client_from_env)
+}
+
+/// The canonical SDK constructor. Call only inside an admitted source factory; it does not meter.
+/// Both the standard connector and an explicitly metered campaign inject this same constructor.
+#[cfg(feature = "openai-llm")]
+pub(crate) fn vertex_client_from_env(project: &str, location: &str, model: &str) -> Result<crate::openai_llm::OpenAiLlm, String> {
+    let tokens = crate::gcp_auth::TokenSource::from_env().map_err(|e| format!("jeton Vertex : {e}"))?;
+    Ok(crate::openai_llm::OpenAiLlm::vertex_with_source(project, location, std::sync::Arc::new(tokens), model))
 }
 
 /// **Every declared model is metered** (21 November 2026, the spending ledger): reserved, capped and settled in

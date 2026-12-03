@@ -50,6 +50,7 @@ impl Campaign {
         }
     }
     /// Lucie's explicit opening and the bench's closed list of its own launches, distinct from G's global inventory.
+    #[cfg(all(feature = "navigateur", target_os = "linux"))]
     pub fn from_banc_declaration(base: &Path, bytes: &[u8], sha256: &str) -> Result<Self, String> {
         use sha2::Digest;
         let actual=format!("{:x}",sha2::Sha256::digest(bytes));
@@ -349,14 +350,7 @@ impl Llm for LazyCampaignModel {
 /// Capturing this closure does not load credentials or fetch a token. Only an admitted generation calls it.
 pub(crate) fn vertex_from_env() -> Vertex {
     Arc::new(|_source, project, location, model| {
-        let tokens = crate::gcp_auth::TokenSource::from_env()
-            .map_err(|e| format!("Vertex credentials: {e}"))?;
-        Ok(OpenAiLlm::vertex_with_source(
-            project,
-            location,
-            Arc::new(tokens),
-            model,
-        ).without_retry())
+        crate::model_source::vertex_client_from_env(project, location, model).map(|client| client.without_retry())
     })
 }
 

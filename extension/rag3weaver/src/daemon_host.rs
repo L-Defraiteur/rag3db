@@ -422,6 +422,8 @@ pub struct DaemonHost {
     board_copy: Mutex<Option<PathBuf>>,
     /// Ce qui donne le modèle d'un backend.
     chat_model: chat::ChatModel,
+    chat_model_configured: bool,
+    named_model_configured: bool,
     /// Shut down (2 Dec 2026): a teammate's loop that waits for its mailbox ends.
     shut_down: std::sync::atomic::AtomicBool,
     /// A witness's host, shut down when its witness's thread ends (2 Dec 2026).
@@ -771,6 +773,8 @@ impl DaemonHost {
             chats_root: chat::default_chats_root(),
             board_copy: Mutex::new(None),
             chat_model: chat::default_chat_model(),
+            chat_model_configured: false,
+            named_model_configured: false,
             shut_down: std::sync::atomic::AtomicBool::new(false),
             #[cfg(all(test, unix, feature = "code"))]
             closes_with_its_witness: false,
@@ -2267,6 +2271,8 @@ impl DaemonHost {
             *hosted.refused.lock().unwrap_or_else(|p| p.into_inner()) = None;
             let warn_after_ms = prepared.manifest.opening.warn_after_ms;
             crate::opening_clock::mark("gabarit et manifeste");
+            #[cfg(feature = "openai-llm")]
+            let prepared = prepared.with_llm_factory(self.modele_nomme.clone());
             *slot = Some((self.opener)(prepared)?);
             // **The opening, said** (2 December 2026): each step with its milliseconds, the total, and past the
             // manifest's `opening.warn_after_ms` an alert naming the longest step — a slow opening found without
@@ -6261,3 +6267,7 @@ mod delegated_tools_tests;
 mod concession_ide_tests;
 #[cfg(all(test, feature="code", feature="rag3db-native", feature="openai-llm", feature="navigateur", target_os="linux"))]
 mod concession_vertex_tests;
+
+#[cfg(all(test, unix, feature = "code", feature = "rag3db-native", feature = "openai-llm"))]
+#[path = "daemon_host/backend_model_binding_tests.rs"]
+mod backend_model_binding_tests;

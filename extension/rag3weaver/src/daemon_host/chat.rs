@@ -61,7 +61,12 @@ pub(super) fn liste_des_modeles(modeles: &crate::model_source::Modeles, choix: O
 }
 
 /// **Un modèle de langage déclaré, connecté** (lot tty-14) : celui qu'une tâche a choisi par son nom.
-pub type ModeleNomme = Arc<dyn Fn(&crate::model_source::ModelSource) -> Result<Arc<dyn crate::llm::Llm>, String> + Send + Sync>;
+pub type ModeleNomme = crate::model_source::LlmFactory;
+
+enum ChatModelChoice {
+    Named(crate::model_source::ModelSource),
+    Default,
+}
 
 /// Le modèle nommé, connecté par sa déclaration.
 pub(super) fn default_modele_nomme() -> ModeleNomme {
@@ -303,6 +308,7 @@ impl DaemonHost {
     /// Le modèle des chats (un faux pour les témoins).
     pub fn with_chat_model(mut self, model: ChatModel) -> Self {
         self.chat_model = model;
+        self.chat_model_configured = true;
         self
     }
 
@@ -456,6 +462,7 @@ impl DaemonHost {
     /// Le modèle nommé qu'emploie le chat d'une tâche qui en a choisi un (les témoins).
     pub fn with_modele_nomme(mut self, f: ModeleNomme) -> Self {
         self.modele_nomme = f;
+        self.named_model_configured = true;
         self
     }
 
@@ -484,17 +491,36 @@ impl DaemonHost {
     /// when it names a model (the folder's manifest, the user's configuration, the shipped roles), then the host's
     /// chat model, the manifest's `default`.
     pub(super) fn llm_du_chat(&self, manifest: &Path, prepared: &crate::backend::PreparedBackend) -> Result<Arc<dyn crate::llm::Llm>, String> {
+        match self.chat_model_choice(manifest, prepared)? {
+            ChatModelChoice::Named(source) => (self.modele_nomme)(&source),
+            ChatModelChoice::Default => (self.chat_model)(prepared),
+        }
+    }
+
+    // One selection contract for both metadata and generation; selecting never constructs a provider.
+    fn chat_model_choice(&self, manifest: &Path, prepared: &crate::backend::PreparedBackend) -> Result<ChatModelChoice, String> {
         let choix = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(manifest).and_then(|t| t.modele.clone());
         match choix {
-            None => match self.large_model(prepared) {
-                Some(source) => (self.modele_nomme)(&source),
-                None => (self.chat_model)(prepared),
-            },
+            None => Ok(self.large_model(prepared).map(ChatModelChoice::Named).unwrap_or(ChatModelChoice::Default)),
             Some(nom) => {
                 let source = self.modeles_du_chat(manifest, prepared).modele_de_langage(&nom).map_err(|e| format!("le modèle choisi pour la tâche : {e} ; choisissez un modèle par /model"))?.clone();
-                (self.modele_nomme)(&source)
+                Ok(ChatModelChoice::Named(source))
             }
         }
+    }
+
+    fn chat_model_metadata(&self, manifest: &Path, prepared: &crate::backend::PreparedBackend) -> Result<(Option<String>, Option<usize>), String> {
+        let (source, configured) = match self.chat_model_choice(manifest, prepared)? {
+            ChatModelChoice::Named(source) => (Some(source), self.named_model_configured),
+            ChatModelChoice::Default => (prepared.manifest.models.get(&crate::model_source::Capability::Llm).cloned(), self.chat_model_configured),
+        };
+        if !cfg!(feature = "openai-llm") && !configured {
+            return Err(source.as_ref().map(|s| crate::model_source::modele_de_langage_sans_sa_feature(crate::model_source::Modeles::nom(s)))
+                .unwrap_or_else(|| "cet hôte est bâti sans la feature `openai-llm` : le chat est éteint".into()));
+        }
+        // A custom/default factory without a declaration has unknown metadata. Do not probe it,
+        // guess an identity/window, or mistake metadata availability for credential/provider admission.
+        Ok((source.as_ref().map(|s| s.model.clone()), source.and_then(|s| s.context_tokens)))
     }
 
     /// The model the role `large` names, when it names one that resolves; `None` for the manifest's default.
@@ -679,7 +705,7 @@ impl DaemonHost {
     /// sessions orphelines.
     pub fn chat_state(&self, backend_id: &str) -> Result<Value, String> {
         let hosted = self.hote_par_id(backend_id)?;
-        let llm = self.with_backend(&hosted, |b| self.llm_du_chat(&hosted.manifest, &b.prepared()).map(|llm| (llm.name().to_string(), llm.context_len())))?;
+        let llm = self.with_backend(&hosted, |b| self.chat_model_metadata(&hosted.manifest, &b.prepared()))?;
         let modele = llm.as_ref().map(|(nom, _)| nom.clone()).map_err(Clone::clone);
         let chats = self.chats.lock().unwrap_or_else(|p| p.into_inner());
         let (fil, en_cours, dernier) = match chats.get(backend_id) {
@@ -700,7 +726,7 @@ impl DaemonHost {
         });
         let contexte = json!({
             "used": dernier.map(|c| c.prompt_tokens),
-            "max": llm.as_ref().ok().map(|(_, n)| *n).filter(|n| *n > 0),
+            "max": llm.as_ref().ok().and_then(|(_, n)| *n).filter(|n| *n > 0),
             "source": "run",
             "at": dernier.map(|c| c.at_ms),
             "parts": parts,
@@ -714,7 +740,7 @@ impl DaemonHost {
         let (usage, taches_a_role) = self.usage_et_taches_a_role(backend_id);
         Ok(json!({
             "on": modele.is_ok(),
-            "model": modele.as_ref().ok(),
+            "model": modele.as_ref().ok().and_then(|name| name.as_ref()),
             "context": contexte,
             "usage": usage,
             "role_runs": taches_a_role,
