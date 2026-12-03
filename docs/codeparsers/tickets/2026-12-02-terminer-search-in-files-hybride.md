@@ -1,0 +1,128 @@
+# Terminer search_in_files hybride
+
+- **État** : en cours, lot 1 repris le 2 décembre après le départ donné par Lucie
+- **Famille** : produit
+- **Gravité** : planification, recherche de passages dans les fichiers et sorties volumineuses
+- **Atteignable en service** : non pour ce lot non déposé ; outil prévu dans le catalogue
+- **Touche rag3weaver** : oui, recherche hybride et nœuds de graphe
+- **Pour** : codeparsers
+- **Signalé par** : Lucie ; docs/codeparsers/02-12-2026/01-rapport-de-la-session.md, sections En cours et Reprendre
+
+## Reprise
+
+Le lot 1 est poussé sur codeparsers/search-in-files : témoins rouges sur
+0f549edd2e, six témoins verts et suites graph_tool/node_factories annoncés sur
+076e85e69abba2ab6ab21c51b545611362370429. Les journaux bruts restent à localiser.
+Le rapport ne reliait pas cette action à un ticket ; ce ticket régularise la reprise.
+
+Valider check_features sur la tête exacte à déposer à luciepc, sous poste cpu
+et timeout, avec target propre à la session et lib épinglée. Diagnostiquer tout
+rouge avant rejeu. La procédure actuelle confie la passe complète au pousseur ;
+le lot ne touche aucun chemin exigeant une suite additionnelle dans
+required_suites.txt. Préserver les lots déjà en file. Ne pas redéposer les
+poignées avant atterrissage vérifié de witness-hosts-close-2.
+
+## Suites et clôture
+
+Déposer le lot 1 avec son attestation et son témoin nommé. Réaliser ensuite le
+lot 2 (source output:, option search de ToolOutputLimit) avec rouge puis vert,
+puis élargir la mesure de qualité avec banc. Mettre à jour README et preuves
+visibles avant dépôt. Fermer quand les lots autorisés sont atterris et leurs
+limites documentées ; un dépôt ne suffit pas.
+
+## Relecture du candidat à la reprise
+
+Blocage avant dépôt : `search_in_files::search` appelle `embed_sparse` de manière
+synchrone pour la question puis par lots de 16. L'échéance n'est vérifiée qu'avant
+le lot suivant ; un appel lent peut dépasser `deadline_ms`, sans rendre le BM25
+pourtant calculé. Le témoin existant ne mesure pas ce dépassement. Préparer un
+témoin avec appel creux contrôlé par une porte, constater le rouge sur SHA figé,
+puis corriger à partir des mécanismes bornés existants (voir `embedder_check::within`
+et `highlight_nodes`), en préservant la reprise du cache et en bornant aussi les
+travaux laissés en vol. Un thread détaché nouveau à chaque appel ne suffit pas.
+
+Autre risque à éprouver avant dépôt : la clé de modèle du cache global est une
+adresse d'objet emprunté, sans propriété ni génération. Une adresse réutilisée
+après destruction pourrait retrouver les vecteurs d'un autre modèle. Il reste
+à écrire le témoin déterministe de changement d'identité ; la relecture seule
+ne vaut pas reproduction. Vérifier également l'absence de doublons en vol.
+
+La passe check_features démarrée sur `8a41523818` à luciepc reste attachée à CE
+SHA ; son éventuel vert ne pourra attester une tête ultérieure. Aucun dépôt du
+lot n'est fait tant que ces points et la documentation visible restent ouverts.
+
+## Validation de reprise
+
+`check_features` VERT 8/8 sur `8a41523818`, à luciepc, sous poste cpu,
+timeout 50m, plafond32G et8jobs ; journal brut et huit sous-journaux dans
+`~/.cache/rag3weaver-build/archives/codeparsers-search-in-files-resume-20261202/`.
+Ce vert n'atteste aucune tête suivante.
+
+Deux contre-exemples sont publiés sur `4542cd0be0`, aucun correctif :
+`a_sparse_call_held_at_its_gate_does_not_hold_the_lexical_answer` et
+`a_new_embedder_at_the_same_address_never_inherits_the_previous_models_vectors`.
+La commande de test est soumise au poste à luciepc ; au relevé de20h35 elle
+attend sa place (pid poste3836941), sans verdict. Lire counterexamples.log et
+counterexamples.rc avant toute action ; absence de rc = passe non terminée.
+Le témoin à porte libère et joint sa fixture avant d'asserter, même au rouge.
+
+Vérifier aussi le raccordement des manifestes réels : la relecture ne trouve
+search_in_files que dans son graphe, pas dans templates/backends. Les fixtures
+ajoutent explicitement l'outil ; cela ne prouve pas sa disponibilité aux agents.
+
+## Deux rouges observés et diagnostic avant correctif
+
+Preuve luciepc counterexamples.rc=101 sur4542cd0be0db0f0da30e63d4355321d34dd104f8 :
+2failed,0passed,0ignored. Assertions exactes : réponse lexicale attendue pendant
+que l'appel creux reste retenu (Timeout), et nouveau modèle à même adresse ne
+calcule aucun vecteur. Pas d'erreur de compilation, pas de rejeu.
+
+Correction prévue : modèle possédé par Arc pendant le travail asynchrone,
+identité de durée de vie attribuée par registre Weak et compteur, cache par cette
+identité ; un seul appel en vol par modèle, plafond global explicite, attente
+par échéance monotone puis rendu lexical. L'appel synchrone d'un fournisseur
+non coopératif n'est pas tuable : il reste compté en vol jusqu'à son vrai retour,
+sans nouvelle vague de threads au prochain appel. Les vecteurs finis après
+l'échéance alimentent le cache et la reprise. L'API possédée requiert un portage
+explicite du témoin d'identité ; conserver l'assertion de séparation des modèles.
+
+## Correctif et exposition, qualification finale à faire
+
+Source e681508c1a jouée à luciepc :8PASS (dont les deux invariants) et1FAIL précis
+sur l'absence de search_in_files dans le manifeste livré ;0ignored,rc101.
+Archive : archives/codeparsers-search-in-files-core-fix-20261202/{head.txt,test.log,test.rc}.
+Le portage du témoin d'identité suit l'API possédée : Weak réserve l'identité,
+Arc::get_mut refuse désormais de remplacer le modèle enregistré à la même adresse ;
+le cache ne garde pas les poids vivants et un nouveau modèle calcule ses vecteurs.
+La porte du témoin de délai et son assertion lexicale sont conservées.
+
+Garde des trois catalogues publiée sur6b1bb66184 :3FAIL pour entrée absente,
+puis3PASS après520c91a5e2. Manifeste code réellement copié/chargé, outils et
+graphes inchangés, seuls les chemins de stockage isolés par le témoin Rust.
+Nouveau témoin75486156bc : appels successifs joignent le même appel retenu,
+puis reprennent ses vecteurs tardifs sans nouveau calcul au cache chaud.
+Qualification finale ciblée+check_features sur tête exacte encore requise.
+
+Lot2 bloqué par dépendance réelle : archi confirme dans son fil le2décembre
+que witness-hosts-close-2 n'est ni déposé ni atterri, et traite un refus cfg et
+un rouge distinct de carte d'accord navigateur. Ticket archi :
+docs/rag3weaver-archi/tickets/2026-12-02-reprendre-les-deux-refus-de-witness-hosts-close.md,
+branche cx-archi-witness-close-diagnostic-02dec-r1. Ne pas redéposer tool-output-handles-2
+avant atterrissage vérifié. Réutiliser ensuite OutputKeep et son routage output:,
+pas un second stockage/namespace. Puis lot2 sous worktree neuf, témoins rouges
+sur les mêmes contrats de capacité avant correction de ToolOutputLimit.search.
+
+## Reprise après refus de repose du3décembre à01:42:55
+
+Lot1 cad9e51568aa4dedd1e01a37612cf234584e825e conservé sur sa branche héritée.
+Refus sur master09219ff16b : backend_code.rs, dataflow/code_nodes.rs,
+dataflow/mod.rs, dataflow/node_factories.rs, lib.rs. Reproduction3voies rc1,
+stages et cinq fichiers en conflit conservés dans
+~/.cache/codeparsers-notes/search-in-files-repose-20261203/.
+Nouvelle branche cx-codeparsers-search-in-files-03dec-r2, worktree
+codeparsers/03-12-2026-search-in-files-r2 depuis master. Lire les contrats
+actuels du registre et des outils avant résolution ; conserver les nœuds de
+master et ceux du lot, les deux invariants délai/cache et les catalogues réels.
+Qualification ciblée puis features sur tête exacte avant redépôt normal.
+Aucun ancien vert n'atteste cette reprise ; diagnostiquer tout nouveau rouge.
+Le lot2 output:/ToolOutputLimit.search reste en attente réelle d'Archi.
