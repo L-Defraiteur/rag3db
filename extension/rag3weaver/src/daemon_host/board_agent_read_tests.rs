@@ -47,7 +47,8 @@ fn an_agent_reads_its_project_board_through_exposed_tools() {
     let response = host.chat_turn(&backend.id, question);
     // Only the controller changes the disposable board. This does NOT claim an agent re-read succeeded.
     let path = repo.join(samples[0].0);
-    let changed = samples[0].1.replacen("en cours — inspection et témoin d’accès, aucune qualification de démo", "en cours — modification contrôlée du tableau jetable", 1);
+    let state_line = samples[0].1.lines().find(|line| line.starts_with("- **État** : ")).unwrap();
+    let changed = samples[0].1.replacen(state_line, "- **État** : en cours — modification contrôlée du tableau jetable", 1);
     assert_ne!(changed, samples[0].1);
     std::fs::write(&path, &changed).unwrap();
     let after = host.board();
