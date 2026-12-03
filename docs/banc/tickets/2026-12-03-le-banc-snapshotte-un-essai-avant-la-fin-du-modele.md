@@ -24,3 +24,20 @@ fin/arrêt attesté, ne jamais traduire fichier pas encore écrit en jamais dém
 témoin différé local sans provider qui livre après snapshot initial. Préserver
 limites physiques de timeout et réserves ambiguës, ne pas augmenter budget/délai
 pour transformer le verdict. Aucun nouvel appel payé requis pour ce correctif.
+
+## Reprise autonome demandée après rapprochement TTY
+
+Banc seul, Archi/TTY libres de ce lot. Témoin natif local : CallbackLlm retenu
+par barrière AVANT réponse, vrai run_teammate via mailbox ; observation initiale
+pendant running, puis libération, vrai edit_file tardif et step_done, fin attestée
+par l'hôte. Le rapport final doit conserver call_id late-write ET le contenu
+relu de late-report.md. Pas de fournisseur, pas de simple écriture de fichier
+simulant l'agent, pas de changement max_tokens/délai/budget/modèle/userprompt.
+Premier code de collecte reproduit l'ancien comportement snapshot=final pour
+acquérir un rouge avant correctif ; pas une nouvelle règle de produit.
+
+Séparer la correction d'observation de l'opportunité d'un éventuel second payé :
+ce changement ne modifie PAS le parcours agent, donc ne suffit pas à lui donner
+une chance différente. Avant tout autre payé, un changement effectif qualifié
+hors ligne du parcours/capacités ou correction d'infrastructure doit être décrit
+séparément, mêmes caps/film, aucune hausse de seuil. Le premier essai reste figé.
