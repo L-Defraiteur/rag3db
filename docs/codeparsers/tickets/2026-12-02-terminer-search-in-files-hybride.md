@@ -126,3 +126,12 @@ master et ceux du lot, les deux invariants délai/cache et les catalogues réels
 Qualification ciblée puis features sur tête exacte avant redépôt normal.
 Aucun ancien vert n'atteste cette reprise ; diagnostiquer tout nouveau rouge.
 Le lot2 output:/ToolOutputLimit.search reste en attente réelle d'Archi.
+
+Cause des cinq conflits : le lot glob-contract a ajouté GlobNode/Factory et
+son module au même point que ChunkTextNode/SparseRankNode. Recomposition depuis
+les fichiers master, insertion entière des deux nouveaux nœuds (pas juxtaposition
+de morceaux entrelacés de méthodes). GlobNode reste intact ; export, READ_NODES,
+register_builtins et module réunissent les trois capacités. Compte code21+2=23,
+base84 et DOCUMENT_NODE_COUNT de master préservés. Les factory snapshot_safe,
+ToolFormat, les droits read_files et les vrais manifestes restent cohérents.
+Les trois catalogues réels passent leur garde Python3/3 après résolution.
