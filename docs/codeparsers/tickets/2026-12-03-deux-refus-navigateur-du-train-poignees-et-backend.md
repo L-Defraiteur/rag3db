@@ -1,0 +1,43 @@
+# Deux refus navigateur du train poignées et backend
+
+- **État** : ouvert, diagnostic sur preuves ; bissection automatique en cours, aucun rejeu manuel
+- **Famille** : produit
+- **Gravité** : blocage du train, ancre de fil et disponibilité du flux chat
+- **Atteignable en service** : à déterminer ; attentes observées dans les témoins navigateur
+- **Touche rag3weaver** : oui, navigateur, fil de tâche et reprise worker du chat
+- **Pour** : codeparsers (suivi lot), tty sollicité pour le worker ; ED pour l'ancre
+- **Signalé par** : Lucie, verdict du03/12/2026 à04:18:28
+
+## Train et preuves préservées
+
+Train tool-output-handles-2+ed-create-backend-files-2, tête1bd170faef,
+base d4a3b27e25. Navigateur115PASS/2FAIL/0ignored,117.01s,rc1.
+La lib du train est3559PASS/0FAIL/148ignored ; cela ne qualifie pas le navigateur.
+Bissection automatique du pousseur sur les poignées seules67314e42a2,
+lancée04:18:32 ; aucun verdict encore déclaré, aucun redépôt/rejeu manuel.
+Bruts source : ~/.cache/rag3weaver-build/pusher-20261203-040120-885-tool-output-handles-2+1/.
+Copie conservée PC : ~/.cache/codeparsers-notes/tool-output-handles-train-20261203-041828/
+(navigateur.log,resume.log,preuve.log,lib.log,base,SHA256SUMS).
+
+## Deux signatures distinctes, pas d'attribution par voisinage
+
+1. hive_task_thread_tests::a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction :
+   attente20s de document.getElementById('msg-<task>:0').dataset.lit === 'true'.
+   Le fil affiche le message humain ; réseau en vol[] et erreurs[]. Signature
+   à rapprocher du ticket ED2026-12-03-une-ancre-de-fil-peut-manquer-un-message-monte-apres-sa-tentative-unique.md,
+   déjà référencé par mémoire ; demander sa branche, pas de copie parallèle.
+2. chat::tests::passe_la_borne_du_worker_le_texte_repris_dit_ce_qui_lui_manque :
+   attente PRETE avant le scénario : #send présent/actif et #lien.textContent
+   égal à « flux : ouvert », avec !window.__temoin_ancien et document non loading.
+   Borne20s de calme ; la page affiche Prêt et le message d'accueil, document
+   complete, réseau en vol[], erreurs[]. La borne du worker n'est donc pas
+   encore éprouvée par cet échec : ne pas le déclarer défaut de reprise du texte.
+   Témoin issu de c8b247f235, contrat docs/tty/19-11-2026/10-l-ide-en-plusieurs-fenetres-conception.md.
+
+## Suite autorisée
+
+Coordonner le second avec son propriétaire sur ce ticket et attendre le résultat
+automatique du lot seul. Garder les journaux complets et le premier contexte,
+ne pas déclarer flake ni responsabilité exclusive sur ces seules signatures.
+Aucun changement de code, timeout, file, pause ou limite de ressources ici.
+Le lot recherche output: reste bloqué par l'atterrissage des poignées.
