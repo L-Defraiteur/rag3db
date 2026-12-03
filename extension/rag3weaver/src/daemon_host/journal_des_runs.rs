@@ -311,6 +311,25 @@ impl JournalDesRuns {
         lire_le_fichier(&self.fichier(backend, run)?).ok()
     }
 
+    /// A bounded read of the backend's native run events, across the pending/file transfer.
+    /// The task projection still checks StepRef and execution parents; sharing a backend is not authority.
+    pub(crate) fn thread_events(&self, backend: &str) -> (Vec<Value>, bool) {
+        let _writing = self.ecritures.lock().unwrap_or_else(|p| p.into_inner());
+        let mut runs: std::collections::BTreeMap<String, Vec<Value>> = self.etat.lock().unwrap_or_else(|p| p.into_inner())
+            .en_cours.iter().filter(|(_, r)| r.backend == backend)
+            .map(|(id, r)| (id.clone(), r.evenements.clone())).collect();
+        let files = self.runs_de(backend);
+        let limited = files.len() > 64;
+        for id in files.iter().rev().take(64) {
+            if !runs.contains_key(id) {
+                if let Some(v) = self.lire(backend, id) {
+                    runs.insert(id.clone(), v["evenements"].as_array().cloned().unwrap_or_default());
+                }
+            }
+        }
+        (runs.into_values().flatten().collect(), limited)
+    }
+
     /// Les ajouts et les bornes d'un run connus avant leur écriture.
     /// Les traces intermédiaires ne sont pas copiées : le résumé reste petit. Le verrou d'écriture ferme la
     /// fenêtre où `ecrire` a retiré un run de `en_cours` sans avoir posé son
@@ -376,7 +395,9 @@ impl JournalDesRuns {
             return;
         }
         let Some(run) = e.run().map(str::to_string) else { return };
-        let json = e.to_json();
+        let mut json = e.to_json();
+        // Receipt time, not an invented model/tool emission time. Kept in the archived event too.
+        json["observed_at_ms"] = json!(crate::events::maintenant_ms());
         let mut etat = self.etat.lock().unwrap_or_else(|p| p.into_inner());
         if let crate::events::Event::RunStarted { parent, .. } = e {
             if let Some(p) = parent {

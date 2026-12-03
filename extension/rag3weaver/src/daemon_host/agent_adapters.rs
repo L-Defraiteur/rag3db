@@ -215,9 +215,31 @@ impl AgentAdapter for TeammateAdapter {
             }
             turns.push(Turn::user(request));
             let mut sink = crate::llm::StringSink::default();
-            let mut agent = crate::agent::Agent::new(llm.as_ref(), &tools).with_limits(limits).with_name(&self.name);
-            if let Some(scope) = &scope { agent = agent.with_run_id(&scope.caller().run); }
+            let run_id = scope.as_ref().map(|s| s.caller().run.clone()).unwrap_or_else(|| crate::events::new_run_id(&self.name));
+            // Live publication and the returned trace are the same native events. An explicitly absent
+            // capability stays absent; neither the node's ports nor the model choose an execution parent.
+            let bus = b.bus_de_publication();
+            let mut receiver = (self.declared["streams_events"] == true).then(|| bus.subscribe(crate::events::topic::AGENT));
+            let mut agent = crate::agent::Agent::new(llm.as_ref(), &tools)
+                .with_limits(limits).with_name(&self.name).with_run_id(&run_id)
+                .with_parent_run(crate::events::run_du_fil());
+            if receiver.is_some() { agent = agent.with_events(bus); }
             let run = agent.run(&mut turns, &mut sink);
+            let mut events = Vec::new();
+            let mut event_overflow = false;
+            if let Some(rx) = receiver.as_mut() {
+                loop {
+                    match rx.try_recv() {
+                        Ok(e) if e.run() == Some(run_id.as_str()) => events.push(e.to_json()),
+                        Ok(_) => {},
+                        Err(async_broadcast::TryRecvError::Overflowed(_)) => event_overflow = true,
+                        Err(_) => break,
+                    }
+                }
+            }
+            let mut missing = serde_json::Map::new();
+            if event_overflow { missing.insert("events".into(), json!("the bounded live event buffer overflowed; returned events are incomplete")); }
+
             let trace = tools.trace.into_inner().unwrap_or_else(|p| p.into_inner());
             match run {
                 Ok(r) => {
@@ -232,6 +254,8 @@ impl AgentAdapter for TeammateAdapter {
                     TurnOutput {
                         report: r.text,
                         trace,
+                        events,
+                        missing,
                         usage: Some(json!({
                             "prompt_tokens": r.usage.prompt_tokens,
                             "cached_prompt_tokens": r.usage.cached_prompt_tokens,
@@ -245,7 +269,7 @@ impl AgentAdapter for TeammateAdapter {
                         ..Default::default()
                     }
                 }
-                Err(e) => TurnOutput { trace, ..failed(format!("the turn failed: {e}")) },
+                Err(e) => TurnOutput { trace, events, missing, ..failed(format!("the turn failed: {e}")) },
             }
         });
         outcome.unwrap_or_else(failed)

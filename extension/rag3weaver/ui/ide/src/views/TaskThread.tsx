@@ -3,7 +3,7 @@ import { Composer, type Attached } from "@/components/hive/Composer";
 import { ThreadMessage } from "@/components/hive";
 import { MagnetScroll } from "@/components/hive/MagnetScroll";
 import { NoticeCard } from "@/components/NoticeCard";
-import { Activity, ApprovalCards, byLabel, projectGate } from "@/views/TaskReview";
+import { ApprovalCards, byLabel, projectGate } from "@/views/TaskReview";
 import { onEtat, onFlux, onReconnecte, type FluxEvent } from "@/lib/host";
 import { useAnchor } from "@/views/Thread";
 import { marked } from "marked";
@@ -61,6 +61,7 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
   };
   // **The thread as the host composes it** (GET /ide/teammate/thread): shown as it is.
   const [items, setItems] = useState<ThreadItem[] | null>(null);
+  const [activityLimited, setActivityLimited] = useState(false);
   // A host too old for this route answers a page (or 404), not JSON: said plainly, never a parser's error, and read
   // again by itself every few seconds until the host serves it (Lucie, 30 November 2026).
   const TOO_OLD = "L'hôte ne sert pas encore le fil de tâche (version trop ancienne) ; il se relira seul quand il sera à jour.";
@@ -77,6 +78,7 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
         setTooOld(false);
         if (v.ok) {
           setItems(v.result.items ?? []);
+          setActivityLimited(v.result.activity_limited === true);
           setError(null);
         } else setError(v.error ?? "le fil ne se lit pas");
       })
@@ -215,10 +217,7 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
         <MagnetScroll tick={`${items.length}·${running ? progress?.line ?? "" : ""}`} className="max-h-[calc(100vh-17rem)] pr-1">
           <div className="flex flex-col gap-3">
             {items.map((it, k) => <Item key={String(it.id ?? `${it.kind}-${it.at}-${k}`)} it={it} />)}
-            {/* **The calls as they come**, while the teammate works (23 November 2026: minutes of « en train de
-                travailler » and nothing else): its live activity, by the stream; once the turn is over, the thread above
-                shows the same calls at their place. */}
-            {running && manifest ? <Activity manifest={manifest} /> : null}
+            {activityLimited ? <p role="status" className="text-xs text-[var(--hive-text-2)]">L’activité affichée est limitée aux appels récents ; les journaux conservent le détail.</p> : null}
             {reconnected ? (
               <div data-reconnected className="text-xs text-[var(--hive-text-2)]" role="status">
                 reconnecté : le fil est relu
@@ -331,8 +330,9 @@ function ToolLine({ it }: { it: ThreadItem }) {
   const outcome = String(it.outcome ?? "");
   const mark = outcome === "error" ? "text-[var(--hive-wait)]" : outcome === "running" ? "text-[var(--hive-lavender)]" : "text-[var(--hive-ready)]";
   return (
-    <details data-item="tool" data-tool={String(it.tool ?? "")} data-outcome={outcome} className="max-w-[85%] rounded-[8px] border border-[var(--hive-border)] bg-[var(--hive-page)] text-xs">
+    <details data-item="tool" data-actor={it.actor ? String(it.actor) : undefined} data-run={it.run ? String(it.run) : undefined} data-call-id={it.call_id ? String(it.call_id) : undefined} data-tool={String(it.tool ?? "")} data-outcome={outcome} className="max-w-[85%] rounded-[8px] border border-[var(--hive-border)] bg-[var(--hive-page)] text-xs">
       <summary className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5">
+        {it.actor ? <span data-who className="font-semibold">{String(it.actor)}</span> : null}
         <span className={`font-[family-name:var(--hive-font-mono)] ${mark}`}>{String(it.tool ?? "")}</span>
         <span className="min-w-0 truncate text-[var(--hive-text-2)]">{String(it.target ?? "")}</span>
         {/* The summary line its tool declares (2 December 2026): what it found, or why it failed, folded or not. */}
