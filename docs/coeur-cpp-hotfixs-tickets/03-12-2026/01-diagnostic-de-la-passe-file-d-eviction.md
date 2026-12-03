@@ -59,3 +59,24 @@ explicite, puis oracle d'au moins1cas réellement exécuté et statut/compteurs.
 Vector seulement puis e2e généraux, premier échec arrêté et diagnostiqué. Les
 phases déjà acquises ne sont pas rejouées ; aucune autorisation de changer la
 lib installée ou master. Le ticket de la file d'éviction reste ouvert.
+
+## J05 : filtre corrigé,74 vrais cas passés et1installation désactivée
+
+Recette2538bf3b6e publiée avant exécution. Même sourcea57 et exécutablesJ04
+réempreintés conformes ; aucun rebuild, rejeu417 ou changementSDK. Dossier neuf
+`~/.cache/rag3weaver-build/mesures-hotfixs/file-d-eviction-reprise-03dec-05`.
+La phase vector a joué74cas/9suites en44.207s,0failure/error/skipped, processus0.
+LeXML comporte75entrées :74run/completed et exactement
+`small.DISABLED_InstallOfficialExtension` notrun/suppressed. Source
+extension/vector/test/test_files/small.test:409 : InstallOfficialExtension porte
+-SKIP/-SKIP_STATIC_LINK et requiert http://localhost/extension/repo/. Ce cas
+N'EST PAS qualifié et aucun serveur HTTP n'a été posé pour lui.
+
+Le contrôleur exigeait disabled0 et a conservé ROUGEvectorXML/AssertionError.
+Aucun cas vector réellement joué n'est rouge, mais pas de qualification75/75
+ni réécriture du verdict. Les e2egénéraux restent NONDÉMARRÉS. Les74cas ne
+seront pas rejoués pour adapter le contrôle. Suite de recette nécessaire :
+inventaire natif des cas avant invocation, noms des désactivés explicitement
+figés NONQUALIFIÉS et qualification des seuls cas exécutables ; aucun skip ou
+disabled découvert après coup n'est promu en réussite. Une liste de désactivés
+n'est pas une autorisation d'installer un dépôt ou de contacter des services.

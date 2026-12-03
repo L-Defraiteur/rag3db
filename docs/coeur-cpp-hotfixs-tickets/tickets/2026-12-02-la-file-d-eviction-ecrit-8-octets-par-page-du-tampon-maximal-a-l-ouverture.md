@@ -102,3 +102,10 @@ Recette corrigée source-publiée avant qualification sous
 failfast, cas>0 et aucun skip/disabled/error ; sourcea57 et empreintesJ04inchangées
 exigées, dossierneuf, ni build ni rejeutransactions/known-red ni mutationSDK.
 Syntaxebashseulecontrôlée àpublication ; pas encore résultat de ces phases.
+
+J05recette2538 : vector74réelsPASS/0failure/error/skipped en44.207s ;1entrée
+small.DISABLED_InstallOfficialExtension -SKIPdanssource resteNONQUALIFIÉE.
+Contrôleurdisabled0=>ROUGEvectorXML préservé ; e2egénérauxNONDÉMARRÉS.
+Ne rejouer ni417transactions ni74vector. Avant e2egénéral : inventaire natif
+préinvocation, désactivés nommés explicitementnonqualifiés, contrôle de tous
+les noms exécutables/états. Aucun serviceHTTP ajouté ni SDK modifié.
