@@ -132,15 +132,15 @@ def main() -> None:
     listings = list(csv.DictReader(open("annonces.csv", encoding="utf-8")))
     models = list(csv.DictReader(open("modeles.csv", encoding="utf-8")))
     dirt = dict(DIRT)
-    kinds = list(KINDS)
+    kind_labels = list(KINDS)
     if args.with_on_request:
         extra = dict(listings[0], ref="VO-SUR-DEMANDE", prix_ttc="", role="piège du prix sur demande")
         dirt[extra["ref"]] = dict(dirt[listings[0]["ref"]], price="on_request", duplicate=False)
         listings.append(extra)
-        kinds.append(("price_on_request", "prix sur demande, inconnu : jamais zéro"))
+        kind_labels.append(("price_on_request", "prix sur demande, inconnu : jamais zéro"))
     export = "concession-stock-vo-sur-demande.xlsx" if args.with_on_request else "concession-stock-vo-sale.xlsx"
     oracle = "attendu-sur-demande.json" if args.with_on_request else "attendu.json"
-    lines, counts = [], {k: 0 for k, _ in kinds}
+    lines, counts = [], {k: 0 for k, _ in kind_labels}
     for a in listings:
         row, kinds = line(a, dirt[a["ref"]])
         repeats = 2 if dirt[a["ref"]].get("duplicate") else 1
@@ -163,7 +163,7 @@ def main() -> None:
     ws.append(["TOTAL", None, None, f"{len(lines)} lignes"])
     dirt = wb.create_sheet("salissures")
     dirt.append(["salissure", "lignes touchées", "clé", "origine"])
-    for key, label in kinds:
+    for key, label in kind_labels:
         dirt.append([label, counts[key], key, "injectée"])
     wb.save(export)
     fix_the_bytes(export)

@@ -35,7 +35,8 @@ class OnRequestFixture(unittest.TestCase):
                 folder.mkdir()
                 for name in ('annonces.csv', 'modeles.csv'):
                     shutil.copyfile(HERE / name, folder / name)
-                subprocess.run([sys.executable, '-I', str(HERE / 'generer.py'), '--with-on-request'], cwd=folder, check=True, capture_output=True)
+                made = subprocess.run([sys.executable, '-I', str(HERE / 'generer.py'), '--with-on-request'], cwd=folder, capture_output=True, text=True)
+                self.assertEqual(made.returncode, 0, made.stderr)
                 names = ('concession-stock-vo-sur-demande.xlsx', 'modeles.json', 'attendu-sur-demande.json')
                 outputs.append({n: hashlib.sha256((folder / n).read_bytes()).hexdigest() for n in names})
                 book = openpyxl.load_workbook(folder / names[0], read_only=True, data_only=True)
