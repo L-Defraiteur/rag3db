@@ -14,7 +14,7 @@ impl Drop for Close {
 }
 fn tools<'a>(
     host: &'a Arc<DaemonHost>,
-    task: &crate::daemon_host::Tache,
+    task: &crate::daemon_host::taches::Tache,
     files: TeammateFiles,
     root: std::path::PathBuf,
 ) -> Etanche<'a> {
@@ -87,7 +87,7 @@ fn run(target: Option<&str>, missing: bool, role_empty: bool) -> Value {
     host.with_backend(&parent, |_| ()).unwrap();
     let a = host.ouvrir_une_tache(&parent.id, "owner").unwrap();
     let b = host.ouvrir_une_tache(&parent.id, "other").unwrap();
-    let root = |task: &crate::daemon_host::Tache| {
+    let root = |task: &crate::daemon_host::taches::Tache| {
         task.workspace
             .as_ref()
             .map(|w| w.racine.clone())
