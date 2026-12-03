@@ -246,3 +246,22 @@ sans réhachage indépendant ED. Isolé automatique 6c4090abde démarré à
 07:05:56, encore en cours à la transmission : aucun verdict anticipé.
 Source corrective 66 absente de ce train, aucun de ses verts transféré,
 aucun test, redépôt manuel ou changement de file pour ce rattachement.
+
+
+### Clôture du suivi de passe EMB — 07:20:35
+
+Transmission EMB : isolé 6c4090abde ROUGE 115/2/0, puis lot rendu par le
+pousseur au second rouge, même tête, sans rejeu manuel ; absent de queue
+et de landed selon ce relevé. Les deux échecs de cet isolé sont différents :
+arbre/PRETE six_onglets (log:507), conversation inconnue avant focus
+(log:531). Ancre et relais ne figurent pas dans ses échecs. Cela n'efface
+pas l'occurrence ancre de 07:05 et ne qualifie pas le correctif 66, toujours
+absent ; aucun de ses verts transféré.
+
+Archive PC transmise :
+~/.cache/rag3weaver-build/archives/emb-lexical-browser-isolated-20261203-072035,
+18 fichiers, SHA manifeste
+47b820831d3823e70500ec9831e21d1818c3411d867af2ac0d22b940c7785341,
+scope validation-20_5bis0. Pas de réhachage indépendant ED. CP, Recherche
+et TTY avisés par EMB ; aucun nouveau rejeu, redépôt ou changement de file.
+Le présent suivi de verdict est terminé, le ticket ancre reste ouvert.
