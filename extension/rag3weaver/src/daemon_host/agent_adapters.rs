@@ -11,11 +11,13 @@ use super::DaemonHost;
 use crate::dataflow::agent_turn_node::{AgentAdapter, AgentAdapters, TurnInput, TurnOutput};
 use crate::llm::{ToolCall, Turn};
 use crate::tools::ToolDef;
+use crate::usage_ledger::delegation::{self, Limits, Scope};
 
 impl DaemonHost {
     pub(crate) fn agent_adapters(self: &Arc<Self>, backend_id: &str) -> AgentAdapters {
         let (host, backend_id) = (Arc::downgrade(self), backend_id.to_string());
         let config = self.racines_de_code().ok().map(|r| r.config);
+        let parent = delegation::current();
         Arc::new(move |name: &str| -> Option<Arc<dyn AgentAdapter>> {
             let table = crate::dataflow::agent_turn_node::agents_table(config.as_deref());
             let declared = table["agents"].get(name)?.clone();
@@ -27,6 +29,8 @@ impl DaemonHost {
                     backend_id: backend_id.clone(),
                     role: declared["role"].as_str().unwrap_or("small").to_string(),
                     declared,
+                    name: name.into(),
+                    parent: parent.clone(),
                 })),
                 _ => None,
             }
@@ -40,15 +44,24 @@ struct TeammateAdapter {
     backend_id: String,
     role: String,
     declared: Value,
+    name: String,
+    parent: Option<Scope>,
 }
 
 /// A list of names of the table.
 fn names(v: &Value) -> Option<Vec<String>> {
-    v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+    v.as_array().map(|a| {
+        a.iter()
+            .filter_map(|x| x.as_str().map(str::to_string))
+            .collect()
+    })
 }
 
 fn failed(why: impl Into<String>) -> TurnOutput {
-    TurnOutput { status: json!({ "state": "failed", "why": why.into() }), ..Default::default() }
+    TurnOutput {
+        status: json!({ "state": "failed", "why": why.into() }),
+        ..Default::default()
+    }
 }
 
 /// The backend's tools, only those the turn offers; each call written in the trace.
@@ -58,13 +71,18 @@ struct Offered<'a> {
     /// The node types the role's `run_graph` may play; `None`: those of the backend.
     graph_nodes: Option<Vec<String>>,
     trace: Mutex<Vec<Value>>,
+    agents: Option<AgentAdapters>,
+    scope: Option<Scope>,
 }
 
 impl Offered<'_> {
     /// **A graph outside the role's nodes**: the node types it plays that `graph_nodes` does not name, or why it
     /// cannot be read.
     fn outside_the_role(&self, call: &ToolCall) -> Option<String> {
-        let allowed = self.graph_nodes.as_ref().filter(|_| call.name == "run_graph")?;
+        let allowed = self
+            .graph_nodes
+            .as_ref()
+            .filter(|_| call.name == "run_graph")?;
         let args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
         let Some(text) = args["mermaid"].as_str() else {
             return Some(format!("this role plays only graphs given whole (`mermaid`), its nodes checked against its graph_nodes {allowed:?}"));
@@ -73,28 +91,66 @@ impl Offered<'_> {
             Ok(g) => g,
             Err(e) => return Some(format!("the graph does not read: {e}")),
         };
-        let mut outside: Vec<String> = graph.template().nodes.iter().map(|n| n.node_type.clone()).filter(|t| !allowed.contains(t)).collect();
+        let mut outside: Vec<String> = graph
+            .template()
+            .nodes
+            .iter()
+            .map(|n| n.node_type.clone())
+            .filter(|t| !allowed.contains(t))
+            .collect();
         outside.sort();
         outside.dedup();
-        (!outside.is_empty()).then(|| format!("the node type(s) {} are not this role's: its graph_nodes are {allowed:?}", outside.join(", ")))
+        (!outside.is_empty()).then(|| {
+            format!(
+                "the node type(s) {} are not this role's: its graph_nodes are {allowed:?}",
+                outside.join(", ")
+            )
+        })
     }
 }
 
 impl crate::agent::ToolBox for Offered<'_> {
     fn tool_defs(&self) -> Vec<ToolDef> {
-        crate::agent::ToolBox::tool_defs(&self.inner).into_iter().filter(|d| self.allowed.contains(&d.name)).collect()
+        crate::agent::ToolBox::tool_defs(&self.inner)
+            .into_iter()
+            .filter(|d| self.allowed.contains(&d.name))
+            .collect()
     }
     fn call(&self, call: &ToolCall) -> Turn {
         let target: String = call.arguments.chars().take(200).collect();
+        if let Some(Err(why)) = self.scope.as_ref().map(Scope::check) {
+            self.trace
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push(json!({"tool":call.name,"target":target,"outcome":"refused","why":why}));
+            return Turn::tool_result(
+                &call.id,
+                &call.name,
+                json!({"ok":false,"error":why}).to_string(),
+            );
+        }
         if !self.allowed.contains(&call.name) {
-            self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": "refused" }));
+            self.trace
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push(json!({ "tool": call.name, "target": target, "outcome": "refused" }));
             return Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": format!("`{}` is not offered to this turn", call.name) }).to_string());
         }
         if let Some(why) = self.outside_the_role(call) {
-            self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": "refused" }));
-            return Turn::tool_result(&call.id, &call.name, json!({ "ok": false, "error": why }).to_string());
+            self.trace
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push(json!({ "tool": call.name, "target": target, "outcome": "refused" }));
+            return Turn::tool_result(
+                &call.id,
+                &call.name,
+                json!({ "ok": false, "error": why }).to_string(),
+            );
         }
-        let turn = crate::agent::ToolBox::call(&self.inner, call);
+        let _scope = self.scope.as_ref().map(Scope::enter);
+        let turn = crate::backend::with_agent_adapters(self.agents.clone(), || {
+            crate::agent::ToolBox::call(&self.inner, call)
+        });
         let failed = turn.content.starts_with("Error") || turn.content.contains("\"ok\":false");
         self.trace.lock().unwrap_or_else(|p| p.into_inner()).push(json!({ "tool": call.name, "target": target, "outcome": if failed { "error" } else { "ok" } }));
         turn
@@ -107,7 +163,29 @@ impl AgentAdapter for TeammateAdapter {
     }
 
     fn turn(&self, input: &TurnInput) -> TurnOutput {
-        let Some(host) = self.host.upgrade() else { return failed("the host is gone") };
+        let Some(host) = self.host.upgrade() else {
+            return failed("the host is gone");
+        };
+        let scope = match &self.parent {
+            Some(parent) => {
+                let limits = Limits::from_value(&self.declared["limits"], Some(parent.limits()))
+                    .and_then(|own| Limits::from_value(&input.limits, Some(&own)));
+                match limits.and_then(|limits| {
+                    parent.child(&self.name, &crate::events::new_run_id(&self.name), limits)
+                }) {
+                    Ok(scope) => Some(scope),
+                    Err(why) => return failed(why),
+                }
+            }
+            None if ["max_depth", "max_usd", "timeout_s"].iter().any(|k| {
+                input.limits.get(*k).is_some() || self.declared["limits"].get(*k).is_some()
+            }) =>
+            {
+                return failed("bounded delegation has no controller scope; graph session/limits cannot create a root");
+            }
+            None => None,
+        };
+        let _scope = scope.as_ref().map(Scope::enter);
         let outcome = host.with_backend_id(&self.backend_id, |b| {
             let p = b.prepared();
             let resolved = host.resolve_model(&p.manifest.models, &p.manifest.roles, &[self.role.clone()]);
@@ -123,7 +201,7 @@ impl AgentAdapter for TeammateAdapter {
                 Some(own) => own.into_iter().filter(|t| input.tools.is_empty() || input.tools.contains(t)).collect(),
                 None => input.tools.clone(),
             };
-            let tools = Offered { inner: crate::backend_tools::BackendTools { backend: b }, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()) };
+            let tools = Offered { inner: crate::backend_tools::BackendTools { backend: b }, allowed, graph_nodes: names(&self.declared["graph_nodes"]), trace: Mutex::new(Vec::new()), agents: Some(host.agent_adapters(&self.backend_id)), scope: scope.clone() };
             let max_steps = input.limits["max_steps"].as_u64().unwrap_or(8).clamp(1, 100) as usize;
             let limits = crate::agent::AgentLimits { max_iterations: max_steps, ..Default::default() };
             let mut request = input.prompt.clone();
@@ -137,7 +215,9 @@ impl AgentAdapter for TeammateAdapter {
             }
             turns.push(Turn::user(request));
             let mut sink = crate::llm::StringSink::default();
-            let run = crate::agent::Agent::new(llm.as_ref(), &tools).with_limits(limits).run(&mut turns, &mut sink);
+            let mut agent = crate::agent::Agent::new(llm.as_ref(), &tools).with_limits(limits).with_name(&self.name);
+            if let Some(scope) = &scope { agent = agent.with_run_id(&scope.caller().run); }
+            let run = agent.run(&mut turns, &mut sink);
             let trace = tools.trace.into_inner().unwrap_or_else(|p| p.into_inner());
             match run {
                 Ok(r) => {
@@ -157,6 +237,9 @@ impl AgentAdapter for TeammateAdapter {
                             "cached_prompt_tokens": r.usage.cached_prompt_tokens,
                             "completion_tokens": r.usage.completion_tokens,
                             "model": crate::model_source::Modeles::nom(&source),
+                            "run": scope.as_ref().map(|s| &s.caller().run),
+                            "session": scope.as_ref().map(|s| &s.caller().session),
+                            "ancestor_runs": scope.as_ref().map(Scope::ancestor_runs),
                         })),
                         status,
                         ..Default::default()

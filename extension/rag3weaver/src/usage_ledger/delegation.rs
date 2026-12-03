@@ -106,6 +106,7 @@ impl Scope {
 
     #[allow(clippy::too_many_arguments)]
     fn reserve_on(&self, ledger: &Ledger, day: String, slug: &str, provider: &str, private: bool, bound: Tokens, batch: bool) -> Result<Reservation, String> {
+        if !cfg!(unix) { return Err("delegation reservations require Unix file locking".into()); }
         self.check()?;
         let month = month_of(&day)?.to_string();
         // A stable lock across months, then the ordinary month lock: no read/append gap between siblings.

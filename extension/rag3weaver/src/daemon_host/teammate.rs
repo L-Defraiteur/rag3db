@@ -3290,6 +3290,17 @@ impl DaemonHost {
             }
         }
         let policy = crate::backend::PreparedBackend::load(&t.manifest).ok().and_then(|p| p.manifest.teammate.clone()).unwrap_or_default();
+        // A root issued once by the controller; neither a graph port nor a step can reset its bounds.
+        let delegation = policy.delegation.as_ref().map(|v| {
+            let limits = crate::usage_ledger::delegation::Limits::from_value(v, None)?;
+            crate::usage_ledger::delegation::Scope::root(crate::usage_ledger::Caller {
+                agent: t.agent_key.clone().filter(|s| !s.is_empty()).unwrap_or_else(|| format!("teammate:{parent}/{task}")),
+                session: format!("teammate:{parent}/{task}"),
+                run: crate::events::new_run_id("team"),
+                human: false,
+            }, limits)
+        }).transpose()?;
+        let _delegation = delegation.as_ref().map(crate::usage_ledger::delegation::Scope::enter);
         // **The loop's state** (G0 of the loop as a graph, 1 Dec 2026): every variable the steps carry, in one
         // value the graph will pass from one iteration to the next.
         let mut st = LoopState { read: files.read_cursor(), ..LoopState::default() };

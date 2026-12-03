@@ -48,6 +48,10 @@ pub enum FileAccess {
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TeammatePolicy {
+    /// A controller's bounds for one teammate launch and all its delegated turns.
+    /// Money and time are explicit; omitted: the legacy unbounded path.
+    #[serde(default)]
+    pub delegation: Option<Value>,
     /// Les pas qui n'aboutissent pas d'affilée (le tour entier en erreur) avant
     /// que l'équipier s'arrête en `ended "erreur : …"`. Sous ce nombre, l'échec
     /// s'écrit dans la boîte et le pas suivant repart de la frontière.
@@ -255,6 +259,7 @@ impl TeammatePolicy {
 impl Default for TeammatePolicy {
     fn default() -> Self {
         TeammatePolicy {
+            delegation: None,
             max_failed_steps: Self::trois(),
             tool_wait_notice_s: Self::vingt(),
             resume_after_restart: Self::oui(),

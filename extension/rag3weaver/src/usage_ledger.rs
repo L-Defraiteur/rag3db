@@ -17,7 +17,6 @@
 //!   by [`attribute`], a guard on the calling thread; a call nobody attributed is not a human's.
 //! - Months and days are UTC.
 /// Delegation scopes and their inherited resource budgets (B2).
-#[cfg(unix)]
 pub mod delegation;
 
 use crate::llm::{Finish, GenOptions, Llm, LlmError, Quota, TokenSink, Turn, Usage};
