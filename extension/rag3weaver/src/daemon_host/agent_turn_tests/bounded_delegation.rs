@@ -108,7 +108,7 @@ fn run(
 }
 #[test]
 fn a_real_agent_turn_inherits_identity_and_reports_its_cost_to_its_parent() {
-    let (out, count, lines, parent, l, _d) = run(1.0, 1, "{max_usd:1, timeout_s:30}");
+    let (out, count, lines, parent, l, _d) = run(1.0, 1, r#"{"max_usd":1, "timeout_s":30}"#);
     assert_eq!(count, 1, "{out}");
     assert_eq!(lines.len(), 2, "one reserve, one settle");
     assert_eq!(lines[0].ancestor_runs, ["parent-run"]);
@@ -130,7 +130,7 @@ fn a_real_agent_turn_is_refused_before_model_when_its_parent_cap_is_empty() {
 }
 #[test]
 fn a_real_agent_turn_cannot_widen_depth_or_money() {
-    for (depth, limits) in [(0, "{}"), (1, "{max_usd:2}"), (1, "{max_depth:2}")] {
+    for (depth, limits) in [(0, "{}"), (1, r#"{"max_usd":2}"#), (1, r#"{"max_depth":2}"#)] {
         let (out, count, lines, _, _, _d) = run(1.0, depth, limits);
         assert_eq!(count, 0, "{out}");
         assert!(lines.is_empty());

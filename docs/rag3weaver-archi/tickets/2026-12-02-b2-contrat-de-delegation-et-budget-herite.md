@@ -144,3 +144,14 @@ sans autorité parent sera refusée, pas promue racine depuis les ports du graph
 Témoins de raccord à publier avant correction, puis rouge conservé. Annulation
 physique d'un fournisseur silencieux et reprise après redémarrage ne seront pas
 inférées des seuls contrôles d'admission : preuve séparée requise avant modèle réel.
+
+### Rectification du harnais avant preuve fonctionnelle complète
+
+La lecture détaillée498b révèle2 rouges fonctionnels (cap0/profondeur0), et1
+refus de JSON invalide avant exécution pour l'identité ; la première sous-case
+profondeur empêchait aussi d'atteindre les deux sous-cases d'élargissement.
+Le contrôle3bd7 après raccord donne55/2 : les4 Metered et cap0 sont verts ;
+les2 rouges restants sont JSON invalide (clés non citées dans limits).
+Preuves originales conservées, aucune des erreurs de harnais n'est renommée
+rouge fonctionnel. Cette branche dérivée498b corrige exclusivement les clés JSON
+avant nouvel essai du vrai nœud sur la source sans raccord.
