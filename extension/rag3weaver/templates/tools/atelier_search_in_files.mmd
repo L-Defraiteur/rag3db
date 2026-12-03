@@ -1,5 +1,5 @@
 %% tool: search_in_files
-%% description: Find passages in named files of an explicitly selected repository using a question. BM25 plus deadline-bounded sparse ranking; cached, resumable, counts and file:line first.
+%% description: In an agent chat/task, output: handles kept in that same scope can also be searched (separately from files); passages keep the original handle and line ranges for read_result. Find passages in named files of an explicitly selected repository using a question. BM25 plus deadline-bounded sparse ranking; cached, resumable, counts and file:line first.
 %% param: context json! -- Explicit attached repository context: target {kind: backend, id: identifier}.
 %% param: paths list! -- One to eight files, relative to the selected source root.
 %% param: query string! -- The question in words.

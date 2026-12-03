@@ -59,3 +59,60 @@ fn an_expired_output_is_refused_even_before_another_output_is_kept() {
     std::fs::File::options().write(true).open(p).unwrap().set_times(std::fs::FileTimes::new().set_modified(old)).unwrap();
     assert!(keep.read(&h, 0, 1).is_err(), "read/search must not resurrect an expired output before the next sweep");
 }
+
+#[test]
+fn output_search_refuses_foreign_scope_missing_and_mixed_sources_without_dispatch() {
+    let d = tempfile::tempdir().unwrap();
+    let keep = OutputKeep::new(d.path().join("ours"), "task/ours");
+    let foreign = OutputKeep::new(d.path().join("theirs"), "task/theirs");
+    let (ours, _) = keep.keep("run", "dump", "c", "private needle").unwrap();
+    let (theirs, _) = foreign.keep("run", "dump", "c", "foreign secret").unwrap();
+    let inner = Large { seen: Mutex::new(Vec::new()) };
+    let search = crate::tool_outputs::HybridOutputSearch::default();
+    let tools = ToolOutputLimit { inner: &inner, max_bytes: 4096, spill: None, keep: Some(&keep), search: Some(&search) };
+    for paths in [json!([theirs]), json!(["output:task/ours/run/missing"]), json!([ours, "outside.txt"]), json!(["output:task/ours/../theirs/dump-c"])] {
+        let answer = tools.call(&ToolCall::new("bad", "search_in_files", &json!({"paths": paths, "query":"needle"}).to_string()));
+        let value: serde_json::Value = serde_json::from_str(&answer.content).unwrap();
+        assert_eq!(value["ok"], false, "{value}");
+        assert!(!answer.content.contains("foreign secret"));
+    }
+    assert!(inner.seen.lock().unwrap().is_empty(), "a refused output capability never falls through to the underlying tool");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_handle_cannot_follow_a_symlink_outside_its_keep() {
+    let d = tempfile::tempdir().unwrap();
+    let keep = OutputKeep::new(d.path().join("ours"), "chat/symlink");
+    let (h, p) = keep.keep("run", "dump", "c", "original").unwrap();
+    let outside = d.path().join("outside.txt");
+    std::fs::write(&outside, "outside secret").unwrap();
+    std::fs::remove_file(&p).unwrap();
+    std::os::unix::fs::symlink(outside, p).unwrap();
+    assert!(keep.read(&h, 0, 1).is_err());
+}
+
+#[test]
+fn an_output_search_uses_the_supplied_sparse_model_and_reuses_its_cache() {
+    use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let sparse = crate::embedder::CallbackSparseEmbedder::new(move |texts: &[String]| {
+        count.fetch_add(texts.len(), Ordering::SeqCst);
+        Ok(texts.iter().map(|_| crate::sparse_index::SparseVector { indices: vec![42], values: vec![1.0] }).collect())
+    });
+    let search = crate::tool_outputs::HybridOutputSearch { sparse: Some(Arc::new(sparse)) };
+    let d = tempfile::tempdir().unwrap();
+    let keep = OutputKeep::new(d.path(), "chat/cache");
+    let (h, _) = keep.keep("run", "dump", "c", "cache output zirconneedle").unwrap();
+    let inner = Large { seen: Mutex::new(Vec::new()) };
+    let tools = ToolOutputLimit { inner: &inner, max_bytes: 4096, spill: None, keep: Some(&keep), search: Some(&search) };
+    let call = ToolCall::new("find", "search_in_files", &json!({"paths":[h],"query":"zirconneedle","format":"json"}).to_string());
+    let first: serde_json::Value = serde_json::from_str(&tools.call(&call).content).unwrap();
+    assert_eq!(first["sparse"], true, "{first}");
+    let before = calls.load(Ordering::SeqCst);
+    assert!(before > 0);
+    let second: serde_json::Value = serde_json::from_str(&tools.call(&call).content).unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), before, "the shared engine reuses the same model/text cache");
+    assert_eq!(second["from_cache"], true, "{second}");
+}
