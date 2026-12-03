@@ -44,3 +44,12 @@ activité visible sans rechargement correctif injecté par le juge ; API/DOM mê
 acteur/run/call, isolation autre tâche et capability=false conservées. Reprendre
 ensuite la même preuve métier, oracle séparé, film HD, coût réel inchangé.
 Aucun contournement par polling du juge, aucun statut métier injecté.
+
+Retour RO Archi publié c793df41fd, rapport13 sur
+cx-archi-reprise-pc-03dec-r1 : mécanisme conditionnel manifest/abonnement confirmé
+par source, mais première réponse de ce rouge non capturée. Aucun corps initial
+supplémentaire disponible chez Banc ; pas de causalité backend=null affirmée.
+Archi garde le diagnostic/raccord TaskThread, Banc les fixtures et le rouge.
+Contrôler aussi fenêtre lecture→abonnement, fermeture sur verbosity et lectures
+obsolètes entre pages avant de qualifier le correctif. Aucun rejeu identique,
+aucun reload du juge pour faire disparaître le défaut.
