@@ -1,0 +1,196 @@
+{
+  "available_lower_is_admission_bound_not_real_balance": true,
+  "available_lower_usd": 0,
+  "campaign_cap_usd": 10,
+  "coverage": {
+    "all_paid_launches_enumerated": false,
+    "all_writer_routes_attested": false,
+    "candidate_files_pc": 768,
+    "candidate_files_tablet": 74,
+    "raw_usage_rows_exported": false,
+    "real_files": 7,
+    "real_ledger_families": 4,
+    "real_rows": 19667,
+    "secrets_read": false,
+    "status": "incomplete"
+  },
+  "created_at_utc": "2026-12-03T04:11:41.863898+00:00",
+  "currency": "USD",
+  "cutover": {
+    "at_utc": null,
+    "old_hosts_stopped": false,
+    "prospective_observed_empty_pc": true,
+    "prospective_root": "/home/lucied/.local/state/rag3weaver/demo-campaign",
+    "registry_modified": false,
+    "status": "BLOCKED"
+  },
+  "day_utc": "2026-12-03",
+  "held": {
+    "global_total_usd": null,
+    "known_new_day_in_observed_real_ledgers_usd": 0,
+    "legacy_imputed_to_today": false,
+    "legacy_released": false,
+    "legacy_reservation_days": [
+      "2026-11-29",
+      "2026-11-30"
+    ],
+    "legacy_unsettled_paid_reservations": 3,
+    "upper_usd": null
+  },
+  "known_scoped_attestations": [
+    {
+      "evidence": "Callbacks only; banc-b2-* and banc-daily-* synthetic",
+      "owner": "Banc",
+      "paid_calls": 0,
+      "scope": "this thread, after dcd3 preflight"
+    },
+    {
+      "holds_created": 0,
+      "other_hosts_attested": false,
+      "owner": "ED",
+      "paid_calls": 0,
+      "scope": "this thread from 00:00 UTC to reply on 3 December"
+    },
+    {
+      "from_utc": "2026-12-03T00:00:00Z",
+      "owner": "Archi",
+      "paid_calls": 0,
+      "scope": "this thread only",
+      "until_utc": "2026-12-03T04:01:17Z"
+    },
+    {
+      "global_coverage_attested": false,
+      "owner": "C7",
+      "paid_calls": 0,
+      "scope": "commands launched by coordination itself"
+    },
+    {
+      "holds_created": 0,
+      "owner": "G",
+      "paid_calls": 0,
+      "scope": "this thread; inspection and SDK/native tests only"
+    }
+  ],
+  "observed_window": {
+    "common_cutover": false,
+    "from_utc": "2026-12-03T00:00:00Z",
+    "pc_snapshot_until_utc": "2026-12-03T04:05:40.635548Z",
+    "tablet_snapshot_until_utc": "2026-12-03T04:05:22.547731Z"
+  },
+  "opening_held_usd": null,
+  "opening_spent_usd": null,
+  "prospective_daily_cap_usd": null,
+  "real_ledger_provenance": [
+    {
+      "host": "lucie-tablette",
+      "last_utc": "2026-11-28T20:12:44.869000+00:00",
+      "path": "/home/lucied/.local/state/rag3weaver/usage/2026-11.jsonl",
+      "rows": 6670,
+      "sha256": "bcac8f9904082144b7bccd4f919edc6f94cefebbed105df191f4d8883b078f28",
+      "unsettled_pairs": 0,
+      "utc_day_rows": 0
+    },
+    {
+      "host": "lucie-tablette",
+      "last_utc": "2026-11-30T17:27:27.124000+00:00",
+      "path": "/home/lucied/essai-petites-mains/home/.local/state/rag3weaver/usage/2026-11.jsonl",
+      "rows": 2195,
+      "sha256": "589adeb057760ab7baa2c4f10903dc269bab81a16a2d0cfa46943932f257c47e",
+      "unsettled_pairs": 3,
+      "utc_day_rows": 0
+    },
+    {
+      "host": "lucie-tablette",
+      "last_utc": "2026-12-01T13:59:41.708000+00:00",
+      "path": "/home/lucied/essai-petites-mains/home/.local/state/rag3weaver/usage/2026-12.jsonl",
+      "rows": 292,
+      "sha256": "dedc92f47047557e28d3004634b430ea5402edcaa78f3804ff12d4cb73d7d40b",
+      "unsettled_pairs": 0,
+      "utc_day_rows": 0
+    },
+    {
+      "host": "LuciePC",
+      "last_utc": "2026-11-30T15:31:17.228000+00:00",
+      "path": "/home/lucied/.cache/rag3weaver-build/ed-hote-jetable/home/.local/state/rag3weaver/usage/2026-11.jsonl",
+      "rows": 100,
+      "sha256": "d3bcc39c6a9c7e9332b6d50d46e1f960d6fd9cdcc2a36fe514b60a6aa7b57616",
+      "unsettled_pairs": 0,
+      "utc_day_rows": 0
+    },
+    {
+      "host": "LuciePC",
+      "last_utc": "2026-12-02T06:51:19.699000+00:00",
+      "path": "/home/lucied/.cache/rag3weaver-build/ed-hote-jetable/home/.local/state/rag3weaver/usage/2026-12.jsonl",
+      "rows": 82,
+      "sha256": "d1cafa9ad4b005e19731fb75d63fb154f38f546c4286e1a77904810f83c2eb8d",
+      "unsettled_pairs": 0,
+      "utc_day_rows": 0
+    },
+    {
+      "host": "LuciePC",
+      "last_utc": "2026-11-28T14:42:24.617000+00:00",
+      "path": "/home/lucied/.local/state/rag3weaver/usage/2026-11.jsonl",
+      "rows": 8562,
+      "sha256": "74a8d280f3785923cb6e9fda8edfd06399b5ae405aaba088d0e9e13b76f9720c",
+      "unsettled_pairs": 0,
+      "utc_day_rows": 0
+    },
+    {
+      "host": "LuciePC",
+      "last_utc": "2026-12-02T23:08:58.596000+00:00",
+      "path": "/home/lucied/.local/state/rag3weaver/usage/2026-12.jsonl",
+      "rows": 1766,
+      "sha256": "a23f41cd70e21c32ad072231259512a1d272706ccf66fd0a226e7f063c930665",
+      "unsettled_pairs": 0,
+      "utc_day_rows": 0
+    }
+  ],
+  "required_attempt_max_usd": 0.1,
+  "schema_version": 1,
+  "snapshot_provenance": [
+    {
+      "file": "tablet-inventory.json",
+      "sha256": "536976e77992ec8172c4451a088303ad31ce60018dc51fcf44a8cad9968ab04c"
+    },
+    {
+      "file": "pc-inventory.json",
+      "sha256": "db1539db96e077e8507c645332e4f74fb3ebf3c5090fcd4e1e077edb9d1d58d6"
+    },
+    {
+      "file": "tablet-inventory-v2.json",
+      "sha256": "d3c3d4f09ac042f1ae60a8b7b5977bc505dec40b471f5ed3a7f03084cd11171a"
+    },
+    {
+      "file": "pc-inventory-v2.json",
+      "sha256": "0ff168ada9d0909a8e0d275a6cb5a6a7eee4c6d3f83e77cc8f2560470c74dc35"
+    },
+    {
+      "file": "tablet-real-analysis.json",
+      "sha256": "41f3193772f75663e4c323a4697a01be9bde465fba296a10695295a8b4743d71"
+    },
+    {
+      "file": "pc-real-analysis.json",
+      "sha256": "61102a05eade2720f93e9125fc0868d96d1ef713dba04e091e385324433b3a68"
+    }
+  ],
+  "spent": {
+    "global_total_usd": null,
+    "known_in_observed_real_ledgers_usd": 0,
+    "observed_utc_day_records": 0,
+    "upper_usd": null
+  },
+  "to_unblock": [
+    "C7 supplies an exhaustive attestation of paid-demo launch routes and their day-specific receipts, including retired/direct/old hosts, or a pre-existing independent local usage export with equivalent coverage.",
+    "Reconcile the legacy reservations using existing usage/cancellation/completion evidence; if they remain ambiguous, retain a conservative justified bound instead of releasing or imputing them by assumption.",
+    "Establish a dated cutover with no paying writer outside the explicit Banc PC Ledger, without manually editing historical usage.",
+    "Only after finite upper bounds are proved, Banc may derive min(10,max(0,10-upperSpent-upperHeld)) for the single prospective atomic Ledger; otherwise refuse before constructing a real client."
+  ],
+  "unknown_reasons": [
+    "No authoritative exhaustive list of paid demo launches/closed commands/direct clients for both hosts and the whole covered window.",
+    "Live installed hosts and the old ED host are not attested as using only the enumerated ledgers or as having made no paid demo calls.",
+    "No independent local usage export covering all paying launch routes and the UTC window was identified in the inspected roots.",
+    "Three November reserve-only records have no reconciliation receipt here; their current-day attribution and financial outcome are not inferred from age/PID or silently zeroed.",
+    "Snapshots are read-only per-file observations, not an exclusive cutover; calls after the host-specific cutoffs are outside this certificate."
+  ],
+  "verdict": "UNKNOWN"
+}
