@@ -115,3 +115,16 @@ Validation rouge : `validations/validation-tu9tftgc`.
 
 La trace n'autorise aucun rejeu manuel ni changement du lot Money en cours de
 passe. Mémoire peut demander son pin à G pour M1 ; ne pas mêler les deux causes.
+
+Copie privée supplémentaire vérifiée des huit journaux (navigateur/resume puis
+relance/resume×3) : `~/.cache/rag3weaver-build/G-money-ui-20261203-021632-01/`,
+SHA256SUMS tous concordants. Les preuves du pousseur restent intactes.
+
+Lecture statique complémentaire : `ui/ide/src/main.tsx` appelle reloadState au
+montage (215) et quand openFlux annonce ouvert (221) ; onEtat hote peut également
+appliquer un état sans nouvelle requête HTTP. La trace page ne relève pas le
+statut du SharedWorker ni les événements d'état : absence de seconde lecture
+HTTP n'est donc pas preuve d'absence de tout événement d'état. Recherche et ED
+ont reçu le lien de ce ticket pour recouper ces chemins, en lecture seule et
+sans nouveau test. La divergence de montage est constatée ; son mécanisme
+complet n'est pas encore établi par ces seules observations.
