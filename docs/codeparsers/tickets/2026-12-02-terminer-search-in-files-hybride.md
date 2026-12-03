@@ -1,6 +1,6 @@
 # Terminer search_in_files hybride
 
-- **État** : en cours, lot1 intégré par PR1217 ; sorties d’outils et échantillon du Banc restent à traiter
+- **État** : en cours, lot1 intégré ; lot2 rendu pour lib124 le3décembre10:35:30, diagnostic Embar requis avant reprise ; Banc ensuite
 - **Famille** : produit
 - **Gravité** : planification, recherche de passages dans les fichiers et sorties volumineuses
 - **Atteignable en service** : oui pour le lot1 livré dans les catalogues code/snapshot/atelier ; sorties d’outils encore en attente
@@ -363,3 +363,51 @@ La tête suivant ce constat ne change que le ticket. Dernière étape avant
 dépôt : check_features sur cette tête exacte/propre, journaux final-features/.
 L'ancienne attestation de r1 ne sera pas fournie. Le parent reste ouvert pour
 l'atterrissage et le Banc ; les refus navigateur restent distincts.
+
+
+## Verdict officiel10:35:30 : témoin vert, lib expirée
+
+Source031e7f9dfac73ed81552844badecf246cf1b7e04, train66069dc543 sur88bfee518a.
+Journal officiel relu : ROUGE lib(code=124), passe rc1, lot rendu à10:35:30 ;
+source r2 dans returned.tsv, absente de queue.tsv et landed.tsv. Pas d'OOM
+ni de cause du dépassement attribués à partir de ce seul code.
+Le témoin nommé du lot est VERT1PASS/0FAIL/0ignored,6.01s sur cette même passe.
+Les e2e lectures30/0 et code36/0 sont également verts ; ils ne qualifient pas
+la lib entière, dont aucun résultat final PASS n'est annoncé.
+
+Archive PC : ~/.cache/codeparsers-notes/output-search-lib-timeout-20261203-103530/,
+répertoire complet pusher-20261203-095819-095-search-in-files-2 copié,
+pusher-log.tsv,returned.tsv,manifest.json (11 fichiers au premier inventaire).
+Les preuves du témoin et du verdict restent ensemble, distinctes de la précédente
+archive09:20 des deux refus de fixture et de ses qualifications auteur.
+
+### Relevé Embar avant expiration, distinct du verdict final
+
+[Rapport RO Embar60c2a35d86](https://github.com/L-Defraiteur/rag3db/blob/60c2a35d86/docs/embarquement/03-12-2026/05-attente-du-test-profil-etranger.md),
+branche cx-emb-activation-ro-20261203-r1, parent activation du12novembre.
+À10:25:34, lib2554485 vivante, thread2708149 model_source en wait4,
+fixture Python2708151 en poll ; pas de verdict à cette borne du relevé.
+Stderr de fixture : SystemExit dans stop puis RuntimeError release unlocked lock.
+Le site précis et la causalité ne sont pas établis : Command.output du binaire
+exact ET Drop/waitpid de fixture sont deux sites source possibles ; lectures
+pile/syscall refusées, aucun contournement. L'ancien ticket13novembre concernait
+une panique de connexion AVANT enfant : pas de réouverture ni de cause commune
+inférées. L'attente ne prouve pas une régression search_in_files.
+
+Archive Embar PC archives/emb-activation-ro-20261203-101944,13 fichiers,
+manifeste51c3869193485fc3dd12b2a611f5a1110aeab415dd12eb291dd25bebfbde5762,
+copie portable vérifiée selon Embar. Ce relevé RO antérieur n'est pas présenté
+comme un verdict de passe ni comme un diagnostic causal complet.
+
+### Condition de reprise à confirmer avec Embar
+
+Porteur activation/fixture : Embar. Clarifier le site d'attente et le cycle de
+vie de l'enfant sur les preuves conservées, puis identifier la correction ou
+le changement externe qualifié nécessaire. Définir les témoins pertinents et
+la preuve de fin/fermeture bornée avec le porteur, avant une nouvelle passe du
+lot de recherche ; vérifier ensuite le parent compatible et son ascendance.
+Tant que cette condition n'est pas établie, aucun redépôt identique de031e7f9dfa,
+aucun transfert du vert du témoin à la lib. CP ne lance ni fournisseur, ni signal,
+ni rejeu de ce test d'activation dans ce mandat de coordination.
+Ce suivi vit sur une branche documentaire séparée ; tête refusée et file
+préservées. Le ticket reste ouvert pour lot2/Banc ; refus navigateur distincts.
