@@ -264,3 +264,44 @@ R/banc-concession-normalization-20261203/generic-guidance-review.json. Gabarit
 donnees autorise RhaiNode, PAS LlmNode ; ne pas ajouter le repère LLM de Lucie
 comme capacité disponible de ce gabarit. Récapitulatif cherchable reste hypothèse,
 pas préalable de réussite. Texte utilisateur et baseline système inchangés.
+
+## Premier réel conservé et suite sans repayer
+
+[Rapport15](../03-12-2026/15-premier-essai-reel-concession.md) : source699c0be587,
+parcours ROUGE, métier/normalisation NONQUALIFIÉS, délégation non observée.
+Dix appels0.03420102USD, aucune réserve ouverte, reste mensuel0.05626882USD.
+Le rc0/validation VERT du banc n'est pas un vert métier. Film HD308.72s inspecté,
+preuves surPC seulement. Aucun second essai payé. Snapshot précoce du banc
+[suivi distinct](2026-12-03-le-banc-snapshotte-un-essai-avant-la-fin-du-modele.md).
+
+### Découvrabilité : contrôle natif hors ligne à jouer
+
+Les chemins previous_step.node.json/.ts sont listés dans le réel mais aucun
+contenu n'est lu par l'agent. Hôte vierge même profil : catalogue public→liste
+déclarations→lecture des exemples→declare TS neutre/spec→rechargement→invocation
+par outil déclaré. Sources et outils génériques seulement, pas accès au code
+rag3weaver, pas de recette concession ni paid. Distinguer : plateforme capable,
+indice effectivement offert et découverte/utilisation spontanée par le réel.
+Si premier chaînon absent, garder son refus et nommer son propriétaire ; ne pas
+simuler un succès par appel caché ou second registre. Banc porte le contrôle de
+ce parcours ; exécuteur TTY de normalisation sur copie conservé sans duplication.
+
+### Pistes produit de Lucie, pas fonctionnalités acquises
+
+Aide calculée dès déclaration des inputs/outputs/config d'un nœud scripté,
+même si son script n'est pas valide : accès inputs.<port>,config.<param>, clés et
+forme du retour, requis/optionnels. Contrat partagé IDE/chat/validateur, aucun
+code métier généré. Témoin futur : renommer un port met à jour l'aide sans
+redécrire sa signature. Vérifier l'existant avant toute seconde implémentation.
+
+Type mal orthographié : suggestions structurées depuis le catalogue EFFECTIF,
+y compris nœuds déclarés autorisés. Garder unknown_node_type/liste permise et
+l'erreur ; aucun renommage/exécution implicite. Cas futur : proche unique,
+ambiguïté explicite, aucun candidat pertinent, aucune fuite de types interdits
+ou étrangers. Piste indépendante, sans paid ni préalable au diagnostic.
+
+Repère générique demandé : « Si une valeur en texte libre demande une
+interprétation, tu peux envisager un nœud LLM à sortie structurée. Définis la
+forme attendue et prévois le cas où la source ne permet pas de conclure. »
+Provenance Lucie relayée C7. Non injecté dans la baseline du premier réel ; ne
+présenter cette capacité que si exposée ET gardée, sans fournisseur de repli.
