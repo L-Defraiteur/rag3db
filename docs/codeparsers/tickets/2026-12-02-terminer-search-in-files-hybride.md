@@ -525,3 +525,16 @@ Le vert ultérieur du train ne démontre pas sa cause ni une correction de ce re
 Le parent reste **ouvert pour les suites du Banc** : échantillon représentatif,
 mesure de qualité et verdicts fondés sur leurs propres preuves. L’intégration
 des lots de recherche ne ferme aucune de ces suites et ne leur transfère aucun vert.
+
+## Reprise après pause depuis l’app de bureau —03/12/2026
+
+Vérification effectuée exclusivement sur luciepc : worktree propre
+`~/git_workspaces/codeparsers/03-12-2026-search2-landed-pc`, pin précédent
+8a24199cd9de54c34bfa172c4b11879c5a893c83. Après fetch, le commit intégré
+d81e1f10aa6226a7dc5efdf0be03823046301a62 reste ancêtre de origin/master ;
+la ligne search-in-files-2 de landed.tsv confirme source acf153ab11 et cette tête.
+Le travail produit des lots1/2 est terminé. La dépendance restante du parent
+est l’échantillon représentatif et le verdict qualité du Banc, propriétaire de
+ces mesures ; aucun nouveau résultat Banc n’est revendiqué par cette reprise.
+Pas de relance de passe identique, de build, de test ni de copie vers tablette.
+Le suivi documentaire de cette branche reste distinct de l’intégration produit.
