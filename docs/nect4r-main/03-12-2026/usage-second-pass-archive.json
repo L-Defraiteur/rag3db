@@ -1,0 +1,70 @@
+{
+  "archive": "/home/lucied/.cache/rag3weaver-build/archives/usage-alone-20261203-090044",
+  "files": [
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/base",
+      "bytes": 41,
+      "sha256": "83d11f3197654a594f5b8ed54274bbd234fc9e0eb1f0f1c1f0ab17de98db9aaa"
+    },
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/check_features.log",
+      "bytes": 2769,
+      "sha256": "16db12a9766228c92c09230955b56044f9dd3d7235c25df29221e30a88dd9340"
+    },
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/e2e_code.log",
+      "bytes": 51268,
+      "sha256": "a6afad79a10ce5d0931c0733d5efaf2e2173974a17cf658d49743be28b920c87"
+    },
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/e2e_lectures.log",
+      "bytes": 61813,
+      "sha256": "058b265c19271a3657193e0474afc3a3c02eb1a0b8e349fe72fd288185c11a54"
+    },
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/ide_bundle.log",
+      "bytes": 366,
+      "sha256": "4945225f5ab510d902d2ea41521234493d1bd4493d849e0403971a94e90fd125"
+    },
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/lib.log",
+      "bytes": 388012,
+      "sha256": "7334322fce6232b34d14b74e5c30ba9f60acf91145e572538b3633f1f8cd0ffd"
+    },
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/navigateur.log",
+      "bytes": 53285,
+      "sha256": "c4e526b1182780aca5e6cc5567fcd493fde44d559790196956e924c55885a689"
+    },
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/preuve.log",
+      "bytes": 14330,
+      "sha256": "0e135b01a2d9606b9106f0fe05f8f20f2e74da206975a38064a48bf6c4a690f4"
+    },
+    {
+      "path": "pusher-20261203-084610-418-hive-usage-view-03-12/resume.log",
+      "bytes": 2166,
+      "sha256": "27d3801aea1ecb691ac2058eb3526468cf40d04eeb2bcd263c586ed6e4e324ec"
+    },
+    {
+      "path": "snapshot-landed.tsv",
+      "bytes": 206884,
+      "sha256": "90794353bf24460b1689f42d124e9a174ac647379d0898c28f6f69afed05c199"
+    },
+    {
+      "path": "snapshot-log.tsv",
+      "bytes": 1039131,
+      "sha256": "d4f7761253da421f171b351fdcdcf811c3be9957059ee3582b0ae5113ac80786"
+    },
+    {
+      "path": "snapshot-queue.tsv",
+      "bytes": 969,
+      "sha256": "834c54f050d9188e533dc0336033d10672c3420856ecd6c38a5fe11928f63125"
+    },
+    {
+      "path": "snapshot-returned.tsv",
+      "bytes": 60830,
+      "sha256": "4f3b3a30092ebd3970a7a3e8f45078c4028047fc3e705e3a565e194ad2497435"
+    }
+  ]
+}

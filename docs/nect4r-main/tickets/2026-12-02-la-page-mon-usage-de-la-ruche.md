@@ -86,3 +86,20 @@ Union neuve `cx-ed-design-reader-union-r3` : préserver main.tsx/host.ts/ide.rs,
 route et vue Usage, catalogue usage.*, flux/langue et bundle rebâti.
 Aucun dépôt conflictuel ; attendre disposition/pin Usage ou dépendance explicite
 compatible avec la procédure. L1 reste séparé.
+
+
+### Changement officiel de disposition, 09:00:44
+
+Seconde passe `06076909d9` : **119 réussites, 1 échec, 0 ignoré**.
+Les trois Usage passent (lignes 460–462). Cette fois le seul échec est
+`a_tasks_page_shows_its_mailbox_as_a_thread_and_the_editor_sends_an_instruction` :
+`the anchored message lit`, dataset.lit non vrai sous 20 s (lignes 553–554).
+Signature ancre distincte de la carte après ACK de la première passe ; aucune
+attribution à Usage, aucune correction inférée de ce changement de signature.
+Le pousseur a rendu la tête source : second rouge, sans rejeu ; entrée dans
+returned.tsv, plus de parent de file utilisable, aucun atterrissage annoncé.
+Bruts : `~/.cache/rag3weaver-build/archives/usage-alone-20261203-090044`,
+[manifeste SHA256](../03-12-2026/usage-second-pass-archive.json).
+ED informé : union lecteur `139390cd8254be77bba8ebd79bca30004f36a9ca`
+conserve Usage, mais ne doit pas déposer indirectement ce lot rendu.
+Aucune nouvelle exécution ni redépôt manuel ; reprise attend disposition autorisée.
