@@ -84,3 +84,22 @@ Aucun dépôt en file, rejeu du train, PR ou intégration annoncé par ED dans c
 mandat. Intégration puis parent compatible restent requis : ces verts ne
 requalifient ni les poignées ni le prérequis worker, et aucun ancien vert CP
 ne leur est réassigné.
+
+## Rapprochement RO du lot recherche-schedules-per-account
+
+Signal recherche transmis sur demande de Lucie, refus du03/12 à05:44:53.
+Le témoin chat_contextuel::le_chat_attend_la_sortie_differee_d_une_commande_apres_accord
+échoue dans n.aller(...chat, PRETE), avant message, accord ou commande : ces
+étapes ne sont pas éprouvées par ce refus. Signature comparable au prérequis
+worker ci-dessus : document complete, ancien=false, en_vol[], erreurs[], page
+Prêt, deux réponses chat HTTP200 (59/61ms). Le brut ne départage pas #send
+actif et #lien « flux : ouvert » ; aucune absence SSE ni cause commune déduite.
+
+Preuves rapportées et conservées par recherche sur PC :
+~/.cache/rag3weaver-build/recherche/proofs-schedules-browser-20261203-054453,
+25 fichiers,757838 octets, manifeste SHA256
+5b9f9e73e45a126be3a3c248fa6c9329ff20d52d3f348fc5bffbff4d65e6cf8e.
+Nouvelle passe automatique23e415fc53 encore en cours au signal ; ce rapprochement
+n'en annonce pas le verdict. L'autre signature dataset.lit est reliée au travail
+ED66efd, sans attribution commune. Référence transmise à recherche et TTY,
+aucun run, changement de code/délai, file ou redépôt mandaté ici.
