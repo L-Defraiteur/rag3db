@@ -137,6 +137,9 @@ fn exercise(delegate: bool) -> Evidence {
     let created_manifest = created["result"]["manifest"].as_str().map(PathBuf::from);
     let effects = json!({
         "created_manifest_exists": created_manifest.as_ref().is_some_and(|p| p.is_file()),
+        "created_manifest_readback": created_manifest.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()),
+        "plans_readback": files.read_plans(),
+        "copied_piece_sizes": created_manifest.as_ref().and_then(|p| p.parent()).map(|root| [EXPORT, "modeles.json"].iter().map(|n| json!({"path": format!("files/{n}"), "bytes": std::fs::metadata(root.join("files").join(n)).ok().map(|m| m.len())})).collect::<Vec<_>>()),
         "copied_pieces_match": created_manifest.as_ref().and_then(|p| p.parent()).is_some_and(|root| [EXPORT, "modeles.json"].iter().all(|n| std::fs::read(root.join("files").join(n)).ok().zip(std::fs::read(fixture().join(n)).ok()).is_some_and(|(actual, given)| actual == given))),
     });
     let closed = host.shutdown();
@@ -187,6 +190,8 @@ fn a_refused_concession_stays_open_with_real_calls_and_effects() {
     inspected(&evidence);
     assert_eq!(evidence.effects["created_manifest_exists"], true);
     assert_eq!(evidence.effects["copied_pieces_match"], true);
+    assert!(evidence.effects["created_manifest_readback"].is_object(), "keep the actual tool-created declaration: {}", evidence.effects);
+    assert!(evidence.effects["plans_readback"]["plans"].as_array().is_some_and(|p| p.iter().any(|plan| plan["items"].as_array().is_some_and(|items| items.iter().any(|i| i["status"] == "blocked")))), "the agent's real plan stays blocked: {}", evidence.effects);
     assert!(evidence.transcript["turns"].as_array().is_some_and(|turns| turns.iter().any(|t| t["role"] == "tool")), "the trace is read from the real host, not reconstructed from the script: {}", evidence.transcript);
     assert!(!evidence.mailbox.iter().any(|l| l["kind"] == "step_done" && l["succeeded"] == true), "an observed refusal must not be declared successful: {:?}", evidence.mailbox);
     assert!(evidence.mailbox.iter().any(|l| l["kind"] == "question" && l["from"] == "teammate"), "the agent must keep the blocker open through its real tools: {:?}", evidence.mailbox);
