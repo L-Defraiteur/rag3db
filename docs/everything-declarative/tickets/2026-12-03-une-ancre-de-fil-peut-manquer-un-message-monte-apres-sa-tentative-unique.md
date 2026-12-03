@@ -83,3 +83,21 @@ dans anchor-arrival-20261203-red ; il ne prouve aucun comportement de l'ancre.
 Correction de recette SEULE : ajouter token-count explicitement. Ne pas
 modifier le gabarit/compteur ni ignorer les témoins pour contourner ce refus.
 Toujours aucun correctif de Thread/useAnchor avant le vrai rouge déterministe.
+
+## Rouge navigateur causal puis correction partagée
+
+Source2edb1e590c (produit identique87c17), recette token-count corrigée :
+0/3/0 en32,16s, résultat EXPECTED_RED. Message monté après la première
+recherche, surbrillance jamais observée ; cible précédente encore lit=true
+après changement de hash ; timer2500ms encore présent après démontage.
+Journaux red2 distincts du refus de prérequis, aucun rejeu du train.
+
+Correctif uniquement useAnchor (signature et consommateurs inchangés) :
+recherche immédiate, observer DOM tant que l'id manque, childList/id ;
+déconnexion dès qu'il arrive, generation protège callbacks périmés ;
+une seule cible et une seule expiration possédées ; hashchange/popstate et
+reprise d'effet après changement de chemin/query ; cleanup annule timer,
+observer, listeners et marque visuelle. Durée2500ms inchangée, pas de polling.
+Le témoin qualifie aussi la navigation interne sans hashchange ; son capteur
+de timers laisse désormais tous les timers non concernés intacts. Aucun
+contenu HTTP ni marque data-lit ne sont fabriqués par l'instrumentation.
