@@ -45,7 +45,7 @@ Le lot recherche output: reste bloqué par l'atterrissage des poignées.
 ## Coordination ED et worker
 
 ED confirme le ticket d'ancre sur sa branche non intégrée :
-[preuve et correctif d'ancre](https://github.com/L-Defraiteur/rag3db/blob/66efd990ed/docs/everything-declarative/tickets/2026-12-03-une-ancre-de-fil-peut-manquer-un-message-monte-apres-sa-tentative-unique.md),
+[preuve et correctif d'ancre](https://github.com/L-Defraiteur/rag3db/blob/3671655d7d/docs/everything-declarative/tickets/2026-12-03-une-ancre-de-fil-peut-manquer-un-message-monte-apres-sa-tentative-unique.md),
 branche cx-ed-anchor-arrival-r1, tête66efd990ed (diagnostic seul7922d6933e).
 Son rouge déterministe et ses verts locaux ne valent ni atterrissage ni
 résolution du présent train. Pas de mutation de file autorisée pour ce mandat.
@@ -70,3 +70,17 @@ SSE : le worker peut l'ouvrir hors de ce journal. Cause non établie, aucun
 flake déclaré. Diagnostic TTY reçu sur le fil porteur et conservé ici sans
 créer de doublon. A2 intact ; aucun changement de code, délai, file ni rejeu.
 Attendre le verdict automatique67314e42a2 avant une conclusion sur le lot.
+
+
+## Preuves finales auteur de l'ancre (ED)
+
+Source66efd990ed14e230e374a9b189070d57d445e54e,
+branche cx-ed-anchor-arrival-r1 ; preuves finales et ticket3671655d7d,
+branche cx-ed-anchor-arrival-proofs-r1 (deux Markdown seulement).
+ED rapporte cinq témoins navigateur verts (trois nouveaux, historique mailbox
+exact et lien), features9/9, bundle vert,58 pièces avec empreintes sur deux
+postes. Le lien blob ci-dessus pointe désormais ces preuves finales.
+Aucun dépôt en file, rejeu du train, PR ou intégration annoncé par ED dans ce
+mandat. Intégration puis parent compatible restent requis : ces verts ne
+requalifient ni les poignées ni le prérequis worker, et aucun ancien vert CP
+ne leur est réassigné.
