@@ -701,3 +701,19 @@ Banc signale son premier refus96fd avant envoi (textarea inexistant), puis
 5279599f28 en qualification avec ce pilotage. Transmission Banc, pas verdict
 rejoué par TTY ni réussite UI présumée. Source helper8a4c8fc0ba et oracle27b7
 intacts ; correction documentaire seulement, aucun run/film/Vertex TTY.
+
+
+## Profil auxiliaire small demandé après le film Banc
+
+Banc signale5279599f28 :IDE1/0/0,97,96s/Commoncs_h6t1s, filmHD63,48s
+inspecté et ticket clos, mais2refus avant fabrique pour small résolu vers
+google/gemini-3.1-flash-lite, absent des2sources du profil. Ce constat est
+transmis par Banc, pas rejoué ou réattribué par TTY. Ticket pertinent :
+docs/banc/tickets/2026-12-03-borner-les-roles-auxiliaires-du-profil-concession.md,
+publié16d7127ef3. Contrat CPU prépublié ici avant configuration :small résolue
+sans fallback doit appartenir à DealerSources, client de modèle exact et
+protocole JSON livré knows/queries/usages. Maintenir scout.mode=blocking ;
+refuser source inconnue et même modèle à une autre adresse. Aucun alias
+permissif vers l’inspecteur, aucune désactivation du scout ou sortie d’outil
+fournie par le juge. Seule sa génération sera doublée pour cette demande
+sur les données, avec la réponse structurée du protocole livré.

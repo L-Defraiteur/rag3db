@@ -663,3 +663,31 @@ fn the_capture_helper_configures_the_owned_host_before_arc_and_se_connaitre_with
     assert!(fixture.snapshot().results.is_empty());
     fixture.finish().unwrap();
 }
+
+#[test]
+fn the_capture_helper_declares_the_small_scout_source_and_its_exact_protocol_client() {
+    let mut fixture = prepare_complete(|m, _| m, |m, _| m);
+    let settings = fixture.host.scout_settings();
+    assert_eq!(settings.mode, "blocking", "the scout must not be disabled to pass capture guards");
+    assert_eq!(settings.models, vec!["small".to_string()]);
+    let selected = fixture.host.with_backend_id(&fixture.task_id, |b| {
+        let p = b.prepared();
+        fixture.host.resolve_model(&p.manifest.models, &p.manifest.roles, &settings.models)
+    }).unwrap();
+    assert!(selected.said.is_none(), "the scout must not rely on a role fallback");
+    let actual = selected.source.expect("small resolves through the real host");
+    let expected = fixture.sources.get("small").unwrap_or_else(|| panic!("small resolved outside DealerSources: {} / {}", actual.name.as_deref().unwrap_or(""), actual.model));
+    assert_eq!(serde_json::to_value(&actual).unwrap(), serde_json::to_value(expected).unwrap());
+    let model = (fixture.host.modele_nomme)(&actual).expect("the admitted scout client");
+    assert_eq!(model.name(), expected.model);
+    let reply = crate::llm::generate_to_string(model.as_ref(), &[Turn::user("Prepare code searches: this request is to build a data catalogue from the attached pieces, not to inspect this project's source code.")], &crate::llm::GenOptions::default()).unwrap();
+    let response: Value = serde_json::from_str(&reply.text).expect("the shipped scout protocol is JSON");
+    assert_eq!(response, json!({"knows": 1, "queries": [], "usages": ""}));
+    let mut foreign = actual.clone();
+    foreign.model = "unassigned-auxiliary-model".into();
+    assert!((fixture.host.modele_nomme)(&foreign).is_err(), "unknown sources must not alias to the inspector or scout");
+    let mut wrong_address = actual.clone();
+    wrong_address.address.0 = vec!["http://127.0.0.1:10".into()];
+    assert!((fixture.host.modele_nomme)(&wrong_address).is_err(), "same model name at another address is not admitted");
+    fixture.finish().unwrap();
+}
