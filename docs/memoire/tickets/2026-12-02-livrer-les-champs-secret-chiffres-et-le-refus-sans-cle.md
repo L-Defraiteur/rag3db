@@ -1,6 +1,6 @@
 # Livrer les champs Secret chiffrés et le refus sans clé
 
-- **État** : ouvert, composition Money/Secret sur Money atterri ; nouvelle qualification en cours.
+- **État** : ouvert, composition Money/Secret qualifiée sur Money atterri ; attestation exacte puis redépôt à contrôler.
 - **Famille** : produit
 - **Gravité** : capacité manquante, préalable au coffre ; ne jamais remplacer le chiffrement par du clair.
 - **Atteignable en service** : non comme champ chiffré livré ; le contrat est convenu, pas l'implémentation.
@@ -210,3 +210,16 @@ Qualification prévue sur tête publiée/propre, poste CPU32G/highmax/j8 :
 (dont le juge Money+Secret),code_sync27 et miroir3 ; puis check_features
 sur la tête exacte avant redépôt. Les comptes restent attendus, pas acquis.
 Toujours matériel synthétique ; pas de Secret<T>, hôte, migration ou clé réelle.
+
+## Qualification de composition sur Money intégré
+
+Source `a1c0015b2e37a4619b08e0a469cf94121ccb4783`, base Money intégrée
+7264d3abc8 :3/0/0 e2e Secret (dont juge commun),6/0/0 Money-field,
+27/0/0 code_sync,3/0/0 miroir,7/0/0 SecretCPU et8/0/0 MoneyCPU.
+Aucun de ces comptes ne réutilise la preuve de G. Onze fichiers/fonctions
+Money sont identiques à la base intégrée.50fichiers de preuves et conflits
+réempreintés sur les deux hôtes,0écart ; SHA du manifeste brut
+be96a2a5b28d727e2b3bcfeb38f96d6689e47fb66c349b931a9449f2b503d2af.
+Rapport/reprise : docs/memoire/03-12-2026/02-composition-money-secret.md.
+Attestation de la tête exacte et redépôt restent distincts ; t0w3r n'est
+pas débloqué par le seul prototype r2. Toujours matériel synthétique seul.
