@@ -6,6 +6,10 @@ use std::path::Path;
 
 const GOAL: &str = "As a team, produce a sourced report in reports/dispatch.md answering which orders are ready on Wednesday. Conclude with the result in the task thread.";
 
+fn clear_raw_llm(m:&mut Value) {
+    if let Some(models)=m["models"].as_object_mut(){models.remove("llm");}else{m["models"]=json!({});}
+}
+
 fn role_source(role: &str) -> ModelSource {
     serde_json::from_value(json!({"access":"compatible","provider":"vertex","name":format!("demo-deepseek-{role}"),"model":MODEL,"default":role=="orchestrator","params":{"project":"lr-hub-472010","location":"global"},"reasoning":"medium","reasoning_param":"reasoning_effort","request_extras":[],"context_tokens":32768})).unwrap()
 }
@@ -62,7 +66,7 @@ fn attempt(paid: bool) {
         Ok(crate::openai_llm::OpenAiLlm::new(url.clone(),model))
     })};
     let host_gates=gates.clone();let host_campaign=campaign.clone();
-    let workshop=atelier_avec_hote(d.path(),Arc::new(|_|Err("raw chat forbidden".into())),|m|{m["models"].as_object_mut().unwrap().remove("llm");},move|h|host_gates.campaign_host(h,host_campaign,provider));
+    let workshop=atelier_avec_hote(d.path(),Arc::new(|_|Err("raw chat forbidden".into())),|m|{clear_raw_llm(m);},move|h|host_gates.campaign_host(h,host_campaign,provider));
     let repository = petit_depot(&d.path().join("project"));
     std::fs::create_dir_all(repository.join("notes")).unwrap();
     std::fs::write(repository.join("notes/deliveries.csv"), CSV).unwrap();
@@ -91,7 +95,8 @@ fn attempt(paid: bool) {
     let closed = workshop.host.close(Some(&session), &manifest);
     assert_eq!(closed["ok"], json!(true), "private backend close: {closed}");
     let mut declared: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
-    declared["models"].as_object_mut().unwrap().remove("llm");
+    clear_raw_llm(&mut declared);
+    declared["teammate"]["max_output_tokens"]=json!(4096);
     declared["teammate"]["delegation"] = json!({"max_depth":1,"max_usd":0.1,"timeout_s":120});
     declared["tools"]["ask_delivery_analyst"] = json!({
         "graph": "ask_delivery_analyst.mmd", "description": "Ask the read-only delivery analyst to check Wednesday's source.",

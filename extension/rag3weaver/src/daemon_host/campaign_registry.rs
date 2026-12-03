@@ -356,7 +356,7 @@ pub(super) fn vertex_from_env() -> Vertex {
             location,
             Arc::new(tokens),
             model,
-        ))
+        ).without_retry())
     })
 }
 
