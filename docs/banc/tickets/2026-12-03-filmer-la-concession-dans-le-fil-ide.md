@@ -70,3 +70,14 @@ attendait un textarea inexistant. Le Composer réel utilise Tiptap [data-editor]
 Fil et bouton Envoyer effectivement visibles, aucun envoi effectué. Correction
 Banc : focus du vrai éditeur et Input.insertText CDP, puis bouton natif. Aucun
 changement produit ni script/oracle TTY ; refus filmé conservé, zéro appel payé.
+
+## Premier complet acquis sur branche
+
+[Rapport14](../03-12-2026/14-concession-deux-agents-dans-le-fil-ide.md) : source5279599f28,
+IDE1/0/0 97,96s, oracle partagé27b7 VERT, film1920×1080/63,48s avec images
+exportées inspectées, demande5,08s/résultat10,12s/ticketouvert10,07s. Onze
+contrôles complémentaires uniques verts, zéro ignoré. IndexPCeef7950e486d5fff8f02a73217e3b6b457759acb9dafa0fab1a1685c7f1a59f0.
+Limites live/persistance/affichage des résultats explicites ; aucun nouveaupayé.
+Le [profil auxiliaire](2026-12-03-borner-les-roles-auxiliaires-du-profil-concession.md)
+et le [juge réel indépendant du script](2026-12-03-juger-la-concession-reelle-sans-imposer-le-script.md)
+restent ouverts : ne pas déduire un GO Vertex de la seule prise scriptée.
