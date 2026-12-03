@@ -69,18 +69,26 @@ impl OutputKeep {
         handle.starts_with(&format!("{PREFIX}{}/", self.scope))
     }
 
+    /// The whole output, within this keep's scope and lifetime. Shared by reading and searching.
+    pub fn load(&self, handle: &str) -> Result<String, String> {
+        let missing = || format!("read_result: the handle « {handle} » is unknown or expired (an output is kept {} days)", crate::bounded_results::limits().output_ttl_s / 86_400);
+        let rel = handle.strip_prefix(&format!("{PREFIX}{}/", self.scope))
+            .filter(|r| r.split('/').count() == 2 && r.split('/').all(|seg| !seg.is_empty() && seg.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))))
+            .ok_or_else(|| format!("read_result: the handle « {handle} » is not an output kept in this {}", self.scope))?;
+        let root = self.dir.canonicalize().map_err(|_| missing())?;
+        let path = self.dir.join(format!("{rel}.txt")).canonicalize().map_err(|_| missing())?;
+        if !path.starts_with(&root) { return Err(missing()); }
+        let meta = path.metadata().map_err(|_| missing())?;
+        let age = meta.modified().map_err(|_| missing())?.elapsed().map_err(|_| missing())?;
+        if !meta.is_file() || age.as_secs() >= crate::bounded_results::limits().output_ttl_s { return Err(missing()); }
+        std::fs::read_to_string(path).map_err(|_| missing())
+    }
+
     /// **Lines `offset..offset+limit` of a kept output** (from 0; `limit` 0: the declared default), with the count and
     /// what remains, as the text the model reads: a head line, then the lines as they were.
     pub fn read(&self, handle: &str, offset: usize, limit: usize) -> Result<String, String> {
         let l = crate::bounded_results::limits();
-        let rel = handle
-            .strip_prefix(&format!("{PREFIX}{}/", self.scope))
-            .filter(|r| !r.split('/').any(|seg| seg.is_empty() || seg == ".." || seg == "."))
-            .ok_or_else(|| format!("read_result: the handle « {handle} » is not an output kept in this {}", self.scope))?;
-        let path = self.dir.join(format!("{rel}.txt"));
-        let text = std::fs::read_to_string(&path).map_err(|_| {
-            format!("read_result: the handle « {handle} » is unknown or expired (an output is kept {} days)", l.output_ttl_s / 86_400)
-        })?;
+        let text = self.load(handle)?;
         let lines: Vec<&str> = text.lines().collect();
         let count = lines.len();
         let limit = if limit == 0 { l.read_default_lines } else { limit }.min(l.read_max_lines);
@@ -116,4 +124,57 @@ pub fn read_args(arguments: &str) -> Option<(String, usize, usize)> {
     let handle = v["handle"].as_str()?.to_string();
     let n = |k: &str| v[k].as_u64().unwrap_or(0) as usize;
     Some((handle, n("offset"), n("limit")))
+}
+
+
+/// The ranking capability supplied to the transport-independent output wrapper.
+/// Sources have already been resolved under the caller's OutputKeep capability.
+pub trait OutputSearch: Send + Sync {
+    fn search(&self, sources: &[(String, String)], options: &Value) -> Result<String, String>;
+}
+
+/// The same BM25/sparse deadline and cache as file searches, using the agent backend's model.
+#[cfg(feature = "code")]
+#[derive(Default)]
+pub struct HybridOutputSearch {
+    pub sparse: Option<std::sync::Arc<dyn crate::embedder::SparseEmbedder>>,
+}
+
+#[cfg(feature = "code")]
+impl OutputSearch for HybridOutputSearch {
+    fn search(&self, sources: &[(String, String)], options: &Value) -> Result<String, String> {
+        use crate::search_in_files as search;
+        let query = options["query"].as_str().filter(|s| !s.trim().is_empty()).ok_or("search_in_files: give the question (`query`)")?;
+        let n = |k: &str, default: u64| -> Result<u64, String> {
+            match options.get(k) { None => Ok(default), Some(v) => v.as_u64().ok_or_else(|| format!("search_in_files: {k} must be a non-negative integer")) }
+        };
+        let ask = search::Ask {
+            query: query.trim().into(),
+            deadline: std::time::Duration::from_millis(n("deadline_ms", search::DEFAULT_DEADLINE_MS)?.clamp(100, search::MAX_DEADLINE_MS)),
+            cache: std::time::Duration::from_secs(n("cache_s", search::DEFAULT_CACHE_S)?),
+            offset: usize::try_from(n("offset", 0)?).map_err(|_| "search offset too large")?,
+            limit: usize::try_from(n("limit", search::DEFAULT_LIMIT as u64)?).map_err(|_| "search limit too large")?,
+        };
+        let blocks: Vec<_> = sources.iter().flat_map(|(path, text)| search::blocks_of(path, text)).collect();
+        let found = search::search(&blocks, &ask, self.sparse.clone())?;
+        match options["format"].as_str().unwrap_or("markdown") {
+            "markdown" => Ok(found.to_markdown()),
+            "json" => serde_json::to_string(&found).map_err(|e| e.to_string()),
+            _ => Err("search_in_files: format must be markdown or json".into()),
+        }
+    }
+}
+
+/// Available even without a backend's own file-search tool, but only on the current keep's outputs.
+pub fn output_search_def() -> crate::tools::ToolDef {
+    crate::tools::ToolDef {
+        name: "search_in_files".into(),
+        description: "Find passages in one to eight output: handles kept in this chat/task. Uses the whole output, including text absent from its cut. Returns source handles and original line ranges, readable with read_result; BM25 plus the agent backend's sparse signal under a deadline. Files use the backend's declared search tool; do not mix files and outputs in one call.".into(),
+        parameters: json!({"type":"object","additionalProperties":false,"required":["paths","query"],"properties":{
+            "paths":{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":8},
+            "query":{"type":"string"},"deadline_ms":{"type":"integer","minimum":100,"maximum":60000},
+            "cache_s":{"type":"integer","minimum":0},"offset":{"type":"integer","minimum":0},
+            "limit":{"type":"integer","minimum":1,"maximum":50},"format":{"type":"string","enum":["markdown","json"]}
+        }}),
+    }
 }

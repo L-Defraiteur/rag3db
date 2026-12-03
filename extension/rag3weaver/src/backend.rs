@@ -14267,3 +14267,20 @@ fn base_de_verification(base: &Path) -> Result<Box<dyn DbConnection>, String> {
         Err(format!("vérifier les fichiers demande la feature rag3db-native ({})", base.display()))
     }
 }
+
+
+impl Backend {
+    /// A snapshot of this backend's configured sparse model, without keeping the backend locked during ranking.
+    #[cfg(all(feature = "daemon", feature = "rag3db-native"))]
+    pub(crate) fn tool_output_searcher(&self) -> Option<Arc<dyn crate::tool_outputs::OutputSearch>> {
+        #[cfg(feature = "code")]
+        {
+            let services = self.build_services(&self.prepared());
+            Some(Arc::new(crate::tool_outputs::HybridOutputSearch {
+                sparse: services.get::<Arc<dyn crate::embedder::SparseEmbedder>>("sparse_embedder").cloned(),
+            }))
+        }
+        #[cfg(not(feature = "code"))]
+        { None }
+    }
+}
