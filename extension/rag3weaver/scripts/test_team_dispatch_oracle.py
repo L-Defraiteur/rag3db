@@ -1,5 +1,5 @@
 import unittest
-from team_dispatch_oracle import evaluate_report
+from team_dispatch_oracle import evaluate_report, tool_payload
 
 SOURCE = 'order,status,day\nA17,ready,Wednesday\nB04,cancelled,Wednesday\nC21,ready,Thursday\n'
 
@@ -20,6 +20,16 @@ class DispatchOracle(unittest.TestCase):
 
     def test_unknown_order_is_not_invented(self):
         self.assertFalse(evaluate_report('## Résultat\nA17 et Z99.\n## Source\nnotes/deliveries.csv', SOURCE)['pass'])
+
+    def test_native_warning_prefix_is_not_mistaken_for_the_payload(self):
+        raw = '[view {} ignored]\n' + '{"result":{"status":{"state":"finished"},"trace":[]}}'
+        value, prefix = tool_payload(raw)
+        self.assertEqual(value['result']['status']['state'], 'finished')
+        self.assertEqual(prefix, '[view {} ignored]\n')
+
+    def test_absent_child_payload_is_not_invented(self):
+        with self.assertRaises(ValueError):
+            tool_payload('[view {} ignored] no result')
 
     def test_source_is_required(self):
         self.assertFalse(evaluate_report('A17.', SOURCE)['pass'])
