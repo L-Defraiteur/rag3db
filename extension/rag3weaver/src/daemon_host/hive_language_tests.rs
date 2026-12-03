@@ -83,12 +83,14 @@ fn with_language_browser(check: impl FnOnce(&mut crate::daemon_host::navigateur:
     use crate::daemon_host::navigateur::{navigateur_ou_saut, Navigateur};
     let Some(binary) = navigateur_ou_saut("the IDE shell's language") else { return; };
     let dir = tempfile::tempdir().unwrap();
-    let workshop = atelier(dir.path());
+    let host = std::sync::Arc::new(crate::daemon_host::DaemonHost::new()
+        .with_user_token("the-persons-test-token".into())
+        .with_racines_de_code(crate::code_tree::Roots { config: dir.path().join("config"), data: dir.path().join("data") }));
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tiny_http::Server::from_listener(listener, None).unwrap();
-    let host = workshop.host.clone();
-    let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string())));
+    let served = host.clone();
+    let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(served, Some("j".to_string())));
     let mut n = Navigateur::lancer(&binary);
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         n.aller(&format!("{base}/ide/entrer?jeton=j"), "!!document.querySelector('[data-language-flags]')");
@@ -99,10 +101,5 @@ fn with_language_browser(check: impl FnOnce(&mut crate::daemon_host::navigateur:
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
     thread.join().unwrap();
-    let cleanup = workshop.host.close_slot(&workshop.h, &mut workshop.h.backend.write().unwrap());
-    if let Err(panic) = result {
-        if let Err(error) = cleanup { eprintln!("fixture cleanup also failed: {error}"); }
-        std::panic::resume_unwind(panic);
-    }
-    assert!(cleanup.is_ok(), "close the owned fixture: {cleanup:?}");
+    if let Err(panic) = result { std::panic::resume_unwind(panic); }
 }

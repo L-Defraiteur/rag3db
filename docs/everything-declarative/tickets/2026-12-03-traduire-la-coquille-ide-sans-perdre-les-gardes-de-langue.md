@@ -27,7 +27,8 @@ Aucun run ou vert anticipé à l'ouverture du ticket.
 ## Premiers rouges et correction du harnais avant correctif produit
 
 Source dda9 publiée avant exécution : le vrai navigateur refuse les noms
-visibles (English absent) et la coquille française (Hive attendu). Le cleanup
+visibles (English absent) ; le test de coquille n'atteint pas encore Hive :
+le bandeau attendu est absent, faute de distinguer jeton hôte et personne. Le cleanup
 du nouveau harnais utilise à tort close(None), route publique exigeant une
 session : refus unknownSession après les assertions causales. Les deux erreurs
 sont conservées ; correction du harnais SEULE pour appeler close_slot interne
@@ -43,3 +44,11 @@ Compatibilité de L1 : de nombreux témoins attendent le texte français exact
 « flux : ouvert ». La coquille traduite doit garder data-flux=ouvert et les
 attentes lire cet état stable ; le témoin de langue contrôlera les textes
 anglais/français. Aucun fonctionnement SSE ni assertion métier supprimé.
+
+Second diagnostic du harnais, avant tout correctif UI : le test avait confondu
+jeton hôte et personne. Les nouveaux témoins n'ont besoin d'aucune base atelier :
+hôte minimal avec jeton personne distinct, racines privées, vrai serveur/Chrome.
+Suppression de la fixture DB inutile et de son close public ; le serveur et
+Chrome sont arrêtés même après panic. Les sources antérieures restent rouges ;
+les prochains vrais refus devront être les assertions de langue, pas ces
+préconditions. Aucun vert L1 n'est encore revendiqué.
