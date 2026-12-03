@@ -26,7 +26,8 @@ import { Memory, Settings, Since } from "@/views/Pages";
 import { Thread } from "@/views/Thread";
 import { AppShell, SpecimenLegend, type Tab } from "@/components/hive";
 import { LanguageFlags } from "@/components/hive/LanguageFlags";
-import { I18nProvider } from "@/lib/i18n";
+import { Usage } from "@/views/Usage";
+import { I18nProvider, useI18n } from "@/lib/i18n";
 
 /// The hive's tabs (the mock-up's header): Ruche, Workflows, Mémoire, Paramètres; the pages not there yet say « bientôt ».
 const HIVE_TABS: Tab[] = [
@@ -131,6 +132,7 @@ function IndexPretFenetre({ manifest }: { manifest: string | undefined }) {
 }
 
 function App() {
+  const { t } = useI18n();
   const [state, setState] = useState<HostState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flux, setFlux] = useState<FluxStatus>("fermé");
@@ -237,8 +239,8 @@ function App() {
       <AppShell
         id="entete"
         data-fenetre={fenetre ?? undefined}
-        tabs={HIVE_TABS}
-        active={["home", "matin", "depuis", "fil"].includes(route().view) ? "ruche" : ["workflows", "memoire", "parametres"].includes(route().view) ? route().view : undefined}
+        tabs={[...HIVE_TABS, { id: "usage", label: t("usage.title"), href: "/ide/usage" }]}
+        active={["home", "matin", "depuis", "fil"].includes(route().view) ? "ruche" : ["workflows", "memoire", "parametres", "usage"].includes(route().view) ? route().view : undefined}
         brand={fenetre ? (
           <>
             <span className="text-xs text-muted-foreground">{`fenêtre : ${fenetre === "depot" ? "dépôt" : fenetre}`}</span>
@@ -293,7 +295,7 @@ function App() {
           (<code className="font-mono">rag3weaver-backend ide --open</code>), ou réponds dans le terminal.
         </p>
       ) : null}
-      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows", "memoire", "parametres", "matin", "depuis", "fil"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
+      <main id="vue" className={fullWindow ? "flex-1 min-h-0 w-full flex flex-col" : route().view === "workflow" ? "flex-1 px-4 py-6 w-full max-w-[1600px] mx-auto" : ["home", "composants", "workflows", "memoire", "parametres", "matin", "depuis", "fil", "usage"].includes(route().view) ? "flex-1 w-full px-7 py-5" : "flex-1 px-4 py-6 max-w-5xl w-full mx-auto"}>
         {/* Where the page holds examples, it says so once (the specimens' legend). */}
         <SpecimenLegend />
         {error ? (
@@ -339,6 +341,7 @@ function View({ state, reload }: { state: HostState; reload: () => Promise<unkno
   if (r.view === "workflow" && r.id) return <Workflow id={r.id} rest={r.rest ?? ""} state={state} />;
   if (r.view === "reactions" && r.id) return <Reactions id={r.id} state={state} />;
   if (r.view === "propositions" && r.id) return <Propositions id={r.id} rest={r.rest ?? ""} state={state} />;
+  if (r.view === "usage") return <Usage />;
   if (r.view === "poste") return <Poste />;
   if (r.view === "composants") return <Components />;
   if (r.view === "workflows") return <Workflows />;
