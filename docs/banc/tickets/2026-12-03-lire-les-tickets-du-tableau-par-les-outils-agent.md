@@ -171,3 +171,7 @@ live/autorité projet verts surae794, zéro ignoré, Commonv_x5cph7 sans reste.
 Films et refus conservés PC, index6109b8544af809bd815e46783bb7436df212bfdc4ddb3150fe2d791608591532.
 Zéro paiement nouveau ; films/captures/coûtA17 historiques intacts. Pas de prise
 finale métier annoncée, pas de nouveau prérequis filtres ou migration gabarit.
+
+Le [drainage affamant sous film](../../tickets/closed/2026-12-03-le-film-continu-affame-l-attente-du-navigateur.md)
+est clos sur sa borne671c + sept régressionsae794 ; le fil initial figé reste
+ouvert et ne se confond pas avec cette correction du navigateur de test.
