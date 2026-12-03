@@ -56,8 +56,8 @@
   ],
   "validated_head": "b1562b54bd2bd83558f320d9c23ad6ded98b0034",
   "publication_contract": {
-    "code_lot": "hive-usage-view-03-12",
-    "docs_lot": "hive-usage-view-closed-03-12",
-    "docs_parent": "hive-usage-view-03-12"
+    "lot": "hive-usage-view-03-12",
+    "kind": "rust",
+    "ticket_closure": "same tree as the code; requires the integration verdict"
   }
 }
