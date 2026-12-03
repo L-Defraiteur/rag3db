@@ -47,6 +47,10 @@ impl Campaign {
             certificate_sha256: None,
         }
     }
+    /// Lucie's explicit opening and the bench's closed list of its own launches, distinct from G's global inventory.
+    pub fn from_banc_declaration(_base: &Path, _bytes: &[u8], _sha256: &str) -> Result<Self, String> {
+        Err("Banc opening declaration not wired".into())
+    }
     pub fn ledger(&self) -> Arc<Ledger> {
         self.ledger.clone()
     }

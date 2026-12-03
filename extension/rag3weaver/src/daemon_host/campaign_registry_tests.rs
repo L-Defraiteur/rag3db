@@ -653,3 +653,20 @@ fn the_real_path_refuses_a_noncertified_opening_and_the_current_g_inventory() {
         json!({"source_G_proof":provided.is_some(),"sha256":sha,"verdict":"UNKNOWN","error":error,"models_constructed":0,"auth_calls":0,"real_registry_modified":false}),
     );
 }
+
+#[test]
+fn lucie_opening_and_our_closed_launches_admit_without_global_inventory() {
+    use sha2::Digest;
+    let (d, _) = fixture(10.0, None);
+    let declaration = json!({"schema":"banc-day-opening-v1","authority":"Lucie","day_utc":day(),"currency":"USD","initial_usd":10,"only_banc_spends":true,"our_launches_complete":true,"our_prior_spent_usd":0,"our_prior_held_usd":0,"our_launches":[{"id":"scripted-proof","paid":false,"spent_usd":0,"held_usd":0}],"decision":"direct user instruction 3 December"});
+    let bytes=serde_json::to_vec(&declaration).unwrap();
+    let sha=format!("{:x}",sha2::Sha256::digest(&bytes));
+    let campaign=Campaign::from_banc_declaration(d.path(),&bytes,&sha).expect("explicit user opening replaces the global audit requirement");
+    assert_eq!(campaign.state().unwrap()["remaining"],10.0);
+    for key in ["only_banc_spends","our_launches_complete"] {
+        let mut bad=declaration.clone();bad[key]=json!(false);let bytes=serde_json::to_vec(&bad).unwrap();let sha=format!("{:x}",sha2::Sha256::digest(&bytes));
+        assert!(Campaign::from_banc_declaration(d.path(),&bytes,&sha).is_err());
+    }
+    let mut bad=declaration;bad["our_prior_held_usd"]=json!(0.01);let bytes=serde_json::to_vec(&bad).unwrap();let sha=format!("{:x}",sha2::Sha256::digest(&bytes));
+    assert!(Campaign::from_banc_declaration(d.path(),&bytes,&sha).is_err(),"own launch totals must match the opening");
+}
