@@ -551,6 +551,8 @@ fn run_delivery_summary(refuse_child: bool) {
             assert!(std::time::Instant::now()<deadline, "readable task did not conclude");
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
+        // Fold native technical details after the response, keeping actor/action summaries and conclusion readable.
+        n.evaluer("(() => {document.querySelectorAll('[data-task-thread] details').forEach(e => e.open=false); const e=document.querySelector('[data-task-thread] [data-conclusion]'); if(e)e.scrollIntoView({block:'center'}); return true;})()");
         live_capture::stage(&mut n,&proof_dir,&capture_dir,"retour",6);
     } else {
         n.attendre("!!document.querySelector('[data-task-thread] [data-conclusion]')", "task conclusion");
