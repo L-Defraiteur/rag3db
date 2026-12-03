@@ -6228,3 +6228,6 @@ mod busy_slot_tests;
 #[cfg(test)]
 #[path = "daemon_host/rendez_vous_tests.rs"]
 mod rendez_vous_tests;
+
+#[cfg(all(test, unix, feature = "code"))]
+mod witness_owner_tests;
