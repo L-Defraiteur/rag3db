@@ -251,3 +251,12 @@ Comparaison horsréseau du MÊMEessai complétée dans rapport07 : search_code/r
 ### Prise HD live A17 — reprise autorisée
 
 [Rapport08](../03-12-2026/08-prise-hd-a17-analyste-live.md) : composition171478+1dbbf sansconflit (mergee099), interface9feaArchi relue ; nouvelle branchebanc/03-12-2026-a17-live-hd. Barrière locale aprèsvrairead_file et avantretour, exigenceDOM/API acteur/run/call, pausesJPEGrepérables pourfilmHD. Refuscompilation8a469 diagnostiqué/corrigé16c ; rougecausalstreams_events:false en cours avanttrue explicite. Modèlesdoubles seulement, originaux/cout0.00953016USD du réel intacts, aucunefusion du correctifdocument_range ni vertconcession prêté.
+
+
+### Prise HD live A17 terminée — aucun paiement
+
+[Rapport08](../03-12-2026/08-prise-hd-a17-analyste-live.md) final : source355060f25f composée avec1dbbf/rapport9fea, rôleanalyste streams_events:true. Rougecausalfalse16c acquis et conservé, puis vrai acteur/read_file(notes/deliveries.csv) visibleDOM/API AVANTretour enfant retenu ; aucune conclusionparent et un seulHTTPenfant entré à cet instant. Prise finale1/0/0,120.01s, Commonvalidation-m88par62VERT/restes[]/nettoyé. Isolation3CPU+3NAV verte surd1, modules identiques ; aucunroutagedocument_range importé.
+
+Filmfinal1920×1080/75.00s,1430JPEGHD,8imagesexportées inspectées : demande, début/milieu/fin lecture avantretour, retour, A17, source, rapportouvert. Livraisondémos/2026-12-03/07-ruche-A17-analyste-live-HD-scripté.webm et fichierslecture/temps ; pauses4.07/8.30/6.10/5.18/5.18/8.22s, repères rapport08. Captureprête avantles6générationslocales ; outils/oracle réels, doublesseulement, registre réelSHAinchangé. Coût réelantérieur0.00953016USD et verdictshistoriques/filmréel inchangés.
+
+Cinqarchives3602fichiersdeuxpostes0écart, indexSHAfdacb398fe544a6d7ce1888a2ad3be1e4abdfa99432e8a9dd6fcbb7e5467e0ad ; final1470fichiersmanifestd26802fc03aad43dd352d997561946a2f0164bc5767fc2ea43e3d56a6685cf73. Paquetdémo11fichiersmanifest583c38eb3834277c02a27a762ca56ad1daeb094a6f91e3239ce02aee4c0705b2, R/banc-a17-live-hd-demo-20261203. Étapeimage acquise, pasdevertprêtéàconcession/orchestrationautonome ni fusionmaster annoncée.
