@@ -81,7 +81,7 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     let state_line=SAMPLES[0].1.lines().find(|l|l.starts_with("- **État** : ")).unwrap();
     let changed=SAMPLES[0].1.replacen(state_line,"- **État** : en cours — modification contrôlée du tableau jetable",1);
     std::fs::write(&ticket,&changed).unwrap();
-    let after_change=host.board();
+    let after_change=crate::tickets::all_tickets(&repo,&crate::tickets::TicketTable::shipped().unwrap());
     control.release(1);
     control.await_phase(2);
     let outside=d.path().join("outside.md");
@@ -92,7 +92,7 @@ fn the_real_agent_lists_opens_and_rereads_its_project_board_and_refuses_foreign_
     let response=thread.join().expect("agent thread");
     let events=observed.lock().unwrap().clone();
     let receipts:Vec<Value>=events.last().unwrap()["turns"].as_array().unwrap().iter().filter(|t|t["role"]=="tool").cloned().collect();
-    let proof=json!({"question":question,"backend_id":backend.id,"project_root":repo,"model_kind":"scripted","actual_model_calls":false,"foreign_list_receipt":foreign_receipt,"observations":events,"response":format!("{response:?}"),"board_after_controller_change":after_change,"receipts":receipts});
+    let proof=json!({"question":question,"backend_id":backend.id,"project_root":repo,"model_kind":"scripted","actual_model_calls":false,"foreign_list_receipt":foreign_receipt,"observations":events,"response":format!("{response:?}"),"source_after_controller_change":after_change,"receipts":receipts});
     if let Some(dir)=std::env::var_os("RAG3WEAVER_BOARD_PROOF") {std::fs::create_dir_all(&dir).unwrap();std::fs::write(std::path::Path::new(&dir).join("agent-board-protocol.json"),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();}
     assert!(response.is_ok(),"{response:?}");
     assert_eq!(counter.load(Ordering::SeqCst),10);
