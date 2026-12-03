@@ -1386,6 +1386,9 @@ impl DaemonHost {
             Some(s) => crate::tool_outputs::OutputKeep::new(s.files.dir.join("tool-outputs"), format!("task/{backend_id}")),
             None => crate::tool_outputs::OutputKeep::new(self.chats_root.join("tool-outputs").join(backend_id), format!("chat/{backend_id}")),
         };
+        let output_search = tour.output_search.clone();
+        #[cfg(feature = "code")]
+        let output_search = Some(output_search.unwrap_or_else(|| Arc::new(crate::tool_outputs::HybridOutputSearch::default())));
         let rewriting = step.zip(policy.clone()).filter(|(_, p)| p.rewrites()).map(|(s, p)| super::context_rewrite::RewritingLlm {
             inner: llm.as_ref(),
             rewrite: super::context_rewrite::ContextRewrite::new(p, self.prompt_texts(), light.clone()),
@@ -1418,7 +1421,7 @@ impl DaemonHost {
                 retry_budget: Some(if step.is_some() { crate::llm::BUDGET_DES_RECULS_DE_L_EQUIPIER } else { crate::llm::BUDGET_DES_RECULS_DU_CHAT }),
                 tool_output_spill: offload.as_ref().map(|o| o as &(dyn crate::agent::ToolOutputSpill + Sync)),
                 tool_output_keep: Some(&keep),
-                tool_output_search: tour.output_search.as_deref(),
+                tool_output_search: output_search.as_deref(),
                 // A teammate's step: the message is the host's instruction, never a person's (D3b, 30 Nov 2026).
                 user_metadata: step.map(|_| serde_json::json!({ "origin": "host_instruction" })),
             },
