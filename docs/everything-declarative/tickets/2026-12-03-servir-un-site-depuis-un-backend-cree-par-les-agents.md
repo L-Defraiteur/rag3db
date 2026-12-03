@@ -22,6 +22,10 @@ Deux pistes à évaluer avec les déclarations existantes :
 - Un helper CRUD pourrait produire des opérations inspectables à partir d’une entité. L’agent choisirait lesquelles créer et lesquelles exposer au site. La recherche par description et le filtre de prix ont leurs propres critères métier.
 - Une politique d’accès pourrait associer une route, une opération et son public. L’hôte vérifierait l’identité, le droit et le périmètre des données à chaque appel. Exemple à éprouver si un espace vendeur est ajouté : le visiteur lit le stock publié, le vendeur modifie une annonce de sa concession et une tentative sur une autre concession est refusée.
 
+## Choix du serveur pour la démo
+
+Utiliser directement les routes de rag3weaver lorsqu’elles couvrent les appels du site et les droits du visiteur. Si une capacité manque, l’équipe peut composer le backend avec un serveur applicatif, par exemple NestJS. Consigner ce que ce serveur ajoute concrètement, comme la gestion de session ou l’adaptation d’une route HTTP. Le stock, la recherche et la lecture des fiches restent servis par le backend rag3weaver créé pendant la mission. Dans les deux cas, la preuve visiteur ci-dessous s’applique et la trace permet de suivre la requête jusqu’à ce backend.
+
 ## Critère de fin du jalon visiteur
 
 Sur hôte jetable, partir des pièces seules. Conserver l’identité du backend créé et la liaison de ses opérations aux routes. Dans un navigateur visiteur neuf, filmer une recherche en langage naturel, un filtre par prix et l’ouverture d’une fiche. Vérifier les références et les prix contre l’attendu conservé côté juge. Modifier ensuite un prix dans le stock de test et constater le prix mis à jour sur la fiche après rechargement. Conserver la trace des requêtes vers ce backend et vérifier que le navigateur visiteur ne reçoit aucun jeton d’administration.
