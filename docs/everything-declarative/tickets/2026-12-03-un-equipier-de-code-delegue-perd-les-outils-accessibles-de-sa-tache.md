@@ -56,3 +56,11 @@ non qualifiant pour le défaut ; log red/tests.log conservé avant correction.
 Extraction locale de la vraie réponse, sans changer runtime ni features pour
 masquer cette dépendance. Témoins additionnels rôles/ports/dry_run publiés
 avant leur exécution et avant tout correctif produit.
+
+
+8cec70f6e2 compile puis refuse les 11 fixtures avant leur scénario : manifeste
+commands=off gardait un outil run_commands (contrat de chargement invalide),
+et trois arêtes employaient une syntaxe pointée au lieu du label Mermaid.
+Rouge de préparation conservé red2 ; correction fixture seule : retire les
+outils à politique run_commands avec la porte off, câble value:tools selon
+la syntaxe du système. Aucun correctif runtime encore appliqué.

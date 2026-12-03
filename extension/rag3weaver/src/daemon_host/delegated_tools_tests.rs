@@ -10,6 +10,7 @@ fn exercise(tools: Option<Value>, role: Option<Value>, wired: Option<Value>, cal
     let (repo, manifest) = super::chat_qui_code::depot_inscrit(d.path(), true);
     let mut m: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
     m["workspace"]["commands"] = json!("off");
+    m["tools"].as_object_mut().unwrap().retain(|_, t| t["policy"]["run_commands"] != true);
     m["graph_runs"] = json!({"nodes":["ValueNode","AgentTurnNode"]});
     m["tools"]["delegated_probe"] = json!({"graph":"delegated_probe.mmd","policy":{"call_models":true,"read_files":true,"write_files":true}});
     std::fs::write(&manifest, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
@@ -24,7 +25,7 @@ fn exercise(tools: Option<Value>, role: Option<Value>, wired: Option<Value>, cal
     std::fs::write(cfg.join("models/catalog.json"), json!({"models":[{"name":"probe-code","access":"compatible","provider":"openai","model":"probe-code","address":"http://127.0.0.1:1"}]}).to_string()).unwrap();
     let tools_cfg = tools.map(|v| format!(", tools={v}")).unwrap_or_default();
     let mut graph = format!("%% tool: delegated_probe\n%% description: delegated code tools\n%% result: child.turn\ngraph LR\n child[\"AgentTurnNode(agent='{agent}', prompt='inspect and edit the disposable task', limits={{\"max_steps\":16}}{tools_cfg})\"]\n");
-    if let Some(v) = wired { graph.push_str(&format!(" names[\"ValueNode(type='Any', value={v})\"]\n names.value --> child.tools\n")); }
+    if let Some(v) = wired { graph.push_str(&format!(" names[\"ValueNode(type='Any', value={v})\"]\n names -->|value:tools| child\n")); }
     std::fs::write(manifest.parent().unwrap().join("delegated_probe.mmd"), &graph).unwrap();
     // The new graph must be in the actual worktree cloned by ouvrir_une_tache.
     let git = |args: &[&str]| { assert!(std::process::Command::new("git").arg("-C").arg(manifest.parent().unwrap()).args(args).status().unwrap().success()); };
