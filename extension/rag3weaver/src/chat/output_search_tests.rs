@@ -31,8 +31,10 @@ fn output_search_recovers_a_hidden_passage_from_a_scoped_handle() {
     let cut = tools.call_in(&ToolCall::new("dump", "dump", "{}"), "run").content;
     assert!(!cut.contains("needle_zircon"));
     let h = handle(&cut);
-    let found = tools.call_in(&ToolCall::new("find", "search_in_files", &json!({"paths":[h],"query":"needle_zircon","limit":1}).to_string()), "run");
-    assert!(found.content.contains("needle_zircon") && found.content.contains("5000"), "search must recover the hidden passage, with its source lines: {}", found.content);
+    let found = tools.call_in(&ToolCall::new("find", "search_in_files", &json!({"paths":[h],"query":"needle_zircon","limit":1,"format":"json"}).to_string()), "run");
+    let value: serde_json::Value = serde_json::from_str(&found.content).unwrap();
+    let p = &value["passages"][0];
+    assert!(p["text"].as_str().is_some_and(|s| s.contains("needle_zircon")) && p["start_line"].as_u64().unwrap_or(u64::MAX) <= 5000 && p["end_line"].as_u64().unwrap_or(0) >= 5000, "search must recover the hidden passage with its encompassing source range: {value}");
     assert_eq!(found.tool_call_id.as_deref(), Some("find"));
 }
 
