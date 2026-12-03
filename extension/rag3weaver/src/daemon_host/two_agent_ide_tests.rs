@@ -201,6 +201,19 @@ fn analyst_replies() -> Vec<fake_sse::Reply> {
     ignore = "browser witness: --features navigateur is required, a skip is not green"
 )]
 fn two_agents_finish_a_delivery_summary_in_the_ide() {
+    run_delivery_summary(false);
+}
+
+#[test]
+#[cfg_attr(
+    not(feature = "navigateur"),
+    ignore = "browser witness: --features navigateur is required, a skip is not green"
+)]
+fn a_child_budget_refusal_is_visible_in_the_guarded_ide_without_a_child_call() {
+    run_delivery_summary(true);
+}
+
+fn run_delivery_summary(refuse_child: bool) {
     use crate::daemon_host::navigateur::{navigateur_ou_saut, Navigateur};
     let binary = navigateur_ou_saut("two_agents_finish_a_delivery_summary_in_the_ide")
         .expect("a browser is required; absence is not a successful attempt");
@@ -209,6 +222,12 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     let proof_dir = std::env::var_os("RAG3WEAVER_TEAM_PROOF")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| d.path().join("proof"));
+    let proof_dir = if refuse_child {
+        proof_dir.join("child-budget-refusal")
+    } else {
+        proof_dir
+    };
+    std::fs::create_dir_all(&proof_dir).unwrap();
     let film = Film::new(
         &proof_dir.join("guarded-film"),
         "IDE two agents with guarded model factories",
@@ -307,7 +326,14 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
     });
     std::fs::write(
         manifest.parent().unwrap().join("ask_delivery_analyst.mmd"),
-        include_str!("../../tests/fixtures/team-dispatch/ask_delivery_analyst.mmd"),
+        include_str!("../../tests/fixtures/team-dispatch/ask_delivery_analyst.mmd").replace(
+            "\"max_usd\": 0.05",
+            if refuse_child {
+                "\"max_usd\": 0"
+            } else {
+                "\"max_usd\": 0.05"
+            },
+        ),
     )
     .unwrap();
     std::fs::write(&manifest, serde_json::to_vec_pretty(&declared).unwrap()).unwrap();
@@ -510,11 +536,11 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         "model_admissions":std::fs::read_to_string(capture_dir.join("model-admissions.jsonl")).unwrap(),
         "role_bindings":{"before":bindings_before,"after":bindings_after,"unchanged":bindings_before == bindings_after}});
     eprintln!("[team-proof] {evidence}");
-    if let Some(folder) = std::env::var_os("RAG3WEAVER_TEAM_PROOF") {
+    if std::env::var_os("RAG3WEAVER_TEAM_PROOF").is_some() {
         let file = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
-            .open(std::path::Path::new(&folder).join("trace.json"))
+            .open(proof_dir.join("trace.json"))
             .unwrap();
         serde_json::to_writer_pretty(file, &evidence).unwrap();
     }
@@ -532,7 +558,7 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         .collect();
     assert_eq!(
         reservations.len(),
-        6,
+        if refuse_child { 3 } else { 6 },
         "one reservation per actual scripted generation: {evidence}"
     );
     assert_eq!(
@@ -557,7 +583,11 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         .iter()
         .filter(|l| l.slug == "scripted-orchestrator")
         .collect();
-    assert_eq!(roots.len(), 3, "scripted parent calls");
+    assert_eq!(
+        roots.len(),
+        if refuse_child { 2 } else { 3 },
+        "scripted parent calls"
+    );
     let parent = &roots[0].caller;
     assert!(
         parent.run.starts_with("team"),
@@ -581,7 +611,11 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         .iter()
         .filter(|l| l.slug == "scripted-analyst")
         .collect();
-    assert_eq!(children.len(), 2, "scripted child calls");
+    assert_eq!(
+        children.len(),
+        if refuse_child { 0 } else { 2 },
+        "scripted child calls"
+    );
     for child in &children {
         assert_eq!(child.caller.agent, "analyste");
         assert_eq!(child.caller.session, parent.session);
@@ -596,50 +630,91 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
             "same child across tool loop"
         );
     }
-    assert!(
-        output.contains("A17") && output.contains("notes/deliveries.csv"),
-        "returned result persisted: {evidence}"
-    );
-    assert!(
-        !output.contains("B04") && !output.contains("C21"),
-        "traps excluded: {evidence}"
-    );
-    assert!(
-        visible["text"].as_str().is_some_and(|s| s.contains("A17")
-            && s.contains("reports/dispatch.md")
-            && s.contains("analyste")),
-        "visible result and delegation: {evidence}"
-    );
-    assert_eq!(
-        std::fs::read_to_string(root.join("notes/deliveries.csv")).unwrap(),
-        CSV
-    );
-    assert_eq!(
-        requests.len(),
-        2,
-        "scripted analyst actually ran: {evidence}"
-    );
-    let tools: Vec<_> = requests[0]["tools"]
-        .as_array()
-        .unwrap()
+    let auxiliaries: Vec<_> = reservations
         .iter()
-        .filter_map(|t| t["function"]["name"].as_str())
+        .filter(|l| l.slug == "scripted-auxiliary")
         .collect();
+    assert_eq!(auxiliaries.len(), 1);
     assert_eq!(
-        tools,
-        vec!["read_file"],
-        "read-only declared role: {evidence}"
+        &auxiliaries[0].caller, parent,
+        "scout keeps exact controller across threads: {evidence}"
     );
+    assert!(auxiliaries[0].ancestor_runs.is_empty());
     assert!(
-        requests[0].to_string().contains(ANALYST),
-        "role instruction used"
-    );
-    assert!(
-        ["A17", "B04", "C21"]
+        journals
             .iter()
-            .all(|v| requests[1].to_string().contains(v)),
-        "the analyst read the source: {evidence}"
+            .any(|j| j["evenements"].as_array().is_some_and(|events| events
+                .iter()
+                .any(|e| e["kind"] == "ToolCallFinished" && e["tool"] == "step_done"))),
+        "task conclusion journal: {evidence}"
     );
+    if refuse_child {
+        assert!(
+            requests.is_empty(),
+            "child cap refuses before HTTP: {evidence}"
+        );
+        assert!(
+            output.is_empty(),
+            "no fabricated success report: {evidence}"
+        );
+        assert!(
+            visible["text"]
+                .as_str()
+                .is_some_and(|s| s.contains("aucun résultat n'est qualifié")),
+            "visible failure return: {evidence}"
+        );
+        assert!(
+            seen.lock().unwrap().iter().any(|v| v["last_result"]
+                .as_str()
+                .is_some_and(|s| s.contains("delegation max_usd reached"))),
+            "explicit budget reason returned: {evidence}"
+        );
+    } else {
+        assert!(
+            output.contains("A17") && output.contains("notes/deliveries.csv"),
+            "returned result persisted: {evidence}"
+        );
+        assert!(
+            !output.contains("B04") && !output.contains("C21"),
+            "traps excluded: {evidence}"
+        );
+        assert!(
+            visible["text"].as_str().is_some_and(|s| s.contains("A17")
+                && s.contains("reports/dispatch.md")
+                && s.contains("analyste")),
+            "visible result and delegation: {evidence}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("notes/deliveries.csv")).unwrap(),
+            CSV
+        );
+        assert_eq!(
+            requests.len(),
+            2,
+            "scripted analyst actually ran: {evidence}"
+        );
+        let tools: Vec<_> = requests[0]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|t| t["function"]["name"].as_str())
+            .collect();
+        assert_eq!(
+            tools,
+            vec!["read_file"],
+            "read-only declared role: {evidence}"
+        );
+        assert!(
+            requests[0].to_string().contains(ANALYST),
+            "role instruction used"
+        );
+        assert!(
+            ["A17", "B04", "C21"]
+                .iter()
+                .all(|v| requests[1].to_string().contains(v)),
+            "the analyst read the source: {evidence}"
+        );
+    }
     assert_eq!(
         bindings_before, bindings_after,
         "role binding configuration changed during the proof"
@@ -670,13 +745,18 @@ fn two_agents_finish_a_delivery_summary_in_the_ide() {
         .parse::<u128>()
         .unwrap()
         > before));
-    assert_eq!(
-        calls
-            .iter()
-            .filter(|e| e["model"] == "scripted-analyst")
-            .count(),
-        requests.len()
-    );
+    let child_admissions = calls
+        .iter()
+        .filter(|e| e["model"] == "scripted-analyst")
+        .count();
+    if refuse_child {
+        assert!(
+            child_admissions > 0,
+            "capture was ready before budget refusal"
+        );
+    } else {
+        assert_eq!(child_admissions, requests.len());
+    }
     assert!(n.erreurs.is_empty(), "IDE errors: {:?}", n.erreurs);
     n.film_checkpoint()
         .expect("final rendered A17 result is persisted in the film");
