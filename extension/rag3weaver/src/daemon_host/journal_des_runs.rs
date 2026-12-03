@@ -414,7 +414,7 @@ impl JournalDesRuns {
                         let parent = etat.en_cours.entry(racine).or_default();
                         if parent.backend.is_empty() { parent.backend = pending.backend; }
                         parent.evenements.append(&mut pending.evenements);
-                        parent.ajouts.extend(pending.ajouts);
+                        for (key, value) in pending.ajouts { parent.ajouts.entry(key).or_insert(value); }
                     }
                 }
             } else {
