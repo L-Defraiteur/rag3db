@@ -65,6 +65,7 @@ fn a_delayed_local_turn_keeps_early_observation_provisional_and_late_delivery_fi
         |raw,_|raw,|host|host,
     );
     let release=Release(gate.clone());
+    assert_eq!(take(&fixture)["phase"],"provisional","not running alone does not attest a completed turn");
     let files=fixture.host.teammate_files(&fixture.parent_id,&fixture.task_name).unwrap();
     files.append("ide","request",None,"Contrôle local : produire late-report.md puis terminer.").unwrap();
     assert!(fixture.host.start_teammate(&fixture.parent_id,&fixture.task_name));

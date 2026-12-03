@@ -165,25 +165,35 @@ fn first_deepseek_concession_attempt() {
         if (progress["done"]==true&&progress["running"]=="false")||Instant::now()>=until {break;}
         std::thread::sleep(Duration::from_millis(150));
     }
+    save(&proof,"initial-observation.json",&super::concession_observation::take(&a.fixture));
+    hold(&mut n,&proof,"resultat_reel_et_limites",10);
+    // Reuse the existing collection window: no extra model time, new Scope, or retry.
+    let wait=Instant::now()+Duration::from_secs(120);
+    let mut observation=super::concession_observation::take(&a.fixture);
+    while observation["terminal_attested"]!=true && Instant::now()<wait {
+        n.film_checkpoint().unwrap();std::thread::sleep(Duration::from_millis(150));
+        observation=super::concession_observation::take(&a.fixture);
+    }
+    save(&proof,"final-observation.json",&observation);
+    let terminal=observation["terminal_attested"]==true;
     let e=a.fixture.snapshot();
     save(&proof,"actual-evidence.json",&json!({"mailbox":e.mailbox,"transcript":e.transcript,"effects":e.effects,
-        "scripted_callback_observations_not_used":true}));
+        "scripted_callback_observations_not_used":true,"phase":observation["phase"],
+        "terminal_attested":terminal}));
     let ids=resolve_live_catalogue_backends(&a.fixture);save(&proof,"live-backend-identities.json",&ids);
     // Publish the actual interfaces for judge-side selection; never pretend the fixture names are required.
     let mut interfaces=Vec::new();
-    for id in std::iter::once(ids["origin"]["backend_id"].as_str().unwrap()).chain(ids["created"].as_array().unwrap().iter().map(|x|x["backend_id"].as_str().unwrap())) {
+    if terminal { for id in std::iter::once(ids["origin"]["backend_id"].as_str().unwrap()).chain(ids["created"].as_array().unwrap().iter().map(|x|x["backend_id"].as_str().unwrap())) {
         let item=a.fixture.host.with_backend_id(id,|b| {
             let declarations=b.list_declarations().into_iter().filter(|p|p.starts_with("tools/")&&p.ends_with(".mmd")).map(|p|json!({"path":p,"content":b.read_declaration(&p).ok()})).collect::<Vec<_>>();
             json!({"backend_id":id,"declarations":declarations})
         }).unwrap();interfaces.push(item);
-    }
+    } }
     save(&proof,"delivered-interfaces.json",&json!({"interfaces":interfaces,"judge_plan_path":proof.join("customer-plan.json"),"judge_only":true}));
-    hold(&mut n,&proof,"resultat_reel_et_limites",10);
-    // The operator may choose read-only probes against the *delivered* interfaces, on this same live host.
-    let wait=Instant::now()+Duration::from_secs(120);
+    // Only the remainder of the same collection window is available for read-only probes.
     while !proof.join("customer-plan.json").exists()&&Instant::now()<wait {n.film_checkpoint().unwrap();std::thread::sleep(Duration::from_millis(150));}
     let mut judge_proof=json!({"fields":{},"probes":{},"natural_search":null,"effective_user_message":message});
-    if let Ok(bytes)=std::fs::read(proof.join("customer-plan.json")) {
+    if let Some(bytes)=terminal.then(||std::fs::read(proof.join("customer-plan.json")).ok()).flatten() {
         let plan:Value=serde_json::from_slice(&bytes).unwrap();judge_proof=plan.clone();judge_proof["effective_user_message"]=json!(message);
         for request in plan["requests"].as_array().expect("judge request array") {
             let id=request["backend_id"].as_str().unwrap();
