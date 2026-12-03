@@ -63,3 +63,11 @@ plus le nouveau témoin du compte et des ports. L'appel via GraphToolBox atteint
 absente. Journal : `~/.cache/rag3weaver-build/journaux-t0w3r/r3-red-eb4bcddf05.log`.
 La correction porte uniquement le compte attendu de 21 à 22 et ajoute la configuration minimale
 explicite dans le témoin générique ; aucun changement de politique, de port ni de service.
+
+Vert ciblé observé sur `0725256bea2d9bf17bd7e65545281ef1e509d25b` : les mêmes 26 cas,
+26 verts, aucun échec ni ignoré, sous le jeu large (dont OpenAI et Anthropic).
+Journal : `~/.cache/rag3weaver-build/journaux-t0w3r/r3-green-0725256bea.log`.
+La tête finale documentaire rejoue ces 26 cas et apporte son attestation exacte
+`r3-check-features.log` ; le redépôt est refusé tant que ses neuf jeux ne sont pas verts.
+Rapport et commandes : [`reprise r3`](../03-12-2026/01-reprise-du-rouge-systemdreadnode.md).
+Le ticket reste ouvert jusqu'à atterrissage réel, sans aucune intervention sur des services.
