@@ -43,6 +43,19 @@ the index, with paths and lines.
 - The example is checked as written, on an isolated host, by
   [`scripts/test_readme_quickstart.sh`](scripts/test_readme_quickstart.sh).
 
+## Your usage in the IDE
+
+Open **My usage** at `/ide/usage` for your credits and Customer usage by day or
+task. The host relays the two Customer endpoints; its key stays outside the
+browser. Missing configuration, unavailable usage and incomplete amounts are
+explicit refusals. A paginated detail is marked as partial.
+
+The host uses `RAG3WEAVER_NECT4R_URL` and `RAG3WEAVER_NECT4R_KEY_FILE` (an
+owner-only file outside the checkout). Optional `RAG3WEAVER_TOPUP_URL` and
+`RAG3WEAVER_NECT4R_INFO_URL` enable the customer action links; absent targets
+stay inactive or plain text. No commercial address is supplied by default.
+See [the page contract and its synthetic qualification](docs/03-decembre-2026-mon-usage/01-page-usage.md).
+
 ## What you can do with it
 
 <table>

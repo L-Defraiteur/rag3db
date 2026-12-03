@@ -1,0 +1,31 @@
+{
+  "source": "83bafebc2b3be3c8544a3a665b33d1bc010352b9",
+  "host": "luciepc",
+  "root": "/home/lucied/.cache/rag3weaver-build/nect4r-main-usage",
+  "artifacts": [
+    {
+      "file": "red.log",
+      "sha256": "46efe49ba844b92e45b5d9c03c10e684cfc0166d255f980b97adc10fb9a85c80"
+    },
+    {
+      "file": "red-2.log",
+      "sha256": "df794174407e29237952ad57e373cbeb948d17da1d1bf0905658fe2508a227a3"
+    },
+    {
+      "file": "green-1.log",
+      "sha256": "c19a8e4395b657be425c85679bb1de50a3daf081fa76cde6e2a2445a22bdc86a"
+    },
+    {
+      "file": "green-final.log",
+      "sha256": "697fdd93c51e559a76e57d60a6df1b8515feefbd56d95cb82dc351366c37a3f9"
+    },
+    {
+      "file": "ui-build-1.log",
+      "sha256": "6de9aab64d9278f5defb991f9a4598cff1d33a765083fe2321901232fbe3788c"
+    },
+    {
+      "file": "ui-final.log",
+      "sha256": "7d72de9761d7be54247cb8a32e712bfd01b2c5b91a0e1552da21353ec6bf32fe"
+    }
+  ]
+}
