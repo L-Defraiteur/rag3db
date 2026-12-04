@@ -82,7 +82,7 @@ fn a_completed_first_index_wakes_its_finished_requesting_task_once() {
                     } else { ("attach_worktree", json!({"path":chemin})) };
                     let text = if name == "step_done" {
                         if resumed { "Le premier index est terminé. Je te préviens de son résultat ; ce tour est terminé." }
-                        else { "Le premier index est lancé en fond. Ce premier tour est terminé ; je te préviendrai du résultat." }
+                        else { "" }
                     } else { "" };
                     MockLlm::new(text).with_context_len(32768).with_tool_calls(vec![(name.to_string(), args.to_string())]).generate(turns, opts, sink)
                 })))
@@ -117,23 +117,23 @@ fn a_completed_first_index_wakes_its_finished_requesting_task_once() {
         let first_mailbox = files.mailbox();
         let first_visible = first_mailbox.iter().filter(|l| l["from"] == "teammate" && l["kind"] == "report"
             && l["text"].as_str().is_some_and(|t| t.contains("Le premier index est lancé en fond."))).count();
-        let first_normal = first_visible == 1
-            && !first_mailbox.iter().any(|l| l["answered_nothing"] == true)
-            && first_mailbox.iter().any(|l| l["kind"] == "step_done" && l["succeeded"] == true);
-        let before_release = json!({"stage":"first_turn_before_index_release", "first_normal":first_normal,
+        let first_muted = first_visible == 0
+            && first_mailbox.iter().any(|l| l["answered_nothing"] == true)
+            && first_mailbox.iter().any(|l| l["kind"] == "ended" && l["text"] == "l'agent n'a pas répondu");
+        let before_release = json!({"stage":"first_turn_before_index_release", "first_muted":first_muted,
             "first_visible_reports":first_visible, "mailbox":first_mailbox,
             "repo_events":String::from_utf8_lossy(&flux.lock().unwrap()).to_string()});
         if let Ok(path) = std::env::var("ARCHI_INDEX_WAKE_EVIDENCE") {
             std::fs::write(path, serde_json::to_vec_pretty(&before_release).unwrap()).unwrap();
         }
-        assert!(first_normal, "first invariant: normal ended turn with one actual visible reply before releasing index: {before_release}");
+        assert!(first_muted, "first invariant: actual muted ended turn before releasing index: {before_release}");
         entre_rx.recv_timeout(Duration::from_secs(120)).expect("the real vector index reached the barrier after the request");
         assert!(host.with_backend(&lie, |b| crate::dataflow::index_nodes::indexings_running(&b.catalog)).unwrap() > 0);
         assert!(!String::from_utf8_lossy(&flux.lock().unwrap()).contains("RepoIndexed"), "completion cannot precede barrier release");
         drop(liberation);
         assert!(wait(120, &|| String::from_utf8_lossy(&flux.lock().unwrap()).contains("RepoIndexed")), "real index never published completion");
         let woke = wait(10, &|| ended() == 2);
-        let evidence = json!({"stage":"after_index_completion", "first_normal":first_normal,
+        let evidence = json!({"stage":"after_index_completion", "first_muted":first_muted,
             "first_visible_reports":first_visible,"first_mailbox":first_mailbox,
             "mailbox":files.mailbox(),"boundaries":*boundaries.lock().unwrap(),
             "repo_events":String::from_utf8_lossy(&flux.lock().unwrap()).to_string(),
@@ -149,5 +149,5 @@ fn a_completed_first_index_wakes_its_finished_requesting_task_once() {
         assert_eq!(files.mailbox().iter().filter(|l| l["from"] == "teammate" && l["kind"] == "report"
             && l["text"].as_str().is_some_and(|t| t.contains("Le premier index est terminé."))).count(), 1,
             "one actual visible completion reply, not the step_done.done field");
-        assert!(!files.mailbox().iter().any(|l| l["answered_nothing"] == true), "both turns end normally");
+        assert!(!files.mailbox().iter().skip(first_mailbox.len()).any(|l| l["answered_nothing"] == true), "the resumed turn ends normally");
 }

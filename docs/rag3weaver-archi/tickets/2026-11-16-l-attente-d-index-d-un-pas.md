@@ -94,3 +94,9 @@ avis effectif→clôture. Dans23a4 : absence en boîte mesurée, absence de nouv
 tour mesurée, avis non atteint ; aucun défaut d'affichage démontré. Tour actif
 et stop explicite restent des contrôles distincts. Aucune nouvelle passe
 engagée après ce compte rendu du premier invariant manquant.
+
+Seconde moitié15/15 autorisée après recoupement23a4 : premier texte du double
+omis, précondition exige ended muet réel/answered_nothing, zéro réponse initiale.
+Même fixture15, barrière, embedder, abonnés, délai, produit et mesures ; réponse
+du second tour reste inchangée, contrôle de sa normalité porte seulement sur ce
+tour.23a4 non rejoué. Publication avant un seul exercice, pas de produit modifié.
