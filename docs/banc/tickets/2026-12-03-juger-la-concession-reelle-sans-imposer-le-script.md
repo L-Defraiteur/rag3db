@@ -1063,3 +1063,7 @@ Témoinnavigateur séparé : sélecteurréelXLSX→requêtereçue→indice réel
 récepteuropt-in4096/unePJ,workerfrère construitdepuispin,port0hors7991.
 CaptureHDspécifiqueautémoin (ancienNavplafond1600),aucunrécepteur/lecteurchangé,
 film/tracesmêmesurrouge,arrêtpremiernouveaurouge. Pasdepayant/ADC/dépôt/pose.
+
+## 4 décembre — réception XLSX et lecture HD sur composition ED
+
+Rapport `../04-12-2026/35-piece-xlsx-indice-lecture-fil-hd.md` : base ED125f672f, témoin2cf0dc7274, 1/0/0 en24,92s. Réception réelle, indice du tour, read_document réel et cellule visible dans export1080p acquis sur petit XLSX synthétique privé opt-in. Film13 conservé dans démos/2026-12-04 sur PC. Ni stock concession complet ni modèle réel. Limites explicites : requête UI signée agent ; double sans step_done, trois pas répétés, clôture non qualifiée. Arrêt technique rejoint sans reste. Aucun paiement/rejeu pour ces limites ; preuves et suite ciblée au rapport35.
