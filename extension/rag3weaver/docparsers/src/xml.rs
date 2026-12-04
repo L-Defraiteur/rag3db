@@ -15,7 +15,7 @@ pub(crate) fn elements(bytes:&[u8]) -> Result<Vec<Element>> {
                 if matches!(event,Event::Start(_)){depth+=1;}
                 if out.len()>=4096{return Err(Error::Limit);}
                 let mut attrs=BTreeMap::new();
-                for a in e.attributes(){let a=a.map_err(|_|Error::Invalid)?;attrs.insert(a.key.as_ref().to_owned(),a.normalized_value().map_err(|_|Error::Invalid)?.into_owned());}
+                for a in e.attributes(){let a=a.map_err(|_|Error::Invalid)?;attrs.insert(a.key.as_ref().to_owned(),a.normalized_value(quick_xml::XmlVersion::Implicit1_0).map_err(|_|Error::Invalid)?.into_owned());}
                 out.push(Element{ns,name:e.local_name().as_ref().to_owned(),attrs});
             }
             Event::End(_)=>{depth=depth.checked_sub(1).ok_or(Error::Invalid)?;}
