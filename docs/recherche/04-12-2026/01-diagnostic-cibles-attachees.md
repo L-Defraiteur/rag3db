@@ -49,3 +49,14 @@ VISIBLE au catalogue reste découvrable même SANS droit de l'ouvrir ; proposer
 son ouverture à l'utilisatrice, sans acquisition ni recherche de contenu avant
 accord effectif. Cible non découvrable absente du catalogue. Ce cas autorisation
 figure dans la recette future, pas un blocage ajouté avant le témoin de routage.
+
+## Complément Git du contrat, ff14c5d11c
+
+Dès la découverte et l'inventaire : pour une cible Git, identité distante
+PUBLIABLE, branche ou HEAD détachée, commit connu et si utile worktree.
+Sans distant/hors Git sont valides. Lire seulement les métadonnées visibles
+au catalogue, sans ouvrir la cible et sans URL de transport brute. Cette
+précision complète la recette future, sans changer l'unique témoin de routage
+prépublié f34b1d51717c462308d7a1081ceb4d091c057267. Les deux fixtures de ce
+témoin sont Git sans distant ; leurs identités backend ne sont jamais déduites
+de leur nom commun. Métadonnées complètes/accord/handles NON qualifiés ici.
