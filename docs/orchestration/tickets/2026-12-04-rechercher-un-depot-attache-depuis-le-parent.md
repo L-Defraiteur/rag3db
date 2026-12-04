@@ -144,3 +144,30 @@ rouge à publier AVANT correction. Rapport sections « Revue bornée du candidat
 et « Quatre juges restants ». Autres limites non bloquantes dans ce périmètre
 borné explicitées ; contrat handles complet et qualification générale restent
 ouverts. Aucun vert de la présente reprise ne lève ce point de revue.
+
+### Raccord ED et témoin SCP, préparation avant code
+
+C7 a relayé directement les champs à ED après son rouge e5efa72a38 : aucun
+message interfil Recherche nécessaire. Source canonique b5b19ed340,
+worktrees.rs::target_receipt : label (m.name attribué, pas basename recalculé),
+root (racine canonique réelle), context.target.kind/id (référence exacte),
+index (état effectif), git.remote (hôte/projet assaini ou null), git.branch
+(branche ou null), git.commit (HEAD observé ou null). git=null hors Git.
+Ces champs sont actuellement dans le JSON du texte `Reçu : ...`, PAS encore
+dans la carte ui. Le champ manifest de la carte n'est pas la racine source ;
+repo est l'id backend, titre n'est pas un discriminant canonique. ED doit
+projeter la même identité, sans déduire une racine du manifeste ni inventer
+un distant. Le commit connu n'est pas une preuve de commit indexé.
+Réserves : Recherche garde résolution/racine/libellé/public_remote/target_receipt
+et bloc inscription de attach_with ; ED garde projection carte et témoin DOM ;
+Archi garde suiveur/destinataire/verdict, et sa capture avant ouverture.
+Évolutions partagées de carte_si_avance à coordonner, aucun diff de ce bloc
+ni union dans cette reprise. Ce reçu n'est pas le registre complet de handles.
+
+Reprise autorisée : nouveau juge sur chaîne et dépôt Git TempDir sans réseau,
+remote synthétique git.example (domaine réservé), lecture Git locale seulement.
+Le juge collecte les deux observations AVANT assertion rouge, garde les
+contrôles HTTPS/SCP avec secrets et refus file/local, et vérifie l'absence de
+secrets dans les identités rendues. Aucun backend n'est ouvert, aucun index
+ni writer créé. Prépublication du témoin, une exécution exacte sous poste,
+arrêt au premier rouge ; pas de correctif produit après l'observation.

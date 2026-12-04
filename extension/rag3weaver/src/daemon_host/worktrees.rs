@@ -2506,4 +2506,55 @@ mod identity_receipt_tests {
             ("/private/project", None),
         ] { assert_eq!(public_remote(raw).as_deref(), expected, "public identity of a synthetic remote"); }
     }
+
+    #[test]
+    fn scp_without_a_user_keeps_public_identity_in_string_and_repository_receipt() {
+        use serde_json::json;
+        use std::sync::Arc;
+        // Keep sanitation and unsupported local-transport controls before the new failing assertion.
+        for (raw, expected) in [
+            ("https://fixture-user:fixture-password@git.example/org/server.git?token=fixture-token#fixture-fragment", Some("git.example/org/server")),
+            ("git@git.example:org/server.git?token=fixture-token#fixture-fragment", Some("git.example/org/server")),
+            ("file:///private/fixture", None),
+            ("/private/fixture", None),
+        ] {
+            let actual = public_remote(raw);
+            eprintln!("SANITIZED_CONTROL {}", json!({"expected":expected,"actual":actual}));
+            for secret in ["fixture-user", "fixture-password", "fixture-token", "fixture-fragment"] {
+                assert!(!actual.as_deref().unwrap_or("").contains(secret), "synthetic secret leaked");
+            }
+            assert_eq!(actual.as_deref(), expected, "sanitation control");
+        }
+        let d = tempfile::tempdir().unwrap();
+        let repo = d.path().join("server");
+        std::fs::create_dir(&repo).unwrap();
+        let raw = "git.example:org/server.git";
+        for args in [
+            vec!["init", "-q", "-b", "fixture"],
+            vec!["-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-q", "--allow-empty", "-m", "fixture"],
+            vec!["remote", "add", "origin", raw],
+        ] {
+            assert!(std::process::Command::new("git").args(args).current_dir(&repo)
+                .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .status().unwrap().success());
+        }
+        let model: super::super::chat::ChatModel = Arc::new(|_| Ok(Arc::new(crate::llm::MockLlm::new("unused fixture"))));
+        let host = super::super::chat_qui_code::hote(d.path(), model).with_runs_root(d.path().join("runs"));
+        let manifest = d.path().join("receipt-fixture.json");
+        std::fs::write(&manifest, json!({"name":"server"}).to_string()).unwrap();
+        let direct = public_remote(raw);
+        let receipt = super::target_receipt(&host, &manifest, &repo, "synthetic-unopened-target").unwrap();
+        eprintln!("SCP_WITHOUT_USER_OBSERVED {}", json!({"direct":direct,"receipt":receipt}));
+        assert_eq!(receipt["git"]["branch"], "fixture");
+        assert_eq!(receipt["git"]["commit"].as_str().unwrap().len(), 40);
+        assert_eq!(receipt["index"], "pas ouvert");
+        assert!(host.state()["backends"].as_array().unwrap().is_empty(), "receipt must not open a backend");
+        let rendered = receipt.to_string();
+        for secret in ["fixture-user", "fixture-password", "fixture-token", "fixture-fragment"] {
+            assert!(!rendered.contains(secret), "receipt leaks a synthetic credential");
+        }
+        assert_eq!(direct.as_deref(), Some("git.example/org/server"), "[scp-without-user: string] public identity must not disappear");
+        assert_eq!(receipt["git"]["remote"], "git.example/org/server", "[scp-without-user: repository] exact receipt must retain public identity");
+    }
+
 }
