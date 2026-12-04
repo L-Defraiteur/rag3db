@@ -79,7 +79,18 @@ fn git(dir: &Path, args: &[&str]) {
             })))
         });
         let (runs, chats) = (d.path().join("runs"), d.path().join("chats"));
-        let (adresse, fil) = crate::daemon_host::tests::hote_garde_avec("j", move |h| h.with_racines_de_code(racines).with_runs_root(runs).with_chats_root(chats).with_chat_model(model).with_modele_nomme(Arc::new(|_|Err("no named/provider model in visual fixture".into()))));
+        let (adresse, fil) = crate::daemon_host::tests::hote_garde_avec("j", move |h| {
+            let h = h.with_racines_de_code(racines).with_runs_root(runs).with_chats_root(chats).with_chat_model(model).with_modele_nomme(Arc::new(|_|Err("no named/provider model in visual fixture".into())));
+            // Same preparation as a_progress_card_reaches_the_page_and_never_the_model:
+            // rate probing precedes async indexing and must not enter the fixture's held gate.
+            let target = h.hosted(&registered.manifest).unwrap();
+            h.with_backend(&target, |b| b.catalog.lock().unwrap().note_measured_embedding_rate(
+                crate::estimate::Rate::from_sample(100_000, std::time::Duration::from_secs(1)).unwrap(),
+            ).unwrap()).unwrap();
+            let session = h.open_session("préparation fixture carte", None, Vec::new(), None);
+            assert_eq!(h.close(Some(&session), &registered.manifest)["ok"], true);
+            h
+        });
         let racine = format!("http://{adresse}");
         let ide = |methode: &str, route: &str, corps: Value| -> Value {
             let agent = crate::daemon::agent_de_temoin();

@@ -49,3 +49,7 @@ Suite autorisée : déclaration de worktrees_index_card_identity_tests, sans nou
 ### Premier run visuel ED — arrêt sur montage avant juge d'identité
 
 Source09cc46423b : 0/1/0/97,41s, scope validation-wnip77q2 ROUGE101/restes[]/nettoyé. Carte absente après attach_worktree60591ms ; juge racine, verdict et réouverture NON ATTEINTS. Barrière synthétique60s posée sans noter le débit de fixture : elle retient aussi la sonde synchrone avant lancement. Diagnostic recoupé avec index_nodes et le témoin natif existant qui note ce débit avant attach. Aucun correctif/rejeu après rouge ; pas de défaut de champ prouvé par cette passe. [Rapport ED18](../../everything-declarative/04-12-2026/18-premier-rouge-visuel-carte-index.md), preuves19f/5945650B PC/manifeste031cb210…72d95, film et piles conservés. Proposition de correction locale seulement : même préparation de débit factice, sans élargir délais ni toucher suiveur/observateurs. Recherche/Archi gardent contrat d'identité et suivi ; aucun champ JSON nouveau décidé ici.
+
+### Reprise autorisée du seul montage de débit
+
+Après diagnostic7267110266 : noter le débit factice dans le catalogue du backend pré-enregistré avant attach, puis refermer ce backend comme le témoin natif existant pour que le vrai premier index soit lancé à l'attache. Aucun délai, juge, suiveur, observateur, carte ou fournisseur changé. Source du harnais à figer/pousser, une seule nouvelle exécution sous poste, film et reçu conservés s'il est atteint ; arrêt au premier nouveau rouge.
