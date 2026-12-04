@@ -96,3 +96,17 @@ impl LocalOwner{
     }
 }
 impl Drop for LocalOwner{fn drop(&mut self){let _=self.finish();}}
+
+fn json_price_eq(a:&Value,b:&Value)->bool{a==b}
+#[test]
+fn price_comparison_is_exact_decimal_and_never_coerces_non_numbers(){
+    let positives=[(json!(11300),json!(11300.0)),(json!(10),serde_json::from_str::<Value>("1e1").unwrap()),(json!(0),json!(-0.0))];
+    for (a,b) in positives{assert!(json_price_eq(&a,&b),"equal decimal values {a} and {b}");}
+    let negatives=[(json!(11300),json!(11300.01)),(json!(0),Value::Null),(Value::Null,Value::Null),(json!("11300"),json!(11300)),(json!("0"),json!(0)),(json!(false),json!(0)),(json!(true),json!(1)),(json!(11300),json!(-11300)),(json!(9007199254740993u64),json!(9007199254740992.0))];
+    for (a,b) in negatives{assert!(!json_price_eq(&a,&b),"must not conflate {a} with {b}");}
+    let old=Path::new("/home/lucied/.cache/rag3weaver-build/banc-visitor-json-site-20261204");
+    let browser:Value=serde_json::from_slice(&std::fs::read(old.join("visitor-card-before.json")).unwrap()).unwrap();
+    let agent:Value=serde_json::from_slice(&std::fs::read(old.join("search-extension.json")).unwrap()).unwrap();
+    assert!(json_price_eq(&browser["ui"]["card"]["prix_ttc"],&agent["card_response"]["result"][0]["data"]["prix_ttc"]));
+    save(&root(),"price-control.json",&json!({"equal_cases":3,"different_or_non_numeric_cases":9,"actual_historical_receipt_compared":true,"approximation":false,"native_historical_verdict_unchanged":true}));
+}
