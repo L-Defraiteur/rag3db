@@ -1,0 +1,48 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La Ruche · Explorer les références</title></head><body style="margin:0">
+<style>
+#ruche-explore{color-scheme:light dark;--paper:light-dark(#f8f6f0,#202320);--surface:light-dark(#fffdf8,#292d29);--ink:light-dark(#202c26,#f3f2e7);--muted:light-dark(#58665e,#b4c1b7);--line:light-dark(#cbd1c7,#48564d);--accent:light-dark(#704700,#ffd385);font:15px/1.48 system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;max-width:1100px;margin:auto}
+#ruche-explore *{box-sizing:border-box}#ruche-explore button{font:inherit;color:var(--ink);cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 12px;text-align:left}#ruche-explore button:disabled{opacity:.42;cursor:default}#ruche-explore button:hover:not(:disabled){border-color:var(--accent)}#ruche-explore :focus-visible{outline:3px solid #d39330;outline-offset:2px}
+#ruche-explore .rh{display:flex;align-items:center;justify-content:space-between;background:#192f28;color:#fff4d8;padding:14px 22px;gap:12px}#ruche-explore .brand{font-weight:750;letter-spacing:.13em}#ruche-explore .mark{color:#ffcb6b;font-size:23px;margin-right:8px}#ruche-explore .micro,#ruche-explore .key{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}#ruche-explore .key{color:var(--muted)}
+#ruche-explore .pad{padding:clamp(14px,3vw,30px)}#ruche-explore h2{font:600 clamp(26px,4vw,39px)/1.15 Georgia,serif;margin:4px 0 7px;color:inherit}#ruche-explore p{margin:0 0 12px}#ruche-explore .muted{color:var(--muted)}#ruche-explore .nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:17px 0 14px}#ruche-explore [aria-pressed=true]{background:#244a3e;color:white;border-color:#244a3e}#ruche-explore .back{margin-left:auto}
+#ruche-explore .cols{display:grid;grid-template-columns:1fr 1.15fr;gap:12px}#ruche-explore .pane{padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0}#ruche-explore .subject{display:flex;align-items:center;gap:12px;margin:14px 0}#ruche-explore .avatar{background:#e8c996;color:#4a361d;border-radius:12px;width:50px;height:50px;display:grid;place-items:center;font:26px Georgia,serif;flex:none}#ruche-explore h3{margin:0;color:inherit;font:600 23px/1.2 Georgia,serif}#ruche-explore code,#ruche-explore .ref{font:13px/1.5 ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere}#ruche-explore .row{width:100%;margin-top:7px;display:flex;align-items:center;justify-content:space-between;gap:6px}#ruche-explore .row span:last-child{color:var(--muted)}
+#ruche-explore .schema{margin:16px 0 0;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:6px}#ruche-explore .cell{padding:8px 0;min-width:0;border-top:2px solid var(--line)}#ruche-explore .cell strong{display:block;font:600 14px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}#ruche-explore .arrow{color:var(--muted);align-self:center}
+#ruche-explore .output{background:#172b24;color:#edf4e9;border-radius:8px;margin-top:12px;padding:13px 15px;overflow-wrap:anywhere}#ruche-explore .output code{color:#fbd492}#ruche-explore .output p{margin:6px 0 0}#ruche-explore textarea{display:block;width:100%;margin:8px 0;padding:9px;resize:vertical;font:inherit}#ruche-explore .links{display:flex;gap:5px;flex-wrap:wrap}
+@media(max-width:550px){#ruche-explore .cols{grid-template-columns:1fr}#ruche-explore .back{margin-left:0}#ruche-explore .pane{padding:13px}#ruche-explore .rh{padding:10px 14px}#ruche-explore .cell strong{font-size:12px}#ruche-explore .micro{font-size:10px}}
+</style>
+<section id="ruche-explore" aria-label="Maquette interactive des références de la Ruche">
+<header class="rh"><span class="brand"><span class="mark" aria-hidden="true">⬡</span>LA RUCHE</span><span class="micro">Atelier / Projet Atlas</span></header>
+<div class="pad"><div class="key">Carnet de conception · 01</div><h2>Une Nora, plusieurs chemins</h2><p class="muted">Ouvre le même contact depuis l’annuaire et depuis le ticket. Observe les actions que chaque menu propose.</p>
+<nav class="nav" aria-label="Contexte courant"><button data-go="dir">Annuaire</button><button data-go="ticket">Ticket #42</button><button class="back" data-act="back">← Retour</button><button data-act="reset">Quitter le contexte</button></nav>
+<div class="cols"><article class="pane" id="rh-info"></article><article class="pane" id="rh-menu"></article></div>
+<div class="schema" aria-label="Schéma de résolution"><div class="cell"><span class="key">Référence</span><strong id="rh-ref"></strong></div><span class="arrow">→</span><div class="cell"><span class="key">Contexte courant</span><strong id="rh-ctx"></strong></div><span class="arrow">→</span><div class="cell"><span class="key">Menu obtenu</span><strong id="rh-count"></strong></div></div>
+<div class="output" aria-live="polite"><div class="micro">Console simulée</div><code id="rh-call"></code><p id="rh-result"></p><div id="rh-extra"></div></div>
+</div></section>
+<script>
+(()=>{const root=document.getElementById('ruche-explore'),q=s=>root.querySelector(s),by=s=>q('#rh-'+s);
+let ctx='dir',ref='@nora',history=[],closed=false,draft='',last='',answer='',extra='';
+const names={dir:'Annuaire',ticket:'Ticket #42',none:'Aucun'},titles={'@nora':'Nora Vidal','@lucie':'Lucie','#42':'Vérifier la livraison'},line='Nora est un contact du projet Atlas. Sa référence reste @nora partout dans ce projet.';
+function record(c,a,e=''){last=c;answer=a;extra=e}
+function row(k,t){return '<button class="row" data-act="'+k+'"><span>'+t+'</span><span aria-hidden="true">↗</span></button>'}
+function show(){record('showMenu('+ref+')','Menu ouvert pour '+ref+' · '+names[ctx]+'.')}
+function nav(c,r){if(c!==ctx||r!==ref){history.push([ctx,ref]);ctx=c;ref=r}show()}
+function render(){
+const ticket=ref==='#42',nora=ref==='@nora',ct=ctx==='ticket';let items=[['info','Consulter la fiche']];if(ticket){items.push(['thread','Ouvrir le fil'],['toggle',closed?'Rouvrir le ticket':'Clore le ticket'])}else{items.push(['dm','Écrire un message direct']);if(ct)items.push(['posts','Voir ses interventions ici'])}
+by('info').innerHTML='<div class="key">01 / Objet du projet</div><div class="subject"><span class="avatar">'+(ticket?'#':nora?'N':'L')+'</span><div><h3>'+titles[ref]+'</h3><span class="ref">'+ref+'</span></div></div><p>'+(ticket?'Ticket '+(closed?'clos':'ouvert')+' du projet Atlas. Créé par Lucie et assigné à Nora.':nora?line:'Lucie est un contact du projet Atlas et a créé le ticket #42.')+'</p><div class="key">Objets liés</div><div class="links">'+(ticket?'<button data-ref="@nora">Assigné à @nora</button><button data-ref="@lucie">Créé par @lucie</button>':'<button data-ref="#42">#42 · '+(nora?'assigné':'créé')+'</button>')+'</div>';
+by('menu').innerHTML='<div class="key">02 / Actions disponibles</div><div style="margin:10px 0 4px"><code>showMenu('+ref+')</code></div>'+items.map(x=>row(...x)).join('');
+by('ref').textContent=ref;by('ctx').textContent=names[ctx];by('count').textContent=items.length+' actions';by('call').textContent=last;by('result').textContent=answer;by('extra').innerHTML=extra;
+if(q('textarea'))q('textarea').value=draft;
+root.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===ctx)));q('[data-act=back]').disabled=!history.length;q('[data-act=reset]').disabled=ctx==='none'&&!history.length}
+root.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')draft=e.target.value});
+const drafts=new Map();
+root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(q('textarea'))drafts.set(ref,draft);
+if(b.dataset.go)nav(b.dataset.go,'@nora');else if(b.dataset.ref)nav(b.dataset.ref==='#42'?'ticket':ctx,b.dataset.ref);else switch(b.dataset.act){
+case 'back':if(history.length)[ctx,ref]=history.pop();show();break;
+case 'reset':ctx='none';history=[];show();break;
+case 'info':record('info('+ref+')',ref==='@nora'?line:ref==='@lucie'?'Lucie est un contact du projet Atlas.':'#42 · Vérifier la livraison · '+(closed?'clos':'ouvert')+' · créé par @lucie · assigné à @nora.');break;
+case 'dm':draft=drafts.get(ref)||'';record('textContact('+ref+')','Brouillon privé pour '+ref+' dans cette maquette. Aucun envoi.','<textarea aria-label="Brouillon du message direct" placeholder="Écris ici…" rows="2"></textarea>');break;
+case 'posts':if(ctx==='ticket')record('call_shortcut(interventions_42_'+ref.slice(1)+')',ref==='@nora'?'#42 · Nora a écrit « Les tests de livraison passent. »':'#42 · Lucie a écrit « @milo, peux-tu confirmer la fenêtre de livraison ? »');break;
+case 'thread':record('call_shortcut(fil_42)','#42 · Lucie et Nora ont écrit sur le fil. Milo y est mentionné.','<div class="links"><button data-ref="@lucie">Voir @lucie</button><button data-ref="@nora">Voir @nora</button></div>');break;
+case 'toggle':closed=!closed;record('call_shortcut('+(closed?'clore':'rouvrir')+'_42)','#42 est maintenant '+(closed?'clos':'ouvert')+' dans la simulation.');break}
+render();if(b.dataset.act==='dm')q('textarea').focus()});show();render()})();
+</script>
+</body></html>
