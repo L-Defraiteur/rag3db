@@ -191,10 +191,39 @@ fn catalogue_case_mode(collector:bool,visitor:bool) {
                     return scripted_terminal(turns,opts,sink,answer.get("error").is_none()&&answer["ok"]!=false);
                 },
                 60=>{
-                    let answer=last("backend_templates");s["visitor_contract_discovery"]=answer.clone();
-                    s["gap"]=json!("Visitor route/view contract not yet read from public tool results; no site binding fabricated");
-                    s["stage"]=json!(61);
-                    ("step_done",json!({"item":"","succeeded":false,"done":"Visitor contract discovery recorded","remaining":"Read a publicly discoverable route/view contract before declaring site"}))
+                    let a=last("backend_templates");s["visitor_discovery"]=a.clone();let names=a["templates"].as_array().unwrap();
+                    let chosen=names.first().expect("route contract candidate");s["visitor_template"]=chosen.clone();s["stage"]=json!(61);
+                    ("backend_templates",json!({"template":chosen,"path":"README.md"}))
+                },
+                61=>{
+                    let a=last("backend_templates");s["visitor_readme"]=a.clone();let body=a["content"].as_str().unwrap();
+                    let calls=body.split("backend_templates(").skip(1).filter_map(|t|t.split_once(')').and_then(|(j,_)|serde_json::from_str::<Value>(j).ok())).filter(|a|a["template"]==s["visitor_template"]&&a["path"].as_str().is_some_and(|p|p!="README.md")).collect::<Vec<_>>();
+                    assert!(calls.len()>=2);s["visitor_queue"]=json!(calls);s["visitor_examples"]=json!([]);s["stage"]=json!(62);
+                    ("backend_templates",s["visitor_queue"].as_array_mut().unwrap().remove(0))
+                },
+                62=>{
+                    let a=last("backend_templates");assert_eq!(a["ok"],true);s["visitor_examples"].as_array_mut().unwrap().push(a);
+                    if !s["visitor_queue"].as_array().unwrap().is_empty(){("backend_templates",s["visitor_queue"].as_array_mut().unwrap().remove(0))}
+                    else{s["stage"]=json!(63);("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":"backend.json"}))}
+                },
+                63=>{
+                    let a=last("read_declaration");let mut m:Value=serde_json::from_str(a["content"].as_str().unwrap()).unwrap();
+                    m["routes"]=json!({"GET /catalogue":{"tool":"catalogue_vo","view":"catalogue.html"},"GET /search.json":{"tool":"search_vo"},"GET /filter.json":{"tool":"catalogue_vo"},"GET /card.json":{"tool":"fiche_vo"}});
+                    s["visitor_manifest"]=json!(m.to_string());s["stage"]=json!(64);
+                    ("declare_set",json!({"backend":s["created"]["result"]["name"],"files":[{"path":"views/catalogue.html","content":visitor_site::PAGE},{"path":"backend.json","content":m.to_string()}],"reason":"Scripted local visitor view and read routes from public contract; keep existing tools"}))
+                },
+                64=>{
+                    let a=last("declare_set");s["visitor_write"]=a.clone();
+                    if a["ok"]!=true{s["gap"]=json!("visitor declare_set refused");s["stage"]=json!(69);("step_done",json!({"item":"","succeeded":false,"done":"Visitor declaration refused","remaining":""}))}
+                    else{s["stage"]=json!(65);("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":"backend.json"}))}
+                },
+                65=>{
+                    let a=last("read_declaration");s["visitor_manifest_readback"]=a.clone();assert_eq!(a["content"],s["visitor_manifest"]);s["stage"]=json!(66);
+                    ("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":"views/catalogue.html"}))
+                },
+                66=>{
+                    let a=last("read_declaration");s["visitor_view_readback"]=a.clone();assert_eq!(a["content"],visitor_site::PAGE);s["visitor_delivered"]=json!(true);s["stage"]=json!(6);
+                    return scripted_terminal(turns,opts,sink,true);
                 },
                 _=>{return crate::llm::MockLlm::new("Les réponses du catalogue sont disponibles dans le fil.").with_context_len(SCRIPTED_CONTEXT).generate(turns,opts,sink);}
             };
@@ -208,11 +237,12 @@ fn catalogue_case_mode(collector:bool,visitor:bool) {
     files.append("ide","request",None,&question).unwrap();
     assert!(fixture.host.start_teammate(&fixture.parent_id,&fixture.task_name));
     let deadline=Instant::now()+Duration::from_secs(110);
-    while fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name){assert!(Instant::now()<deadline);std::thread::sleep(Duration::from_millis(25));}
+    while fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name)&&Instant::now()<deadline{std::thread::sleep(Duration::from_millis(25));}
+    let timed_out=fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name);
     let s=state.lock().unwrap().clone();let e=fixture.snapshot();
     save(&proof,"search-extension.json",&s);
     save(&proof,"scripted-actual-evidence.json",&json!({"transcript":e.transcript,"mailbox":e.mailbox,"effects":e.effects,"child_runs":e.child_runs,"results":e.results}));
-    if s["stage"]!=6{fixture.finish().unwrap();panic!("first catalogue search gap: {} ; actual response {}",s["gap"],s["write"]);}
+    if timed_out||s["stage"]!=6{fixture.finish().unwrap();panic!("first catalogue search gap: {} ; actual response {}",s["gap"],s["write"]);}
     // Observe the actual model call and host acceptance. The judge never calls step_done.
     let actual_turns=e.transcript["turns"].as_array().unwrap();
     let card_index=actual_turns.iter().position(|t|t["tool_name"]=="invoke_created_tool"&&t["metadata"]["invocation"]["operation"]=="fiche_vo").unwrap();
@@ -254,6 +284,7 @@ fn catalogue_case_mode(collector:bool,visitor:bool) {
     save(&proof,"customer-proof.json",&proof_value);
     let status=std::process::Command::new("python3").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/banc/concession_oracle.py")).arg("--oracle").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-concession/attendu-sur-demande.json")).arg("--proof").arg(proof.join("customer-proof.json")).arg("--output").arg(proof.join("business-verdict.json")).status().unwrap();
     let collected=if collector{customer_collector::qualify_fixture(&fixture,&s,&proof)}else{Ok(())};
+    if visitor && status.success(){visitor_site::exercise(&mut fixture,&s,&proof);}
     fixture.finish().unwrap();
     collected.expect("actual collector must reach search and card within task authority");
     assert!(status.success(),"first catalogue search/stock oracle refusal: see business-verdict.json and actual probe");

@@ -628,3 +628,6 @@ mod capture_preflight;
 
 #[path = "concession_visitor_probe.rs"]
 mod visitor_probe;
+
+#[path = "concession_visitor_site.rs"]
+mod visitor_site;

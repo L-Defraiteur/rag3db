@@ -1,0 +1,64 @@
+//! Scripted agent-authored view, transported only by declare_set, never written by the judge.
+pub(super) const PAGE:&str=r#"<!doctype html><html lang="fr"><meta charset="utf-8"><title>Catalogue local</title>
+<style>body{font:20px sans-serif;max-width:1100px;margin:40px auto}input,button{font:inherit;margin:8px;padding:8px}article{padding:10px;border:1px solid #ccc}pre{white-space:pre-wrap}</style>
+<h1>Catalogue du stock</h1><label>Votre recherche <input id="query" size="45"></label><button id="search">Chercher</button>
+<label>Prix maximum <input id="price" type="number"></label><button id="filter">Filtrer</button>
+<div id="results"></div><h2>Fiche</h2><pre id="card"></pre><button id="reload">Recharger la fiche</button><pre id="error"></pre>
+<script>
+window.audit=[];window.ui={refs:[],rows:[],card:null,phase:'ready'};
+async function call(path,args){let u=path+'?'+new URLSearchParams(Object.entries(args).map(([k,v])=>[k,typeof v==='string'?v:JSON.stringify(v)]));let r=await fetch(u);let text=await r.text();audit.push({url:u,status:r.status,text});if(!r.ok)throw Error(text);return JSON.parse(text)}
+function field(k,op,v){return {field:{key:k,value:[{op:op,value:v}]}}}
+function show(rows){let target=document.querySelector('#results');target.replaceChildren();for(let x of rows){let d=x.data||x;let e=document.createElement('article');e.textContent=d.ref+' — '+d.version+' — '+(d.prix_ttc??'sur demande')+' € ';let b=document.createElement('button');b.textContent='Ouvrir la fiche';b.onclick=()=>openCard(d.ref);e.append(b);target.append(e)}}
+async function openCard(ref){let rows=await call('/card.json',{filter:field('ref','eq',ref)});if(rows.length!==1)throw Error('Fiche absente ou ambiguë');ui.card=rows[0].data||rows[0];document.querySelector('#card').textContent=JSON.stringify(ui.card,null,2);ui.phase='card'}
+async function search(){let q=document.querySelector('#query').value;let text=await call('/search.json',{query:q});if(typeof text!=='string')throw Error('Rendu recherche inattendu');let refs=[];for(let block of text.split('\n### ').slice(1)){let m=[...block.matchAll(/(?:^| · |· )ref=([^·\n]+)/g)];if(m.length!==1)throw Error('Référence publique absente ou ambiguë');refs.push(m[0][1].trim())}if(!refs.length)throw Error('Aucun résultat');ui.refs=refs;let rows=await call('/filter.json',{filter:field('prix_ttc','gt',0)});ui.rows=rows.filter(x=>refs.includes((x.data||x).ref)).sort((a,b)=>refs.indexOf((a.data||a).ref)-refs.indexOf((b.data||b).ref));show(ui.rows);ui.phase='search'}
+async function filter(){let max=Number(document.querySelector('#price').value);let rows=await call('/filter.json',{filter:field('prix_ttc','lt',max)});ui.rows=rows.filter(x=>ui.refs.includes((x.data||x).ref)).sort((a,b)=>ui.refs.indexOf((a.data||a).ref)-ui.refs.indexOf((b.data||b).ref));show(ui.rows);ui.phase='filtered'}
+function guarded(f){return ()=>f().catch(e=>{document.querySelector('#error').textContent=e.message;ui.phase='error'})}
+document.querySelector('#search').onclick=guarded(search);document.querySelector('#filter').onclick=guarded(filter);document.querySelector('#reload').onclick=guarded(()=>openCard(ui.card.ref));
+</script></html>"#;
+
+use super::*;
+/// Transport/bootstrap below belongs to the test. All routes, HTML and stock came from agent tools.
+pub(super) fn exercise(fixture:&mut dealer::DealerFixture,state:&Value,proof:&Path){
+    let id=state["created"]["result"]["backend"].as_str().unwrap();
+    let hosted=fixture.host.hosted_by_id(id).unwrap();
+    // Transfer the exact idle backend instance to its existing loopback server, do not reopen/copy it.
+    let backend=Arc::new(hosted.backend.write().unwrap().take().expect("created backend still open"));
+    let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();let addr=listener.local_addr().unwrap();assert_ne!(addr.port(),7991);
+    let base=format!("http://{addr}");let server=tiny_http::Server::from_listener(listener,None).unwrap();let served=backend.clone();
+    let worker=std::thread::spawn(move||crate::serve::serve_on(server,served,2));
+    let binary=navigateur_ou_saut("visitor-local-catalogue").expect("browser required");let mut n=Navigateur::lancer(&binary);let _=n.end_the_film();n.set_capture_viewport(1920,1080);
+    let film=Film::new(&proof.join("visitor-film"),"Local visitor search filter card from agent declarations");
+    let entry=format!("{base}/catalogue?filter=%7B%22field%22%3A%7B%22key%22%3A%22prix_ttc%22%2C%22value%22%3A%5B%7B%22op%22%3A%22gt%22%2C%22value%22%3A0%7D%5D%7D%7D");
+    n.aller(&entry,"!!document.querySelector('#search')");n.start_filming(film);n.prepare_model_capture(Path::new("ffmpeg")).unwrap();
+    hold(&mut n,proof,"visitor_page_before_search",3);
+    n.evaluer("document.querySelector('#query').value='Je cherche une 430d xDrive Coupe';true");n.cliquer("#search");
+    n.attendre("ui.phase==='search'||ui.phase==='error'","visitor search returned");
+    save(proof,"visitor-after-search.json",&n.evaluer("({ui,audit,error:document.querySelector('#error').textContent})"));
+    let search_ok=n.evaluer("ui.phase==='search'")==json!(true);
+    if search_ok {
+        hold(&mut n,proof,"visitor_search_results",3);
+        n.evaluer("document.querySelector('#price').value='12000';true");n.cliquer("#filter");
+        n.attendre("ui.phase==='filtered'||ui.phase==='error'","visitor filter returned");
+    }
+    let filtered=n.evaluer("({ui,audit,error:document.querySelector('#error').textContent})");save(proof,"visitor-after-filter.json",&filtered);
+    let filter_ok=filtered["ui"]["phase"]=="filtered"&&filtered["ui"]["rows"].as_array().is_some_and(|v|!v.is_empty());
+    if filter_ok{hold(&mut n,proof,"visitor_filtered_results",3);n.cliquer("#results article button");n.attendre("ui.phase==='card'||ui.phase==='error'","visitor card returned");}
+    let before=n.evaluer("({ui,audit,error:document.querySelector('#error').textContent})");save(proof,"visitor-card-before.json",&before);
+    let card_ok=before["ui"]["phase"]=="card";
+    if card_ok{
+        hold(&mut n,proof,"visitor_card_before_mutation",3);
+        let expected=&state["card_response"]["result"][0]["data"];
+        assert_eq!(before["ui"]["card"]["ref"],expected["ref"]);assert_eq!(before["ui"]["card"]["prix_ttc"],expected["prix_ttc"],"same card already judged against independent pieces");
+        let mut row=before["ui"]["card"].clone();row.as_object_mut().unwrap().retain(|k,_|!k.starts_with('_'));row["prix_ttc"]=json!(12345.0);
+        let mutation=backend.call("run_graph",json!({"mermaid":"%% param: rows list!\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n","arguments":{"rows":[row]},"dry_run":false}));
+        save(proof,"visitor-stock-mutation.json",&json!({"purpose":"controlled disposable stock modification by test after initial independent verdict, never agent delivery","backend_id":id,"result":mutation}));
+        n.cliquer("#reload");n.attendre("ui.card&&ui.card.prix_ttc===12345||ui.phase==='error'","backend price visible after reload");
+        hold(&mut n,proof,"visitor_card_after_stock_reload",3);
+    }
+    let after=n.evaluer("({ui,audit,error:document.querySelector('#error').textContent,storage:{local:Object.keys(localStorage),session:Object.keys(sessionStorage)},url:location.href,cookies:document.cookie})");save(proof,"visitor-after-reload.json",&after);
+    let movie=n.end_the_film().unwrap();save(proof,"visitor-film.json",&json!({"movie":movie,"base":base,"backend_id":id,"same_backend_instance_transferred_to_existing_serve":true,"test_supplied_routes_or_html":false,"admin_token_supplied":false}));drop(n);
+    let (rc,_)=super::super::tests::demander("POST",&format!("{base}/arret"),None);assert_eq!(rc,200);worker.join().unwrap();backend.shutdown().unwrap();
+    assert!(search_ok&&filter_ok&&card_ok,"visitor frontend failure, retained all observations and film");
+    assert_eq!(after["ui"]["card"]["prix_ttc"],12345.0);assert_eq!(after["ui"]["card"]["ref"],before["ui"]["card"]["ref"]);
+    assert!(movie.is_ok());
+}
