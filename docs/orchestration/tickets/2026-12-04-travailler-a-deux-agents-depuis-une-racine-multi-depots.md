@@ -25,3 +25,19 @@ Oracle de coopération : deux sessions ordinaires lancées séparément à la ra
 Consigne corrigée par Lucie : lancer une session TTY de test depuis sa vraie racine sur la tablette et la refermer à la fin. Utiliser les dépôts de la tablette. Garder les services de modèles distants habituels et les opérations de développement sur luciepc. Distinguer stockage effectif des index et calcul des embeddings. Utiliser le TTY natif, jamais le lanceur chat réduit à save_artifact. Prévol sans génération, outils effectifs, profil personnel seul, hôte jetable hors 7991, capture et trace privées avant modèle. Pas de secrets, de publication de code, de copies du corpus ni de bruts métier dans ce dépôt ; choisir une tâche de lecture et limiter le contexte aux pièces nécessaires. Un refus, une exigence de reconnexion ou une route non exposée est un résultat à diagnostiquer. La réussite requiert une recherche depuis la session parente sur la tablette et une preuve du SHA source. Un index préexistant sans provenance établie ne suffit pas. L’indexation de masse et la pile de mémoire ne sont pas des préalables au premier parcours.
 
 Réutiliser le ticket de routage 2026-12-04-rechercher-un-depot-attache-depuis-le-parent.md sur la branche Recherche et le [ticket de lecture de mémoire](../../memoire/tickets/2026-11-21-l-equipier-ecrit-sa-memoire-mais-ne-la-relit-jamais.md). Pour le catalogue, voir extension/rag3weaver/src/daemon_host/projects.rs et projects_tests.rs. Les succès de branches isolées ne qualifient pas le binaire installé.
+
+## Premier témoin natif Archi projet/présence — prépublication
+
+Fixture luciepc, branche codex/archi-project-presence-witness-04dec, basec21cb3b5a2.
+Deux vrais processus TTY ordinaires --plain sur hôte natif jetable, conversations
+nommées explicitement (collision d'horloge hors de ce juge), même cwd racine
+horsGit contenant2dépôts Git synthétiques. Aucun --repo ni projet injecté.
+projects.json existant déclare deux projets partageant cette racine et repo-a ;
+aucun champ/API nouveau. Le modèle Callback local ne simule ni sélection ni
+coopération ; ses GenOptions.tools et frontières réelles sont capturées.
+Une tâche de contrôle seule vérifie set_task_project, sans affecter A/B.
+Premier invariant : le démarrage doit résoudre/proposer les projets déclarés,
+pas laisser une association implicite silencieuse sans choix. Arrêt au premier
+rouge ; pairs/adresses/livraison NON ATTEINTS si ce maillon manque.
+TTY reste seul sur le vrai lancement tablette, mémoire garde ses imports ;
+aucun produit partagé, UI, donnée pro, LLM réel, file ou déploiement.
