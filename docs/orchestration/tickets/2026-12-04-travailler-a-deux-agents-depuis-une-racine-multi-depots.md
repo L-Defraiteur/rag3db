@@ -41,3 +41,7 @@ pas laisser une association implicite silencieuse sans choix. Arrêt au premier
 rouge ; pairs/adresses/livraison NON ATTEINTS si ce maillon manque.
 TTY reste seul sur le vrai lancement tablette, mémoire garde ses imports ;
 aucun produit partagé, UI, donnée pro, LLM réel, file ou déploiement.
+
+## Reprise Archi après dépendance du cache — 4 décembre
+
+Source 00f4a33fae : commentaire include! seul corrigé, assertions inchangées. Nouveau refus de compilation E0277 (ToolDef non Serialize et String + &String), déjà présents au journal E0753 conservé. Aucune session ni invariant produit atteint ; arrêt sans autre correction. Voir [rapport 18](../../rag3weaver-archi/04-12-2026/18-reprise-du-temoin-projet-presence.md).
