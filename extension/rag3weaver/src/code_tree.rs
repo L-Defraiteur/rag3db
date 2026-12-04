@@ -979,6 +979,43 @@ mod template_discovery_tests {
     }
 
     #[test]
+    fn shipped_local_routes_example_is_discovered_and_read_with_its_contract() {
+        let root = crate::builtin_templates::root().unwrap();
+        let found = backend_templates_at(&root, Some("routes"), None, None).unwrap();
+        assert!(found["templates"].as_array().unwrap().iter().any(|n| n == "notebook"), "{found}");
+        let read = |path| backend_templates_at(&root, None, Some("notebook"), Some(path)).unwrap()["content"].as_str().unwrap().to_string();
+        let doc = read("README.md");
+        assert!(doc.contains("examples/local-read.routes.json"));
+        assert!(doc.contains("examples/note.html"));
+        assert!(doc.contains("boucle locale"));
+        let fragment: serde_json::Value = serde_json::from_str(&read("examples/local-read.routes.json")).unwrap();
+        let routes: std::collections::BTreeMap<String, crate::routes::RouteDecl> = serde_json::from_value(fragment["routes"].clone()).unwrap();
+        assert_eq!(routes.len(), 2);
+        assert_eq!(routes["GET /note"].tool, "get_note");
+        assert_eq!(routes["GET /note"].view.as_deref(), Some("note.html"));
+        assert_eq!(routes["GET /note.json"].tool, "get_note");
+        assert!(routes["GET /note.json"].view.is_none());
+        let manifest: serde_json::Value = serde_json::from_str(&read("backend.json")).unwrap();
+        assert_eq!(manifest["tools"]["get_note"]["bindings"]["entity"], "Note");
+        let graph = read("graphs/get.mmd");
+        assert!(graph.contains("action='get'"));
+        assert!(graph.contains("%% result: read.record"));
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::create_dir(temp.path().join("views")).unwrap();
+        std::fs::write(temp.path().join("views/note.html"), read("examples/note.html")).unwrap();
+        let routes = crate::routes::Routes::load(&routes, temp.path(), &|name| name == "get_note").unwrap();
+        let (_, _, path) = routes.find("GET", "/note").unwrap();
+        let request = crate::routes::RouteRequest { method:"GET".into(), path:"/note".into(), query:vec![("record".into(), r#"{"key":"one"}"#.into())], ..Default::default() };
+        let schema = serde_json::json!({"properties":{"record":{"type":"object"}}});
+        let args = crate::routes::arguments(&request, path, Some(&schema)).unwrap();
+        assert_eq!(args["record"], serde_json::json!({"key":"one"}));
+        let rendered = routes.render("note.html", &serde_json::json!({"result":{"key":"one","text":"A < B"}, "arguments":args})).unwrap();
+        assert!(rendered.contains("<h1>one</h1>"), "{rendered}");
+        assert!(rendered.contains("A &lt; B"), "{rendered}");
+        assert!(routes.find("GET", "/unpublished").is_err());
+    }
+
+    #[test]
     fn template_reads_refuse_unknown_paths_escapes_and_unbounded_content() {
         let d = tempfile::tempdir().unwrap();
         let root = d.path().join("source");

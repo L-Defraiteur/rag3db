@@ -33,3 +33,15 @@ Une troisième composition est possible en principe : le serveur web Rust porte 
 Sur hôte jetable, partir des pièces seules. Conserver l’identité du backend créé et la liaison de ses opérations aux routes. Dans un navigateur visiteur neuf, filmer une recherche en langage naturel, un filtre par prix et l’ouverture d’une fiche. Vérifier les références et les prix contre l’attendu conservé côté juge. Modifier ensuite un prix dans le stock de test et constater le prix mis à jour sur la fiche après rechargement. Conserver la trace des requêtes vers ce backend et vérifier que le navigateur visiteur ne reçoit aucun jeton d’administration.
 
 Ce ticket suit la preuve de bout en bout. Le choix des helpers reste ouvert. Le parcours de démonstration tourne sur l’hôte jetable dans le cadre des autorisations de déploiement en vigueur.
+
+## Suite documentaire livrée du 4 décembre
+
+Après le reçu Banc `138e4beda8` (`backend_templates(query=routes)` vide), ED reprend
+la lacune de documentation dans les gabarits réellement livrés. Diagnostic de la
+frontière visiteur : `3262d2d1b5e26adee02debc9604d6bde69ee2ac2`, branche documentaire
+séparée, sans intégration implicite. Aucun gabarit livré ne montrait routes → outil → vue.
+Le présent lot ajoute un exemple générique de lecture locale au carnet et un témoin
+qui découvre puis lit ses fichiers via le mécanisme existant `backend_templates`.
+Témoin publié et joué rouge avant ajout du contenu ; résultats à consigner après passe.
+Aucun moteur, droit, contrat de publication publique ou service changé. Banc conserve
+sa sonde visiteur. Pas de paiement ni de dépôt en file autorisé par cette suite.
