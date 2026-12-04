@@ -44,6 +44,7 @@ fn check_action(h: &Hint, catalog: &[ToolDef]) {
     let v = jsonschema::validator_for(&d.parameters).unwrap();
     assert!(v.is_valid(&h.arguments), "{} : {}",h.tool,h.arguments);
     assert!(h.text.chars().count()<=512);
+    println!("HINT_COST tool={} text_chars={} text_bytes={} arguments_bytes={} tokens=UNKNOWN",h.tool,h.text.chars().count(),h.text.len(),serde_json::to_vec(&h.arguments).unwrap().len());
     assert!(!h.text.contains("PK\u{3}\u{4}"));
 }
 
