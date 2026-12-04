@@ -686,7 +686,8 @@ pub(super) fn collector_task_call(host:&DaemonHost, task_id:&str, files:Teammate
     let hosted=host.hosted_by_id(task_id)?;
     let (defs,bus)=host.with_backend(&hosted,|b|{
         let inner=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
-        (OutilsDuChat::de(b,&declared,true).with_imports(host.imported_tools(b,&hosted.id)).tool_defs(),b.bus_de_publication())
+        let tools=OutilsDuChat::de(b,&declared,true).with_imports(host.imported_tools(b,&hosted.id));
+        let defs=tools.tool_defs();let bus=b.bus_de_publication();(defs,bus)
     })?;
     let tools=Etanche{host,hosted,defs,files:None,hors_ligne:None,notice:Duration::from_secs(60),boite:files,repli:Mutex::new(Vec::new()),empreinte:(Arc::new(Mutex::new(Default::default())),0),bus:Some(bus),run:run.into()};
     let offered=tools.tool_defs();
