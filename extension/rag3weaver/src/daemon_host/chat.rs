@@ -1389,14 +1389,26 @@ impl DaemonHost {
         let output_search = tour.output_search.clone();
         #[cfg(feature = "code")]
         let output_search = Some(output_search.unwrap_or_else(|| Arc::new(crate::tool_outputs::HybridOutputSearch::default())));
+        // The adapter runs AFTER the optional rewrite, with this generation's exact options.
+        #[cfg(all(unix, feature = "code"))]
+        let arrival_advice = step.and_then(|s| {
+            let bound = self.task_attachment_max_bytes?;
+            let task = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(tour.prepared.manifest_path()).cloned()?;
+            let workspace = task.workspace.as_ref()?.racine.clone();
+            super::arrival_format_hints::ArrivalAdvice::for_step(llm.as_ref(), s.files.clone(), workspace, bound)
+        });
+        #[cfg(all(unix, feature = "code"))]
+        let inner_model: &dyn crate::llm::Llm = arrival_advice.as_ref().map(|m| m as &dyn crate::llm::Llm).unwrap_or(llm.as_ref());
+        #[cfg(not(all(unix, feature = "code")))]
+        let inner_model: &dyn crate::llm::Llm = llm.as_ref();
         let rewriting = step.zip(policy.clone()).filter(|(_, p)| p.rewrites()).map(|(s, p)| super::context_rewrite::RewritingLlm {
-            inner: llm.as_ref(),
+            inner: inner_model,
             rewrite: super::context_rewrite::ContextRewrite::new(p, self.prompt_texts(), light.clone()),
             said: Box::new(move |d: &super::context_rewrite::Said| s.say_context(d)),
         });
         let model: &dyn crate::llm::Llm = match &rewriting {
             Some(r) => r,
-            None => llm.as_ref(),
+            None => inner_model,
         };
         // The images of the step's news, for its user turn (24 Nov 2026).
         if let Some(s) = step {

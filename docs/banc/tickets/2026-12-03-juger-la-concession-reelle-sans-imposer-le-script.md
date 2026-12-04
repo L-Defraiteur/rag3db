@@ -999,3 +999,14 @@ Diagnostic c886 conservé : seule clé data remplacée par data_base64 selon inc
 juge inchangé. C7 autorise la poursuite des seuls défauts de montage prouvés/locaux,
 après conservation/diagnostic ; arrêt sur première divergence produit ou cause inconnue.
 Aucun hook d'indice, réception, lecture ou parseur modifié par cette correction.
+
+### Application après revue Archi du Store readonly
+
+Accord Archi borné sur patch documentaire0ce49d1f4d contre Store f275 inchangé :
+application exacte sur branche de hook séparée, même résolution scope/handle/version,
+aucune création par open_readonly, ReadOnlyStore sans mutateurs. Rouge fonctionnel
+f275 et captures9beaf1441e conservés. Le raccord reste parent/pas, hôte privé opt-in,
+GenOptions.tools/ToolChoice finaux, avis éphémère, sans réception/read_file nouveaux.
+TTY lecteur en cours non importé ; seules découverte réellement offerte et données
+reconnues par probe22cc peuvent alimenter l'avis. Contrôles readonly puis vrai tour,
+texte et choix/retrait requis avant toute qualification ; arrêt premier nouveau rouge produit.

@@ -6271,3 +6271,8 @@ mod attachment_opaque_contract_tests;
 #[cfg(all(unix, feature="code"))]
 #[path="daemon_host/attachment_private_store.rs"]
 mod attachment_private_store;
+
+// Advice over a received task occurrence; no new receiver, parser or tool capability.
+#[cfg(all(unix, feature = "code"))]
+#[path = "daemon_host/arrival_format_hints.rs"]
+mod arrival_format_hints;

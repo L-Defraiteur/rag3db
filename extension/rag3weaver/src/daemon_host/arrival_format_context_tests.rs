@@ -14,13 +14,23 @@ impl Drop for Cleanup {
         self.host.shutdown();
     }
 }
-fn save(name:&str,value:&Value) {
+fn save_at(case:&str,name:&str,value:&Value) {
     let root=std::path::PathBuf::from(std::env::var("RAG3WEAVER_ARRIVAL_HINT_PROOF").expect("external proof root"));
+    let root=root.join(case);
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join(name),serde_json::to_vec_pretty(value).unwrap()).unwrap();
 }
 #[test]
 fn a_received_xlsx_has_an_indication_in_the_actual_generation_context() {
+    exercise(include_bytes!("../../tests/fixtures/attachment-reception/synthetic.xlsx"),"piece.xlsx",true);
+}
+#[test]
+fn a_received_text_with_a_deceptive_extension_has_no_xlsx_advice_in_the_real_context() {
+    exercise(b"plain UTF8 text\n","plain.xlsx",false);
+}
+fn exercise(bytes:&[u8],name:&str,expected_xlsx:bool) {
+    let case=if expected_xlsx {"xlsx"} else {"text"};
+    let save=|name:&str,value:&Value|save_at(case,name,value);
     let d=tempfile::tempdir().unwrap();
     let (_,manifest)=super::super::chat_qui_code::depot_inscrit(d.path(),false);
     let (tx,rx)=mpsc::channel::<Value>();
@@ -41,10 +51,9 @@ fn a_received_xlsx_has_an_indication_in_the_actual_generation_context() {
     host.se_connaitre();
     let h=host.hosted(&manifest).unwrap();
     let _cleanup=Cleanup{host:host.clone(),parent:h.id.clone(),task:"arrival-format-context".into()};
-    let bytes=include_bytes!("../../tests/fixtures/attachment-reception/synthetic.xlsx");
     let posted=host.post_to_teammate(&h.id,"arrival-format-context","lucie","request",None,
         "Observe la pièce jointe et indique les possibilités accessibles.",
-        &json!({"by":{"kind":"human","client":"fixture"},"attachments":[{"name":"piece.xlsx","mime":"application/octet-stream","data_base64":base64::engine::general_purpose::STANDARD.encode(bytes)}]}));
+        &json!({"by":{"kind":"human","client":"fixture"},"attachments":[{"name":name,"mime":"application/octet-stream","data_base64":base64::engine::general_purpose::STANDARD.encode(bytes)}]}));
     save("reception-before-assert.json",&json!({"response":format!("{posted:?}")}));
     let posted=posted.expect("actual request reception");
     save("receipt.json",&posted);
@@ -59,7 +68,7 @@ fn a_received_xlsx_has_an_indication_in_the_actual_generation_context() {
     save("source-and-probe.json",&json!({"workspace":workspace,"reference":reference,"resolved_bytes":source.len(),"sha256":crate::document_views::sha256_hex(&source),"probe":format!("{probed:?}")}));
     assert_eq!(source.as_slice(),bytes);
     assert_eq!(reference["sha256"],crate::document_views::sha256_hex(&source));
-    assert!(matches!(probed,Ok(docparsers::format_probe::FormatProbe::XlsxContainer{..})),"{probed:?}");
+    assert_eq!(matches!(probed,Ok(docparsers::format_probe::FormatProbe::XlsxContainer{..})),expected_xlsx,"{probed:?}");
     let captured=rx.recv_timeout(Duration::from_secs(60));
     save("capture-status-before-assert.json",&json!({"received":captured.is_ok(),"mailbox":files.mailbox()}));
     let captured=captured.expect("actual generation, no synthetic frontier message substituted");
@@ -67,5 +76,12 @@ fn a_received_xlsx_has_an_indication_in_the_actual_generation_context() {
     let context=captured["turns"].as_array().unwrap().iter().filter_map(|t|t["content"].as_str()).collect::<Vec<_>>().join("\n");
     assert!(context.contains(reference["path"].as_str().unwrap()),"received path must reach the real turn");
     assert!(captured["tools"].as_array().unwrap().iter().any(|d|d["name"]=="backend_templates"),"public discovery prerequisite: {captured}");
-    assert!(context.contains("Conteneur XLSX reconnu"),"actual generation has no verified-format advice; capture saved before assertion");
+    assert_eq!(context.contains("Conteneur XLSX reconnu"),expected_xlsx,"actual generation has incorrect verified-format advice; capture saved before assertion");
+    let notices=captured["turns"].as_array().unwrap().iter().filter(|t|t["metadata"]["kind"]=="attachment_format_hint").collect::<Vec<_>>();
+    assert_eq!(notices.len(),usize::from(expected_xlsx));
+    if let Some(notice)=notices.first() {
+        assert!(notice["content"].as_str().unwrap().contains("backend_templates"));
+        assert!(!notice["content"].as_str().unwrap().contains("describe_document"));
+        assert!(!notice["content"].as_str().unwrap().contains("read_document"));
+    }
 }

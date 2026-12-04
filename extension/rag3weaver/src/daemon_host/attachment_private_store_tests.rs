@@ -189,3 +189,34 @@ fn a_symlink_in_place_of_the_storage_root_is_refused() {
     .is_err());
     assert_eq!(std::fs::read_dir(outside.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn readonly_absence_never_creates_workspace_or_index_state() {
+    let d=tempfile::tempdir().unwrap();
+    let f=files(d.path(),"A");let w=d.path().join("workspace");
+    assert!(Store::open_readonly(&f,&w,128).is_err());
+    assert!(!w.join("pieces").exists());assert!(!d.path().join("attachment-records-private").exists());
+    assert!(Store::open_readonly(&f,&d.path().join("missing"),128).is_err());
+    assert!(!d.path().join("missing").exists());
+}
+#[test]
+fn readonly_uses_the_same_validated_reference_and_refuses_scope_corruption_or_missing_payload() {
+    let d=tempfile::tempdir().unwrap();let f=files(d.path(),"A");let w=d.path().join("workspace");
+    let s=Store::open(&f,&w,128).unwrap();let r=s.put("file.bin",B).unwrap();
+    let ro=Store::open_readonly(&f,&w,128).unwrap();
+    let (observed,bytes)=ro.resolve(&r.handle).unwrap();assert_eq!(observed,r);assert_eq!(bytes,B);
+    assert!(ro.resolve("attachment:11111111111111111111111111111111").is_err());
+    let other=files(d.path(),"B");assert!(Store::open_readonly(&other,&w,128).unwrap().resolve(&r.handle).is_err());
+    std::fs::write(w.join(&r.path),b"changed").unwrap();assert!(ro.resolve(&r.handle).is_err());
+    std::fs::remove_file(w.join(&r.path)).unwrap();assert!(ro.resolve(&r.handle).is_err());
+    assert!(!w.join(&r.path).exists());
+}
+#[test]
+fn readonly_refuses_a_symlinked_root_without_repairing_it() {
+    let d=tempfile::tempdir().unwrap();let f=files(d.path(),"A");let w=d.path().join("workspace");
+    let outside=d.path().join("outside");std::fs::create_dir(&outside).unwrap();
+    std::os::unix::fs::symlink(&outside,w.join("pieces")).unwrap();
+    assert!(Store::open_readonly(&f,&w,128).is_err());
+    assert!(std::fs::symlink_metadata(w.join("pieces")).unwrap().file_type().is_symlink());
+    assert_eq!(std::fs::read_dir(&outside).unwrap().count(),0);
+}
