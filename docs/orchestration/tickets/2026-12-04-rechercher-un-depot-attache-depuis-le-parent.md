@@ -268,3 +268,31 @@ attached-routing-identity-red-08 avant modification produit. Le reçu complet
 n'est pas régressé : c'est l'absence de frontière réutilisable séparée qui
 est éprouvée. Suite bornée : extraire sans recopier l'algorithme, remplacer
 seulement l'adaptateur du témoin, garder ses juges puis SCP/assainissement.
+
+### Projection disponible pour Archi : d433b7aa9c
+
+Produit exact `d433b7aa9cd6b474a5e9b5692c58e7b12898baaa` :
+`worktrees.rs::target_identity(manifest,root,id)->Result<Value,String>`
+pub(super), sans DaemonHost ni état d'index. Même corps canonique déplacé,
+même assainissement SCP, exactement label/root/context/git. target_receipt
+réutilise la primitive et ajoute index, compatibilité du reçu préservée.
+L'appelant valide root/id de la vraie source ; aucune autorité créée.
+
+Témoin prépubliéab963, rouge attendu0/1/0 sur le reçu complet portant index,
+archivé AVANT extraction ; adaptateur ensuite remplacé par la primitive,
+juges conservés. Projection1/0/0 +SCP1/0/0 +assainissement20cas1/0/0,
+**3/0/0,rc0**, aucun backend ouvert ni index/modèle/réseau de test.
+Preuves PC identity-red-08 (10f/764393B,manifest536545cd...2c8766) et
+identity-green-09 (12f/764962B,manifest
+`50a4ec2b0f764a36e1c473e10ae81d6f66ec9fcd889a594051aefa969746f076`).
+Rapport section « Projection canonique indépendante de l'état hôte ».
+
+Pour relais C7 : **non bloquant** point d'appel et déclaration du module
+Archi dans worktrees.rs::tests disponibles, non réservée par Recherche.
+Recherche garde producteur/identity_receipt_tests ; Archi garde lancer_sur/
+journal/persistance, ED carte. Le sous-objet correspond à index_origin.target ;
+version/execution_id/observed_at_ms et la capture unique corrélée restent à
+Archi. Sans capture valide, origine inconnue ; aucune relecture Git courante
+ne vaut origine historique. **Bloquant pour la carte complète :** persistance/
+transport/corrélation pas livrés ici. Pas de fusion, file, F9 ou union ; ticket
+principal ouvert. Poste rendu, worktree/target et anciennes preuves conservés.

@@ -469,3 +469,92 @@ identité d'exécution. Cet avis n'accorde ni l'édition du suiveur par ED,
 ni une union automatique, ni la qualification des parcours après rechargement.
 Avis consigné avant correction dans le ticket au pin7a74249b42 ; C7 peut le
 relayer sans message interfil supplémentaire de Recherche.
+
+## Projection canonique indépendante de l'état hôte — contrat7edfec1f89
+
+### Point d'appel disponible et responsabilités
+
+Produit exact qualifié : `d433b7aa9cd6b474a5e9b5692c58e7b12898baaa`,
+branche `recherche/attached-repository-routing-04dec-r1`, WT PC inchangé.
+Le producteur précédent ne suffisait pas à lancer_sur pendant une ouverture :
+target_receipt exigeait DaemonHost et consultait hote.state pour index.
+Extraction minimale dans `src/daemon_host/worktrees.rs:73` :
+
+```rust
+pub(super) fn target_identity(manifest: &Path, root: &Path, id: &str)
+    -> Result<Value, String>
+```
+
+Appel pour Archi, dans le même module :
+`target_identity(manifeste, racine_source_verifiee, id_backend_verifie)`.
+Rend EXACTEMENT label/root/context/git, sans index ni argument/consultation
+d'état hôte. Le corps existant de métadonnées n'est pas recopié : il est
+déplacé, et target_receipt appelle cette primitive puis ajoute son état index.
+Même public_remote corrigé/assaini, mêmes erreurs de lecture de manifeste,
+mêmes champs Git nullable. Le reçu courant conserve sa forme à cinq champs.
+
+L'appelant fournit la vraie racine canonique autorisée correspondant à la
+source choisie et le backend vérifié. La primitive ne résout pas une cible
+par basename ni ne confère une autorisation ; elle n'ouvre pas le backend.
+Elle lit localement manifeste et Git. « Sans état hôte » ne signifie pas
+« sans lecture de fichiers », ni capture atomique : remote/branche/HEAD sont
+des observations successives. HEAD observé n'est toujours pas commit indexé.
+En cas de source/vue non attestée ou erreur de capture, Archi doit conserver
+une origine inconnue, pas reconstruire une fausse origine depuis cwd/manifeste.
+
+Conformité de forme avec7edfec1f89 : cette valeur devient le sous-objet
+`index_origin.target`. Recherche ne produit PAS version/execution_id/
+observed_at_ms, ne capture pas avant lancement, ne lie pas de journal et ne
+persiste aucun instantané. Archi garde ces points dans lancer_sur/journal ;
+ED/TTY consomment l'origine capturée sans nouvelle lecture Git. Les appels
+courants de target_receipt restent des observations courantes, pas une
+preuve d'origine d'un ancien index. Aucun index_origin inséré dans une carte.
+
+### Témoins réellement exécutés
+
+Témoin de contrat prépubliéab963f1fe2059a68a4214fa2c56767b8f10fec8b AVANT
+extraction. Adaptateur initial branché sur le reçu complet : **0/1/0,rc101,
+0.01s**, attendu sur clés context/git/index/label/root au lieu de quatre.
+C'est la frontière manquante qui est démontrée, pas un défaut du reçu complet.
+Brut archivé AVANT extraction. Après extraction, seul l'adaptateur sélectionne
+la primitive ; les juges sont conservés (Git fixture explicitement isolé aussi
+pour checkout/remove). Aucun juge affaibli.
+
+Source d433b7aa9c poussée avant essai ; poste CPU32G/j8,SDK2589c50f,
+target-recherche/garde réelle, offline, cap900. Résultats :
+- Projection canonique : **1/0/0,0.02s**. Exactement quatre champs ; libellé et
+  racine/id fournis conservés ; distant assaini ; reçu complet identique une
+  fois index retiré ; capture suivante en HEAD détachée puis sans distant ;
+  hors Git git=null ; première valeur inchangée et aucun backend ouvert.
+- SCP sans utilisateur : **1/0/0,0.01s**.
+- Assainissement existant à vingt cas : **1/0/0,0.00s**.
+
+Total après extraction **3/0/0,rc0**, un passage par exact. Pas de modèle
+appelé, réseau de test, index réel ou base utilisateur. Pas de témoin natif
+d'origine persistée : celui-là appartient à Archi, pas qualifié ici.
+
+### Preuves, réservations et suite à relayer par C7
+
+PC : `/home/lucied/.cache/rag3weaver-build/recherche/attached-routing-identity-red-08`,
+10f/764393B, manifeste
+`536545cdc43165aa3606b26f9cf1702e8e0e3ebd8ee2f2204f9f4694382c8766` ;
+et `.../attached-routing-identity-green-09`,12f/764962B, manifeste
+`50a4ec2b0f764a36e1c473e10ae81d6f66ec9fcd889a594051aefa969746f076`.
+Chaque manifeste réempreinté intégralement, rouges/verts séparés. ELF vert
+SHA256 `4979d79514e3740d272b631f2abf107b43fd5b92644638b8f6c84bc382d19785`.
+Dossiers antérieurs intacts ; worktree/target conservés, poste rendu.
+
+**Non bloquant pour le point d'appel :** projection disponible au pin d433,
+aucun verrou Recherche sur la déclaration d'un module dans worktrees.rs::tests.
+Archi peut garder son module séparé dans son WT ; Recherche a modifié seulement
+le producteur et identity_receipt_tests, ni lancer_sur, suiveur, journal,
+carte_si_avance ou droits. Le pin est celui de la branche complète ; il n'est
+pas annoncé comme patch isolé à cherry-pick sans ses témoins parents.
+
+**Bloquant pour la carte stable complète :** capture unique avant index, lien
+au journal/execution_id, persistance/relecture et transport ne sont pas livrés
+par cette extraction. **Bloquant pour parler de commit effectivement indexé :**
+il manque toujours une preuve de source figée. Aucun de ces points n'est
+masqué par les verts de projection. Pas de fusion/composition/file/F9 ; aucun
+accord implicite d'intégration. Premier travail aval : Archi utilise ce point
+de projection dans son témoin de capture/persistance sous son propre créneau.
