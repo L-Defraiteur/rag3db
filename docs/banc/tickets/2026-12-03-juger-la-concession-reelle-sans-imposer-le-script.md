@@ -1053,3 +1053,13 @@ Montage red-v2 : compilation du témoin refusée E0425, Cleanup nomme DaemonHost
 Rouge fonctionnel exact 0d0bdedcc2/red-v3 : 0/1/0, 0.83s, scope ROUGE101/restes[]/nettoyé. journey.json conserve le reçu XLSX, l'offre réelle read_document et l'action backend_templates. Le modèle scripté s'arrête avant appel de lecture ; aucun attendu injecté. Correction bornée prévue : transmettre la source d'appel existante à ArrivalAdvice, vérifier les octets/version par ByteRead avant liaison, comparer le contrat intrinsèque (avec seul paramètre search optionnel de l'enveloppe Agent), puis accepter read_document dans le producteur. Aucun changement de lecteur, de source ou de garde.
 
 6094d03f51/green-v1 : même témoin 1/0/0, 1.15s, vraie réponse read_document contenant attachment-witness-only/Cell Synthetic row0 col0 et refus ../outside. Scope VERT0/nettoyé. Complément de juge avant qualification finale : attendre aussi la publication réelle de la réponse assistant et composer le fil hôte public ; contrôler None/Function/retrait/collision/contrat remplacé/source différente. Ancien contrôle d'arrivée adapté à l'offre désormais munie du lecteur, texte inchangé. Aucun runtime lecteur modifié.
+
+### Reprise Banc HD de la réception XLSX après pause
+
+Pin125f672f325607de11d4fad8c312c9045b4a1f74/rapportEDefcfebd733 relus.
+WTPCneufbanc/04-12-2026-arrival-reader-hd,branchecodex/banc-arrival-reader-hd-04dec.
+Témoinnavigateur séparé : sélecteurréelXLSX→requêtereçue→indice réellementfourni
+àl'agent→read_document réel→valeur/Cellvisible dansfil. Doubleslocauxuniquement,
+récepteuropt-in4096/unePJ,workerfrère construitdepuispin,port0hors7991.
+CaptureHDspécifiqueautémoin (ancienNavplafond1600),aucunrécepteur/lecteurchangé,
+film/tracesmêmesurrouge,arrêtpremiernouveaurouge. Pasdepayant/ADC/dépôt/pose.
