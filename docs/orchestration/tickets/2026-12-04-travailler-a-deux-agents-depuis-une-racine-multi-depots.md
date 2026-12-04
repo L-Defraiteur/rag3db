@@ -97,3 +97,18 @@ rc0 du seul client restant ne vaut pas succès métier. Un seul diagnostic,
 PC uniquement, aucun accès métier/Sairen, build/test/index/suppression.
 Preuves RO multi-root-concurrent-attachment-ro-11,3f/22182B, manifest
 `78a905314643e76e30abe2d01949e7343910a74180216bbdb7c25f1f8ed16477`.
+
+## Contrôle comparatif isolé : historique conservé avant Recherche
+
+Historique a35184023d (base9862 sans verrou), un passage0/1/0,0.42s,rc101 :
+premier retenu après mkdir/avant manifeste ; second refuse existe-déjà en13ms ;
+une inscription/base/indexings0 après libération. Bruts et ELF archivés, cause
+diagnostiquée AVANT préparation de la seconde base. Aucun rejeu historique.
+
+Même fichier de témoin et même sonde cfg(test) désormais publiés sur cette
+branche Recherche, descendante b5b19ed340. Aucun ajout/changement de verrou
+produit : le contrôleur est extérieur, seul premier retenu, second attend
+éventuellement le verrou EXISTANT. Une seule passe prévue sur cette base,
+mêmes oracle/profil/source racine factice ; aucun index métier ni TTY.
+Archi garde ses témoins natifs. Résultat à consigner séparément, sans transférer
+le vert de cette primitive au projet/pairs/boîte.

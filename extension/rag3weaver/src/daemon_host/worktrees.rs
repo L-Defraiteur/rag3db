@@ -2665,3 +2665,7 @@ mod identity_receipt_tests {
     }
 
 }
+
+#[cfg(all(test, feature = "code", feature = "rag3db-native"))]
+#[path = "concurrent_registration_tests.rs"]
+mod concurrent_registration_tests;
