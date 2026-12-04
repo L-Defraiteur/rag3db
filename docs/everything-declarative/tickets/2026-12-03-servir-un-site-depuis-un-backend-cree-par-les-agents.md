@@ -266,3 +266,16 @@ natifrouge conservé,mutation/rechargementnonjoués. FilmHD14,76s inspecté,
 ficheJSONbrutlimiteUI. Arrêtréeltexte200+join+shutdownuniqueOk enpanique attestés.
 Pièces banc-visitor-json-site-20261204/verdict.json. Stop sanscorrectif/rejeu ;
 suiteBanccomparateurstrictnombres(nul/texte distincts),puisprixrechargé.0paid/pose/dépôt.
+
+### Comparateur décimal vert ; mutation de contrôle invalide
+
+[Rapport27](../../banc/04-12-2026/27-prix-decimal-et-mutation-refusee.md).
+Rouge2002→vertd5c73 comparateur1/0/0,3équivalences/10négatifs+reçuréel ;
+aucuneapproximation,null/texte/boolrefusés. Uniqueparcours0/1/0,63,72s :
+backend102f371c40e8/API6verts,fiche11300 vérifiée. Premiernouveaurouge graphe
+mutationHARNAIS : param rows list! sansdescription--, réponsevalidfalse/spec.
+TransportOk≠mutationréussie ; stockpasmodifié,attente12345timeout. Requête
+rechargement200 observée maispasrawfinal,aucunprixnouveauqualifié. FilmHD15,32s
+inspecté et fermeturearrêt/join/shutdownuniqueOk conservés. Stop sanscorrectif/
+rejeu ; suiteBancficheparam+gardesémantiquemutation,sansdroits/prixarrangés.
+Pièces banc-visitor-price-reload-20261204/verdict.json.0paid/dépôt/pose.
