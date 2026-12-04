@@ -69,3 +69,57 @@ fn a_short_task_probe_records_public_routes_discovery_and_failed_step_done(){
     assert!(!running,"probe did not stop in its shorter 20s bound; durable snapshot preserved");
     assert!(answer["templates"].as_array().is_some_and(|v|!v.is_empty()),"first public discovery gap: no route contract candidate returned; actual response saved");
 }
+
+#[test]
+fn a_task_discovers_routes_then_reads_the_public_readme_and_its_examples(){
+    use std::sync::Mutex;
+    use crate::llm::{CallbackLlm,Finish,ToolCall,Usage};
+    let proof=root();let state=Arc::new(Mutex::new(json!({"next":0,"received":[],"queue":[],"offered":[]})));
+    let observed=state.clone();
+    let mut fixture=dealer::prepare_complete(move |_,_|Arc::new(move |_|{
+        let observed=observed.clone();
+        Ok(Arc::new(CallbackLlm::new("concession-orchestrator-double",32768,move |turns,opts,_|{
+            let mut s=observed.lock().unwrap();let stage=s["next"].as_u64().unwrap();
+            s["offered"]=json!(opts.tools.iter().map(|d|d.to_openai_json()).collect::<Vec<_>>());
+            let response=turns.iter().rev().find(|t|t.tool_name.as_deref()==Some("backend_templates"));
+            if let Some(t)=response{s["received"].as_array_mut().unwrap().push(json!(t));}
+            let args=match stage{
+                0=>{assert!(opts.tools.iter().any(|d|d.name=="backend_templates"));json!({"query":"routes"})},
+                1=>{
+                    let a:Value=serde_json::from_str(&response.unwrap().content).unwrap();
+                    let names=a["templates"].as_array().expect("discovery list");
+                    assert!(!names.is_empty(),"no public route contract candidate");
+                    s["chosen"]=names[0].clone();json!({"template":names[0],"path":"README.md"})
+                },
+                2=>{
+                    let a:Value=serde_json::from_str(&response.unwrap().content).unwrap();
+                    let body=a["content"].as_str().expect("README content");
+                    let calls=body.split("backend_templates(").skip(1).filter_map(|t|t.split_once(')').and_then(|(j,_)|serde_json::from_str::<Value>(j).ok()))
+                        .filter(|a|a["template"]==s["chosen"]&&a["path"].as_str().is_some_and(|p|p!="README.md")).collect::<Vec<_>>();
+                    assert!(calls.len()>=2,"README has no explicit public example references");
+                    s["queue"]=json!(calls);s["queue"].as_array_mut().unwrap().remove(0)
+                },
+                _=>{
+                    let a:Value=serde_json::from_str(&response.unwrap().content).unwrap();assert_eq!(a["ok"],true);assert!(a["content"].as_str().is_some_and(|t|!t.is_empty()));
+                    if s["queue"].as_array().unwrap().is_empty(){
+                        s["inspection_finished"]=json!(true);
+                        return Ok((Finish::tool_call(vec![ToolCall::new("public-contract-inspection-only","step_done",json!({"item":"","succeeded":true,"done":"Public contract inspection only; no site delivered","remaining":""}).to_string())]),Usage::default()));
+                    }
+                    s["queue"].as_array_mut().unwrap().remove(0)
+                }
+            };
+            s["next"]=json!(stage+1);
+            Ok((Finish::tool_call(vec![ToolCall::new(format!("public-route-contract-{stage}"),"backend_templates",args.to_string())]),Usage::default()))
+        })))
+    }),|raw,_|raw);
+    let files=fixture.host.teammate_files(&fixture.parent_id,&fixture.task_name).unwrap();
+    files.append("ide","request",None,"Je veux un site web local pour un visiteur : chercher dans le catalogue, filtrer par prix puis ouvrir une fiche. Les pièces sont dans pieces/.").unwrap();
+    assert!(fixture.host.start_teammate(&fixture.parent_id,&fixture.task_name));
+    let deadline=Instant::now()+Duration::from_secs(20);
+    while fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name)&&Instant::now()<deadline{std::thread::sleep(Duration::from_millis(25));}
+    let running=fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name);let e=fixture.snapshot();
+    let observation=json!({"state":state.lock().unwrap().clone(),"transcript":e.transcript,"mailbox":e.mailbox,"running":running,"site_delivered":false,"decisions":"scripted; no spontaneous model discovery claimed"});
+    retain_before_cleanup(&proof.join("public-discovery-retained.json"),if running{"timeout"}else{"stopped"},||observation,||fixture.finish().unwrap());
+    assert!(!running,"20s exceeded; retained observation before cleanup");
+    assert_eq!(state.lock().unwrap()["inspection_finished"],true);
+}
