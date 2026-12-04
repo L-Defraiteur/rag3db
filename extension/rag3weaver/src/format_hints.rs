@@ -117,7 +117,7 @@ pub fn for_occurrence(
     let action = direct.and_then(|binding| {
         if binding.occurrence_handle != r.handle
             || binding.sha256 != r.sha256
-            || binding.tool != "describe_document"
+            || !matches!(binding.tool, "describe_document" | "read_document")
         {
             return None;
         }

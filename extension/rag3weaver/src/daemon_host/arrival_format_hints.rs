@@ -4,6 +4,8 @@ use crate::format_hints::{self, FormatFact, Occurrence, Trigger};
 use crate::llm::{Finish, GenOptions, Llm, LlmError, TokenSink, ToolChoice, Turn, Usage};
 use serde_json::json;
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::io::Read;
 
 pub(crate) struct ArrivalAdvice<'a> {
     inner: &'a dyn Llm,
@@ -12,8 +14,36 @@ pub(crate) struct ArrivalAdvice<'a> {
     bound: usize,
     access: crate::code_tools::RootPolicy,
     handles: Vec<String>,
+    source: Option<Arc<dyn crate::code_tools::FileSource>>,
 }
 impl<'a> ArrivalAdvice<'a> {
+    /// Captured through the backend's ordinary per-call source selector on its calling thread.
+    pub(crate) fn with_source(mut self, source: Option<Arc<dyn crate::code_tools::FileSource>>) -> Self {
+        self.source = source;
+        self
+    }
+    #[cfg(target_os = "linux")]
+    fn direct_reader(&self, reference: &super::attachment_private_store::Reference, catalog: &[crate::tools::ToolDef]) -> Option<(crate::tools::ToolDef, serde_json::Value)> {
+        if !crate::workspace_documents::available() { return None; }
+        let mut matches = catalog.iter().filter(|d| d.name == "read_document");
+        let def = matches.next()?;
+        if matches.next().is_some() { return None; }
+        // Intrinsic reader only; Agent may append its optional output-search parameter.
+        let expected = crate::workspace_documents::definition();
+        let mut schema = def.parameters.clone();
+        if let Some(properties) = schema["properties"].as_object_mut() { properties.remove("search"); }
+        if schema != expected["inputSchema"] || def.description != expected["description"].as_str()? { return None; }
+        let source = self.source.as_ref()?;
+        let crate::code_tools::ByteRead::Stream(mut stream) = source.open_bytes(&reference.path).ok()? else { return None; };
+        stream.check_current().ok()?;
+        let mut bytes = Vec::new();
+        stream.by_ref().take(self.bound as u64 + 1).read_to_end(&mut bytes).ok()?;
+        stream.check_current().ok()?;
+        if bytes.len() > self.bound || crate::document_views::sha256_hex(&bytes) != reference.sha256 { return None; }
+        Some((def.clone(), json!({"path":reference.path,"sha256":reference.sha256,"format":"xlsx"})))
+    }
+    #[cfg(not(target_os = "linux"))]
+    fn direct_reader(&self, _: &super::attachment_private_store::Reference, _: &[crate::tools::ToolDef]) -> Option<(crate::tools::ToolDef, serde_json::Value)> { None }
     pub(crate) fn for_step(
         inner: &'a dyn Llm,
         files: TeammateFiles,
@@ -45,6 +75,7 @@ impl<'a> ArrivalAdvice<'a> {
                 bound,
                 access,
                 handles,
+                source: None,
             })
         }
     }
@@ -78,8 +109,8 @@ impl Llm for ArrivalAdvice<'_> {
                 .collect::<Vec<_>>(),
             ToolChoice::Auto | ToolChoice::Required => opts.tools.clone(),
         };
-        // No trusted workspace-reader mapping is supplied yet. Never infer one from a backend enum.
-        if !catalog.iter().any(|d| d.name == "backend_templates") {
+        // A name alone is not a trusted reader mapping; validate its contract and selected source below.
+        if !catalog.iter().any(|d| matches!(d.name.as_str(), "backend_templates" | "read_document")) {
             return self.inner.generate(turns, opts, sink);
         }
         // Reuse RootPolicy BEFORE reading payload bytes. Conservatively require the
@@ -112,6 +143,12 @@ impl Llm for ArrivalAdvice<'_> {
                 path: &reference.path,
                 sha256: &reference.sha256,
             };
+            let reader = self.direct_reader(&reference, &catalog);
+            let contract = reader.as_ref().map(|(def, _)| format_hints::contract_sha256(def));
+            let binding = reader.as_ref().zip(contract.as_ref()).map(|((def, args), hash)| format_hints::DirectRead {
+                occurrence_handle: &reference.handle, sha256: &reference.sha256,
+                tool: &def.name, arguments: args, contract_sha256: hash,
+            });
             let Some(hint) = format_hints::for_occurrence(
                 &occurrence,
                 &self.files.key,
@@ -119,7 +156,7 @@ impl Llm for ArrivalAdvice<'_> {
                 FormatFact::XlsxContainer,
                 Trigger::Attachment,
                 &catalog,
-                None,
+                binding.as_ref(),
             ) else {
                 continue;
             };

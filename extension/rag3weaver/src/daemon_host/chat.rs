@@ -1396,7 +1396,9 @@ impl DaemonHost {
             if !tour.prepared.manifest.tools.get("read_file").is_some_and(|t| t.policy.read_files) { return None; }
             let task = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(tour.prepared.manifest_path()).cloned()?;
             let workspace = task.workspace.as_ref()?.racine.clone();
-            super::arrival_format_hints::ArrivalAdvice::for_step(llm.as_ref(), s.files.clone(), workspace, bound, tour.prepared.file_access_policy())
+            // Same selected source as the real reader, captured before any worker.
+            let source = self.hosted_existing(manifest).and_then(|h| self.with_backend(&h, |b| b.file_source_for_call(&tour.prepared)).ok().flatten());
+            super::arrival_format_hints::ArrivalAdvice::for_step(llm.as_ref(), s.files.clone(), workspace, bound, tour.prepared.file_access_policy()).map(|advice| advice.with_source(source))
         });
         #[cfg(all(unix, feature = "code"))]
         let inner_model: &dyn crate::llm::Llm = arrival_advice.as_ref().map(|m| m as &dyn crate::llm::Llm).unwrap_or(llm.as_ref());
