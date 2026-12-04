@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Lecture du carnet</title></head>
+<body>
+{% if result %}
+<h1>{{ result.key }}</h1>
+<p>{{ result.text }}</p>
+{% else %}
+<p>Aucune note trouvée.</p>
+{% endif %}
+</body>
+</html>
