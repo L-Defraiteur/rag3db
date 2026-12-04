@@ -7,6 +7,8 @@ knowledge dump et ses tickets ouverts.
 
 ## Par où commencer
 
+**Pour Claude le 5 décembre 2026** — [Passation de l’orchestration après la pause du 4](orchestration/04-12-2026/01-passation-a-claude-pour-le-5-decembre.md) et [index des rapports par session](orchestration/04-12-2026/02-index-des-passations.md).
+
 0. **Dernière reprise (2 décembre 2026)** : `docs/orchestration/02-12-2026/03-passation-a-codex.md` pour le
    contexte complet, puis `04-amorces-quatre-sessions-neuves.md` pour les quatre sessions ouvertes vides. La
    passation du 16 novembre reste l'archive de son tour ; elle n'est pas le point d'entrée courant.
