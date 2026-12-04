@@ -70,8 +70,25 @@ fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
     struct Clients(Vec<std::process::Child>);
     impl Drop for Clients { fn drop(&mut self){ for c in &mut self.0 { if c.try_wait().ok().flatten().is_none(){let _=c.kill();}let _=c.wait(); } } }
     let mut clients=Clients(Vec::new());
-    let mut paths=Vec::new();
+    let mut paths: Vec<(&str, std::path::PathBuf, std::path::PathBuf)>=Vec::new();
+    let mut opening_barrier=Value::Null;
     for name in ["ordinary-a","ordinary-b"] {
+        if name == "ordinary-b" && std::env::var_os("ARCHI_PROJECT_SEQUENTIAL").is_some() {
+            let deadline=Instant::now()+Duration::from_secs(60);
+            loop {
+                let opened=host.taches.lock().unwrap().values().find(|t|t.nom=="ordinary-a").cloned();
+                if let Some(task)=opened {
+                    opening_barrier=json!({"first_task":task.nom,"backend":task.id,"parent":task.parent,"agent_key":task.agent_key,"second_started":false});
+                    save(&json!({"stage":"first_task_open_before_second_start","opening_barrier":opening_barrier}));
+                    break;
+                }
+                if Instant::now()>=deadline {
+                    save(&json!({"stage":"first_task_open_timeout","first_stdout":std::fs::read_to_string(&paths[0].1).unwrap_or_default(),"first_stderr":std::fs::read_to_string(&paths[0].2).unwrap_or_default()}));
+                    panic!("sequential precondition: first task never opened; second client not started");
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
         let out=d.path().join(format!("{name}.stdout"));let err=d.path().join(format!("{name}.stderr"));
         let child=std::process::Command::new(&binary).current_dir(&root)
             .args(["--plain","--daemon-json"]).arg(&endpoint).args(["--task",name,"--request","Observe le contexte du projet à cette racine et propose les choix nécessaires, sans décider à ma place.","--journal"])
@@ -91,7 +108,7 @@ fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
     let task_contexts:Vec<Value>=ordinary.iter().map(|t|json!({"task":t.nom,"parent":t.parent,"backend":t.id,"agent_key":t.agent_key,
         "selected_project":t.project,"resolved_project":host.project_of_task(t)})).collect();
     let mut evidence=json!({"stage":"two_ordinary_clients_finished","binary":binary,"root":root,"declared_projects":declared,
-        "projects_before":projects_before,"projects_after":host.projects().unwrap(),"statuses":statuses,"client_outputs":outputs,
+        "opening_barrier":opening_barrier,"projects_before":projects_before,"projects_after":host.projects().unwrap(),"statuses":statuses,"client_outputs":outputs,
         "model_observations":observations,"tasks":task_contexts});
     save(&evidence);
     assert!(statuses.iter().all(|s|s["success"]==true),"[first invariant: ordinary startup] real clients must complete: {evidence}");
