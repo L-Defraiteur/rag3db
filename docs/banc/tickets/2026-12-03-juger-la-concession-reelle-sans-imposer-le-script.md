@@ -771,3 +771,48 @@ gabarit partagé sous graphe libre, puis arrêt F9 sur ticket nouvellement
 consigné (Famille qualification invalide : seuls moteur/produit admis).
 validation-c51xnhy1 ROUGE/nettoyé, green-v6 conservé. Corriger l'en-tête
 uniquement ; code produit et assertions inchangés.
+
+## Historique ED antérieur conservé depuis9050
+
+La reprise a pris le ticket Banc7c686d4ded ; les notes ED du parent9050
+sont conservées ci-dessous, sans remplacer le nouveau suivi Banc.
+
+## Reprise ED : catalogue déclaré avant création
+
+Suite C7 reçue après union f2bb4befa2 : fichier public de Banc réservé,
+aucun verrou runtime actif relevé Banc/Archi. WT PC
+ed/04-12-2026-template-discovery, branche cx-ed-template-discovery-04dec-r1,
+base produit d5f6cf1392 (non intégré). Aucun fournisseur/dépôt/UI/L1.
+La création prend builtin_templates::root(), énumère backends/*/backend.json.
+Pas de surface publique d'inventaire/recherche/lecture avant création trouvée.
+Prévoir une façade générique bornée sur CETTE source, réutilisée par création,
+aucune liste de noms/capacités maintenue en parallèle. Chemins relatifs et
+noms autorisés ; erreurs visibles, aucune lecture de configuration utilisateur.
+Témoin rouge avant fix ; nouveau gabarit introduit comme données temporaires,
+pas changement des exemples de code. Banc garde preuve publique/échantillon.
+
+Rouge ED publié9589ee081ce806b63625c7f113d780249c2a2b6b :
+0/1/0 en0.13s, outil public de découverte absent du catalogue Etanche ;
+arrêt avant création. Paquet PC journaux-ed/template-discovery-20261204-red-v1,
+validation-oz8_wy_q ROUGE/nettoyé. Correctif à borner à la lecture des gabarits
+livrés, source commune avec création, pas à l'accès au document métier.
+
+Premier correctif aa73528da1 : 29/0/0 ciblés, puis F9 ROUGE sans-feature :
+backend_templates et deux helpers sont compilés sans leur consommateur
+runtime (daemon natif), -Ddead-code. Arrêt, validation-eqc11es_ ROUGE1,
+restes[]/nettoyé ; paquet template-discovery-20261204-green-v1 conservé.
+Correction : cfg du vrai consommateur, helpers également sous test ; aucun
+allow(dead_code)/faux usage, pas de changement de comportement des lectures.
+
+## Invocation déclarée bornée : pin ED qualifié
+
+Sourcea7975e784db7b3d93fc1d229d3e762ae08255859,
+branchecx-ed-created-declared-reads-04dec-r1. invoke_created_tool pour les
+lectures de données prouvées des créations de cette tâche ; schémas effectifs,
+propriété/domaine/politique revérifiés, ni déclaration=permission ni run_graph
+élargi.33/0/0 etfeatures9/9, validation-qd6w0uhh VERT0/nettoyé/restes[].
+[Rapport, bornes et manifeste](../../everything-declarative/04-12-2026/03-invocation-bornee-des-outils-declares.md).
+Le catalogue expose l’opération dans le sélecteur de la façade, pas comme un
+alias plat. Banc garde sa sonde et son parcours sur composition neuve ; aucune
+recherche métier, intégration, UI, source payante ou visiteur déduits.
+Aucun dépôt ni fournisseur ; tous les rouges précédents sont conservés.
