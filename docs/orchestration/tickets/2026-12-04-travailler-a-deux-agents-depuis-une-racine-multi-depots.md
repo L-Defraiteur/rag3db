@@ -41,3 +41,16 @@ pas laisser une association implicite silencieuse sans choix. Arrêt au premier
 rouge ; pairs/adresses/livraison NON ATTEINTS si ce maillon manque.
 TTY reste seul sur le vrai lancement tablette, mémoire garde ses imports ;
 aucun produit partagé, UI, donnée pro, LLM réel, file ou déploiement.
+
+### Premier arrêt Archi : dépendance de recette avant les sessions
+
+Témoin prépublié7b1f3f5992, basec21. Garde metadataTTY refuse --locked--offline :
+crossterm_winapi v0.9.1 absent du cache. Restriction offline de la recette,
+pas défaut TTY ni politique Lucie. validation-eg8si436ROUGEcode2/restes[]/nettoyé.
+Zéro juge, zéro session/Callback/hôte de fixture lancé. Aucun correctif ou
+rejeu ; projet/présence/adresse/livraison NON ATTEINTS.
+[RapportArchi17](../../rag3weaver-archi/04-12-2026/17-projet-presence-deux-sessions-premiere-dependance.md)
+donne lectures projects.json/set_task_project/mailbox, catalogue à capturer,
+réserve d'ordre association après lancement et preuves privées PC.
+Première reprise utile : dépendance Cargo disponible puis même témoin figé ;
+pas de nouvelle API ou patch partagé déduit du refus de build.
