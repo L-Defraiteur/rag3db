@@ -1,4 +1,4 @@
-//! Two real TTY clients, real isolated host, synthetic project declarations and local model observation.
+// Two real TTY clients, real isolated host, synthetic project declarations and local model observation.
 use crate::daemon_host::chat::ChatModel;
 use crate::daemon_host::chat_qui_code::hote;
 use crate::llm::{CallbackLlm, Llm, MockLlm};
