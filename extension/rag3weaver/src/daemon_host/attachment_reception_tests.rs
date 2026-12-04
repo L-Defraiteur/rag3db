@@ -1,0 +1,183 @@
+//! The real IDE selector must deliver a non-image occurrence, preserving image reception.
+//! No scheduler/model is exercised: test-owned occupied slots stop start_teammate at admission.
+use super::*;
+use base64::Engine;
+use serde_json::{json, Value};
+use std::sync::{
+    atomic::{AtomicUsize, Ordering},
+    Arc,
+};
+
+struct Cleanup {
+    host: Arc<DaemonHost>,
+    base: String,
+    server: Option<std::thread::JoinHandle<()>>,
+}
+impl Drop for Cleanup {
+    fn drop(&mut self) {
+        let _ = super::tests::demander("POST", &format!("{}/arret", self.base), Some("j"));
+        if let Some(t) = self.server.take() {
+            let _ = t.join();
+        }
+        self.host
+            .teammates
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clear();
+        self.host.shutdown();
+    }
+}
+fn persisted(root: &std::path::Path) -> Value {
+    fn walk(root: &std::path::Path, p: &std::path::Path, out: &mut Vec<Value>) {
+        if let Ok(entries) = std::fs::read_dir(p) {
+            for e in entries.flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    walk(root, &p, out)
+                } else if p.is_file() {
+                    let b = std::fs::read(&p).unwrap();
+                    out.push(json!({"path":p.strip_prefix(root).unwrap().to_string_lossy(),"size":b.len(),"sha256":sha(&b)}));
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(root, root, &mut out);
+    json!(out)
+}
+fn sha(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(bytes))
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn a_png_then_a_workbook_selected_in_the_ide_reach_their_request_as_authorized_occurrences() {
+    use super::navigateur::{navigateur_ou_saut, Navigateur};
+    let bin = navigateur_ou_saut("attachment_reception").expect("browser required");
+    let d = tempfile::tempdir().unwrap();
+    let (_, manifest) = super::chat_qui_code::depot_inscrit(d.path(), false);
+    let ct = Arc::new(AtomicUsize::new(0));
+    let counter = ct.clone();
+    let chat: super::chat::ChatModel = Arc::new(move |_| {
+        counter.fetch_add(1, Ordering::SeqCst);
+        Err("no model factory admitted in reception witness".into())
+    });
+    let host = Arc::new(super::chat_qui_code::hote(d.path(), chat));
+    host.se_connaitre();
+    let h = host.hosted(&manifest).unwrap();
+    host.with_backend(&h, |_| ()).unwrap();
+    for t in ["png-reception", "xlsx-reception"] {
+        host.ouvrir_une_tache(&h.id, t).unwrap();
+    }
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    assert_ne!(listener.local_addr().unwrap().port(), 7991);
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let http = tiny_http::Server::from_listener(listener, None).unwrap();
+    let hs = host.clone();
+    let server =
+        std::thread::spawn(move || super::DaemonServer::new(http, 2).serve(hs, Some("j".into())));
+    let _cleanup = Cleanup {
+        host: host.clone(),
+        base: base.clone(),
+        server: Some(server),
+    };
+    let png=base64::engine::general_purpose::STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==").unwrap();
+    let xlsx = include_bytes!("../../tests/fixtures/attachment-reception/synthetic.xlsx").to_vec();
+    // Validate the synthetic fixture with the existing workbook parser, not by extension alone.
+    let source = d.path().join("selected");
+    std::fs::create_dir(&source).unwrap();
+    let pp = source.join("witness.png");
+    std::fs::write(&pp, &png).unwrap();
+    let xp = source.join("synthetic.xlsx");
+    std::fs::write(&xp, &xlsx).unwrap();
+    let book = crate::documents::read_workbook(&xp).expect("valid synthetic XLSX");
+    assert_eq!(book.sheets.len(), 1);
+    assert!(!book.sheets[0].cells.is_empty());
+    let mut n = Navigateur::lancer(&bin);
+    n.aller(
+        &format!("{base}/ide/entrer?jeton=j"),
+        "location.pathname.startsWith('/ide/')",
+    );
+    let proofdir = std::path::PathBuf::from(
+        std::env::var("RAG3WEAVER_ATTACHMENT_PROOF").expect("external proof directory"),
+    );
+    std::fs::create_dir_all(&proofdir).unwrap();
+    let mut all = Vec::new();
+    for (task, path, bytes) in [("png-reception", pp, png), ("xlsx-reception", xp, xlsx)] {
+        n.aller(
+            &format!("{base}/ide/code/{}/taches/{task}", h.id),
+            "!!document.querySelector('[data-task-thread] [data-editor]')",
+        );
+        n.evaluer(r#"(() => {window.__attachmentRequests=[];window.__selectedFiles=[];document.addEventListener('change',e=>{if(e.target.matches('input[type=file]'))window.__selectedFiles.push([...e.target.files].map(f=>({name:f.name,type:f.type,size:f.size})));},true);const f=window.fetch;window.fetch=async function(input,init){const r=await f.call(this,input,init);if(String(input).endsWith('/ide/teammate/mailbox')&&init?.method==='POST'){window.__attachmentRequests.push({url:String(input),method:init.method,body:JSON.parse(init.body),status:r.status,response:await r.clone().json()});}return r;};return true;})()"#);
+        let doc = n.commande("DOM.getDocument", json!({}));
+        let node=n.commande("DOM.querySelector",json!({"nodeId":doc["root"]["nodeId"],"selector":"[data-task-thread] input[type=file]"}));
+        n.commande(
+            "DOM.setFileInputFiles",
+            json!({"nodeId":node["nodeId"],"files":[path]}),
+        );
+        n.attendre(
+            "document.querySelectorAll('[data-task-thread] [data-attached] li').length===1",
+            "real file selector accepted one file",
+        );
+        let selection=n.evaluer("(() => {const e=document.querySelector('[data-task-thread] input[type=file]');return {files:window.__selectedFiles,attached:document.querySelector('[data-attached]').innerText};})()");
+        n.evaluer("(() => {const e=document.querySelector('[data-task-thread] [data-editor]');e.focus();document.execCommand('insertText',false,'Reception witness only.');return true;})()");
+        // This is a reception-only fixture: occupy the scheduler slot AFTER UI state loaded.
+        // No real teammate exists and no model/scout is allowed; the genuine HTTP route/receipt are unchanged.
+        host.teammates
+            .lock()
+            .unwrap()
+            .insert(format!("{}/{task}", h.id));
+        n.evaluer("(() => {const b=[...document.querySelectorAll('[data-task-thread] button')].find(b=>b.textContent.trim()==='Envoyer');b.click();return true;})()");
+        n.attendre(
+            "window.__attachmentRequests.length===1",
+            "actual mailbox response",
+        );
+        let observed = n.evaluer("window.__attachmentRequests[0]");
+        let files = host.teammate_files(&h.id, task).unwrap();
+        let proof = json!({"task":task,"base":base,"selection":selection,"observed":observed,"input_size":bytes.len(),"input_sha256":sha(&bytes),"mailbox":files.mailbox(),"persisted":persisted(&files.dir),"dom":n.evaluer("document.querySelector('[data-task-thread]').innerText"),"factory_calls":ct.load(Ordering::SeqCst),"scheduler":"fixture-owned occupied admission slot, no running agent"});
+        all.push(proof.clone());
+        std::fs::write(
+            proofdir.join(format!("{task}.json")),
+            serde_json::to_vec_pretty(&proof).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            proofdir.join("requests.json"),
+            serde_json::to_vec_pretty(&all).unwrap(),
+        )
+        .unwrap();
+        let body = &observed["body"];
+        assert_eq!(body["kind"], "request", "must use real request envelope");
+        let sent = base64::engine::general_purpose::STANDARD
+            .decode(
+                body["images"][0]["data_base64"]
+                    .as_str()
+                    .expect("actual encoded body"),
+            )
+            .unwrap();
+        assert_eq!(
+            sent, bytes,
+            "selected bytes reach the real HTTP body unchanged"
+        );
+        assert_eq!(ct.load(Ordering::SeqCst), 0, "no model/scout factory");
+        if task == "png-reception" {
+            assert_eq!(
+                observed["response"]["ok"], true,
+                "PNG compatibility: {proof}"
+            );
+            let req = files
+                .mailbox()
+                .into_iter()
+                .find(|l| l["kind"] == "request")
+                .unwrap();
+            let saved = req["images"][0].as_str().unwrap();
+            assert_eq!(std::fs::read(saved).unwrap(), bytes);
+            host.teammates
+                .lock()
+                .unwrap()
+                .remove(&format!("{}/{task}", h.id));
+        } else {
+            assert_eq!(observed["response"]["ok"],true,"a real selected workbook needs an accepted source occurrence, not an image-MIME refusal; evidence saved: {proof}");
+        }
+    }
+}

@@ -6249,3 +6249,7 @@ mod witness_owner_tests;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
 #[path = "daemon_host/delegated_tools_tests.rs"]
 mod delegated_tools_tests;
+
+#[cfg(all(test, unix, feature="code", feature="rag3db-native", feature="openai-llm"))]
+#[path = "daemon_host/attachment_reception_tests.rs"]
+mod attachment_reception_tests;

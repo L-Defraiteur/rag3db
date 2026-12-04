@@ -797,3 +797,12 @@ d'identité et de portée ; ne crée aucun droit d'outil. Images existantes pré
 interface publique inchangée. Partage : Archi réception ; TTY détection ; CP lecture ;
 ED action/catalogue final du tour. Protocole minimal préparé NON EXÉCUTÉ, aucun rouge
 ou vert natif revendiqué ; aucune détection/politique d'outil implémentée ici.
+
+Première étape native/browser préparée sur branche Archi séparée avant exécution :
+PNG témoin puis classeur OOXML synthétique déterministe, validation par parseur
+existant ; CDP renseigne le vrai input file (événement change/état Composer), vrai
+send/route HTTP, interception observatrice fetch sans modifier corps/réponse.
+Capture sélection/MIME/taille, corps réel, réponse, mailbox et inventaire SHA des
+fichiers de tâche avant assertion d'acceptation XLSX. Admission du scheduler occupée
+par fixture test-only APRÈS chargement UI : aucun agent/scout/modèle ne démarre,
+aucun reçu forgé. Hôte loopback éphémère hors7991. Pas d'API ni runtime modifié.
