@@ -133,3 +133,43 @@ ED prévenu : ses modules locaux format_hint* disponibles dans sa composition is
 pas de changement concurrent de ces fichiers partagés sans coordination ; aucun
 vert de réception/F9 transféré à sa tête. Prendre le runtime de réception ensemble,
 jamais app.js seul. Discriminant IDE vert et anciens rouges gardés séparément.
+
+
+## Oracle HTTP corrigé, preuve distincte et runtime inchangé
+
+Source **`3aa5b508aa74d9b440b2a2c3ee4ea045d6143944`**, branche `cx-archi-attachment-http-oracle-04dec-r1`.
+Cas exact seul : **1/0/0,1.51s**, aucun ignoré, **validation-iwa_aij2VERT/nettoyé/restes[]**.
+Aucun autre test ni F9 lancé dans cette reprise. Le discriminant IDE7ef et l'ancien
+complément9/1 demeurent leurs verdicts historiques ; pas de somme en vert fictif.
+
+Cette invocation a observé le workspace **`/tmp/.tmpGsCDX8/petit-depot`**, distinct du dossier
+d'état TeammateFiles. Le reçu réel rend **`pieces/903bc99ecaa28948f92d2a8b7abae4e6/file-opaque.bin`**, dont la cible
+canonique est sous ce workspace. Les34octets opaques sont récupérés depuis ce fichier
+et comparés octet pour octet au corps envoyé AVANT cleanup ; même reçu/handle/path,
+même workspace et mêmes octets APRÈS close/open backend avec session réelle.
+SHA256 avant/après `95862343bd52c33796f16c18b970356c4445c960618e9d4378c903e4b3662f12`.
+Corps/réponse/mailbox/racine/cible/b64 observé et close sont sauvegardés avant leurs
+assertions. Aucun fichier destination créé par juge, transcodage ou import ; vrai
+traitement HTTP inchangé. Opt-in hôte privé4096/unePJ/mixte refusé identique,
+fabrique/generate/scout/fournisseur0. Port jetable, ni7991 ni déploiement.
+
+Audit complet : **7772 entrées protégées hors docs et fichier d'oracle, mode/type/OID
+identiques7efb068cd5**,0écart. Seul changement de code =
+attachment_opaque_contract_tests.rs. Aucune modification runtime pour verdir l'oracle.
+La nouvelle preuve ne fabrique pas les observations manquantes de l'ancienne invocation
+nettoyée : ses rouges restent intacts. Elle confirme le contrôle correct sur un nouveau
+cas exact, pas une preuve de crash processus/durabilité électrique ou une qualification
+F9 globale. Réception générique par défaut toujours désactivée.
+
+ED informé de la limite : ses modules locaux format_hint* et leurs témoins restent
+son périmètre sur composition isolée. Les fichiers runtime de réception sont figés
+sur7ef et doivent être repris ensemble si nécessaires, sans app.js copié seul et
+sans modification concurrente non coordonnée. Cet oracle3aa est un fichier de test,
+pas une nouvelle politique/hint ; aucun vert prêté à sa composition ou à son modèle.
+
+Capsule PC `/home/lucied/.cache/rag3weaver-build/archi-attachment-http-oracle-proofs-v1`,
+11fichiers/268252octets avant manifeste et reçu de rehash, manifesteSHA256
+`00cd133c238ed708431098372b19d2464e72cb96ac625115bad9300d7f92576d`, tous réhashs concordants. Audit/runtime, corps/réponses, octets
+avant/après, script exact et reçu du confinement conservés. Docs de preuves sur
+branche `cx-archi-attachment-http-oracle-proofs-04dec-r1`, WT PC suffixe `-proofs`.
+Pas d'enqueue, intégration ou service public déduits du push ; ticket ouvert.

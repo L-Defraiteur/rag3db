@@ -935,3 +935,13 @@ workspace réel/reçu/bytes avant nettoyage puis aprèsclose/open. Runtime7ef, o
 4096et bornes inchangés, ni nouvelle route ni fix pour verdir. ED informé de la
 frontière des fichiers sur sa composition isolée. Aucun autre témoin rejoué ; anciens
 rouges et discriminant IDE séparés. Pin/verdict à ajouter après le cas exact.
+
+
+Oracle HTTPopaque seul corrigé sur3aa5b508aa74d9b440b2a2c3ee4ea045d6143944,1/0/0,1.51s,
+validation-iwa_aij2VERT/nettoyée/restes[]. Racine workspace et reçu capturés avant
+cleanup,34octets exacts au chemin relatif puis aprèsclose/open, mêmehandle/racine/hash.
+Audit7772entrées protégées mode/type/OID==7ef,0écart : pas de correction runtime,
+opt-in4096/unePJ/mixte refusé inchangé. Discriminant IDE vert et vieux rouges restent
+séparés ; F9/global non joués. ED informé du périmètre format_hint* et du runtime
+figé sur sa composition isolée. CapsulePC11f/268252octets,
+manifest00cd133c238ed708431098372b19d2464e72cb96ac625115bad9300d7f92576d réhash concordant. Pas de modèle/fournisseur/7991/enqueue/deploiement.
