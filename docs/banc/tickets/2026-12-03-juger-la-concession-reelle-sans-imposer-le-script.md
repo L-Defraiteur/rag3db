@@ -806,3 +806,12 @@ Capture sélection/MIME/taille, corps réel, réponse, mailbox et inventaire SHA
 fichiers de tâche avant assertion d'acceptation XLSX. Admission du scheduler occupée
 par fixture test-only APRÈS chargement UI : aucun agent/scout/modèle ne démarre,
 aucun reçu forgé. Hôte loopback éphémère hors7991. Pas d'API ni runtime modifié.
+
+Premier lancement a3d54c95cc : refus préparation sous-module non initialisé,
+validation-259_b7qh conservé ; initialisation puis rouge harnais0/1/0,4.06s,
+validation-va8uk9nq. PNG sélectionné/requête réelle acceptée, mais assertion
+zéro-fabrique trop forte : chat_state sur cette base consulte llm_du_chat pour ses
+métadonnées. Trois consultations toutes refusées par une closure retournant Err,
+sans instance Llm ni generate/scout/fournisseur. XLSX NON ATTEINT. Compteur renommé
+rejets de fabrique, suppression de cette confusion seule ; aucun runtime corrigé,
+ancien rouge et JSON PNG intacts. Reprise avec répertoire de preuves distinct.
