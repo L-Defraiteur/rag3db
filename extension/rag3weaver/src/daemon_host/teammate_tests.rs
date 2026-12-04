@@ -46,6 +46,7 @@ mod commit_what_was_written;
 mod context_rewrite;
 mod conversation_memory;
 mod definitive_external_failure;
+mod definitive_external_failure_empty_remaining;
 mod copy_lands;
 mod end_text;
 mod facts_across_steps;
