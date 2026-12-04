@@ -75,3 +75,13 @@ PC connected-*. ED : les deux points sont maintenant portés dans backend.rs,
 source capturée sous vue d'appel avant worker, collisions intrinsèques refusées.
 Reste : autres familles via agent, vues divergentes/refus de repli à caractériser,
 qualification globale et installation du sidecar ; ticket non clôturé.
+
+## Extension des familles agent : arrêt compilation
+
+Branche isolée codex/tty-agent-document-families-04dec, témoin aa04ce1b7b,
+rapport05-familles-documentaires-par-agent.md. Premier essai : E0507 capture
+model_path déplacée de la fabrique Fn au callback ; rc1 validation-96z2cm8t,
+aucune suite exécutée. Diagnostic et bruts conservés avant rotation. Les treize
+cas prévus restent non joués ; aucun défaut parseur ni vert de famille agent déduit.
+Arrêt au premier nouveau rouge, sans correction/rejeu. Aucun diff parallèle sur
+le raccord ED. Vert XLSX historique d5072c1099 inchangé.
