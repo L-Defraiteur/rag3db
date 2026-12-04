@@ -1,0 +1,33 @@
+# Rendre au modèle la phase et les compteurs déjà publiés par le suivi de l’index
+
+- **État** : ouvert
+- **Famille** : produit
+- **Gravité** : réponse incomplète et relances inutiles
+- **Atteignable en service** : oui, par show_progress dans le terminal pendant une première indexation.
+- **Touche rag3weaver** : oui, hôte de l’atelier et résultat texte.
+- **Pour** : orchestration et architecture
+- **Signalé par** : Lucie pendant la première indexation sur la tablette le 4 décembre.
+
+L’extrait de l’agent répète que les compteurs ne sont pas disponibles. Le flux du même backend publie une phase vecteurs à 41816 sur 118974 tandis que le texte consulte l’état occupé du catalogue. Ce signal n’établit ni la disponibilité ni l’absence d’une génération de recherche. Le dernier compteur doit correspondre au suivi en cours du dépôt demandé et ne pas survivre à sa fin. Le test doit confronter le résultat de l’outil à la trame du flux.
+
+Le témoin ciblé lit le même échantillon de la phase vecteurs dans le flux et dans le texte de l’outil (600/1000). Après le verdict, l’ancien compteur disparaît. Contrôle réussi sur branche. La notification qui ouvre un tour est suivie séparément au ticket Archi du 16 novembre.
+
+## Identifier la source sur la carte d’index
+
+La carte doit répondre à « quel dossier est indexé ? » dès son affichage et garder la même réponse après succès, fin partielle ou échec, y compris si on la rouvre. Afficher le chemin du dossier source effectivement indexé sur l’hôte, même pour une cible hors Git. Pour un worktree, montrer sa propre racine. Le chemin du manifeste, de la base et le dossier courant de l’agent ne remplacent pas cette information.
+
+Si applicable, afficher le dépôt distant GitHub sous forme hôte/propriétaire/dépôt et la branche observée au lancement. Si HEAD est détachée, afficher le commit court connu. Pour un Git local sans distant, la branche reste utile ; pour un dossier non Git, le chemin suffit. Utiliser uniquement des métadonnées visibles dans la tâche, sans URL brute ni identifiant de connexion. Réemployer l’identité du catalogue et le libellé désambiguïsé du reçu. Conserver cette identité pour l’exécution affichée même si le worktree change ensuite de branche. La progression et le verdict évoluent indépendamment de cet en-tête.
+
+À la lecture du code, carte_si_avance compose actuellement un titre dépôt/branche ; le chemin racine et l’identité distante ne sont pas des champs du reçu de carte. Témoin demandé dans l’interface effective : depuis un dossier parent, distinguer deux worktrees homonymes, lire la racine source et les informations Git au démarrage puis après verdict et réouverture ; couvrir un dossier hors Git, un distant absent, HEAD détachée et l’absence de secrets. Vérifier la parité IDE/TTY là où la carte est rendue. Qualification visuelle à faire.
+
+## Voir et piloter la surveillance des fichiers
+
+La carte du dossier présente séparément la progression du premier index et l’état effectif de la surveillance des changements. Un index terminé reste consultable quand la surveillance est en pause et peut être périmé. Ne jamais déduire « active » de la seule présence de watches dans le manifeste. Si l’hôte ne confirme pas l’état, l’indiquer. Pour une source qui ne peut pas être surveillée, indiquer « non applicable ».
+
+Prévoir sur la carte et dans les outils proposés à l’agent la lecture de cet état et les actions « Activer la surveillance » et « Mettre en pause ». Employer le même contrôle hôte sur la cible autorisée, identifiée par son handle. La simple découverte d’une cible n’autorise pas à piloter son observateur. Si plusieurs tâches partagent le même observateur, expliciter la portée de l’action avant tout arrêt qui les affecterait. Mettre la surveillance en pause ne ferme pas la tâche, ne supprime pas l’index et n’annule pas une indexation déjà engagée.
+
+Recette sur un worktree jetable : vérifier qu’une modification externe y devient cherchable sous surveillance, suspendre, vérifier que les données déjà publiées restent interrogeables et que le changement suivant n’est pas repris par l’observateur, puis réactiver et vérifier le rattrapage. Comparer les retours des outils et les états de la carte, pendant l’indexation et après son verdict. Aucun changement de surveillance demandé sur un dépôt de travail de Lucie.
+
+### Prise ED — identité visuelle et recensement surveillance
+
+Branche PC codex/ed-index-card-identity-04dec, base master d5beef3300. [Rapport ED 17](../../everything-declarative/04-12-2026/17-contrat-carte-index-et-temoin-prepare.md). Reçu actuel vérifié : pas de racine ni identité Git distante ; rendu IDE dépend uniquement du titre. Nouveau témoin visuel isolé préparé, NON déclaré/compilé/joué, aucun correctif. Identité/handle et instantané de lancement à arrêter avec Recherche (résolution) et Archi (suiveur) avant diff partagé ; projection TTY à coordonner avec son propriétaire. Surveillance recensée côté Backend/WatchHandle/index_states ; pas d'activation déduite des déclarations et pas de capacité publique autorisée de pause établie par cette RO. Aucun observateur, fournisseur, accès Sairen ou service lancé. La qualification de rendu et la matrice demandée restent ouvertes.
