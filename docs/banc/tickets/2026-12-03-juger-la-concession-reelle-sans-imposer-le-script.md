@@ -805,3 +805,19 @@ tâche invoke_created_tool pour recherche→fiche, refus backend réellement cr�
 par une autre tâche ; run_graph conservé pour ses usages existants. Juge métier
 indépendant inchangé. Admission finale mesurée hors fournisseur, scout en vol
 inclus sans réserver/effacer ; arrêt au premier rouge inexpliqué. Aucun payé/pose/dépôt.
+
+### UTC4 et collecteur qualifiés — admission bornée, pas de payé
+
+[Rapport15](../04-12-2026/15-ouverture-utc4-collecteur-et-admission-bornee.md),
+source22bc2faed7 : rouge causal8ac14188c9(0/1/0,23,79s), vert1/0/0,16,53s.
+Ouverture privéeUTC4 b6148c5c...aa2f04 acceptée parCampaign,state ; scope propres
+voies Banc seulement, dépensesUTC3/mois et toute réserve conservées, ancien
+artefact intact. Collecteur concession_attempt passe par vraie boîte de la tâche
+invoke_created_tool recherche→fiche, juge six checks verts ; backend réellement
+créé par autre tâche refusé explicitement ; legacy run_graph inchangé/éprouvé.
+26contrôles de rapprochement. Admission native Ledger.check sans réserver :
+premierinputréel+catalogueactuel+scouthistorique projette0.09603060USD(admis),
+ancienhistoriquegonflé+cataloguelivré+scout0.10960980(refus). Pas garantie du
+coût d'une mission nouvelle ; marge réelle0.04241770/mois, aucun plafond relevé.
+Capturefraîche nonarmée, aucune nouvelle entrée payée lancée, UI/visiteur nonqualifiés,
+zéro console/clé/tablette/dépôt/déploiement. Refus compilation E0597 également gardé.
