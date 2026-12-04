@@ -159,10 +159,22 @@ fn a_real_monthly_cap_end_is_projected_and_visible_without_leaking_to_another_ta
     // Observe the natural live update without reload, polling only from the judge, not the product.
     let until = Instant::now() + Duration::from_secs(4);
     let dom = loop {
-        let v=n.evaluer("({text:document.querySelector('[data-task-thread]')?.innerText,running:document.querySelector('[data-task-thread]')?.dataset.running,terminal:document.querySelector('[data-task-thread]')?.dataset.terminal,ended:[...document.querySelectorAll('[data-task-thread] [data-line-kind=ended]')].map(e=>({text:e.innerText,visible:e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0}))})");
-        if v["text"]
-            .as_str()
-            .is_some_and(|s| s.contains("spending cap reached"))
+        let v=n.evaluer(r#"(() => {
+      const section=document.querySelector('[data-task-thread]');
+      const visible=(rect,node)=>{
+        if(rect.width<=0||rect.height<=0||rect.top<0||rect.left<0||rect.bottom>innerHeight||rect.right>innerWidth)return false;
+        for(let p=node;p;p=p.parentElement){const st=getComputedStyle(p);if(st.display==='none'||st.visibility==='hidden')return false;
+          if(/auto|scroll|hidden|clip/.test(st.overflowX+' '+st.overflowY)){const c=p.getBoundingClientRect();if(rect.top<c.top||rect.bottom>c.bottom||rect.left<c.left||rect.right>c.right)return false;}}
+        return true;
+      };
+      const reasonVisible=(e)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let t;
+        while(t=w.nextNode()){const at=t.textContent.indexOf('spending cap reached');if(at<0)continue;const r=document.createRange();r.setStart(t,at);r.setEnd(t,at+'spending cap reached'.length);const rs=[...r.getClientRects()];if(rs.length&&rs.every(x=>visible(x,t.parentElement)))return true;}return false;};
+      return {text:section?.innerText,running:section?.dataset.running,terminal:section?.dataset.terminal,
+        ended:[...document.querySelectorAll('[data-task-thread] [data-line-kind=ended]')].map(e=>({text:e.innerText,visible:reasonVisible(e)}))};
+    })()"#);
+        if v["ended"]
+            .as_array()
+            .is_some_and(|xs| xs.iter().any(|e| e["visible"] == true))
             || Instant::now() > until
         {
             break v;
@@ -192,7 +204,11 @@ fn a_real_monthly_cap_end_is_projected_and_visible_without_leaking_to_another_ta
     assert_eq!(proof["metadata"]["result"]["running"], false);
     assert!(lines.is_empty(), "refusal occurs before reservation");
     assert!(
-        !files.mailbox().iter().any(|l| l["kind"] == "step_done"),
+        !proof["metadata"]["result"]["mailbox"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|l| l["kind"] == "step_done"),
         "no invented successful step"
     );
     for view in [&proof["conversation"], &proof["verbose"]] {

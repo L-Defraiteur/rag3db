@@ -69,6 +69,9 @@ pub fn compose(table: &Value, lines: &[Value], turns: &[Value], verbosity: &str)
     let person = table["names"]["person"].as_str().unwrap_or("toi").to_string();
     let teammate = lines.iter().find(|l| l["from"] == "teammate").and_then(|l| l["name"].as_str()).or_else(|| table["names"]["teammate"].as_str()).unwrap_or("équipier").to_string();
     let host_instruction = table["host_instruction"].as_str().unwrap_or("consigne de l'hôte");
+    let terminal_label = table["terminal"]["label"].as_str().unwrap_or("tour terminé");
+    let clears_terminal = strs(&table["terminal"]["cleared_by"]);
+    let mut terminal: Option<Value> = None;
     let at_of = |v: &Value, k: &str| v[k].as_u64().or_else(|| v[k].as_f64().map(|f| f as u64));
 
     let mut events: Vec<(u64, usize, Value)> = Vec::new();
@@ -102,7 +105,16 @@ pub fn compose(table: &Value, lines: &[Value], turns: &[Value], verbosity: &str)
     for (i, l) in lines.iter().enumerate() {
         let at = at_of(l, "at").unwrap_or(0);
         let (f, k) = (from(l), kind(l));
-        if k == "step_done" && f == "teammate" {
+        // Mailbox order is authoritative, even when two receipts share their timestamp.
+        if f != "host" && f != "teammate" && clears_terminal.contains(&k) {
+            terminal = None;
+        }
+        if k == "ended" && f == "host" {
+            let item = json!({"kind":"terminal", "line_kind":"ended", "id":l["id"],
+                "at":l["at"], "who":f, "label":terminal_label, "text":l["text"], "by":l["by"], "spent":l["spent"]});
+            terminal = Some(item.clone());
+            push(&mut events, at, item);
+        } else if k == "step_done" && f == "teammate" {
             let text = l["text"].as_str().unwrap_or_default();
             let body = longest(i).map(|r| lines[r]);
             push(&mut events, at, json!({
@@ -193,7 +205,7 @@ pub fn compose(table: &Value, lines: &[Value], turns: &[Value], verbosity: &str)
         }
     }
     flush(&mut items, &mut run);
-    json!({ "verbosity": if verbose { "verbose" } else { "conversation" }, "names": { "person": person, "teammate": teammate }, "items": items })
+    json!({ "verbosity": if verbose { "verbose" } else { "conversation" }, "names": { "person": person, "teammate": teammate }, "items": items, "terminal": terminal })
 }
 
 /// Add native actions of runs actually descended from this task's step. The final adapter JSON is never read.

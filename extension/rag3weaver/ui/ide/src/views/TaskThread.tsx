@@ -61,30 +61,45 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
   };
   // **The thread as the host composes it** (GET /ide/teammate/thread): shown as it is.
   const [items, setItems] = useState<ThreadItem[] | null>(null);
+  const [terminal, setTerminal] = useState<ThreadItem | null>(null);
   const [activityLimited, setActivityLimited] = useState(false);
   // A host too old for this route answers a page (or 404), not JSON: said plainly, never a parser's error, and read
   // again by itself every few seconds until the host serves it (Lucie, 30 November 2026).
   const TOO_OLD = "L'hôte ne sert pas encore le fil de tâche (version trop ancienne) ; il se relira seul quand il sera à jour.";
   const [tooOld, setTooOld] = useState(false);
-  const loadThread = () =>
-    fetch(`/ide/teammate/thread?${new URLSearchParams({ backend, task, verbosity })}`)
+  // The same freshness boundary as the task's mailbox: an old page or an older initial
+  // snapshot must never restore its terminal reason over the current task's projection.
+  const threadRead = useRef(0);
+  const threadContext = useRef("");
+  threadContext.current = JSON.stringify([backend, task, verbosity]);
+  const loadThread = () => {
+    const context = JSON.stringify([backend, task, verbosity]);
+    if (context !== threadContext.current) return Promise.resolve();
+    const generation = ++threadRead.current;
+    const current = () => generation === threadRead.current && context === threadContext.current;
+    return fetch(`/ide/teammate/thread?${new URLSearchParams({ backend, task, verbosity })}`)
       .then(async (r) => {
+        if (!current()) return;
         const json = (r.headers.get("Content-Type") ?? "").includes("json");
         if (!r.ok || !json) {
           setTooOld(true);
           return;
         }
         const v = await r.json();
+        if (!current()) return;
         setTooOld(false);
         if (v.ok) {
           setItems(v.result.items ?? []);
+          setTerminal(v.result.terminal ?? null);
           setActivityLimited(v.result.activity_limited === true);
           setError(null);
         } else setError(v.error ?? "le fil ne se lit pas");
       })
-      .catch(() => setTooOld(true));
+      .catch(() => { if (current()) setTooOld(true); });
+  };
   useEffect(() => {
     void loadThread();
+    return () => { threadRead.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend, task, verbosity]);
   useEffect(() => {
@@ -152,7 +167,7 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
       off();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifest, task]);
+  }, [manifest, backend, task, verbosity]);
   // **An answer to what waits** (the terminal's o / n): `answer`, in reply to the waiting line; `approved` for an
   // approval or a held command.
   const answer = async (to: Record<string, unknown>, text: string, approved?: boolean) => {
@@ -193,11 +208,12 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
       setSending(false);
     }
   };
+  const ended = !running && !waiting && terminal !== null;
   return (
-    <section data-task-thread data-running={String(running)} data-verbosity={verbosity} className="flex min-w-0 flex-col gap-3 rounded-[var(--hive-radius)] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-4">
+    <section data-task-thread data-terminal={String(ended)} data-running={String(running)} data-verbosity={verbosity} className="flex min-w-0 flex-col gap-3 rounded-[var(--hive-radius)] border border-[var(--hive-border)] bg-[var(--hive-panel)] p-4">
       <div className="flex items-center gap-2 text-sm">
         <span className="font-semibold">Le fil</span>
-        <span className="text-xs text-[var(--hive-text-2)]">{running ? "l'équipier travaille" : "l'équipier attend"}</span>
+        <span className="text-xs text-[var(--hive-text-2)]">{running ? "l'équipier travaille" : ended ? String(terminal?.label ?? "tour terminé") : "l'équipier attend"}</span>
         <span className="ml-auto inline-flex rounded-[8px] border border-[var(--hive-border)] p-0.5 text-xs" role="group" aria-label="verbosité">
           {TABLE.verbosity.values.map((v) => (
             <button key={v} type="button" data-verbosity-choice={v} aria-pressed={verbosity === v} onClick={() => setVerbosity(v)}
@@ -293,6 +309,13 @@ function Item({ it }: { it: ThreadItem }) {
       return <ToolGroup it={it} />;
     case "conclusion":
       return <Conclusion it={it} />;
+    case "terminal":
+      return (
+        <div id={anchor(it)} data-item="terminal" data-line-kind="ended" className={LIT} role="status" title={said(it)}>
+          <div className="text-xs text-[var(--hive-text-2)]">{String(it.label ?? "tour terminé")}</div>
+          <div data-terminal-reason><NoticeCard notice={{ from: String(it.who ?? "host"), text: String(it.text ?? ""), link: null, at: it.at }} /></div>
+        </div>
+      );
     case "notice":
       return (
         <div id={anchor(it)} data-item="notice" data-line-kind="notice" className={LIT}>
