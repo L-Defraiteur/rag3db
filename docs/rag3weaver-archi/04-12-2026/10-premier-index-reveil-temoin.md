@@ -138,3 +138,14 @@ Preuves locales PC à conserver :
 - `/home/lucied/.cache/rag3weaver-build/validations/validation-nrimr881/verdict.json`.
 
 Aucun fournisseur réel, aucune session Sairen, aucun service partagé ou file.
+
+Précision Lucie/C7 `018aeb0eb1dda3160543a460ace605aa664a1fe5` relue après
+le verdict23a4 : une fin sans réponse ne vaut PAS arrêt utilisateur et doit
+recevoir le verdict également. Aucune exception déduite du rouge3297. Les
+exercices3297(2fichiers) et23a4(15fichiers) ne sont pas une comparaison causale.
+Comparaison contrôlée à faire : mêmes15fichiers/hôte/barrière/scénario, seule
+réponse du premier tour variable ; traces séparées verdict→boîte→nouveau tour→
+avis effectif→clôture. Dans23a4 : absence en boîte mesurée, absence de nouveau
+tour mesurée, avis non atteint ; aucun défaut d'affichage démontré. Tour actif
+et stop explicite restent des contrôles distincts. Aucune nouvelle passe
+engagée après ce compte rendu du premier invariant manquant.
