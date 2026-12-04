@@ -68,3 +68,9 @@ le contrat de features complet est daemon,code,rag3db-native. Les deux
 sorties0test et l'échec de --list sans exportSDK sont conservés comme
 refus de recette, pas comme rouges causaux ni verts. Aucun invariant
 A/B/C n'a été exécuté. Exiger présence du nom dans --list avant jeu.
+
+Premier inventaire daemon87c221 : compilation refusée par -D warnings,
+variable manifest inutilisée dans le nouveau harnais ligne77. Aucun test
+exécuté. Diagnostic avant diff : renommer uniquement en _manifest ; garder
+journal daemon-inventaire.log, publier avant nouvel inventaire. Aucun
+correctif produit ni affaiblissement des warnings.

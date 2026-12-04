@@ -74,7 +74,7 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
         })
     };
     let path = memory.to_string_lossy().to_string();
-    let (dir, host, manifest, parent) = banc_avec(model.clone(), move |c| {
+    let (dir, host, _manifest, parent) = banc_avec(model.clone(), move |c| {
         c["imports"] = json!([{"backend":path,"tools":["put_fiche","put_source","get_fiche"]}]);
     });
     let roots = || crate::code_tree::Roots { config: dir.path().join("project-config"), data: dir.path().join("project-data") };
