@@ -143,3 +143,90 @@ fn a_started_index_keeps_its_origin_after_branch_change_and_host_reopen() {
         assert_eq!(card_origin(&current_b), Some(origin_a), "changing branch must not relabel the running index");
         assert_eq!(card_origin(&reopened), Some(origin_a), "a fresh host must read the persisted execution origin, not current HEAD B");
 }
+
+/// The existing index graph returns a valid receipt without the host's new origin capsule.
+/// Preserve it untouched, as an older receipt would be, then exercise the normal host reader.
+#[test]
+fn a_legacy_index_receipt_stays_unknown_after_branch_change_and_host_reopen() {
+    let d = tempfile::tempdir().unwrap();
+    let depot = d.path().join("legacy-repo");
+    std::fs::create_dir_all(depot.join("src")).unwrap();
+    for i in 0..15 {
+        std::fs::write(depot.join(format!("src/f{i}.rs")), format!("pub fn f{i}() -> u32 {{ {i} }}\n")).unwrap();
+    }
+    for args in [&["init", "-q", "-b", "legacy-a"][..], &["config", "user.name", "Witness"], &["config", "user.email", "witness@example.org"], &["add", "-A"], &["commit", "-q", "-m", "legacy fixture"]] { git(&depot, args); }
+    let workspace = d.path().join("workshop");
+    std::fs::create_dir_all(&workspace).unwrap();
+    let (atelier, roots) = atelier_pose(d.path(), &workspace);
+    let source = roots.config.join("atelier/templates/backends/code/backend.json");
+    let registered = crate::code_tree::add_files(&roots, &depot, &source.display().to_string(), Some("code-legacy-repo")).unwrap();
+    let mut m: Value = serde_json::from_slice(&std::fs::read(&registered.manifest).unwrap()).unwrap();
+    m["embeddings"]["address"] = json!(service_granite());
+    m["embeddings"]["catch_up_on_open"] = json!(false);
+    std::fs::write(&registered.manifest, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    let head = || {
+        let output = std::process::Command::new("git").arg("-C").arg(&depot).args(["rev-parse", "--verify", "HEAD"]).output().unwrap();
+        assert!(output.status.success());
+        String::from_utf8(output.stdout).unwrap().trim().to_string()
+    };
+    let head_a = head();
+    let model: ChatModel = Arc::new(|_| -> Result<Arc<dyn Llm>, String> { Err("no model allowed in legacy origin witness".into()) });
+    let host = Arc::new(hote(d.path(), model.clone()).with_racines_de_code(roots.clone()).with_runs_root(d.path().join("runs")));
+    host.se_connaitre();
+    let target = host.hosted(&registered.manifest).unwrap();
+    host.with_backend(&target, |b| b.catalog.lock().unwrap().note_measured_embedding_rate(
+        crate::estimate::Rate::from_sample(100_000, Duration::from_secs(1)).unwrap(),
+    ).unwrap()).unwrap();
+    // Real unchanged graph entry: no stripping fields from a newly captured receipt, no fake journal.
+    let legacy = host.with_backend(&target, |b| b.call("index", json!({"confirm":true}))).unwrap().unwrap();
+    let original = serde_json::to_vec(&legacy).unwrap();
+    let journal = super::super::journal_du_recu(&legacy).expect("the real index graph returned its journal");
+    let capsule = crate::builtin_templates::state_dir_of(&registered.manifest).join("index-origin.json");
+    let mut evidence = json!({"stage":"legacy_graph_receipt", "original_receipt":legacy,
+        "original_blake3":format!("{}", blake3::hash(&original)), "expected_head_a":head_a,
+        "journal":journal,"capsule_before_reopen":capsule.exists()});
+    save_origin_evidence(&evidence);
+    assert_eq!(legacy["validation"]["accepted"], true, "legacy receipt must be genuinely accepted: {evidence}");
+    assert!(legacy.get("index_origin").is_none() && card_origin(&legacy).is_none(), "fixture is a real receipt without origin");
+    let end = Instant::now() + Duration::from_secs(120);
+    loop {
+        let done = std::fs::read_to_string(&journal).ok().is_some_and(|s| s.lines().last().is_some_and(|l| l.starts_with(crate::dataflow::index_nodes::DONE_LINE)));
+        let running = host.with_backend(&target, |b| crate::dataflow::index_nodes::indexings_running(&b.catalog)).unwrap();
+        if done && running == 0 { break; }
+        assert!(Instant::now() < end, "legacy index never completed: {evidence}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    evidence["journal_after_completion"] = json!(std::fs::read_to_string(&journal).unwrap());
+    git(&depot, &["checkout", "-q", "-b", "legacy-b"]);
+    git(&depot, &["commit", "-q", "--allow-empty", "-m", "new HEAD, same source bytes"]);
+    let head_b = head();
+    assert_ne!(head_a, head_b);
+    evidence["expected_head_b"] = json!(head_b);
+    let session = host.open_session("legacy origin fixture", None, Vec::new(), None);
+    evidence["close"] = host.close(Some(&session), &registered.manifest);
+    evidence["stage"] = json!("legacy_closed_under_b");
+    save_origin_evidence(&evidence);
+    assert_eq!(evidence["close"]["ok"], true);
+    drop(target);
+    drop(host);
+    let reopened_host = Arc::new(hote(d.path(), model).with_racines_de_code(roots).with_runs_root(d.path().join("runs")));
+    reopened_host.se_connaitre();
+    let reopened_target = reopened_host.hosted(&registered.manifest).unwrap();
+    reopened_host.with_backend(&reopened_target, |_| ()).unwrap();
+    let caller = reopened_host.hosted(&atelier).unwrap();
+    let response = reopened_host.with_backend(&caller, |b| b.call("show_progress", json!({"repo":depot}))).unwrap().unwrap();
+    evidence["stage"] = json!("legacy_fresh_host_show_progress");
+    evidence["show_progress"] = response.clone();
+    evidence["capsule_after_show_progress"] = json!(capsule.exists());
+    evidence["original_unchanged"] = json!(serde_json::to_vec(&legacy).unwrap() == original);
+    save_origin_evidence(&evidence);
+    println!("LEGACY_INDEX_ORIGIN_EVIDENCE={evidence}");
+    assert_eq!(card_origin(&response), Some(&Value::Null), "[legacy invariant] unknown origin must be explicit, not rebuilt from HEAD: {response}");
+    let text = response["result"].as_str().unwrap();
+    assert!(text.contains("identité de lancement non conservée"), "unknown must be said explicitly: {response}");
+    for forbidden in [&head_a, &head_b, "legacy-a", "legacy-b"] {
+        assert!(!text.contains(forbidden), "no observed or published HEAD may be substituted for an unknown launch origin: {response}");
+    }
+    assert!(!capsule.exists(), "reading a legacy receipt must not mint a captured origin");
+    assert_eq!(serde_json::to_vec(&legacy).unwrap(), original, "the original legacy receipt is never mutated");
+}

@@ -134,3 +134,14 @@ Capsule interne corrélée au journal accepté, titre et show_progress sans
 nouveauGit ; ancien reçu sans capsule=>null et inconnu explicite (cas séparé
 non qualifié par c391). Aucun UI, union99aed, provider, F9/global, file ou
 intégration revendiqués. Témoin rouge c391 intact ; ticket ouvert.
+
+### Contrôle indépendant ancien reçu — avant exercice
+
+Archi branche codex/archi-index-origin-legacy-04dec, base7991d92d40/produit081015af75.
+Témoin seul ajouté, aucun produit ou UI modifié. Reçu réellement obtenu par
+le graphe index inchangé sans capsule hôte (pas de suppression de champ d'un
+reçu neuf), journal réel achevé. Original conservé et empreinté sans mutation.
+BrancheA→B sur mêmesoctets, fermeture puis nouvelhôte/réouverture/show_progress.
+Attendus : index_originnull, inconnu explicite, aucune substitution A/B/HEAD
+dans texte d'origine, aucune capsule fabriquée par lecture. Prépublication puis
+un seul exact sous poste ; au rouge arrêt/diagnostic, aucun correctif anticipé.
