@@ -68,6 +68,7 @@ fn a_parent_task_searches_the_returned_attached_target_and_opens_its_passage() {
         m["workspace"]["sandbox"]["network"] = json!(false);
     });
     assert!(!a.host.with_backend(&a.h, |b| b.prepared().manifest.entities.contains_key("Scope")).unwrap(), "parent must have no code index");
+    let session = a.host.open_session("fixture-attached-routing", None, Vec::new(), None);
     let alpha = petit_depot(&d.path().join("A"));
     let beta = petit_depot(&d.path().join("B"));
     let mut receipts = Vec::new();
@@ -93,7 +94,7 @@ fn a_parent_task_searches_the_returned_attached_target_and_opens_its_passage() {
         assert_eq!(repeated["label"], receipts.last().unwrap()["label"]);
         let m = a.host.racines_de_code().unwrap().manifest_for_tree(repo).unwrap().unwrap();
         let before = std::fs::read(&m).unwrap();
-        let closed = a.host.close(None, &m);
+        let closed = a.host.close(Some(&session), &m);
         assert_eq!(closed["result"]["closed"], true, "fixture backend must close: {closed}");
         let reopened = a.appeler("attach_worktree", json!({"path":repo})).unwrap();
         let reopened: Value = serde_json::from_str(reopened["result"].as_str().unwrap().lines().find_map(|l| l.strip_prefix("Reçu : ")).unwrap()).unwrap();

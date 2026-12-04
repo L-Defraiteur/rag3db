@@ -95,3 +95,13 @@ manifest98225ae46ce25b2ac160a23b0195eb7528aeb6bd4254e5b4db453bd2daa50ef4.
 La future correction du harnais doit créer une vraie session fixture et la
 transmettre au close, sans retirer le contrôle de session. Contrat complet
 handles et raccord Archi toujours distincts, aucun vert transféré.
+
+### Reprise bornée du harnais après revue de 331608447e
+
+Reprise autorisée : ouvrir une session fixture via open_session puis fournir
+Some(&session) à close. Aucun contrôle produit retiré, aucun autre changement
+runtime. Publier cette correction avant une seule exécution de l'exact existant
+sur tête propre exacte, même poste CPU32G/j8/SDK2589/target-recherche/garde,
+timeout900. Nouveaux journaux PC distincts ; arrêt au premier nouveau rouge,
+pas de reprise des quatre autres exacts dans cette autorisation. Aucun accès
+utilisateur/Sairen, fournisseur ou déploiement.
