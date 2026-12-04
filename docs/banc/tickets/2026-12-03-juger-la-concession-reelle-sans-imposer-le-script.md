@@ -568,3 +568,13 @@ runtime (daemon natif), -Ddead-code. Arrêt, validation-eqc11es_ ROUGE1,
 restes[]/nettoyé ; paquet template-discovery-20261204-green-v1 conservé.
 Correction : cfg du vrai consommateur, helpers également sous test ; aucun
 allow(dead_code)/faux usage, pas de changement de comportement des lectures.
+
+## Découverte avant création : raccord produit qualifié
+
+Source9050af69c06864624125383f8a47d2cbd1201ee9,
+branchecx-ed-template-discovery-04dec-r1. Outil backend_templates, source
+partagée avec création ; aucun gabarit cible nommé au modèle.
+Rouge9589 puis29/0/0/features9/9 ; rouge F9 intermédiaire aa735 conservé.
+[Rapport ED et manifeste](../../everything-declarative/04-12-2026/02-decouverte-des-gabarits-avant-creation.md).
+Ticket ouvert : Banc garde la preuve publique/échantillon sur composition neuve.
+Aucun dépôt, fournisseur, file, UI ou L1 ; aucun vert transféré.
