@@ -80,8 +80,9 @@ fn exercise(bytes:&[u8],name:&str,expected_xlsx:bool) {
     let notices=captured["turns"].as_array().unwrap().iter().filter(|t|t["metadata"]["kind"]=="attachment_format_hint").collect::<Vec<_>>();
     assert_eq!(notices.len(),usize::from(expected_xlsx));
     if let Some(notice)=notices.first() {
-        assert!(notice["content"].as_str().unwrap().contains("backend_templates"));
+        let reader_offered=captured["tools"].as_array().unwrap().iter().any(|d|d["name"]=="read_document");
+        let action=if reader_offered {"read_document"} else {"backend_templates"};
+        assert!(notice["content"].as_str().unwrap().contains(action));
         assert!(!notice["content"].as_str().unwrap().contains("describe_document"));
-        assert!(!notice["content"].as_str().unwrap().contains("read_document"));
     }
 }

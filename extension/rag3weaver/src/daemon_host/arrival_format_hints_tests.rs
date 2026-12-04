@@ -271,3 +271,41 @@ fn actual_agent_refresh_does_not_advise_a_tool_revoked_by_its_own_guard() {
         "revoked capability must not be advised: {observed}"
     );
 }
+
+#[cfg(target_os="linux")]
+#[test]
+fn a_direct_reader_hint_tracks_effective_choices_revocation_collision_and_selected_source() {
+    assert!(crate::workspace_documents::available());
+    let d=tempfile::tempdir().unwrap();
+    let workspace=d.path().join("workspace"); std::fs::create_dir(&workspace).unwrap();
+    let files=TeammateFiles::new(d.path().join("task"),"A");std::fs::create_dir(&files.dir).unwrap();
+    let store=Store::open(&files,&workspace,4096).unwrap();
+    let reference=store.put("piece.xlsx",include_bytes!("../../tests/fixtures/attachment-reception/synthetic.xlsx")).unwrap();
+    files.append_with("lucie","request",None,"observe",&json!({"attachments":[reference]})).unwrap();
+    let seen=Arc::new(Mutex::new(Vec::new()));let capture=seen.clone();
+    let model=CallbackLlm::new("direct-controls",32768,move |turns,opts,sink| {
+        capture.lock().unwrap().push(turns.iter().filter(|t|t.metadata.as_ref().is_some_and(|m|m["kind"]=="attachment_format_hint")).count());
+        MockLlm::new("captured").generate(turns,opts,sink)
+    });
+    let source=Arc::new(crate::code_tools::WorkingTree::new(&workspace));
+    let advice=ArrivalAdvice::for_step(&model,files.clone(),workspace.clone(),4096,crate::code_tools::RootPolicy::under([workspace.clone()])).unwrap().with_source(Some(source));
+    let definition=crate::workspace_documents::definition();
+    let reader=ToolDef{name:"read_document".into(),description:definition["description"].as_str().unwrap().into(),parameters:definition["inputSchema"].clone()};
+    let read_file=ToolDef{name:"read_file".into(),description:"read grant".into(),parameters:json!({"type":"object"})};
+    let mut opts=GenOptions::default();opts.tools=vec![read_file.clone(),reader.clone()];
+    let turns=vec![Turn::user("observe")];let mut sink=crate::llm::StringSink::default();
+    advice.generate(&turns,&opts,&mut sink).unwrap(); // actual direct offer
+    opts.tool_choice=ToolChoice::None;advice.generate(&turns,&opts,&mut sink).unwrap();
+    opts.tool_choice=ToolChoice::Function("read_document".into());advice.generate(&turns,&opts,&mut sink).unwrap();
+    opts.tool_choice=ToolChoice::Function("read_file".into());advice.generate(&turns,&opts,&mut sink).unwrap();
+    opts.tool_choice=ToolChoice::Auto;opts.tools=vec![read_file.clone()];advice.generate(&turns,&opts,&mut sink).unwrap(); // revoked
+    opts.tools=vec![read_file.clone(),reader.clone(),reader.clone()];advice.generate(&turns,&opts,&mut sink).unwrap(); // collision
+    let mut replaced=reader.clone();replaced.parameters["required"]=json!(["path","unknown"]);
+    opts.tools=vec![read_file.clone(),replaced];advice.generate(&turns,&opts,&mut sink).unwrap();
+    opts.tools=vec![read_file,reader];
+    let other=d.path().join("other");std::fs::create_dir_all(other.join(std::path::Path::new(&reference.path).parent().unwrap())).unwrap();std::fs::write(other.join(&reference.path),b"different source").unwrap();
+    let foreign=ArrivalAdvice::for_step(&model,files,workspace.clone(),4096,crate::code_tools::RootPolicy::under([workspace])).unwrap().with_source(Some(Arc::new(crate::code_tools::WorkingTree::new(other))));
+    foreign.generate(&turns,&opts,&mut sink).unwrap();
+    assert_eq!(*seen.lock().unwrap(),vec![1,0,1,0,0,0,0,0],"never advise a missing, replaced or differently sourced tool");
+    assert!(turns.iter().all(|t|t.metadata.is_none()),"advice must remain ephemeral");
+}

@@ -50,13 +50,27 @@ fn a_received_workbook_is_advised_read_and_rendered_by_the_same_agent_turn() {
         "Lis la pièce reçue avec les capacités réellement proposées et montre les valeurs avec leurs repères.",
         &json!({"by":{"kind":"human","client":"fixture"},"attachments":[{"name":"piece.xlsx","mime":"application/octet-stream","data_base64":base64::engine::general_purpose::STANDARD.encode(bytes)}]})).unwrap();
     let observed=rx.recv_timeout(Duration::from_secs(60)).expect("real generation completes scripted observation");
-    let proof=json!({"receipt":receipt,"observation":observed});
+    // Wait for the real host to publish the assistant answer, not merely the callback to prepare it.
+    let task=host.tache(&h.id,"arrival-reader").unwrap();
+    let end=std::time::Instant::now()+Duration::from_secs(30);
+    let visible_turns=loop {
+        let state=host.chat_state(&task.id).unwrap();
+        let turns=state["turns"].as_array().cloned().unwrap_or_default();
+        if observed["stage"]!="rendered" || turns.iter().any(|t|t["role"]=="assistant" && t["content"]==observed["visible"]) { break turns; }
+        assert!(std::time::Instant::now()<end,"actual visible assistant answer not published: {state}");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let files=host.teammate_files(&h.id,"arrival-reader").unwrap();
+    let public_thread=crate::daemon_host::thread_view::compose(&crate::daemon_host::thread_progress::table(),&files.mailbox(),&visible_turns,"conversation");
+    let proof=json!({"receipt":receipt,"observation":observed,"published_turns":visible_turns,"public_thread":public_thread});
     let path=std::env::var("ED_ARRIVAL_READER_PROOF").expect("private proof path");
     std::fs::write(path,serde_json::to_vec_pretty(&proof).unwrap()).unwrap();
     assert_eq!(observed["stage"],"rendered","advice does not lead to the actual workspace reader: {observed}");
     assert!(observed["reader"]["result"]["segments"].as_array().unwrap().iter().any(|s|
         s["text"]=="attachment-witness-only" && s["source"]["Cell"]["sheet"]=="Synthetic" && s["source"]["Cell"]["row"]==0 && s["source"]["Cell"]["col"]==0));
     assert!(observed["visible"].as_str().unwrap().contains("attachment-witness-only"));
+    assert!(public_thread.to_string().contains("attachment-witness-only"),"real public thread lacks the reader value");
+    assert!(public_thread.to_string().contains("Synthetic"),"real public thread lacks its cell anchor");
     let refusal=observed["outside"]["content"].as_str().unwrap();
     assert!(refusal.contains("outside")||refusal.contains("hors")||refusal.contains("file_access"),"scope refusal required: {refusal}");
 }

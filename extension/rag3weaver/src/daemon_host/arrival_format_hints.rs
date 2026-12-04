@@ -5,6 +5,7 @@ use crate::llm::{Finish, GenOptions, Llm, LlmError, TokenSink, ToolChoice, Turn,
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
+#[cfg(target_os = "linux")]
 use std::io::Read;
 
 pub(crate) struct ArrivalAdvice<'a> {
