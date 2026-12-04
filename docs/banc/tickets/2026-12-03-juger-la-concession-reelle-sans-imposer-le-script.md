@@ -524,3 +524,20 @@ atteint, pas de contournement par argument hors schema ou appel direct hôte.
 Défaut borné au même pas : pas d'affirmation sur une frontière de pas ultérieure.
 Façade Etanche/created_backend_tools à coordonner avant correction ; aucun patch
 runtime/UI/Nav/film, ni nouveau fournisseur, troisième essai ou exécuteur.
+
+### Raccord ED repris : contrat lisible, lecteur pas encore découvert
+
+[Rapport04](../04-12-2026/04-reprise-discovery-sur-le-pin-ed.md), composition
+f2bb4befa2 sur WT neuf Banc04-12-2026-public-discovery-ed, pinEDd5f6cf1392.
+Initial41schemas exacts ; même pas : création depuis notebook nommé dans
+l'aide, enum backend réellement proposée, manifeste et README créés relus.
+Ancien blocage levé ici, pas d'intégration master annoncée.
+
+Arrêt au prochain rouge : carnet notebook sans lecteur documentaire direct
+dans les contrats offerts ;0/1/0/6.43s,validation-13axydgk ROUGE mais nettoyé,
+restes[]. Échantillon NONQUALIFIÉ, autres gabarits/extensions non joués.
+La création/lecture d'un carnet ne qualifie pas la découverte de TOUS les
+gabarits ; prochain raccord à qualifier = découverte publique des capacités/
+gabarits pertinents, pas injection de données/nom de lecteur ou solution.
+Aucun patch ED supplémentaire, fournisseur, file ou contact autre fil.
+Premier refus Node de recette conservé séparément, avant le test natif.
