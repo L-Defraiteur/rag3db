@@ -80,7 +80,7 @@ fn a_completed_first_index_wakes_its_finished_requesting_task_once() {
                     let (name, args) = if tool || resumed {
                         ("step_done", json!({"item":"", "succeeded":true, "done":if resumed {"Index terminé : utilisatrice prévenue."} else {"Index lancé en fond."}, "remaining":""}))
                     } else { ("attach_worktree", json!({"path":chemin})) };
-                    MockLlm::new("").with_tool_calls(vec![(name.into(), args.to_string())]).generate(turns, opts, sink)
+                    MockLlm::new("").with_tool_calls(vec![(name.to_string(), args.to_string())]).generate(turns, opts, sink)
                 })))
             })
         };
