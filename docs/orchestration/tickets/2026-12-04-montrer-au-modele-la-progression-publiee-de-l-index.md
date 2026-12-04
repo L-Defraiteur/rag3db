@@ -157,3 +157,19 @@ capsule créée ; original comparé octet pour octet.
 [RapportArchi15](../../rag3weaver-archi/04-12-2026/15-ancien-recu-origine-inconnue.md).
 Réserve native ancien reçu du rapport14 levée dans ce périmètre seulement ;
 aucune UI, union99aed, F9, file, intégration ou fournisseur. Ticket ouvert.
+
+### RO puis preuve du replay terminal accessible
+
+ED22/69628845f3 relu : fin200/200 avant reload, identité/exécution inchangées
+après, absence de verdict DOM ; aucune perte d'index déduite. Lectureexistante
+repérée : GET/ide/flux avec depuis ou Last-Event-ID, tampon2048 global, lacune
+explicite après dépassement ; une fenêtre neuve sans curseur ne rejoue rien.
+Reçu chat conserve origine, pas de terminal durable corrélé recensé.
+
+Archi branche codex/archi-index-terminal-read-04dec/base9b3b4e008d : témoin
+natif HTTP seul, deux vrais index du même backend15puis16sources, exécutions
+distinctes, appel GETcookie de témoin sur portjetable. Replay corrélé exact
+contrôlé avant éviction, puis traffic synthétique2050 pour établir lacune et
+inconnu sans substitution. C'est la preuve bornée d'une lecture existante,
+pas une nouvelle API ni une correction UI. Prépublication avant passe unique ;
+arrêt au premier rouge et aucun producteur/origine recréé.
