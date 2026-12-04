@@ -541,3 +541,15 @@ gabarits ; prochain raccord à qualifier = découverte publique des capacités/
 gabarits pertinents, pas injection de données/nom de lecteur ou solution.
 Aucun patch ED supplémentaire, fournisseur, file ou contact autre fil.
 Premier refus Node de recette conservé séparément, avant le test natif.
+
+### Reprise avec découverte de gabarits ED9050af69c0
+
+Composition neuve sur Banc04-12-2026-template-capacity/codex-banc-template-capacity-04dec,
+basea3e964 conservée. Delta initial explicite : backend_templates ajouté et aide
+create_backend changée, autres40définitions antérieures inchangées ; pas égalité
+aveugle de42contre41. But/pièces seuls, recherche de capacité document puis
+lecture des contrats publics retournés et choix selon format de pièce réellement
+listée. Aucun nom de gabarit/lecteur, ligne attendue, oracle ou source interne
+fourni au conducteur. Même DealerFixture/Agent/Etanche, callbacks inertes locaux.
+Vise metadata, ligne bornée et colonnes d'origine ; premier rouge conservé sans
+rejeu aveugle, pas de fournisseur ni nouveau registre/exécuteur/file.
