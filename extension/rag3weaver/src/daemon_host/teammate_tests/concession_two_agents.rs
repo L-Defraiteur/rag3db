@@ -7,6 +7,11 @@ mod catalogue_script;
 #[path = "concession_verification_script.rs"]
 mod verification_script;
 
+/// Historical scripted decisions only; no oracle or expected records.
+pub(crate) fn historical_normalization_control_bindings() -> serde_json::Value {
+    catalogue_script::build("scripted-persistence-control", &[])[3].1["arguments"].clone()
+}
+
 use super::*;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

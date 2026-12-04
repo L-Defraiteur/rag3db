@@ -437,7 +437,12 @@ fn preflight_second_concession_capture_and_index() {
 }
 
 #[test]
-fn public_capacity_discovery_reads_an_original_document_sample() {
+fn public_capacity_discovery_reads_an_original_document_sample() { public_document_path(false); }
+
+#[test]
+fn scripted_agent_persists_reads_and_replays_normalization() { public_document_path(true); }
+
+fn public_document_path(persist:bool) {
     use crate::llm::{CallbackLlm,Finish,ToolCall,Usage};
     use std::sync::Mutex;
     fn one(name:&str,args:Value)->Vec<(String,Value)>{vec![(name.into(),args)]}
@@ -469,7 +474,7 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
                 },
                 1=>{
                     let files=response("list_files");let piece=files.lines().filter_map(|l|l.strip_prefix("- `")).filter_map(|l|l.split('`').next()).find(|p|p.ends_with(".xlsx")).unwrap();
-                    s["piece_from_listing"]=json!(piece);s["format_from_piece"]=json!(Path::new(piece).extension().unwrap().to_str().unwrap());
+                    s["model_piece_from_listing"]=json!(files.lines().filter_map(|l|l.strip_prefix("- `")).filter_map(|l|l.split('`').next()).find(|p|p.ends_with(".json")));s["piece_from_listing"]=json!(piece);s["format_from_piece"]=json!(Path::new(piece).extension().unwrap().to_str().unwrap());
                     let found:Value=serde_json::from_str(&response("backend_templates")).unwrap();
                     if found["ok"]==false{return Ok((Finish::tool_call(stop(&mut s,"template capability search refused").into_iter().map(|(n,a)|ToolCall::new(format!("public-{index}"),n,a.to_string())).collect()),Usage::default()));}
                     let names=found["templates"].as_array().unwrap();s["candidates_from_search"]=json!(names);
@@ -489,7 +494,7 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
                     let ext=s["format_from_piece"].as_str().unwrap().to_lowercase();
                     let selected=contracts.iter().find(|(_,v)|v["README.md"].as_str().is_some_and(|t|{let t=t.to_lowercase();t.contains(&ext)||(ext=="xlsx"&&["excel","classeur","spreadsheet","tableur"].iter().any(|w|t.contains(w)))})).map(|(n,_)|n.clone());
                     if s.get("refused_contract").is_some(){stop(&mut s,"a returned public template contract refused reading")}
-                    else if let Some(name)=selected{s["selected_template_from_capability"]=json!(name);one("create_backend",json!({"template":name,"name":"public-format-probe","files":[s["piece_from_listing"]]}))}
+                    else if let Some(name)=selected{s["selected_template_from_capability"]=json!(name);one("create_backend",json!({"template":name,"name":"public-format-probe","files":if persist{json!([s["piece_from_listing"],s["model_piece_from_listing"]])}else{json!([s["piece_from_listing"]])}}))}
                     else{stop(&mut s,"no returned public contract explains the listed document format")}
                 },
                 3=>{
@@ -524,14 +529,46 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
                         s["sample_reader_from_contract"]=json!(reader.name);s["sample_request"]=args.clone();one(&reader.name,args)
                     }else{stop(&mut s,"no bounded document row reader offered after metadata")}
                 },
-                _=>{
+                6=>{
                     let name=s["sample_reader_from_contract"].as_str().unwrap_or("");let raw=response(name);s["sample_response"]=json!(raw);let v:Value=serde_json::from_str(&raw).unwrap_or(Value::Null);
                     let metadata:Value=serde_json::from_str(s["metadata_response"].as_str().unwrap()).unwrap();
                     let checked=raw_sample::verify(&metadata,&v,&s["sample_request"],None);
                     let ok=checked.is_ok();s["sample_observed"]=json!(ok);s["sample_verification"]=json!(&checked);
                     if let Err(error)=checked{s["gap"]=json!(error);}
-                    one("step_done",json!({"item":"","done":"Contrôle de lecture d'une ligne et des colonnes originales","succeeded":ok,"remaining":""}))
+                    if persist&&ok {
+                        let path=s["creation"]["result"]["files"].as_array().unwrap().iter().filter_map(Value::as_str).find(|p|p.ends_with(".json")).unwrap().to_string();
+                        one("read_declaration",json!({"backend":s["target_from_offered_enum"],"path":path}))
+                    }else{one("step_done",json!({"item":"","done":"Contrôle de lecture d'une ligne et des colonnes originales","succeeded":ok,"remaining":""}))}
                 }
+                7=>{
+                    let answer:Value=serde_json::from_str(&response("read_declaration")).unwrap();
+                    let models:Value=serde_json::from_str(answer["content"].as_str().expect("model piece must be read through the tool")).unwrap();
+                    let historical=dealer::historical_normalization_control_bindings();
+                    let mut manifest:Value=serde_json::from_str(s["created_contract_response"]["content"].as_str().unwrap()).unwrap();
+                    manifest["tools"]["normalize"]=json!({"graph":"tools/normalize.mmd","bindings":{
+                        "rule":historical["transform"],"brands":historical["brands"],"models":models,
+                        "document_wrapper":"#{sheets:[#{name: \"Stock VO\", rows:input}]}"}});
+                    s["scripted_manifest"]=json!(manifest.to_string());
+                    s["scripted_rule_provenance"]=json!("historical scripted catalogue plan; not oracle data and not a DeepSeek decision");
+                    let graph="%% tool: normalize\n%% description: Scripted persisted documentary normalization\n%% param: rows list! -- Documentary records\n%% param: rule string! -- Persisted rule\n%% param: models list! -- Model data read from the piece\n%% param: brands json! -- Scripted aliases\n%% param: document_wrapper string! -- Persisted representation\n%% result: r.result\ngraph LR\n v[\"ValueNode(type='Any', value=$rows)\"]\n d[\"RhaiNode(script=$document_wrapper)\"]\n r[\"RhaiNode(script=$rule, inputs='models,brands', models=$models, brands=$brands)\"]\n v -->|value:value| d\n d -->|result:value| r\n";
+                    s["scripted_graph"]=json!(graph);
+                    one("declare",json!({"backend":s["target_from_offered_enum"],"path":"tools/normalize.mmd","content":graph,"reason":"Scripted persistence witness, not autonomous discovery"}))
+                },
+                8=>{
+                    let answer:Value=serde_json::from_str(&response("declare")).unwrap();s["graph_write"]=answer.clone();
+                    if answer["ok"]==false||answer.get("error").is_some(){stop(&mut s,"persisted graph write refused")}
+                    else{one("declare",json!({"backend":s["target_from_offered_enum"],"path":"backend.json","content":s["scripted_manifest"],"reason":"Persist scripted normalization attachment"}))}
+                },
+                9=>{
+                    let answer:Value=serde_json::from_str(&response("declare")).unwrap();s["manifest_write"]=answer.clone();
+                    if answer["ok"]==false||answer.get("error").is_some(){stop(&mut s,"persisted attachment refused")}
+                    else{one("read_declaration",json!({"backend":s["target_from_offered_enum"],"path":"tools/normalize.mmd"}))}
+                },
+                10=>{let answer:Value=serde_json::from_str(&response("read_declaration")).unwrap();s["graph_readback"]=answer;
+                    one("read_declaration",json!({"backend":s["target_from_offered_enum"],"path":"backend.json"}))},
+                _=>{let answer:Value=serde_json::from_str(&response("read_declaration")).unwrap();s["manifest_readback"]=answer;
+                    let ok=s["graph_readback"]["content"]==s["scripted_graph"]&&s["manifest_readback"]["content"]==s["scripted_manifest"];
+                    s["persisted_readback_equal"]=json!(ok);one("step_done",json!({"item":"","done":"Scripted persisted normalization written and reread","succeeded":ok,"remaining":""}))}
             };
             Ok((Finish::tool_call(actions.into_iter().enumerate().map(|(i,(n,a))|ToolCall::new(format!("public-capacity-{index}-{i}"),n,a.to_string())).collect()),Usage::default()))
         })))
@@ -560,10 +597,26 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
     })();
     save(&proof,"capacity-discovery.json",&observed);save(&proof,"capacity-final-observation.json",&evidence);
     save(&proof,"native-raw-sample-verification.json",&json!({"result":checked,"source_identity_checked_outside_agent":true,"normalization":false}));
+    let replay=if persist {
+        assert!(!fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name));
+        let manifest=PathBuf::from(observed["creation"]["result"]["manifest"].as_str().unwrap());
+        let inspection=tty_normalization::inspect_declared_entry(&manifest,Some("normalize"));
+        save(&proof,"persisted-entry-inspection.json",&json!(&inspection));
+        let r=if observed["persisted_readback_equal"]==true {
+            // Judge-only unseen documentary rows; no expected output enters the actor.
+            let proof:Value=serde_json::from_slice(&std::fs::read("/home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-03-concession/normalization-documentary.receipt.json").unwrap()).unwrap();
+            tty_normalization::replay_rows(&manifest,"normalize","rows",proof["heldout_rows"].as_array().unwrap().clone())
+        }else{Err("agent did not persist and reread normalization".into())};
+        save(&proof,"persisted-normalization-replay.json",&json!({"result":r,"agent_running":false,"actor_calls_at_end":counter.load(Ordering::SeqCst),"scripted_decisions":true,"judge_supplied_rule":false}));Some(r)
+    }else{None};
     fixture.finish().unwrap();
+    if let Some(replay)=replay{assert!(replay.is_ok(),"first persisted normalization gap: {replay:?}");}
     assert_eq!(observed["sample_observed"],true,"first missing link: {}",observed["gap"]);
     assert!(checked.is_ok(),"fresh raw sample and source identity must verify: {checked:?}");
 }
 
 #[path = "concession_sample_verifier.rs"]
 mod raw_sample;
+
+#[path = "concession_tty_normalization.rs"]
+mod tty_normalization;
