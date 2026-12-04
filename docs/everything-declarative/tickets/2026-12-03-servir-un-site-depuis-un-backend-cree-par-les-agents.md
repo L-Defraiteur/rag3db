@@ -301,3 +301,13 @@ contenu», avantopen/écriture/relecture. Pasdepositifmétier,pasderepriseconces
 navigateur/film. Stop sanscorrectif/rejeu ; suiteBanccontenuisContentdansfixture
 seule,sansaffaiblircontrat ni toucherconcession. Preuve
 banc-stock-mutation-schema-20261204/verdict.json,anciensrougesintacts.0paid/pose/dépôt.
+
+### Référence isContent confirmée ; contrôle bloqué sur fiche read
+
+[Rapport30](../../banc/04-12-2026/30-iscontent-confirme-et-entete-lecture.md).
+RéférencenotebookNote.text.isContenttrue relue/SHAconservé. Sourcee46a6d3edb,
+diffseulref.isContenttrue dansfixture :0/1/0,0,00s,validation-r7neqh0h.
+Nouveaurefuschargeurread.mmdsans%%tool:,avantopen/écriture/relecture. Aucun
+navigateur/concession/filmrepris,stockinchangé. Stop sanscorrectif/rejeu ;
+suiteBancficheoutilreadconformecontrat,puisréellemutation/relectureisolées.
+Pièces banc-stock-mutation-content-20261204/verdict.json.0fournisseur/dépôt/pose.
