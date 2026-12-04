@@ -835,3 +835,18 @@ ED confirme que create_backend(files) ne couvre pas cette capacité et aucun ver
 sur source/copie ; OutputKeep/chemin hôte ne sont pas assimilés à un handle de pièce.
 Tant que réception refusée : handle/copie/reprise/lecture NON ATTEINTS, et non pas
 qualifiés par la présence d'un fichier temporaire. Pas d'API publique modifiée.
+
+### Preuves de réception et matrice achevée, défaut non corrigé
+
+[Rapport réception/matrice](../../rag3weaver-archi/04-12-2026/03-premiere-reception-et-matrice-des-formats.md).
+Premier rouge causal6e132cc1c5 conservé : PNG accepté, XLSX valide refusé au MIME,
+0/1/0,4.23s validation-jhkl00b3ROUGE/nettoyé. Matrice séparée53ef9d1234 : onze
+contrôles indépendants1/0/0 sans ignoré, validation-s_hljiyjVERT/nettoyé, CONFIRMENT
+le refus des TXT/MD/CSV/PDF/DOCX/ODT/PPTX/XLSM/XLS/XLSB/ODS ; pas de réception verte.
+Sélections/corps/réponses et inventaires avant/après attestés, HTTP200/JSONokfalse,
+gate_level seul en boîte, pas request ni fichier joint. Corpus synthétique/fixtures
+projet validées, aucun format demandé omis. Ni contenu actif, modèle, scout ni paiement.
+Handle/lecture/copie/reprise durable des pièces refusées NON ATTEINTS. Rapport distingue
+chemin image PNG et handle opaque ; garde le critère réel de conservation par outil.
+57preuves PC/4397348octets, manifeste9aa28518e4978eb63b8cd9e33cbfb6c82d94ea1583159d78ca4605aa5b5b44b0,
+réhash concordant. Aucun runtime/API/type autorisé modifié, aucun dépôt/file/déploiement.
