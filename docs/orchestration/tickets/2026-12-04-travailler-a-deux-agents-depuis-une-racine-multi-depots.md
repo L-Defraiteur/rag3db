@@ -189,3 +189,7 @@ Un verrou sur poser seul ne protège pas le fast path de l'hôte qui voit le
 fichier. Correction prévue : réemployer with_tree_registration, préparer à
 l'écart, écrire la provenance pour le chemin final puis publier atomiquement.
 Pas de suppression/réparation silencieuse d'installation incomplète existante.
+
+## Archi — deux TTY simultanés sur7671, 5 décembre
+
+Une passe exacte source7671cbc89e, configuration vierge et témoin9862 byte-identique : deux clients code0/deux tâches distinctes, démarrage franchi. Premier rouge suivant : choix/contexte projet, IDs déclarés absents des six tours, selected_project=null/implicite multi-root. 0/1/0, 7.25s, validation-ggx6yix9 nettoyée/restes[]. e4ec non importé, pas de vert aval ; présence/boîte non atteintes. Arrêt sans mutation/rejeu. Voir [rapport Archi03](../../rag3weaver-archi/05-12-2026/03-deux-tty-demarres-sur-bootstrap-recherche.md).
