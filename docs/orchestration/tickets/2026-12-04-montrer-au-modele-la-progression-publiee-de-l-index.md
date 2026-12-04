@@ -122,3 +122,7 @@ reçu projeté dans le processus. Coupure/crash/IO/vues alternatives non qualifi
 par le témoin natifA/B ; ne pas déduire une garantie de source figée.
 Publication avant un seul exercicec391, arrêt au premier nouveau rouge ;
 aucune composition UI, provider, Sairen, fusion, file ou déploiement.
+
+### Composition explicite ED de la projection seule
+
+Nouvelle branche codex/ed-index-card-origin-04dec sur hôte081015af755722403c50ae5291f8ce839624f11e ; cc36b06e88 et d433b7aa9c ancêtres vérifiés, union réveil99aed absente. Témoin9c9da952b3 repris octet pour octet, ancien rouge/films intacts. Aucun calcul Git, backend, suiveur ou capteur ajouté : projection de ui.index_origin, absence explicite et événements filtrés par execution_id. Le repli Rag global n'est pas une preuve de verdict pour une exécution donnée ; aucun tel repli sur cette carte. Bundle depuis sources réunies, puis exact visuel unique sous poste, reçu/DOM/film avant assertion ; arrêt au premier nouveau rouge. Pas F9/file/déploiement.

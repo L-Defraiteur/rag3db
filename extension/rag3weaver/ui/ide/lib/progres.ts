@@ -10,6 +10,8 @@ import { onFlux } from "@/lib/host";
 export type Avancement = { phase: string; fait: number; total: number; pourcent: number; debit: number | null; unite: string; recu: number };
 
 const parManifeste = new Map<string, Avancement>();
+// Legacy callers follow a manifest; execution cards must never borrow another run's state.
+const cle = (manifest: string, execution?: string | null) => execution ? JSON.stringify([manifest, execution]) : manifest;
 /// La fin du dernier index de chaque dépôt, dite en mots (`RepoIndexed`).
 export type FinDIndex = { ok: boolean; texte: string };
 const finis = new Map<string, FinDIndex>();
@@ -23,8 +25,10 @@ onFlux((d) => {
     fluxOuvert = e.kind === "ouvert";
     prevenir();
   } else if (e.kind === "IndexProgress") {
-    finis.delete(d.backend);
-    parManifeste.set(d.backend, {
+    const keys = [d.backend, ...(typeof e.execution_id === "string" && e.execution_id ? [cle(d.backend, e.execution_id)] : [])];
+    for (const key of keys) {
+    finis.delete(key);
+    parManifeste.set(key, {
       phase: String(e.phase ?? ""),
       fait: Number(e.fait ?? 0),
       total: Number(e.total ?? 0),
@@ -33,14 +37,18 @@ onFlux((d) => {
       unite: String(e.unite ?? ""),
       recu: Date.now(),
     });
+    }
     prevenir();
   } else if (e.kind === "RepoIndexed") {
-    parManifeste.delete(d.backend);
+    const keys = [d.backend, ...(typeof e.execution_id === "string" && e.execution_id ? [cle(d.backend, e.execution_id)] : [])];
     const comptes = [typeof e.fichiers === "number" ? `${e.fichiers} fichiers` : null, typeof e.symboles === "number" ? `${e.symboles} symboles` : null].filter(Boolean).join(", ");
-    finis.set(d.backend, {
+    for (const key of keys) {
+    parManifeste.delete(key);
+    finis.set(key, {
       ok: e.ok === true,
       texte: e.ok === true ? `terminé${comptes ? " : " + comptes : ""}${e.reste ? ` — vecteurs en dette : ${e.reste}` : ""}` : `en échec : ${String(e.erreur ?? "raison inconnue")}`,
     });
+    }
     prevenir();
   }
 });
@@ -49,7 +57,7 @@ onFlux((d) => {
 const figeMs = () => (window as unknown as { __ideFigeMs?: number }).__ideFigeMs ?? 120_000;
 
 /// L'avancement d'un dépôt (par son manifeste), s'il en court un, et l'état du flux.
-export function useAvancement(manifeste?: string): { a: Avancement | null; fige: number | null; fluxOuvert: boolean } {
+export function useAvancement(manifeste?: string, execution?: string | null): { a: Avancement | null; fige: number | null; fluxOuvert: boolean } {
   const [, rendre] = useState(0);
   useEffect(() => {
     const f = () => rendre((n) => n + 1);
@@ -60,13 +68,13 @@ export function useAvancement(manifeste?: string): { a: Avancement | null; fige:
       window.clearInterval(horloge);
     };
   }, []);
-  const a = manifeste ? (parManifeste.get(manifeste) ?? null) : null;
+  const a = manifeste && execution !== null ? (parManifeste.get(cle(manifeste, execution)) ?? null) : null;
   const depuis = a ? Date.now() - a.recu : 0;
   return { a, fige: a && depuis >= figeMs() ? Math.floor(depuis / 60_000) : null, fluxOuvert };
 }
 
 /// La fin du dernier index d'un dépôt, s'il en a fini un depuis l'ouverture de la page.
-export function useFinDIndex(manifeste?: string): FinDIndex | null {
+export function useFinDIndex(manifeste?: string, execution?: string | null): FinDIndex | null {
   const [, rendre] = useState(0);
   useEffect(() => {
     const f = () => rendre((n) => n + 1);
@@ -75,7 +83,7 @@ export function useFinDIndex(manifeste?: string): FinDIndex | null {
       abonnes.delete(f);
     };
   }, []);
-  return manifeste ? (finis.get(manifeste) ?? null) : null;
+  return manifeste && execution !== null ? (finis.get(cle(manifeste, execution)) ?? null) : null;
 }
 
 /// L'avancement en mots : « vecteurs 60 % (600/1000 morceaux) · 410 morceaux/s ».

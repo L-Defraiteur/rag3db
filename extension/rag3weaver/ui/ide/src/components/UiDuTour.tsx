@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import { onFlux, type Rag, type UiComposant } from "@/lib/host";
 import { avancementText, useAvancement, useFinDIndex } from "@/lib/progres";
 
@@ -92,34 +92,39 @@ export function UiDuTour({ ui }: { ui?: UiComposant[] }) {
 /// La carte de l'avancement d'un index : la phase, une barre, le pourcentage, le débit,
 /// « figé depuis », « flux coupé » ; à la fin, ce que l'index a pris (ou son échec).
 function CarteAvancement({ u }: { u: UiComposant }) {
-  const { a, fige, fluxOuvert } = useAvancement(u.manifest);
-  const fin = useFinDIndex(u.manifest);
-  const rag = useContext(RagDesDepots).get(u.repo ?? "");
-  const titre = u.titre ?? u.repo ?? "";
-  // Sans rien du flux depuis l'ouverture de la page (une carte relue) : l'état connu.
-  const connu = !a && !fin && rag ? (rag.state === "indexed" ? "fini" : rag.state === "indexing" ? "en-cours" : null) : null;
-  const etat = a ? "en-cours" : fin ? (fin.ok ? "fini" : "echec") : (connu ?? "en-attente");
+  const received = u.index_origin;
+  const origin = received?.version === 1 && received.execution_id && received.target?.context?.target?.kind === "backend" && received.target.context.target.id === u.repo && received.target.root ? received : null;
+  const { a, fige, fluxOuvert } = useAvancement(u.manifest, origin?.execution_id ?? null);
+  const fin = useFinDIndex(u.manifest, origin?.execution_id ?? null);
+  // RagDesDepots is manifest-global, not a verdict for this execution.
+  const titre = origin?.target.label ?? u.titre ?? u.repo ?? "";
+  // Without a correlated event, the manifest's current Rag is not this run's verdict.
+  const etat = a ? "en-cours" : fin ? (fin.ok ? "fini" : "echec") : "en-attente";
   return (
-    <div className="carte-avancement border rounded-lg px-3 py-2 text-xs" data-repo={u.repo ?? ""} data-etat={etat} data-pourcent={a?.pourcent ?? ""}>
+    <div className="carte-avancement border rounded-lg px-3 py-2 text-xs" data-repo={u.repo ?? ""} data-execution={origin?.execution_id ?? ""} data-etat={etat} data-pourcent={a?.pourcent ?? ""}>
       <div className="flex justify-between gap-2">
         <span className="font-medium text-foreground/90">index {titre}</span>
-        <span className="text-muted-foreground">{a ? `${a.pourcent} %` : fin ? (fin.ok ? "terminé" : "en échec") : connu === "fini" ? "prêt" : connu === "en-cours" && rag?.percent != null ? `${rag.percent} %` : "…"}</span>
+        <span className="text-muted-foreground">{a ? `${a.pourcent} %` : fin ? (fin.ok ? "terminé" : "en échec") : "…"}</span>
       </div>
+      {origin ? <div className="index-origin mt-1">
+        <div className="index-root font-mono break-all">{origin.target.root}</div>
+        {origin.target.git ? <div className="index-git text-muted-foreground">
+          {origin.target.git.remote ? <span className="index-remote">{origin.target.git.remote} · </span> : null}
+          {origin.target.git.branch ? <span className="index-branch">branche observée : {origin.target.git.branch}</span> : origin.target.git.commit ? <span className="index-commit">HEAD détachée observée : {origin.target.git.commit.slice(0, 12)}</span> : null}
+          <span> · Git observé au lancement, pas attestation du commit indexé</span>
+        </div> : null}
+      </div> : <div className="index-origin-unknown text-muted-foreground mt-1">identité de lancement non conservée</div>}
       <div className="barre h-1.5 rounded bg-muted mt-1.5 overflow-hidden" aria-hidden>
-        <div className="h-full bg-primary transition-[width]" style={{ width: `${a ? a.pourcent : fin?.ok || connu === "fini" ? 100 : (rag?.percent ?? 0)}%` }} />
+        <div className="h-full bg-primary transition-[width]" style={{ width: `${a ? a.pourcent : fin?.ok ? 100 : 0}%` }} />
       </div>
       <div className="texte text-muted-foreground mt-1">
         {a
           ? avancementText(a, fige, fluxOuvert)
           : fin
             ? fin.texte
-            : connu === "fini"
-              ? "index prêt"
-              : connu === "en-cours"
-                ? `index en cours${rag?.percent != null ? ` (${rag.percent} %)` : ""} : son avancement viendra sur le flux`
-                : fluxOuvert
-                  ? "en attente de son avancement sur le flux"
-                  : "flux coupé"}
+            : fluxOuvert
+              ? "état de cette exécution non disponible ; en attente du flux corrélé"
+              : "flux coupé"}
       </div>
     </div>
   );
