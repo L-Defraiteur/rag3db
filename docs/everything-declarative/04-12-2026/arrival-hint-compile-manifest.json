@@ -1,0 +1,81 @@
+{
+  "root": "/home/lucied/.cache/rag3weaver-build/journaux-ed/arrival-hint-context-20261204-red-v1",
+  "source": "ae73eeb2db58582f4cc78907a7ee9074d554903e",
+  "files": [
+    {
+      "path": "outer.log",
+      "bytes": 314,
+      "sha256": "f962dd5e945c6e88f301d0d7d7aff3e911c64deb0efec81fbbd812dc8a9389d5"
+    },
+    {
+      "path": "run.sh",
+      "bytes": 1629,
+      "sha256": "273f2ce181b0eddc8471fa8d89df91aa1daacdc9c683ff265dbdf9bba7a05bfc"
+    },
+    {
+      "path": "sdk-after.log",
+      "bytes": 697,
+      "sha256": "22b08adcda58d7b1c95b1d48143d9ecbc6d3cd0e6013d80a86aacb49a4529a6c"
+    },
+    {
+      "path": "sdk-before.log",
+      "bytes": 697,
+      "sha256": "22b08adcda58d7b1c95b1d48143d9ecbc6d3cd0e6013d80a86aacb49a4529a6c"
+    },
+    {
+      "path": "sdk-export.log",
+      "bytes": 448,
+      "sha256": "64528d2445d45ac2a8e6af3f30b007b53040dacf7ed74ce78f5fd278448d05d4"
+    },
+    {
+      "path": "source.sha",
+      "bytes": 41,
+      "sha256": "cd15e52cf64a0993185919f3ca683ebe471bad34654fa295fd859adbaddd23f7"
+    },
+    {
+      "path": "superviseur/validation-gi7c9dm_/autorite.json",
+      "bytes": 457,
+      "sha256": "8ca5d3ff1023696f84e034ba9ff6e6780e21e947b6e75263410d3fff00f166a6"
+    },
+    {
+      "path": "superviseur/validation-gi7c9dm_/bus.xml",
+      "bytes": 239,
+      "sha256": "321f4d77512a33bb99ae5ca8b20097dab8739983aaa28a57efe23176068d7b93"
+    },
+    {
+      "path": "superviseur/validation-gi7c9dm_/enfants.json",
+      "bytes": 34971,
+      "sha256": "523bff0e76aee4dab862da977845e51de31201464593464e77b7a3e8acd78084"
+    },
+    {
+      "path": "superviseur/validation-gi7c9dm_/recette.json",
+      "bytes": 740,
+      "sha256": "11932623ee6f23e69439b8a8575c767a43c59082e8d08780b5386a63d470d21f"
+    },
+    {
+      "path": "superviseur/validation-gi7c9dm_/verdict.json",
+      "bytes": 124,
+      "sha256": "fbf11cc1734b1370929a7ca08ca25ee09ace910e06259ac9070816fd38113e6c"
+    },
+    {
+      "path": "target-guard.log",
+      "bytes": 217,
+      "sha256": "ef01d93d5ba0aadab661b5920514465430e4e3b03e4a551bc609efea9efc40fd"
+    },
+    {
+      "path": "target-size",
+      "bytes": 76,
+      "sha256": "731f615cdfefe0775041b93bd512d73cd8794c52a817efa308db418c1df23b45"
+    },
+    {
+      "path": "test.log",
+      "bytes": 17900,
+      "sha256": "982b9a283602fb7ea8cafe00ab6c8c26b99940efada2e074228903a130d99afb"
+    },
+    {
+      "path": "test.rc",
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    }
+  ]
+}

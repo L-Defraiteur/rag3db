@@ -985,3 +985,12 @@ le Store existant et la vraie sonde TTY pour distinguer source/probe/contexte.
 Le prochain rouge attendu est l'absence d'indice, pas un ancien rouge HTTP réassigné.
 Contrôles texte et catalogue révoqué restent à jouer ensuite seulement si la règle
 d'arrêt au premier rouge l'autorise. CP ReadFileNode/FileSource restent intacts.
+
+### Premier refus de préparation du témoin réel d'indice d'arrivée
+
+Composition d8667ef/3aa+3bf+22cc, témoin ae73eeb2db publié avant passe : compilation
+E0277 sur snapshot opts.tools (ToolDef non Serialize). AUCUN test ni réception,
+probe ou génération joué ; pas un rouge produit d'indice. ScopeROUGE101/nettoyé/restes[].
+[Diagnostic et correctif de harnais identifié, non appliqué](../../everything-declarative/04-12-2026/09-refus-de-compilation-du-harnais-contexte-arrivee.md).
+Arrêt au premier nouveau rouge respecté, pas de rejeu. Accord point Archi94b4 conservé ;
+aucun hook production ajouté et contrôles texte/révocation/outil absent restent à jouer.
