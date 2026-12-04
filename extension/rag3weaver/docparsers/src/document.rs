@@ -638,7 +638,7 @@ fn paragraphs<F: Fn(usize) -> Anchor>(
                         let mut n = 1;
                         for a in e.attributes() {
                             let a = a.map_err(invalid)?;
-                            let (resolved, local) = reader.resolve_attribute(a.key);
+                            let (resolved, local) = reader.resolver().resolve_attribute(a.key);
                             if matches!(resolved,ResolveResult::Bound(n)if n.0==T)
                                 && local.as_ref() == "c"
                             {

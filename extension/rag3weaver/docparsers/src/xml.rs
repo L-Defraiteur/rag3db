@@ -53,7 +53,7 @@ pub(crate) fn elements(bytes: &[u8]) -> Result<Vec<Element>> {
                         .map_err(|_| Error::Invalid)?
                         .into_owned();
                     attrs.insert(a.key.as_ref().to_owned(), value.clone());
-                    let (resolved, local) = r.resolve_attribute(a.key);
+                    let (resolved, local) = r.resolver().resolve_attribute(a.key);
                     if let ResolveResult::Bound(n) = resolved {
                         if n.0.len() > 4096 {
                             return Err(Error::Limit);
