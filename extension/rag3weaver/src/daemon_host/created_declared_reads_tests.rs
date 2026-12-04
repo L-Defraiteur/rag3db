@@ -117,8 +117,8 @@ fn a_shipped_search_is_readable_without_changing_the_free_graph_policy() {
     assert!(content.get("error").is_none() && content["ok"]!=false,"{content}");
     assert_eq!(result.metadata.unwrap()["invocation"]["operation"],"search_notes");
     make(&tools,"free");
-    let create_entity="%% tool: make_target\n%% description: declares a target for the policy witness\n%% result: d.report\ngraph LR\n d[\"DeclareEntityNode(name='ReadTarget',schema={\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"label\\\":{\\\"type\\\":\\\"string\\\"}}})\"]\n";
-    let created=play(&tools,"run_graph",json!({"backend":"free","mermaid":create_entity,"arguments":{},"dry_run":false}));
+    let create_entity="%% tool: make_target\n%% description: declares a target for the policy witness\n%% param: schema json! -- The target schema.\n%% result: d.report\ngraph LR\n d[\"DeclareEntityNode(name='ReadTarget',schema=$schema)\"]\n";
+    let created=play(&tools,"run_graph",json!({"backend":"free","mermaid":create_entity,"arguments":{"schema":{"type":"object","properties":{"label":{"type":"string"}}}},"dry_run":false}));
     assert!(created.get("error").is_none(),"authorized setup graph: {created}");
     let read=play(&tools,"read_declaration",json!({"backend":"free","path":"backend.json"}));
     let manifest:Value=serde_json::from_str(read["content"].as_str().unwrap()).unwrap();

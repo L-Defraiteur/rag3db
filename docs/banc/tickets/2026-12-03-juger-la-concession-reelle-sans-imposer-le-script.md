@@ -750,3 +750,10 @@ conserve le vrai reçu ; contrôler son identité/opération/run puis la valeur,
 ne pas supprimer la métadonnée produit. Le contrôle graphe libre vise une entité
 inconnue, donc refuse AVANT politique ; créer d'abord une cible valide avec
 les outils déjà autorisés. Fixes de témoins seulement, runtime inchangé.
+
+c1de5a9543 :3/1/0,1.01s, validation-csh0tw_0 ROUGE/nettoyé.
+Invocation, autorité, collisions et révocation vertes. Dernier arrêt dans
+la fixture de préparation : JSON de DeclareEntityNode suréchappé. Passer ce
+schéma en paramètre json du graphe, sans assouplir le parseur ni la politique.
+Recherche commune/reçu déjà atteints avant cette préparation ; aucun résultat
+métier ajouté. Runtime inchangé, paquet green-v4 conservé.
