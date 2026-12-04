@@ -1,0 +1,134 @@
+# Servir un site depuis un backend rag3weaver créé par les agents
+
+- **État** : ouvert — jalon après le premier essai concession avec DeepSeek
+- **Famille** : produit
+- **Gravité** : planification de la démo et qualification du parcours visiteur
+- **Atteignable en service** : non établi de bout en bout pour le site concession
+- **Touche rag3weaver** : oui, gabarits de backends, exposition HTTP et politiques d’accès
+- **Pour** : Everything Declarative pour le contrat d’exposition, Banc pour la preuve navigateur
+- **Signalé par** : Lucie, discussion du 3 décembre sur le site concession, le CRUD et les droits
+- **Ouvert le** : 3 décembre 2026
+
+## Demande de Lucie
+
+Depuis le but et les pièces de stock, les agents doivent construire un site de concession et son backend rag3weaver à la volée. Un visiteur décrit la voiture recherchée, filtre les résultats par prix et ouvre une fiche. Les réponses viennent du stock chargé dans ce backend. [Vision des applications déclaratives](../../orchestration/visions/2026-11-11-applications-declaratives-et-contrats-d-effets.md)
+
+## Point de départ et questions à trancher
+
+Le gabarit `donnees` sert à déclarer des entités et à ingérer et sélectionner les enregistrements. Le témoin HTTP `a_visitor_without_a_token_searches_the_declared_texts_and_reaches_nothing_else` exerce une route de recherche du gabarit `site-docs`. Il reste à établir comment les agents découvrent les capacités disponibles et relient les opérations du nouveau backend aux routes du site. La trace du premier essai DeepSeek aidera à situer la difficulté.
+
+Deux pistes à évaluer avec les déclarations existantes :
+
+- Un helper CRUD pourrait produire des opérations inspectables à partir d’une entité. L’agent choisirait lesquelles créer et lesquelles exposer au site. La recherche par description et le filtre de prix ont leurs propres critères métier.
+- Une politique d’accès pourrait associer une route, une opération et son public. L’hôte vérifierait l’identité, le droit et le périmètre des données à chaque appel. Exemple à éprouver si un espace vendeur est ajouté : le visiteur lit le stock publié, le vendeur modifie une annonce de sa concession et une tentative sur une autre concession est refusée.
+
+## Choix du serveur pour la démo
+
+Utiliser directement les routes de rag3weaver lorsqu’elles couvrent les appels du site et les droits du visiteur. Si une capacité manque, l’équipe peut composer le backend avec un serveur applicatif, par exemple NestJS. Consigner ce que ce serveur ajoute concrètement, comme la gestion de session ou l’adaptation d’une route HTTP. Le stock, la recherche et la lecture des fiches restent servis par le backend rag3weaver créé pendant la mission. Dans les deux cas, la preuve visiteur ci-dessous s’applique et la trace permet de suivre la requête jusqu’à ce backend.
+
+Une troisième composition est possible en principe : le serveur web Rust porte les routes du site et utilise la crate `rag3weaver` comme bibliothèque dans son propre processus. La crate contient une cible bibliothèque. Pour qualifier cette option, vérifier depuis une application Rust consommatrice que son API permet de créer le backend à la volée, d’exécuter la recherche et de lire une fiche. La trace des appels Rust doit alors relier la requête HTTP du visiteur à cette instance du backend.
+
+## Critère de fin du jalon visiteur
+
+Sur hôte jetable, partir des pièces seules. Conserver l’identité du backend créé et la liaison de ses opérations aux routes. Dans un navigateur visiteur neuf, filmer une recherche en langage naturel, un filtre par prix et l’ouverture d’une fiche. Vérifier les références et les prix contre l’attendu conservé côté juge. Modifier ensuite un prix dans le stock de test et constater le prix mis à jour sur la fiche après rechargement. Conserver la trace des requêtes vers ce backend et vérifier que le navigateur visiteur ne reçoit aucun jeton d’administration.
+
+Ce ticket suit la preuve de bout en bout. Le choix des helpers reste ouvert. Le parcours de démonstration tourne sur l’hôte jetable dans le cadre des autorisations de déploiement en vigueur.
+
+## Recoupement ED du 4 décembre — routes locales et publication visiteur
+
+Lecture des sources sur luciepc, sans lancement de serveur ni nouvelle exécution des témoins.
+Le parcours API acquis par Banc ne vaut pas encore preuve du parcours navigateur public.
+
+### Liaisons déjà déclarables localement
+
+Le manifeste accepte `routes`, dont chaque entrée associe une méthode et un chemin à un
+`tool`, avec une `view` facultative. Recherche, filtre et fiche peuvent chacun viser leur
+outil déclaré ; les paramètres de chemin, de requête et de corps sont traduits selon son
+schéma. `Backend::route` appelle cet outil avec les validateurs et la politique du backend,
+puis rend son résultat en JSON ou dans une vue. Aucun helper CRUD supplémentaire n'est
+nécessaire pour établir ces trois liaisons lorsque les trois outils existent déjà.
+
+Sources : `extension/rag3weaver/src/routes.rs` (`RouteDecl`, `arguments`) et
+`extension/rag3weaver/src/backend.rs` (`Backend::route`). Le serveur
+`rag3weaver-backend serve --manifest <backend.json>` les sert sans jeton, exclusivement en
+boucle locale. Ce prototype n'a pas d'authentification ; il possède aussi `POST /arret`.
+Ce n'est donc pas une porte publique à publier telle quelle derrière un tunnel.
+Voir `extension/rag3weaver/src/serve.rs` et les témoins existants
+`serve_answers_a_route_over_http_and_hands_the_backend_back_on_stop` et
+`serve_refuses_an_address_outside_the_local_loop` dans `backend_reload_tests.rs`.
+Ces noms désignent des témoins présents en source, pas des exécutions nouvelles de ce jalon.
+
+### Trois autorités à ne pas confondre
+
+- `invoke_created_tool` est une façade de la tâche : propriété du backend créé, périmètre et
+  lectures autorisées sont vérifiés. Ce reçu de tâche n'accorde aucun droit à un visiteur.
+- Les appels administratifs de l'hôte, notamment `/call`, restent derrière leur porte à
+  jeton. Le navigateur du site ne doit pas recevoir ce jeton pour les atteindre.
+- La porte publique existante est une table `public.json`, désignée au démarrage par
+  `RAG3WEAVER_PUBLIC_TABLE`. Son contrat strict permet une recherche liée à un manifeste
+  et un outil, avec des bornes et des origines CORS déclarées. `/public/search` transmet
+  seulement `q` et `lang`, puis projette `title`, `page`, `excerpt` ; elle n'expose pas un
+  filtre de prix ou une fiche générique. CORS ne constitue pas une autorisation métier.
+
+Sources : `extension/rag3weaver/src/public_entry.rs` (`PublicTable`, `SearchDecl`,
+`PublicEntry::answer`, `hits_of`), dispatch HTTP de `daemon_host.rs`, et témoin
+`a_visitor_without_a_token_searches_the_declared_texts_and_reaches_nothing_else` dans
+`daemon_host/public_entry_tests.rs`. Ce dernier couvre la recherche documentaire et le
+refus sans jeton de `/call`, `/etat`, `/describe`, pas la concession entière.
+
+### Contrat public minimal à éprouver — proposition, non implémentée
+
+La déclaration de publication doit lier explicitement chaque route visiteur à une identité
+de backend autorisée et à une opération de lecture précise : recherche, filtre, fiche.
+Elle doit conserver les schémas d'arguments et de résultats de ces outils, la référence
+métier ouvrable et leurs limites d'exécution. Le visiteur ne choisit pas un manifeste,
+un backend ou une opération arbitraire pour sortir de cette liaison. Déclarer un outil
+ou créer un backend ne le publie pas automatiquement.
+
+La première capacité non établie dans les portes HTTP relues est cette liaison générique
+entre routes publiées, opérations autorisées et autorité visiteur. ED porte le contrat,
+le propriétaire du runtime HTTP son application, Banc la preuve navigateur. Il reste à
+choisir explicitement entre une porte déclarative du runtime et une adaptation applicative
+bornée ; cette note ne tranche ni ne déploie cette composition. Les droits vendeur,
+les écritures et le CRUD restent hors de ce minimum de lecture.
+
+### Preuve attendue et frontière du navigateur local — pour Banc
+
+Un navigateur local neuf peut déjà éprouver les routes déclarées du backend créé :
+recherche naturelle, filtre de prix, référence retournée puis fiche correspondante,
+avec traces liant les trois lectures à la même instance et résultats comparés à l'attendu.
+Il peut aussi constater qu'aucun jeton administrateur n'est transmis. Cela ne prouve pas
+une politique publique : la boucle locale est la frontière du serveur prototype.
+
+Pour qualifier la porte visiteur, il faudra en plus établir :
+
+- seules les trois lectures explicitement publiées sont appelables ; une route non publiée
+  et une opération d'écriture sont refusées sans effet ;
+- aucun jeton administrateur n'apparaît dans les URL, ressources, stockage ou requêtes du
+  navigateur ;
+- une référence ou une tentative de sélection d'un autre backend réellement existant ne
+  permet ni lecture ni fuite de son contenu ; les collisions de noms ne changent pas la cible ;
+- des arguments invalides sont refusés par le contrat, et une modification ou révocation
+  de publication ne conserve pas une autorisation périmée ;
+- le filtre et la fiche gardent l'identité métier du résultat, et le rechargement après
+  modification autorisée du prix retrouve le stock attendu, selon le critère de fin ci-dessus.
+
+Aucun service, accès réseau, droit, clé, runtime ou fichier de preuve Banc modifié par ce
+recoupement. Ticket maintenu ouvert ; aucune preuve publique nouvelle ni dépôt en file.
+
+## Premier contrôle Banc — 4 décembre, liaisons absentes
+
+[Rapport Banc18](../../banc/04-12-2026/18-premier-controle-visiteur-liaisons-absentes.md).
+Contrat documentaire3262d2d1b5 recoupé avec les reçus du dernier parcours scripté
+22bc2faed7, sans rejeu : backend atelier-vo/b73f8b8b17b1 créé par tâche,
+appel agent declare puis read_declaration exacts. Outils catalogue_vo/fiche_vo/
+search_vo présents, **routes absent du manifeste livré**. Verdict
+ROUGE_DECLARATION_VISITEUR_ABSENTE, arrêt avant serveur/navigateur/film.
+Pas lacune runtime démontrée ni vert visiteur hérité des reçus API.
+
+Première étape restante portée par les agents du scénario : déclarer et relire
+les liaisons site local→opérations du backend et livrer l'interface visiteur.
+Banc ne les fabrique pas côté juge. Ensuite seulement qualifier navigateur neuf,
+recherche/filtre/fiche, valeurs indépendantes et absence de jeton administrateur.
+Preuve privéePC banc-visitor-bindings-ro-20261204/verdict.json ; aucunprovider,
+paiement, tunnel, service, droits changés, déploiement ou dépôt. Ticket ouvert.
