@@ -83,3 +83,12 @@ le juge vers ce contrat réel, pas une ACL. Ajouter lecture get_source par B
 et référence explicite au chemin source dans la fiche pour ne pas assimiler
 l'existence d'une source indépendante à la vérification de provenance.
 Ce rouge de harnais reste conservé ; B et C non encore atteints.
+
+aea126 :0/1/0 en6.02s. A écrit fiche et source ; B identité distincte
+relit effectivement la fiche après réouverture. Refus suivant : unexposed
+tool get_source. Diagnostic : nom inventé par le harnais, pas absence de
+primitive produit ; memory expose select_sources, filtre chemin, dont le
+contrat et l'usage e2e_archiviste sont relus. Corriger l'import et l'appel
+vers cet outil existant. Le refus C doit se juger sur error="unexposed tool
+get_fiche", pas sur un ok=false inexistant. Aucun ACL/gabarit global changé.
+Les deux rouges de harnais sont conservés sans attribution produit.

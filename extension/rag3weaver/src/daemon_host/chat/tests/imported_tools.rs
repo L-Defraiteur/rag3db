@@ -62,7 +62,7 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
                     match request.as_str() {
                         "A:fiche" => Some(("put_fiche", json!({"record":{"name":"synthetic-project-fiche", "about":"synthetic knowledge repo-p revision fixture-r1 route.txt:1 source=sources/synthetic-project.md", "state":"current"}}))),
                         "A:source" => Some(("put_source", json!({"record":{"chemin":"sources/synthetic-project.md", "titre":"synthetic source", "contenu":"repo-p revision fixture-r1 route.txt:1", "origine":"envoi"}}))),
-                        "B:source" => Some(("get_source", json!({"record":{"chemin":"sources/synthetic-project.md"}}))),
+                        "B:source" => Some(("select_sources", json!({"filter":{"field":{"key":"chemin","value":"sources/synthetic-project.md"}}}))),
                         "B:read" | "C:known-id" => Some(("get_fiche", json!({"record":{"name":"synthetic-project-fiche"}}))),
                         _ => panic!("unknown synthetic action {request}"),
                     }
@@ -76,7 +76,7 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
     };
     let path = memory.to_string_lossy().to_string();
     let (dir, host, _manifest, parent) = banc_avec(model.clone(), move |c| {
-        c["imports"] = json!([{"backend":path,"tools":["put_fiche","put_source","get_fiche","get_source"]}]);
+        c["imports"] = json!([{"backend":path,"tools":["put_fiche","put_source","get_fiche","select_sources"]}]);
     });
     let roots = || crate::code_tree::Roots { config: dir.path().join("project-config"), data: dir.path().join("project-data") };
     let host = host.with_racines_de_code(roots());
@@ -121,5 +121,5 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
     c_host.chat_turn(&c.id, "C:known-id").unwrap();
     let results: Vec<String> = seen.lock().unwrap().iter().filter(|r| r.0 == "C:known-id").flat_map(|r| r.2.clone()).collect();
     assert!(!results.is_empty(), "known-name attempt is observed");
-    assert!(results.iter().all(|r| !r.contains("synthetic knowledge") && serde_json::from_str::<Value>(r).is_ok_and(|v| v["ok"] == false)), "C refused: {results:?}");
+    assert!(results.iter().all(|r| !r.contains("synthetic knowledge") && serde_json::from_str::<Value>(r).is_ok_and(|v| v["error"] == "unexposed tool get_fiche")), "C refused: {results:?}");
 }
