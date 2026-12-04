@@ -959,3 +959,16 @@ raccord. Read-only Store à recouper avant modification (open crée des dossiers
 CP source/texte et TTY détection restent distincts. Réserve RO : ajoutes peut conserver
 anciens ToolDef ; à éprouver sur vrai Agent, pas guérison par seconde politique hint.
 Accord de point ≠ intégration qualifiée, aucun run/build/modèle ou runtime modifié ici.
+
+### Accord Archi borné : delta unique readonly0ce, distinct de SourceTTY
+
+[Revue Store lecture seule](../../rag3weaver-archi/04-12-2026/08-revue-store-lecture-seule.md).
+Patch documentaire0ce49d1f4d612d705447fa9fd375cde8394acbcb relu contre le Store de
+f2751b54ee, accord transmis directement à ED pour application/qualification sur sa
+composition isolée. locate sans création, open_readonly exige racines existantes,
+wrapper sans mutateur et UNE résolution scope/handle/path/borne/liens/taille/hash
+rendant Reference validée+octets exacts. Pas d'état créé si source absente. Droits
+Source/RootPolicy/rôle restent à vérifier par l'adaptateur ; snapshot pas verrou
+immuable. Contrôles de manque/corruption/scope/liens à exécuter par ED, pas verts
+inférés de cette RO. Aucun patch/runtime/test natif/modèle/déploiement ni second
+raccord Archi ; revueb046TTY distincte, rougef275/proof9beaf conservés.
