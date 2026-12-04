@@ -224,3 +224,61 @@ exacte avec nouveaux journaux et arrêt au premier nouveau rouge. Ne pas
 contourner check_session ni modifier le runtime partagé pour faire passer le
 témoin. Ensuite seulement qualifier B/réouverture et les recherches/lectures
 sur les deux références, puis les juges purs encore non joués. Ticket ouvert.
+
+## Reprise autorisée du seul harnais : exact vert — 4 décembre
+
+Correction publiée et distante vérifiée AVANT essai :
+`f11d4c9a47f48b3ccbf5d4b415b969c81c5e462c`. Seul changement Rust depuis
+331608447e : ouvrir une session fixture via open_session et fournir
+Some(&session) à close (2 lignes ajoutées/1 retirée). Contrôle de session du
+produit INCHANGÉ, pas de nouveau correctif runtime. Les rouges antérieurs
+restent conservés et distincts.
+
+### Contrôle demandé et résultat réellement acquis
+
+Une seule exécution de l'exact, sur tête propre f11d4c9a47, même profil
+CPU32G/j8/SDK2589c50f/target-recherche/garde réelle, offline, timeout900 sous
+poste. Compilation réussie ; **1 vert / 0 rouge / 0 ignoré**, rc0, 12.72s.
+Bornes du journal PC : BUILD_START19:36:33/DONE19:37:32 (heure de Paris).
+ELF SHA256 `9e8613e76b2e9340f35b7b3742cf504a3cbf1125e9e2f9ef0ec6a980604698ce`.
+Ce vert est celui de cet exact, pas une passe globale ni un verdict pousseur.
+
+Les deux reçus immédiats rendent des références distinctes :
+rag3db-essai → backend ca2129ff008c ; rag3db-essai (1) → backend 1a673a02b37e.
+Ces identifiants sont propres aux fixtures de CET essai, pas des références
+utilisateur persistantes à reprendre. Chaque reçu porte racine, état réel
+et Git local (branche essai, commit connu, distant absent). Réattache et
+fermeture/réouverture de chacun conservent référence/libellé, et les octets du
+manifeste sont contrôlés inchangés. Le listing effectif donne deux contextes
+distincts. La tâche réelle du parent non indexé utilise les outils offerts :
+list_worktrees → search_code → read_file, puis même suite pour B, et recherche
+d'une cible inexistante refusée. Deux accords lecture fixture réels sont pris
+avant son tour. Chaque recherche indexed rend le bon marqueur et le bon
+backend ; chaque lecture rend ses trois lignes, sans le marqueur de l'autre.
+La cible étrangère ne rend aucun contenu. Aucun fournisseur réel, Sairen,
+index utilisateur, service partagé ou déploiement.
+
+### Preuves, limites et prochain travail
+
+Dossier PC exclusif :
+`/home/lucied/.cache/rag3weaver-build/recherche/attached-routing-session-04`.
+10 fichiers / 1436143 octets, tous réempreintés après manifeste ; SHA256 du
+manifeste `dcadbbc81ee81d669921a16861eeed9db5e52b49ee129f255a8299276da2ccef`.
+Bruts test-1.log, compile.stderr/Cargo JSON, pilote exact, source/ELF SHA,
+qualification.log/rc0 et résumé. Aucun journal antérieur réécrit. Target et
+worktree préservés, aucune copie vers tablette, aucun binaire installé.
+Commande poste terminée et verrou rendu. Aucun autre exact lancé.
+
+**Bloquant pour livrer le correctif complet :** les quatre juges purs encore
+non joués (ancien manifeste/marque, sidecars, deux worktrees Git liés,
+assainissement distant), la qualification plus large et la revue restent à
+faire sous autorisation appropriée. Les contrats du registre de handles
+(tenue par tâche, acquisition/révocation/reprise) restent séparés et ouverts.
+Le raccord Archi n'est pas composé, aucun de ses verts transféré ici.
+**Non bloquant pour ce témoin :** le distant absent est volontaire et valide
+sur ces deux dépôts locaux ; cela ne qualifie pas les autres formats Git.
+
+Aucun dépôt/enqueue : branche absente de queue.tsv/log.tsv/landed.tsv au
+contrôle de fin. Aucun rejeu/redépôt après ce vert. Première suite utile :
+revue du candidat produit b5b19ed340 avec ce reçu de qualification bornée,
+puis arbitrage des juges restants et de l'union avec le raccord Archi.

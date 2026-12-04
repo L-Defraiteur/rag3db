@@ -105,3 +105,20 @@ sur tête propre exacte, même poste CPU32G/j8/SDK2589/target-recherche/garde,
 timeout900. Nouveaux journaux PC distincts ; arrêt au premier nouveau rouge,
 pas de reprise des quatre autres exacts dans cette autorisation. Aucun accès
 utilisateur/Sairen, fournisseur ou déploiement.
+
+### Harnais corrigé et un exact qualifié — 4 décembre
+
+Source f11d4c9a47f48b3ccbf5d4b415b969c81c5e462c publiée avant essai ;
+seulement session fixture ouverte et transmise à close, produit inchangé.
+Un exact réellement joué : **1/0/0**, rc0,12.72s. Reçus A/B distincts,
+réattache/réouverture stables, manifestes inchangés, deux recherches indexed
+et lectures des bons marqueurs dans une vraie tâche après accords fixture,
+cible étrangère refusée. Aucun autre exact ni passe générale.
+Preuves PC attached-routing-session-04, 10f/1436143B, manifest
+`dcadbbc81ee81d669921a16861eeed9db5e52b49ee129f255a8299276da2ccef`,
+réempreintées ; rouges antérieurs gardés. Rapport même fichier, section
+« Reprise autorisée du seul harnais : exact vert ».
+Ticket toujours ouvert : juges purs restants et qualification du correctif
+complet **bloquants pour livraison** ; registre de handles et raccord Archi
+distincts. Aucun dépôt, aucun déploiement, poste rendu. Pas de nouvelle
+exécution dans cette reprise bornée.
