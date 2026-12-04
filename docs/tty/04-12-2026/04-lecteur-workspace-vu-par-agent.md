@@ -99,3 +99,31 @@ Le point d'offre intrinsèque PreparedBackend::describe et le dispatch restent �
 accorder avec ED ; agent.rs/chat/teammate_tools non touchés. Archi confirme absence
 de verrou source/services et demande de factoriser le sélecteur déjà existant
 avant toute utilisation. Le module préparatoire n'est pas encore compilé ni qualifié.
+
+## Service qualifié, offre agent encore en attente
+
+Source 46a1e9f34f86a722442455376170dd72fa6b00c4, branche
+codex/tty-workspace-reader-witness-04dec, worktree PC
+/home/lucied/git_workspaces/tty/21-11-2026-tty-card.
+Le module est déclaré sous code/documents/Linux ; aucune inscription au catalogue.
+Deux contrôles natifs passent, 2/0/0, rc0, validation-rjde2niz : vrai worker XLSX,
+cellule Stock VO ligne3 colonne0 contenant VO-00018 (indices zéro), pagination
+épinglée par SHA, refus hors source et refus Changed sur SHA différent. Une source
+texte seule refuse Unavailable sans accès disque de secours. Octets source intacts.
+Worker construit sur ce même poste et ce même target ; aucune génération modèle.
+Bruts service.{source,log,rc} et worker-build.{log,rc} dans le répertoire privé PC
+précédemment indiqué. Cargo.lock docparsers non suivi conservé sur PC.
+
+La factorisation b046625838 est relue par Archi : même priorité CALL_VIEW puis
+WRITABLE_VIEW et source backend, mêmes read_only/index_gate. Le .ok() puis repli
+sur self.file_source existants sont conservés : aucune nouvelle garantie fail-closed
+pour une vue non résolue. Capturer la source sur le thread d'appel sous sa garde de
+vue avant de lancer le worker ; consulter le TLS après changement de thread serait
+incorrect. Aucun déplacement de LLM/Scope/READ_VIEW.
+
+Reprendre : ED garde les deux points d'exposition PreparedBackend::describe et
+Backend::call_tool_on, demande de portage ou délégation explicite transmise avec le
+pin qualifié. Aucun de ces points n'est modifié ici. Le rouge agent e6d4b603cc reste
+valable : ces deux verts de service ne prouvent pas une offre ni un appel agent.
+Après raccord : même XLSX via offre réelle, repères exacts et refus hors périmètre,
+puis autres formats ; arrêter au premier nouveau rouge. Aucun Vertex ni dépôt.
