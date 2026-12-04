@@ -184,7 +184,7 @@ fn a_real_monthly_cap_end_is_projected_and_visible_without_leaking_to_another_ta
         std::thread::sleep(Duration::from_millis(100));
     };
     n.cliquer("[data-verbosity-choice=verbose]");
-    n.attendre("document.querySelector('[data-task-thread]')?.dataset.verbosity === 'verbose' && document.querySelectorAll('[data-task-thread] [data-line-kind=ended]').length === 1", "one terminal receipt in verbose");
+    n.attendre("document.querySelector('[data-task-thread]')?.dataset.verbosity === 'verbose' && document.querySelector('[data-task-thread] [data-line-kind=host_instruction]') !== null && document.querySelectorAll('[data-task-thread] [data-line-kind=ended]').length === 1", "one terminal receipt in verbose");
     let until = Instant::now() + Duration::from_secs(4);
     let verbose_dom = loop {
         let v = n.evaluer(DOM_SNAPSHOT);
