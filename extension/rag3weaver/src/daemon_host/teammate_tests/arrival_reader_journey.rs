@@ -1,6 +1,7 @@
 //! Receipt, final model context, advised tool and real anchored result in one turn.
 #![cfg(all(feature="code", feature="rag3db-native",feature="openai-llm",target_os="linux"))]
 use super::*;
+use crate::daemon_host::DaemonHost;
 use base64::Engine;
 use std::sync::mpsc;
 use std::time::Duration;
