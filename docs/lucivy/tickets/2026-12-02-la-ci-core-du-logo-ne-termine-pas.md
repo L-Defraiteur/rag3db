@@ -126,3 +126,14 @@ Suite : l’observation unique autorisée est consommée. Ne pas répéter une p
 identique ; avant toute nouvelle expérimentation, définir un signal discriminant
 ou une instrumentation des attentes à relire. Aucun correctif démontré,
 aucune fusion74, aucune publication. La CI reste au dernier verdict annulé.
+
+## Piste Luciole prise le 4 décembre
+
+Lecture des implémentations de la tête5df0273416 : distinguer réponse
+d’acteur tracée, compteur de batches de fusion attendu par polling, et fold
+attendu sur condition hors WaitGraph. Témoin diagnostique prévu, sans runtime
+modifié : retenir puis libérer deux producteurs (Reply Luciole et
+DictionaryFold::finish), vérifier que seule l’attente Reply est visible.
+Un graphe vide ou un acteur TAKEN ne prouve ni absence de blocage ni cycle.
+Témoin borné30s, sous poste cpu, target existant, mémoire32G,4jobs ;
+preuves sur luciepc dans lucivy-paresseux/ci74-luciole-20261204.
