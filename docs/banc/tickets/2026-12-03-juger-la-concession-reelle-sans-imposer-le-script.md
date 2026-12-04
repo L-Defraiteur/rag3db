@@ -988,7 +988,7 @@ d'arrêt au premier rouge l'autorise. CP ReadFileNode/FileSource restent intacts
 
 ### Premier refus de préparation du témoin réel d'indice d'arrivée
 
-Composition d8667ef/3aa+3bf+22cc, témoin ae73eeb2db publié avant passe : compilation
+Composition d866587893 (7ef/3aa+3bf+22cc), témoin ae73eeb2db publié avant passe : compilation
 E0277 sur snapshot opts.tools (ToolDef non Serialize). AUCUN test ni réception,
 probe ou génération joué ; pas un rouge produit d'indice. ScopeROUGE101/nettoyé/restes[].
 [Diagnostic et correctif de harnais identifié, non appliqué](../../everything-declarative/04-12-2026/09-refus-de-compilation-du-harnais-contexte-arrivee.md).
