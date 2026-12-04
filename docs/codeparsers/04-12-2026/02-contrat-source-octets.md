@@ -90,3 +90,39 @@ dépendances docparsers dans Cargo.lock ; cette exécution intermédiaire n'est
 pas une attestation d'arbre propre sur pin final. Le lock est maintenant publié,
 les tests de sonde de22cc sont composés et trois gardes d'autorité ajoutées avant
 qualification finale : Missing, symlink sortant, secrets probables.
+
+## Verdict du raccord — qualification ciblée acquise
+
+Source49917e7f41bc3957250da1e2ea10fb5a2042148c, arbre propre et Cargo --locked :
+- 13PASS/0FAIL/0ignored,0.03s : trois contrôles initiaux, flux unique,
+  Changed, texte-only, budgets et gardes d'autorité, plus témoin TTY exact
+  exercé dans le graphe de dépendances verrouillé du consommateur ;
+- 31PASS/0FAIL/0ignored,12.73s sous filtre code_tools, dont lecture brute
+  texte exact/hash, éditions sous empreinte, chemins et secrets ;
+- check minimal rag3db-native,code VERT ; **code implique documents** dans
+  le manifeste, donc ce résultat n'est pas une compilation sans documents ;
+- check --no-default-features --features rag3db-native VERT,17.72s :
+  sans code/documents, pas de référence inconditionnelle au raccord de sonde.
+
+La compilation sans documents ET avec code n'est pas un jeu offert par ce
+manifeste. Aucun flag ou dépendance de feature n'a été changé pour la créer.
+Les trois modules de sonde sont identiques octet à octet au pinTTY22cc,
+comparaison conservée dans composition.json. Ce vert qualifie leur composition
+minimale ici, pas les lecteurs structurés ni le worker de22cc.
+
+Preuves uniquementPC : ~/.cache/codeparsers-notes/read-file-bytes-20261204/,
+first (3contrôles intermédiaires), same-stream-red (0/1/0), contract
+(9contrôles intermédiaires), final-contract, raw-text, minimal-code,
+without-code-documents, composition.json et manifest.json. Les erreurs de
+montage et le rouge XLSX initial restent dans read-file-pieces-20261204/.
+Les logs raw-text conservent aussi leurs avertissements de fermeture FTS dans
+les fixtures temporaires ; aucune garantie de persistance n'est extrapolée.
+
+Raccord acquis uniquement pour WorkingTree et les sources qui fournissent
+explicitement un flux autorisé ; autres implémentations gardent Unavailable.
+Pas de garantie de snapshot atomique en écriture concurrente : Changed signifie
+mutation détectée aux contrôles de version, pas un verrou du fichier.
+Le refus de lecture texte ne crée aucun outil de lecture structurée : TTY vient
+d'obtenir un rouge distinct sur l'offre réelle de41outils, où ce lecteur manque.
+ED garde l'indice/catalogue et l'arrivée des pièces ; aucun vert n'est transféré
+à ce scénario agent non servi. Pas de modèle réel, de dépôt en file ni déploiement.
