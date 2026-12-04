@@ -322,8 +322,16 @@ impl TeammateFiles {
     /// est `<parent>/<task>:<n>`, `n` son rang dans le fichier : la boîte ne fait
     /// qu'ajouter, le rang ne bouge pas.
     pub fn append_with(&self, from: &str, kind: &str, item: Option<&str>, text: &str, extra: &Value) -> Result<Value, String> {
+        self.append_unless_stopped(from, kind, item, text, extra, None)?.ok_or_else(|| "mailbox append unexpectedly suppressed".to_string())
+    }
+
+    /// Check a captured completion's stop boundary under the same lock as mailbox writes.
+    fn append_unless_stopped(&self, from: &str, kind: &str, item: Option<&str>, text: &str, extra: &Value, after: Option<usize>) -> Result<Option<Value>, String> {
         use std::io::Write;
         let _seul = MAILBOX_WRITE.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(after) = after {
+            if !self.dir.is_dir() || self.mailbox().iter().skip(after).any(|l| l["kind"] == "stop") { return Ok(None); }
+        }
         std::fs::create_dir_all(&self.dir).map_err(|e| e.to_string())?;
         let rang = std::fs::read_to_string(self.mailbox_path()).map(|t| t.lines().count()).unwrap_or(0);
         let mut line = json!({ "id": format!("{}:{rang}", self.key), "at": now_ms(), "from": from, "kind": kind, "text": text });
@@ -348,7 +356,7 @@ impl TeammateFiles {
         if let Some(r) = &self.relay {
             (r.0)(&line);
         }
-        Ok(line)
+        Ok(Some(line))
     }
     /// Le superviseur : l'auteur de la première `request` de la boîte.
     pub fn supervisor(&self) -> Option<String> {
@@ -2708,6 +2716,10 @@ impl DaemonHost {
     /// frontière. Rend la ligne, et si un équipier a été lancé.
     /// `extra` porte `to`, `reply_to`, `approved` quand ils sont donnés.
     pub fn post_to_teammate(self: &Arc<Self>, parent: &str, task: &str, from: &str, kind: &str, item: Option<&str>, text: &str, extra: &Value) -> Result<Value, String> {
+        self.post_to_teammate_unless_stopped(parent, task, from, kind, item, text, extra, None)
+    }
+
+    pub(super) fn post_to_teammate_unless_stopped(self: &Arc<Self>, parent: &str, task: &str, from: &str, kind: &str, item: Option<&str>, text: &str, extra: &Value, after: Option<usize>) -> Result<Value, String> {
         if !matches!(kind, "request" | "instruction" | "answer" | "message" | "stop") {
             return Err(format!("genre inconnu : {kind} (request, instruction, answer, message, stop)"));
         }
@@ -2919,7 +2931,9 @@ impl DaemonHost {
                 text
             }
         };
-        let line = files.append_with(from, kind, item, text, &extra)?;
+        let Some(line) = files.append_unless_stopped(from, kind, item, text, &extra, after)? else {
+            return Ok(json!({"delivered":false,"started":false,"why":"stopped"}));
+        };
         if let Some(note) = refus {
             let _ = files.append("host", "report", None, &note);
         }

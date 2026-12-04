@@ -111,3 +111,22 @@ indexgraph-1a2424119a0-2 sous backendindexé,parent/stepnull. Recoupementsource 
 suivi ne porte que backendindexé et quoi(worktree/depot/branche), pas destinataire
 tâche/exécution ; publicationrepos seule. Rapport10 contient comparaison complète
 et hashes. Aucun runtime ni nouvelle passe ; suite produit à reprendre séparément.
+
+### Raccord produit après comparaison contrôlée
+
+Archi porte réception du verdict ; Recherche porte identité racine/nom des
+manifestes dans attach_with, réservation recoupée sans mélange des branches.
+Destinataire capturé depuis backend appelant validé au registre de tâches + run
+de chat actif, ouverture_ms et curseur de boîte ; aucune identité fournie par
+le modèle ou le dépôt. Reçu de fin par exécution gardé sous Hosted, abonnement
+avant/après fin avec dédup tâche/ouverture/run, compatible index parti à ouverture.
+Le flux repos et les compteurs restent publiés comme avant. Livraison réutilise
+post_to_teammate background/message et sa sérialisation ; append conditionnel
+partage le verrou d'écriture des stops. Instruction fixe du runtime ; verdict
+JSON déclaré données, pas instructions. Aucun abonnement sur ouverture spontanée.
+
+Témoins préparés sur même fixture15 : clôture normale, muette, stop explicite,
+tour actif retenu dans son vrai Callback ; autre tâche ouverte sans destinataire,
+abonnements et finish doublés pour idempotence, compteur de Callbackconcurrents.
+Publication avant qualification ciblée séquentielle arrêt sur premier rouge.
+Aucun provider/Sairen/file/déploiement, anciens rouges inchangés.

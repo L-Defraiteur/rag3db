@@ -249,6 +249,8 @@ struct Hosted {
     /// expires with that run; a new run installs its own counter.
     #[cfg(feature = "code")]
     index_progress: Mutex<std::sync::Weak<Mutex<Option<(worktrees::Avancement, std::time::Instant)>>>>,
+    #[cfg(feature = "code")]
+    first_index_completion: Mutex<Option<Arc<worktrees::IndexCompletion>>>,
     /// Combien de fois ce backend a été ouvert (1 au premier appel).
     opened: std::sync::atomic::AtomicUsize,
     /// Combien de fois il a été fermé par `POST /backend/close`.
@@ -2069,6 +2071,8 @@ impl DaemonHost {
                     rattrapage: Default::default(),
                     #[cfg(feature = "code")]
                     index_progress: Default::default(),
+                    #[cfg(feature = "code")]
+                    first_index_completion: Default::default(),
                     opened: Default::default(),
                     closed: Default::default(),
                     held_closed: Mutex::new(tenue),
