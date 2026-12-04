@@ -134,3 +134,7 @@ Sourceef8d8e1ebdc0218d0ced58ec1ba4f163b6f4cd38, codex/ed-index-card-origin-04dec
 ### Reprise autorisée du seul oracle de titre
 
 Après968ebc88e7 : sélectionner la même carte par le repo et l'execution_id du reçu, comparer intégralement le label canonique dans son en-tête et la branche observée dans son champ sémantique. Pas deux contains permissifs. Produit, racine, prédicats/délais de fin et rechargement inchangés. Instrumentation de preuves par étape seulement ; une passe exacte après gel/push et arrêt au premier nouveau rouge. Aucun repli global, F9/file/modèle réel/déploiement.
+
+### Oracle sémantique ED corrigé seul — rouge de verdict au rechargement
+
+Source7bf427369aee70bae62f12f301de08a59e623ca7, produit/bundleef8d inchangés : égalités complètes label et branche dans la carte liée au même repo/execution_id ; racine/fin/rechargement inchangés. Une passe exacte **0/1/0,28,90s**. Identité/racine passent ; fin corrélée fini/terminé atteinte. Après rechargement, même origine et même execution_id mais état en-attente, pas de verdict terminal corrélé : juge de relecture rouge. [Rapport ED22](../../everything-declarative/04-12-2026/22-identite-et-fin-correlees-puis-verdict-perdu-au-rechargement.md), reçus/DOM de chaque étape et film PC, 23f/2268052B SHA26fdbb2c…c1700. Scope validation-1ewybodk ROUGE101/restes[]/nettoyé. Arrêt sans correctif/rejeu ; pas de repli Rag global, F9/file/modèle réel/déploiement. À coordonner hôte/UI : source de réhydratation du verdict pour cette exécution, distincte de l'origine persistée déjà acquise.
