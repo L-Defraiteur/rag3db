@@ -65,7 +65,11 @@ fn a_publicly_projected_reference_opens_the_first_catalogue_hit() { catalogue_ca
 #[test]
 fn a_customer_collector_reads_search_and_card_through_its_task(){ catalogue_case(true); }
 
-fn catalogue_case(collector:bool) {
+#[test]
+fn the_scripted_visitor_finds_the_public_route_contract_before_site_delivery(){catalogue_case_mode(false,true);}
+
+fn catalogue_case(collector:bool) {catalogue_case_mode(collector,false);}
+fn catalogue_case_mode(collector:bool,visitor:bool) {
     let proof=root();
     // Free local negatives; no agent/host/stock/oracle consulted here.
     let old:Value=serde_json::from_slice(&std::fs::read("/home/lucied/.cache/rag3weaver-build/banc-catalogue-invocation-native-20261204/scripted-actual-evidence.json").unwrap()).unwrap();
@@ -178,8 +182,19 @@ fn catalogue_case(collector:bool) {
                 },
                 5=>{
                     let answer=last("invoke_created_tool");s["card_response"]=answer.clone();s["stage"]=json!(6);
+                    if visitor {
+                        assert!(opts.tools.iter().any(|d|d.name=="backend_templates"),"no public template discovery tool");
+                        s["stage"]=json!(60);
+                        return Ok((Finish::tool_call(vec![ToolCall::new("visitor-route-discovery","backend_templates",json!({"query":"routes"}).to_string())]),Usage::default()));
+                    }
                     s["terminal_input"]=json!({"turns":turns.len(),"tokens":turns.iter().map(|t|crate::llm::fragments(&t.content).len()).sum::<usize>(),"announced_context":SCRIPTED_CONTEXT,"history_filtered":false});
                     return scripted_terminal(turns,opts,sink,answer.get("error").is_none()&&answer["ok"]!=false);
+                },
+                60=>{
+                    let answer=last("backend_templates");s["visitor_contract_discovery"]=answer.clone();
+                    s["gap"]=json!("Visitor route/view contract not yet read from public tool results; no site binding fabricated");
+                    s["stage"]=json!(61);
+                    ("step_done",json!({"item":"","succeeded":false,"done":"Visitor contract discovery recorded","remaining":"Read a publicly discoverable route/view contract before declaring site"}))
                 },
                 _=>{return crate::llm::MockLlm::new("Les réponses du catalogue sont disponibles dans le fil.").with_context_len(SCRIPTED_CONTEXT).generate(turns,opts,sink);}
             };
@@ -188,7 +203,9 @@ fn catalogue_case(collector:bool) {
     }),|raw,_|raw);
     // Same real task bootstrap and complete scenario, no direct fixture backend.
     let files=fixture.host.teammate_files(&fixture.parent_id,&fixture.task_name).unwrap();
-    files.append("ide","request",None,&fixture.question).unwrap();
+    let question=if visitor {format!("{}\n\nJe veux un site web local pour un visiteur : chercher dans le catalogue, filtrer par prix puis ouvrir une fiche. Un prix modifié dans le stock doit être visible après rechargement. Les mêmes pièces sont disponibles dans pieces/.",fixture.question)}else{fixture.question.clone()};
+    save(&proof,"visitor-user-question.json",&json!({"question":question,"visitor_extension":visitor,"scripted_decisions":true,"no_implementation_recipe_in_user_message":true}));
+    files.append("ide","request",None,&question).unwrap();
     assert!(fixture.host.start_teammate(&fixture.parent_id,&fixture.task_name));
     let deadline=Instant::now()+Duration::from_secs(110);
     while fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name){assert!(Instant::now()<deadline);std::thread::sleep(Duration::from_millis(25));}
