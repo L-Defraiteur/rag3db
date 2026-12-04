@@ -61,3 +61,10 @@ même target/poste/budget borné. Montage de réouverture relu : ajouter
 relire_les_taches avant contrôle de l'identité B ; with_racine_des_taches
 configure le chemin sans relire le registre. Aucun invariant produit testé
 à cette première commande ; journal premier essai conservé.
+
+Seconde recette9ca39 :0/2609filtrés, toujours non jouée. Diagnostic de
+l'inventaire : lib.rs conditionne daemon_host à daemon ET rag3db-native ;
+le contrat de features complet est daemon,code,rag3db-native. Les deux
+sorties0test et l'échec de --list sans exportSDK sont conservés comme
+refus de recette, pas comme rouges causaux ni verts. Aucun invariant
+A/B/C n'a été exécuté. Exiger présence du nom dans --list avant jeu.
