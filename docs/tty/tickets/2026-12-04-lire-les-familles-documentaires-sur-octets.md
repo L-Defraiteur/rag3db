@@ -85,3 +85,13 @@ aucune suite exécutée. Diagnostic et bruts conservés avant rotation. Les trei
 cas prévus restent non joués ; aucun défaut parseur ni vert de famille agent déduit.
 Arrêt au premier nouveau rouge, sans correction/rejeu. Aucun diff parallèle sur
 le raccord ED. Vert XLSX historique d5072c1099 inchangé.
+
+## Reprise99983 : quatre sous-cas accomplis, arrêt PDF image
+
+E0507 corrigé par seul clone de capture ; compilation passe. TXT/MD/CSV/PDF texte
+terminent leurs assertions réelles contenu/repère/refus/source intacte. Premier
+blocage image.pdf : vrai NonExtractible et refus hors source observés, mais double
+step_done sans report, boîte en attente superviseur. Interruption ciblée SIGINT
+après sauvegarde des runs/mailbox ; validation-xj86tzex ROUGE, aucun bilan global.
+Ce n'est pas un défaut parseur établi. Autres cas non joués ; pas de correction ni
+rejeu après blocage. Rapport05 mis à jour avec preuves PC et première action utile.
