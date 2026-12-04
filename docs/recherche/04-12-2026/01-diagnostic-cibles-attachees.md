@@ -148,3 +148,79 @@ Ni check_features complet, ni navigateur, ni passe d'intégration engagés.
 Prochaine décision : revoir ce rouge d'identité avec le porteur du contrat avant
 le correctif ; ne pas poser un registre de handles qui masquerait la collision
 et ne pas confondre nom affiché, identité, occurrence worktree et vue.
+
+## Correctif et arrêt au premier nouveau rouge — 4 décembre, 19 h 30
+
+**Bloquant : qualification interrompue ; aucun dépôt.** Candidat produit publié
+b5b19ed34010463ec3f2e33cb89c98433aef7280, tests/critères prépubliés
+929791636c. WT PC `/home/lucied/git_workspaces/recherche/04-12-2026-attached-repository-routing`,
+branche `recherche/attached-repository-routing-04dec-r1`. Base toujours
+master d5beef3300d43ff3155ad9dcd2a75409dd3e7bda ; fetch avant essai,
+retard 0, HEAD propre et distant exact contrôlés. Aucun des fichiers de
+l'orchestration n'a été changé dans sa branche : ticket complété dans ce lot.
+
+### Changement candidat, NON qualifié
+
+Roots résout les inscriptions par workspace.root canonique, en préservant les
+manifestes personnalisés et les bases existantes. Une ambiguïté est refusée.
+Une attache nouvelle réserve sous verrou une clé de stockage libre et un
+libellé humain distinct ; son manifeste conserve le libellé. Les collisions de
+config/base/sidecars/readers/liens pendants n'autorisent aucun écrasement.
+Aucun index ni dépôt copié pour différencier deux noms. Le réemploi d'index
+reste réservé au véritable dépôt principal d'un worktree Git lié.
+
+Les résolutions index_folder/decline_index/index_offer_for, le marquage
+open_branch et le contrôle atelier_peut_ecrire utilisent l'inscription
+canonique, jamais la seule basename. name_of_tree reste un nom proposé, pas
+une identité. Le reçu immédiat contient label/root/context.target exact,
+index effectif et Git local (branche/commit/distant publiable sans transport,
+credentials/query/fragment). Le listing rend la même identité. La découverte
+pure sans ouverture et le registre de handles détenus/révocables restent à
+faire : aucune livraison de ce contrat complet n'est revendiquée.
+
+Archi a réservé et publié séparément le raccord de verdict 99aed72be9
+(preuves f75ae425c1). Aucun de ses changements n'est composé ici. Préserver
+sa capture IndexRecipient avant with_backend et son appel lancer_l_index_pour
+lors d'une future union ; aucun vert Archi transféré à ce lot.
+
+### Essai réellement exécuté et première cause
+
+Profil SDK2589c50f identique à la recette précédente, CPU32G/j8, target-recherche
+unique, garde réelle cargo_garde, offline, timeout900 sous poste. Contrôles
+rustfmt de parsing et diff-check réussis, puis compilation lib de tests réussie
+(--no-default-features, rag3db-native/code/daemon/token-count). Pas de service,
+fournisseur réel, fichier utilisateur ni déploiement.
+
+Le premier exact donne **0 vert / 1 rouge / 0 ignoré**, rc101, 4.44s.
+A s'attache et rend son reçu : label rag3db-essai, contexte backend exact,
+branche essai/commit40/distant absent et indexation réellement en cours.
+La réattache A conserve référence/libellé aux assertions précédentes.
+Mais mon nouveau témoin appelle `a.host.close(None, &m)` : l'API publique
+exige une session et rend correctement `ok:false, unknownSession:true`.
+L'assertion de fermeture échoue ligne97. C'est un défaut de harnais démontré,
+pas une fermeture produit défectueuse. **STOP immédiat** : aucune correction
+ni relance après ce rouge. B, la réouverture, les recherches/lectures A+B et
+les quatre exacts suivants ne sont PAS atteints. Aucun vert de routage,
+aucune qualification de deux identités n'en découle.
+
+### Preuves et reprise
+
+Tout reste sur PC dans
+`/home/lucied/.cache/rag3weaver-build/recherche/attached-routing-fixed-03` :
+10 fichiers / 773801 octets, manifeste SHA256
+`98225ae46ce25b2ac160a23b0195eb7528aeb6bd4254e5b4db453bd2daa50ef4`.
+Comprend run.sh, sources, Cargo JSON/compile.stderr, ELF hash/chemin,
+qualification.log, test-1.log, rc101 et résumé à portée explicite. Les deux
+preuves antérieures first-01 et strict-02 restent intactes. Le target est
+conservé ; le binaire n'est ni installé ni déployé. Aucun film créé.
+La commande poste est terminée, aucun de nos pilotes/tests encore actif au
+relevé ; les autres daemons/services/travaux sont laissés intacts. Branche
+absente de queue.tsv/log.tsv/landed.tsv lors du contrôle de fin : aucun dépôt.
+
+Première action utile après reprise explicitement autorisée : corriger
+**seulement le harnais** pour ouvrir une session fixture via open_session et
+la transmettre à close, publier avant essai, puis qualifier sur tête propre
+exacte avec nouveaux journaux et arrêt au premier nouveau rouge. Ne pas
+contourner check_session ni modifier le runtime partagé pour faire passer le
+témoin. Ensuite seulement qualifier B/réouverture et les recherches/lectures
+sur les deux références, puis les juges purs encore non joués. Ticket ouvert.

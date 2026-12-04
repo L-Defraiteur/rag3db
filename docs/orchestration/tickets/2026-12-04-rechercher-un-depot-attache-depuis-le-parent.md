@@ -81,3 +81,17 @@ Métadonnées Git : publier identité distante sans credentials/query/fragment, 
 et branche/détachée ; ne pas faire de fetch ni promettre un catalogue pur déjà livré.
 Arrêt au premier nouveau rouge, même si ce rouge est de compilation. Aucun accès utilisateur,
 fournisseur réel, registre de handles complet ou déploiement.
+
+### Arrêt de Recherche au premier nouveau rouge, 4 décembre
+
+**Bloquant, ouvert.** Correctif candidat b5b19ed340 publié ; compilation ciblée
+réussie, mais 0/1/0 rc101 en4.44s sur le harnais de réouverture : close(None)
+est correctement refusé par l'API exigeant une session. Premier reçu A vu,
+réattache A stable ; B/réouverture/recherches A+B et quatre autres juges NON
+atteints. Aucun fix/rejeu/dépôt après rouge. Détail et reprise dans
+`docs/recherche/04-12-2026/01-diagnostic-cibles-attachees.md`, section
+« Correctif et arrêt au premier nouveau rouge ». Preuves PC fixed-03,
+manifest98225ae46ce25b2ac160a23b0195eb7528aeb6bd4254e5b4db453bd2daa50ef4.
+La future correction du harnais doit créer une vraie session fixture et la
+transmettre au close, sans retirer le contrôle de session. Contrat complet
+handles et raccord Archi toujours distincts, aucun vert transféré.
