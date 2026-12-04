@@ -45,3 +45,20 @@ mais cet ordre n'est PAS démontré sur le multiplexeur natif non modifié. Hist
 Sairen/personnel non consulté ; reformulation/troisième conclusion non attribuées.
 Bruts natifs, ordres et snapshots visibles privés PC dans conclusion-repetition.
 Aucun flux/clôture partagés modifiés ; coordonner Archi avant diff. Ticket ouvert.
+
+## Correctif rendu borné, puis premier rouge de non-régression
+
+17ecc4d8ad : si host_copy précède les tokens, association au seul run agent connu
+du tour et présentation de ses tokens tardifs supprimée dans la vue seulement.
+Identités/provenance conservées ; aucune similarité ni flux/clôture partagés modifiés.
+1/0/0 contrôles deux ordres, réponses identiques dans deux tours et arrêt ; relais
+TCP natif capturé1/0/0, un affichage dans les deux ordres (315payloads inchangés).
+
+Tête08f9eacc94 borne aussi copie étrangère/ambiguë : ne pas masquer une autre
+occurrence. Suite TTY202verts/1échec/0ignoré, un opt-in privé filtré. Premier nouveau
+rouge every_theme_colours_its_circle_cells : oracle confond ⬢ du halo et du cœur ruche,
+couleurs observée/attendue concordent avec ces rôles. Aucun défaut produit attribué.
+Arrêt sans rejeu/correction après ce rouge, ticket couleur TTY séparé créé.
+Rapport docs/tty/04-12-2026/08-copie-conclusion-par-occurrence.md contient preuves,
+limites d'association sans run natif dans la copie et reprise. Relais testé17ecc4,
+pas retransféré à08f9, aucun vert global/intégration ni correctif Sairen prétendu.
