@@ -92,3 +92,12 @@ contrat et l'usage e2e_archiviste sont relus. Corriger l'import et l'appel
 vers cet outil existant. Le refus C doit se juger sur error="unexposed tool
 get_fiche", pas sur un ok=false inexistant. Aucun ACL/gabarit global changé.
 Les deux rouges de harnais sont conservés sans attribution produit.
+
+033686b424 : témoin natif1/0/0 en7.63s. Outils effectifs du callback,
+écritures fiche/source A, réouverture et lecture fiche+source B avec sa propre
+clé, refus unexposed tool pour C sans import malgré le nom connu. Rapport
+04-12-2026/03-memoire-partagee-par-imports-fixture.md ;26pièces sur PC,
+manifest6f43e2409f6857fc3b14a0e4859279b4e3941deda4aadc7969b3d0c6de54b48b.
+Ce verdict ne ferme pas le rappel privé ni une ACL par projet : imports A/B
+explicites, C sans import. Aucune découverte de pairs, livraison mailbox ou
+résolution racine qualifiée ici. Aucun correctif produit, aucune nouvelle pile.
