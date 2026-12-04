@@ -909,6 +909,10 @@ impl WorktreeHost for HoteDesWorktrees {
 mod analysis_version_tests;
 
 #[cfg(all(test, feature = "rag3db-native", feature = "code"))]
+#[path = "worktrees_index_card_identity_tests.rs"]
+mod index_card_identity_tests;
+
+#[cfg(all(test, feature = "rag3db-native", feature = "code"))]
 #[path = "worktrees_batch_independence_tests.rs"]
 mod batch_independence_tests;
 
