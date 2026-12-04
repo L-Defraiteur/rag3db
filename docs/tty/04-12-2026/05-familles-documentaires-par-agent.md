@@ -85,3 +85,45 @@ Première action utile après reprise de ce rouge : adapter le double dans son s
 module privé pour rendre le refus effectivement observé par un report avant de
 clore, sans modifier outils/résultats/runtime ni desserrer l'oracle ; même matrice
 ensuite. Conserver source99983 et ces bruts. ED poursuit sa composition séparée.
+
+## Fin de tour : rapport réel acquis, nouveau défaut du double conservé
+
+Reprise autorisée depuis ceb1a93504. Source e46c03bb98 : seul module de témoin
+modifié ; le double appelle report avec les réponses réelles lecture/refus avant
+step_done. Le juge exige que la boîte contienne le marqueur lu ou NonExtractible.
+Le refus PDF, les lecteurs, services, catalogue et raccord ED restent inchangés.
+
+Passe native sous poste : **1/0/0, 25,27s, rc0**, validation-yg_6oyky VERT.
+Treize sous-cas atteignent leurs assertions : TXT Line1/583 ; MD Line1/671 ;
+CSV csv row1 col0 ; PDF texte Page1/483 ; PDF image vrai NonExtractible sans OCR ;
+PDF mixte partial avec avertissement Page2 ; DOCX word/document.xml paragraphe1/739 ;
+ODT content.xml paragraphe1/941 ; PPTX diapo logique1, part slide2, paragraphe1/907 ;
+XLSM Stock VO row3 col0/VO-00018 ; XLS Types row0 col0/Places ; XLSB datatypes
+row2 col0/ab ; ODS Mesures row0 col0/652. Chaque cas sélectionne read_document dans
+l'offre réelle, appelle hors périmètre et reçoit le refus ; les13sources restent
+inchangées. XLSX reste couvert par le témoin précédent d5072c1099, distinct.
+
+**La fin de tour n'est pourtant PAS qualifiée.** La revue des13outcome bruts après
+le test montre ended:"l'agent n'a pas répondu". Chaque double a proposé sept appels :
+list_files, read_document, read_document, report, step_done, step_done, step_done.
+La boîte possède bien le rapport demandé et run_teammate rend la main, mais le
+callback, guidé seulement par le nombre de résultats outil, répète step_done après
+sa clôture au lieu de terminer par une réponse sans outil. Les assertions nouvelles
+contrôlaient rapport et lecture, pas ce motif terminal. Le vert Cargo est exact ;
+lui prêter un succès global de fin de tour serait faux. Aucun défaut parseur ou
+runtime n'est établi par ce protocole scripté insuffisant.
+
+Premier nouveau défaut conservé sans correction ni relance : fin du double/oracle.
+Le run n'a pas été interrompu cette fois. Pas de nouveau test rouge par assertion :
+le défaut est identifié dans les outcomes réels d'une suite dont le juge est incomplet.
+Prochaine action utile : renforcer le juge sur une fin attendue et faire répondre le
+double sans outil après le résultat step_done ; d'abord conserver un rouge de cette
+assertion sur e46c avant correction. Ne pas changer NonExtractible ni desserrer les
+assertions de contenu/repères. Aucun build/essai supplémentaire après ce constat.
+
+Bruts privés PC (même répertoire) : families-report.{source,log,rc},
+families-report-full.log, families-report-observed.json, families-report-diagnostic.json.
+Index des cinq bruts initiaux families-report-sha256.txt SHA
+3e3a49db841255270015254d2852ab8cd2e3629e54de31d2d7c0d6f3858caa05
+(le diagnostic ajouté ensuite est séparé). Anciennes preuves, y compris interruption
+PDF image, intactes. Pas de F9/global/intégration, fournisseur, Vertex ou déploiement.

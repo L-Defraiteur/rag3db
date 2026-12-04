@@ -95,3 +95,14 @@ step_done sans report, boîte en attente superviseur. Interruption ciblée SIGIN
 après sauvegarde des runs/mailbox ; validation-xj86tzex ROUGE, aucun bilan global.
 Ce n'est pas un défaut parseur établi. Autres cas non joués ; pas de correction ni
 rejeu après blocage. Rapport05 mis à jour avec preuves PC et première action utile.
+
+## e46c03bb98 : assertions matrice vertes, fin du double non qualifiée
+
+Rapport réel ajouté avant step_done, refus PDF inchangé. Suite native1/0/0 25,27s,
+validation-yg_6oyky :13cas ont contenu/repère ou refus explicite, hors périmètre,
+rapport et source intacte. Mais revue des outcomes : tous finissent « l'agent n'a
+pas répondu », trois step_done proposés successivement. Le juge ne contrôlait pas
+le motif terminal. Nouveau défaut de double/oracle conservé, arrêt sans correction
+ou relance. Aucun défaut parseur/runtime attribué ; pas de vert global de parcours.
+Rapport05 et diagnostic privé families-report-diagnostic.json détaillent la reprise :
+assertion terminale rouge avant correction du callback. ED/raccord inchangés.
