@@ -850,3 +850,16 @@ Handle/lecture/copie/reprise durable des pièces refusées NON ATTEINTS. Rapport
 chemin image PNG et handle opaque ; garde le critère réel de conservation par outil.
 57preuves PC/4397348octets, manifeste9aa28518e4978eb63b8cd9e33cbfb6c82d94ea1583159d78ca4605aa5b5b44b0,
 réhash concordant. Aucun runtime/API/type autorisé modifié, aucun dépôt/file/déploiement.
+
+### Jalon opaque avant correction publique
+
+[Contrat candidat et premier témoin](../../rag3weaver-archi/04-12-2026/04-reception-opaque-contrat-et-premier-temoin.md),
+base1ab83f7a05 : un petit fichier opaque, référence de tâche et octets exacts, aucun
+parseur. Réemploi proposé du dossier durable de tâche/mailbox ; images inchangées,
+attachments distinct en proposition test seulement. Bornes et conservation non
+validées à confirmer avant activation ; mixte v1 proposé refusé avant publication,
+refus sans handle résoluble orphelin et récupération des staging explicités.
+ED confirme aucun verrou stockage/copie ni copieur parallèle. Témoin natif publié
+avant exécution : vraie route existante avec corps candidat, captures avant assertion,
+puis close/reopen backend seulement si occurrence acceptée. Copie backend/import
+après redémarrage restent distincts. Aucune modification runtime ou interface livrée.

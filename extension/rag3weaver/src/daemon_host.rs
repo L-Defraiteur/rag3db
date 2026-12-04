@@ -6253,3 +6253,7 @@ mod delegated_tools_tests;
 #[cfg(all(test, unix, feature="code", feature="rag3db-native", feature="openai-llm"))]
 #[path = "daemon_host/attachment_reception_tests.rs"]
 mod attachment_reception_tests;
+
+#[cfg(all(test, unix, feature="code", feature="rag3db-native", feature="openai-llm"))]
+#[path = "daemon_host/attachment_opaque_contract_tests.rs"]
+mod attachment_opaque_contract_tests;
