@@ -33,3 +33,85 @@ Une troisième composition est possible en principe : le serveur web Rust porte 
 Sur hôte jetable, partir des pièces seules. Conserver l’identité du backend créé et la liaison de ses opérations aux routes. Dans un navigateur visiteur neuf, filmer une recherche en langage naturel, un filtre par prix et l’ouverture d’une fiche. Vérifier les références et les prix contre l’attendu conservé côté juge. Modifier ensuite un prix dans le stock de test et constater le prix mis à jour sur la fiche après rechargement. Conserver la trace des requêtes vers ce backend et vérifier que le navigateur visiteur ne reçoit aucun jeton d’administration.
 
 Ce ticket suit la preuve de bout en bout. Le choix des helpers reste ouvert. Le parcours de démonstration tourne sur l’hôte jetable dans le cadre des autorisations de déploiement en vigueur.
+
+## Recoupement ED du 4 décembre — routes locales et publication visiteur
+
+Lecture des sources sur luciepc, sans lancement de serveur ni nouvelle exécution des témoins.
+Le parcours API acquis par Banc ne vaut pas encore preuve du parcours navigateur public.
+
+### Liaisons déjà déclarables localement
+
+Le manifeste accepte `routes`, dont chaque entrée associe une méthode et un chemin à un
+`tool`, avec une `view` facultative. Recherche, filtre et fiche peuvent chacun viser leur
+outil déclaré ; les paramètres de chemin, de requête et de corps sont traduits selon son
+schéma. `Backend::route` appelle cet outil avec les validateurs et la politique du backend,
+puis rend son résultat en JSON ou dans une vue. Aucun helper CRUD supplémentaire n'est
+nécessaire pour établir ces trois liaisons lorsque les trois outils existent déjà.
+
+Sources : `extension/rag3weaver/src/routes.rs` (`RouteDecl`, `arguments`) et
+`extension/rag3weaver/src/backend.rs` (`Backend::route`). Le serveur
+`rag3weaver-backend serve --manifest <backend.json>` les sert sans jeton, exclusivement en
+boucle locale. Ce prototype n'a pas d'authentification ; il possède aussi `POST /arret`.
+Ce n'est donc pas une porte publique à publier telle quelle derrière un tunnel.
+Voir `extension/rag3weaver/src/serve.rs` et les témoins existants
+`serve_answers_a_route_over_http_and_hands_the_backend_back_on_stop` et
+`serve_refuses_an_address_outside_the_local_loop` dans `backend_reload_tests.rs`.
+Ces noms désignent des témoins présents en source, pas des exécutions nouvelles de ce jalon.
+
+### Trois autorités à ne pas confondre
+
+- `invoke_created_tool` est une façade de la tâche : propriété du backend créé, périmètre et
+  lectures autorisées sont vérifiés. Ce reçu de tâche n'accorde aucun droit à un visiteur.
+- Les appels administratifs de l'hôte, notamment `/call`, restent derrière leur porte à
+  jeton. Le navigateur du site ne doit pas recevoir ce jeton pour les atteindre.
+- La porte publique existante est une table `public.json`, désignée au démarrage par
+  `RAG3WEAVER_PUBLIC_TABLE`. Son contrat strict permet une recherche liée à un manifeste
+  et un outil, avec des bornes et des origines CORS déclarées. `/public/search` transmet
+  seulement `q` et `lang`, puis projette `title`, `page`, `excerpt` ; elle n'expose pas un
+  filtre de prix ou une fiche générique. CORS ne constitue pas une autorisation métier.
+
+Sources : `extension/rag3weaver/src/public_entry.rs` (`PublicTable`, `SearchDecl`,
+`PublicEntry::answer`, `hits_of`), dispatch HTTP de `daemon_host.rs`, et témoin
+`a_visitor_without_a_token_searches_the_declared_texts_and_reaches_nothing_else` dans
+`daemon_host/public_entry_tests.rs`. Ce dernier couvre la recherche documentaire et le
+refus sans jeton de `/call`, `/etat`, `/describe`, pas la concession entière.
+
+### Contrat public minimal à éprouver — proposition, non implémentée
+
+La déclaration de publication doit lier explicitement chaque route visiteur à une identité
+de backend autorisée et à une opération de lecture précise : recherche, filtre, fiche.
+Elle doit conserver les schémas d'arguments et de résultats de ces outils, la référence
+métier ouvrable et leurs limites d'exécution. Le visiteur ne choisit pas un manifeste,
+un backend ou une opération arbitraire pour sortir de cette liaison. Déclarer un outil
+ou créer un backend ne le publie pas automatiquement.
+
+La première capacité non établie dans les portes HTTP relues est cette liaison générique
+entre routes publiées, opérations autorisées et autorité visiteur. ED porte le contrat,
+le propriétaire du runtime HTTP son application, Banc la preuve navigateur. Il reste à
+choisir explicitement entre une porte déclarative du runtime et une adaptation applicative
+bornée ; cette note ne tranche ni ne déploie cette composition. Les droits vendeur,
+les écritures et le CRUD restent hors de ce minimum de lecture.
+
+### Preuve attendue et frontière du navigateur local — pour Banc
+
+Un navigateur local neuf peut déjà éprouver les routes déclarées du backend créé :
+recherche naturelle, filtre de prix, référence retournée puis fiche correspondante,
+avec traces liant les trois lectures à la même instance et résultats comparés à l'attendu.
+Il peut aussi constater qu'aucun jeton administrateur n'est transmis. Cela ne prouve pas
+une politique publique : la boucle locale est la frontière du serveur prototype.
+
+Pour qualifier la porte visiteur, il faudra en plus établir :
+
+- seules les trois lectures explicitement publiées sont appelables ; une route non publiée
+  et une opération d'écriture sont refusées sans effet ;
+- aucun jeton administrateur n'apparaît dans les URL, ressources, stockage ou requêtes du
+  navigateur ;
+- une référence ou une tentative de sélection d'un autre backend réellement existant ne
+  permet ni lecture ni fuite de son contenu ; les collisions de noms ne changent pas la cible ;
+- des arguments invalides sont refusés par le contrat, et une modification ou révocation
+  de publication ne conserve pas une autorisation périmée ;
+- le filtre et la fiche gardent l'identité métier du résultat, et le rechargement après
+  modification autorisée du prix retrouve le stock attendu, selon le critère de fin ci-dessus.
+
+Aucun service, accès réseau, droit, clé, runtime ou fichier de preuve Banc modifié par ce
+recoupement. Ticket maintenu ouvert ; aucune preuve publique nouvelle ni dépôt en file.
