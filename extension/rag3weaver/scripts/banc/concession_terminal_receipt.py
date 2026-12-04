@@ -26,7 +26,7 @@ def read_receipt(transcript, *, step, tool_call_id, tool_name):
     if len(calls) != 1 or calls[0][1].get('name') != tool_name:
         raise ReceiptError('missing, ambiguous or wrong assistant call')
     ci,call = calls[0]
-    responses = [(i,t) for i in range(start+1,end) if turns[i].get('role') == 'tool'
+    responses = [(i,turns[i]) for i in range(start+1,end) if turns[i].get('role') == 'tool'
                  and turns[i].get('tool_call_id') == tool_call_id]
     if len(responses) != 1:
         raise ReceiptError('missing or ambiguous response in selected step')
