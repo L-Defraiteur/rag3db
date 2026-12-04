@@ -1,7 +1,7 @@
 # Un témoin de création peut accepter une validation invalide
 
 - **État** : ouvert — lecture du juge, correction distincte non engagée
-- **Famille** : qualification
+- **Famille** : produit
 - **Gravité** : faux positif de validation de graphe possible
 - **Atteignable en service** : non, témoin natif
 - **Touche rag3weaver** : oui, daemon_host/create_backend_tests.rs

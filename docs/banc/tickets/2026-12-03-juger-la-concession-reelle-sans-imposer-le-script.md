@@ -765,3 +765,9 @@ fichiers JSON déclarés via la façade existante, puis soumettre au graphe libr
 le gabarit partagé lui-même (pas un schéma de graphe approximatif). Runtime
 inchangé. Ancien témoin create_backend_tests qui n'exige pas valid=true : dette
 séparée consignée, pas une preuve d'exécution transférée à ce cas.
+
+5aa9ec5419 :33/0/0 ciblés, dont recherche déclarée réelle et refus du MÊME
+gabarit partagé sous graphe libre, puis arrêt F9 sur ticket nouvellement
+consigné (Famille qualification invalide : seuls moteur/produit admis).
+validation-c51xnhy1 ROUGE/nettoyé, green-v6 conservé. Corriger l'en-tête
+uniquement ; code produit et assertions inchangés.
