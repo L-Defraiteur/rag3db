@@ -447,8 +447,6 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
         if let Some(o)=v.get("sheets").and_then(Value::as_object){if let Some(n)=o.keys().next(){return Some(n.clone());}}
         match v{Value::Object(o)=>o.values().find_map(sheet),Value::Array(a)=>a.iter().find_map(sheet),_=>None}
     }
-    fn has_rows(v:&Value)->bool{match v{Value::Object(o)=>o.iter().any(|(k,v)|((k=="rows"||k=="records")&&v.as_array().is_some_and(|a|!a.is_empty()))||has_rows(v)),Value::Array(a)=>a.iter().any(has_rows),_=>false}}
-    fn has_columns(v:&Value)->bool{match v{Value::Object(o)=>o.iter().any(|(k,v)|((k=="columns"||k=="headers"||k=="column_names")&&v.as_array().is_some_and(|a|!a.is_empty()))||has_columns(v)),Value::Array(a)=>a.iter().any(has_columns),_=>false}}
     fn roots(v:&Value,out:&mut Vec<String>){match v{Value::Object(o)=>for(k,v)in o{if (k=="root"||k.ends_with("_root"))&&v.is_string(){out.push(v.as_str().unwrap().into());}roots(v,out);},Value::Array(a)=>for v in a{roots(v,out)},_=>{}}}
     let proof=root();
     let baseline:Value=serde_json::from_slice(&std::fs::read("/home/lucied/.cache/rag3weaver-build/banc-concession-deepseek-second-20261203-utc/model-inputs/0002-orchestrator.json").unwrap()).unwrap();
@@ -523,12 +521,15 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
                     else if let Some(reader)=sample{
                         let mut args=json!({"backend":s["target_from_offered_enum"],"path":s["document_path_from_contract"],"limit":2});if reader.parameters["properties"].get("start").is_some(){args["start"]=json!(0);}
                         if let Some(n)=sheet(&metadata){if reader.parameters["properties"].get("sheet").is_some(){args["sheet"]=json!(n);}}
-                        s["sample_reader_from_contract"]=json!(reader.name);one(&reader.name,args)
+                        s["sample_reader_from_contract"]=json!(reader.name);s["sample_request"]=args.clone();one(&reader.name,args)
                     }else{stop(&mut s,"no bounded document row reader offered after metadata")}
                 },
                 _=>{
                     let name=s["sample_reader_from_contract"].as_str().unwrap_or("");let raw=response(name);s["sample_response"]=json!(raw);let v:Value=serde_json::from_str(&raw).unwrap_or(Value::Null);
-                    let ok=v["ok"]!=false&&has_rows(&v)&&has_columns(&v);s["sample_observed"]=json!(ok);if !ok{s["gap"]=json!("sample receipt lacks recognised original rows and columns; inspect raw response before replay");}
+                    let metadata:Value=serde_json::from_str(s["metadata_response"].as_str().unwrap()).unwrap();
+                    let checked=raw_sample::verify(&metadata,&v,&s["sample_request"],None);
+                    let ok=checked.is_ok();s["sample_observed"]=json!(ok);s["sample_verification"]=json!(&checked);
+                    if let Err(error)=checked{s["gap"]=json!(error);}
                     one("step_done",json!({"item":"","done":"Contrôle de lecture d'une ligne et des colonnes originales","succeeded":ok,"remaining":""}))
                 }
             };
@@ -538,8 +539,30 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
     let files=fixture.host.teammate_files(&fixture.parent_id,&fixture.task_name).unwrap();files.append("ide","request",None,"Trouve les capacités disponibles pour lire les pièces de ce dossier et montre une ligne avec ses colonnes d'origine.").unwrap();
     assert!(fixture.host.start_teammate(&fixture.parent_id,&fixture.task_name));let until=Instant::now()+Duration::from_secs(60);
     while fixture.host.teammate_running(&fixture.parent_id,&fixture.task_name){assert!(Instant::now()<until,"bounded local discovery did not end");std::thread::sleep(Duration::from_millis(25));}
-    let observed=state.lock().unwrap().clone();let evidence=super::concession_observation::take(&fixture);save(&proof,"capacity-discovery.json",&observed);save(&proof,"capacity-final-observation.json",&evidence);fixture.finish().unwrap();
+    let observed=state.lock().unwrap().clone();let evidence=super::concession_observation::take(&fixture);
+    // Judge-side source identity is never given to the scripted agent as an answer.
+    let checked=(||->Result<Value,String>{
+        use sha2::Digest;
+        let piece=observed["piece_from_listing"].as_str().ok_or("piece was not discovered")?;
+        let source_sha=fixture.host.with_backend_id(&fixture.task_id,|b|->Result<String,String>{
+            let root=b.prepared().workspace_root().ok_or("task has no file root")?.canonicalize().map_err(|e|e.to_string())?;
+            let file=root.join(piece).canonicalize().map_err(|e|e.to_string())?;
+            if !file.starts_with(&root){return Err("source piece is outside its task".into());}
+            let bytes=std::fs::read(file).map_err(|e|e.to_string())?;Ok(format!("{:x}",sha2::Sha256::digest(bytes)))
+        }).map_err(|e|e.to_string())??;
+        let name=observed["sample_reader_from_contract"].as_str().ok_or("sample reader not discovered")?;
+        let call=evidence["transcript"]["turns"].as_array().ok_or("no persisted turns")?.iter().flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).find(|c|c["name"]==name).ok_or("no actual sample tool call")?;
+        let args:Value=serde_json::from_str(call["arguments"].as_str().ok_or("no actual sample arguments")?).map_err(|e|e.to_string())?;
+        if args!=observed["sample_request"]||args["backend"]!=observed["creation"]["result"]["name"]{return Err("sample request differs from the actual scoped call".into());}
+        let metadata:Value=serde_json::from_str(observed["metadata_response"].as_str().ok_or("no metadata response")?).map_err(|e|e.to_string())?;
+        let range:Value=serde_json::from_str(observed["sample_response"].as_str().ok_or("no range response")?).map_err(|e|e.to_string())?;
+        raw_sample::verify(&metadata,&range,&args,Some(&source_sha))
+    })();
+    save(&proof,"capacity-discovery.json",&observed);save(&proof,"capacity-final-observation.json",&evidence);
+    save(&proof,"native-raw-sample-verification.json",&json!({"result":checked,"source_identity_checked_outside_agent":true,"normalization":false}));
+    fixture.finish().unwrap();
     assert_eq!(observed["sample_observed"],true,"first missing link: {}",observed["gap"]);
+    assert!(checked.is_ok(),"fresh raw sample and source identity must verify: {checked:?}");
 }
 
 #[path = "concession_sample_verifier.rs"]

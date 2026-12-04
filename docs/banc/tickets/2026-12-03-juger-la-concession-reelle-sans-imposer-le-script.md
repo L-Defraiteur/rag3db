@@ -601,3 +601,13 @@ autre feuille, colonnes réordonnées, valeurs décalées et rangée déplacée,
 avec baseline positive exigée. Aucun normaliseur/nom de colonne métier imposé.
 Après qualification du critère, un SEUL nouveau parcours natif justifié avec
 mêmes outils ; aucune modification produit ou ancien verdict/film.
+
+Contrôle de reçus83ff88c57b :8rouges/0.05s avant correction, puis8878e1f386 :
+8/0/0/0.05s,validation-5906ghwl VERT/nettoyé/restes[]. Le critère lit colonnes et
+entête dans describe, relie valeurs de range par nom ET aperçu/position du même
+document, vérifie path/sha/sheet/start/limit/count. Les négatifs gardent tous une
+baseline acceptée avant corruption ; pas d'acceptation vide ou toujours fausse.
+Raccord au conducteur seulement après ces8verts ; nouvelle qualification native
+UNE fois, même surface42→47 et outils. Empreinte du fichier d'entrée vérifiée
+hors du conducteur et jointe au vrai call_id/arguments persistés, jamais fournie
+comme réponse au modèle. Bandeau/ligne des libellés/données restent distincts.
