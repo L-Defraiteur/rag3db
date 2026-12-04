@@ -122,6 +122,21 @@ fn conclusion_identity_preserves_equal_turns_and_stop_boundaries() {
         }
         eprintln!("[tty-identity-turns] {}",json!({"copy_first":copy_first,"distinct_turns":2,"equal_answers":2,"history":history}));
     }
+    // A foreign explicit identity or an ambiguous legacy copy cannot cover a
+    // different run merely because it was the last one observed.
+    for ambiguous in [false,true] {
+        let mut v=Vue::new(200,true);
+        v.ligne_de_boite(&json!({"id":"unknown:request","from":"supervisor","kind":"request","text":"Question."}));
+        v.trame(&ev(json!({"kind":"RunStarted","run":"known-r","run_kind":"agent"})));
+        if ambiguous {v.trame(&ev(json!({"kind":"RunStarted","run":"other-r","run_kind":"agent"})));}
+        let mut copy=json!({"id":"unknown:copy","from":"teammate","kind":"report","origin":"host_copy","text":"Copie distincte 948."});
+        if !ambiguous {copy["run"]=json!("foreign-r");}
+        v.ligne_de_boite(&copy);
+        v.trame(&ev(json!({"kind":"Token","run":"known-r","text":"Réponse courante 949."})));
+        v.trame(&ev(json!({"kind":"RunFinished","run":"known-r","ok":true})));
+        v.tick(Instant::now()+Duration::from_secs(5));
+        assert!(v.prendre_lignes().iter().any(|l|l.texte.contains("Réponse courante 949")),"an unbound copy must not hide another occurrence");
+    }
     for copy_before_stop in [false,true] {
         let mut v=Vue::new(200,true);
         v.ligne_de_boite(&json!({"id":"stop:request","from":"supervisor","kind":"request","text":"Travaille."}));

@@ -955,8 +955,11 @@ impl Vue {
             // No content comparison: the copy is an alternative presentation
             // of this one known agent occurrence, never of an ambiguous run.
             if !l["text"].as_str().unwrap_or_default().trim().is_empty() {
-                let run = l["run"].as_str().filter(|r| self.turn_agent_runs.contains(*r)).map(str::to_string)
-                    .or_else(|| (self.turn_agent_runs.len() == 1).then(|| self.turn_agent_runs.iter().next().unwrap().clone()));
+                let run = match l["run"].as_str() {
+                    Some(run) => self.turn_agent_runs.get(run).cloned(),
+                    None if self.turn_agent_runs.len() == 1 => self.turn_agent_runs.iter().next().cloned(),
+                    _ => None,
+                };
                 if let Some(run) = run {
                     self.hidden_token_runs.insert(run);
                 }
