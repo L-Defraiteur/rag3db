@@ -10,7 +10,7 @@ async function call(path,args){let u=path+'?'+new URLSearchParams(Object.entries
 function field(k,op,v){return {field:{key:k,value:[{op:op,value:v}]}}}
 function show(rows){let target=document.querySelector('#results');target.replaceChildren();for(let x of rows){let d=x.data||x;let e=document.createElement('article');e.textContent=d.ref+' — '+d.version+' — '+(d.prix_ttc??'sur demande')+' € ';let b=document.createElement('button');b.textContent='Ouvrir la fiche';b.onclick=()=>openCard(d.ref);e.append(b);target.append(e)}}
 async function openCard(ref){let rows=await call('/card.json',{filter:field('ref','eq',ref)});if(rows.length!==1)throw Error('Fiche absente ou ambiguë');ui.card=rows[0].data||rows[0];document.querySelector('#card').textContent=JSON.stringify(ui.card,null,2);ui.phase='card'}
-function searchRows(value){if(typeof value!=='string')throw Error('Rendu recherche inattendu');return value;}
+function searchRows(value){if(!Array.isArray(value))throw Error('Rendu recherche JSON inattendu');let seen=new Set();for(let x of value){let d=x&&x.data||x;if(!d||typeof d.ref!=='string'||!d.ref.trim()||seen.has(d.ref))throw Error('Référence publique absente ou ambiguë');seen.add(d.ref)}return value;}
 async function search(){let q=document.querySelector('#query').value;let rows=searchRows(await call('/search.json',{query:q}));ui.refs=rows.map(x=>(x.data||x).ref);ui.rows=rows;show(ui.rows);ui.phase='search'}
 async function filter(){let max=Number(document.querySelector('#price').value);let rows=await call('/filter.json',{filter:field('prix_ttc','lt',max)});ui.rows=rows.filter(x=>ui.refs.includes((x.data||x).ref)).sort((a,b)=>ui.refs.indexOf((a.data||a).ref)-ui.refs.indexOf((b.data||b).ref));show(ui.rows);ui.phase='filtered'}
 function guarded(f){return ()=>f().catch(e=>{document.querySelector('#error').textContent=e.message;ui.phase='error'})}
@@ -27,6 +27,7 @@ pub(super) fn exercise(fixture:&mut dealer::DealerFixture,state:&Value,proof:&Pa
     let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();let addr=listener.local_addr().unwrap();assert_ne!(addr.port(),7991);
     let base=format!("http://{addr}");let server=tiny_http::Server::from_listener(listener,None).unwrap();let served=backend.clone();
     let worker=std::thread::spawn(move||crate::serve::serve_on(server,served,2));
+    let mut owner=LocalOwner{base:base.clone(),worker:Some(worker),backend:Some(backend),proof:proof.to_path_buf(),finished:false};
     let binary=navigateur_ou_saut("visitor-local-catalogue").expect("browser required");let mut n=Navigateur::lancer(&binary);let _=n.end_the_film();n.set_capture_viewport(1920,1080);
     let film=Film::new(&proof.join("visitor-film"),"Local visitor search filter card from agent declarations");
     let entry=format!("{base}/catalogue?filter=%7B%22field%22%3A%7B%22key%22%3A%22prix_ttc%22%2C%22value%22%3A%5B%7B%22op%22%3A%22gt%22%2C%22value%22%3A0%7D%5D%7D%7D");
@@ -51,15 +52,47 @@ pub(super) fn exercise(fixture:&mut dealer::DealerFixture,state:&Value,proof:&Pa
         let expected=&state["card_response"]["result"][0]["data"];
         assert_eq!(before["ui"]["card"]["ref"],expected["ref"]);assert_eq!(before["ui"]["card"]["prix_ttc"],expected["prix_ttc"],"same card already judged against independent pieces");
         let mut row=before["ui"]["card"].clone();row.as_object_mut().unwrap().retain(|k,_|!k.starts_with('_'));row["prix_ttc"]=json!(12345.0);
-        let mutation=backend.call("run_graph",json!({"mermaid":"%% param: rows list!\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n","arguments":{"rows":[row]},"dry_run":false}));
+        let mutation=owner.backend.as_ref().unwrap().call("run_graph",json!({"mermaid":"%% param: rows list!\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n","arguments":{"rows":[row]},"dry_run":false}));
         save(proof,"visitor-stock-mutation.json",&json!({"purpose":"controlled disposable stock modification by test after initial independent verdict, never agent delivery","backend_id":id,"result":mutation}));
         n.cliquer("#reload");n.attendre("ui.card&&ui.card.prix_ttc===12345||ui.phase==='error'","backend price visible after reload");
         hold(&mut n,proof,"visitor_card_after_stock_reload",3);
     }
     let after=n.evaluer("({ui,audit,error:document.querySelector('#error').textContent,storage:{local:Object.keys(localStorage),session:Object.keys(sessionStorage)},url:location.href,cookies:document.cookie})");save(proof,"visitor-after-reload.json",&after);
     let movie=n.end_the_film().unwrap();save(proof,"visitor-film.json",&json!({"movie":movie,"base":base,"backend_id":id,"same_backend_instance_transferred_to_existing_serve":true,"test_supplied_routes_or_html":false,"admin_token_supplied":false}));drop(n);
-    let (rc,_)=super::super::tests::demander("POST",&format!("{base}/arret"),None);assert_eq!(rc,200);worker.join().unwrap();let mut backend=Arc::try_unwrap(backend).unwrap_or_else(|_|panic!("visitor server retained the backend after join"));backend.shutdown().unwrap();
+    owner.finish().expect("plain-text stop, join and unique backend shutdown; receipt retained even in failure");
     assert!(search_ok&&filter_ok&&card_ok,"visitor frontend failure, retained all observations and film");
     assert_eq!(after["ui"]["card"]["prix_ttc"],12345.0);assert_eq!(after["ui"]["card"]["ref"],before["ui"]["card"]["ref"]);
     assert!(movie.is_ok());
 }
+
+
+fn stop_text(status:u16,text:&str)->Result<String,String>{
+    if status!=200{return Err(format!("stop status {status}: {text}"));}
+    if text.trim()!="arrêt"{return Err(format!("unexpected stop body: {text}"));}
+    Ok(text.to_string())
+}
+#[test]
+fn plain_stop_reply_is_text_not_task_json(){
+    assert_eq!(stop_text(200,"arrêt").unwrap(),"arrêt");
+    assert!(serde_json::from_str::<Value>("arrêt").is_err());
+    assert!(stop_text(503,"arrêt").is_err());assert!(stop_text(200,"{\"ok\":true}").is_err());
+}
+struct LocalOwner{
+    base:String,worker:Option<std::thread::JoinHandle<()>>,backend:Option<Arc<crate::backend::Backend>>,proof:PathBuf,finished:bool,
+}
+impl LocalOwner{
+    fn finish(&mut self)->Result<(),String>{
+        if self.finished{return Ok(());}
+        self.finished=true;
+        let reply=(||{
+            let mut r=crate::daemon::agent_de_temoin().post(format!("{}/arret",self.base)).send("").map_err(|e|e.to_string())?;
+            let status=r.status().as_u16();let text=r.body_mut().read_to_string().map_err(|e|e.to_string())?;
+            let accepted=stop_text(status,&text);save(&self.proof,"visitor-stop-http.json",&json!({"status":status,"body_text":text,"accepted":accepted,"no_admin_token":true}));accepted
+        })();
+        let joined=if reply.is_ok(){self.worker.take().map(|w|w.join().map_err(|_|"server worker panicked".to_string())).unwrap_or(Ok(()))}else{Err("join not attempted after stop failure".into())};
+        let closed=if joined.is_ok(){match self.backend.take().map(Arc::try_unwrap){Some(Ok(mut b))=>b.shutdown(),_=>Err("backend not uniquely owned after join".into())}}else{Err("shutdown not attempted before join".into())};
+        save(&self.proof,"visitor-closure.json",&json!({"stop":reply,"joined":joined,"unique_backend_shutdown":closed,"during_panic":std::thread::panicking(),"same_instance_no_reopen":true}));
+        reply.map(|_|()).and(joined).and(closed)
+    }
+}
+impl Drop for LocalOwner{fn drop(&mut self){let _=self.finish();}}
