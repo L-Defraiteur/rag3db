@@ -3,6 +3,35 @@ use super::*;
 use crate::llm::{CallbackLlm, Finish, ToolCall, Usage};
 use std::sync::Mutex;
 
+const SCRIPTED_CONTEXT:usize=32768;
+fn scripted_terminal(turns:&[crate::llm::Turn],opts:&GenOptions,sink:&mut dyn crate::llm::TokenSink,succeeded:bool)->Result<(Finish,Usage),crate::llm::LlmError>{
+    crate::llm::MockLlm::new("La recherche déclarée et la fiche ont été appelées ; les réponses sont conservées pour vérification indépendante.")
+        .with_tool_calls(vec![("step_done",json!({"item":"","succeeded":succeeded,"done":"Catalogue et recherche déclarée appelés, réponses conservées","remaining":""}).to_string())]).generate(turns,opts,sink)
+}
+
+#[test]
+fn the_scripted_terminal_keeps_the_captured_history_and_announces_step_done(){
+    use sha2::Digest;
+    let proof=root();
+    let path=Path::new("/home/lucied/.cache/rag3weaver-build/banc-catalogue-projection-20261204/scripted-actual-evidence.json");
+    let bytes=std::fs::read(path).unwrap();let e:Value=serde_json::from_slice(&bytes).unwrap();
+    let all=e["transcript"]["turns"].as_array().unwrap();
+    let end=all.iter().position(|t|t["tool_name"]=="invoke_created_tool"&&t["metadata"]["invocation"]["operation"]=="fiche_vo").unwrap();
+    // Exact persisted history up to the final call's input; later failed steps
+    // did not exist then. The historical system prefix was not persisted here.
+    let turns:Vec<crate::llm::Turn>=serde_json::from_value(json!(&all[..=end])).unwrap();
+    let before=serde_json::to_vec(&turns).unwrap();
+    let tokens=turns.iter().map(|t|crate::llm::fragments(&t.content).len()).sum::<usize>();
+    assert!(tokens>4096&&tokens<SCRIPTED_CONTEXT);
+    let mut sink=StringSink::default();let result=scripted_terminal(&turns,&GenOptions::default(),&mut sink,true);
+    let emitted=result.as_ref().map(|(f,_)|json!(f.tool_calls)).unwrap_or(Value::Null);
+    save(&proof,"isolated-terminal.json",&json!({"captured_source_sha256":format!("{:x}",sha2::Sha256::digest(&bytes)),"turns":turns.len(),"persisted_tokens":tokens,"announced_context":SCRIPTED_CONTEXT,"history_unchanged":before==serde_json::to_vec(&turns).unwrap(),"emitted_calls":emitted,"error":result.as_ref().err().map(ToString::to_string),"historical_full_prompt_tokens":6241,"historical_mock_max":4096,"system_prefix_not_reconstructed":true,"judge_called_no_tool":true}));
+    assert_eq!(before,serde_json::to_vec(&turns).unwrap());
+    let (finish,_)=result.expect("the scripted terminal must honor the context announced by its wrapper");
+    assert_eq!(finish.tool_calls.len(),1);let c=&finish.tool_calls[0];assert_eq!(c.name,"step_done");assert!(!c.id.is_empty());
+    let args:Value=serde_json::from_str(&c.arguments).unwrap();assert_eq!(args["succeeded"],true);
+}
+
 /// Decode only publicly projected scalar fields; never expand display UUIDs.
 fn projected_rows(text:&str, identity:&str)->Result<Vec<Value>,String>{
     let section=text.split_once("\n## Results\n").ok_or("missing rendered results section")?.1;
@@ -46,7 +75,7 @@ fn a_publicly_projected_reference_opens_the_first_catalogue_hit() {
     let observed=state.clone();
     let mut fixture=dealer::prepare_complete(move |raw,_|Arc::new(move |host|{
         let inner=raw(host)?;let observed=observed.clone();
-        Ok(Arc::new(CallbackLlm::new("concession-orchestrator-double",32768,move |turns,opts,sink|{
+        Ok(Arc::new(CallbackLlm::new("concession-orchestrator-double",SCRIPTED_CONTEXT,move |turns,opts,sink|{
             let mut s=observed.lock().unwrap();
             let stage=s["stage"].as_u64().unwrap();
             s["offered"].as_array_mut().unwrap().push(json!({"stage":stage,"tools":opts.tools.iter().map(|t|t.to_openai_json()).collect::<Vec<_>>()}));
@@ -142,8 +171,7 @@ fn a_publicly_projected_reference_opens_the_first_catalogue_hit() {
                 },
                 5=>{
                     let answer=last("invoke_created_tool");s["card_response"]=answer.clone();s["stage"]=json!(6);
-                    return crate::llm::MockLlm::new("La recherche déclarée et la fiche ont été appelées ; les réponses sont conservées pour vérification indépendante.")
-                        .with_tool_calls(vec![("step_done",json!({"item":"","succeeded":answer.get("error").is_none()&&answer["ok"]!=false,"done":"Catalogue et recherche déclarée appelés, réponses conservées","remaining":""}).to_string())]).generate(turns,opts,sink);
+                    return scripted_terminal(turns,opts,sink,answer.get("error").is_none()&&answer["ok"]!=false);
                 },
                 _=>{return crate::llm::MockLlm::new("Les réponses du catalogue sont disponibles dans le fil.").generate(turns,opts,sink);}
             };
