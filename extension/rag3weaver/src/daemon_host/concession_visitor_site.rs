@@ -57,7 +57,7 @@ pub(super) fn exercise(fixture:&mut dealer::DealerFixture,state:&Value,proof:&Pa
     }
     let after=n.evaluer("({ui,audit,error:document.querySelector('#error').textContent,storage:{local:Object.keys(localStorage),session:Object.keys(sessionStorage)},url:location.href,cookies:document.cookie})");save(proof,"visitor-after-reload.json",&after);
     let movie=n.end_the_film().unwrap();save(proof,"visitor-film.json",&json!({"movie":movie,"base":base,"backend_id":id,"same_backend_instance_transferred_to_existing_serve":true,"test_supplied_routes_or_html":false,"admin_token_supplied":false}));drop(n);
-    let (rc,_)=super::super::tests::demander("POST",&format!("{base}/arret"),None);assert_eq!(rc,200);worker.join().unwrap();backend.shutdown().unwrap();
+    let (rc,_)=super::super::tests::demander("POST",&format!("{base}/arret"),None);assert_eq!(rc,200);worker.join().unwrap();let mut backend=Arc::try_unwrap(backend).unwrap_or_else(|_|panic!("visitor server retained the backend after join"));backend.shutdown().unwrap();
     assert!(search_ok&&filter_ok&&card_ok,"visitor frontend failure, retained all observations and film");
     assert_eq!(after["ui"]["card"]["prix_ttc"],12345.0);assert_eq!(after["ui"]["card"]["ref"],before["ui"]["card"]["ref"]);
     assert!(movie.is_ok());
