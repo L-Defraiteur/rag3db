@@ -70,6 +70,7 @@ fn spreadsheet_families_extract_values_and_absolute_cells() {
         let d = read_document(kind, &fixture(name), Limits::default())
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         assert!(!d.segments.is_empty());
+        assert!(!d.scope.is_empty());
         assert!(d
             .segments
             .iter()

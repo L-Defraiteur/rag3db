@@ -100,6 +100,8 @@ pub struct Segment {
 }
 #[derive(Debug, serde::Serialize)]
 pub struct Document {
+    /// Extraction coverage, not a claim that images, notes or layout were read.
+    pub scope: &'static str,
     pub segments: Vec<Segment>,
     pub warnings: Vec<Unavailable>,
 }
@@ -271,6 +273,15 @@ pub fn read_document(kind: Kind, bytes: &[u8], limits: Limits) -> Result<Documen
         }));
     }
     Ok(Document {
+        scope: match kind {
+            Kind::Txt | Kind::Md => "literal_utf8_lines",
+            Kind::Csv => "csv_fields",
+            Kind::Pdf => "pdf_text_layer_without_ocr",
+            Kind::Docx => "docx_main_body_paragraphs",
+            Kind::Odt => "odt_content_paragraphs",
+            Kind::Pptx => "pptx_slide_text_without_speaker_notes",
+            _ => "spreadsheet_cached_values_without_macro_or_formula_execution",
+        },
         segments: out.segments,
         warnings: out.warnings,
     })
