@@ -289,3 +289,11 @@ fn every_family_honors_input_output_and_page_budgets() {
         Err(Error::Limit(_))
     ));
 }
+
+#[test]
+fn external_entities_are_refused_instead_of_resolved() {
+    assert!(matches!(
+        read_document(Kind::Docx, &fixture("doctype.docx"), Limits::default()),
+        Err(Error::Unsupported(_))
+    ));
+}

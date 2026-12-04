@@ -54,3 +54,5 @@ with zipfile.ZipFile(p/'slides.pptx') as z: slide_parts=[(n,z.read(n)) for n in 
 archive('aliased-slides.pptx',[(n,b.replace(b'xmlns:r=',b'xmlns:rel=').replace(b'r:id=',b'rel:id=')) if n=='ppt/presentation.xml' else (n,b) for n,b in slide_parts])
 with zipfile.ZipFile(p/'stock.xlsx') as z: stock_parts=[(n,z.read(n)) for n in z.namelist()]
 archive('hostile-range.xlsx',[(n,b.replace(b'</sheetData>',b'<row r="1048576"><c r="XFD1048576"><v>9</v></c></row></sheetData>')) if n=='xl/worksheets/sheet1.xml' else (n,b) for n,b in stock_parts])
+
+archive('doctype.docx',[(n,b.replace(b'<w:document',b'<!DOCTYPE w:document [<!ENTITY private SYSTEM "file:///not-an-authorized-resource">]><w:document',1)) if n=='word/document.xml' else (n,b) for n,b in word_parts])

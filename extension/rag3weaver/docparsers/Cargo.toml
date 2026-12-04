@@ -11,7 +11,7 @@ csv = "1"
 serde = { version = "1", features = ["derive"] }
 # Existing project dependencies, also used transitively by calamine.
 quick-xml = "=0.42.0"
-flate2 = "1"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 crc32fast = "1"
 # Already used by rag3weaver's PDF readback witnesses.
 lopdf = { version = "=0.47.0", default-features = false }
