@@ -542,29 +542,171 @@ gabarits pertinents, pas injection de données/nom de lecteur ou solution.
 Aucun patch ED supplémentaire, fournisseur, file ou contact autre fil.
 Premier refus Node de recette conservé séparément, avant le test natif.
 
-## Reprise ED : catalogue déclaré avant création
+### Reprise avec découverte de gabarits ED9050af69c0
 
-Suite C7 reçue après union f2bb4befa2 : fichier public de Banc réservé,
-aucun verrou runtime actif relevé Banc/Archi. WT PC
-ed/04-12-2026-template-discovery, branche cx-ed-template-discovery-04dec-r1,
-base produit d5f6cf1392 (non intégré). Aucun fournisseur/dépôt/UI/L1.
-La création prend builtin_templates::root(), énumère backends/*/backend.json.
-Pas de surface publique d'inventaire/recherche/lecture avant création trouvée.
-Prévoir une façade générique bornée sur CETTE source, réutilisée par création,
-aucune liste de noms/capacités maintenue en parallèle. Chemins relatifs et
-noms autorisés ; erreurs visibles, aucune lecture de configuration utilisateur.
-Témoin rouge avant fix ; nouveau gabarit introduit comme données temporaires,
-pas changement des exemples de code. Banc garde preuve publique/échantillon.
+Composition neuve sur Banc04-12-2026-template-capacity/codex-banc-template-capacity-04dec,
+basea3e964 conservée. Delta initial explicite : backend_templates ajouté et aide
+create_backend changée, autres40définitions antérieures inchangées ; pas égalité
+aveugle de42contre41. But/pièces seuls, recherche de capacité document puis
+lecture des contrats publics retournés et choix selon format de pièce réellement
+listée. Aucun nom de gabarit/lecteur, ligne attendue, oracle ou source interne
+fourni au conducteur. Même DealerFixture/Agent/Etanche, callbacks inertes locaux.
+Vise metadata, ligne bornée et colonnes d'origine ; premier rouge conservé sans
+rejeu aveugle, pas de fournisseur ni nouveau registre/exécuteur/file.
 
-Rouge ED publié9589ee081ce806b63625c7f113d780249c2a2b6b :
-0/1/0 en0.13s, outil public de découverte absent du catalogue Etanche ;
-arrêt avant création. Paquet PC journaux-ed/template-discovery-20261204-red-v1,
-validation-oz8_wy_q ROUGE/nettoyé. Correctif à borner à la lecture des gabarits
-livrés, source commune avec création, pas à l'accès au document métier.
+Premier rouge du conducteur2350668d9e conservé :0/1/0/2.25s,
+validation-vlhnswec ROUGE/nettoyé/restes[]. Recherche document→code/donnees,
+contrats lus, choix par format XLSX réel, création et contrat relu dans même pas.
+Erreur de sélection locale : «documentation» a fait choisir backend_templates
+comme lecteur, ajout backend hors de son schema refusé correctement. Pas défaut
+ED ou absence de lecteur : vrais lecteurs présents dans le catalogue. Correction
+DU TEST uniquement : exiger path et enum backend contenant la cible autorisée,
+en plus de la capacité ; pas nom de lecteur imposé, pas changement de droits.
+Reprise discriminante justifiée après diagnostic, preuves initiales immuables.
 
-Premier correctif aa73528da1 : 29/0/0 ciblés, puis F9 ROUGE sans-feature :
-backend_templates et deux helpers sont compilés sans leur consommateur
-runtime (daemon natif), -Ddead-code. Arrêt, validation-eqc11es_ ROUGE1,
-restes[]/nettoyé ; paquet template-discovery-20261204-green-v1 conservé.
-Correction : cfg du vrai consommateur, helpers également sous test ; aucun
-allow(dead_code)/faux usage, pas de changement de comportement des lectures.
+### Découverte par capacité ED9050 : ligne brute effectivement atteinte
+
+[Rapport05](../04-12-2026/05-decouverte-par-capacite-et-echantillon-brut.md),
+composition neuve8f33d6fc89, WT Banc04-12-2026-template-capacity, branche
+codex/banc-template-capacity-04dec. Delta public initial42 : nouvel outil
+backend_templates, aidecreate_backendchangée,40autresdefs inchangées.
+query document→code/donnees, contrats publics lus ; format XLSX issu de la
+pièce sélectionne le gabarit, créé par vrai outil. Contrat créé lu dans le même
+pas,47outils rafraîchis, lecteurs choisis par description/schema/enum autorisée,
+pas nom injecté : describe_document→document_range, feuille depuis metadata.
+Deux rangées brutes/12colonnes et bonne empreinte XLSX vérifiées hors ligne.
+
+Deux rouges du conducteur conservés distinctement :2350668/0-1-0/2.25s avait
+confondu outil de documentation avec lecteur, backend hors schema refusé ;
+correction par sélecteur de cible, pas de droits relâchés.8f33/0-1-0/2.32s
+atteint la plage, mais son assertion attend columns dans Range plutôt que dans
+la description. Common1hh14gez ROUGE/nettoyé/restes[]. Pas de replay aprèsce
+second constat, pas de verdict natif réécrit. Revue indépendante = accès brut
+vérifié, pas succès global modèle/catalogue.
+
+Piège préservé : bandeau pris pour entête par le lecteur par défaut ; vrais
+libellés visibles dans row1 et donnée dans row2, sans renommage/normalisation
+prétendus. Critère du conducteur à corriger/qualifier séparément (métadonnées
+colonnes + valeurs de plage), et distinction entête/données à porter explicitement.
+Aucun code métier, réponse, source interne ou backend référence fourni ; pas de
+catalogue parallèle, fournisseur, paiement, dépôt ou contact autre fil.
+
+### Vérificateur brut repris séparément, sans produit
+
+Nouvelle tête/WT Banc04-12-2026-raw-sample-verifier, anciens deux rouges gelés.
+Module de TEST seulement, predicate historique reproduit puis contrôles sur
+les vrais reçus existants : identité document/feuille/requête, colonnes et ordre,
+valeurs/positions comparées à l'aperçu du même document. Négatifs autre document,
+autre feuille, colonnes réordonnées, valeurs décalées et rangée déplacée, chacun
+avec baseline positive exigée. Aucun normaliseur/nom de colonne métier imposé.
+Après qualification du critère, un SEUL nouveau parcours natif justifié avec
+mêmes outils ; aucune modification produit ou ancien verdict/film.
+
+Contrôle de reçus83ff88c57b :8rouges/0.05s avant correction, puis8878e1f386 :
+8/0/0/0.05s,validation-5906ghwl VERT/nettoyé/restes[]. Le critère lit colonnes et
+entête dans describe, relie valeurs de range par nom ET aperçu/position du même
+document, vérifie path/sha/sheet/start/limit/count. Les négatifs gardent tous une
+baseline acceptée avant corruption ; pas d'acceptation vide ou toujours fausse.
+Raccord au conducteur seulement après ces8verts ; nouvelle qualification native
+UNE fois, même surface42→47 et outils. Empreinte du fichier d'entrée vérifiée
+hors du conducteur et jointe au vrai call_id/arguments persistés, jamais fournie
+comme réponse au modèle. Bandeau/ligne des libellés/données restent distincts.
+
+### Vérificateur corrigé et unique nouveau témoin brut qualifiés
+
+[Rapport06](../04-12-2026/06-verifier-lechantillon-brut-sans-normaliser.md).
+Source23415bd678 sur codex/banc-raw-sample-check-04dec / WT Banc04-12-2026-raw-sample-verifier.
+8/0/0 contrôles de reçus après0/8/0rouges, puis UNE nouvelle exécution native
+1/0/0/4.92s/rc0,validation-i6s86b8i VERT/restes[]/nettoyétrue. Aucun produit modifié,
+seulement module/driver de test. Négatifs document/feuille/ordrecolonnes/valeurs
+permutées/positions et requête/source incorrectes refusés, baseline positive.
+
+description et range sont reliés par path/sha/sheet, colonnes et header décrits,
+clés des valeurs et positions recoupées avec l'aperçu. Empreinte de la pièce
+source calculée hors conducteur, vrais arguments/call_id persistés ; pas de
+réponse injectée.12colonnes/2rangées brutes qualifiées. Bandeau/header déclaré,
+row1libellés et row2premièredonnée restent séparés : aucune inférence/restauration
+d'entête métier, conversion ou normalisation prétendue. Cartographie physique
+prise des métadonnées, pas ordre indépendant de la map range.
+
+Anciens deux rouges/verdicts conservés,26fichiers du paquet ancien rehashés0écart,
+les deux films réels aussi intacts. Zéro fournisseur/paid, hausse de cap, nouveau
+exécuteur/catalogue parallèle ou dépôt. Pas de rejeu supplémentaire après ce vert.
+
+## Suite du 4 décembre — chaîne persistée par le double
+
+Recoupement TTY `4d808c499a` / exécuteur `e275ef81db` : le positif documentaire
+est un contrôle synthétique de déclarations écrites par le test, pas une livraison
+agent. Le parcours historique `9eaaf77557` exécutait le TRANSFORM en ligne.
+Aucun reçu ne prouve leur chaîne commune. Banc reprend sur un hôte jetable PC :
+lecture brute publique déjà qualifiée, décisions historiques explicitement scriptées,
+écriture et relecture via outils du profil, arrêt attesté puis exécuteur TTY inchangé.
+Le juge seul fournit les lignes inédites et l'attendu. Premier refus conservé,
+aucun contournement de la capacité étroite de l'exécuteur, aucun fournisseur,
+aucun nouveau runner, aucun troisième paiement ni dépôt.
+
+### Premier refus conservé — source `2a2f60e5e5`
+
+[Rapport 07](../04-12-2026/07-normalisation-persistee-par-les-outils-refus-du-rejeu.md) :
+0/1/0 en 5,62 s. Le double a réellement déclaré et relu graphe + rattachement,
+puis sa boucle s'est terminée. L'inspection TTY confirme DECLARED ; son runner
+refuse le manifeste créé (clés declarations/vector_extension hors allowlist)
+avant ouverture, sans exécuter les inédits. Attribution/persistance acquises sur
+ce témoin ; généralisation NONQUALIFIÉE. Frontière de rejeu à coordonner TTY,
+Banc garde le parcours. Arrêt au premier rouge, aucun contournement ni paiement.
+
+### Rapprochement TTY compatible — sans rejeu
+
+[Rapport 08](../04-12-2026/08-rapprochement-du-rejeu-tty-et-des-recus-agent.md) :
+source TTY e43487cf4e, reçu natif run graph-1a23ef1d451-4, neuf fichiers indexés
+vérifiés, 55 contrôles de provenance/intégrité puis trois lignes inédites vertes
+via le comparateur métier existant. Attribution aux vrais declare/read du double,
+SHA exacts, fin attestée et zéro génération modèle ; aucune règle fournie au rejeu.
+Persistance et généralisation trois lignes du DOUBLE SCRIPTÉ acquises par
+rapprochement, pas catalogue complet ni conception DeepSeek. Aucun nouveau run,
+paiement ou dépôt. Rouge initial 2a2f60e5e5 et toutes ses preuves inchangés.
+
+## Suite recherche catalogue — 4 décembre
+
+Reçus indépendants `banc-concession-customer-probes-20261203-1801` : filtre et
+fiches vrais, recherche naturelle absente. Banc prolonge le scénario complet TTY
+sans fixture/runner parallèle : après ses étapes actuelles, déclaration d'une
+recherche sur Vehicule via gabarit commun, relecture puis requête neuve conservée
+intacte côté juge, fiche du résultat et recoupement documentaire discriminant.
+Vise d'abord l'API native, sans prétendre le frontend visiteur/IDE acquis.
+Sans service dense, nommer la voie réellement jouée (plein texte BM25 si tel est
+le reçu). Aucun attendu ni référence juge dans les réponses du double. PC seul,
+pas de fournisseur, paiement, déploiement ou dépôt. Arrêt au premier rouge.
+
+### Recherche catalogue : premier rouge `fcd69a7bfd`
+
+[Rapport09](../04-12-2026/09-recherche-catalogue-declaree-refus-du-graphe-libre.md) :
+0/1/0,10,06s. Recherche commune rattachée/rechargée/relue dans le backend créé ;
+sonde naturelle neuve inchangée refusée par run_graph (`SearchSourceNode` hors
+politique des graphes libres). Filtre/fiches verts dans ce même parcours,
+VO-00072 recoupée aux pièces ; recherche et fiche naturelle NONQUALIFIÉES.
+Catalogue agent après déclaration sans `search_vo`, façade limitée aux neuf
+outils communs. C7 coordonne ED/Archi pour le chemin autorisé d'outil déclaré,
+Banc garde le témoin. Aucune permission élargie, aucun appel direct alternatif,
+aucun rejeu après rouge. Trois appels agent utiles + une sonde juge ajoutés,
+deux répétitions d'arrêt du wrapper conservées. API native distincte du frontend
+visiteur non prouvé. Zéro paiement/déploiement/dépôt ; films et preuves précédentes intacts.
+
+## Diagnostic et reprise ED de l'invocation déclarée
+
+C7 attribue la façade, Banc conserve concession_vertex_tests.rs et la sonde ;
+Archi n'a pas de diff parallèle mandaté, derniers états Banc/Archi relus.
+WT PC ed/04-12-2026-created-declared-reads, branche
+cx-ed-created-declared-reads-04dec-r1, parent9050af69c0 (non intégré).
+SearchSourceNode appartient à BASE_NODES des outils déclarés ; le graphe libre
+reste borné par graph_runs.nodes. Backend::invoke_read existe : capacités
+compatibles, pas d'effet/harnais opaque, graphe snapshot-safe, même domaine.
+Ne PAS étendre run_graph ni donner toutes les capacités d'un manifeste créé.
+Viser une invocation ciblée des seules lectures de données prouvées, capacités
+supplémentaires toutes refusées ; propriété issue des créations de CETTE tâche,
+autorité de domaine issue du pas hôte, pas des arguments. Contrats pris dans
+le catalogue effectif, backend/opération séparés des arguments de l'opération
+pour conserver collisions de noms/paramètres et refus de l'origine étrangère.
+Les droits d'écriture/fichiers/commandes/modèles restent hors de ce raccord.
+Témoin local complémentaire rouge avant fix ; aucun rejeu Banc ni fournisseur,
+déploiement, UI, L1 ou dépôt. Pas de second adaptateur enfant.
