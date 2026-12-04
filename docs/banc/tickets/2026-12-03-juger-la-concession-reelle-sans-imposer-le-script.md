@@ -831,3 +831,15 @@ clé/ADC, réponse modèle ou métier rejoué. Première image utile IDE nativeH
 persistée/encodeur validé avant clic ; barrière offline avant constructeurSDK,
 film/traces/refus et registre inchangé. Pas de marqueur payé réarmé, dépôt ou
 capture passée pour une arming future. Toute future tentative devra s'armerelle-même.
+
+### Capture réelle fraîche : premier refus du harnais conservé
+
+[Rapport16](../04-12-2026/16-capture-profil-reel-refus-du-harnais.md),
+sourcefb91a9f756,0/1/0 en1,27s. Refus capture nonprête obtenu avantSDK ;
+puis mauvaise assertion de catalogue : collecteur OutilsDuChat≠catalogue complet
+run_teammate_turn qui ajoute create_backend. Pas lacune produit démontrée.
+Arrêt avant navigateur/film ; capture fraîche NONQUALIFIÉE. Preuves privées
+banc-real-profile-hd-barrier-20261204, verdict.json. Aucun fournisseur/réserve,
+registre SHA identique rapport15. Suite : observer vrai catalogue de tour sans
+injection, puis qualifier images/encodeur/barrière. Chaque future tentative
+réarmera sa propre capture et relira budget/ouverture ; aucun troisième payé.
