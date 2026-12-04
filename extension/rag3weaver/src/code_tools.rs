@@ -49,6 +49,19 @@ pub const MAX_GREP_FILE_BYTES: usize = 2 * 1024 * 1024;
 /// D'où viennent les fichiers, et comment on les lit. Les chemins sont
 /// **relatifs et virtuels** partout : dans la base, dans les outils, dans les
 /// réponses au modèle.
+/// A byte stream belongs to the same authority as its FileSource. Consumers
+/// must enforce finite read/seek budgets; it is not permission to open a path.
+pub trait ByteStream: std::io::Read + std::io::Seek + Send {}
+impl<T: std::io::Read + std::io::Seek + Send> ByteStream for T {}
+
+/// Absence of capability is distinct from absence of a file. Text-only sources
+/// must not reconstruct original bytes from a String or fall back to local disk.
+pub enum ByteRead {
+    Unavailable,
+    Missing,
+    Stream(Box<dyn ByteStream>),
+}
+
 pub trait FileSource: Send + Sync {
     /// Identité de la source : `worktree:<racine>`, `snapshot:<étiquette>`,
     /// demain `git:<sha>`. C'est ce que `File.cursor` porte.
@@ -57,6 +70,12 @@ pub trait FileSource: Send + Sync {
     fn list(&self) -> Result<Vec<String>, String>;
     /// `None` si le chemin n'existe pas dans la source.
     fn read(&self, path: &str) -> Result<Option<String>, String>;
+    /// An already-authorized fresh stream positioned at zero. The optional
+    /// capability is unavailable by default, including text snapshots/projections.
+    fn open_bytes(&self, _path: &str) -> Result<ByteRead, String> {
+        Ok(ByteRead::Unavailable)
+    }
+
     /// Écrit (crée ou remplace). Une source en lecture seule rend `Err`.
     fn write(&self, _path: &str, _content: &str) -> Result<(), String> {
         Err(format!("{} is read-only", self.cursor()))
@@ -314,6 +333,18 @@ impl FileSource for WorkingTree {
         walk(&self.root, &self.root, &root_canon, &mut out).map_err(|e| format!("{}: {e}", self.root.display()))?;
         out.sort();
         Ok(out)
+    }
+    fn open_bytes(&self, path: &str) -> Result<ByteRead, String> {
+        check_relative(path)?;
+        let full = full_path_within(&self.root, path)?;
+        if crate::commande::secret_file(path) {
+            return Err(crate::commande::secret_refusal(path));
+        }
+        match std::fs::File::open(&full) {
+            Ok(file) => Ok(ByteRead::Stream(Box::new(file))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ByteRead::Missing),
+            Err(e) => Err(format!("{}: {e}", full.display())),
+        }
     }
     fn read(&self, path: &str) -> Result<Option<String>, String> {
         check_relative(path)?;
@@ -735,6 +766,27 @@ pub fn read_file(
     read_file_with(source, catalog, &RootPolicy::closed(), path, offset, limit)
 }
 
+/// Recognition is metadata-only, from this source's authorized bytes. It makes
+/// no catalogue recommendation and does not grant a structured reader.
+#[cfg(feature = "documents")]
+pub fn probe_source_format(
+    source: &dyn FileSource,
+    path: &str,
+) -> Result<Option<docparsers::format_probe::FormatProbe>, String> {
+    if crate::commande::secret_file(path) {
+        return Err(crate::commande::secret_refusal(path));
+    }
+    match source.open_bytes(path)? {
+        ByteRead::Unavailable | ByteRead::Missing => Ok(None),
+        ByteRead::Stream(mut stream) => {
+            use std::io::{Seek, SeekFrom};
+            stream.seek(SeekFrom::Start(0)).map_err(|e| format!("format probe: {e}"))?;
+            docparsers::format_probe::probe_format(&mut stream, Default::default())
+                .map(Some).map_err(|e| format!("format probe: {e}"))
+        }
+    }
+}
+
 /// La même, avec une frontière d'accès : un chemin absent de la source mais
 /// permis par la politique est lu **directement sur le disque**, et annoté
 /// par une analyse à la volée. Aucune écriture : lire n'est pas indexer.
@@ -748,6 +800,16 @@ pub fn read_file_with(
 ) -> Result<ReadResult, String> {
     if crate::commande::secret_file(path) {
         return Err(crate::commande::secret_refusal(path));
+    }
+    #[cfg(feature = "documents")]
+    match probe_source_format(source, path)? {
+        Some(docparsers::format_probe::FormatProbe::XlsxContainer { .. }) => {
+            return Err(format!("{path}: conteneur XLSX vérifié, classeur structuré et non document texte ; read_file texte refusé"));
+        }
+        Some(docparsers::format_probe::FormatProbe::Unknown {
+            reason: docparsers::format_probe::UnknownReason::LimitReached, ..
+        }) => return Err(format!("{path}: reconnaissance de format hors budget ; format non vérifié, lecture texte refusée")),
+        _ => {}
     }
     let mut outside = false;
     let content = match source.read(path)? {
