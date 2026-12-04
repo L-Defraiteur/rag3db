@@ -999,3 +999,13 @@ Diagnostic c886 conservé : seule clé data remplacée par data_base64 selon inc
 juge inchangé. C7 autorise la poursuite des seuls défauts de montage prouvés/locaux,
 après conservation/diagnostic ; arrêt sur première divergence produit ou cause inconnue.
 Aucun hook d'indice, réception, lecture ou parseur modifié par cette correction.
+
+### Premier rouge fonctionnel ED de l'indice d'arrivée
+
+f2751b54ee : même juge après corrections locales de snapshot et clé data_base64,
+0/1/0 en1.68s. Pièce réellement reçue1387octets, scope/version et octets exacts via
+Store, vraie sondeTTY XlsxContainer ; génération réelle capturée42outils/Auto,
+chemin présent +backend_templates offert, mais aucun indice format. Pas de lecteur
+document offert, aucune capacité inventée. [Diagnostic et captures avant assertion](../../everything-declarative/04-12-2026/11-premier-rouge-fonctionnel-de-l-indice-d-arrivee.md).
+ScopeROUGE101/nettoyé/restes[] ; arrêt sur divergence produit, sans correction/rejeu.
+Les refus de montage restent historiques ; texte/révocation/autres choix non joués.
