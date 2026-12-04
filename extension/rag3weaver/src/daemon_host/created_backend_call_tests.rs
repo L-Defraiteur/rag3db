@@ -54,3 +54,63 @@ fn a_teammates_invocation_reaches_only_the_backend_its_task_created() {
     assert!(own["error"].is_string(), "without backend, the parent's refusal is preserved: {own}");
     assert!(a.host.shutdown().is_empty(), "the witness closes its own host");
 }
+
+/// The same ToolBox lives across create_backend and the next generation. Neither
+/// the model nor the caller has to rebuild a step or guess an absolute path.
+#[test]
+fn a_steps_catalogue_reveals_its_new_backend_and_reads_only_its_contract() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let _close = CloseHost(a.host.clone());
+    let files = TeammateFiles::new(d.path().join("task"), "parent/task");
+    let defs = a.host.with_backend(&a.h, |b| {
+        let inner = crate::backend_tools::BackendTools { backend: b };
+        crate::agent::ToolBox::tool_defs(&crate::declare::DeclarationTools { backend: b, inner: &inner })
+    }).unwrap();
+    let tools = Etanche {
+        host: &a.host, hosted: a.h.clone(), defs, files: None, hors_ligne: None,
+        notice: Duration::from_secs(60), boite: files, repli: Mutex::new(Vec::new()),
+        empreinte: (Arc::new(Mutex::new(Default::default())), 0), bus: None, run: "same-step".into(),
+    };
+    let schema = |defs: Vec<crate::tools::ToolDef>| {
+        defs.into_iter().find(|t| t.name == "read_declaration").expect("existing declaration facade").parameters
+    };
+    let before = schema(tools.tool_defs());
+    assert!(before["properties"].get("backend").is_none());
+    let inv = ToolInvocation {
+        handle: "#contract-1".into(), bus: None, inbox: "parent/task".into(),
+        scope: Arc::new(RunScope::default()), directory: None,
+    };
+    let create = ToolCall::new("create", "create_backend", json!({"template":"notebook", "name":"owned-contract"}).to_string());
+    let made: Value = serde_json::from_str(&tools.call_with(&create, "same-step", &inv).content).unwrap();
+    assert_eq!(made["ok"], true, "real creation: {made}");
+    let after = schema(tools.tool_defs());
+    assert_eq!(after["properties"]["backend"]["enum"], json!(["owned-contract"]), "the next generation sees the new contract: {after}");
+    assert_eq!(after, schema(tools.tool_defs()), "refresh is idempotent");
+    assert!(!after["required"].as_array().unwrap().contains(&json!("backend")), "the origin remains addressable");
+    let foreign_files = TeammateFiles::new(d.path().join("foreign-task"), "other/task");
+    a.host.create_backend_for_task(&foreign_files, "notebook", "foreign-contract").unwrap();
+    let read = |backend: Option<&str>, path: &str| {
+        let mut args = json!({"path":path});
+        if let Some(b) = backend { args["backend"] = json!(b); }
+        ToolCall::new("read", "read_declaration", args.to_string())
+    };
+    let own = read(Some("owned-contract"), "backend.json");
+    for result in [tools.call(&own), tools.call_in(&own, "same-step"), tools.call_with(&own, "same-step", &inv)] {
+        let result: Value = serde_json::from_str(&result.content).unwrap();
+        assert_eq!(result["ok"], true, "every entry reaches the owned contract: {result}");
+        let manifest: Value = serde_json::from_str(result["content"].as_str().unwrap()).unwrap();
+        assert_eq!(manifest["name"], "owned-contract");
+        assert!(manifest["tools"]["put_note"].is_object(), "actual created schema, not a second catalog");
+    }
+    let origin: Value = serde_json::from_str(&tools.call(&read(None, "backend.json")).content).unwrap();
+    assert_eq!(origin["ok"], true, "no backend still addresses the origin: {origin}");
+    assert_ne!(serde_json::from_str::<Value>(origin["content"].as_str().unwrap()).unwrap()["name"], "owned-contract");
+    for call in [read(Some("foreign-contract"), "backend.json"), read(Some("owned-contract"), "../backend.json"), read(Some("owned-contract"), made["result"]["manifest"].as_str().unwrap())] {
+        let result: Value = serde_json::from_str(&tools.call_with(&call, "same-step", &inv).content).unwrap();
+        assert_eq!(result["ok"], false, "foreign/escaping/absolute paths stay refused: {result}");
+        assert!(result["error"].is_string());
+        assert!(result.get("content").is_none());
+    }
+    assert_eq!(schema(tools.tool_defs())["properties"]["backend"]["enum"], json!(["owned-contract"]), "other task is never offered");
+}
