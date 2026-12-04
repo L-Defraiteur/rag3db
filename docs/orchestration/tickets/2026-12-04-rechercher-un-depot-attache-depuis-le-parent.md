@@ -171,3 +171,19 @@ contrôles HTTPS/SCP avec secrets et refus file/local, et vérifie l'absence de
 secrets dans les identités rendues. Aucun backend n'est ouvert, aucun index
 ni writer créé. Prépublication du témoin, une exécution exacte sous poste,
 arrêt au premier rouge ; pas de correctif produit après l'observation.
+
+### SCP sans utilisateur : premier rouge reproduit, arrêt
+
+Prépublication1e5dd2fe735c0954aa1dcdcf768f2b4a27cce67d, puis un exact :
+**0/1/0,rc101,0.01s**, compilation réussie. Contrôles HTTPS/SCP avec utilisateur,
+secrets synthétiques et refus file/local passent avant le rouge. Dépôt
+TempDir, branche/commit locaux, remote git.example sans réseau. Brut commun
+avant assertion : direct=null ET receipt.git.remote=null. Aucun backend
+ouvert ; assertion chaîne rouge en premier, assertion finale du remote du
+reçu non atteinte (valeur déjà capturée). Réserve P2 désormais reproduite.
+Aucun correctif/rejeu après rouge ; **bloquant avant livraison**, ouvert.
+Preuves PC attached-routing-scp-red-06,10f/765451B, manifest
+`b82c2302b07d444ff6a7a255e1795a54d2e0de4e276edea167ca4e9ea6933eea`.
+Voir rapport « SCP sans utilisateur : rouge isolé observé » et « Réemploi du
+reçu par ED ». C7 a relayé les champs, réserves fichiers consignées ; aucune
+union Archi/F9/file/déploiement ni message interfil Recherche supplémentaire.

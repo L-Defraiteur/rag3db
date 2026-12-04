@@ -343,3 +343,67 @@ statique review.json séparés. Dossiers antérieurs intacts, poste rendu,
 worktree/target conservés. Prochaine action utile : arbitrer/corriger le
 point SCP avec un témoin rouge prépublié, avant toute qualification élargie.
 Aucun correctif ni essai supplémentaire autorisé ou lancé dans ce tour.
+
+## Réemploi du reçu par ED — source et réserves
+
+Point relayé par C7 à ED après son rouge e5efa72a38. Recherche n'a envoyé
+aucun message interfil supplémentaire. Source produit b5b19ed340,
+`extension/rag3weaver/src/daemon_host/worktrees.rs::target_receipt` :
+label vient du manifeste attribué ; root est la racine canonique réelle ;
+context.target.kind/id est la référence backend exacte ; index est son état
+effectif ; git.remote est l'identité distante assainie ou null, git.branch
+la branche ou null, git.commit le HEAD connu ou null. Hors Git, git=null.
+HEAD connu n'est pas commit indexé. Ce JSON se trouve actuellement dans le
+texte `Reçu : ...`, pas dans le payload ui de carte. Le champ manifest de
+la carte vise la configuration ; repo est l'id backend ; titre n'est pas
+une identité racine et ne suffit pas pour deux homonymes. Aucun client ne
+doit reconstituer root depuis ces champs ni inventer un distant absent.
+
+Réserves documentées au ticket avant le nouveau témoin : Recherche garde
+résolution, racine, libellé, public_remote/target_receipt et inscription dans
+attach_with ; ED garde carte/projection et témoin DOM ; Archi garde suiveur,
+destinataire/verdict et capture avant ouverture. Toute évolution partagée de
+carte_si_avance reste à coordonner : aucun diff de ce bloc, suiveur ou union
+appliqué ici. Le reçu existant n'est pas le registre complet de handles.
+
+## SCP sans utilisateur : rouge isolé observé — 4 décembre
+
+Témoin prépublié au SHA exact
+`1e5dd2fe735c0954aa1dcdcf768f2b4a27cce67d`, distant vérifié avant essai.
+Aucun changement produit : seulement nouvelle fonction de test et ticket.
+Un exact, sous poste CPU32G/j8/SDK2589c50f/target-recherche/garde réelle,
+cap900s. Compilation réussie ; **0 vert / 1 rouge / 0 ignoré**,rc101,0.01s.
+Aucun rejeu ni correctif après ce premier rouge.
+
+Le juge conserve AVANT la première assertion rouge :
+- HTTPS synthétique avec credentials/query/fragment et SCP avec utilisateur,
+  tous deux rendus git.example/org/server sans les quatre secrets factices ;
+- refus de file:// et chemin local ;
+- dépôt Git TempDir initialisé localement, commit vide, branche fixture,
+  origin=git.example:org/server.git. Aucun fetch/push/transport réseau ;
+- appel de public_remote sur la chaîne puis de target_receipt sur ce dépôt,
+  collecte commune brute AVANT les assertions de résultat attendu ;
+- branche/commit40/état « pas ouvert », aucun backend ouvert dans l'hôte,
+  absence des secrets factices dans le reçu.
+
+Brut `SCP_WITHOUT_USER_OBSERVED` : **direct=null ET receipt.git.remote=null**.
+La première assertion `[scp-without-user: string]` attend
+Some(git.example/org/server) et reçoit None. L'assertion finale relative au
+remote du reçu n'est donc PAS exécutée, mais sa valeur null est déjà capturée
+avant l'échec. La réserve P2 de revue est ainsi reproduite sur chaîne et
+reçu réel de métadonnées Git, sans ouverture de base/index ni modèle appelé.
+La cause reste le retour anticipé sur schéma URL reconnu mais non admis,
+qui court-circuite la reconnaissance SCP sans utilisateur. **Bloquant avant
+livraison**, ticket ouvert, aucun contournement de l'assainissement.
+
+Preuves PC exclusives :
+`/home/lucied/.cache/rag3weaver-build/recherche/attached-routing-scp-red-06`.
+10 fichiers /765451octets, manifeste SHA256
+`b82c2302b07d444ff6a7a255e1795a54d2e0de4e276edea167ca4e9ea6933eea`,
+réempreinté10/10. Bruts contrôles+observation+premier échec dans test-1.log,
+Cargo JSON/compile.stderr, pilote/source/rc/ELF SHA et résumé séparé.
+ELF SHA256 `586ebcdfda8921ed1cbf86b2b3cfae24880981b2942aaf22d92e33954c7c2ba6`.
+Anciens dossiers de preuve inchangés. Poste rendu, worktree/target conservés,
+aucun Sairen, fournisseur, index utilisateur, déploiement, union Archi, F9 ou
+dépôt. Première suite : correction bornée du parseur après reprise autorisée,
+en gardant contrôles d'assainissement et nouvelle preuve rouge intacte.
