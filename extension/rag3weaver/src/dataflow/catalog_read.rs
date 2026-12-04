@@ -73,9 +73,9 @@ fn count_reader(key: usize, delta: isize) {
 }
 
 /// Le catalogue est tenu par une indexation.
-pub const BUSY: &str = "Catalogue occupé : une indexation le tient en ce moment. Réessayez dans un moment, ou prenez `search_code`, qui balaie les fichiers.";
+pub const BUSY: &str = "Catalogue occupé : une indexation le tient en ce moment. Réessayez dans un moment, ou utilisez `list_files`, `grep_files` ou `read_file`.";
 /// Rien n'a jamais été indexé.
-pub const NEVER_INDEXED: &str = "Aucun index : rien n'a encore été indexé, donc un nom introuvable ici ne veut rien dire. Lancez `index` d'abord, ou prenez `search_code`, qui balaie les fichiers.";
+pub const NEVER_INDEXED: &str = "Aucun index : rien n'a encore été indexé, donc un nom introuvable ici ne veut rien dire. Lancez `index` d'abord, ou utilisez `list_files`, `grep_files` ou `read_file`.";
 
 /// La ligne d'état d'un index partiel, `None` quand il est prêt.
 pub fn partial_status(text: Level, relations: Level) -> Option<String> {

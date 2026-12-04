@@ -1,5 +1,5 @@
 %% tool: search_workspace
-%% description: Cherche dans un espace de travail, et choisit seul comment : l'index (mots et sens) quand il est prêt, le balayage des fichiers (mots exacts) quand rien n'est encore indexé. La réponse dit toujours d'où elle vient — une ligne d'état quand l'index n'est pas entier.
+%% description: Recherche dans le code indexé. Sans premier index, renvoie une erreur et indique les outils de lecture explicite.
 %% param: target string! -- Entité où chercher (un binding du manifeste, en général).
 %% param: query string! -- Description naturelle, nom, identifiant. Du texte seulement : aucun caractère n'y est un opérateur (-, --, +, guillemets, AND/OR, parenthèses sont cherchés tels quels).
 %% param: options json = {} -- SearchOptions : filter_condition, limit, offset, signals, consistency, rerank, highlights. highlights « sparse » ajoute aux morceaux sans surlignage lucivy des passages à surligner (environ 300 ms, au plus `highlights.sparse_timeout_ms` du manifeste, 1 s par défaut, sinon les mots de la requête ; utile seulement à qui affiche les morceaux). rerank {"candidates": 20} fait relire les 20 premiers résultats par un cross-encoder (une vraie question en langue naturelle ; inutile sur un identifiant) ; sans relecteur configuré, la réponse le dit. Pendant une réindexation, consistency « eventual » (défaut) répond sur l'état validé d'avant sans l'attendre, et peut ne pas voir vos propres écritures en file ; « strict » l'attend.
@@ -9,21 +9,11 @@
 %% param: must json = [] -- Ne garder que les résultats dont le texte contient chacun de ces mots (liste) ; sans tenir compte de la casse, sauf exact.
 %% param: phrase json = [] -- Ne garder que les résultats dont le texte contient chacune de ces phrases, telles quelles (liste) ; sans tenir compte de la casse, sauf exact.
 %% param: exact bool = false -- true : exclude, must et phrase tiennent compte de la casse.
-%% param: mode string = "auto" -- auto (l'état de l'index décide), indexed (toujours l'index), scan (toujours le balayage).
+%% param: mode string = "auto" -- auto ou indexed pour chercher dans l’index ; scan explicite disponible seulement après un premier index.
 %% result: render.results
 %%
-%% **La décision se prend une fois, à la source.** `SearchSourceNode` lit
-%% l'état de l'index (une lecture de méta, `try_lock` — une indexation qui
-%% tient le verrou ne s'attend jamais : occupé = balayage) et la décision
-%% descend par la requête. Les nœuds de signal se taisent en mode balayage,
-%% `ScanFilesNode` se tait hors de lui : le graphe est statique, c'est la
-%% valeur neutre qui tient lieu de conditionnelle, comme
-%% `RerankNode(candidates=0)` ou `FetchRelatedNode(relation='')`.
-%%
-%% **Le balayage rend la même forme que la recherche** — mêmes résultats,
-%% même rendu, même méta — classé (mots trouvés, puis proximité), borné au
-%% budget de rendu, et la méta dit combien d'autres. Les exclusions du
-%% dossier et la règle des secrets s'appliquent comme à l'indexation.
+%% La source vérifie l’index de la cible avant tout signal ou balayage explicite.
+%% Le mode auto utilise ce qui est déjà indexé, même si les vecteurs sont partiels.
 %%
 %% **Le reclassement, à la demande seulement** (pièce 2 de la recherche de
 %% l'IDE, docs/12-octobre-2026-recherche/06) : `RerankNode` lit son pool dans
@@ -59,7 +49,7 @@
 %% fichiers de la source, comme `read` ou `grep`.
 
 graph LR
-    source["SearchSourceNode(target_name=$target, query=$query, options=$options, mode=$mode, scope=$scope, language=$language, exclude=$exclude, must=$must, phrase=$phrase, exact=$exact)"]
+    source["SearchSourceNode(target_name=$target, query=$query, options=$options, mode=$mode, require_index=true, scope=$scope, language=$language, exclude=$exclude, must=$must, phrase=$phrase, exact=$exact)"]
     bm25["BM25SearchNode"]
     vector["VectorSearchNode"]
     sparse["SparseSearchNode"]

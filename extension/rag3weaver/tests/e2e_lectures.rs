@@ -845,7 +845,7 @@ fn search_code_requires_an_index_before_searching() {
     let base = prepared.path(&prepared.manifest.database);
     let backend = prepared.open(Box::new(Rag3dbConnection::new(&base).expect("la base")), None).expect("l'ouverture");
 
-    for args in [json!({"query":"alpha"}), json!({"query":"alpha","view":{"layer":"backend"}})] {
+    for args in [json!({"query":"alpha"}), json!({"query":"alpha","mode":"indexed"}), json!({"query":"alpha","mode":"scan"}), json!({"query":"alpha","view":{"layer":"backend"}})] {
         let error = backend.call("search_code", args).expect_err("an unindexed code search must refuse");
         assert!(error.contains("Nothing indexed yet") && error.contains("read_file"), "{error}");
     }

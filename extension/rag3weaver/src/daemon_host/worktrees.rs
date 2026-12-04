@@ -191,6 +191,8 @@ fn comptes_de_l_index(_hote: &DaemonHost, hosted: &Arc<super::Hosted>) -> (Optio
 /// journal qui ne finit pas : un échec dit tel). `quoi` porte le worktree, le dépôt et la
 /// branche, repris dans l'événement.
 pub(super) fn suivre_le_premier_index(hote: Weak<DaemonHost>, hosted: Arc<super::Hosted>, journal: PathBuf, quoi: Value, bornes: Bornes) {
+    let progress = Arc::new(std::sync::Mutex::new(None));
+    *hosted.index_progress.lock().unwrap_or_else(|p| p.into_inner()) = Arc::downgrade(&progress);
     let nom = format!("index-suivi:{}", hosted.id);
     let pour_l_hote = hote.clone();
     let fil = std::thread::Builder::new().name(nom).spawn(move || {
@@ -244,6 +246,7 @@ pub(super) fn suivre_le_premier_index(hote: Weak<DaemonHost>, hosted: Arc<super:
                                         o.insert(k.clone(), v.clone());
                                     }
                                 }
+                                *progress.lock().unwrap_or_else(|p| p.into_inner()) = Some((a.clone(), Instant::now()));
                                 h.ide_flux().publier("repos", &cle, e);
                             }
                             publie = Some((a, Instant::now()));
@@ -263,6 +266,7 @@ pub(super) fn suivre_le_premier_index(hote: Weak<DaemonHost>, hosted: Arc<super:
             std::thread::sleep(Duration::from_millis(250));
         };
         let Some(h) = hote.upgrade() else { return };
+        drop(progress);
         let (fichiers, symboles) = if ok { comptes_de_l_index(&h, &hosted) } else { (None, None) };
         let reste = ligne.split_once(" — ").map(|(_, r)| r.to_string()).filter(|_| ok);
         let mut e = json!({
@@ -301,6 +305,15 @@ fn journal_du_recu(v: &Value) -> Option<PathBuf> {
         Value::Array(a) => a.iter().find_map(journal_du_recu),
         _ => None,
     }
+}
+
+/// Read the same sample the follower published on SSE, scoped to this backend and run.
+fn current_sample(h: &super::Hosted) -> Option<String> {
+    let run = h.index_progress.lock().unwrap_or_else(|p| p.into_inner()).upgrade()?;
+    let (a, at) = run.lock().unwrap_or_else(|p| p.into_inner()).clone()?;
+    if a.total == 0 { return None; }
+    Some(format!("dernière mesure de la phase {} : {}/{} ({} %), il y a {} s",
+        a.phase, a.fait, a.total, (u128::from(a.fait) * 100 / u128::from(a.total)).min(100), at.elapsed().as_secs()))
 }
 
 /// L'état de l'index d'un manifeste hébergé, dit en mots, d'après `/etat`.
@@ -818,6 +831,7 @@ impl WorktreeHost for HoteDesWorktrees {
             let racine = super::espace_du_manifeste(&m);
             let (depot, branche) = racine.as_deref().map(|r| (super::repo_of(r), super::branch_of(r))).unwrap_or((None, None));
             let carte = carte_si_avance(&hote, &m);
+            let sample = hote.hosted_existing(&m).and_then(|h| current_sample(&h));
             let vise = match repo {
                 // Un dépôt nommé : son nom, sa branche, « dépôt · branche » ou un bout du chemin.
                 Some(r) => {
@@ -827,7 +841,7 @@ impl WorktreeHost for HoteDesWorktrees {
                         || depot.as_deref().zip(branche.as_deref()).is_some_and(|(d, b)| format!("{d} · {b}") == r)
                         || racine.as_deref().is_some_and(|p| p.to_string_lossy().contains(r))
                 }
-                None => carte.is_some(),
+                None => carte.is_some() || sample.is_some(),
             };
             if !vise {
                 continue;
@@ -838,7 +852,7 @@ impl WorktreeHost for HoteDesWorktrees {
                 racine.as_deref().map(|r| r.display().to_string()).unwrap_or_else(|| "?".into()),
                 depot.as_deref().unwrap_or("hors git"),
                 branche.as_deref().unwrap_or("détachée"),
-                etat_de_l_index(&etat, &m),
+                sample.unwrap_or_else(|| etat_de_l_index(&etat, &m)),
                 json!({"target":{"kind":"backend","id":cible.id}})
             ));
             ui.extend(carte);
@@ -896,7 +910,7 @@ impl WorktreeHost for HoteDesWorktrees {
                 racine.as_deref().map(|r| r.display().to_string()).unwrap_or_else(|| "?".into()),
                 depot.as_deref().unwrap_or("hors git"),
                 branche.as_deref().unwrap_or("détachée"),
-                etat_de_l_index(&etat, &m),
+                current_sample(&cible).unwrap_or_else(|| etat_de_l_index(&etat, &m)),
                 json!({"target":{"kind":"backend","id":cible.id}})
             ));
         }

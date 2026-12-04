@@ -117,7 +117,7 @@
     },
     "search_code": {
       "graph": "../../tools/atelier_search_code.mmd",
-      "description": "Use first for any question about the code: a question in words (\"where is the default agent name decided\", \"what refuses an empty name\"), a behaviour to locate, or a name you are not sure of the exact name of. Ranks scopes (functions, types, constants) by words and meaning, with file:line; the index when it is ready, a scan of the files (exact words) when nothing is indexed, and the answer says which. Then usages, outline or read_file on what it found. Choose the attached repository's context explicitly.",
+      "description": "Search indexed code for symbols or behavior. Nothing indexed yet? Use standard tools such as list_files, grep_files or read_file. To locate a repository, check its directory and Git status. Then usages, outline or read_file on what it found. Choose the attached repository's context explicitly.",
       "policy": {
         "read_files": true
       }

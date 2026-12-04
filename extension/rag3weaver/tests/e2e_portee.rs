@@ -107,7 +107,7 @@ fn impact_borne_le_rendu_pas_le_parcours() {
 
 /// La recherche de l'outil (`search_workspace.mmd`), avec ou sans portée, par
 /// l'index ou par le balayage des fichiers.
-fn chercher(catalog: &Arc<Mutex<Catalog>>, mode: &str, portee: serde_json::Value) -> String {
+fn chercher(catalog: &Arc<Mutex<Catalog>>, mode: &str, portee: serde_json::Value) -> Result<String, String> {
     use rag3weaver::code_tools::{FileSource, Snapshot, FILE_SOURCE_SERVICE};
     let mut registry = NodeRegistry::new();
     register_builtins(&mut registry);
@@ -122,22 +122,23 @@ fn chercher(catalog: &Arc<Mutex<Catalog>>, mode: &str, portee: serde_json::Value
     for (k, v) in portee.as_object().unwrap() {
         params[k] = v.clone();
     }
-    let rendu = recherche.execute(&registry, Arc::new(services), &params).unwrap().to_string();
+    let rendu = recherche.execute(&registry, Arc::new(services), &params).map_err(|e| e.to_string())?.to_string();
     eprintln!("── recherche {params} ──\n{rendu}");
-    rendu
+    Ok(rendu)
 }
 
-/// **search_code** : la même portée, par l'index comme par le balayage des
-/// fichiers d'avant le premier index, qui ignorait jusqu'ici tout filtre.
+/// La projection respecte la portée en recherche indexée et refuse le balayage sans masque.
 #[test]
 #[ignore]
-fn la_recherche_borne_a_la_portee_par_l_index_et_par_le_balayage() {
+fn la_recherche_borne_a_la_portee_et_refuse_le_balayage_sans_masque() {
     let catalog = depot();
-    for mode in ["indexed", "scan"] {
-        let tout = chercher(&catalog, mode, serde_json::json!({}));
+    for mode in ["indexed", "auto"] {
+        let tout = chercher(&catalog, mode, serde_json::json!({})).unwrap();
         assert!(tout.contains("client.py") && tout.contains("deck.rs") && tout.contains("node_table.cpp"), "{mode}, sans portée : {tout}");
-        let borne = chercher(&catalog, mode, serde_json::json!({ "scope": "src/", "language": "cpp" }));
+        let borne = chercher(&catalog, mode, serde_json::json!({ "scope": "src/", "language": "cpp" })).unwrap();
         assert!(borne.contains("node_table.cpp"), "{mode}, le moteur reste : {borne}");
         assert!(!borne.contains("client.py") && !borne.contains("deck.rs"), "{mode}, rien hors de la portée : {borne}");
     }
+    let err = chercher(&catalog, "scan", serde_json::json!({})).unwrap_err();
+    assert!(err.contains("projection d'occurrences sans masque"), "{err}");
 }

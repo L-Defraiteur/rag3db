@@ -245,6 +245,10 @@ struct Hosted {
     /// Un index lancé par un outil, lui, la tient (`BUSY_INDEXING`).
     #[cfg(feature = "code")]
     rattrapage: std::sync::atomic::AtomicBool,
+    /// Last phase reported by the running first-index follower. Its weak handle
+    /// expires with that run; a new run installs its own counter.
+    #[cfg(feature = "code")]
+    index_progress: Mutex<std::sync::Weak<Mutex<Option<(worktrees::Avancement, std::time::Instant)>>>>,
     /// Combien de fois ce backend a été ouvert (1 au premier appel).
     opened: std::sync::atomic::AtomicUsize,
     /// Combien de fois il a été fermé par `POST /backend/close`.
@@ -2063,6 +2067,8 @@ impl DaemonHost {
                     backend: std::sync::RwLock::new(None),
                     #[cfg(feature = "code")]
                     rattrapage: Default::default(),
+                    #[cfg(feature = "code")]
+                    index_progress: Default::default(),
                     opened: Default::default(),
                     closed: Default::default(),
                     held_closed: Mutex::new(tenue),

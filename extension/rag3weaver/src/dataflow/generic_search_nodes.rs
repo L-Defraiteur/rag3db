@@ -304,6 +304,7 @@ pub struct SearchSourceNode {
     query: String,
     options: SearchOptions,
     mode: SearchMode,
+    pub(super) require_index: bool,
     /// Only what this author wrote (23 November 2026): « me » is the agent the call is made for, given by the host.
     author: Option<String>,
 }
@@ -410,6 +411,7 @@ impl SearchSourceNode {
             query: query.to_string(),
             options,
             mode: SearchMode::Auto,
+            require_index: false,
             author: None,
         }
     }
@@ -502,10 +504,32 @@ impl Node for SearchSourceNode {
             None => crate::dataflow::catalog_read::lock_for_read(&catalog).map(|cat| cat.resolve_search_target(&self.target_name)),
         }.transpose().map_err(|e| format!("SearchSourceNode: {e}"))?;
         let projected = resolved.as_ref().is_some_and(|target| target.occurrence_projection.is_some());
+        // A declared precondition, even for an explicit mode. Read the committed
+        // target's metadata through the pinned view when the writer holds the catalog.
+        let required = if self.require_index {
+            let state = match catalog.try_lock() {
+                Ok(cat) => cat.index_state_for(&self.target_name).map_err(|e| format!("Index status unavailable: {e}"))?,
+                Err(_) => {
+                    use crate::read_view::ReadCatalog;
+                    let busy = "Index status unavailable while the catalog is busy. Use standard tools for now.";
+                    let view = vue.as_ref().ok_or(busy)?;
+                    let storage = &resolved.as_ref().ok_or(busy)?.parent_table;
+                    let raw = view.read_meta_key(&crate::catalog::entity_state_key(storage)).map_err(|e| format!("Index status unavailable: {e}"))?.ok_or(busy)?;
+                    serde_json::from_str::<crate::catalog::IndexState>(&raw).map_err(|e| format!("Index status unavailable: {e}"))?
+                }
+            };
+            if state.text == crate::catalog::Level::Never {
+                return Err("Nothing indexed yet. Use standard tools for now: list_files, grep_files or read_file.".into());
+            }
+            Some(state)
+        } else {
+            None
+        };
         if projected && self.mode == SearchMode::Scan {
             return Err("SearchSourceNode: mode scan indisponible pour une projection d'occurrences sans masque de fichiers déclaré".into());
         }
         let (scan_mode, ligne_etat) = match self.mode {
+            SearchMode::Auto if required.is_some() => adaptive_search_decision(required, false),
             SearchMode::Indexed => (false, None),
             SearchMode::Scan if has_source => (true, None),
             SearchMode::Scan => (

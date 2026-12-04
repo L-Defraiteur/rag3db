@@ -38,6 +38,7 @@ mod shared_text_tests;
 mod shared_text_write_tests;
 #[cfg(all(test, feature = "rag3db-native"))]
 mod shared_text_read_tests;
+pub(crate) use progress::entity_state_key;
 pub use progress::{IndexProgress, IndexState, Level, SignalState, TableProgress};
 pub use aside::{KnownVectors, SnapshotUndo, SERVICE_KNOWN_VECTORS};
 pub use synchronisation::{SnapshotFinish, SnapshotFinishOptions, SnapshotSession};

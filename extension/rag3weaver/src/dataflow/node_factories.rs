@@ -768,6 +768,9 @@ impl NodeFactory for SearchSourceNodeFactory {
             },
         };
         let mut node = SearchSourceNode::new(name, target_name, query, options);
+        if let Some(value) = config.get("require_index") {
+            node.require_index = value.as_bool().ok_or("SearchSourceNode: require_index must be boolean")?;
+        }
         if let Some(a) = config.get("author").and_then(|v| v.as_str()) {
             node = node.with_author(a);
         }
@@ -802,6 +805,15 @@ impl NodeFactory for SearchSourceNodeFactory {
                 PortDef::value("meta", PortType::Meta, false),
             ],
             config_params: vec![
+                ConfigParam {
+                    name: "require_index".into(),
+                    param_type: ConfigParamType::Bool,
+                    required: false,
+                    default: Some(serde_json::json!(false)),
+                    description: "Refuse a target that has never been indexed before reading any files; auto uses only indexed data.".into(),
+                    choices: None,
+                    json_schema: None,
+                },
                 ConfigParam {
                     name: "author".into(),
                     param_type: ConfigParamType::String,

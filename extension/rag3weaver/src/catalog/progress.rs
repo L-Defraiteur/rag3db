@@ -272,7 +272,7 @@ impl IndexState {
 const INDEX_STATE_KEY: &str = "index_state";
 
 /// La clé de méta de l'état d'une entité.
-fn entity_state_key(entity: &str) -> String {
+pub(crate) fn entity_state_key(entity: &str) -> String {
     format!("{INDEX_STATE_KEY}:{entity}")
 }
 
