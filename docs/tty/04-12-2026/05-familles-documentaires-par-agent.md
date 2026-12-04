@@ -73,7 +73,7 @@ pas sont archivés, pas de résultat ni d'identité inventés.
 Arrêt au premier nouveau blocage : mailbox et runs sauvegardés sur PC avant SIGINT
 ciblé du seul processus de test3071367 ; session sortie1, validation-xj86tzex ROUGE,
 aucun test result global. Ne pas compter un test échoué par assertion ni un ignoré.
-Pas de relance manuelle. PDF mixte et huit cas suivants NON JOUÉS ; PDF image ne
+Pas de relance manuelle. PDF mixte et les sept cas suivants NON JOUÉS ; PDF image ne
 possède pas encore de verdict final du juge, malgré ses refus observés corrects.
 
 Preuves privées PC dans le même répertoire : families-resume.{source,log,rc},
