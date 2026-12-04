@@ -10,6 +10,14 @@ Ce dossier appartient au worktree de coordination sur **luciepc**, `/home/lucied
 
 [L’index des passations individuelles](02-index-des-passations.md) donne les branches et les documents à ouvrir. Plusieurs branches portent uniquement des preuves ou une passation. Lire le pin produit dans chaque rapport avant de composer. La demande du soir autorise le push de sauvegarde. Elle ne demande aucune intégration sur master.
 
+## Coder avec son forfait ChatGPT dans la Ruche
+
+Lucie veut pouvoir coder avec ses propres agents depuis l’IDE de la Ruche ou en les lançant directement. Le 4 décembre, elle a autorisé son compte ChatGPT depuis le navigateur de la tablette. Le relais personnel tourne sur demande sur `luciepc` et garde les identifiants sur cette machine. Sa base locale est `http://127.0.0.1:18787/v1`.
+
+À la reprise, vérifier depuis la tablette avec `ssh luciepc '~/.local/bin/ruche-chatgpt etat'`. Le 4 décembre, le résultat était `state: ready` et `registered: True`. Si cet état tient, inutile de refaire la connexion. Si une reconnexion devient nécessaire, lancer `ssh -t luciepc '~/.local/bin/ruche-chatgpt connecter-ssh'` depuis la tablette, ouvrir le lien dans son navigateur, puis coller l’adresse de retour uniquement dans le terminal qui l’attend. Ne consigner ni cette adresse ni les jetons.
+
+La connexion personnelle est vérifiée. Aucun appel réel au modèle n’a été lancé pour ce contrôle. Le prochain essai utile est une petite tâche de code depuis l’IDE avec un agent de Lucie, un véritable appel d’outil et un résultat vérifiable. Le relais refuse par défaut les requêtes exigeant un plafond de sortie qu’il ne peut garantir. Conserver cette garde. Cet essai personnel est indépendant de la recette DeepSeek/Vertex.
+
 ## Démo et travail restant
 
 1. **Ruche à deux agents.** Le petit scénario A17 a atteint la délégation, la lecture par l’équipier, l’écriture du rapport par le parent et la fin du pas avec DeepSeek. Six appels, 0,00953016 USD pour cet essai historique. Le juge de l’époque rejetait à tort des références citées comme exclues. Son rouge et le film d’origine sont conservés. Une qualification hors ligne a confirmé le résultat. Le film scripté ultérieur montre l’activité de l’équipier. A17 est un témoin technique ; la question métier de déployabilité s’appuie sur les tickets du board.
