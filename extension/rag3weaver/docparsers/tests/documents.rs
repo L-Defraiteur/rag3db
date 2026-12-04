@@ -19,7 +19,7 @@ fn pdf_text_is_page_anchored_and_image_pdf_never_silently_becomes_text(){
 #[test]
 fn spreadsheet_families_extract_values_and_absolute_cells(){
  for (kind,name,expected) in [(Kind::Csv,"words.csv","CSV ; discriminant"),(Kind::Xlsx,"stock.xlsx","Réf"),(Kind::Xlsm,"stock.xlsm","Réf"),(Kind::Ods,"words.ods","ODS discriminant 652"),(Kind::Xls,"types.xls","Types"),(Kind::Xlsb,"issues.xlsb","XLSB")]{
-  let d=read_document(kind,&fixture(name),Limits::default()).unwrap();assert!(!d.segments.is_empty());assert!(d.segments.iter().all(|s|matches!(s.source,Anchor::Cell{..})));
+  let d=read_document(kind,&fixture(name),Limits::default()).unwrap_or_else(|e|panic!("{name}: {e}"));assert!(!d.segments.is_empty());assert!(d.segments.iter().all(|s|matches!(s.source,Anchor::Cell{..})));
   if ![Kind::Xls,Kind::Xlsb].contains(&kind){assert!(d.segments.iter().any(|s|s.text==expected),"{name}: {d:?}");}else{eprintln!("[legacy-fixture] {name}: {:?}",&d.segments[..d.segments.len().min(4)]);}
  }
 }

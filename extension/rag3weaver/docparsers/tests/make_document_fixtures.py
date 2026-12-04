@@ -29,7 +29,7 @@ slide_types=''.join(f'<Override PartName="/ppt/slides/slide{i}.xml" ContentType=
 slide_rels=f'<Relationships xmlns="{REL}"><Relationship Id="rId1" Type="{O}/slide" Target="slides/slide1.xml"/><Relationship Id="rId2" Type="{O}/slide" Target="slides/slide2.xml"/></Relationships>'
 archive('slides.pptx',[('[Content_Types].xml',types('ppt/presentation.xml','application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml',slide_types)),('_rels/.rels',rels('ppt/presentation.xml')),('ppt/presentation.xml',presentation),('ppt/_rels/presentation.xml.rels',slide_rels),('ppt/slides/slide1.xml',slide('Diapo logique deux 218')),('ppt/slides/slide2.xml',slide('Diapo logique un 907'))])
 with zipfile.ZipFile(p/'stock.xlsx') as z: items=[(n,z.read(n)) for n in z.namelist()]
-archive('stock.xlsm',[(n,b.replace(b'spreadsheetml.sheet.main+xml',b'ms-excel.sheet.macroEnabled.main+xml')) if n=='[Content_Types].xml' else (n,b) for n,b in items])
+archive('stock.xlsm',[(n,b.replace(b'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml',b'application/vnd.ms-excel.sheet.macroEnabled.main+xml')) if n=='[Content_Types].xml' else (n,b) for n,b in items])
 def pdf(name,image=False):
  content=b'q 10 0 0 10 20 20 cm /Im0 Do Q' if image else b'BT /F1 14 Tf 50 700 Td (PDF discriminant 483) Tj ET'
  resources=b'<< /XObject << /Im0 6 0 R >> >>' if image else b'<< /Font << /F1 4 0 R >> >>'
