@@ -907,13 +907,31 @@ pub fn racine_de_l_atelier(lance_depuis: &Path, home: &Path) -> PathBuf {
 /// folder is opened without one (21 November 2026). Gives the manifest's path, whether it was posed now (an atelier
 /// already posed is left as it is), and the root posed (none without a home folder).
 pub fn poser_l_atelier(roots: &Roots, lance_depuis: &Path, home: Option<&Path>) -> Result<(PathBuf, bool, Option<PathBuf>), String> {
+    roots.with_tree_registration(|| {
     use serde_json::{json, Value};
-    let dossier = roots.config.join("atelier");
-    let manifeste = dossier.join("templates/backends/atelier/backend.json");
-    if manifeste.is_file() {
-        return Ok((manifeste, false, None));
+    let destination = roots.config.join("atelier");
+    let published = destination.join("templates/backends/atelier/backend.json");
+    if published.is_file() {
+        return Ok((published, false, None));
     }
-    std::fs::create_dir_all(&dossier).map_err(|e| format!("{} : {e}", dossier.display()))?;
+    if occupied_path(&destination)? {
+        return Err(format!("{} : installation d'atelier incomplète conservée ; aucune copie ni suppression automatique", destination.display()));
+    }
+    let config = roots.config.canonicalize().map_err(|e| format!("{} : {e}", roots.config.display()))?;
+    static POSES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let dossier = loop {
+        let n = POSES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = config.join(format!(".atelier-pose-{}-{n}", std::process::id()));
+        match std::fs::create_dir(&path) {
+            Ok(()) => break path,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("{} : {e}", path.display())),
+        }
+    };
+    struct Preparation(PathBuf);
+    impl Drop for Preparation { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+    let _owned_preparation = Preparation(dossier.clone());
+    let manifeste = dossier.join("templates/backends/atelier/backend.json");
     let gabarits = crate::builtin_templates::root()?;
     let statut = std::process::Command::new("cp")
         .arg("-r")
@@ -947,8 +965,13 @@ pub fn poser_l_atelier(roots: &Roots, lance_depuis: &Path, home: Option<&Path>) 
     }
     std::fs::write(&manifeste, serde_json::to_string_pretty(&m).map_err(|e| e.to_string())? + "\n")
         .map_err(|e| format!("{} : {e}", manifeste.display()))?;
-    crate::builtin_templates::record(&manifeste, "backends/atelier/backend.json")?;
-    Ok((manifeste, true, racine_posee))
+    // The configuration root is canonical and destination does not exist: this is
+    // the same identity state_dir_of will use after the directory is published.
+    let final_identity = config.join("atelier/templates/backends/atelier/backend.json");
+    crate::builtin_templates::record_from(&final_identity, &manifeste, "backends/atelier/backend.json")?;
+    std::fs::rename(&dossier, &destination).map_err(|e| format!("publication {} : {e}", destination.display()))?;
+    Ok((published, true, racine_posee))
+    })
 }
 
 #[cfg(test)]

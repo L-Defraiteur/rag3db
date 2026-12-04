@@ -20,10 +20,12 @@ fn tree(root:&Path)->BTreeMap<String,String> {
 fn snapshot(manifest:&Path,roots:&Roots,launch:&Path,expected:&BTreeMap<String,String>)->Value {
     let bytes=std::fs::read(manifest).unwrap();let m:Value=serde_json::from_slice(&bytes).unwrap();
     let templates=roots.config.join("atelier/templates");
+    let book=std::fs::read(crate::builtin_templates::livre_of(manifest)).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok());
+    let bookkeeping_matches=book.as_ref().is_some_and(|v|v["written"]==json!(blake3::hash(&bytes).to_hex().to_string()));
     json!({"manifest":manifest,"typed_valid":serde_json::from_value::<crate::backend::BackendManifest>(m.clone()).is_ok(),
         "database_correct":m["database"]==json!(roots.data.join("atelier.rag3db")),"root_correct":m["workspace"]["root"]==json!(launch),
         "launched_from_correct":m["workspace"]["launched_from"]==json!(launch),"templates_complete":tree(&templates)==*expected,
-        "bookkeeping_exists":crate::builtin_templates::livre_of(manifest).is_file()})
+        "bookkeeping_exists":crate::builtin_templates::livre_of(manifest).is_file(),"bookkeeping_matches":bookkeeping_matches})
 }
 struct Calls { release:mpsc::Sender<()>,handles:Vec<thread::JoinHandle<Value>> }
 impl Drop for Calls {fn drop(&mut self){let _=self.release.send(());for h in self.handles.drain(..){let _=h.join();}}}
@@ -64,8 +66,8 @@ fn virgin_atelier_is_published_complete_once_for_two_concurrent_callers() {
     assert!(observed["first"]["ok"]==true&&observed["second"]["ok"]==true);
     assert_eq!(observed["first"]["created"],true);assert_eq!(observed["second"]["created"],false);
     assert_eq!(observed["first"]["snapshot"]["manifest"],observed["second"]["snapshot"]["manifest"]);
-    for key in ["first","second"] {for check in ["typed_valid","database_correct","root_correct","launched_from_correct","templates_complete","bookkeeping_exists"] {
+    for key in ["first","second"] {for check in ["typed_valid","database_correct","root_correct","launched_from_correct","templates_complete","bookkeeping_exists","bookkeeping_matches"] {
         assert_eq!(observed[key]["snapshot"][check],true,"complete at return: {key}/{check}");
     }}
-    for check in ["typed_valid","database_correct","root_correct","launched_from_correct","templates_complete","bookkeeping_exists"] {assert_eq!(observed["final_snapshot"][check],true);}
+    for check in ["typed_valid","database_correct","root_correct","launched_from_correct","templates_complete","bookkeeping_exists","bookkeeping_matches"] {assert_eq!(observed["final_snapshot"][check],true);}
 }
