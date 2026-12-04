@@ -1,0 +1,52 @@
+# Frontière des octets de FileSource — coordination
+
+Suite du [ticket pièces existant](../../banc/tickets/2026-12-03-juger-la-concession-reelle-sans-imposer-le-script.md),
+[rouge ReadFileNode](01-read-file-pieces-frontiere-octets.md) conservé intact sur
+e48c4c62e6. Nouvelle branche isolée pour le raccord ; aucune édition runtime
+avant confirmation du contrat avec TTY. ED garde le conseil et le catalogue offert.
+
+## Inventaire relu sur master d5beef3300
+
+- CP : trait FileSource, WorkingTree et Snapshot, code_tools.rs ; ReadFileNode,
+  dataflow/code_nodes.rs. CP ne détient aucun verrou sur le lot lecteur workspace TTY.
+- GitCommitSource, history_layers.rs : lit le blob Git, convertit UTF8 strict ;
+  aucune API publique d’octets, aucun repli sur le fichier courant à ajouter.
+- ComponentFiles, components/a_chaud.rs : lecture texte des composants surveillés ;
+  hors raccord initial, pas de nouveau droit aux fichiers de ces répertoires.
+- Observed, code_tools/grep_symbols.rs : projection du texte déjà observé ;
+  ne possède pas une copie prouvée des octets originaux.
+- ReadOnly (backend_code.rs) et Counted (grep_symbols.rs) : fixtures de tests.
+
+Aucune méthode read_bytes/open_bytes/read_bounded de FileSource trouvée. Le
+read_file_raw existant retourne aussi du texte ; ce n’est pas un flux binaire.
+La fonction git privée retourne Vec<u8> mais n’est ni la capacité FileSource ni
+un transport borné ; ne pas la détourner en lecture workspace.
+
+## Proposition adressée à TTY, confirmation attendue
+
+Capacité optionnelle sur FileSource : ouverture d’un Read+Seek+Send déjà autorisé,
+avec trois états distincts (Unavailable, Missing, Stream) et erreurs techniques.
+Défaut Unavailable : pas de String::as_bytes présenté comme octets source ;
+lecture texte existante maintenue sans classification XLSX. WorkingTree serait
+la seule première implémentation : mêmes contrôles de chemin relatif, secrets
+et clôture canonique avant ouverture ; pas d’ouverture si refus et pas de repli
+disque depuis une autre source. Snapshot et projections texte restent Unavailable.
+
+Reconnaissance par la bibliothèque TTY, pas un deuxième détecteur. Budgets par
+défaut annoncés dans22cc :256KiB réellement lus,128opérations,256entrées ZIP,
+64KiBXML. Résultat XLSX signifie métadonnées du conteneur vérifiées, pas validité
+de chaque feuille. Inconnu/limite/erreur restent distincts d’un format reconnu.
+La politique de conduite sur un budget épuisé doit être fixée avant implémentation.
+Le flux ne crée aucun droit à un autre outil ; ED compose l’action autorisée.
+
+Questions de raccord à solder : pin bibliothèque minimal compatible ; compilation
+sans feature documents ; contrat de relecture si le contenu change entre sonde
+et lecture texte (ne pas publier un verdict portant sur une autre version).
+Le mode brut conserve son contrat de texte exact et ne devient pas un accès binaire.
+
+## Qualification prévue après accord
+
+Trois contrôles initiaux inchangés (XLSX, texte, hors source), puis sources texte
+seules, manquant, chemins/secret/symlink, sonde bornée et régressions raw/texte.
+Pas de modèle, dépôt en file ou déploiement. Premier nouveau rouge : arrêt et
+diagnostic avant suite ; aucun rouge de montage rebaptisé défaut produit.
