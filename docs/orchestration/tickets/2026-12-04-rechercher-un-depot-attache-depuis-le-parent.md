@@ -232,3 +232,31 @@ complet toujours ouverts. Avis précis ED4d3a50ab88 ci-dessus et au rapport :
 **non bloquant** réserver le transport identity dans carte_si_avance à ED ;
 **bloquant pour composition** arrêter l'instantané unique persisté/retrouvé
 par show_progress/relecture avec Recherche/Archi. Aucun raccord appliqué.
+
+### Projection canonique pour contrat7edfec1f89 : préparation
+
+Le producteur actuel target_receipt nécessite DaemonHost et lit hote.state
+pour index : il ne suffit pas au point lancer_sur à l'ouverture. Extraction
+minimale prévue target_identity(manifest,root,id)->Result<Value,String>,
+sans état hôte, mêmes label/root/context/git et même public_remote assaini.
+Root/id restent ceux de la cible source autorisée validée par l'appelant,
+pas une racine devinée depuis cwd/common-dir. Métadonnées Git locales observées
+successivement, pas une transaction Git ni une preuve de commit indexé.
+Le reçu courant gardera index en déléguant au même producteur d'identité.
+Aucun execution_id/timestamp/capture/persistance ajouté par Recherche.
+
+Pour relais C7/Archi : Recherche ne réserve PAS la déclaration d'un module
+dans worktrees.rs::tests. Archi peut garder sa déclaration séparée dans son
+WT neuf ; aucune composition avec99aed/UI implicite. Recherche réserve le
+producteur du haut de worktrees.rs et identity_receipt_tests uniquement.
+Archi garde lancer_sur/journal/capture/persistance ; ED garde carte/projection.
+Pin réutilisable de projection distincte NON encore livré à cette préparation.
+
+Témoin de contrat écrit avant extraction : exact4champs sans index,
+compatibilité avec le reçu complet, racine/id fournis conservés, distant
+assaini, Git détaché/local absent/hors Git, instantané non réécrit après
+changement de branche, aucun backend ouvert. Première version l'adapte au
+producteur complet existant pour observer le manque de projection séparée ;
+les juges seront conservés en remplaçant seulement cet adaptateur par la
+primitive extraite. Rouge de contrat attendu à préserver avant correction,
+puis qualification ciblée et contrôles SCP acquis, aucun F9/fusion/file.

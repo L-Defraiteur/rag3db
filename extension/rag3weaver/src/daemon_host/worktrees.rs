@@ -2602,4 +2602,58 @@ mod identity_receipt_tests {
         assert_eq!(receipt["git"]["remote"], "git.example/org/server", "[scp-without-user: repository] exact receipt must retain public identity");
     }
 
+
+    #[test]
+    fn canonical_identity_projection_has_no_mutable_index_and_preserves_receipt_fields() {
+        use serde_json::json;
+        use std::{path::Path, sync::Arc};
+        let d = tempfile::tempdir().unwrap();
+        let repo = d.path().join("source");
+        let documents = d.path().join("documents");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::create_dir(&documents).unwrap();
+        for args in [
+            vec!["init", "-q", "-b", "fixture"],
+            vec!["-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-q", "--allow-empty", "-m", "fixture"],
+            vec!["remote", "add", "origin", "git.example:org/server.git?token=fixture-secret"],
+        ] {
+            assert!(std::process::Command::new("git").args(args).current_dir(&repo)
+                .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .status().unwrap().success());
+        }
+        let model: super::super::chat::ChatModel = Arc::new(|_| Ok(Arc::new(crate::llm::MockLlm::new("unused fixture"))));
+        let host = super::super::chat_qui_code::hote(d.path(), model).with_runs_root(d.path().join("runs"));
+        let manifest = d.path().join("identity-only.json");
+        std::fs::write(&manifest, json!({"name":"server (1)"}).to_string()).unwrap();
+        // Baseline adapter: the current producer still requires a host and adds mutable index state.
+        let projection = |m: &Path, root: &Path, id: &str| super::target_receipt(&host, m, root, id);
+        let target = projection(&manifest, &repo, "exact-source-id").unwrap();
+        eprintln!("CANONICAL_IDENTITY_OBSERVED {target}");
+        let mut keys: Vec<_> = target.as_object().unwrap().keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["context", "git", "label", "root"], "[identity-only-contract] mutable index must not enter index_origin.target");
+        assert_eq!(target["label"], "server (1)");
+        assert_eq!(target["root"], repo.to_str().unwrap());
+        assert_eq!(target["context"], json!({"target":{"kind":"backend","id":"exact-source-id"}}));
+        assert_eq!(target["git"]["branch"], "fixture");
+        assert_eq!(target["git"]["remote"], "git.example/org/server");
+        assert!(!target.to_string().contains("fixture-secret"));
+        let mut receipt = super::target_receipt(&host, &manifest, &repo, "exact-source-id").unwrap();
+        assert_eq!(receipt.as_object_mut().unwrap().remove("index"), Some(json!("pas ouvert")));
+        assert_eq!(receipt, target, "full receipt must reuse the exact same canonical identity fields");
+        assert!(std::process::Command::new("git").args(["checkout", "-q", "--detach"]).current_dir(&repo).status().unwrap().success());
+        let detached = projection(&manifest, &repo, "exact-source-id").unwrap();
+        assert!(detached["git"]["branch"].is_null());
+        assert_eq!(detached["git"]["commit"], target["git"]["commit"]);
+        assert_eq!(target["git"]["branch"], "fixture", "a later capture must not rewrite the prior value");
+        assert!(std::process::Command::new("git").args(["remote", "remove", "origin"]).current_dir(&repo).status().unwrap().success());
+        let local = projection(&manifest, &repo, "exact-source-id").unwrap();
+        assert!(local["git"]["remote"].is_null());
+        assert_eq!(local["git"]["commit"], target["git"]["commit"]);
+        let non_git = projection(&manifest, &documents, "document-source-id").unwrap();
+        assert!(non_git["git"].is_null());
+        assert_eq!(non_git["root"], documents.to_str().unwrap());
+        assert!(host.state()["backends"].as_array().unwrap().is_empty());
+    }
+
 }
