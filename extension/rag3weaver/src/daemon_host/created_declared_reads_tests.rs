@@ -28,8 +28,8 @@ fn attach(tools: &Etanche<'_>, backend: &str, op: &str, graph: &str, policy: Val
     m["tools"][op]=json!({"graph":path,"policy":policy});
     let r=play(tools,"declare",json!({"backend":backend,"path":"backend.json","content":m.to_string(),"reason":"attach the witness operation"}));assert_eq!(r["ok"],true,"attachment: {r}");
 }
-const ECHO: &str="%% tool: echo\n%% description: returns its argument\n%% param: backend string! -- Domain value, not a routing argument.\n%% result: v.value\ngraph LR\n v[\"ValueNode(value=$backend)\"]\n";
-const NUMBER: &str="%% tool: number\n%% description: returns its number\n%% param: number int! -- A number.\n%% result: v.value\ngraph LR\n v[\"ValueNode(value=$number)\"]\n";
+const ECHO: &str="%% tool: echo\n%% description: returns its argument\n%% param: backend json! -- Domain value, not a routing argument.\n%% result: v.value\ngraph LR\n v[\"ValueNode(value=$backend)\"]\n";
+const NUMBER: &str="%% tool: number\n%% description: returns its number\n%% param: number json! -- A number.\n%% result: v.value\ngraph LR\n v[\"ValueNode(value=$number)\"]\n";
 fn request(backend:&str,op:&str,args:Value)->Value {json!({"backend":backend,"operation":op,"arguments":args})}
 
 #[test]

@@ -710,3 +710,9 @@ pour conserver collisions de noms/paramètres et refus de l'origine étrangère.
 Les droits d'écriture/fichiers/commandes/modèles restent hors de ce raccord.
 Témoin local complémentaire rouge avant fix ; aucun rejeu Banc ni fournisseur,
 déploiement, UI, L1 ou dépôt. Pas de second adaptateur enfant.
+
+Premier rouge ED53740047e8 : fixture avant point visé, ValueNode.value attend
+json mais paramètre backend déclaré string. Validateur de déclaration correct,
+0/1/0,0.75s, validation-sys57pne ROUGE/nettoyé. Gardé dans
+journaux-ed/created-declared-reads-20261204-red-v1. Corriger la fixture JSON,
+aucun relâchement du validateur ni correctif produit avant rouge causal.
