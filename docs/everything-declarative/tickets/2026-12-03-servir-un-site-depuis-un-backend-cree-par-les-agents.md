@@ -328,3 +328,12 @@ pasrevalidationfiltre ; critèrefuturcohérenceliste/filtreaprèsactualisationch
 sansprixfabriquéUI. FicheJSONbrut/métadonnéesresteàprésenter. Ticketouvertpour
 ceslimitesetautorit épublique,aucuncorrectif/rejeudecespointsdanscettepasse.
 Pièces banc-visitor-stock-final-20261204/verdict.json et filmvisitor-film.
+
+### Film accessible et juge de cohérence avant correctif
+
+Film31 copié sansécrasementPC dans démos/2026-12-04/11-concession-scripte-recherche-filtre-fiche-prix-recharge-1080p.webm,
+SHAfad745df5d9026fc321ae341dc6d68a1e30ffe560c8ece248b65982c45d8fd35,
+check-ignore.git/info/exclude/démos confirmé. Aucuncodecommitédansprincipal.
+Jugeavantcorrectif : reçus31conservés,référence modifiée et prix relus depuis
+stock,filtreactif réel<12000 ; comparer liste/prix/fiche sansIDattenduinjecté.
+Rougeofflineexigéavantmodifiervuescriptée. Source31/filmsintacts,0Vertex/exposition.
