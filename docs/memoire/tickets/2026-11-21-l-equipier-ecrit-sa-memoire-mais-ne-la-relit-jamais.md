@@ -40,3 +40,18 @@ fiches et apports qui la touchent, bornés, au même titre que le contexte qu'il
 
 Un équipier clôt un plan sur un sujet et range son L1. Une seconde tâche du même agent, sur le même sujet, reçoit ce L1
 dans son contexte d'ouverture, et une tâche d'un autre agent ne le reçoit pas.
+
+## Diagnostic deux sessions depuis une racine —4décembre
+
+Mandat lié au ticket orchestration2026-12-04-travailler-a-deux-agents-depuis-une-racine-multi-depots,
+source49968245e86a1631ed6fc657d602f9cb759843c5. Fixture scripts/doubles uniquement,
+aucun hôte installé, fournisseur, corpus professionnel ou mémoire réelle.
+Premier oracle : deux sessions ordinaires code sur un projet synthétique,
+un tiers sur un autre projet ; après réouverture B doit atteindre une fiche
+sourcée de A avec ses propres outils. Arrêt au premier refus. Le double ne
+prouve ni le démarrage TTY ni les droits réels : le catalogue d'outils est lu
+dans les manifestes source ; toute absence bloque avant lecture du contenu.
+La résolution automatique racine→projet et la découverte de pairs restent
+à qualifier par TTY/orchestration ; set_task_project ne constitue pas un ACL.
+Présence, livraison mailbox et lecture mémoire seront des juges séparés.
+Témoin publié avant exécution sous docs/memoire/04-12-2026/deux-agents-probe.py.
