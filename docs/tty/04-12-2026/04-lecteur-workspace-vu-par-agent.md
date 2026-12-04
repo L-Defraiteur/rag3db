@@ -127,3 +127,36 @@ pin qualifié. Aucun de ces points n'est modifié ici. Le rouge agent e6d4b603cc
 valable : ces deux verts de service ne prouvent pas une offre ni un appel agent.
 Après raccord : même XLSX via offre réelle, repères exacts et refus hors périmètre,
 puis autres formats ; arrêter au premier nouveau rouge. Aucun Vertex ni dépôt.
+
+## Raccord délégué par ED : premier vert agent
+
+Après confirmation de délégation des trois points par C7, source d5072c1099
+sur la même branche/worktree PC : déclaration du module conservée, offre dans
+PreparedBackend::describe si workspace et worker disponible, dispatch intrinsèque
+read_document dans call_tool_on. Collision de nom refusée à la préparation d'un
+manifeste workspace selon la règle des outils intrinsèques. La source est capturée
+par file_source_for_call sur le thread d'appel avant tout travail du worker.
+Aucun hook agent supplémentaire ni modification de FileSource/CP.
+
+Même témoin précédemment rouge : **1/0/0, 2,49 s**, rc0,
+validation-2brkmb7r VERT. Quatre appels modèle doublés, quatre offres réelles ;
+les résultats d'outils ne sont pas simulés. Le vrai list_files répond, l'agent
+sélectionne read_document effectivement offert, la réponse contient VO-00018 avec
+source.Cell {sheet:"Stock VO",row:3,col:0} (indices zéro). Le deuxième appel réel
+read_document refuse ../outside/sentinel.xlsx : path must be relative to the source
+and without '..'. Aucun import/create_backend, octets d'entrée inchangés.
+Appels lecteur : call_local_ce23197ad24b99a2 (lecture),
+call_local_6477aae93935765e (refus). Le contenu retourné inclut les métadonnées
+réelles d'outil ; aucun résultat injecté par le modèle ou le juge.
+
+Bruts privés PC : connected.{source,log,rc}, connected-full.log,
+connected-observed.json et connected-sha256.txt dans le répertoire indiqué plus haut.
+Le sidecar docparse construit reste dans le target propre de ce worktree ; son
+installation est nécessaire à l'offre. Aucun binaire ni preuve copié vers tablette.
+
+Ce vert qualifie XLSX dans l'offre agent de cette composition. La matrice des autres
+formats via agent et les comparaisons de vues à contenus divergents restent à
+qualifier séparément ; le comportement historique de repli d'une vue non résolue
+n'est pas transformé en garantie fail-closed. Pas de F9/global, intégration ou
+isolation réseau/FS revendiquée. Aucun Vertex/déploiement/dépôt de lot.
+Pin transmis à ED par ce ticket lié, sans patch catalogue parallèle.

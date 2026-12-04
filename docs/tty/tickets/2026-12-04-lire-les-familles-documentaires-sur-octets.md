@@ -62,3 +62,16 @@ matrice agent non joués ; arrêt au premier rouge et verdict conservé.
 Rapport04-lecteur-workspace-vu-par-agent.md. C7 autorise ensuite identification du
 raccord minimal avec ED (catalogue), CP (ByteRead49917 qualifié) et Archi (source de
 vue/processus). Aucun runtime partagé ni nouvelle qualification modifié ici.
+
+## Raccord workspace délégué : XLSX agent vert
+
+Source d5072c1099, branche codex/tty-workspace-reader-witness-04dec : ED a délégué
+module/offre/dispatch, confirmation C7 ; aucun patch parallèle ED. Le service
+46a1e9f34f a ses deux contrôles verts, puis le même témoin agent auparavant rouge
+passe 1/0/0 (2,49s), validation-2brkmb7r. Vrai list_files, sélection réelle de
+read_document, VO-00018 / Stock VO / cellule ligne3 colonne0, refus hors source,
+aucun backend importé/créé, source intacte. Rapport04 mis à jour avec appels et bruts
+PC connected-*. ED : les deux points sont maintenant portés dans backend.rs,
+source capturée sous vue d'appel avant worker, collisions intrinsèques refusées.
+Reste : autres familles via agent, vues divergentes/refus de repli à caractériser,
+qualification globale et installation du sidecar ; ticket non clôturé.
