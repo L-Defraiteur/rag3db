@@ -23,6 +23,9 @@ use serde_json::Value;
 #[cfg(test)]
 pub(crate) static REGISTRATION_DIRECTORY_CREATED_FOR_TEST: std::sync::OnceLock<Box<dyn Fn(&Path) + Send + Sync>> = std::sync::OnceLock::new();
 
+#[cfg(test)]
+static ATELIER_TEMPLATE_COPIED_FOR_TEST: std::sync::OnceLock<Box<dyn Fn(&Path) + Send + Sync>> = std::sync::OnceLock::new();
+
 /// Où vivent les manifestes et les bases.
 #[derive(Debug, Clone)]
 pub struct Roots {
@@ -921,6 +924,8 @@ pub fn poser_l_atelier(roots: &Roots, lance_depuis: &Path, home: Option<&Path>) 
     if !statut.success() {
         return Err(format!("la copie du gabarit livré vers {} a échoué", dossier.display()));
     }
+    #[cfg(test)]
+    if let Some(observe) = ATELIER_TEMPLATE_COPIED_FOR_TEST.get() { observe(&manifeste); }
     let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifeste).map_err(|e| format!("{} : {e}", manifeste.display()))?)
         .map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&roots.data).map_err(|e| format!("{} : {e}", roots.data.display()))?;
@@ -1002,3 +1007,7 @@ pub fn data_roots() -> DataRoots {
 #[cfg(test)]
 #[path = "code_tree_identity_tests.rs"]
 mod identity_tests;
+
+#[cfg(test)]
+#[path = "code_tree_atelier_concurrency_tests.rs"]
+mod atelier_concurrency_tests;
