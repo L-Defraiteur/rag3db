@@ -52,6 +52,9 @@ fn sha(bytes: &[u8]) -> String {
 #[test]
 #[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
 fn a_png_then_a_workbook_selected_in_the_ide_reach_their_request_as_authorized_occurrences() {
+    reception(None);
+}
+fn reception(only: Option<&str>) {
     use super::navigateur::{navigateur_ou_saut, Navigateur};
     let bin = navigateur_ou_saut("attachment_reception").expect("browser required");
     let d = tempfile::tempdir().unwrap();
@@ -103,7 +106,67 @@ fn a_png_then_a_workbook_selected_in_the_ide_reach_their_request_as_authorized_o
     );
     std::fs::create_dir_all(&proofdir).unwrap();
     let mut all = Vec::new();
-    for (task, path, bytes) in [("png-reception", pp, png), ("xlsx-reception", xp, xlsx)] {
+    let mut cases = vec![("png-reception", pp, png), ("xlsx-reception", xp, xlsx)];
+    if let Some(format) = only {
+        let (name, bytes): (&str, &[u8]) = match format {
+            "txt" => (
+                "synthetic.txt",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/synthetic.txt"),
+            ),
+            "md" => (
+                "synthetic.md",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/synthetic.md"),
+            ),
+            "csv" => (
+                "synthetic.csv",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/synthetic.csv"),
+            ),
+            "pdf" => (
+                "synthetic.pdf",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/synthetic.pdf"),
+            ),
+            "docx" => (
+                "synthetic.docx",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/synthetic.docx"),
+            ),
+            "odt" => (
+                "synthetic.odt",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/synthetic.odt"),
+            ),
+            "pptx" => (
+                "synthetic.pptx",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/synthetic.pptx"),
+            ),
+            "xlsm" => (
+                "synthetic.xlsm",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/synthetic.xlsm"),
+            ),
+            "xls" => (
+                "types.xls",
+                include_bytes!("../../tests/fixtures/documents/types.xls"),
+            ),
+            "xlsb" => (
+                "date.xlsb",
+                include_bytes!("../../tests/fixtures/documents/date.xlsb"),
+            ),
+            "ods" => (
+                "types.ods",
+                include_bytes!("../../tests/fixtures/attachment-reception/matrix/types.ods"),
+            ),
+            _ => panic!("unknown fixture"),
+        };
+        let path = source.join(name);
+        std::fs::write(&path, bytes).unwrap();
+        if ["xlsm", "xls", "xlsb", "ods"].contains(&format) {
+            let book = crate::documents::read_workbook(&path)
+                .expect("valid project/synthetic workbook fixture");
+            assert!(!book.sheets.is_empty());
+            assert!(book.sheets.iter().any(|s| !s.cells.is_empty()));
+        }
+        cases = vec![("document-reception", path, bytes.to_vec())];
+        host.ouvrir_une_tache(&h.id, "document-reception").unwrap();
+    }
+    for (task, path, bytes) in cases {
         n.aller(
             &format!("{base}/ide/code/{}/taches/{task}", h.id),
             "!!document.querySelector('[data-task-thread] [data-editor]')",
@@ -121,6 +184,7 @@ fn a_png_then_a_workbook_selected_in_the_ide_reach_their_request_as_authorized_o
         );
         let selection=n.evaluer("(() => {const e=document.querySelector('[data-task-thread] input[type=file]');return {files:window.__selectedFiles,attached:document.querySelector('[data-attached]').innerText};})()");
         n.evaluer("(() => {const e=document.querySelector('[data-task-thread] [data-editor]');e.focus();document.execCommand('insertText',false,'Reception witness only.');return true;})()");
+        let before = persisted(&host.teammate_files(&h.id, task).unwrap().dir);
         // This is a reception-only fixture: occupy the scheduler slot AFTER UI state loaded.
         // No real teammate exists and no model/scout is allowed; the genuine HTTP route/receipt are unchanged.
         host.teammates
@@ -134,7 +198,7 @@ fn a_png_then_a_workbook_selected_in_the_ide_reach_their_request_as_authorized_o
         );
         let observed = n.evaluer("window.__attachmentRequests[0]");
         let files = host.teammate_files(&h.id, task).unwrap();
-        let proof = json!({"task":task,"base":base,"selection":selection,"observed":observed,"input_size":bytes.len(),"input_sha256":sha(&bytes),"mailbox":files.mailbox(),"persisted":persisted(&files.dir),"dom":n.evaluer("document.querySelector('[data-task-thread]').innerText"),"factory_rejections":ct.load(Ordering::SeqCst),"model_instances":0,"model_generate_calls":0,"scheduler":"fixture-owned occupied admission slot, no running agent"});
+        let proof = json!({"task":task,"base":base,"selection":selection,"observed":observed,"input_size":bytes.len(),"input_sha256":sha(&bytes),"mailbox":files.mailbox(),"persisted_before":before,"persisted":persisted(&files.dir),"format_case":only,"durable_copy":"NON ATTEINT: no accepted occurrence","dom":n.evaluer("document.querySelector('[data-task-thread]').innerText"),"factory_rejections":ct.load(Ordering::SeqCst),"model_instances":0,"model_generate_calls":0,"scheduler":"fixture-owned occupied admission slot, no running agent"});
         all.push(proof.clone());
         std::fs::write(
             proofdir.join(format!("{task}.json")),
@@ -177,8 +241,95 @@ fn a_png_then_a_workbook_selected_in_the_ide_reach_their_request_as_authorized_o
                 .lock()
                 .unwrap()
                 .remove(&format!("{}/{task}", h.id));
+        } else if only.is_some() {
+            // Known common defect mapped independently, not a green reception capability.
+            assert_eq!(
+                observed["response"]["ok"], false,
+                "new acceptance divergence: {proof}"
+            );
+            let error = observed["response"]["error"]
+                .as_str()
+                .expect("exact refusal");
+            assert!(
+                error.contains("le type") && error.contains("n'est pas pris"),
+                "unexplained new refusal: {proof}"
+            );
+            assert!(
+                files.mailbox().iter().all(|l| l["kind"] != "request"),
+                "refused attachment must not acquire an accepted request"
+            );
+            let after = persisted(&files.dir);
+            assert!(
+                files.mailbox().iter().all(|l| l["kind"] == "gate_level"),
+                "unexplained new mailbox effect: {proof}"
+            );
+            assert!(
+                after.as_array().unwrap().iter().all(|f| !f["path"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("images/")
+                    && f["sha256"] != sha(&bytes)),
+                "unexpected attachment content persisted: {proof}"
+            );
         } else {
             assert_eq!(observed["response"]["ok"],true,"a real selected workbook needs an accepted source occurrence, not an image-MIME refusal; evidence saved: {proof}");
         }
     }
+}
+
+// Independent cases: stop the driver on the first new unexplained divergence.
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_txt() {
+    reception(Some("txt"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_md() {
+    reception(Some("md"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_csv() {
+    reception(Some("csv"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_pdf() {
+    reception(Some("pdf"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_docx() {
+    reception(Some("docx"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_odt() {
+    reception(Some("odt"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_pptx() {
+    reception(Some("pptx"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_xlsm() {
+    reception(Some("xlsm"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_xls() {
+    reception(Some("xls"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_xlsb() {
+    reception(Some("xlsb"));
+}
+#[test]
+#[cfg_attr(not(feature = "navigateur"), ignore = "requires actual browser")]
+fn reception_matrix_ods() {
+    reception(Some("ods"));
 }

@@ -815,3 +815,23 @@ métadonnées. Trois consultations toutes refusées par une closure retournant E
 sans instance Llm ni generate/scout/fournisseur. XLSX NON ATTEINT. Compteur renommé
 rejets de fabrique, suppression de cette confusion seule ; aucun runtime corrigé,
 ancien rouge et JSON PNG intacts. Reprise avec répertoire de preuves distinct.
+
+### Réception : premier rouge causal et extension des pièces, handle distinct
+
+6e132cc1c5 :0/1/0,4.23s, validation-jhkl00b3ROUGE/nettoyé. PNG accepte70octets
+identiques ; XLSX valide1387octets sélectionné/transmis exact, JSON okfalse au MIME.
+Boîte XLSX gate_level seulement, pas request ni pièce conservée ; effets de contrôle
+partiels avérés. Premier rouge et preuves intacts, aucun correctif de réception.
+Suite matrice sur branche séparée : fichiers indépendants texte/Markdown, CSV, PDF,
+DOCX/ODT, PPTX et tableurs valides, arrêt toute divergence inconnue. Les assertions
+de refus commun n'équivalent pas à des réceptions réussies. Protocole et provenance
+au rapport02 d'occurrence ; pas de fournisseur ni concession rejouée.
+
+Lucie demande handle opaque de pièce liée à occurrence/tâche, réutilisable autre
+tour, puis copie explicite par outil réel vers destination autorisée choisie par
+agent, référence retournée et bytes exacts après close/reopen. Aucun overwrite
+implicite/inter-tâche/hors racine, ni fichier de destination créé par le juge.
+ED confirme que create_backend(files) ne couvre pas cette capacité et aucun verrou
+sur source/copie ; OutputKeep/chemin hôte ne sont pas assimilés à un handle de pièce.
+Tant que réception refusée : handle/copie/reprise/lecture NON ATTEINTS, et non pas
+qualifiés par la présence d'un fichier temporaire. Pas d'API publique modifiée.

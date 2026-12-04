@@ -108,3 +108,47 @@ protocole seulement, aucun test natif lancé ni rouge/vert produit revendiqué. 
 établi par lecture source ; choix de représentation publique et traitement mixte
 encore à arrêter avant diff runtime. Pas de paiement, build, scout, détection,
 politique outil, copie tablette, mouvement de file ou migration implicite.
+
+## Complément Lucie : handle et conservation explicite
+
+Une pièce réellement reçue doit fournir un handle opaque d'occurrence, lié à la
+tâche, reprenable au tour suivant. Sa durée de disponibilité n'est pas la durée de
+la copie que l'agent demande explicitement à conserver. Ni chemin hôte ni output:
+handle d'OutputKeep ne prouvent cette capacité : OutputKeep conserve des sorties
+d'outils du demandeur, pas un droit aux octets reçus.
+
+Recoupement ED : aucun verrou réception/source/copie ; create_backend(files) copie
+le workspace vers le NOUVEAU backend et rend files/…, mais ne couvre ni handle de
+pièce, ni destination backend existante, ni absence d'écrasement. FileSource expose
+le contenu texte de ses sources ; ne pas en déduire une copie binaire universelle.
+Aucune nouvelle primitive ou interface publique n'est livrée par ce constat.
+
+Critère ultérieur : dans un tour ultérieur l'agent choisit une destination autorisée
+(workspace ou backend possédé), appelle le vrai outil de copie à partir du handle
+et reçoit une référence destination ; après fermeture/réouverture, mêmes octets et
+empreinte, sans transcodage, écrasement implicite, accès inter-tâche/hors racine.
+Le juge ne fabrique pas le fichier destination. Distinguer expiration/nettoyage du
+handle original, copie durable explicitement choisie et son nettoyage. Tant que
+la réception générique échoue, handle, copie, reprise et lecture sont NON ATTEINTS.
+Pas de promesse de durabilité basée sur le fichier temporaire d'une fixture.
+
+## Premier verdict et extension des formats
+
+6e132cc1c5 : rouge causal0/1/0,4.23s, validation-jhkl00b3ROUGE/nettoyé. PNG accepté,
+70octets identiques conservés ; XLSX synthétique valide1387octets sélectionné avec
+MIME officiel et transmis sans modification, HTTP200 mais JSON okfalse/refus MIME.
+Mailboîte XLSX : gate_level seulement ; pas request ni octets de la pièce persistés.
+La tâche/le contrôle existent déjà, donc aucune atomicité globale revendiquée.
+Preuves originales PC archi-attachment-reception-causal-proof intouchées. Avant ce
+rouge, refus de préparation sous-module et rouge d'oracle fabrique conservés ;
+chat_state consultait une closure refusante pour les métadonnées, pas un modèle.
+
+Suite Lucie : cas indépendants texte/Markdown/CSV/PDF/DOCX/ODT/PPTX/XLSM/XLS/XLSB/ODS
+avec fichiers valides/synthétiques ou fixtures de test du projet, sans renommage
+mensonger. Chaque cas conserve sélection, vrai corps/réponse, boîte et inventaires
+avant/après. La cartographie peut être verte sur l'ASSERTION DU REFUS COMMUN ; elle
+ne rend pas verte la réception. Toute divergence nouvelle inexpliquée arrête le
+pilote avant le cas suivant. Le témoin causal PNG/XLSX reste rouge et inchangé sur
+sa source ; aucun format autorisé automatiquement. NON TESTÉ si fixture absente,
+NON ATTEINT pour lecture/handle/copiedurable si réception refusée, et refus d'entrée
+confirmé seulement après observation de la route réelle. Ni parser ni hint promis.

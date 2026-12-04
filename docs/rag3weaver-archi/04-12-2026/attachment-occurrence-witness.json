@@ -53,5 +53,18 @@
       "phase": "contract decision required before implementation",
       "expected": "explicit acceptance/failure semantics preserving image behavior, no implicit atomicity claim"
     }
-  ]
+  ],
+  "durable_copy": {
+    "status": "NON ATTEINT until accepted reception",
+    "criteria": [
+      "opaque occurrence/task handle reused in later turn",
+      "agent selects authorized workspace or owned backend destination",
+      "actual copy tool invoked with handle; returns destination reference",
+      "close/reopen yields identical bytes",
+      "no implicit overwrite/transcoding/inter-task/outside-root access",
+      "judge never manufactures destination file",
+      "original handle lifetime distinct from explicit durable copy and cleanup"
+    ],
+    "existing_primitives": "create_backend files/OutputKeep/host path not equivalent; ED RO confirmed"
+  }
 }
