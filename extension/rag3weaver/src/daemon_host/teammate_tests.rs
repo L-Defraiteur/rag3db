@@ -130,6 +130,7 @@ mod web;
 mod without_a_trial_nothing_stops;
 mod witness_host_data;
 mod witness_hosts_close_their_bases;
+mod workspace_document_families;
 mod workspace_document_reader;
 mod write_findings_first;
 
