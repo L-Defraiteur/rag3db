@@ -11,3 +11,21 @@
 Après la vérification de l’index, une conclusion a été affichée deux fois, avec une reformulation entre les deux, puis une troisième réponse a commencé avant l’arrêt manuel. La consigne de nouvelles facultatives concerne les appels intermédiaires. Elle ne prouve aucune correction de ce défaut de clôture.
 
 **Diagnostic et témoin.** Avec des réponses scriptées et sans dépôt professionnel, enregistrer les demandes au modèle, les appels et résultats de step_done, les événements texte et le rendu terminal. Discriminer régénération, relance du pas et double rendu du flux. Contrôler qu’un tour qui termine son travail affiche une seule réponse finale, qu’une nouvelle utile peut la précéder, qu’une vraie question suivante reçoit sa propre réponse et que l’arrêt ne produit aucun nouveau texte de conclusion. Ne pas masquer des phrases par similarité.
+
+## Premier constat TTY sur luciepc — 4 décembre
+
+Témoin natif existant à un step_done vérifié :1/0/0 2,40s, validation-8nmq1lpe,
+fin utile "fait sans plan". Nouveau témoin rendu67b4b778ed, branche isolée
+codex/tty-repeated-conclusion-diagnostic-04dec :0/1/0, rc101. Une production locale
+scriptée/une conclusion, un Token, un RunFinished ; si host_copy précède le token,
+une occurrence historique ET une occurrence en zone vivante. L'ordre token puis
+copie passe. Premier oracle historique seul889aa32 était incomplet ; compter aussi
+en_cours révèle le rouge. Aucun correctif produit, arrêt au premier rouge.
+
+Cela discrimine un double affichage possible sans nouvelle génération dans cette
+fixture synthétique, pas la cause du signal de Lucie (aucune trace personnelle
+consultée). Reformulation/troisième réponse non expliquées par ce seul témoin.
+Rapport docs/tty/04-12-2026/07-diagnostic-conclusion-repetee.md : bruts PC,
+mécanisme, limites et prochaine preuve native inter-sujets. Note utile/question
+suivante/arrêt restent non joués. Pas de déduplication par similarité, de Sairen,
+modèle réel, déploiement ni modification runtime partagé. Ticket reste ouvert.
