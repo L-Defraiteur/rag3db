@@ -1031,3 +1031,13 @@ Point partagé Agent déjà attribué à ED/accord94b4 ; Archi à recouper sur c
 TTY garde lecteur/enregistrement/dispatch distincts. Témoins publiés avant correctif ;
 pas de paid/déploiement/file. Qualification prévue sur tête figée : révocation,
 remplacement et ajout explicite, puis texte et vrai XLSX, régressions Agent.
+
+### Rouge de remplacement avant correction de provenance
+
+70901119f0 publié puis contrôle CPU de vraie génération0/1/0 : replacement offert
+avec initial retiré encore présent ; même cause ajoutes quec020, refus de garde
+conservé. Diagnostic sauvegardé avant correction. Chemin Agent.rs attribué à ED
+avec Archi94b4, aucun patch concurrent signalé ; correctif ne touche ni Scope,
+ni garde, ni metering, ni indice, ni registre lecteur TTY. Apports explicites suivis
+séparément ; noms connus du catalogue dynamique ne deviennent pas permanents par
+copie de GenOptions. Contrôles de provenance/ajouts et régressions avant dépôt interdit.

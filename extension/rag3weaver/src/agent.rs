@@ -1064,6 +1064,10 @@ pub struct Agent<'a> {
     llm: &'a dyn Llm,
     tools: &'a (dyn ToolBox + Sync),
     opts: GenOptions,
+    /// Supplied declarations are not inferred from absence in a later catalog.
+    explicit_tools: Vec<ToolDef>,
+    /// Remember ownership across generations/runs, including options copied by a caller.
+    catalog_tool_names: std::sync::Mutex<std::collections::HashSet<String>>,
     limits: AgentLimits,
     /// Le bus où la boucle publie ce qu'elle fait — sans jamais l'attendre.
     events: Option<crate::events::EventBus>,
@@ -1151,11 +1155,15 @@ impl<'a> Agent<'a> {
     /// l'outillage déjà déclarés** : oublier de les annoncer est la faute
     /// qu'on ne veut pas avoir à diagnostiquer.
     pub fn new(llm: &'a dyn Llm, tools: &'a (dyn ToolBox + Sync)) -> Self {
+        let dynamic_tools = tools.tool_defs();
+        let catalog_tool_names = dynamic_tools.iter().map(|d| d.name.clone()).collect();
         Self {
             completion: None,
             llm,
             tools,
-            opts: GenOptions::default().with_tools(tools.tool_defs()),
+            opts: GenOptions::default().with_tools(dynamic_tools),
+            explicit_tools: Vec::new(),
+            catalog_tool_names: std::sync::Mutex::new(catalog_tool_names),
             limits: AgentLimits::default(),
             events: None,
             name: "agent".to_string(),
@@ -1226,8 +1234,9 @@ impl<'a> Agent<'a> {
         // Se taire n'est une décision que si le modèle sait qu'elle existe.
         for def in Self::dialogue_tools() {
             if !self.opts.tools.iter().any(|d| d.name == def.name) {
-                self.opts.tools.push(def);
+                self.opts.tools.push(def.clone());
             }
+            self.record_explicit_tool(def);
         }
         self
     }
@@ -1250,9 +1259,18 @@ impl<'a> Agent<'a> {
         self.owner = crate::directory::new_owner();
         let def = Self::send_tool();
         if !self.opts.tools.iter().any(|d| d.name == def.name) {
-            self.opts.tools.push(def);
+            self.opts.tools.push(def.clone());
         }
+        self.record_explicit_tool(def);
         Ok(self)
+    }
+
+    fn record_explicit_tool(&mut self, def: ToolDef) {
+        if let Some(i) = self.explicit_tools.iter().position(|d| d.name == def.name) {
+            self.explicit_tools[i] = def;
+        } else {
+            self.explicit_tools.push(def);
+        }
     }
 
     fn send_tool() -> crate::tools::ToolDef {
@@ -1404,9 +1422,23 @@ impl<'a> Agent<'a> {
         self
     }
 
-    /// Remplace les options de génération. **L'appelant reprend alors la
-    /// responsabilité de `tools`** : ce qu'il passe est envoyé tel quel.
+    /// Replace generation settings and explicitly supply additional declarations.
+    /// Catalog-owned names remain dynamic even when copied through gen_options().
+    /// Registered dialogue/messaging features survive settings replacement; the
+    /// toolbox's guards remain the execution authority, not these declarations.
     pub fn with_gen_options(mut self, opts: GenOptions) -> Self {
+        let known_explicit = self.explicit_tools.iter().map(|d| d.name.clone()).collect::<std::collections::HashSet<_>>();
+        let supplied = {
+            let fresh = self.tools.tool_defs();
+            let mut owned = self.catalog_tool_names.lock().unwrap_or_else(|p| p.into_inner());
+            owned.extend(fresh.iter().map(|d| d.name.clone()));
+            opts.tools.iter().filter(|d| !owned.contains(&d.name) || known_explicit.contains(&d.name)).cloned().collect()
+        };
+        self.explicit_tools = supplied;
+        if self.postures.is_some() {
+            for def in Self::dialogue_tools() { self.record_explicit_tool(def); }
+        }
+        if self.directory.is_some() { self.record_explicit_tool(Self::send_tool()); }
         self.opts = opts;
         self
     }
@@ -1989,20 +2021,17 @@ impl<'a> Agent<'a> {
             // pas partie de l'enum. C'est bloquant. »* Il avait raison, et le
             // défaut était juste sous les deux outils qu'on venait d'ajouter.
             //
-            // Le coût est un assemblage de JSON par tour, contre un appel de
-            // modèle : négligeable. Les outils ajoutés à la main
-            // (`with_tool_def`) survivent, parce qu'ils ne viennent pas de
-            // l'outillage.
+            // Explicit additions have provenance of their own; a missing old
+            // catalog entry is a revocation, never evidence of a manual addition.
             {
-                let frais = self.tools.tool_defs();
-                let ajoutes: Vec<_> = opts
-                    .tools
-                    .iter()
-                    .filter(|d| !frais.iter().any(|f| f.name == d.name))
-                    .cloned()
-                    .collect();
-                opts.tools = frais;
-                opts.tools.extend(ajoutes);
+                let mut fresh = self.tools.tool_defs();
+                self.catalog_tool_names.lock().unwrap_or_else(|p| p.into_inner())
+                    .extend(fresh.iter().map(|d| d.name.clone()));
+                for def in &self.explicit_tools {
+                    // Preserve the existing priority of the current catalog on collisions.
+                    if !fresh.iter().any(|d| d.name == def.name) { fresh.push(def.clone()); }
+                }
+                opts.tools = fresh;
             }
             if last_call && run.iterations > 0 && self.completion.is_none_or(|c| c.accepted()) {
                 if let Some(nudge) = &self.limits.final_nudge {
