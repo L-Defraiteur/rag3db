@@ -856,3 +856,22 @@ registre/prix/marqueurs inchangés. Rouge16 intact, aucunpaid/métier/déploieme
 Pièces banc-real-profile-hd-barrier-fixed-20261204/verdict.json. Gate désormais
 fermée : prochaine tentative doit recréer capture et revérifier budget/jour/
 réserves/Sources/outils ; aucun troisième payé autorisé par cette preuve.
+
+### Préparation minimale sur les pins ED/TTY séparés — sans fournisseur
+
+[Rapport33](../04-12-2026/33-preparation-reprise-minimale-ed-tty.md).
+EDafb68ac644/TTYd5072c1099 relus, composition+preuveattendueED, aucuneunion
+concurrenteBanc. Draft303/effectifs309historiques identiquesconservés, aucune
+recette de délégation/backend/mappingajoutée ; modèlechoisitmoyens/retour/délégation,
+verdictcatalogueettravailleur séparés. Oracleprovenance : occurrenceprojet/source
+etSHA séparés, vraiesancresCell/path/pagination, oracle/références horsagent ;
+exécuteurTTYréutilisépourlivrépersisté,inconnus/refus explicites.
+
+Prérequis concret Banc : docparsefrère ABSENT du targetBancactuel, timeout/prlimit
+présents ; construire/qualifierdepuispincomposé avantlectureoutillée/root+child.
+ROregistreUTC4 :0dépensepropre/0held,mois0.05758230,monthly0.10,marge0.04241770,
+daily10/essai≤0.10 inchangés. Réservecataloguefinal+scout NONCALCULÉE ; pasnouveau
+crédit/retrait/réarmement. CaptureHDfraîche nonarmée ; profils/Scopecapdeadline
+etconstructeursgardésàrevérifiersurcomposition, entréefuturedistincteouvertureUTC.
+Deuxpayéspréservés,aucunprovider/ADC/build/test/scénario/déploiement/dépôtdans
+cettepasse. Prepared-gates.json nommeconditions/porteurs, pasquestionpermission.
