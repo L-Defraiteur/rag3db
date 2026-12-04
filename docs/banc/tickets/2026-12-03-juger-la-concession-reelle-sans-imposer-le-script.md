@@ -914,3 +914,18 @@ IDE→workspace→reçu/path→contexte du pas suivant, réouverture et vrai rea
 UTF8 à qualifier. Aucun import/copieur nécessaire. Négatifs configuré/désactivé et
 image seule à contrôler, rouge291 préservé. Valeurs et activation de production non
 choisies, aucune mise en service publique, déploiement ni file. ED prévenu des zones.
+
+
+Raccord développement7efb068cd5 : vrai sélecteur PNG/XLSX/noteUTF8→route→workspace,
+reçu/path→contexte réel du pas2, close/open et vrai read_file de note :1/0/0,7.99s,
+validation-39kyu8glVERT/nettoyée. Pas second tour modèle/adoption revendiqué.
+Complément9/1/0,17.21s, validation-wdxg3f6kROUGE/nettoyée ; arrêt demandé respecté.
+Rouge HTTPopaque : oracle cherche sous dossier d'état de tâche plutôt que workspace ;
+root et octets de CETTE invocation non capturés avant cleanup, donc pas de vert
+inféré ni perte de pièce affirmée. Reprise justifiée = capturer workspace réel et
+référence/path, comparer là puis close/open. Aucun correctif/rejeu après ce constat.
+Sept contrôles stockage et refus de route verts ; F9 et filtres ACK/ancre non joués
+ne sont pas transférés. Rapport06 détaille les preuves et limites, tête non qualifiée
+globalement/pasdepot. CapsulePC22f/1165236octets,
+manifest66ff7db0bf55c0d5f6754b2b6d9b4c0a97f75cdf67bd768b1660713a20c32456 réhash concordant. Hôte public par défaut sans activation,
+valeurs de production non imposées, zéro fournisseur/7991/enqueue/déploiement.
