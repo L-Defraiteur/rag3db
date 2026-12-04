@@ -215,3 +215,20 @@ et la provenance de l'instantané d'exécution retrouvé par show_progress et
 après relecture. Une identité relue dans Git courant ne remplace pas celle de
 l'index démarré ; une propriété React seule ne suffit pas à ces parcours.
 Aucun champ/stockage nouveau livré ici, aucun accord d'union ou d'intégration.
+
+### SCP corrigé, réserve ciblée levée
+
+Contrôles7a74249b42 prépubliés ; correctifed118b2c7f0c9b2dfe47f4f61cdbd2bbec6f7c11
+publié avant essai, uniquement public_remote. Un passage du témoin SCP
+**1/0/0**, puis du contrôle d'assainissement à vingt cas **1/0/0** ; rc0.
+Chaîne ET reçu du dépôt synthétique rendent git.example/org/server ; pas de
+réseau/backend ouvert, secrets exclus/refus file/local/schémas non admis et
+formes ambiguës contrôlés. Repli sans user@ borné à l'autorité DNS pointée,
+pas aux alias opaques. Rouge scp-red-06 conservé, aucun autre exact/F9/union/
+dépôt. Preuves PC scp-fixed-07,11f/764155B, manifeste
+`657a80089edd05526f53e95f540ea40cc659322ac8e15113d03a6c93497f012d`.
+Réserve P2 SCP levée pour ce périmètre ; qualification générale et contrat
+complet toujours ouverts. Avis précis ED4d3a50ab88 ci-dessus et au rapport :
+**non bloquant** réserver le transport identity dans carte_si_avance à ED ;
+**bloquant pour composition** arrêter l'instantané unique persisté/retrouvé
+par show_progress/relecture avec Recherche/Archi. Aucun raccord appliqué.

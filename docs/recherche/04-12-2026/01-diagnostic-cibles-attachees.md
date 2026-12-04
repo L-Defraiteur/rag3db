@@ -407,3 +407,65 @@ Anciens dossiers de preuve inchangés. Poste rendu, worktree/target conservés,
 aucun Sairen, fournisseur, index utilisateur, déploiement, union Archi, F9 ou
 dépôt. Première suite : correction bornée du parseur après reprise autorisée,
 en gardant contrôles d'assainissement et nouvelle preuve rouge intacte.
+
+## Correction SCP bornée et deux exacts verts — 4 décembre
+
+Contrôles prépubliés7a74249b42, puis correctif produit exact
+`ed118b2c7f0c9b2dfe47f4f61cdbd2bbec6f7c11`, poussé et distant vérifié avant
+exécution. Diff produit depuis7a : uniquement public_remote dans worktrees.rs.
+Aucun changement carte, suiveur, résolution de droits ou autorité.
+
+La reconnaissance distingue les URI admises des autorités SCP. Une forme
+scheme:// non admise ne reçoit jamais de seconde interprétation. Sans user@,
+il faut un hôte DNS pointé valide ; les alias nus tels custom:org/server,
+indistinguables d'un schéma opaque inconnu, restent refusés. Une forme DNS:
+chemin est interprétée selon la grammaire Git, sans fetch. Autorités invalides,
+chemins locaux/Windows, contrôles et chemins ressemblant à des credentials
+malformés sont refusés ; userinfo/query/fragment ne sont pas publiés. Cette
+politique bornée ne revendique pas tous les alias SSH/IPv6/remotes possibles.
+
+Après compilation, un passage de l'exact prépublié SCP : **1/0/0,0.01s**,
+puis seulement parce qu'il est vert, le juge existant d'assainissement étendu :
+**1/0/0,0.00s**, vingt cas synthétiques. Total **2/0/0,rc0**, même source,
+poste CPU32G/j8/SDK2589c50f/target-recherche/garde réelle, cap900. Aucun réseau
+dans les tests, modèle appelé, base/index/backend ouvert ou donnée utilisateur.
+
+Brut commun du premier exact : direct=git.example/org/server ET
+receipt.git.remote=git.example/org/server ; branche/commit/état « pas ouvert »
+conservés. Cette fois les DEUX assertions d'identité sont atteintes et vertes.
+Contrôles d'absence de secrets et refus file/local gardés. Le juge de vingt
+cas couvre aussi ftp/custom.protocol://, file: et alias opaque, chemins
+relatifs/absolus/Windows, faux // d'autorité, labels DNS invalides, chemin vide
+et contrôle dans le chemin. Le rouge scp-red-06 reste inchangé.
+
+Preuves PC :
+`/home/lucied/.cache/rag3weaver-build/recherche/attached-routing-scp-fixed-07`,
+11 fichiers /764155octets, manifeste SHA256
+`657a80089edd05526f53e95f540ea40cc659322ac8e15113d03a6c93497f012d`,
+réempreinté11/11. ELF SHA256
+`acb23f91deb36e0516aae8173642af6e5365aa4e68206bef1ac42c69e9731961`.
+Ce sont les deux seuls exacts de cette reprise ; anciens verts et rouges
+restent historiques. Aucun F9, union Archi, dépôt, Sairen ou déploiement.
+Poste rendu, worktree/target conservés. Réserve P2 SCP levée dans ce périmètre
+ciblé ; ticket principal encore ouvert, aucune qualification générale déduite.
+
+## Avis de réservation ED4d3a50ab88 à relayer par C7
+
+**Non bloquant / accord sur la réservation limitée :** ED peut réserver
+carte_si_avance pour signature et construction du payload de transport,
+champ proposé `identity` = label/root/context.target/git. index/compteurs
+restent séparés. Pas de second calcul Git, pas de dérivation de root depuis
+manifest/repo/titre, pas de capacité acquise par affichage. Recherche conserve
+producteur/assainissement/résolution et capture UNIQUE dans attach_with,
+partagée entre texte et carte. ED conserve projection IDE/témoin DOM et TTY
+sa projection ; Archi conserve suiveur/destinataire/verdict. Aucun de ces
+raccords n'est implémenté dans cette reprise SCP.
+
+**Bloquant pour la composition complète du raccord :** convenir avec
+Recherche/Archi du stockage et de la provenance de l'instantané d'exécution
+que show_progress et la relecture doivent retrouver après changement de
+branche. Une relecture Git courante ou un état React ne remplace pas cette
+identité d'exécution. Cet avis n'accorde ni l'édition du suiveur par ED,
+ni une union automatique, ni la qualification des parcours après rechargement.
+Avis consigné avant correction dans le ticket au pin7a74249b42 ; C7 peut le
+relayer sans message interfil supplémentaire de Recherche.
