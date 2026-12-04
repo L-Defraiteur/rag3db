@@ -30,3 +30,11 @@ La découverte et la liste des handles rendent la même identité de catalogue. 
 Se servir des métadonnées publiées au catalogue, sans ouvrir la cible, faire de fetch ni inspecter ses fichiers à la demande de découverte. Ne rendre ni URL de transport brute, ni identifiants de connexion, paramètres secrets ou chemins privés non publiés.
 
 Compléter la recette avec deux dépôts nommés server de propriétaires différents, deux worktrees du même dépôt, un dépôt local sans distant en HEAD détachée et une cible documentaire hors Git. L’agent doit pouvoir désigner sans ambiguïté la cible de la demande d’accord dès la liste. Aucun de ces résultats ne doit accorder l'accès au contenu.
+
+## Reçu immédiat pour deux dépôts homonymes
+
+Dans une même liste de cibles, conserver le nom déjà attribué à la première occurrence. Quand une seconde racine distincte se présente sous le même nom, lui attribuer un libellé libre et lisible, par exemple server (1), puis server (2) si nécessaire. Créer une entrée distincte pour cette racine. Aucune copie du dépôt ou de son index pour résoudre un conflit de libellés. Rattacher la même racine et la même vue retrouve leur cible et leur libellé, y compris après réouverture.
+
+Dès l’acceptation, le résultat de l’outil donne directement à l’agent le libellé attribué, le handle exploitable par la tâche, les métadonnées Git visibles si applicables et l’état effectif de l’indexation. Une indexation acceptée et encore en attente peut ainsi être annoncée « B/server sera indexé sous server (1) ». Si l’index existe déjà, si une autorisation est attendue ou si le lancement a échoué, le reçu dit cet état. La recherche doit accepter le handle rendu tel quel, sans que le modèle recompose l’identifiant à partir du suffixe.
+
+Compléter le témoin homonyme avec un contrôle des deux reçus avant la première recherche. Vérifier la stabilité du premier libellé et du second après une nouvelle attache et après réouverture, ainsi que la correspondance de chaque handle avec le passage de sa propre cible.
