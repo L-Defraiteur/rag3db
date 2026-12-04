@@ -35,14 +35,15 @@ fn a_selected_xlsx_is_advised_read_and_its_cell_visible_in_hd(){
             MockLlm::new(&visible).generate(turns,opts,sink)
         })) as Arc<dyn Llm>)
     });
-    let host=Arc::new(hote(d.path(),model).with_task_attachment_reception(4096).unwrap().with_modele_nomme(Arc::new(|_|Err("no provider or named model admitted in local browser witness".into()))).with_runs_root(proof.join("runs")).with_gate_dir(d.path().join("gate")));
+    let host=Arc::new(hote(d.path(),model).with_user_token("local-user-fixture".into()).with_task_attachment_reception(4096).unwrap().with_modele_nomme(Arc::new(|_|Err("no provider or named model admitted in local browser witness".into()))).with_runs_root(proof.join("runs")).with_gate_dir(d.path().join("gate")));
     host.se_connaitre();let h=host.hosted(&manifest).unwrap();host.ouvrir_une_tache(&h.id,"arrival-reader-hd").unwrap();
     let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();let addr=listener.local_addr().unwrap();assert_ne!(addr.port(),7991);let base=format!("http://{addr}");
     let server=tiny_http::Server::from_listener(listener,None).unwrap();let hs=host.clone();let thread=std::thread::spawn(move||DaemonServer::new(server,2).serve(hs,Some("j".into())));
     let _cleanup=Cleanup{host:host.clone(),base:base.clone(),server:Some(thread),proof:proof.clone()};
     let bytes=include_bytes!("../../../tests/fixtures/attachment-reception/synthetic.xlsx");let selected=d.path().join("selected-piece.xlsx");std::fs::write(&selected,bytes).unwrap();
     let bin=navigateur_ou_saut("arrival-reader-hd").expect("real browser required");let mut n=Navigateur::lancer(&bin);let _=n.end_the_film();
-    n.aller(&format!("{base}/ide/entrer?jeton=j"),"location.pathname.startsWith('/ide/')");
+    let entry=host.issue_entry_code(Some("local-user-fixture")).unwrap();
+    n.aller(&format!("{base}/ide/entrer?code={entry}"),"location.pathname.startsWith('/ide/')");
     n.aller(&format!("{base}/ide/code/{}/taches/arrival-reader-hd",h.id),"!!document.querySelector('[data-task-thread] [data-editor]')");
     n.start_filming_attachment_hd(Film::new(&proof.join("film"),"Scripted XLSX receipt advice reader and visible cell HD"));
     assert_eq!(n.evaluer("[innerWidth,innerHeight,devicePixelRatio]"),json!([1920,1080,1]));
@@ -60,5 +61,16 @@ fn a_selected_xlsx_is_advised_read_and_its_cell_visible_in_hd(){
     save(&proof,"published-proof.json",&json!({"base":base,"parent_id":h.id,"task_id":task.id,"mailbox":files.mailbox(),"chat":chat,"model_frames":*captured.lock().unwrap(),"dom":n.evaluer("({text:document.querySelector('[data-task-thread]').innerText,viewport:[innerWidth,innerHeight,devicePixelRatio]})"),"decisions_scripted":true,"paid_calls":0}));
     let actual:Value=serde_json::from_slice(&std::fs::read(proof.join("actual-reader.json")).unwrap()).unwrap();
     assert!(actual["result"]["segments"].as_array().unwrap().iter().any(|s|s["text"]=="attachment-witness-only"&&s["source"]["Cell"]["sheet"]=="Synthetic"&&s["source"]["Cell"]["row"]==0&&s["source"]["Cell"]["col"]==0));
-    hold(&mut n,8);let movie=n.end_the_film().unwrap();save(&proof,"film.json",&json!({"movie":movie,"reception":"opt-in synthetic XLSX1387bytes, not business stock or public default","no_provider":true}));assert!(movie.is_ok());
+    hold(&mut n,8);
+    let mailbox=files.mailbox();let final_dom=n.evaluer("({text:document.querySelector('[data-task-thread]').innerText,running:document.querySelector('[data-task-thread]').dataset.running,human:!document.querySelector('[data-not-in-her-name]')})");
+    save(&proof,"terminal-proof.json",&json!({"mailbox":mailbox,"dom":final_dom,"frames":*captured.lock().unwrap()}));
+    let movie=n.end_the_film().unwrap();save(&proof,"film.json",&json!({"movie":movie,"reception":"opt-in synthetic XLSX1387bytes, not business stock or public default","no_provider":true}));assert!(movie.is_ok());
+    assert_eq!(final_dom["human"],true,"actual user entry required");
+    assert_eq!(final_dom["running"],"false","turn must really end");
+    let ended=mailbox.iter().filter(|l|l["kind"]=="ended").collect::<Vec<_>>();
+    assert_eq!(ended.len(),1,"one real host terminal event");
+    assert_eq!(ended[0]["text"],"fait sans plan","successful turn, not safety stop");
+    assert_eq!(mailbox.iter().filter(|l|l["kind"]=="step_done").count(),1,"exactly one accepted closure");
+    assert_eq!(captured.lock().unwrap().len(),2,"one reader then one textual answer and closure, no repeated loop");
+    assert!(final_dom["text"].as_str().unwrap().contains("step_done"),"closure tool visible in IDE");
 }
