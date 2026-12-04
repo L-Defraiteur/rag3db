@@ -81,3 +81,12 @@ WorkingTree vérifie identité/version FD et occurrence avant/après acquisition
 observée, pas de promesse de verrou ou d'immuabilité atomique du filesystem.
 Témoins ajoutés : mutation→Changed, source texteUnavailable, plafond8MiB,
 binaire inconnu nonUTF8. Le défaut raw reste séparé, inchangé.
+
+## Première exécution du contrat renforcé
+
+9PASS/0FAIL/0ignored sur389245b460,0.02s ; les neuf cas incluent les trois
+initiaux et le rouge flux-unique devenu vert. Cargo a généré trois liens de
+dépendances docparsers dans Cargo.lock ; cette exécution intermédiaire n'est
+pas une attestation d'arbre propre sur pin final. Le lock est maintenant publié,
+les tests de sonde de22cc sont composés et trois gardes d'autorité ajoutées avant
+qualification finale : Missing, symlink sortant, secrets probables.
