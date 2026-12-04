@@ -482,7 +482,7 @@ fn public_root_tools_discover_a_template_and_read_its_created_contract() {
                     if let Some(names)=read.parameters["properties"]["backend"]["enum"].as_array() {
                         let name=names.iter().filter_map(Value::as_str).find(|n|Some(*n)==made["result"]["name"].as_str()).unwrap();
                         s["target_from_offered_enum"]=json!(name);
-                        vec![("read_declaration",json!({"backend":name,"path":Path::new(path).file_name().unwrap()})),("list_declarations",json!({"backend":name}))]
+                        vec![("read_declaration",json!({"backend":name,"path":Path::new(path).file_name().unwrap().to_str().unwrap()})),("list_declarations",json!({"backend":name}))]
                     } else {vec![("read_declaration",json!({"path":path}))]}
                 },
                 4=>{
@@ -499,7 +499,7 @@ fn public_root_tools_discover_a_template_and_read_its_created_contract() {
                     let initial=s["steps"][0]["offered"].as_array().unwrap();
                     let reader=opts.tools.iter().find(|t|!initial.iter().any(|d|d["function"]["name"]==t.name)&&t.parameters["properties"].get("path").is_some()&&t.description.to_lowercase().contains("document"));
                     if let Some(reader)=reader {
-                        let path=s["creation"]["result"]["files"][0].as_str().unwrap();
+                        let path=s["creation"]["result"]["files"][0].as_str().unwrap().to_string();
                         s["metadata_reader_from_public_contract"]=json!(reader.name);
                         vec![(reader.name.as_str(),json!({"backend":s["target_from_offered_enum"],"path":path}))]
                     } else {
