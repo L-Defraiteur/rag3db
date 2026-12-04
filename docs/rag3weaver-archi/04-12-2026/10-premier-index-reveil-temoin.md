@@ -46,3 +46,46 @@ Aucun modèle réel, aucune session Sairen, aucun service partagé, file ou dép
 Conserver le rouge 91ba ; corriger seulement la conversion de chaîne du harnais,
 publier la nouvelle tête avant un éventuel nouvel exercice autorisé. Le runtime
 et les compteurs restent ceux de 800c. Pas de second raccord en parallèle.
+
+## Exercice unique autorisé après E0283
+
+Correction strictement limitée à `name.to_string()`, publiée avant exécution sur
+`3297d4c0a2913ffece45a9f28dc5fe38234c8018`. Même commande, verrou, lib, target et
+bornes ; journaux précédents inchangés. Résultat **0 passé / 1 échec / 0 ignoré**,
+19,04 s. `validation-a6x7cw6z` ROUGE101/restes[]/nettoyé=true.
+
+Chronologie attestée (timestamps du même hôte) :
+
+- Appel réel `attach_worktree`, ToolCallFinished id19, ok=true à 1796407527429 :
+  worktree fermé rouvert, premier index lancé en fond.
+- Premier `ended` en boîte à 1796407527453 ; barrière locale des vecteurs encore
+  fermée, index réellement actif et aucun RepoIndexed à cet instant.
+- Après libération : RepoIndexed id98, à 1796407533319, `ok=true`,
+  fichiers=2, symboles=2, erreur=null, durée5907ms. Les deux abonnés reçoivent le
+  même id98 (pas deux achèvements).
+- Après cette fin et 10 s d'attente : une seule frontière de modèle, un seul ended,
+  aucune ligne de fond contenant le verdict ; deuxième tour non ouvert.
+
+**Limite de harnais observée** : le Callback n'émet que des appels d'outil.
+`step_done` est refusé deux fois pour absence de texte utilisateur, puis accepté
+avec un report `answered_nothing=true`. Le premier tour est donc effectivement
+clos, mais avec « l'agent n'a pas répondu », pas avec une réponse normale réussie.
+Le champ done ne prouve aucune information visible adressée à l'utilisatrice.
+La non-livraison du verdict dans cette exécution est mesurée ; la qualification
+du scénario normal exige de corriger cette fixture, sans attribuer ce refus à
+un défaut d'index. Aucun correctif runtime ni autre exécution après ce rouge.
+
+Preuves PC :
+
+- `~/.cache/rag3weaver-build/archi-first-index-wake-20261204/run-3297.sh`
+- `~/.cache/rag3weaver-build/archi-first-index-wake-20261204/run-3297.log`,
+  SHA256 `7bdc964583c43d0aac9cebee99757a6259b5ad42cebd89a4ca86e447aae7d802`.
+- `~/.cache/rag3weaver-build/archi-first-index-wake-20261204/evidence-3297.json`,
+  SHA256 `7b1b80376f83408530c930b0d7b56413d9dc7ec9ed6a52700d9f196a7b7f7d9d`.
+- `~/.cache/rag3weaver-build/validations/validation-a6x7cw6z/verdict.json`.
+
+Précision C7 reçue pendant cette passe : prochaine fixture autonome à **15 fichiers**
+(plutôt que les 2 de 3297), sans dépendance au dépôt manuel de C7. Préserver la
+barrière. Faire émettre une vraie réponse avant step_done et juger le vrai texte
+visible/notice, pas done seul. Ces changements restent NON APPLIQUÉS à ce point
+d'arrêt ; doublon/reprise, arrêt utilisateur et autre tâche restent non qualifiés.

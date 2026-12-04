@@ -51,3 +51,13 @@ Premier exercice sur `91ba1d2513` : compilation ROUGE101/E0283, ambiguïté
 Arrêt sans correction ni relance ; preuves PC `validation-i_p_inxy`, restes[]/nettoyé.
 Voir [rapport du témoin](../04-12-2026/10-premier-index-reveil-temoin.md).
 Le ticket reste ouvert ; correction minimale du harnais identifiée dans le rapport.
+
+Exercice unique après E0283, source `3297d4c0a2` : 0/1/0 en19,04s,
+`validation-a6x7cw6z` ROUGE101/restes[]/nettoyé. Premier tour clos avant
+RepoIndexed(ok,2fichiers/2symboles), reçu identique par deux abonnés IDE ;
+aucun verdict en boîte de la tâche ni second tour après10s. Limite harnais :
+Callback sans texte utilisateur, premier ended « l'agent n'a pas répondu » ;
+ce n'est pas encore la preuve du parcours normal. Arrêt sans correction runtime
+ni rejeu. Suite de fixture demandée : 15fichiers autonomes + vraie réponse visible
+avant step_done (done seul exclu), barrière conservée ; non appliquée après rouge.
+Chronologie, SHA et preuves au rapport10 lié ci-dessus.
