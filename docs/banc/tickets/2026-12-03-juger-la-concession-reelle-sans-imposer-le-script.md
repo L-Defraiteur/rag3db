@@ -743,3 +743,10 @@ invoke_created_tool nouvellement déclarée par son origine pour la façade hôt
 car il ne consulte que les noms initiaux. Corriger la réservation du nom depuis
 le catalogue courant, conserver l'opération d'origine et son contrat ; pas de
 changement d'autorité/domaine/capacités, pas de relâchement snapshot_safe.
+
+4646bb7634 :1/3/0,1.33s, validation-yp8x23q8 ROUGE/nettoyé.
+Collision tardive verte. Deux assertions ignorent le suffixe Metadata qui
+conserve le vrai reçu ; contrôler son identité/opération/run puis la valeur,
+ne pas supprimer la métadonnée produit. Le contrôle graphe libre vise une entité
+inconnue, donc refuse AVANT politique ; créer d'abord une cible valide avec
+les outils déjà autorisés. Fixes de témoins seulement, runtime inchangé.

@@ -15,7 +15,19 @@ fn box_for(host: &DaemonHost, hosted: Arc<Hosted>, files: TeammateFiles) -> Etan
 fn play(tools: &Etanche<'_>, name: &str, args: Value) -> Value {
     let inv = ToolInvocation {handle:"#declared".into(),bus:None,inbox:"parent/task".into(),scope:Arc::new(RunScope::default()),directory:None};
     let t = tools.call_with(&ToolCall::new("declared",name,args.to_string()),"declared-read",&inv);
-    serde_json::from_str(&t.content).unwrap_or(Value::String(t.content))
+    let text = if let Some(invocation) = t.metadata.as_ref().and_then(|m|m.get("invocation")) {
+        assert_eq!(invocation["operation"],args["operation"],"actual operation receipt");
+        assert_eq!(invocation["target"]["label"],args["backend"],"actual target receipt");
+        assert_eq!(invocation["target"]["kind"],"backend");
+        assert_eq!(invocation["parent_run"],"declared-read");
+        assert!(invocation["run"].as_str().is_some_and(|s|!s.is_empty()));
+        assert!(invocation["target"]["id"].as_str().is_some_and(|s|!s.is_empty()));
+        let (body,metadata)=t.content.rsplit_once("\nMetadata: ").expect("common renderer retains invocation metadata");
+        let metadata:Value=serde_json::from_str(metadata).unwrap();
+        assert_eq!(metadata["invocation"],*invocation,"model text and host receipt agree");
+        body.to_string()
+    } else { t.content };
+    serde_json::from_str(&text).unwrap_or(Value::String(text))
 }
 fn make(tools: &Etanche<'_>, name: &str) {
     let r=play(tools,"create_backend",json!({"template":"donnees","name":name}));assert_eq!(r["ok"],true,"{r}");
@@ -28,8 +40,8 @@ fn attach(tools: &Etanche<'_>, backend: &str, op: &str, graph: &str, policy: Val
     m["tools"][op]=json!({"graph":path,"policy":policy});
     let r=play(tools,"declare",json!({"backend":backend,"path":"backend.json","content":m.to_string(),"reason":"attach the witness operation"}));assert_eq!(r["ok"],true,"attachment: {r}");
 }
-const ECHO: &str="%% tool: echo\n%% description: returns its argument\n%% param: backend string! -- Domain value, not a routing argument.\n%% result: v.result\ngraph LR\n v[\"SchemaNode(template=$backend)\"]\n";
-const NUMBER: &str="%% tool: number\n%% description: returns its number\n%% param: number string! -- A number.\n%% result: v.result\ngraph LR\n v[\"SchemaNode(template=$number)\"]\n";
+const ECHO: &str="%% tool: echo\n%% description: renders the current schema with its display argument\n%% param: backend string! -- Domain value, not a routing argument.\n%% result: v.result\ngraph LR\n v[\"SchemaNode(template=$backend)\"]\n";
+const NUMBER: &str="%% tool: number\n%% description: renders the current schema with the renamed argument\n%% param: number string! -- A display template.\n%% result: v.result\ngraph LR\n v[\"SchemaNode(template=$number)\"]\n";
 fn request(backend:&str,op:&str,args:Value)->Value {json!({"backend":backend,"operation":op,"arguments":args})}
 
 #[test]
@@ -105,7 +117,13 @@ fn a_shipped_search_is_readable_without_changing_the_free_graph_policy() {
     assert!(content.get("error").is_none() && content["ok"]!=false,"{content}");
     assert_eq!(result.metadata.unwrap()["invocation"]["operation"],"search_notes");
     make(&tools,"free");
-    let graph="%% tool: forbidden\n%% description: forbidden read in a free graph\n%% result: source.query\ngraph LR\n source[\"SearchSourceNode(target_name='None',query='x')\"]\n";
+    let create_entity="%% tool: make_target\n%% description: declares a target for the policy witness\n%% result: d.report\ngraph LR\n d[\"DeclareEntityNode(name='ReadTarget',schema={\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"label\\\":{\\\"type\\\":\\\"string\\\"}}})\"]\n";
+    let created=play(&tools,"run_graph",json!({"backend":"free","mermaid":create_entity,"arguments":{},"dry_run":false}));
+    assert!(created.get("error").is_none(),"authorized setup graph: {created}");
+    let read=play(&tools,"read_declaration",json!({"backend":"free","path":"backend.json"}));
+    let manifest:Value=serde_json::from_str(read["content"].as_str().unwrap()).unwrap();
+    assert!(manifest["entities"]["ReadTarget"].is_object(),"actual target declared before policy check: {manifest}");
+    let graph="%% tool: forbidden\n%% description: forbidden read in a free graph\n%% result: source.query\ngraph LR\n source[\"SearchSourceNode(target_name='ReadTarget',query='x')\"]\n";
     let refused=play(&tools,"run_graph",json!({"backend":"free","mermaid":graph,"arguments":{},"dry_run":false}));
     assert!(refused.to_string().contains("forbidden_node_type"),"the free graph is still bounded: {refused}");
 }
