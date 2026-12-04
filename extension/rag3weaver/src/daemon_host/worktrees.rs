@@ -67,8 +67,10 @@ fn public_remote(raw: &str) -> Option<String> {
     Some(format!("{}/{path}", host.to_ascii_lowercase()))
 }
 
-/// These facts are read locally on the already attached root; no fetch, no content acquisition.
-fn target_receipt(hote: &DaemonHost, manifest: &Path, root: &Path, id: &str) -> Result<Value, String> {
+/// Canonical identity projection for a verified source root/backend, independent of host index state.
+/// Reads local metadata only; Git commands are successive observations, not an atomic Git snapshot.
+/// The caller owns source/authority validation and capture-to-execution correlation.
+pub(super) fn target_identity(manifest: &Path, root: &Path, id: &str) -> Result<Value, String> {
     let m: Value = serde_json::from_slice(&std::fs::read(manifest).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let git_facts = if git(root, &["rev-parse", "--is-inside-work-tree"]).is_ok() {
         json!({
@@ -77,8 +79,14 @@ fn target_receipt(hote: &DaemonHost, manifest: &Path, root: &Path, id: &str) -> 
             "commit": git(root, &["rev-parse", "--verify", "HEAD"]).ok().map(|s| s.trim().to_owned())
         })
     } else { Value::Null };
-    Ok(json!({"label":m["name"],"root":root,"context":{"target":{"kind":"backend","id":id}},
-        "index":etat_de_l_index(&hote.state(), manifest),"git":git_facts}))
+    Ok(json!({"label":m["name"],"root":root,"context":{"target":{"kind":"backend","id":id}},"git":git_facts}))
+}
+
+/// The current full receipt retains its mutable index state and the same canonical identity fields.
+fn target_receipt(hote: &DaemonHost, manifest: &Path, root: &Path, id: &str) -> Result<Value, String> {
+    let mut receipt = target_identity(manifest, root, id)?;
+    receipt["index"] = json!(etat_de_l_index(&hote.state(), manifest));
+    Ok(receipt)
 }
 
 impl HoteDesWorktrees {
@@ -2606,7 +2614,7 @@ mod identity_receipt_tests {
     #[test]
     fn canonical_identity_projection_has_no_mutable_index_and_preserves_receipt_fields() {
         use serde_json::json;
-        use std::{path::Path, sync::Arc};
+        use std::sync::Arc;
         let d = tempfile::tempdir().unwrap();
         let repo = d.path().join("source");
         let documents = d.path().join("documents");
@@ -2625,8 +2633,8 @@ mod identity_receipt_tests {
         let host = super::super::chat_qui_code::hote(d.path(), model).with_runs_root(d.path().join("runs"));
         let manifest = d.path().join("identity-only.json");
         std::fs::write(&manifest, json!({"name":"server (1)"}).to_string()).unwrap();
-        // Baseline adapter: the current producer still requires a host and adds mutable index state.
-        let projection = |m: &Path, root: &Path, id: &str| super::target_receipt(&host, m, root, id);
+        // The same contract now calls the extracted producer directly, without a host argument.
+        let projection = super::target_identity;
         let target = projection(&manifest, &repo, "exact-source-id").unwrap();
         eprintln!("CANONICAL_IDENTITY_OBSERVED {target}");
         let mut keys: Vec<_> = target.as_object().unwrap().keys().map(String::as_str).collect();
@@ -2641,12 +2649,12 @@ mod identity_receipt_tests {
         let mut receipt = super::target_receipt(&host, &manifest, &repo, "exact-source-id").unwrap();
         assert_eq!(receipt.as_object_mut().unwrap().remove("index"), Some(json!("pas ouvert")));
         assert_eq!(receipt, target, "full receipt must reuse the exact same canonical identity fields");
-        assert!(std::process::Command::new("git").args(["checkout", "-q", "--detach"]).current_dir(&repo).status().unwrap().success());
+        assert!(std::process::Command::new("git").args(["checkout", "-q", "--detach"]).current_dir(&repo).env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null").status().unwrap().success());
         let detached = projection(&manifest, &repo, "exact-source-id").unwrap();
         assert!(detached["git"]["branch"].is_null());
         assert_eq!(detached["git"]["commit"], target["git"]["commit"]);
         assert_eq!(target["git"]["branch"], "fixture", "a later capture must not rewrite the prior value");
-        assert!(std::process::Command::new("git").args(["remote", "remove", "origin"]).current_dir(&repo).status().unwrap().success());
+        assert!(std::process::Command::new("git").args(["remote", "remove", "origin"]).current_dir(&repo).env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null").status().unwrap().success());
         let local = projection(&manifest, &repo, "exact-source-id").unwrap();
         assert!(local["git"]["remote"].is_null());
         assert_eq!(local["git"]["commit"], target["git"]["commit"]);

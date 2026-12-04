@@ -260,3 +260,11 @@ producteur complet existant pour observer le manque de projection séparée ;
 les juges seront conservés en remplaçant seulement cet adaptateur par la
 primitive extraite. Rouge de contrat attendu à préserver avant correction,
 puis qualification ciblée et contrôles SCP acquis, aucun F9/fusion/file.
+
+Rouge de contrat pré-extraction ab963f1fe2059a68a4214fa2c56767b8f10fec8b :
+0/1/0,rc101,0.01s, attendu sur cinq champs du reçu complet contre quatre
+champs requis pour la projection. Observation brute conservée dans
+attached-routing-identity-red-08 avant modification produit. Le reçu complet
+n'est pas régressé : c'est l'absence de frontière réutilisable séparée qui
+est éprouvée. Suite bornée : extraire sans recopier l'algorithme, remplacer
+seulement l'adaptateur du témoin, garder ses juges puis SCP/assainissement.
