@@ -62,7 +62,7 @@ fn a_created_catalogue_search_is_invoked_through_the_offered_read_contract() {
                 5=>{
                     let answer=last("invoke_created_tool");s["card_response"]=answer.clone();s["stage"]=json!(6);
                     return crate::llm::MockLlm::new("La recherche déclarée et la fiche ont été appelées ; les réponses sont conservées pour vérification indépendante.")
-                        .with_tool_calls(vec![("step_done".into(),json!({"item":"","succeeded":answer.get("error").is_none()&&answer["ok"]!=false,"done":"Catalogue et recherche déclarée appelés, réponses conservées","remaining":""}).to_string())]).generate(turns,opts,sink);
+                        .with_tool_calls(vec![("step_done",json!({"item":"","succeeded":answer.get("error").is_none()&&answer["ok"]!=false,"done":"Catalogue et recherche déclarée appelés, réponses conservées","remaining":""}).to_string())]).generate(turns,opts,sink);
                 },
                 _=>{return crate::llm::MockLlm::new("Les réponses du catalogue sont disponibles dans le fil.").generate(turns,opts,sink);}
             };
