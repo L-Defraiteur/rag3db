@@ -757,3 +757,11 @@ la fixture de préparation : JSON de DeclareEntityNode suréchappé. Passer ce
 schéma en paramètre json du graphe, sans assouplir le parseur ni la politique.
 Recherche commune/reçu déjà atteints avant cette préparation ; aucun résultat
 métier ajouté. Runtime inchangé, paquet green-v4 conservé.
+
+14d651d25d :3/1/0,1.43s, validation-gsgh9ycu ROUGE/nettoyé.
+Montage du juge encore refusé : DeclareEntityNode expose result, non report,
+et son paramètre est declaration. Remplacer cette préparation par les deux
+fichiers JSON déclarés via la façade existante, puis soumettre au graphe libre
+le gabarit partagé lui-même (pas un schéma de graphe approximatif). Runtime
+inchangé. Ancien témoin create_backend_tests qui n'exige pas valid=true : dette
+séparée consignée, pas une preuve d'exécution transférée à ce cas.

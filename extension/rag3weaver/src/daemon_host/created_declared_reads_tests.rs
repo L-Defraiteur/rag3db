@@ -117,13 +117,16 @@ fn a_shipped_search_is_readable_without_changing_the_free_graph_policy() {
     assert!(content.get("error").is_none() && content["ok"]!=false,"{content}");
     assert_eq!(result.metadata.unwrap()["invocation"]["operation"],"search_notes");
     make(&tools,"free");
-    let create_entity="%% tool: make_target\n%% description: declares a target for the policy witness\n%% param: schema json! -- The target schema.\n%% result: d.report\ngraph LR\n d[\"DeclareEntityNode(name='ReadTarget',schema=$schema)\"]\n";
-    let created=play(&tools,"run_graph",json!({"backend":"free","mermaid":create_entity,"arguments":{"schema":{"type":"object","properties":{"label":{"type":"string"}}}},"dry_run":false}));
-    assert!(created.get("error").is_none(),"authorized setup graph: {created}");
-    let read=play(&tools,"read_declaration",json!({"backend":"free","path":"backend.json"}));
-    let manifest:Value=serde_json::from_str(read["content"].as_str().unwrap()).unwrap();
-    assert!(manifest["entities"]["ReadTarget"].is_object(),"actual target declared before policy check: {manifest}");
-    let graph="%% tool: forbidden\n%% description: forbidden read in a free graph\n%% result: source.query\ngraph LR\n source[\"SearchSourceNode(target_name='ReadTarget',query='x')\"]\n";
-    let refused=play(&tools,"run_graph",json!({"backend":"free","mermaid":graph,"arguments":{},"dry_run":false}));
+    let schema=json!({"type":"object","properties":{"label":{"type":"string"}}});
+    let entity=json!({"schema":"schemas/ReadTarget.json","config":{"fields":{"label":{"type":"string","isTitle":true,"isContent":true}},"hashsafe":["label"],"signals":["bm25"]}});
+    for (path,value) in [("schemas/ReadTarget.json",schema),("entities/ReadTarget.json",entity)] {
+        let declared=play(&tools,"declare",json!({"backend":"free","path":path,"content":value.to_string(),"reason":"prepare a valid read target for the policy witness"}));
+        assert_eq!(declared["ok"],true,"actual public declaration: {declared}");
+    }
+    let read=play(&tools,"read_declaration",json!({"backend":"free","path":"entities/ReadTarget.json"}));
+    let entity:Value=serde_json::from_str(read["content"].as_str().unwrap()).unwrap();
+    assert_eq!(entity["schema"],"schemas/ReadTarget.json");
+    let graph=std::str::from_utf8(crate::builtin_templates::get("tools/search_structured.mmd").unwrap()).unwrap();
+    let refused=play(&tools,"run_graph",json!({"backend":"free","mermaid":graph,"arguments":{"target":"ReadTarget","query":"x","options":{"signals":["bm25"]}},"dry_run":false}));
     assert!(refused.to_string().contains("forbidden_node_type"),"the free graph is still bounded: {refused}");
 }
