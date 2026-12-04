@@ -914,3 +914,15 @@ IDE→workspace→reçu/path→contexte du pas suivant, réouverture et vrai rea
 UTF8 à qualifier. Aucun import/copieur nécessaire. Négatifs configuré/désactivé et
 image seule à contrôler, rouge291 préservé. Valeurs et activation de production non
 choisies, aucune mise en service publique, déploiement ni file. ED prévenu des zones.
+
+### Préparation ED du premier déclencheur dans le vrai tour
+
+Runtime Archi7ef figé + indice local3bf recoupés ; aucun pin TTY final qualifié
+explicitement disponible au recoupement (branche active). ED se limite donc à
+[préparer le témoin/protocole](../../everything-declarative/04-12-2026/08-preparation-du-premier-declencheur-en-contexte-reel.md),
+sans raccord, build ni test. Vraie source/version du workspace et sonde réelle
+requises ; CallbackLlm doit capturer contexte ET catalogue final de la même génération.
+Contrôles texte sans indice XLSX et révocation finale préparés séparément. Pas de
+notice ajoutée par le juge ; pas de backend obligatoire ni modification CP read_file.
+Accord du point d'injection à fixer avant diff partagé ; l'oracle HTTP rouge d'Archi
+reste distinct et ne bloque pas une conclusion artificiellement verte ici.

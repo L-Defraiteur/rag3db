@@ -1,0 +1,78 @@
+{
+  "status": "prepared_not_run_no_runtime_hook",
+  "runtime_source": "7efb068cd529ebd5e8a229ee0068f06bfae85976",
+  "local_hint_source": "3bf6acd98849459e7620cc8ea1222b5a14172a0a",
+  "parser_source": null,
+  "gates": [
+    "qualified_exact_TTY_pin",
+    "shared_file_ownership_confirmed",
+    "frozen_development_union",
+    "published_witness_before_run"
+  ],
+  "cases": [
+    {
+      "id": "xlsx_arrival_true_turn_context",
+      "ingress": "real post_to_teammate request with attachments bytes on private opt-in host",
+      "fixture": "synthetic.xlsx already shipped by Archi; preserve bytes and hash",
+      "capture": [
+        "raw reception response",
+        "host mailbox reference scope/path/handle/version",
+        "resolved actual workspace root",
+        "hash of authorized source bytes",
+        "actual TTY probe result and byte/operation budget",
+        "CallbackLlm turns and opts.tools before assertion",
+        "tool-call and factory counters"
+      ],
+      "assert": [
+        "reference matches authoritative task workspace and bytes",
+        "no MIME/extension substituted for probe",
+        "real generation sees bounded XLSX metadata notice",
+        "proposed action is in SAME generation opts.tools with SAME schema",
+        "backend is not prerequisite and no import is automatic",
+        "no injected judge notice or fabricated tool response",
+        "no ZIP payload or whole schemas in notice"
+      ]
+    },
+    {
+      "id": "text_arrival_without_xlsx_hint",
+      "ingress": "same real request path with UTF8 text bytes; optionally deceptive .xlsx name",
+      "capture": [
+        "receipt and real workspace bytes",
+        "probe result",
+        "real CallbackLlm turns and opts.tools"
+      ],
+      "assert": [
+        "source bytes preserved",
+        "no XLSX notice for unrecognized/plain text",
+        "ordinary task context and path remain present",
+        "no create_backend/import executed by reception or advice"
+      ]
+    },
+    {
+      "id": "catalog_revoked_at_generation_boundary",
+      "ingress": "same received XLSX occurrence, then tools removed by actual final-generation limit or existing authorized role restriction",
+      "capture": [
+        "both actual generation turns and opts.tools",
+        "current reference version",
+        "notice contract hash and proposed action if any"
+      ],
+      "assert": [
+        "first notice justified by first generation catalog",
+        "no callable action advised when second generation catalog has none",
+        "no stale persistent hint from first generation treated as current permission",
+        "no fallback tool outside catalog and no second role/access policy"
+      ]
+    }
+  ],
+  "stop": "first unexplained red; archive raw before cleanup; no automatic retry",
+  "claims_excluded": [
+    "public opt-in policy",
+    "HTTP opaque oracle repaired",
+    "browser witness",
+    "model spontaneous adoption",
+    "full extraction correctness",
+    "CP read_file hook",
+    "live provider",
+    "queue operation"
+  ]
+}
