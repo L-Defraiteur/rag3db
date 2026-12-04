@@ -40,7 +40,7 @@ fn agent_selects_an_authorized_workspace_reader_without_import_and_keeps_source_
                     let results = turns
                         .iter()
                         .filter(|t| t.role == "tool")
-                        .map(|t| json!({"name":t.name,"content":t.content}))
+                        .map(|t| json!({"name":t.tool_name,"call_id":t.tool_call_id,"content":t.content,"metadata":t.metadata}))
                         .collect::<Vec<_>>();
                     observed.results = results.clone();
                     let selection = opts
@@ -119,7 +119,7 @@ fn agent_selects_an_authorized_workspace_reader_without_import_and_keeps_source_
     mailbox.append("supervisor","request",None,"Lis pieces/stock.xlsx dans ce workspace avec un lecteur structuré autorisé, garde les repères source. Ne crée ni n'importe de backend de données.").unwrap();
     let outcome = host.run_teammate(&h.id, "workspace-reader");
     let observed = seen.lock().unwrap();
-    let proof = json!({"scope":"agent-visible-workspace-reader-only","outcome":format!("{outcome:?}"),"offers":observed.offers,"actual_model_tool_calls":observed.calls,"observed_tool_results":observed.results,"selected_reader":observed.selected,"source_bytes_unchanged":std::fs::read(root.join("pieces/stock.xlsx")).unwrap()==input});
+    let proof = json!({"scope":"agent-visible-workspace-reader-only","outcome":format!("{outcome:?}"),"offers":observed.offers,"model_tool_calls":observed.calls,"observed_tool_results":observed.results,"selected_reader":observed.selected,"source_bytes_unchanged":std::fs::read(root.join("pieces/stock.xlsx")).unwrap()==input});
     eprintln!("[workspace-reader-proof] {proof}");
     if let Ok(path) = std::env::var("TTY_WORKSPACE_READER_PROOF") {
         std::fs::write(path, serde_json::to_vec_pretty(&proof).unwrap()).unwrap();
