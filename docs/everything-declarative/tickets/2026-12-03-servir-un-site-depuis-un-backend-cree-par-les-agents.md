@@ -205,3 +205,16 @@ serveur/film/premièreimage ; arrêt premierrefus,sansrejeu. Suite Banc : retrou
 propriétéunique aprèsjoin pourshutdown, sansr ouvrir/copierbase/changerdroits.
 PreuvesPC banc-visitor-{ed-discovery,site-delivery}-20261204. Zéropaid/SDK,
 expositionpublique,droits,dépôt,déploiement. Troisverdicts distincts conservés.
+
+### Propriété Arc compilée ; nouveau refus Git du harnais
+
+[Rapport23](../../banc/04-12-2026/23-possession-corrigee-et-identite-git-manquante.md),
+sourcec4ae714b7f : compilation54,51s acquise, rouge9be conservé. Native0/1/0,
+112,02s,validation-f6y4sxur : collecte durable avantcleanup. Premier échec réel
+child declare tools/catalogue_vo.mmd→Git identité inconnue sousHOMEprivé,
+rien écrit pour ce fichier. Filtre ensuite invalide, planbloqué/question et
+step_donefalse accepté sans succès ; attente superviseur àborne110s inchangée.
+Stage0, aucune route/vue tentée, navigateur/film nonexécutés. Suite Banc recette :
+identité auteur/committer explicite au seul sousprocessus jetable, sansconfig
+globale/changerisolation/droits. Pasdecorrigé/rejeu aprèscerouge. Preuves
+banc-visitor-site-owned-20261204/verdict.json.0paid/exposition/déploiement/dépôt.
