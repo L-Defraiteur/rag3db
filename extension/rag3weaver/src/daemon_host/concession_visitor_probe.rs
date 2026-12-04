@@ -2,12 +2,12 @@
 use super::*;
 
 fn retain_before_cleanup(path:&Path,reason:&str,snapshot:impl FnOnce()->Value,cleanup:impl FnOnce()) {
-    cleanup(); // red witness: the old ordering loses the live observation.
     let value=snapshot();
     let mut file=std::fs::File::create(path).unwrap();
     use std::io::Write;
     file.write_all(serde_json::to_string_pretty(&json!({"reason":reason,"observation":value})).unwrap().as_bytes()).unwrap();
     file.sync_all().unwrap();
+    cleanup();
 }
 
 #[test]
