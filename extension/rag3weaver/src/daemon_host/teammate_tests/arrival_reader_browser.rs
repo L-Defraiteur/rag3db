@@ -72,5 +72,9 @@ fn a_selected_xlsx_is_advised_read_and_its_cell_visible_in_hd(){
     assert_eq!(ended[0]["text"],"fait sans plan","successful turn, not safety stop");
     assert_eq!(mailbox.iter().filter(|l|l["kind"]=="step_done").count(),1,"exactly one accepted closure");
     assert_eq!(captured.lock().unwrap().len(),2,"one reader then one textual answer and closure, no repeated loop");
-    assert!(final_dom["text"].as_str().unwrap().contains("step_done"),"closure tool visible in IDE");
+    let step=mailbox.iter().find(|l|l["kind"]=="step_done").unwrap();
+    let lines=final_dom["text"].as_str().unwrap().lines().map(str::trim).filter(|s|!s.is_empty()).collect::<Vec<_>>();
+    let head=step["done"].as_str().filter(|s|!s.trim().is_empty()).expect("actual closure summary");
+    let source_text=step["text"].as_str().filter(|s|!s.trim().is_empty()).expect("actual closure text");
+    assert!(lines.windows(4).any(|w|w==[step["name"].as_str().unwrap_or("équipier"),head.trim(),source_text.trim(),"le compte rendu"]),"actual conclusion summary visible in IDE");
 }

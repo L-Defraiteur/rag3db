@@ -1071,3 +1071,7 @@ Rapport `../04-12-2026/35-piece-xlsx-indice-lecture-fil-hd.md` : base ED125f672f
 ## 4 décembre — suite fin de tour XLSX
 
 Rapport36 `../04-12-2026/36-cellule-xlsx-et-fin-de-tour-utilisateur.md` : TTY4a3/5b9 pertinent sans import de matrice. Rouge causal61eef (trois pas), puis doublef99ff répond avec les segments réels et propose un seul step_done. Entrée utilisateur par titre local, cellule réelle et fin réussie dans boîte, conclusion visible sans répétition dans film14HD. Test natif encore0/1/0 : dernière assertion cherche littéralement step_done au lieu de sa conclusion rendue ; arrêt au premier nouveau rouge, sans corriger/rejouer. Films/reçus des deux passes conservés, aucune dépense. Limites et prochaine correction du seul oracle au rapport36.
+
+## 4 décembre — oracle de conclusion vérifié sans rejeu
+
+Rapport37 `../04-12-2026/37-conclusion-xlsx-verifiee-hors-ligne.md` : seule assertion de libellé technique remplacée par la séquence réelle du résumé de conclusion. Huit contrôles Python/rc0 sur terminal-proof conservé : positif, conclusion absente malgré clôture acceptée, nom technique seul, clôture séparée, ended absent, succeeded:false, arrêt de sûreté et autre tâche. Film14 et verdict natif rouge inchangés, intégrité recoupée. Rust non recompilé/non rejoué ; pas de modèle, navigateur, runtime ou mise en file. Limite innerText versus sélecteur DOM explicitée au rapport.
