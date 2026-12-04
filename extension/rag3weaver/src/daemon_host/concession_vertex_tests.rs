@@ -620,3 +620,6 @@ mod raw_sample;
 
 #[path = "concession_tty_normalization.rs"]
 mod tty_normalization;
+
+#[path = "concession_catalogue_search_tests.rs"]
+mod catalogue_search;
