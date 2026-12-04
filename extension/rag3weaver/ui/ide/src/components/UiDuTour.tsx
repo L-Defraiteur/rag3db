@@ -1,6 +1,6 @@
 import { createContext, useEffect, useState } from "react";
 import { onFlux, type Rag, type UiComposant } from "@/lib/host";
-import { avancementText, useAvancement, useFinDIndex } from "@/lib/progres";
+import { avancementText, useAvancement, useFinDIndex, useIndexHistoryStatus } from "@/lib/progres";
 
 // **Une interface qui glisse dans le chat** (Lucie, 8 novembre 2026 à 16 h 30 : « que ça
 // glisse une UI dans le chat ») : un résultat d'outil porte, hors du texte que le modèle
@@ -96,15 +96,17 @@ function CarteAvancement({ u }: { u: UiComposant }) {
   const origin = received?.version === 1 && received.execution_id && received.target?.context?.target?.kind === "backend" && received.target.context.target.id === u.repo && received.target.root ? received : null;
   const { a, fige, fluxOuvert } = useAvancement(u.manifest, origin?.execution_id ?? null);
   const fin = useFinDIndex(u.manifest, origin?.execution_id ?? null);
+  const history = useIndexHistoryStatus();
+  const unknownHistory = history !== "pending";
   // RagDesDepots is manifest-global, not a verdict for this execution.
   const titre = origin?.target.label ?? u.titre ?? u.repo ?? "";
   // Without a correlated event, the manifest's current Rag is not this run's verdict.
-  const etat = a ? "en-cours" : fin ? (fin.ok ? "fini" : "echec") : "en-attente";
+  const etat = a ? "en-cours" : fin ? (fin.ok ? "fini" : "echec") : unknownHistory ? "historique-inconnu" : "en-attente";
   return (
     <div className="carte-avancement border rounded-lg px-3 py-2 text-xs" data-repo={u.repo ?? ""} data-execution={origin?.execution_id ?? ""} data-etat={etat} data-pourcent={a?.pourcent ?? ""}>
       <div className="flex justify-between gap-2">
         <span className="font-medium text-foreground/90">index {titre}</span>
-        <span className="text-muted-foreground">{a ? `${a.pourcent} %` : fin ? (fin.ok ? "terminé" : "en échec") : "…"}</span>
+        <span className="text-muted-foreground">{a ? `${a.pourcent} %` : fin ? (fin.historique ? "verdict retrouvé" : fin.ok ? "terminé" : "en échec") : "…"}</span>
       </div>
       {origin ? <div className="index-origin mt-1">
         <div className="index-root font-mono break-all">{origin.target.root}</div>
@@ -121,9 +123,11 @@ function CarteAvancement({ u }: { u: UiComposant }) {
         {a
           ? avancementText(a, fige, fluxOuvert)
           : fin
-            ? fin.texte
-            : fluxOuvert
-              ? "état de cette exécution non disponible ; en attente du flux corrélé"
+            ? fin.historique ? `${fin.ok ? "index prêt · " : ""}verdict retrouvé : ${fin.texte}` : fin.texte
+            : unknownHistory
+              ? `verdict historique inconnu (${history === "gap" ? "lacune du flux" : history === "epoch" ? "hôte renouvelé" : "aucune fin correspondante dans la relecture bornée"})`
+              : fluxOuvert
+              ? "attente live ; lecture bornée du verdict historique en cours"
               : "flux coupé"}
       </div>
     </div>

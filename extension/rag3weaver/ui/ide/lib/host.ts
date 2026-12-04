@@ -1,3 +1,4 @@
+import { IndexTerminalReplay, type TerminalSnapshot } from "./index-terminal-replay";
 // **L'hôte, vu de la page** : son état (`/ide/etat`), un appel d'outil (`/ide/call`)
 // et le flux SSE (`/ide/flux`), ouvert une fois et partagé par les vues. Les
 // points d'entrée HTTP sont ceux de l'ancienne page : rien ne change côté hôte.
@@ -171,6 +172,16 @@ export function openFlux(onEvent: (e: FluxEvent) => void, onStatus: (s: FluxStat
   };
 }
 
+let indexHistoryWanted = false;
+let askIndexHistory: (() => void) | null = null;
+export function requestIndexTerminalHistory() {
+  indexHistoryWanted = true;
+  askIndexHistory?.();
+}
+function indexHistoryReceived(snapshot: TerminalSnapshot) {
+  dispatchFlux({ sujet: "index-history", backend: "", evenement: { kind: "IndexTerminalHistory", snapshot } });
+}
+
 /// Le flux par le `SharedWorker` ; `null` s'il ne se lance pas.
 function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s: FluxStatus) => void): (() => void) | null {
   let port: MessagePort;
@@ -182,6 +193,7 @@ function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s:
   port.onmessage = (m: MessageEvent) => {
     const d = m.data ?? {};
     if (d.type === "evenement") vue.onmessage({ data: d.data });
+    else if (d.type === "index-terminals") indexHistoryReceived(d.snapshot);
     else if (d.type === "statut") statut(d.statut);
     else if (d.type === "reconnecte") direReconnecte();
     else if (d.type === "etat") etatRecu(d.cle, d.valeur);
@@ -205,6 +217,8 @@ function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s:
       }, 1000);
     });
   port.start();
+  askIndexHistory = () => port.postMessage({ type: "index-terminals" });
+  if (indexHistoryWanted) askIndexHistory();
   ecrireEtat = (cle, valeur) => port.postMessage({ type: "etat-ecrire", cle, valeur });
   // A window opened with a role declares it to the worker, and says when it takes the focus.
   const role = roleDeLaFenetre();
@@ -232,6 +246,7 @@ function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s:
     port.close();
     ecrireEtat = ecrireLocalement;
     demanderTour = sansWorker;
+    askIndexHistory = null;
     statut("fermé");
   };
 }
@@ -252,6 +267,9 @@ export function onReconnecte(f: () => void): () => void {
 /// Le flux de la page seule, quand le `SharedWorker` manque.
 function fluxDeLaPage(vue: { onmessage: (e: { data: string }) => void }, statut: (s: FluxStatus) => void): () => void {
   const adresse = "/ide/flux?sujets=files,dataflow,catalog,reactions,declarations,agent,tokens,repos,accords,etat,index,mailbox";
+  const indexTerminals = new IndexTerminalReplay(indexHistoryReceived);
+  askIndexHistory = () => indexHistoryReceived(indexTerminals.request());
+  if (indexHistoryWanted) askIndexHistory();
   let source: EventSource | null = null;
   let dernier = "";
   // The same watchdog as the shared worker's: two heartbeat periods without a line, the stream is opened again.
@@ -271,6 +289,7 @@ function fluxDeLaPage(vue: { onmessage: (e: { data: string }) => void }, statut:
     };
     s.addEventListener("host", (e) => {
       dernierSigne = Date.now();
+      indexTerminals.host((e as MessageEvent).data);
       try {
         const p = JSON.parse((e as MessageEvent).data)?.periode_ms;
         if (typeof p === "number" && p > 0) periodeMs = p;
@@ -278,9 +297,11 @@ function fluxDeLaPage(vue: { onmessage: (e: { data: string }) => void }, statut:
         /* rien */
       }
     });
+    s.addEventListener("lacune", () => indexTerminals.missed());
     s.onmessage = (e) => {
       dernierSigne = Date.now();
       if (e.lastEventId) dernier = e.lastEventId;
+      indexTerminals.live(e.data, e.lastEventId);
       vue.onmessage({ data: e.data });
     };
     source = s;
@@ -312,6 +333,8 @@ function fluxDeLaPage(vue: { onmessage: (e: { data: string }) => void }, statut:
     window.removeEventListener("pagehide", partir);
     window.removeEventListener("pageshow", revenir);
     partir();
+    indexTerminals.close();
+    askIndexHistory = null;
     statut("fermé");
   };
 }

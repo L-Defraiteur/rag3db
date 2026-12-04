@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { onFlux } from "@/lib/host";
+import { onFlux, requestIndexTerminalHistory } from "@/lib/host";
 
 // **L'avancement des index, par le flux** (Lucie, 8 novembre 2026 à 16 h 30 et 16 h 31 :
 // une barre qui avance, son pourcentage ; « par SSE, pas par polling ») : le dernier
@@ -13,20 +13,44 @@ const parManifeste = new Map<string, Avancement>();
 // Legacy callers follow a manifest; execution cards must never borrow another run's state.
 const cle = (manifest: string, execution?: string | null) => execution ? JSON.stringify([manifest, execution]) : manifest;
 /// La fin du dernier index de chaque dépôt, dite en mots (`RepoIndexed`).
-export type FinDIndex = { ok: boolean; texte: string };
+export type FinDIndex = { ok: boolean; texte: string; historique?: boolean };
 const finis = new Map<string, FinDIndex>();
+function terminalText(e: Record<string, unknown>, historique = false): FinDIndex {
+  const counts = [typeof e.fichiers === "number" ? `${e.fichiers} fichiers` : null, typeof e.symboles === "number" ? `${e.symboles} symboles` : null].filter(Boolean).join(", ");
+  return { ok: e.ok === true, historique,
+    texte: e.ok === true ? `terminé${counts ? " : " + counts : ""}${e.reste ? ` — vecteurs en dette : ${e.reste}` : ""}` : `en échec : ${String(e.erreur ?? "raison inconnue")}` };
+}
+
 const abonnes = new Set<() => void>();
 let fluxOuvert = true;
+let historique: "pending" | "complete" | "gap" | "unavailable" | "epoch" = "pending";
 const prevenir = () => abonnes.forEach((f) => f());
 
 onFlux((d) => {
   const e = d.evenement ?? {};
-  if (d.sujet === "flux") {
+  if (d.sujet === "index-history" && e.kind === "IndexTerminalHistory") {
+    const snapshot = e.snapshot as { state: typeof historique; frames: {data:string;id:string}[] };
+    historique = snapshot.state;
+    if (historique === "epoch") { finis.clear(); parManifeste.clear(); }
+    for (const frame of snapshot.frames ?? []) {
+      try {
+        const event = JSON.parse(frame.data), terminal = event.evenement;
+        if (event.sujet !== "repos" || typeof event.backend !== "string" || terminal?.kind !== "RepoIndexed" || typeof terminal.execution_id !== "string" || !terminal.execution_id) continue;
+        const key = cle(event.backend, terminal.execution_id);
+        if (!finis.has(key)) {
+          finis.set(key, terminalText(terminal, true));
+          parManifeste.delete(key);
+        }
+      } catch { /* no matching valid terminal, no conclusion */ }
+    }
+    prevenir();
+  } else if (d.sujet === "flux") {
     fluxOuvert = e.kind === "ouvert";
     prevenir();
   } else if (e.kind === "IndexProgress") {
     const keys = [d.backend, ...(typeof e.execution_id === "string" && e.execution_id ? [cle(d.backend, e.execution_id)] : [])];
     for (const key of keys) {
+    if (key !== d.backend && finis.has(key)) continue; // a terminal is final for this execution
     finis.delete(key);
     parManifeste.set(key, {
       phase: String(e.phase ?? ""),
@@ -41,13 +65,9 @@ onFlux((d) => {
     prevenir();
   } else if (e.kind === "RepoIndexed") {
     const keys = [d.backend, ...(typeof e.execution_id === "string" && e.execution_id ? [cle(d.backend, e.execution_id)] : [])];
-    const comptes = [typeof e.fichiers === "number" ? `${e.fichiers} fichiers` : null, typeof e.symboles === "number" ? `${e.symboles} symboles` : null].filter(Boolean).join(", ");
     for (const key of keys) {
     parManifeste.delete(key);
-    finis.set(key, {
-      ok: e.ok === true,
-      texte: e.ok === true ? `terminé${comptes ? " : " + comptes : ""}${e.reste ? ` — vecteurs en dette : ${e.reste}` : ""}` : `en échec : ${String(e.erreur ?? "raison inconnue")}`,
-    });
+    finis.set(key, terminalText(e));
     }
     prevenir();
   }
@@ -79,11 +99,18 @@ export function useFinDIndex(manifeste?: string, execution?: string | null): Fin
   useEffect(() => {
     const f = () => rendre((n) => n + 1);
     abonnes.add(f);
+    if (manifeste && execution) requestIndexTerminalHistory();
     return () => {
       abonnes.delete(f);
     };
-  }, []);
+  }, [manifeste, execution]);
   return manifeste && execution !== null ? (finis.get(cle(manifeste, execution)) ?? null) : null;
+}
+
+export function useIndexHistoryStatus() {
+  const [, render] = useState(0);
+  useEffect(() => { const f = () => render((n) => n + 1); abonnes.add(f); return () => { abonnes.delete(f); }; }, []);
+  return historique;
 }
 
 /// L'avancement en mots : « vecteurs 60 % (600/1000 morceaux) · 410 morceaux/s ».

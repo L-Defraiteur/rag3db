@@ -1,3 +1,4 @@
+import { IndexTerminalReplay } from "./index-terminal-replay";
 /// **Le flux partagé de l'IDE** (Lucie, 13 novembre 2026 : plusieurs onglets de l'IDE ouverts
 /// en même temps ; mesure de l'étape navigateur, `docs/everything-declarative/13-11-2026/
 /// 02-mesure-de-l-etape-navigateur.md`). Un `SharedWorker` que toutes les pages d'un même site
@@ -50,6 +51,8 @@ function diffuser(message: unknown) {
   for (const p of pages) p.port.postMessage(message);
 }
 
+const indexTerminals = new IndexTerminalReplay((snapshot) => diffuser({ type: "index-terminals", snapshot }));
+
 function direLeStatut(s: Statut) {
   statut = s;
   diffuser({ type: "statut", statut: s });
@@ -65,6 +68,7 @@ function brancher() {
   // The host's frame, at the opening and at each heartbeat: its period.
   s.addEventListener("host", (e) => {
     dernierSigne = Date.now();
+    indexTerminals.host((e as MessageEvent).data);
     try {
       const p = JSON.parse((e as MessageEvent).data)?.periode_ms;
       if (typeof p === "number" && p > 0) periodeMs = p;
@@ -72,9 +76,11 @@ function brancher() {
       /* rien */
     }
   });
+  s.addEventListener("lacune", () => indexTerminals.missed());
   s.onmessage = (e) => {
     dernierSigne = Date.now();
     if (e.lastEventId) dernier = e.lastEventId;
+    indexTerminals.live(e.data, e.lastEventId);
     let sujet: string | undefined;
     let ev: { kind?: string; run?: string; text?: string; seq?: number } | undefined;
     try {
@@ -154,6 +160,9 @@ function oublier(p: Page) {
         if (!source) brancher();
         port.postMessage({ type: "statut", statut });
         port.postMessage({ type: "etat-complet", etat: Object.fromEntries(etat) });
+        break;
+      case "index-terminals":
+        port.postMessage({ type: "index-terminals", snapshot: indexTerminals.request() });
         break;
       case "tour":
         port.postMessage({ type: "tour", run: d.run, tour: tours.get(String(d.run)) ?? null });
