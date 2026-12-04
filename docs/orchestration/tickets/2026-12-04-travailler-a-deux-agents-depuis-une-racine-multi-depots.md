@@ -189,3 +189,29 @@ Un verrou sur poser seul ne protège pas le fast path de l'hôte qui voit le
 fichier. Correction prévue : réemployer with_tree_registration, préparer à
 l'écart, écrire la provenance pour le chemin final puis publier atomiquement.
 Pas de suppression/réparation silencieuse d'installation incomplète existante.
+
+## Bootstrap atelier corrigé sur config vierge — 5 décembre
+
+[Rapport Recherche05-12/01](../../recherche/05-12-2026/01-atelier-bootstrap-concurrent.md).
+Témoin Rust prépublié45fb113e8e, **0/1/0,0.06s,rc101** avant fix :
+manifeste de gabarit visible, second OK avec DB/root/launched_from incorrects
+et livre absent. Publication prématurée déterministe, pas le même stderr cp
+qu'Archi ; diagnostic et ELF conservés avant mutation produit.
+
+Pin PRODUIT **7671cbc89e38acb475f8d1d652bb45eee2357a00** : sérialisation
+with_tree_registration existante, préparation à l'écart et rename atomique,
+provenance record_from pour le chemin final avant publication. Pas de nouveau
+verrou, pas de changement hôte/carte/droits/projet. Dossier incomplet existant
+conservé et refusé, pas supprimé. Témoin atelier config/data vierges sans
+préinstallation **1/0/0,2.05s**, deux retours sur même manifeste complet/livre
+hash conforme ; régression inscription **1/0/0,2.48s**, même cible1base/index0.
+**2/0/0,rc0** après fix, pas d'autre passe. Ordinaire TTY9862 byte-identique
+SHA d29544aaf95d510cd2662f9eee65214f33b2e6ee855e0ba137dc2d751de694b0.
+
+Preuves PC atelier-bootstrap-20261205-14,33f/810368244B, manifeste
+`2c29acc1a386e717e3a80f5a31a3387511a3181ca55076a1dc225b9f9b89b772`.
+**Non bloquant pour bootstrap ciblé** ; **bloquant pour succès deux TTY** :
+passe concurrente originale reste à Archi, choix projet/pairs/boîte non
+qualifiés ici. Anciennes configurations corrompues/crash-recovery non réparés.
+Aucun Sairen, modèle réel, service posé, F9/file/fusion. Poste rendu,
+target10.16Gio conservé, WT propre à publier ; preuves et branches préservées.
