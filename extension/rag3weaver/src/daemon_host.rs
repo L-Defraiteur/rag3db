@@ -605,6 +605,8 @@ mod invocation;
 /// L'atelier lit et écrit : les outils de fichier, par l'hôte.
 #[cfg(feature = "code")]
 mod atelier_fichiers;
+#[cfg(all(test, feature = "code", feature = "rag3db-native"))]
+mod attached_repository_task_tests;
 
 /// L'empreinte de lecture du chat : écrire des lignes exige de les avoir lues.
 mod empreintes;
