@@ -1540,8 +1540,8 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let depot = petit_depot(d.path());
         let gabarit = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/code");
-        std::fs::create_dir_all(d.path().join("base")).unwrap();
-        let manifeste = crate::gabarits::jouable::manifeste_jouable(&gabarit, &d.path().join("base")).unwrap();
+        std::fs::create_dir_all(d.path().join("code-roots/config/code-essai/templates/backends/code")).unwrap();
+        let manifeste = crate::gabarits::jouable::manifeste_jouable(&gabarit, &d.path().join("code-roots/config/code-essai/templates/backends/code")).unwrap();
         let mut m: Value = serde_json::from_slice(&std::fs::read(&manifeste).unwrap()).unwrap();
         m["workspace"]["root"] = json!(depot.to_string_lossy());
         std::fs::write(&manifeste, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
@@ -1570,6 +1570,10 @@ mod tests {
         pause(1200);
         ecrire("plein texte prêt · vecteurs 600 sur 1000 (60 %, granite-278m) · reste environ 30 s");
         pause(1200);
+        let tools = super::HoteDesWorktrees { hote: Arc::downgrade(&host), backend: h.id.clone() };
+        let report = || super::WorktreeHost::progress(&tools, Some(depot.to_str().unwrap())).unwrap().text;
+        let current = report();
+        assert!(current.contains("600/1000") && current.contains("60 %") && current.contains("vecteurs"), "{current}");
         ecrire(DONE_LINE);
         let evenements = || -> Vec<Value> {
             let texte = String::from_utf8_lossy(&flux.lock().unwrap()).into_owned();
@@ -1580,6 +1584,7 @@ mod tests {
             assert!(debut.elapsed() < std::time::Duration::from_secs(10), "pas de RepoIndexed : {:#?}", evenements());
             pause(100);
         }
+        assert!(!report().contains("600/1000"), "ancienne passe encore visible");
         let tout = evenements();
         let progres: Vec<&Value> = tout.iter().filter(|e| e["kind"] == "IndexProgress").collect();
         let texte: Vec<&&Value> = progres.iter().filter(|e| e["phase"] == "plein texte").collect();
