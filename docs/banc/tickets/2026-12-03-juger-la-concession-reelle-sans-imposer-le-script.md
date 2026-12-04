@@ -1041,3 +1041,14 @@ avec Archi94b4, aucun patch concurrent signalé ; correctif ne touche ni Scope,
 ni garde, ni metering, ni indice, ni registre lecteur TTY. Apports explicites suivis
 séparément ; noms connus du catalogue dynamique ne deviennent pas permanents par
 copie de GenOptions. Contrôles de provenance/ajouts et régressions avant dépôt interdit.
+
+### Provenance corrigée et tête qualifiée
+
+afb68ac644 : séparation des apports explicites et noms du catalogue dynamique dans
+Agent, sans exception d'indice/garde. Rouge de remplacement70901119f0 conservé puis
+69/0/0 sur tête exacte (5provenance+37Agent+27natifs/local), scopeVERT0/nettoyé/restes[].
+Révocation : deuxième génération sans outils ni avis et garde refusant toujours ;
+remplacement nom/schéma et ajout explicite réellement exécutés, texte sans avis puis
+vraie arrivéeXLSX verte. [Rapport/provenance/limites/reçus](../../everything-declarative/04-12-2026/14-provenance-du-catalogue-et-revocation-qualifiee.md).
+Source/indice/lecteur ne sont pas confondus : TTY lecteur reste distinct et non importé,
+pas de paid/global/déploiement/file. Ticket ouvert pour suites/intégration autorisées.
