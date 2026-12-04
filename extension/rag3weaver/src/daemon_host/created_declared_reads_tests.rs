@@ -28,8 +28,8 @@ fn attach(tools: &Etanche<'_>, backend: &str, op: &str, graph: &str, policy: Val
     m["tools"][op]=json!({"graph":path,"policy":policy});
     let r=play(tools,"declare",json!({"backend":backend,"path":"backend.json","content":m.to_string(),"reason":"attach the witness operation"}));assert_eq!(r["ok"],true,"attachment: {r}");
 }
-const ECHO: &str="%% tool: echo\n%% description: returns its argument\n%% param: backend json! -- Domain value, not a routing argument.\n%% result: v.value\ngraph LR\n v[\"ValueNode(value=$backend)\"]\n";
-const NUMBER: &str="%% tool: number\n%% description: returns its number\n%% param: number json! -- A number.\n%% result: v.value\ngraph LR\n v[\"ValueNode(value=$number)\"]\n";
+const ECHO: &str="%% tool: echo\n%% description: returns its argument\n%% param: backend string! -- Domain value, not a routing argument.\n%% result: v.result\ngraph LR\n v[\"SchemaNode(template=$backend)\"]\n";
+const NUMBER: &str="%% tool: number\n%% description: returns its number\n%% param: number string! -- A number.\n%% result: v.result\ngraph LR\n v[\"SchemaNode(template=$number)\"]\n";
 fn request(backend:&str,op:&str,args:Value)->Value {json!({"backend":backend,"operation":op,"arguments":args})}
 
 #[test]
@@ -42,12 +42,12 @@ fn a_declared_read_is_offered_and_invoked_without_stealing_origin_names() {
     let def=defs.iter().find(|t|t.name=="invoke_created_tool").expect("the declared operation must have a public authorized invocation");
     assert!(def.parameters.to_string().contains("read_file"));
     assert_eq!(defs.iter().find(|t|t.name=="read_file").unwrap().parameters,origin,"origin name/schema preserved");
-    let result=play(&tools,"invoke_created_tool",request("mine","read_file",json!({"backend":"domain-value"})));
-    assert_eq!(result,json!("domain-value"),"routing backend and operation's backend argument differ: {result}");
+    let result=play(&tools,"invoke_created_tool",request("mine","read_file",json!({"backend":"domain-value{{targets|length}}"})));
+    assert_eq!(result,json!("domain-value0"),"routing backend and operation's backend argument differ: {result}");
     make(&tools,"second");attach(&tools,"second","read_file",NUMBER,json!({}));
-    let r=play(&tools,"invoke_created_tool",request("second","read_file",json!({"number":37})));
-    assert_eq!(r["result"],37,"same operation name on a different owned backend: {r}");
-    assert_eq!(play(&tools,"invoke_created_tool",request("mine","read_file",json!({"backend":"still-first"}))),json!("still-first"));
+    let r=play(&tools,"invoke_created_tool",request("second","read_file",json!({"number":"second-{{targets|length}}"})));
+    assert_eq!(r,json!("second-0"),"same operation name on a different owned backend: {r}");
+    assert_eq!(play(&tools,"invoke_created_tool",request("mine","read_file",json!({"backend":"still-first{{targets|length}}"}))),json!("still-first0"));
 }
 
 #[test]
@@ -69,9 +69,9 @@ fn a_declared_capability_never_grants_itself_execution_or_a_foreign_backend() {
     assert_ne!(fresh,stale,"declaration changes are visible");
     let wrong=play(&tools,"invoke_created_tool",request("mine","read",json!({"backend":"old-schema"})));
     assert_eq!(wrong["ok"],false,"old schema cannot execute: {wrong}");
-    assert_eq!(play(&tools,"invoke_created_tool",request("mine","read",json!({"number":81})))["result"],81);
+    assert_eq!(play(&tools,"invoke_created_tool",request("mine","read",json!({"number":"new-{{targets|length}}"}))),json!("new-0"));
     attach(&tools,"mine","read",NUMBER,json!({"call_models":true}));
-    let revoked=play(&tools,"invoke_created_tool",request("mine","read",json!({"number":82})));
+    let revoked=play(&tools,"invoke_created_tool",request("mine","read",json!({"number":"revoked-{{targets|length}}"})));
     assert_eq!(revoked["ok"],false,"policy changed since the old catalog: {revoked}");
 }
 
@@ -79,13 +79,17 @@ fn a_declared_capability_never_grants_itself_execution_or_a_foreign_backend() {
 fn a_real_origin_tool_named_like_the_host_facade_is_never_replaced() {
     let d=tempfile::tempdir().unwrap();let a=atelier(d.path());let _close=Close(a.host.clone());
     let files=TeammateFiles::new(d.path().join("task"),"parent/task");let tools=box_for(&a.host,a.h.clone(),files.clone());
-    make(&tools,"mine");attach(&tools,"mine","invoke_created_tool",NUMBER,json!({}));
+    make(&tools,"mine");
+    let path=DaemonHost::backends_created_by(&files).into_iter().find(|(n,_)|n=="mine").unwrap().1;
+    let stale=box_for(&a.host,a.host.hosted(&path).unwrap(),files.clone());
+    attach(&tools,"mine","invoke_created_tool",NUMBER,json!({}));
+    assert_eq!(play(&stale,"invoke_created_tool",json!({"number":"late-origin-{{targets|length}}"})),json!("late-origin-0"),"a new origin declaration must not be stolen by the host facade");
     let path=DaemonHost::backends_created_by(&files).into_iter().find(|(n,_)|n=="mine").unwrap().1;
     let nested=box_for(&a.host,a.host.hosted(&path).unwrap(),files);
     let def=nested.tool_defs().into_iter().find(|t|t.name=="invoke_created_tool").unwrap();
     assert!(def.parameters["properties"]["number"].is_object());
     assert!(def.parameters["properties"].get("operation").is_none());
-    assert_eq!(play(&nested,"invoke_created_tool",json!({"number":93}))["result"],93,"actual origin operation, not the host facade");
+    assert_eq!(play(&nested,"invoke_created_tool",json!({"number":"origin-{{targets|length}}"})),json!("origin-0"),"actual origin operation, not the host facade");
 }
 
 #[test]
@@ -101,7 +105,7 @@ fn a_shipped_search_is_readable_without_changing_the_free_graph_policy() {
     assert!(content.get("error").is_none() && content["ok"]!=false,"{content}");
     assert_eq!(result.metadata.unwrap()["invocation"]["operation"],"search_notes");
     make(&tools,"free");
-    let graph="%% tool: forbidden\n%% result: source.query\ngraph LR\n source[\"SearchSourceNode(target_name='None',query='x')\"]\n";
+    let graph="%% tool: forbidden\n%% description: forbidden read in a free graph\n%% result: source.query\ngraph LR\n source[\"SearchSourceNode(target_name='None',query='x')\"]\n";
     let refused=play(&tools,"run_graph",json!({"backend":"free","mermaid":graph,"arguments":{},"dry_run":false}));
     assert!(refused.to_string().contains("forbidden_node_type"),"the free graph is still bounded: {refused}");
 }

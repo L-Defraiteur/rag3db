@@ -727,3 +727,12 @@ Premier fix10cce87bda : compilation refuse l'accès au champ privé
 PreparedBackend.manifest_path, l'accesseur manifest_path() existe. Aucun test
 joué sur ce fix ; validation-gd3f1g9b ROUGE/nettoyé, green-v1 conservé.
 Correction d'accès uniquement, aucune autorité/politique modifiée.
+
+79efdff7e3 :0/4/0,1.04s, scope validation-qtq63bsw ROUGE/nettoyé.
+Deux fixtures exigent ValueNode, qui n'est PAS déclaré snapshot_safe :
+refus conservateur correct, ne pas ajouter de drapeau pour les verdir.
+La recherche partagée a été invoquée/reçu acquis ; son contrôle graphe libre
+échoue avant politique (description absente de la fixture). La fixture de
+collision lit aussi mal le résultat direct. Corriger les fixtures vers une
+vraie lecture SchemaNode ; préserver toutes les assertions de frontières.
+Ajouter le coin collision de nom après déclaration dans un pas déjà ouvert.
