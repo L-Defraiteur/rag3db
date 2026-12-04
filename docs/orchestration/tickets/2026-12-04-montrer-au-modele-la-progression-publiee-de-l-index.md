@@ -83,3 +83,16 @@ capturée. Un échec là laissera les assertions suivantes NON ATTEINTES même s
 leurs bruts ont été conservés. Aucun modèle (factoryrefuse), UI, userdataset,
 file ou service public. Prépublication puis un seul exact sous verrou ; arrêt
 au premier rouge, aucune correction dans ce lot de témoin.
+
+### Premier rouge d'origine persistée acquis
+
+Exécutéc39159adaa(témoin6c6df5abec/base12ed776a49/produited118),
+**0/1/0,4,65s**,validation-k23y39wvROUGE101/restes[]/nettoyé.
+Séquencecollectéeavantassert : attacheA, indexréelretenu, HEADBcommitvide,
+show_progressB, finindexok15/15(suiveurditbrancheA), fermeture backend/hôte
+puis nouvelhôte/réouverture/show_progressB.
+**Premier invariant manquant : aucun index_origin sur le nouveau reçu accepté.**
+Assertions execution_id/persistanceA NON ATTEINTES ; brutmontretitreA→B et
+absence d'inconnu explicite au reçu relu. Ancienreçu complet nonqualifié.
+Aucun runtime, composition, UI, fournisseur ou rejeu.
+[RapportArchi13](../../rag3weaver-archi/04-12-2026/13-temoin-origine-index-persistee.md).
