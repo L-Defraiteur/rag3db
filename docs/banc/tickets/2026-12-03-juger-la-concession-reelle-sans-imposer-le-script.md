@@ -771,3 +771,16 @@ gabarit partagé sous graphe libre, puis arrêt F9 sur ticket nouvellement
 consigné (Famille qualification invalide : seuls moteur/produit admis).
 validation-c51xnhy1 ROUGE/nettoyé, green-v6 conservé. Corriger l'en-tête
 uniquement ; code produit et assertions inchangés.
+
+### Suite ED bornée : format joint et refus contextuel de read_file
+
+Mandat Lucie/C7 du 4 décembre : deux déclencheurs indépendants, indice à l'arrivée
+d'un format vérifié et retour utile si read_file texte vise un XLSX vérifié. Aucun
+classement selon le but, moteur général ou comparaison de prompts dans ce lot.
+[Contrat, sources et cas préparés](../../everything-declarative/04-12-2026/05-formats-joints-et-refus-de-lecture-texte.md).
+Lecteur direct seulement s'il est offert/autorisé, sinon découverte de gabarit
+réellement exposée ; format inconnu ou hors droits ne produit aucun outil fantôme.
+Source/code_tools peut rendre du texte lossy, secours FileTools refuse le non-UTF8 :
+coordination CP/documents et raccord des pièces à confirmer avant diff runtime.
+Cas préparés NON JOUÉS, aucune capacité produit nouvelle revendiquée. Banc garde
+parcours public/sonde ; ni Vertex ni action sur le lot visiteur.

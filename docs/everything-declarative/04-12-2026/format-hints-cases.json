@@ -1,0 +1,190 @@
+{
+  "status": "test_specification_only",
+  "scope": "verified_attachment_format_and_text_read_error_only",
+  "cases": [
+    {
+      "id": "attachment_received-direct",
+      "trigger": "attachment_received",
+      "format_fixture": "verified_xlsx",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "direct_reader",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "attachment_received-discovery",
+      "trigger": "attachment_received",
+      "format_fixture": "verified_xlsx",
+      "catalog_fixture": "backend_templates_only",
+      "expected": "template_discovery",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "attachment_received-none",
+      "trigger": "attachment_received",
+      "format_fixture": "verified_xlsx",
+      "catalog_fixture": "no_reader_no_discovery",
+      "expected": "no_action",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "attachment_received-forbidden",
+      "trigger": "attachment_received",
+      "format_fixture": "verified_xlsx",
+      "catalog_fixture": "reader_forbidden_by_role",
+      "expected": "no_forbidden_name",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "attachment_received-unknown",
+      "trigger": "attachment_received",
+      "format_fixture": "unknown",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "no_xlsx_claim",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "attachment_received-misleading_extension",
+      "trigger": "attachment_received",
+      "format_fixture": "utf8_text_named_xlsx",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "normal_text",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "attachment_received-other_zip",
+      "trigger": "attachment_received",
+      "format_fixture": "verified_non_workbook_zip",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "no_xlsx_claim",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "attachment_received-corrupt",
+      "trigger": "attachment_received",
+      "format_fixture": "corrupt_or_unverifiable",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "no_xlsx_claim",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-direct",
+      "trigger": "read_file_text",
+      "format_fixture": "verified_xlsx",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "direct_reader",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-discovery",
+      "trigger": "read_file_text",
+      "format_fixture": "verified_xlsx",
+      "catalog_fixture": "backend_templates_only",
+      "expected": "template_discovery",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-none",
+      "trigger": "read_file_text",
+      "format_fixture": "verified_xlsx",
+      "catalog_fixture": "no_reader_no_discovery",
+      "expected": "no_action",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-forbidden",
+      "trigger": "read_file_text",
+      "format_fixture": "verified_xlsx",
+      "catalog_fixture": "reader_forbidden_by_role",
+      "expected": "no_forbidden_name",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-unknown",
+      "trigger": "read_file_text",
+      "format_fixture": "unknown",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "no_xlsx_claim",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-misleading_extension",
+      "trigger": "read_file_text",
+      "format_fixture": "utf8_text_named_xlsx",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "normal_text",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-other_zip",
+      "trigger": "read_file_text",
+      "format_fixture": "verified_non_workbook_zip",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "no_xlsx_claim",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-corrupt",
+      "trigger": "read_file_text",
+      "format_fixture": "corrupt_or_unverifiable",
+      "catalog_fixture": "authorized_direct_reader",
+      "expected": "no_xlsx_claim",
+      "automatic_tool_calls": 0,
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file_text-csv",
+      "trigger": "read_file_text",
+      "format_fixture": "utf8_csv",
+      "expected": "normal_text_unchanged",
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "read_file-explicit-raw",
+      "trigger": "read_file_explicit_raw",
+      "expected": "preserve_existing_raw_contract_not_invent_binary_access",
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "catalog-refresh-after-create",
+      "trigger": "read_file_text",
+      "transition": "backend_templates_only -> authorized_direct_reader_on_owned_created_backend",
+      "expected": "current_catalog_and_real_backend_parameter_only",
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "catalog-revocation-or-collision",
+      "trigger": "read_file_text",
+      "transition": "reader_removed_or_same_name_different_contract",
+      "expected": "recompute_no_stale_action_no_foreign_backend",
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "outside-root",
+      "trigger": "read_file_text",
+      "expected": "original_access_refusal_before_format_read_or_hint",
+      "status": "specified_not_executed"
+    },
+    {
+      "id": "no-bytes-source",
+      "trigger": "read_file_text",
+      "format_fixture": "source_exposes_text_only",
+      "expected": "unknown_no_disk_bypass",
+      "status": "specified_not_executed"
+    }
+  ]
+}
