@@ -58,3 +58,13 @@ inscriptions/bases et indexings=0. Oracle deux acceptations/même identité/
 une inscription. Même fichier test à rejouer ensuite sur base Recherche,
 seulement APRÈS conservation et diagnostic du premier résultat. Pas de
 remove, index métier, modèle réel, Sairen, TTY natif ou correctif runtime.
+
+Premier contrôle isolé historique a35184023d : **0/1/0,0.42s,rc101**.
+Sonde atteinte : dossier présent/manifeste absent/0inscription. Second appel
+sur même racine et config rendu en13ms AVANT libération du premier, refus
+existe-déjà. Après libération : premier accepté,1inscription/1base/indexings0.
+Observation sauvegardée avant assertion ; ELF et bruts archivés avant passage
+à la seconde base. Cause discriminée : décision d'absence périmée sur création
+concurrente, pas homonymie ni writer/index. Aucun remove/rejeu historique.
+Le même contrôle est maintenant préparé sur Recherche avec son verrou déjà
+existant ; pas de nouveau mécanisme de synchronisation produit.
