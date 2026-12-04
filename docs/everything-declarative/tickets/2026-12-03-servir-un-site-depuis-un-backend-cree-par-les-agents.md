@@ -228,3 +228,16 @@ vérifié (deuxemailsgmail,contenuexact,arbrepropre),aucuneconfiglocale/globale
 créée/copiée,aucunréseau. Script test-only scripts/banc/visitor_identity_env.sh.
 Une reprise native justifiée avec cette recette, anciensrouges préservés,
 collecte avantcleanup et arrêt premiernouveaurouge, sansreleverborne/droits.
+
+### Identité Git isolée validée ; script declare_set hors contrat
+
+[Rapport24](../../banc/04-12-2026/24-identite-isolee-et-argument-non-offert.md).
+Contrôle mêmeHOMEprivé : sansidentitécommitrc128, quatrevariablespersonnelles
+seules→rc0/auteur+committervérifiés,configlocale/globaleabsente. Recette1e923b2c52
+repriseunefois :0/1/0,5,76s,validation-_a8do9au. Vraiscommitscatalogue réussis,
+backendatelier-vo/ecc438d62573. Nouveaupremierrouge : doubleenvoiedéclare_set
+backend malgré propriétéabsenteduschémaréel ; seuldeclareoffreciblesélecteur.
+Rechargementrefusésurbackendtâchecode,aucunerelecturevisiteurréussie. Stop
+sanscorrectif/rejeu ; suiteBanc décisionsscriptéesrespectantdeclareetordre
+vue/manifeste, pasextensiondedroits. Navigateur/filmnonlancés,0paid/dépôt/pose.
+Pièces banc-visitor-site-identity-20261204/verdict.json ; rougesantérieursintacts.
