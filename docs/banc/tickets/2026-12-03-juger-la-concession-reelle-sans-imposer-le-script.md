@@ -875,3 +875,12 @@ crédit/retrait/réarmement. CaptureHDfraîche nonarmée ; profils/Scopecapdeadl
 etconstructeursgardésàrevérifiersurcomposition, entréefuturedistincteouvertureUTC.
 Deuxpayéspréservés,aucunprovider/ADC/build/test/scénario/déploiement/dépôtdans
 cettepasse. Prepared-gates.json nommeconditions/porteurs, pasquestionpermission.
+
+### Pause Lucie 4 décembre — passation pour Claude le5
+
+[Passation34](../04-12-2026/34-passation-claude-5-decembre.md) sur branche Banc
+courante : réalisé/tests/limites,PC/SHA/preuvesprivées,blocagesEDcomposé/worker/
+budget/capture, inventaire et premièreactionaprèsreprise. Aucuntravailproduit,
+build,test,payant,relance ou dépôt pendantcettepasse de sauvegarde. Travail
+Banc enPAUSE ; aucunprocessus/unitBancactifobservé. Anciengitlinksousmodule
+22novessai6conservé sansreset/commit, pasWIPcourant. Reprise seulementaprèslevée.
