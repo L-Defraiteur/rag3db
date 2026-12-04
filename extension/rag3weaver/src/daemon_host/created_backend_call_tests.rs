@@ -103,6 +103,10 @@ fn a_steps_catalogue_reveals_its_new_backend_and_reads_only_its_contract() {
         assert_eq!(manifest["name"], "owned-contract");
         assert!(manifest["tools"]["put_note"].is_object(), "actual created schema, not a second catalog");
     }
+    let list = ToolCall::new("list", "list_declarations", json!({"backend":"owned-contract"}).to_string());
+    let listed: Value = serde_json::from_str(&tools.call_with(&list, "same-step", &inv).content).unwrap();
+    assert_eq!(listed["ok"], true, "the same declared facade lists its relative paths: {listed}");
+    assert!(listed["paths"].as_array().unwrap().contains(&json!("backend.json")));
     let origin: Value = serde_json::from_str(&tools.call(&read(None, "backend.json")).content).unwrap();
     assert_eq!(origin["ok"], true, "no backend still addresses the origin: {origin}");
     assert_ne!(serde_json::from_str::<Value>(origin["content"].as_str().unwrap()).unwrap()["name"], "owned-contract");

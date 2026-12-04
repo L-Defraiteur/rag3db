@@ -13,7 +13,7 @@ use crate::llm::{ToolCall, Turn};
 use crate::tools::ToolDef;
 
 /// The tools that take a created backend's name.
-pub(crate) const ON_A_CREATED_BACKEND: [&str; 7] = ["run_graph", "validate_graph", "describe_document", "document_range", "document_find", "read_result", "declare"];
+pub(crate) const ON_A_CREATED_BACKEND: [&str; 9] = ["run_graph", "validate_graph", "describe_document", "document_range", "document_find", "read_result", "declare", "list_declarations", "read_declaration"];
 
 impl DaemonHost {
     /// The backends the task of `files` created, `(name, manifest)`, from its mailbox.
