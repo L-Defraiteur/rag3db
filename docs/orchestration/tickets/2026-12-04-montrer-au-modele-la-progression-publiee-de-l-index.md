@@ -87,3 +87,5 @@ Recette : passer de l’annuaire au ticket 42, puis faire Retour. Rejouer exacte
 La [maquette interactive des références](../visions/maquettes/navigation-des-objets.html) explore les alias de projet `@nora` et `#42`, la fiche accessible par `info` et le menu selon le contexte. Les données et les actions sont simulées. Ouvrir le fichier dans un navigateur.
 
 Le [contrat des objets et actions](../visions/maquettes/objets-et-actions.md) et la seconde maquette comparent IDE, terminal et agent sur la pause d’une seule surveillance. Conception et contrôles locaux uniquement.
+
+Extension de conception aux applications générées dans [le contrat commun](../visions/maquettes/objets-et-actions.md#routes-navigables-dans-une-application-générée). Recette boutique depuis la seule entrée, avec parité du résultat, contrôle des droits et changement de route. Non jouée.
