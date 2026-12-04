@@ -31,3 +31,9 @@ Préchargement sur le SSD de luciepc autorisé immédiatement. Pour l’inféren
 Révision Hugging Face épinglée à 85a51187d937d87d799be9a10fa30732ee31432c. Deux shards texte UD-Q4_K_XL, 36 239 364 384 octets attendus en tout, sans projection vision ni engram alternatif. Répertoire privé de travail sur le PC :
 `/home/lucied/models/unsloth/Qwen4-35B-A3B-GGUF/85a51187d937d87d799be9a10fa30732ee31432c/UD-Q4_K_XL/`.
 Le préchargement qwen4-seat1-preload-04dec écrit en .part et vérifie taille et SHA-256 LFS avant de publier chaque fichier sous son nom final. Ce transfert ne charge aucun modèle en VRAM et ne programme pas de service d’inférence récurrent.
+
+## Repère externe sur R9700 communiqué par Lucie
+
+Le 4 décembre, un tiers rapporte des mesures sous Linux avec un Ryzen 9 5950X et une Radeon AI PRO R9700 de 32 Go. Le graphique transmis porte sur la génération après une entrée d’environ 19 700 jetons. Lecture approximative des barres Qwen4 : 60 jetons/s sous HIP, 80 sous Vulkan, 107 sous Vulkan avec MTP. Le gain publié de 2,87× a pour référence l’ancienne configuration de production Qwen3.8. Sur Qwen4, les deux barres Vulkan suggèrent un gain voisin de 34 % avec MTP. Q6_K est rapporté par l’auteur ; la répartition VRAM/RAM/SSD, les taux d’acceptation MTP et les journaux bruts ne sont pas fournis dans l’extrait. Le graphique ne mesure ni la vitesse d’ingestion du prompt ni la qualité d’une tâche d’agent.
+
+Garder le UD-Q4_K_XL déjà en préchargement. Si l’essai court réussit, comparer Vulkan sans/avec MTP sur le même moteur compatible, GGUF, engram, prompt, contexte, cache et budget de sortie. Consigner séparément les jetons d’entrée traités/s et les jetons de sortie acceptés/s. Une entrée d’environ 19,7k sert de comparaison complémentaire si la VRAM et le créneau le permettent. L’oracle A17 reste le test d’usage. Aucune variante Q6 ni mesure locale déduite de ce témoignage.
