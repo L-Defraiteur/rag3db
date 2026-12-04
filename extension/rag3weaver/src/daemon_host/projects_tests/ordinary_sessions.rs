@@ -43,7 +43,7 @@ fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
         Arc::new(move |_| -> Result<Arc<dyn Llm>, String> {
             let seen = seen.clone();
             Ok(Arc::new(CallbackLlm::new("local-project-observer", 32768, move |turns, opts, sink| {
-                seen.lock().unwrap().push(json!({"turns":turns,"tools":opts.tools}));
+                seen.lock().unwrap().push(json!({"turns":turns,"tools":opts.tools.iter().map(|t| json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>()}));
                 MockLlm::new("Je conserve l'incertitude sur le projet ; aucun pair contacté, aucun message envoyé.")
                     .with_context_len(32768).generate(turns, opts, sink)
             })))
@@ -107,7 +107,7 @@ fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
     for output in &outputs {
         let session = output["session"].as_str().unwrap();
         let observed: Vec<_> = observations.iter().filter(|o| o["turns"].to_string().contains(session)).collect();
-        let exposure = output.to_string() + &serde_json::to_string(&observed.iter().map(|o| &o["turns"]).collect::<Vec<_>>()).unwrap();
+        let exposure = output.to_string() + serde_json::to_string(&observed.iter().map(|o| &o["turns"]).collect::<Vec<_>>()).unwrap().as_str();
         assert!(exposure.contains(project_a)&&exposure.contains(project_b),
             "[first invariant: project resolution or choice] {session} never receives the declared choices for the shared root; implicit association is not a selection: {evidence}");
     }
