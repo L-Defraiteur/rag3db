@@ -35,3 +35,11 @@ Aucun observateur démarré, arrêté ou modifié. Aucun accès Sairen, fourniss
 ## Reprendre
 
 Point de coordination précis pour l'orchestration : demander le pin de reçu/identité commun à Recherche et l'accord de conservation de cet instantané au suiveur Archi ; transmettre à TTY le même contrat avant sa projection. ED conserve seulement ce nouveau fichier de témoin et ce rapport. Les fichiers à réserver ensuite sont UiDuTour.tsx, type UiComposant de host.ts et, après accord, le producteur de reçu ; aucun verrou exclusif pris sur ceux-ci. Première exécution : source figée/publiée, poste commun borné, Chrome local privé et doubles explicitement vérifiés, premier rouge conservé. Pas de preuve de rendu encore disponible.
+
+## Précision de Lucie — raccourcis contextuels (87daab689d)
+
+Le principe couvre tout résultat d'outil ou carte : un descripteur d'action hôte peut lier l'objet, l'opération et ses paramètres fixes, puis déclarer le schéma des seuls paramètres encore libres. Sans entrée libre, call_shortcut(handle) suffit ; ce nom reste une proposition. Modèle, IDE et TTY appellent la même opération sous leur propre identité, sans rechercher un autre outil/ID ni simuler le DOM.
+
+La référence de recherche d'une cible et le handle d'une action liée sont distincts. L'hôte doit revérifier l'autorité courante, la portée, la révocation et les paramètres ; la connaissance du handle n'accorde aucun droit ni approbation. Pas de substitution de cible ; rappel d'une pause idempotent, pas un toggle. Un accord humain ne devient pas auto-approbation du modèle. La surveillance est le premier témoin proposé de ce contrat, **pas un préalable de plateforme au témoin visuel de racine/identité**.
+
+Aucune implémentation de raccourcis ni nouveau système d'actions commencé ici. L'attente du témoin visuel concerne uniquement l'identité commune avec Recherche/Archi et son montage sans fournisseur réel, pas une plateforme d'actions. Les relevés les plus récents montrent Recherche toujours sur la résolution canonique et Archi sur les notifications : leurs verts ne qualifient pas un reçu d'identité pour l'UI. Le fichier visuel reste préparé/non joué ; aucun correctif de rendu partagé.

@@ -28,6 +28,16 @@ Prévoir sur la carte et dans les outils proposés à l’agent la lecture de ce
 
 Recette sur un worktree jetable : vérifier qu’une modification externe y devient cherchable sous surveillance, suspendre, vérifier que les données déjà publiées restent interrogeables et que le changement suivant n’est pas repris par l’observateur, puis réactiver et vérifier le rattrapage. Comparer les retours des outils et les états de la carte, pendant l’indexation et après son verdict. Aucun changement de surveillance demandé sur un dépôt de travail de Lucie.
 
+## Un bouton de carte comme raccourci d’une action déclarée
+
+Proposition de Lucie : la carte peut offrir à l’agent un raccourci vers une opération hôte existante. Exemple de signature à éprouver : call_shortcut(handle, parameters?). La déclaration précise le libellé, l’effet, les paramètres déjà liés, le schéma des entrées restantes et les acteurs auxquels l’action est offerte. L’hôte émet la référence opaque pour la tâche et la cible. Le modèle reçoit le descripteur dans son résultat d’outil, même sans interface graphique ; l’IDE ou le TTY peut présenter la même action comme un bouton. Aucun sélecteur DOM ni clic simulé nécessaire.
+
+Pour « Mettre en pause la surveillance de server (1) », la cible et l’état souhaité sont déjà liés. L’appel sans paramètres suffit. Pour une action paramétrable, seuls les arguments libres déclarés sont acceptés ; le client ne peut pas substituer une autre cible. Résultat attendu : reçu de l’opération et état effectif actualisé sur la carte. Un second appel ne doit jamais inverser l’effet du premier.
+
+Le raccourci passe par l’outil et les contrôles d’autorisation de l’acteur au moment de l’appel. Un bouton d’approbation réservé à l’utilisateur ne peut pas donner à l’agent le moyen de s’auto-approuver. Un handle étranger, révoqué ou périmé ne produit aucun effet. Garder la distinction entre handle de recherche (désigne la cible) et handle de raccourci (désigne une action liée). Le nom de l’API reste une proposition.
+
+Premier témoin sur dossier jetable : comparer sur deux états initiaux identiques le clic humain puis, séparément, l’appel du modèle sans navigateur. Vérifier la même opération et le même état final, la conservation de l’identité de l’acteur dans la trace, le refus d’un paramètre de substitution et l’absence d’auto-approbation. À qualifier avant de généraliser aux autres cartes.
+
 ### Prise ED — identité visuelle et recensement surveillance
 
 Branche PC codex/ed-index-card-identity-04dec, base master d5beef3300. [Rapport ED 17](../../everything-declarative/04-12-2026/17-contrat-carte-index-et-temoin-prepare.md). Reçu actuel vérifié : pas de racine ni identité Git distante ; rendu IDE dépend uniquement du titre. Nouveau témoin visuel isolé préparé, NON déclaré/compilé/joué, aucun correctif. Identité/handle et instantané de lancement à arrêter avec Recherche (résolution) et Archi (suiveur) avant diff partagé ; projection TTY à coordonner avec son propriétaire. Surveillance recensée côté Backend/WatchHandle/index_states ; pas d'activation déduite des déclarations et pas de capacité publique autorisée de pause établie par cette RO. Aucun observateur, fournisseur, accès Sairen ou service lancé. La qualification de rendu et la matrice demandée restent ouvertes.
