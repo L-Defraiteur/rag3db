@@ -68,3 +68,17 @@ Les anciens scripts ciblent un autre test et bouclent : ne pas les rejouer
 La fusion du logo reste subordonnée à 22 contrôles effectivement SUCCESS ;
 aucune publication de version. Pin documentaire : branche personnelle
 codex/lucivy-ci74-diagnostic-20261203 sur luciepc.
+
+## Observation prise le 4 décembre par lucivy
+
+Pause levée pour cette observation uniquement. Dernier verdict relu : PR74
+toujours5df0273416b8a47dd8b9a5d55eddbc9868a12b5d,21SUCCESS et1CANCELLED,
+run46902081514. Aucun diagnostic concurrent consigné dans ce ticket.
+File pousseur vide ; poste CPU disponible (2/4 places prises).
+Une seule observation prévue : compilation du seul binaire
+test_merge_drops_dead_ids sur la tête CI, puis ses deux tests en parallèle
+sous GDB dès le lancement. Délai d’observation180secondes ; à expiration,
+interruption, piles de tous les fils puis arrêt de l’inférieur.
+Compilation bornée15minutes, mémoire32G,4jobs au maximum, target de session
+existant plafonné32Go. Aucun changement de code, ptrace_scope ou CI.
+Preuves locales : /home/lucied/.cache/rag3weaver-build/lucivy-paresseux/ci74-observation-20261204.
