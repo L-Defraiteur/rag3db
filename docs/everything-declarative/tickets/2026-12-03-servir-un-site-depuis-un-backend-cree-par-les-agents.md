@@ -254,3 +254,15 @@ Secondrefusharnais nettoyage : demander parse/arret textecommeJSON ; panicmasque
 UImaisreçuspréservés. Portfermé,join/shutdownuniquenonatteints. Stop sansrejeu ;
 suiteBanc vueJSON+lectureHTTPtexte pourarrêt,sansdroits/routesparallèles/résultat
 secours. Pièces banc-visitor-targeted-declare-20261204/verdict.json.0paid/dépôt/pose.
+
+### Vue JSON et fermeture acquises ; prix mêmevaleur comparateurrouge
+
+[Rapport26](../../banc/04-12-2026/26-json-visiteur-fermeture-et-comparaison-numerique.md).
+236b1414d6 :contrôleJSON8/8,contrôletexte1/0/0 puis uniqueparcours0/1/0,26,19s.
+Backend61ccaa25b084,livraisonoutillée/jugeAPI6verts ; navigateurrecherche→filtre
+→ficheatteints HTTP200,CSVindépendantconfirme9refsfiltre etVO00001/11300€.
+PremierrougecomparateurValue11300vs11300.0,égalitédécimaleoffline exacte ;
+natifrouge conservé,mutation/rechargementnonjoués. FilmHD14,76s inspecté,
+ficheJSONbrutlimiteUI. Arrêtréeltexte200+join+shutdownuniqueOk enpanique attestés.
+Pièces banc-visitor-json-site-20261204/verdict.json. Stop sanscorrectif/rejeu ;
+suiteBanccomparateurstrictnombres(nul/texte distincts),puisprixrechargé.0paid/pose/dépôt.
