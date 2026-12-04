@@ -1,6 +1,6 @@
 # La conclusion d’un même tour se répète dans le TTY
 
-- **État** : ouvert
+- **État** : en cours — correctif rendu qualifié sur branche ; intégration non vérifiée
 - **Famille** : produit
 - **Gravité** : gêne la lecture et conduit l’utilisatrice à interrompre le tour
 - **Atteignable en service** : oui, vérification d’un dépôt indexé dans le TTY personnel
@@ -62,3 +62,13 @@ Arrêt sans rejeu/correction après ce rouge, ticket couleur TTY séparé créé
 Rapport docs/tty/04-12-2026/08-copie-conclusion-par-occurrence.md contient preuves,
 limites d'association sans run natif dans la copie et reprise. Relais testé17ecc4,
 pas retransféré à08f9, aucun vert global/intégration ni correctif Sairen prétendu.
+
+## Tête exacte qualifiée après correction du juge ruche
+
+Source580b30c958 : seul juge de couleur corrigé par position/rôle, attentes couleurs
+inchangées. Ciblé1/0/0 ; suite TTY203/0/0 puis relais ciblé1/0/0 sur la même tête,
+un affichage dans les deux ordres, sans ignoré dans les suites demandées. Contrôles
+réponses identiques en tours distincts et arrêt inclus dans203. Cargo.lock privé
+inchangé. Rapport TTY09-juge-ruche-et-tete-tty-qualifies.md, anciens rouges préservés.
+Aucun nouveau rouge. Qualification locale seulement, pas d'intégration ni attribution
+à l'historique Sairen ; ordre retardé contrôlé toujours distingué de l'ordre natif.
