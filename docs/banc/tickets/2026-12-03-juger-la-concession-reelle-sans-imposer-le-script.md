@@ -792,3 +792,16 @@ raccordBanc invoke_created_tool à qualifier. HD historique1920×1080 recontrôl
 assets/encodeur présents, pas de capturefraîchearmée. Visiteur et équipier réel/
 persistant distincts, aucun vertUI déduit. Zéro modèle/scénario/testrejoué,
 paiement, secret/ADC/tablette, écriture registre/ouverture, dépôt ou déploiement.
+
+### Suite UTC4 et collecteur — mandat gratuit C7
+
+Branche neuve depuis8032354582. Ouverture distincte privée
+R/banc-opening-utc-20261204/banc-opening.json : règle Lucie10USD/jour,
+fermeture de nos voies payantes Banc surPC/registrecommun seulement, aucune
+certification externe. UTC4 zéro événement propre,23appelsUTC3tousréglés,
+charges mensuelles conservées. Aucune pièce du3 ni registre/prix/marqueur modifié.
+Collector concession_attempt : rouge avant correction, puis vraie boîte de la
+tâche invoke_created_tool pour recherche→fiche, refus backend réellement créé
+par une autre tâche ; run_graph conservé pour ses usages existants. Juge métier
+indépendant inchangé. Admission finale mesurée hors fournisseur, scout en vol
+inclus sans réserver/effacer ; arrêt au premier rouge inexpliqué. Aucun payé/pose/dépôt.
