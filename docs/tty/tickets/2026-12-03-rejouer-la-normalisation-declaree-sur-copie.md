@@ -1,6 +1,6 @@
 # Rejouer la normalisation déclarée sur copie
 
-- **État** : en cours — contrôles synthétiques qualifiés, livrable agent non disponible
+- **État** : en cours — compatibilité isolée qualifiée sur relectures Banc ; verdict métier et parcours chez Banc
 - **Famille** : produit
 - **Gravité** : preuve de généralisation absente sans règle persistée rejouable
 - **Atteignable en service** : oui, construction d’un catalogue depuis un export
@@ -30,6 +30,11 @@ et appels natifs sont distingués ; un futur bundle réel doit fournir les reçu
 observés par Banc. Aucun snapshot DB réel n'est disponible aujourd'hui.
 
 ## Reprendre
+
+Reprise actuelle : e43487cf4e, 7/0/0 natifs, validation-rr1ogmpy VERT ;
+relectures Banc inchangées rejouées sur copie sans modèle. Rapport du 4 décembre
+01-compatibilite-du-rejeu-isole.md ; orchestration relaie à Banc. Les pins du
+3 décembre ci-dessous restent historiques, aucun parcours réel n'est déduit.
 
 PC : /home/lucied/git_workspaces/tty/21-11-2026-tty-card ; branche
 cx-tty-concession-capture-helper-03dec. Référence historique 3bdbd11ad6 conservée.
@@ -76,3 +81,11 @@ le livrable ni ouvrir une capacité exécutée supplémentaire. Un chemin d'exte
 un mode inconnu, un catalogue inconnu ou un graphe actif non pur doivent rester
 refusés avant ouverture. Conserver les reçus privés PC et ne pas rejouer le parcours
 agent ; aucun modèle, nouveau runner, dépôt ou plafond augmenté.
+
+
+Verdict du 4 décembre : declarations=auto et vector_extension=vector admis sans
+modifier le livrable ; catalogue public exact reconnu mais nœuds actifs toujours
+limités à ValueNode/RhaiNode. Négatifs explicites verts avant ouverture. Rejeu
+privé observé : trois lignes, zéro modèle, runID et SHA intacts. Aucun acteur
+relancé. Les vrais reçus agent restent dans la provenance Banc, aucun ID inventé.
+Ticket maintenu en cours pour la suite du parcours/verdict métier portée Banc.

@@ -2,6 +2,11 @@
 
 ## Reprendre
 
+Suite courante du 4 décembre : [compatibilité du manifeste livré](../04-12-2026/01-compatibilite-du-rejeu-isole.md),
+e43487cf4e, 7/0/0 natifs et copie exacte des relectures Banc rejouée. Les états,
+refus et pins du 3 décembre ci-dessous sont historiques.
+
+
 PC exclusivement : `/home/lucied/git_workspaces/tty/21-11-2026-tty-card`, branche
 `cx-tty-concession-capture-helper-03dec`. Source qualifiée :
 `e275ef81db1bfe25ae7de48d0b39ac9e95d33c69`, 5/0/0 natifs en 0,28s
