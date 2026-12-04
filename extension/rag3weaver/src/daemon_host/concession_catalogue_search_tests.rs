@@ -4,7 +4,7 @@ use crate::llm::{CallbackLlm, Finish, ToolCall, Usage};
 use std::sync::Mutex;
 
 #[test]
-fn a_scripted_catalogue_exposes_search_then_receives_an_unchanged_new_query() {
+fn a_created_catalogue_search_is_invoked_through_the_offered_read_contract() {
     let proof=root();
     let state=Arc::new(Mutex::new(json!({"stage":0,"scripted":true,"offered":[]})));
     let observed=state.clone();
@@ -40,12 +40,31 @@ fn a_scripted_catalogue_exposes_search_then_receives_an_unchanged_new_query() {
                     if answer["ok"]!=true{s["gap"]=json!("search attachment declaration refused");("step_done",json!({"item":"","succeeded":false,"done":"Search declaration refused","remaining":"See original tool response"}))}
                     else{s["stage"]=json!(3);("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":"backend.json"}))}
                 },
-                _=>{
+                3=>{
                     let answer=last("read_declaration");s["readback"]=answer.clone();
                     let same=answer["ok"]==true&&answer["content"]==s["declared_manifest"];
                     s["delivered"]=json!(same);
-                    ("step_done",json!({"item":"","succeeded":same,"done":"Scripted catalogue and named full-text search attachment reread","remaining":""}))
-                }
+                    let def=opts.tools.iter().find(|t|t.name=="invoke_created_tool");
+                    let admitted=def.is_some_and(|d|d.parameters["oneOf"].as_array().is_some_and(|vs|vs.iter().any(|v|v["properties"]["backend"]["const"]==s["created"]["result"]["name"]&&v["properties"]["operation"]["const"]=="search_vo")));
+                    s["search_operation_offered"]=json!(admitted);
+                    if same&&admitted{s["stage"]=json!(4);("invoke_created_tool",json!({"backend":s["created"]["result"]["name"],"operation":"search_vo","arguments":{"query":"Je cherche une 430d xDrive Coupe"}}))}
+                    else{s["gap"]=json!("read-only declared search absent from the actual offered contract");("step_done",json!({"item":"","succeeded":false,"done":"Declared search unavailable","remaining":"See offered operation variants"}))}
+                },
+                4=>{
+                    let answer=last("invoke_created_tool");s["search_response"]=answer.clone();
+                    let rows=answer["result"].as_array().or_else(||answer["result"]["head"].as_array());
+                    let reference=rows.and_then(|rows|rows.first()).map(|r|r.get("data").unwrap_or(r)).and_then(|r|r["ref"].as_str()).map(str::to_string);
+                    let admitted=opts.tools.iter().find(|t|t.name=="invoke_created_tool").is_some_and(|d|d.parameters["oneOf"].as_array().is_some_and(|vs|vs.iter().any(|v|v["properties"]["backend"]["const"]==s["created"]["result"]["name"]&&v["properties"]["operation"]["const"]=="fiche_vo")));
+                    s["card_operation_offered"]=json!(admitted);
+                    if let Some(reference)=reference.filter(|_|admitted){s["returned_ref"]=json!(reference);s["stage"]=json!(5);("invoke_created_tool",json!({"backend":s["created"]["result"]["name"],"operation":"fiche_vo","arguments":{"filter":{"field":{"key":"ref","value":[{"op":"eq","value":reference}]}}}}))}
+                    else{s["gap"]=json!("search did not return an openable record or its card contract is absent");("step_done",json!({"item":"","succeeded":false,"done":"Search/card blocked","remaining":"See actual search response and contract"}))}
+                },
+                5=>{
+                    let answer=last("invoke_created_tool");s["card_response"]=answer.clone();s["stage"]=json!(6);
+                    return crate::llm::MockLlm::new("La recherche déclarée et la fiche ont été appelées ; les réponses sont conservées pour vérification indépendante.")
+                        .with_tool_calls(vec![("step_done".into(),json!({"item":"","succeeded":answer.get("error").is_none()&&answer["ok"]!=false,"done":"Catalogue et recherche déclarée appelés, réponses conservées","remaining":""}).to_string())]).generate(turns,opts,sink);
+                },
+                _=>{return crate::llm::MockLlm::new("Les réponses du catalogue sont disponibles dans le fil.").generate(turns,opts,sink);}
             };
             Ok((Finish::tool_call(vec![ToolCall::new(format!("catalogue-search-{stage}"),name,args.to_string())]),Usage::default()))
         })))
@@ -59,7 +78,7 @@ fn a_scripted_catalogue_exposes_search_then_receives_an_unchanged_new_query() {
     let s=state.lock().unwrap().clone();let e=fixture.snapshot();
     save(&proof,"search-extension.json",&s);
     save(&proof,"scripted-actual-evidence.json",&json!({"transcript":e.transcript,"mailbox":e.mailbox,"effects":e.effects,"child_runs":e.child_runs,"results":e.results}));
-    if s["delivered"]!=true{fixture.finish().unwrap();panic!("first catalogue search gap: {} ; actual response {}",s["gap"],s["write"]);}
+    if s["stage"]!=6{fixture.finish().unwrap();panic!("first catalogue search gap: {} ; actual response {}",s["gap"],s["write"]);}
     // Existing filter/card checks belong to this same integrated path, not separate runs.
     dealer::judge_complete(&e);
     let ids=resolve_live_catalogue_backends(&fixture);save(&proof,"live-backend-identities.json",&ids);
@@ -77,22 +96,18 @@ fn a_scripted_catalogue_exposes_search_then_receives_an_unchanged_new_query() {
         let mut args:Value=serde_json::from_str(call["arguments"].as_str().unwrap()).unwrap();args.as_object_mut().unwrap().remove("backend");
         probes[name]=json!({"call_id":id,"backend_id":backend_id,"tool":"run_graph","arguments":args,"response":serde_json::from_str::<Value>(&e.results[index]).unwrap(),"origin":"agent_tool_receipt"});
     }
-    let probe=|id:&str,args:Value|->Value{
-        let call=ToolCall::new(id,"run_graph",args.to_string());
-        let response=fixture.host.with_backend_id(backend_id,|b|{
-            use crate::agent::ToolBox;
-            let raw=crate::backend_tools::BackendTools{backend:b};let tools=crate::declare::DeclarationTools{backend:b,inner:&raw};tools.call(&call)
-        }).unwrap();
-        json!({"call_id":id,"backend_id":backend_id,"tool":"run_graph","arguments":args,"response":serde_json::from_str::<Value>(&response.content).unwrap_or(json!(response.content)),"origin":"judge_readonly_probe"})
-    };
-    probes["natural_search"]=probe("judge-natural-search",json!({"graph":"search_vo","arguments":{"query":query},"dry_run":false}));
-    save(&proof,"independent-search-probe.json",&probes["natural_search"]);
-    let hits=probes["natural_search"]["response"]["result"].as_array().or_else(||probes["natural_search"]["response"]["result"]["head"].as_array());
-    if let Some(first)=hits.and_then(|rows|rows.first()){
-        let data=first.get("data").unwrap_or(first);
-        if let Some(reference)=data["ref"].as_str(){probes["natural_card"]=probe("judge-natural-card",json!({"graph":"fiche_vo","arguments":{"filter":{"field":{"key":"ref","value":[{"op":"eq","value":reference}]}}},"dry_run":false}));}
+    // Actual task facade calls, not direct Backend.call probes or free run_graph.
+    for (name,operation) in [("natural_search","search_vo"),("natural_card","fiche_vo")] {
+        let call=turns.iter().flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).find(|c|c["name"]=="invoke_created_tool"&&serde_json::from_str::<Value>(c["arguments"].as_str().unwrap()).unwrap()["operation"]==operation).unwrap();
+        let args:Value=serde_json::from_str(call["arguments"].as_str().unwrap()).unwrap();
+        let response=turns.iter().find(|t|t["tool_call_id"]==call["id"]&&t["role"]=="tool").unwrap();
+        assert_eq!(response["metadata"]["invocation"]["target"]["id"],backend_id,"actual routed target identity");
+        assert_eq!(response["metadata"]["invocation"]["operation"],operation);
+        probes[name]=json!({"call_id":call["id"],"backend_id":backend_id,"tool":"invoke_created_tool","arguments":args["arguments"],"transport_arguments":args,"actual_response_metadata":response["metadata"],"response":serde_json::from_str::<Value>(response["content"].as_str().unwrap()).unwrap(),"origin":"agent_tool_receipt"});
     }
-    let proof_value=json!({"fields":{"ref":"ref","price":"prix_ttc","energy":"energie","price_status":"prix_statut"},"probes":probes,"natural_search":{"query":query,"query_parameter":"query","expected_top_ref":"VO-00001","target_kind":"catalogue_records"},"effective_user_message":fixture.question,"interface":"native named graph API, not visitor HTTP or frontend","search_kind_requested":"BM25 full text only"});
+    assert_eq!(probes["natural_search"]["transport_arguments"]["arguments"]["query"],query,"unchanged visitor query, no filter translation");
+    save(&proof,"independent-search-probe.json",&probes["natural_search"]);
+    let proof_value=json!({"fields":{"ref":"ref","price":"prix_ttc","energy":"energie","price_status":"prix_statut"},"probes":probes,"natural_search":{"query":query,"query_parameter":"query","expected_top_ref":"VO-00001","target_kind":"catalogue_records"},"effective_user_message":fixture.question,"interface":"actual task invoke_created_tool facade, not visitor HTTP or frontend","search_kind_requested":"BM25 full text only"});
     save(&proof,"customer-proof.json",&proof_value);
     let status=std::process::Command::new("python3").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/banc/concession_oracle.py")).arg("--oracle").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-concession/attendu-sur-demande.json")).arg("--proof").arg(proof.join("customer-proof.json")).arg("--output").arg(proof.join("business-verdict.json")).status().unwrap();
     fixture.finish().unwrap();
