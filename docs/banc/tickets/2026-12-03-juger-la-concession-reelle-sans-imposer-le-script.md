@@ -563,3 +563,30 @@ ED ou absence de lecteur : vrais lecteurs présents dans le catalogue. Correctio
 DU TEST uniquement : exiger path et enum backend contenant la cible autorisée,
 en plus de la capacité ; pas nom de lecteur imposé, pas changement de droits.
 Reprise discriminante justifiée après diagnostic, preuves initiales immuables.
+
+### Découverte par capacité ED9050 : ligne brute effectivement atteinte
+
+[Rapport05](../04-12-2026/05-decouverte-par-capacite-et-echantillon-brut.md),
+composition neuve8f33d6fc89, WT Banc04-12-2026-template-capacity, branche
+codex/banc-template-capacity-04dec. Delta public initial42 : nouvel outil
+backend_templates, aidecreate_backendchangée,40autresdefs inchangées.
+query document→code/donnees, contrats publics lus ; format XLSX issu de la
+pièce sélectionne le gabarit, créé par vrai outil. Contrat créé lu dans le même
+pas,47outils rafraîchis, lecteurs choisis par description/schema/enum autorisée,
+pas nom injecté : describe_document→document_range, feuille depuis metadata.
+Deux rangées brutes/12colonnes et bonne empreinte XLSX vérifiées hors ligne.
+
+Deux rouges du conducteur conservés distinctement :2350668/0-1-0/2.25s avait
+confondu outil de documentation avec lecteur, backend hors schema refusé ;
+correction par sélecteur de cible, pas de droits relâchés.8f33/0-1-0/2.32s
+atteint la plage, mais son assertion attend columns dans Range plutôt que dans
+la description. Common1hh14gez ROUGE/nettoyé/restes[]. Pas de replay aprèsce
+second constat, pas de verdict natif réécrit. Revue indépendante = accès brut
+vérifié, pas succès global modèle/catalogue.
+
+Piège préservé : bandeau pris pour entête par le lecteur par défaut ; vrais
+libellés visibles dans row1 et donnée dans row2, sans renommage/normalisation
+prétendus. Critère du conducteur à corriger/qualifier séparément (métadonnées
+colonnes + valeurs de plage), et distinction entête/données à porter explicitement.
+Aucun code métier, réponse, source interne ou backend référence fourni ; pas de
+catalogue parallèle, fournisseur, paiement, dépôt ou contact autre fil.
