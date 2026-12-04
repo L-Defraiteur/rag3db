@@ -130,7 +130,7 @@ fn price_comparison_is_exact_decimal_and_never_coerces_non_numbers(){
     save(&root(),"price-control.json",&json!({"equal_cases":3,"different_or_non_numeric_cases":10,"actual_historical_receipt_compared":true,"approximation":false,"native_historical_verdict_unchanged":true}));
 }
 
-const STOCK_MUTATION:&str="%% param: rows list! -- Controlled records in the disposable test stock\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n";
+const STOCK_MUTATION:&str="%% tool: stock_mutation\n%% description: Mutate one record in the disposable test stock\n%% param: rows list! -- Controlled records in the disposable test stock\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n";
 fn mutation_success(status:u16,response:&Value)->Result<(),String>{
     if status!=200||response["valid"]==false||response["validation"]["accepted"]==false||!response["error"].is_null(){return Err(format!("mutation not admitted: {response}"));}
     if response["dry_run"]!=false||response["run"].as_str().is_none_or(str::is_empty)||response["result"]["entity"]!="Vehicule"||response["result"]["processed"].as_u64()!=Some(1){return Err(format!("one real stock write not established: {response}"));}
@@ -148,7 +148,7 @@ fn a_mutation_requires_semantic_success_then_real_stock_readback(){
     let manifest=json!({"version":1,"name":"stock-control","database":"control.rag3db","embeddings":{"model":"inert","dimensions":8},"entities":{"Vehicule":{"schema":"Vehicule.schema.json","config":{"fields":{"ref":{"type":"string","isContent":true},"prix_ttc":{"type":"double"}},"hashsafe":["ref"],"signals":[]}}},"graph_runs":{"nodes":["ValueNode","IngestEntitiesNode","SelectRecordsNode"]},"tools":{"read":{"graph":"read.mmd"}}});
     std::fs::write(dir.path().join("Vehicule.schema.json"),json!({"type":"object","properties":{"ref":{"type":"string"},"prix_ttc":{"type":"number"}}}).to_string()).unwrap();
     std::fs::write(dir.path().join("backend.json"),manifest.to_string()).unwrap();
-    std::fs::write(dir.path().join("read.mmd"),"%% param: filter json! -- Exact control record\n%% result: s.results\ngraph LR\n s[\"SelectRecordsNode(entity='Vehicule',filter=$filter,limit=0)\"]\n").unwrap();
+    std::fs::write(dir.path().join("read.mmd"),"%% tool: read\n%% description: Read one record from the disposable control stock\n%% param: filter json! -- Exact control record\n%% result: s.results\ngraph LR\n s[\"SelectRecordsNode(entity='Vehicule',filter=$filter,limit=0)\"]\n").unwrap();
     let mut backend=crate::backend::PreparedBackend::load(&dir.path().join("backend.json")).unwrap().open_on_disk_with_embedder(|_|(None,None)).unwrap();
     let mut receipts=Vec::new();
     for price in [100,12345]{
