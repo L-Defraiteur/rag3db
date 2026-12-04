@@ -625,3 +625,6 @@ mod customer_collector;
 
 #[path = "concession_capture_preflight.rs"]
 mod capture_preflight;
+
+#[path = "concession_visitor_probe.rs"]
+mod visitor_probe;
