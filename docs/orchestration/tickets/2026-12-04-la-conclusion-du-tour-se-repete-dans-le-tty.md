@@ -308,3 +308,17 @@ connexion ni fetch. Refus DNS réel NON reproduit : chemin implicite/configurati
 effective et cause fine restent inconnus. Rapport réel préalable a056ef2c19 séparé ;
 trois runs/step_done après un seul fetch distincts du défaut de rendu TTY.
 Aucun contournement du bac, nouvelle racine, correction runtime ou relance.
+
+
+## 5 décembre — échec définitif local : premier rouge conservé
+
+Source78d8b2e695201bb434d506d5a2709f9f88e4b076, branchecodex/tty-definitive-failure-diagnostic-05dec.
+Rapport docs/tty/05-12-2026/01-echec-definitif-et-relances-de-pas.md.
+Natif0/1/0 : 1demande/1commande échouée code73, 3pas/runs,4LlmCall,
+3conclusions générées,3step_done false,2host_copy,1ended sur borne3pas.
+Le double garde un remaining extérieur non vide : la politique et le prompt
+courants annoncent alors un pas suivant. Pas de nouveau travail faisable,
+pas de rejeu commande. Écart avec arrêt métier attendu, pas nouveau bug rendu
+ni causalité du vrai modèle établie. Premier rouge arrêté, runtime/plafond
+inchangés ; aucune réussite fabriquée. Avant tout correctif, contrat terminal
+bloqué à coordonner avec Archi. Preuves PC et SHAmanifest au rapport.
