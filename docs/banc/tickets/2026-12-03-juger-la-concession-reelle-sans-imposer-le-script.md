@@ -821,3 +821,13 @@ ancienhistoriquegonflé+cataloguelivré+scout0.10960980(refus). Pas garantie du
 coût d'une mission nouvelle ; marge réelle0.04241770/mois, aucun plafond relevé.
 Capturefraîche nonarmée, aucune nouvelle entrée payée lancée, UI/visiteur nonqualifiés,
 zéro console/clé/tablette/dépôt/déploiement. Refus compilation E0597 également gardé.
+
+### Prévol capture fraîche du vrai profil — mandat gratuit C7
+
+Aucune preuve fraîche sur composition22bc2faed7/cd493ee9af, rapport15 nonarmée.
+Banc reprend contrôles existants de capture/refus sur un nouvel hôteport0≠7991,
+répertoire neuf, ouverture privéeUTC4 explicite ; vrais Sources et boîtes, aucune
+clé/ADC, réponse modèle ou métier rejoué. Première image utile IDE nativeHD
+persistée/encodeur validé avant clic ; barrière offline avant constructeurSDK,
+film/traces/refus et registre inchangé. Pas de marqueur payé réarmé, dépôt ou
+capture passée pour une arming future. Toute future tentative devra s'armerelle-même.
