@@ -37,3 +37,83 @@ fn an_imported_memory_tool_reaches_the_memory_the_manifest_names() {
     let vus = vus.lock().unwrap().join("\n");
     assert!(vus.contains("une note posée avant le tour"), "the imported get_fiche reached the memory: {vus}");
 }
+
+/// Shared memory is read through each task's own imported toolbox, never a privileged host call.
+#[test]
+fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
+    let memory_dir = tempfile::tempdir().unwrap();
+    let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/memory");
+    let memory = crate::gabarits::jouable::manifeste_jouable(&template, memory_dir.path()).unwrap();
+    let seen = Arc::new(Mutex::new(Vec::<(String, Vec<String>, Vec<String>)>::new()));
+    let model: ChatModel = {
+        let seen = seen.clone();
+        Arc::new(move |_| {
+            let seen = seen.clone();
+            Ok(Arc::new(CallbackLlm::new("synthetic-project-memory", 8192, move |turns, opts, sink| {
+                let start = turns.iter().rposition(|t| t.role == "user").expect("a request");
+                let request = turns[start].content.clone();
+                let tools: Vec<String> = opts.tools.iter().map(|t| t.name.clone()).collect();
+                let results: Vec<String> = turns[start..].iter().filter(|t| t.role == "tool").map(|t| t.content.clone()).collect();
+                seen.lock().unwrap().push((request.clone(), tools.clone(), results.clone()));
+                let reader = tools.iter().any(|t| t == "get_fiche");
+                assert_eq!(reader, !request.starts_with("C:"), "effective reader of {request}: {tools:?}");
+                let tool = if results.is_empty() {
+                    match request.as_str() {
+                        "A:fiche" => Some(("put_fiche", json!({"record":{"name":"synthetic-project-fiche", "about":"synthetic knowledge repo-p revision fixture-r1 route.txt:1", "state":"current"}}))),
+                        "A:source" => Some(("put_source", json!({"record":{"chemin":"sources/synthetic-project.md", "titre":"synthetic source", "contenu":"repo-p revision fixture-r1 route.txt:1", "origine":"envoi"}}))),
+                        "B:read" | "C:known-id" => Some(("get_fiche", json!({"record":{"name":"synthetic-project-fiche"}}))),
+                        _ => panic!("unknown synthetic action {request}"),
+                    }
+                } else { None };
+                match tool {
+                    Some((name, args)) => MockLlm::new("").with_tool_calls(vec![(name, args.to_string().as_str())]).generate(turns, opts, sink),
+                    None => MockLlm::new("synthetic done").generate(turns, opts, sink),
+                }
+            })))
+        })
+    };
+    let path = memory.to_string_lossy().to_string();
+    let (dir, host, manifest, parent) = banc_avec(model.clone(), move |c| {
+        c["imports"] = json!([{"backend":path,"tools":["put_fiche","put_source","get_fiche"]}]);
+    });
+    let roots = || crate::code_tree::Roots { config: dir.path().join("project-config"), data: dir.path().join("project-data") };
+    let host = host.with_racines_de_code(roots());
+    host.create_project(Some("shared"), "Synthetic shared").unwrap();
+    host.create_project(Some("other"), "Synthetic other").unwrap();
+    let a = host.ouvrir_une_tache(&parent, "synthetic-a").unwrap();
+    let b = host.ouvrir_une_tache(&parent, "synthetic-b").unwrap();
+    host.set_task_project(&parent, "synthetic-a", "shared").unwrap();
+    host.set_task_project(&parent, "synthetic-b", "shared").unwrap();
+    assert_ne!(a.agent_key, b.agent_key, "B uses its own agent identity");
+    for (action, tool) in [("A:fiche", "put_fiche"), ("A:source", "put_source")] {
+        host.chat_turn(&a.id, action).unwrap();
+        let rows = seen.lock().unwrap();
+        let result = rows.iter().rev().find(|r| r.0 == action && !r.2.is_empty()).expect("actual tool result");
+        assert!(result.2.iter().all(|r| serde_json::from_str::<Value>(r).unwrap()["ok"] == true), "{tool} succeeds through A: {:?}", result.2);
+    }
+    let b_manifest = b.manifest.clone();
+    let b_key = b.agent_key.clone();
+    drop(host);
+    let host = DaemonHost::new()
+        .with_background(Arc::new(crate::dataflow::background::Registry::new()))
+        .with_racine_des_taches(dir.path().join("taches"))
+        .with_chats_root(dir.path().join("chats"))
+        .with_runs_root(dir.path().join("runs"))
+        .with_racines_de_code(roots()).with_chat_model(model.clone());
+    host.reread_chats();
+    let reopened = host.hosted(&b_manifest).unwrap();
+    assert_eq!(reopened.id, b.id);
+    assert_eq!(host.tache(&parent, "synthetic-b").unwrap().agent_key, b_key);
+    host.chat_turn(&b.id, "B:read").unwrap();
+    let b_results: Vec<String> = seen.lock().unwrap().iter().filter(|r| r.0 == "B:read").flat_map(|r| r.2.clone()).collect();
+    assert!(b_results.iter().any(|r| r.contains("synthetic knowledge repo-p revision fixture-r1 route.txt:1")), "B reads persisted fiche: {b_results:?}");
+    // Third task is not granted the memory import. Known name must not bypass its actual toolbox.
+    let (_c_dir, c_host, _c_manifest, c_parent) = banc(model);
+    let c_host = c_host.with_racines_de_code(roots());
+    let c = c_host.ouvrir_une_tache(&c_parent, "synthetic-c").unwrap();
+    c_host.set_task_project(&c_parent, "synthetic-c", "other").unwrap();
+    c_host.chat_turn(&c.id, "C:known-id").unwrap();
+    let results: Vec<String> = seen.lock().unwrap().iter().filter(|r| r.0 == "C:known-id").flat_map(|r| r.2.clone()).collect();
+    assert!(!results.is_empty(), "known-name attempt is observed");
+    assert!(results.iter().all(|r| !r.contains("synthetic knowledge") && serde_json::from_str::<Value>(r).is_ok_and(|v| v["ok"] == false)), "C refused: {results:?}");
+}

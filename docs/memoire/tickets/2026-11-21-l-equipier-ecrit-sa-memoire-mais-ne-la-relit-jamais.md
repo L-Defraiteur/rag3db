@@ -40,3 +40,16 @@ fiches et apports qui la touchent, bornés, au même titre que le contexte qu'il
 
 Un équipier clôt un plan sur un sujet et range son L1. Une seconde tâche du même agent, sur le même sujet, reçoit ce L1
 dans son contexte d'ouverture, et une tâche d'un autre agent ne le reçoit pas.
+
+## Témoin natif isolé projets et droits —4décembre
+
+Suite du diagnostic055d3b6157 : modèle CallbackLlm dans vrai chat_turn de
+vraies tâches. A/B explicitement projet partagé, C autre projet. Imports
+A/B minimaux vers memory synthétique ; C sans import. Le callback vérifie
+opts.tools puis demande les outils réels : écrire fiche/source, relire par B
+après fermeture/réouverture de l'hôte, tentative C avec identité connue.
+Aucun gabarit global ni ACL modifié. Arrêt au premier invariant non satisfait,
+pas de contournement par appel backend privilégié. Un refus par absence d'import
+ne prouvera pas un ACL de projet ; importer explicitement constitue une autre
+politique à décider. Témoin à publier avant jeu ; seul ce test natif sera tenté
+sur PC sous poste/budget, aucun fournisseur ni mémoire personnelle.
