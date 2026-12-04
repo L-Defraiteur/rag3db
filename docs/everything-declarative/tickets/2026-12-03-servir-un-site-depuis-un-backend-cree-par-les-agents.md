@@ -157,3 +157,16 @@ Premier travail restant Banc : sauvegarder état/tours avant timeout puis lire
 réponse terminale, sans relever délai ni rejouer à l'aveugle. Pas de nouveau run.
 Aucun serveur/navigateur/film visiteur, paiement/droits/déploiement/dépôt ; rouge18
 et anciennes preuves intacts. Verdict privé banc-visitor-contract-discovery-20261204.
+
+### Collecte prouvée puis sonde courte — Banc
+
+[Rapport20](../../banc/04-12-2026/20-collecte-avant-nettoyage-et-sonde-routes.md) :
+collecte synthétique rouge3eb68→vertbac9,1/0/0 (arrêt+timeout avantcleanup).
+Une seule sonde courte4149f1a0cd,0/1/0,22,53s : nouveau rouge vérificateur
+qui cherchait retourstep_done dans mauvaise portée. Transcript sauvegardé AVANT
+cleanup prouve hors ligne ok:true/succeeded:false et boîte « pas fini…pas suivant ».
+Aucun ended terminal affirmé, running:true àborne20s. Vrai backend_templates
+query routes retourne templates:[] ; absence de candidat sur CE chemin, pas
+absence universelle de doc. Pas de scénario entier rejoué, routes/site fabriqués,
+serveur/film/paiement/droits/déploiement/dépôt. Rouge19 et nouveau rouge conservés,
+aucun rejeu après ce dernier. offline-verdict.json sous banc-visitor-short-probe-20261204.
