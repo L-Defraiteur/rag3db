@@ -72,3 +72,88 @@ réponses identiques en tours distincts et arrêt inclus dans203. Cargo.lock pri
 inchangé. Rapport TTY09-juge-ruche-et-tete-tty-qualifies.md, anciens rouges préservés.
 Aucun nouveau rouge. Qualification locale seulement, pas d'intégration ni attribution
 à l'historique Sairen ; ordre retardé contrôlé toujours distingué de l'ordre natif.
+
+## Revue de composition seule — base origin/master recoupée
+
+Revue du4décembre sur luciepc, branche
+codex/tty-repeated-conclusion-diagnostic-04dec, tête source documentaire
+0924568748c14f50310d7ec7b395bbffeb250fe3. Après fetch, origin/master vaut
+**d5beef3300d43ff3155ad9dcd2a75409dd3e7bda**, également merge-base de cette tête.
+La branche complète ajoute73fichiers par rapport à cette base : NE PAS intégrer sa
+pointe ni toute son ascendance comme lot conclusion. Elle embarque les lecteurs,
+FileSource CP, catalogue ED/backend, anciens témoins et documents concession.
+Aucun de ces travaux n'est une dépendance requise du correctif de rendu.
+
+### Périmètre de code reprenable séparément
+
+| Chemin | Reprise nécessaire |
+| --- | --- |
+| extension/rag3weaver/tty/src/vue.rs | Diff par rapport au master recoupé : état/traitement de présentation par occurrence, arrêt et déclaration du module privé ; correction du seul juge cœur ruche incluse pour obtenir les203verts. |
+| extension/rag3weaver/tty/src/vue/repeated_conclusion_tests.rs | Nouveau fichier complet : rouge discriminant, relais de trames natives, contrôles identité/tours identiques/arrêt. |
+| extension/rag3weaver/src/daemon_host/teammate_tests/conclusion_transport.rs | Nouveau témoin natif complet, modèle scripté et vrai hôte HTTP/SSE ; aucune dépendance lecteur documentaire. |
+| extension/rag3weaver/src/daemon_host/teammate_tests.rs | UNIQUEMENT `mod conclusion_transport;` après `mod command_impasse;`. Ne pas recopier le fichier entier : ses deux autres ajouts workspace_document_families/reader appartiennent aux lots documentaires. |
+
+Documentation liée : ce ticket (provenance initiale db9bcdeccb conservée),
+docs/tty/04-12-2026/{07-diagnostic-conclusion-repetee,08-copie-conclusion-par-occurrence,
+09-juge-ruche-et-tete-tty-qualifies}.md et ticket TTY du cœur ruche. Les autres
+rapports/passations documentaires ne sont pas nécessaires à cette reprise.
+
+Références historiques de code, pour revue et non ordre de fusion :
+889aa32a8b96d42500e12480f70c1d41ddb1ace0 (module/jalon initial),
+67b4b778ed48c5a2abfcc9430ea4048bae023c9f (oracle zone vivante),
+5dbfcc6b3b8658a3a78c6d57541de2751ab4c0c9 (témoin natif + seule déclaration),
+755ef61ac3a5d4e497703aa3f592b0c884cbff09 (relais local),
+17ecc4d8ad3519fe9af91b1433e88f7cd5b1be33 (rendu/contrôles),
+08f9eacc943c6b0df12d3cdf8a27b0c769204571 (copie étrangère/ambiguë),
+580b30c958b88ba52343ecf298a6d12856decbaf (juge du thème).
+Privilégier la sélection des quatre chemins/hunk ci-dessus à la reprise de l'histoire
+complète ;889aa ajoute aussi le ticket alors absent du master, à réconcilier si le
+lot orchestration l'a déjà créé. La dernière qualification203+1 porte580b30c958 sur
+la composition TTY d'origine, pas une composition nouvelle sur master.
+
+### Dépendances et recouvrements vérifiés par lecture
+
+Le blob vue.rs du master recoupé est IDENTIQUE au blob avant conclusion96c99cb8c5 :
+84e7acade67d9e2ed28ab3f11b914eba25366d74. Le diff TTY est donc indépendant des
+incréments documentaires antérieurs. Aucun nouveau Cargo.toml, dépendance ou lockfile
+nécessaire au lot. tty/Cargo.toml, tty/Cargo.lock, tty/src/{flux,endpoint,client}.rs,
+src/daemon_host/{teammate,chat_qui_code}.rs et src/llm.rs sont inchangés entre ce
+master et la tête. Les aides natives depot_inscrit/hote et TokenSink/API de transport
+utilisées existent déjà dans cette base ; le dev-dependency rag3weaver-tty et les
+fonctionnalités code/rag3db-native nécessaires sont existants.
+
+Le relais TTY est opt-in parce qu'il requiert le reçu privé produit par le témoin
+natif. Ses entrées ne viennent pas du module documentaire ni de ses fixtures. Pour
+une composition future, régénérer ce reçu par le témoin natif puis jouer le relais
+sur cette composition ; ne pas intégrer une preuve privée au dépôt ni transférer
+les anciens verts. La suite ordinaire filtre ce seul cas, joué expressément ensuite.
+
+Recouvrements à surveiller lors de l'intégration : vue.rs (état/Token/mailbox/juge),
+sa déclaration de module et l'unique ligne de teammate_tests.rs sont des points
+partagés. Sur le master effectivement lu, aucun changement concurrent de ces blobs
+n'est masqué ; ce constat ne vaut pas verrou sur les branches actives ni promesse
+sur un futur master. Le ticket existe aussi dans la branche orchestration indiquée
+par Lucie ; conserver sa provenance et fusionner les sections documentaires lors de
+la composition, ne pas écraser les apports du propriétaire.
+Aucun besoin de reprendre backend.rs/backend_tools.rs/code_tools.rs/code_tree.rs,
+teammate_tools.rs, workspace_documents, docparsers, gabarits notebook, Cargo racine,
+témoins CP/lecteurs ou fichiers d'autres propriétaires. ED garde sa composition.
+
+### Contrôle statique et limites de la revue
+
+Patch minimal des trois fichiers complets et de la seule déclaration native vérifié
+par `git apply --cached --check` sur un INDEX PRIVÉ chargé de la base exacte ci-dessus.
+Applicabilité statique OK. Aucune application réelle, fusion, branche composée,
+commit produit, build, essai ou rejeu effectué ; aucun travail dans l'arbre principal.
+Ce contrôle n'est PAS une qualification exécutable de la future composition.
+Donc aucun parent ED/documentaire exact à imposer : base minimale recoupée
+**d5beef3300d43ff3155ad9dcd2a75409dd3e7bda**, quatre chemins/hunk séparables ;
+l'intégrateur devra vérifier la nouvelle base réelle et la qualifier.
+
+Preuves privées PC :
+/home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-04-conclusion-repetition/
+composition-review.json, composition-minimal.patch, composition-review.index.
+SHA du patch minimal :30ca49cf16b181d5f96e131a2937777ef97ebbd1436fff23864b1e0fffb284dd.
+Cargo.lock privé docparsers laissé intact : SHA256
+c40231838fb42b416b3e8455f66384c1e4625df4cb24084f2a28da56ebe502c8,
+identique à l'empreinte conservée avant le juge ruche. Aucun dépôt/queue/déploiement.
