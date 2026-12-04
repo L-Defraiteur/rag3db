@@ -644,3 +644,13 @@ lecture brute publique déjà qualifiée, décisions historiques explicitement s
 Le juge seul fournit les lignes inédites et l'attendu. Premier refus conservé,
 aucun contournement de la capacité étroite de l'exécuteur, aucun fournisseur,
 aucun nouveau runner, aucun troisième paiement ni dépôt.
+
+### Premier refus conservé — source `2a2f60e5e5`
+
+[Rapport 07](../04-12-2026/07-normalisation-persistee-par-les-outils-refus-du-rejeu.md) :
+0/1/0 en 5,62 s. Le double a réellement déclaré et relu graphe + rattachement,
+puis sa boucle s'est terminée. L'inspection TTY confirme DECLARED ; son runner
+refuse le manifeste créé (clés declarations/vector_extension hors allowlist)
+avant ouverture, sans exécuter les inédits. Attribution/persistance acquises sur
+ce témoin ; généralisation NONQUALIFIÉE. Frontière de rejeu à coordonner TTY,
+Banc garde le parcours. Arrêt au premier rouge, aucun contournement ni paiement.
