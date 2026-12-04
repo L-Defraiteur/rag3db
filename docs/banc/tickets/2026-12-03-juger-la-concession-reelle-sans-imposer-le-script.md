@@ -756,3 +756,12 @@ Le natif reste ROUGE : MockLlm final refuse6241tokens/max4096 avant step_done,
 puis3pas sans élément réussi. SuiteBanc harnais finale, aucune correction/reprise
 ici. API métier sur reçus ≠clôture complète/DeepSeek/frontend. e34cc6 et anciens
 verdicts/films intacts ; aucun paiement/dépôt/déploiement.
+
+### Suite limitée terminaison du double
+
+Mandat C7 : conserver6241/4096 ; témoin isolé sur l'historique conservé avant
+la réponse finale, puis aligner le mock sur le contrat annoncé du double.
+Aucun historique supprimé dans le parcours, step_done émis par le double et non
+appelé par le juge ; un seul parcours complet après preuve de différence.
+Même requête/projection/juge/droits, aucun changement produit, budget ou délai.
+Arrêt au premier nouveau rouge après correction ; PC seul, zéro payé/dépôt/pose/UI.
