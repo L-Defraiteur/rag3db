@@ -170,3 +170,16 @@ query routes retourne templates:[] ; absence de candidat sur CE chemin, pas
 absence universelle de doc. Pas de scénario entier rejoué, routes/site fabriqués,
 serveur/film/paiement/droits/déploiement/dépôt. Rouge19 et nouveau rouge conservés,
 aucun rejeu après ce dernier. offline-verdict.json sous banc-visitor-short-probe-20261204.
+
+### Lecteur de reçus corrigé hors ligne — Banc
+
+[Rapport21](../../banc/04-12-2026/21-correlation-hors-ligne-du-recu-terminal.md),
+source21a2947302 :8/8 contrôles Pythonrc0 aprèsrouge9d78 (7OK/1erreur) et
+refus intermédiaire NameError conservé. Corrélation scope transcript/manifeste,
+pas, occurrence assistant et tool_call_id/outil/réponse. Mauvaisappel/outil/pas,
+absence/ambiguïté/mismatch refusés. Vrai short-failed-closure retrouvé :
+ok:true/succeeded:false, successful_closure:false ; ended noninféré.
+Rouge natif4149/rapport20 intact ; aucune sonde/scénario relancé. Contrat visiteur
+reste distinct/nonqualifié, recherche routes vide inchangée. Attend constatED
+avant nouvelle sonde ;0paiement/site/service/droits/déploiement/dépôt.
+Pièces banc-terminal-reader-offline-20261204/correlated-receipt.json.
