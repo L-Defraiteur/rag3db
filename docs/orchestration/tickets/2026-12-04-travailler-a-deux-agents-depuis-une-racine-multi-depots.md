@@ -45,3 +45,7 @@ aucun produit partagé, UI, donnée pro, LLM réel, file ou déploiement.
 ## Reprise Archi après dépendance du cache — 4 décembre
 
 Source 00f4a33fae : commentaire include! seul corrigé, assertions inchangées. Nouveau refus de compilation E0277 (ToolDef non Serialize et String + &String), déjà présents au journal E0753 conservé. Aucune session ni invariant produit atteint ; arrêt sans autre correction. Voir [rapport 18](../../rag3weaver-archi/04-12-2026/18-reprise-du-temoin-projet-presence.md).
+
+## Reprise-3 Archi : démarrage partiel des deux sessions
+
+Source 9862db9571, harnais seul corrigé, assertions inchangées. Exercice unique : 0/1/0, 7.57s. Premier invariant manquant : deux clients ordinaires doivent démarrer ; l’un refuse code-multi-root déjà existant, l’autre ouvre sa tâche. Preuve sauvegardée avant assertion ; choix projet/pairs/boîte/livraison NON ATTEINTS. Arrêt sans correction produit ni rejeu. Voir [rapport 19](../../rag3weaver-archi/04-12-2026/19-premier-refus-de-demarrage-des-deux-sessions.md).
