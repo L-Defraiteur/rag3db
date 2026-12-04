@@ -727,3 +727,18 @@ identité. Aucun ID tiré du stock/attendu, aucun lookup secondaire, modificatio
 harnais, interface ED ou parcours natif. Condition de reprise vers fiche non
 établie ; BM25 et avertissements conservés, recherche→fiche NONQUALIFIÉ.
 Les22pièces du manifeste précédent sont revérifiées sans changement.
+
+### Constat documentaire ED : projection publique existante
+
+Relais C7/ED : `config.returnFields` dans les exemples backend_templates rend
+les champs ; `hashsafe` porte l'identité sans promettre son affichage. Source
+publique recoupée : exemple notebook/backend.json, config Note, distincts key
+hashsafe/returnFields. Ce contrat existait ; rapport11 bornait le rendu livré,
+pas l'absence générale de projection dans le produit. Aucun nouveau raccord ED.
+
+Reprise Banc sur branche neuve depuis e34cc6ee0b : le double lit par vrais outils
+l'exemple public, retrouve la déclaration de son entité, projette ses champs
+(dont l'identité déjà déclarée) sans changer hashsafe, puis recherche inchangée
+et fiche via la référence exacte du premier résultat. Lecteur Markdown strict
+avec négatifs absence/ambiguïté, un contrôle natif justifié. Aucune référence
+attendue ou recette dans le prompt visiteur ; garde API/UI, pas de paiement/dépôt/pose.
