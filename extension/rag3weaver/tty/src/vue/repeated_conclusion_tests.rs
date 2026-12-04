@@ -24,12 +24,13 @@ fn one_scripted_conclusion_is_shown_once_even_if_its_copy_overtakes_tokens() {
         v.ligne_de_boite(&copy); trace.push(json!({"mailbox":copy}));
         if copy_first { v.trame(&token); trace.push(token); }
         v.tick(Instant::now()+Duration::from_secs(5));
+        let live_before_end = v.en_cours.clone();
         v.ligne_de_boite(&json!({"id":"diagnostic/t:3","from":"host","kind":"ended","text":"fait sans plan"}));
         let rendered:Vec<String> = v.prendre_lignes().into_iter().map(|l|l.texte).collect();
-        let proof = json!({"fixture_only":true,"copy_first":copy_first,"scripted_generations":generations,"run_finished_events":1,"token_events":1,"trace":trace,"rendered":rendered});
+        let proof = json!({"fixture_only":true,"copy_first":copy_first,"scripted_generations":generations,"run_finished_events":1,"token_events":1,"trace":trace,"rendered":rendered,"live_before_end":live_before_end});
         eprintln!("[tty-conclusion-order-proof] {proof}");
         assert_eq!(generations,1);
-        assert_eq!(rendered.iter().filter(|l|l.contains("Conclusion témoin 742")).count(),1,
+        assert_eq!(rendered.iter().filter(|l|l.contains("Conclusion témoin 742")).count() + usize::from(live_before_end.contains("Conclusion témoin 742")),1,
             "a single generated conclusion must not become two rendered answers: {proof}");
     }
 }
