@@ -45,3 +45,9 @@ l'embedder local, premier tour terminé avant libération, fin RepoIndexed puis
 attente d'un seul second tour et de son message. Deux abonnés IDE. Modèle Callback
 uniquement ; aucun correctif du suiveur. Arrêt au premier rouge ; arrêt utilisateur,
 doublon/reprise et autre tâche restent à qualifier ensuite, sans vert anticipé.
+
+Premier exercice sur `91ba1d2513` : compilation ROUGE101/E0283, ambiguïté
+`name.into()` ligne83 du témoin. Aucun juge exécuté, aucun défaut produit établi.
+Arrêt sans correction ni relance ; preuves PC `validation-i_p_inxy`, restes[]/nettoyé.
+Voir [rapport du témoin](../04-12-2026/10-premier-index-reveil-temoin.md).
+Le ticket reste ouvert ; correction minimale du harnais identifiée dans le rapport.
