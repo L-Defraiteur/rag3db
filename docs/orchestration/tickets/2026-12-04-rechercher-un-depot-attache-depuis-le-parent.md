@@ -122,3 +122,25 @@ Ticket toujours ouvert : juges purs restants et qualification du correctif
 complet **bloquants pour livraison** ; registre de handles et raccord Archi
 distincts. Aucun dépôt, aucun déploiement, poste rendu. Pas de nouvelle
 exécution dans cette reprise bornée.
+
+### Revue et quatre juges manquants — 4 décembre
+
+Sur tête3996612449 propre, source Rust identique à f11, ELF même SHA vérifié
+sous poste : quatre exacts existants joués une fois chacun, **4/0/0,rc0**.
+Ancien manifeste/marque, readers+lien pendant, deux vrais worktrees Git liés,
+assainissement des cinq distants synthétiques existants. Pas de compilation,
+rejeu du témoin parent, union Archi, F9, dépôt ou accès utilisateur/Sairen.
+Preuves PC attached-routing-pure-05,11f/6031B, manifest
+`d9daa466db68c158459bb14e8a629d925083a5e890f96f03815cde7f05de6261`.
+
+**Bloquant P2 avant livraison :** revue statique b5b19ed340, public_remote
+worktrees.rs34, transport SCP sans utilisateur (`git.example:org/server.git`).
+Url::parse admet git.example comme schéma, puis le retour None anticipé empêche
+le repli SCP. L'identité distante connue disparaît du reçu. Le manuel Git
+installé confirme l'utilisateur optionnel ; le parser url2.5.8 accepte le
+point dans le schéma. Cas absent du juge existant (SCP avec git@ seulement).
+Pas de reproduction dynamique ni de fix dans cette reprise ; futur témoin
+rouge à publier AVANT correction. Rapport sections « Revue bornée du candidat »
+et « Quatre juges restants ». Autres limites non bloquantes dans ce périmètre
+borné explicitées ; contrat handles complet et qualification générale restent
+ouverts. Aucun vert de la présente reprise ne lève ce point de revue.

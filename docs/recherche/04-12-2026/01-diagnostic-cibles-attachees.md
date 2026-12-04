@@ -282,3 +282,64 @@ Aucun dépôt/enqueue : branche absente de queue.tsv/log.tsv/landed.tsv au
 contrôle de fin. Aucun rejeu/redépôt après ce vert. Première suite utile :
 revue du candidat produit b5b19ed340 avec ce reçu de qualification bornée,
 puis arbitrage des juges restants et de l'union avec le raccord Archi.
+
+## Revue bornée du candidat b5b19ed340 — 4 décembre
+
+Reprise sur tête propre39966124492f91875c3e4b2efd2238474d099b1f.
+Contrôles existants lus AVANT leur exécution : code_tree_identity_tests.rs et
+identity_receipt_tests dans daemon_host/worktrees.rs. Relu le diff candidat,
+les résolutions des appelants (attache, offres/refus/index, réemploi du dépôt
+principal, marque d'écriture) et le reçu/listing. Pas d'édition produit.
+
+**Bloquant P2 — distant SCP sans utilisateur :** worktrees.rs32–42,
+notamment retour anticipé ligne34. `git.example:org/server.git` est un
+transport SCP valide avec utilisateur SSH implicite. Le manuel git-fetch(1)
+installé autorise [user@] facultatif. Or Url::parse reconnaît git.example
+comme schéma (parser.rs404–418 de url2.5.8 accepte le point). La branche
+« schéma non http/https/ssh/git » rend None immédiatement ; le repli SCP39–43
+n'est pas atteint. Le reçu perd donc l'identité distante publiable au lieu
+de rendre git.example/org/server. Constat statique, PAS une reproduction
+native ni un nouveau test joué. Le juge existant ne couvre que SCP avec
+`git@`, ce qui explique son vert malgré cette lacune. Réserve inscrite au
+ticket existant avant tout futur correctif ; aucun fix dans cette reprise.
+
+**Non bloquant dans ce périmètre :** canonicalisation des occurrences,
+ancien chemin custom.json conservé, labels séparés des clés de stockage,
+marque d'écriture rattachée à l'inscription exacte et absence de copie pour
+résoudre une collision sont cohérents à la lecture et avec les témoins
+bornés. Le listing continue de reprendre des index/ouvrir des backends et
+lit Git sur la racine déjà attachée : il ne faut pas le vendre comme le
+catalogue pur sans ouverture du contrat complet. Cette limite reste explicite,
+comme les handles détenus/révocables et le raccord Archi non composés.
+
+## Quatre juges restants : un passage chacun — 4 décembre
+
+Exécution sous poste CPU32G, cap180s. Aucun Cargo/compilateur : ELF précédent
+SHA2569e8613e76b2e9340f35b7b3742cf504a3cbf1125e9e2f9ef0ec6a980604698ce
+réempreinté sous poste, source Rust3996612449 vérifiée identique à f11d4c9a47,
+SDK2589c50f exporté pour ce binaire. Aucun rejeu du témoin à deux racines.
+
+- Ancien manifeste personnalisé, alias canonique, refus d'ambiguïté et marque
+  d'écriture non transférée : **1/0/0**.
+- Sidecar readers existant et lien pendant de config non écrasés : **1/0/0**.
+- Deux vrais worktrees Git privés du même dépôt, inscriptions distinctes :
+  **1/0/0**,0.01s.
+- Distant HTTPS avec secrets/SSH/SCP avec utilisateur et refus file/local :
+  **1/0/0** (cinq entrées dans un seul juge).
+
+Total de cette reprise : **4/0/0**,rc0, aucun juge joué deux fois. Tous restent
+CPU/fichiers/Git TempDir ; ils ne rouvrent pas de base utilisateur ni de
+moteur natif. Le test worktrees ne qualifie pas le clonage/recalcul d'index,
+le test sidecars ne parcourt pas tous les types de fichiers de base. Avec
+l'exact précédent f11d4c9a47, cinq fonctions distinctes ont désormais un vert
+borné sous le même ELF ; aucun F9/union Archi/dépôt/accès Sairen.
+
+Preuves PC exclusives :
+`/home/lucied/.cache/rag3weaver-build/recherche/attached-routing-pure-05`.
+11 fichiers /6031octets, manifeste SHA256
+`d9daa466db68c158459bb14e8a629d925083a5e890f96f03815cde7f05de6261`,
+réempreinté11/11. Bruts quatre logs, pilote, rc, pin source/ELF et revue
+statique review.json séparés. Dossiers antérieurs intacts, poste rendu,
+worktree/target conservés. Prochaine action utile : arbitrer/corriger le
+point SCP avec un témoin rouge prépublié, avant toute qualification élargie.
+Aucun correctif ni essai supplémentaire autorisé ou lancé dans ce tour.
