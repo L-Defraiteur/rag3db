@@ -121,7 +121,7 @@ Source exacte `291e27cd640db0d1b90528cf5ef1f6c8689ec448`, publiée avant exécut
 arbre propre/sous-module initialisé. **0/1/0,2.84s**, rc101,
 **validation-dx77asc5ROUGE/nettoyé/restes[]**. L'assertion échoue sur l'absence de la
 liste de références dans la vraie réponse, pas sur compilation ni couture vide.
-Aucun autre test, correctif ou rejeu après ce premier rouge.
+Aucun autre témoin natif, correctif ou rejeu après ce premier rouge ; seul le contrôle documentaire des en-têtes est rejoué avant publication.
 
 Hôte réel `http://127.0.0.1:46395`, pas7991. Le corps candidat contient34octets opaques
 avec NUL/nonUTF8, MIME application/octet-stream, SHA256
