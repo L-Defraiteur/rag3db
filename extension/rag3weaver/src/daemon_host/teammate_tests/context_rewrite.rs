@@ -173,7 +173,7 @@ fn three_commented_reads_leave_the_context_as_stubs_with_their_comments() {
     let table = json!({ "context_rewrite": { "mode": "on", "threshold_tokens": 6000, "keep_tokens": 2500, "comment_chars": 1200, "fact_tools": ["search_code", "usages", "callees", "impact", "outline", "grep_files"], "max_facts": 40, "stub_key": "context_rewrite.stub", "facts_key": "context_rewrite.facts" } });
     let (bodies, boite) = one_step(table, COMMENTS);
     let system = messages(&bodies[0])[0]["content"].as_str().unwrap_or_default().to_string();
-    assert!(system.contains("Appris :") && system.contains("Ensuite :"), "the prompt asks for what the result taught, then what comes next: {system}");
+    assert!(system.contains("Progress updates are optional") && !system.contains("Appris :") && !system.contains("Before each tool call after the first"), "routine calls may be silent: {system}");
     // Under the threshold until the fourth read: the fourth call is sent as it is.
     assert!(tool_content(&bodies[3], "call_a").contains("ALPHA-CONTENT-0001"), "under the threshold, nothing is rewritten");
     let last = &bodies[4];
