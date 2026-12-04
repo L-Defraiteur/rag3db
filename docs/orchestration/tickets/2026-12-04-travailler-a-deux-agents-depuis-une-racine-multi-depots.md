@@ -164,3 +164,17 @@ SHA256d29544aaf95d510cd2662f9eee65214f33b2e6ee855e0ba137dc2d751de694b0,
 7755entrées protégées0écart mode/OID. Ce pin n'est pas qualifié par un build ;
 Archi garde la passe après son contrôle de choix de projet. Sources et preuves
 anciennes intactes, aucun target créé, aucun index ou message interfil direct.
+
+## Lot ciblé Recherche : pose initiale atelier, 5 décembre
+
+Refus Archi cf30be4473/a19 recoupé : collision cp config/atelier/templates,
+en AMONT du verrou d'inscription du dépôt. Deux appelants poser_l_atelier
+(CLI atelier et ouvrir_un_dossier) ; pas de verrou autour de cette pose.
+Le manifeste de gabarit peut aussi être vu par le raccourci de l'hôte avant
+sa configuration. Réutiliser la sérialisation existante si adaptée et publier
+la configuration complète, pas préinstaller pour contourner le refus.
+Témoin Rust direct prépublié : config/data vierges, deux appels, premier retenu
+après copie avant configuration ; capturer visibilité finale et instantané
+à CHAQUE retour (types, DB, root, launched_from, templates, livre). Aucun
+backend/index/modèle ni Sairen. Rouge attendu à conserver et diagnostiquer
+avant correction ; aucun nouveau passage TTY, Archi garde l'original inchangé.
