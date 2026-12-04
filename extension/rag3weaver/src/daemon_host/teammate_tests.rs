@@ -3151,3 +3151,6 @@ fn a_fix_ends_only_through_its_verification_gate() {
 }
 
 mod tool_output_search;
+
+#[cfg(all(feature = "code", feature = "rag3db-native", target_os = "linux"))]
+mod codex_reply;
