@@ -95,8 +95,11 @@ fn exercise(name: &'static str, input: &[u8], marker: &str, anchor: Value, refus
                         }
                     };
                     observed.calls.push(json!({"name":name,"arguments":args}));
+                    let text = if name == "step_done" {
+                        format!("Lecture documentaire : {}. Refus hors périmètre : {}.", results[1]["content"], results[2]["content"])
+                    } else { String::new() };
                     drop(observed);
-                    answer(turns, opts, sink, "", vec![(name, args.to_string())])
+                    answer(turns, opts, sink, &text, vec![(name, args.to_string())])
                 },
             )))
         },
