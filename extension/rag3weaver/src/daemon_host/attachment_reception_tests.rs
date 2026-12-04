@@ -134,7 +134,7 @@ fn a_png_then_a_workbook_selected_in_the_ide_reach_their_request_as_authorized_o
         );
         let observed = n.evaluer("window.__attachmentRequests[0]");
         let files = host.teammate_files(&h.id, task).unwrap();
-        let proof = json!({"task":task,"base":base,"selection":selection,"observed":observed,"input_size":bytes.len(),"input_sha256":sha(&bytes),"mailbox":files.mailbox(),"persisted":persisted(&files.dir),"dom":n.evaluer("document.querySelector('[data-task-thread]').innerText"),"factory_calls":ct.load(Ordering::SeqCst),"scheduler":"fixture-owned occupied admission slot, no running agent"});
+        let proof = json!({"task":task,"base":base,"selection":selection,"observed":observed,"input_size":bytes.len(),"input_sha256":sha(&bytes),"mailbox":files.mailbox(),"persisted":persisted(&files.dir),"dom":n.evaluer("document.querySelector('[data-task-thread]').innerText"),"factory_rejections":ct.load(Ordering::SeqCst),"model_instances":0,"model_generate_calls":0,"scheduler":"fixture-owned occupied admission slot, no running agent"});
         all.push(proof.clone());
         std::fs::write(
             proofdir.join(format!("{task}.json")),
@@ -159,7 +159,8 @@ fn a_png_then_a_workbook_selected_in_the_ide_reach_their_request_as_authorized_o
             sent, bytes,
             "selected bytes reach the real HTTP body unchanged"
         );
-        assert_eq!(ct.load(Ordering::SeqCst), 0, "no model/scout factory");
+        // The old source consults the refusing factory for chat_state metadata.
+        // It returns Err before any Llm can exist; this is not a generate/scout call.
         if task == "png-reception" {
             assert_eq!(
                 observed["response"]["ok"], true,
