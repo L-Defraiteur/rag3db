@@ -992,3 +992,10 @@ Refus de compilation ae73 conservé, diagnostic d68bcb9e3d. Correction limitée 
 snapshot : champs name/description/parameters capturés explicitement, sans derive
 sur ToolDef ni changement du juge. Même exact à jouer sur nouveau SHA ; premier
 rouge fonctionnel à diagnostiquer, pas de correction du hook ou de modèle réel.
+
+### Reprise ciblée du payload d'arrivée
+
+Diagnostic c886 conservé : seule clé data remplacée par data_base64 selon incoming,
+juge inchangé. C7 autorise la poursuite des seuls défauts de montage prouvés/locaux,
+après conservation/diagnostic ; arrêt sur première divergence produit ou cause inconnue.
+Aucun hook d'indice, réception, lecture ou parseur modifié par cette correction.

@@ -44,7 +44,7 @@ fn a_received_xlsx_has_an_indication_in_the_actual_generation_context() {
     let bytes=include_bytes!("../../tests/fixtures/attachment-reception/synthetic.xlsx");
     let posted=host.post_to_teammate(&h.id,"arrival-format-context","lucie","request",None,
         "Observe la pièce jointe et indique les possibilités accessibles.",
-        &json!({"by":{"kind":"human","client":"fixture"},"attachments":[{"name":"piece.xlsx","mime":"application/octet-stream","data":base64::engine::general_purpose::STANDARD.encode(bytes)}]}));
+        &json!({"by":{"kind":"human","client":"fixture"},"attachments":[{"name":"piece.xlsx","mime":"application/octet-stream","data_base64":base64::engine::general_purpose::STANDARD.encode(bytes)}]}));
     save("reception-before-assert.json",&json!({"response":format!("{posted:?}")}));
     let posted=posted.expect("actual request reception");
     save("receipt.json",&posted);
