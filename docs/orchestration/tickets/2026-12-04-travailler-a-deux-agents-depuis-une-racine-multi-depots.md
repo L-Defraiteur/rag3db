@@ -57,3 +57,17 @@ Source bfdf2fe6e1, une passe : 0/1/0, 7.47s. Barrière sur première tâche rée
 ## Diagnostic du choix avant premier tour — Archi
 
 Lecture seule après bb8f198379 : resolve_project valide un choix fourni, project_of_task retombe sur implicite sans proposer les appartenances déclarées. Route mailbox : project validé avant demande mais affecté APRÈS post_to_teammate/start ; ordre à traiter au raccord hôte. Proposition minimale : contexte de candidats depuis déclaration/racine d’origine, sans sélection ; geste explicite validé et persisté via set_task_project AVANT premier tour. TTY n’envoie pas project sur ce pin ; propriétaire averti, aucun client modifié. Attention : une question host naïve n’est pas reconnue par open_question. Prochain témoin proposé : contexte avant generate sans mutation, puis request portant B avec registre B déjà fixé au premier callback, refus inconnu et réouverture. NON ÉCRIT/NON JOUÉ. Voir [rapport21](../../rag3weaver-archi/04-12-2026/21-choix-du-projet-avant-le-premier-tour.md). Recherche garde attachement ; TTY essai réel ; pairs/livraison restent distincts.
+
+
+## 5 décembre — premier témoin TTY riche sur e4ec, refus de recette
+
+Harnais0928d604d191280c4addbdb77447d6097b90dce4/branchecodex/tty-project-choice-synthetic-05dec,
+produit exact e4ec99625e. Rapport docs/tty/05-12-2026/03-premier-temoin-choix-projet-tty.md.
+UNE préparation : garde_target refuse le target hôte (provenance crate racine)
+pour buildTTY (provenance attendue /tty), avant compilation/client/hôte/modèle.
+Premier rouge arrêté ; aucun verdict sur choix interactif ni reprise.
+Harnais publié : PTY riche unique, racine synthétique à2projets, sans --repo/projet
+juge ; réponse utilisateur ordinaire, jamais set_task_project injecté. Non exécuté.
+Reprise prévue : targetTTY neuf distinct, garder target hôte/ancienTTY intacts,
+puis une passe ciblée si build vert. CoordinationArchi reçue ; runtime/ACL inchangés.
+Conclusion d647 reste distincte ; pas de Sairen/fetch/modèle réel/déploiement.
