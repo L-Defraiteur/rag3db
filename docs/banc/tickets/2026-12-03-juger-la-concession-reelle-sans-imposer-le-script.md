@@ -805,3 +805,11 @@ Référence de source autorisée/version à transporter avant implémentation ; 
 chemin/backend inventé par l'indice. Complément Archi5c3 : sélection de fichiers
 non-images existe, transport sous images puis refus MIME ; réception XLSX non livrée.
 CP lecture, TTY détection, Archi réception, ED indice restent les propriétaires séparés.
+
+### Destination de la pièce précisée par Lucie
+
+La PJ reçue est un fichier du workspace de la tâche ; usage ou import dans un backend
+ensuite au choix de l'agent. ED n'annonce ni backend ni parseur comme préalable à la
+réception/copie. L'indice reste lié au format vérifié et au catalogue effectivement
+offert ; aucune utilisation unique imposée. Le contrat local et ses rouges restent
+séparés de la réception portée par Archi, dont le témoin est ajusté dans son lot.

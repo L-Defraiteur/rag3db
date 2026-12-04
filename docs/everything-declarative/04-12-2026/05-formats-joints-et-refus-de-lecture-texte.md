@@ -108,3 +108,18 @@ PC : /home/lucied/git_workspaces/ed/04-12-2026-format-hints-contract.
 Contrat et cas seulement ; aucun runtime, service, test lourd, modèle, droits, UI,
 file de dépôt ou sonde Banc modifiés. Le développement attend le recoupement de
 propriété ci-dessus, pas une nouvelle dépendance du lot visiteur.
+
+## Destination précisée par Lucie : fichier du workspace de la tâche
+
+La pièce jointe reçue est un fichier du workspace de la tâche. La réception et la
+conservation des octets ne dépendent ni d'un parseur disponible ni de la création
+d'un backend. L'agent choisit ensuite son usage autorisé : lecture, copie, import
+éventuel dans un backend, ou autre traitement offert. L'indice de format ne doit
+présenter ni l'import ni create_backend comme préalable ou usage obligatoire.
+
+La référence de source du contrat local doit donc désigner ce fichier autorisé et
+sa version dans la tâche. Un backend est une destination ultérieure facultative,
+pas l'identité de la pièce reçue. Si aucun lecteur direct n'est offert, la découverte
+de capacités reste une possibilité exposée par le catalogue, pas une condition pour
+recevoir ou copier le fichier. Cette clarification ne livre aucun raccord runtime
+et ne transforme pas les rouges de réception ou d'indice en verts.
