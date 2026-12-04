@@ -9,3 +9,7 @@ description = "Reads documents (spreadsheets first) into a typed representation 
 calamine = "0.38"
 csv = "1"
 serde = { version = "1", features = ["derive"] }
+# Existing project dependencies, also used transitively by calamine.
+quick-xml = "=0.42.0"
+flate2 = "1"
+crc32fast = "1"
