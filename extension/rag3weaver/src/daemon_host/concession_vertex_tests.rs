@@ -506,7 +506,7 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
                 },
                 4=>{
                     let contract:Value=serde_json::from_str(&response("read_declaration")).unwrap();s["created_contract_response"]=contract.clone();
-                    let reader=opts.tools.iter().filter(|t|t.parameters["properties"].get("path").is_some()&&t.description.to_lowercase().contains("document")&&t.parameters["required"].as_array().is_none_or(|a|a.iter().all(|v|matches!(v.as_str(),Some("path"|"backend"))))).min_by_key(|t|t.parameters["properties"].as_object().map_or(usize::MAX,|p|p.len()));
+                    let reader=opts.tools.iter().filter(|t|t.parameters["properties"]["backend"]["enum"].as_array().is_some_and(|a|a.contains(&s["target_from_offered_enum"]))&&t.parameters["properties"].get("path").is_some()&&t.description.to_lowercase().contains("document")&&t.parameters["required"].as_array().is_none_or(|a|a.iter().all(|v|matches!(v.as_str(),Some("path"|"backend"))))).min_by_key(|t|t.parameters["properties"].as_object().map_or(usize::MAX,|p|p.len()));
                     if contract["ok"]==false{stop(&mut s,"created contract read refused")}
                     else if let Some(reader)=reader{
                         let manifest:Value=serde_json::from_str(contract["content"].as_str().unwrap()).unwrap();let copied=s["creation"]["result"]["files"][0].as_str().unwrap().to_string();let parent=Path::new(&copied).parent().unwrap();
@@ -518,7 +518,7 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
                 },
                 5=>{
                     let name=s["metadata_reader_from_contract"].as_str().unwrap_or("");let raw=response(name);s["metadata_response"]=json!(raw);let metadata:Value=serde_json::from_str(&raw).unwrap_or(Value::Null);
-                    let sample=opts.tools.iter().find(|t|t.parameters["properties"].get("path").is_some()&&t.parameters["properties"].get("limit").is_some()&&t.description.to_lowercase().contains("document")&&t.parameters["required"].as_array().is_none_or(|a|a.iter().all(|v|matches!(v.as_str(),Some("path"|"backend"|"sheet"|"start"|"limit")))));
+                    let sample=opts.tools.iter().find(|t|t.parameters["properties"]["backend"]["enum"].as_array().is_some_and(|a|a.contains(&s["target_from_offered_enum"]))&&t.parameters["properties"].get("path").is_some()&&t.parameters["properties"].get("limit").is_some()&&t.description.to_lowercase().contains("document")&&t.parameters["required"].as_array().is_none_or(|a|a.iter().all(|v|matches!(v.as_str(),Some("path"|"backend"|"sheet"|"start"|"limit")))));
                     if metadata.is_null()||metadata["ok"]==false||metadata.get("error").is_some(){stop(&mut s,"metadata reader refused or returned an unrecognised contract; inspect receipt before replay")}
                     else if let Some(reader)=sample{
                         let mut args=json!({"backend":s["target_from_offered_enum"],"path":s["document_path_from_contract"],"limit":2});if reader.parameters["properties"].get("start").is_some(){args["start"]=json!(0);}

@@ -553,3 +553,13 @@ listée. Aucun nom de gabarit/lecteur, ligne attendue, oracle ou source interne
 fourni au conducteur. Même DealerFixture/Agent/Etanche, callbacks inertes locaux.
 Vise metadata, ligne bornée et colonnes d'origine ; premier rouge conservé sans
 rejeu aveugle, pas de fournisseur ni nouveau registre/exécuteur/file.
+
+Premier rouge du conducteur2350668d9e conservé :0/1/0/2.25s,
+validation-vlhnswec ROUGE/nettoyé/restes[]. Recherche document→code/donnees,
+contrats lus, choix par format XLSX réel, création et contrat relu dans même pas.
+Erreur de sélection locale : «documentation» a fait choisir backend_templates
+comme lecteur, ajout backend hors de son schema refusé correctement. Pas défaut
+ED ou absence de lecteur : vrais lecteurs présents dans le catalogue. Correction
+DU TEST uniquement : exiger path et enum backend contenant la cible autorisée,
+en plus de la capacité ; pas nom de lecteur imposé, pas changement de droits.
+Reprise discriminante justifiée après diagnostic, preuves initiales immuables.
