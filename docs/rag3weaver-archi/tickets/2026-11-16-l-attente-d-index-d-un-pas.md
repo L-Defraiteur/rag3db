@@ -69,3 +69,17 @@ step_done réussi, ended présent, aucun answered_nothing. Si le second tour est
 atteint : réponse textuelle de résultat unique en boîte + clôture normale, pas
 seulement done. Preuve intermédiaire persistée avant le premier assert de normalité.
 Publication avant exercice unique ; anciens rouges intacts, runtime inchangé.
+
+### Rouge discriminant avec premier tour normal
+
+Témoin renforcé publié `23a4ea5993`, exercice unique : **0/1/0**,17,63s,
+`validation-nrimr881` ROUGE101/restes[]/nettoyé.15fichiersRust autonomes.
+Avant barrière libérée : vraie réponse en boîte unique, step_done réussi,
+ended « fait sans plan », aucun answered_nothing. Après : RepoIndexedid102
+(ok,15fichiers/15symboles) reçu par les deux abonnésIDE.
+**Premier invariant manquant : aucun verdict dans la boîte de la tâche**,
+pas de ligne background/message ; aucun tour2 après10s.
+Le défaut de livraison est isolé sur cette séquence normale ; réponse/clôture
+du tour2 NON ATTEINTES, reprise/arrêt/autre tâche non qualifiés.
+Arrêt sans runtime ni nouveau run. Rapport10 contient chronologie et hashes ;
+anciens rouges inchangés. Ticket reste ouvert.

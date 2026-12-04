@@ -89,3 +89,52 @@ Précision C7 reçue pendant cette passe : prochaine fixture autonome à **15 fi
 barrière. Faire émettre une vraie réponse avant step_done et juger le vrai texte
 visible/notice, pas done seul. Ces changements restent NON APPLIQUÉS à ce point
 d'arrêt ; doublon/reprise, arrêt utilisateur et autre tâche restent non qualifiés.
+
+## Témoin renforcé : premier invariant produit manquant
+
+Source publiée **23a4ea599399cbd9baa11959c9e1479327addf3b**, exercice unique
+autorisé, même filtre/SDK/verrou/target/bornes. Aucun runtime modifié.
+Fixture autonome de 15 fichiers .rs, barrière conservée ; Mock émet du vrai texte
+avant step_done. Le reçu réel est contrôlé en boîte (report teammate/host_copy),
+pas dans le seul champ done. L'oracle du second tour exige aussi une réponse
+textuelle réelle unique et une clôture normale s'il est atteint.
+
+Résultat : **0 passé / 1 échec / 0 ignoré**, 17,63 s.
+`validation-nrimr881` : ROUGE101/restes[]/nettoyé=true.
+
+Avant de libérer l'index, invariants vérifiés :
+
+- premier step_done succeeded=true ;
+- **une** vraie réponse de l'équipier en boîte : « Le premier index est lancé en
+  fond. Ce premier tour est terminé ; je te préviendrai du résultat. » ;
+- aucun answered_nothing, ended « fait sans plan » à 1796407722725 ;
+- vrai index actif, barrière de vecteurs tenue, aucun RepoIndexed encore publié.
+
+Après libération, RepoIndexed **id102** à 1796407727697, ok=true,
+**15 fichiers / 15 symboles**, erreur=null, durée5049ms. Les deux abonnés IDE
+reçoivent le même id102 : un seul achèvement, deux destinataires.
+
+**Premier invariant manquant : livraison du verdict à la boîte de la tâche
+demandeuse.** Après10s, aucune ligne background/message ni verdict dans la boîte,
+une seule frontière de modèle et un seul ended. Le second tour, sa réponse de
+résultat et sa clôture ne sont donc pas atteints. Ce rouge ne dépend plus du
+premier harnais muet : sa réponse et sa fin normales sont attestées avant la
+fin d'index. Il ne prouve pas encore doublon/reprise, arrêt utilisateur, autre
+tâche ou passage navigateur ; les abonnés sont de vrais récepteurs du flux IDE,
+la réponse utilisateur est attestée par le reçu en boîte, pas un DOM.
+
+Arrêt à ce rouge, **aucun correctif runtime ni nouvel essai**. Les journaux91ba
+et3297 restent intacts. Première suite utile : raccorder la fin au mécanisme de
+message/réveil de fond existant, avec association explicite tâche/exécution et
+contrôles d'arrêt/déduplication ; périmètre à reprendre séparément.
+
+Preuves locales PC à conserver :
+
+- `/home/lucied/.cache/rag3weaver-build/archi-first-index-wake-20261204/run-23a4.sh`
+- `/home/lucied/.cache/rag3weaver-build/archi-first-index-wake-20261204/run-23a4.log`,
+  SHA256 `dd1407e4cc59016b9e7c5a01de31d6a6a40e76724c1ac9e8c5d18a248d047ad0`.
+- `/home/lucied/.cache/rag3weaver-build/archi-first-index-wake-20261204/evidence-23a4.json`,
+  SHA256 `d43d0d97f590b352c62371000e22c3b8da4877c2820a87411022f6bcd174cf25`.
+- `/home/lucied/.cache/rag3weaver-build/validations/validation-nrimr881/verdict.json`.
+
+Aucun fournisseur réel, aucune session Sairen, aucun service partagé ou file.
