@@ -32,7 +32,7 @@ fn a_selected_xlsx_is_advised_read_and_its_cell_visible_in_hd(){
             }
             let actual:Value=serde_json::from_str(&replies[0].content).unwrap_or(Value::Null);
             let visible=actual["result"]["segments"].to_string();save(&out,"actual-reader.json",&actual);
-            MockLlm::new(&visible).generate(turns,opts,sink)
+            answer(turns,opts,sink,&visible,vec![("step_done".into(),json!({"item":"","succeeded":true,"done":"Cellules lues et repères publiés.","remaining":""}).to_string())])
         })) as Arc<dyn Llm>)
     });
     let host=Arc::new(hote(d.path(),model).with_user_token("local-user-fixture".into()).with_task_attachment_reception(4096).unwrap().with_modele_nomme(Arc::new(|_|Err("no provider or named model admitted in local browser witness".into()))).with_runs_root(proof.join("runs")).with_gate_dir(d.path().join("gate")));
@@ -55,7 +55,7 @@ fn a_selected_xlsx_is_advised_read_and_its_cell_visible_in_hd(){
     save(&proof,"selected-ui.json",&n.evaluer("({attached:document.querySelector('[data-attached]').innerText,files:[...document.querySelector('[data-task-thread] input[type=file]').files].map(f=>({name:f.name,size:f.size,type:f.type}))})"));
     n.evaluer("document.querySelector('[data-task-thread] [data-editor]').focus();true");n.commande("Input.insertText",json!({"text":"Quelles valeurs contient la pièce jointe ? Donne leurs repères."}));hold(&mut n,3);
     n.cliquer("[data-thread-send]");n.attendre("window.__receipts.length===1","actual UI mailbox receipt");let receipt=n.evaluer("window.__receipts[0]");save(&proof,"ui-receipt.json",&receipt);
-    let sent=base64::engine::general_purpose::STANDARD.decode(receipt["request"]["attachments"][0]["data_base64"].as_str().expect("real document envelope")).unwrap();assert_eq!(sent,bytes);assert_eq!(receipt["status"],200);
+    let sent=base64::engine::general_purpose::STANDARD.decode(receipt["request"]["attachments"][0]["data_base64"].as_str().expect("real document envelope")).unwrap();assert_eq!(sent,bytes);assert_eq!(receipt["status"],200);assert_eq!(receipt["response"]["result"]["line"]["by"]["kind"],"human");
     n.attendre("document.querySelector('[data-task-thread]').innerText.includes('attachment-witness-only')&&document.querySelector('[data-task-thread]').innerText.includes('Synthetic')","real reader cell and anchor visible in task thread");
     let files=host.teammate_files(&h.id,"arrival-reader-hd").unwrap();let task=host.tache(&h.id,"arrival-reader-hd").unwrap();let chat=host.chat_state(&task.id).unwrap();
     save(&proof,"published-proof.json",&json!({"base":base,"parent_id":h.id,"task_id":task.id,"mailbox":files.mailbox(),"chat":chat,"model_frames":*captured.lock().unwrap(),"dom":n.evaluer("({text:document.querySelector('[data-task-thread]').innerText,viewport:[innerWidth,innerHeight,devicePixelRatio]})"),"decisions_scripted":true,"paid_calls":0}));
