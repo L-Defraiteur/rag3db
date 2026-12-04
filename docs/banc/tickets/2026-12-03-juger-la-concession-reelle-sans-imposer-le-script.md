@@ -784,3 +784,12 @@ Source/code_tools peut rendre du texte lossy, secours FileTools refuse le non-UT
 coordination CP/documents et raccord des pièces à confirmer avant diff runtime.
 Cas préparés NON JOUÉS, aucune capacité produit nouvelle revendiquée. Banc garde
 parcours public/sonde ; ni Vertex ni action sur le lot visiteur.
+
+### Témoins locaux de la frontière ED après coordination
+
+CP possède ReadFileNode/code_tools (aucun verrou) ; Archi réception/occurrence,
+TTY reconnaissance sur octets. ED reprend uniquement format déjà vérifié + catalogue
+final → indice. Module de contrat local inactif (aucun appel runtime), témoins utilisant
+les vrais schémas document_views et backend_templates, filtre selected_tools existant
+pour les restrictions enfant. Premier rouge à acquérir puis arrêt/diagnostic ; aucune
+pièce reçue, détection, read_file, réception, Node ou contexte modèle modifiés.
