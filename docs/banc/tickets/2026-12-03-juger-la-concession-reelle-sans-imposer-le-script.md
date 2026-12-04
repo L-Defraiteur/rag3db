@@ -1067,3 +1067,7 @@ film/tracesmêmesurrouge,arrêtpremiernouveaurouge. Pasdepayant/ADC/dépôt/pose
 ## 4 décembre — réception XLSX et lecture HD sur composition ED
 
 Rapport `../04-12-2026/35-piece-xlsx-indice-lecture-fil-hd.md` : base ED125f672f, témoin2cf0dc7274, 1/0/0 en24,92s. Réception réelle, indice du tour, read_document réel et cellule visible dans export1080p acquis sur petit XLSX synthétique privé opt-in. Film13 conservé dans démos/2026-12-04 sur PC. Ni stock concession complet ni modèle réel. Limites explicites : requête UI signée agent ; double sans step_done, trois pas répétés, clôture non qualifiée. Arrêt technique rejoint sans reste. Aucun paiement/rejeu pour ces limites ; preuves et suite ciblée au rapport35.
+
+## 4 décembre — suite fin de tour XLSX
+
+Rapport36 `../04-12-2026/36-cellule-xlsx-et-fin-de-tour-utilisateur.md` : TTY4a3/5b9 pertinent sans import de matrice. Rouge causal61eef (trois pas), puis doublef99ff répond avec les segments réels et propose un seul step_done. Entrée utilisateur par titre local, cellule réelle et fin réussie dans boîte, conclusion visible sans répétition dans film14HD. Test natif encore0/1/0 : dernière assertion cherche littéralement step_done au lieu de sa conclusion rendue ; arrêt au premier nouveau rouge, sans corriger/rejouer. Films/reçus des deux passes conservés, aucune dépense. Limites et prochaine correction du seul oracle au rapport36.
