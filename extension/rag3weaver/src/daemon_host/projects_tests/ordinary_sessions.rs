@@ -104,7 +104,11 @@ fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
     evidence["stage"]=json!("before_project_choice_judge");
     save(&evidence);
     println!("ORDINARY_PROJECT_EVIDENCE={evidence}");
-    let exposure=serde_json::to_string(&outputs).unwrap()+&serde_json::to_string(&observations.iter().map(|o|o["turns"].clone()).collect::<Vec<_>>()).unwrap();
-    assert!(exposure.contains(project_a)&&exposure.contains(project_b),
-        "[first invariant: project resolution or choice] two declared projects share the actual root, but ordinary sessions never receive their choices; implicit association is not a selection: {evidence}");
+    for output in &outputs {
+        let session = output["session"].as_str().unwrap();
+        let observed: Vec<_> = observations.iter().filter(|o| o["turns"].to_string().contains(session)).collect();
+        let exposure = output.to_string() + &serde_json::to_string(&observed.iter().map(|o| &o["turns"]).collect::<Vec<_>>()).unwrap();
+        assert!(exposure.contains(project_a)&&exposure.contains(project_b),
+            "[first invariant: project resolution or choice] {session} never receives the declared choices for the shared root; implicit association is not a selection: {evidence}");
+    }
 }
