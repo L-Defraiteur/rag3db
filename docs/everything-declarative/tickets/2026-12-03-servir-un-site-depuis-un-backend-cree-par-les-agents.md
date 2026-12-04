@@ -192,3 +192,16 @@ routes→nom réellement retourné→README→appels backend_templates mentionn�
 ce texte. Aucun chemin exemple dans le prompt. Collecte durable avantcleanup,
 clôture limitée à cette inspection, pas livraison métier annoncée. Si vert,
 la suite reste livraison scriptée puis visiteur local ; arrêt premierrouge.
+
+### Exemple ED réellement découvert — livraison arrêtée à compilation
+
+[Rapport22](../../banc/04-12-2026/22-contrat-ed-decouvert-et-refus-de-compilation-site.md).
+PinEDbad60 composé ; source38aafdd281 :1/0/0,1,83s, vraie recherche routes→
+notebook retourné→README→deux chemins exemples tirés du texte, reçus durables.
+Inspection seule réussie, pas livraison métier. Source9be047eabb préparant
+routes/vue pardeclare_set et navigateur local : compilationrc101/E0596,
+shutdown mutable demandé surArcBackend dansharnais. Aucun test livraison joué,
+serveur/film/premièreimage ; arrêt premierrefus,sansrejeu. Suite Banc : retrouver
+propriétéunique aprèsjoin pourshutdown, sansr ouvrir/copierbase/changerdroits.
+PreuvesPC banc-visitor-{ed-discovery,site-delivery}-20261204. Zéropaid/SDK,
+expositionpublique,droits,dépôt,déploiement. Troisverdicts distincts conservés.
