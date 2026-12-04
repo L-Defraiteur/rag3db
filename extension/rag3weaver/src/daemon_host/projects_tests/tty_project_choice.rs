@@ -100,7 +100,8 @@ finally:
     let wait=|ends:usize| {
         let until=Instant::now()+Duration::from_secs(30);
         loop{
-            if let Some(t)=host.taches.lock().unwrap().values().find(|t|t.nom=="tty-project-choice").cloned(){
+            let current={host.taches.lock().unwrap().values().find(|t|t.nom=="tty-project-choice").cloned()};
+            if let Some(t)=current{
                 if let Ok(files)=host.teammate_files(&t.parent,"tty-project-choice"){
                     let box_=files.mailbox();
                     if box_.iter().filter(|l|l["kind"]=="ended").count()>=ends && !host.teammate_running(&t.parent,"tty-project-choice"){return Some((t,box_));}
@@ -132,6 +133,11 @@ finally:
     std::fs::write(dir.join("proof.json"),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();
     assert!(second.is_some(),"premier maillon : réponse ordinaire non reçue");
     assert!(observations.iter().any(|o|o["turns"].to_string().contains(answer)),"réponse passée par vrai TTY");
+    // If an explicit selection operation is offered, the passive script is insufficient:
+    // do not attribute its inaction to the product. This witness stops on the interface gap only.
+    let project_tool=observations.iter().any(|o|o["tools"].as_array().unwrap().iter().any(|t|
+        t["name"].as_str().is_some_and(|n|n.contains("project"))));
+    assert!(!project_tool,"un outil projet existe : adapter le double avant tout verdict produit");
     assert_eq!(proof["after_user_answer"]["selected_project"],"borealis-fixture",
         "premier maillon : réponse utilisateur reçue mais choix non persisté ; reprise NON tentée");
 }
