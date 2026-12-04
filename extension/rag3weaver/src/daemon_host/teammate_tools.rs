@@ -297,7 +297,12 @@ impl ToolBox for Etanche<'_> {
         self.par_le_backend(call, |o| o.call_with(call, run, inv))
     }
     fn tool_defs(&self) -> Vec<ToolDef> {
-        self.defs.clone()
+        // A step can create a backend between two model generations. Reuse the
+        // same task-scoped facade as at step preparation, without rebuilding
+        // the step or lending a backend created by another task.
+        let mut defs = self.defs.clone();
+        self.host.defs_with_created_backends(&self.boite, &mut defs);
+        defs
     }
 }
 
