@@ -23,3 +23,11 @@ Avant de télécharger, vérifier le SSD disponible et le support réel de cette
 Reprendre la petite tâche A17 à deux agents sur données synthétiques, avec la même demande, les mêmes outils et le même juge que la référence scriptée. Démarrer la capture et la trace avant le premier appel réel. Vérifier délégation, lecture effective par l’équipier, rapport de résultat écrit par le parent et clôture vérifiée. Le modèle ne voit pas le résultat attendu. Garder aussi les échecs. Mesurer le temps jusqu’au premier appel d’outil valide et jusqu’au résultat, les appels invalides ou répétés, le débit de décodage, le contexte, la VRAM maximale, la RAM et les lectures SSD. Distinguer à froid et à chaud si le premier passage justifie un second.
 
 Clore avec un verdict borné au matériel et au scénario, les preuves, et la confirmation de libération du GPU. Un problème de compatibilité documenté avant chargement est également un résultat utile. Aucun téléchargement, achat, build ni essai demandé au titre de cette prise de note.
+
+## Créneau précisé par Lucie et préchargement
+
+Préchargement sur le SSD de luciepc autorisé immédiatement. Pour l’inférence, préférer minuit inclus à 9 h exclues, heure de Paris. Ce créneau ne dispense jamais du contrôle que seat1 est libre. Ne pas commencer si la durée bornée de l’essai et du nettoyage dépasse 9 h. Prévoir la libération anticipée si Lucie reprend le jeu. Le décideur Qwen et les modèles d’embedding occupent déjà l’autre R9700 (04:00.0 selon le relevé matériel) ; ne jamais lui allouer de couche, y déporter un expert ou arrêter ses services. Vérifier l’exclusion de ce GPU du processus avant chargement et son absence d’allocation par le processus pendant l’essai. À défaut d’isolation vérifiable, suspendre.
+
+Révision Hugging Face épinglée à 85a51187d937d87d799be9a10fa30732ee31432c. Deux shards texte UD-Q4_K_XL, 36 239 364 384 octets attendus en tout, sans projection vision ni engram alternatif. Répertoire privé de travail sur le PC :
+`/home/lucied/models/unsloth/Qwen4-35B-A3B-GGUF/85a51187d937d87d799be9a10fa30732ee31432c/UD-Q4_K_XL/`.
+Le préchargement qwen4-seat1-preload-04dec écrit en .part et vérifie taille et SHA-256 LFS avant de publier chaque fichier sous son nom final. Ce transfert ne charge aucun modèle en VRAM et ne programme pas de service d’inférence récurrent.
