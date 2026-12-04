@@ -39,6 +39,7 @@ mod carry_over_by_the_host;
 mod closing;
 mod code_output_limit;
 mod command_impasse;
+mod conclusion_transport;
 mod commit_each_turn;
 mod commit_what_was_written;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
