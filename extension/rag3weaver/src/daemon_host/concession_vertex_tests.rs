@@ -478,12 +478,40 @@ fn public_root_tools_discover_a_template_and_read_its_created_contract() {
                     let path=made["result"]["manifest"].as_str().unwrap();
                     let read=opts.tools.iter().find(|t|t.name=="read_declaration").unwrap();
                     s["created_selector_offered"]=json!(read.parameters["properties"].get("backend").is_some());
-                    // The path comes from the real result; no backend selector invented outside the offered schema.
-                    vec![("read_declaration",json!({"path":path}))]
+                    // Only use the selector once it exists in the refreshed public schema.
+                    if let Some(names)=read.parameters["properties"]["backend"]["enum"].as_array() {
+                        let name=names.iter().filter_map(Value::as_str).find(|n|Some(*n)==made["result"]["name"].as_str()).unwrap();
+                        s["target_from_offered_enum"]=json!(name);
+                        vec![("read_declaration",json!({"backend":name,"path":Path::new(path).file_name().unwrap()})),("list_declarations",json!({"backend":name}))]
+                    } else {vec![("read_declaration",json!({"path":path}))]}
+                },
+                4=>{
+                    s["created_contract_response"]=json!(response("read_declaration"));
+                    let listed:Value=serde_json::from_str(&response("list_declarations")).unwrap();
+                    let doc=listed["paths"].as_array().and_then(|a|a.iter().filter_map(Value::as_str).find(|p|p.ends_with("README.md")));
+                    match doc {
+                        Some(path)=>vec![("read_declaration",json!({"backend":s["target_from_offered_enum"],"path":path}))],
+                        None=>{s["gap"]=json!("created template has no listed public README");vec![("step_done",json!({"item":"","done":"Contrat documentaire public manquant","succeeded":false,"remaining":""}))]}
+                    }
+                },
+                5=>{
+                    s["created_readme_response"]=json!(response("read_declaration"));
+                    let initial=s["steps"][0]["offered"].as_array().unwrap();
+                    let reader=opts.tools.iter().find(|t|!initial.iter().any(|d|d["function"]["name"]==t.name)&&t.parameters["properties"].get("path").is_some()&&t.description.to_lowercase().contains("document"));
+                    if let Some(reader)=reader {
+                        let path=s["creation"]["result"]["files"][0].as_str().unwrap();
+                        s["metadata_reader_from_public_contract"]=json!(reader.name);
+                        vec![(reader.name.as_str(),json!({"backend":s["target_from_offered_enum"],"path":path}))]
+                    } else {
+                        s["gap"]=json!("no document reader exposed by the publicly named template; contract opening now works");
+                        vec![("step_done",json!({"item":"","done":"Pas de lecteur documentaire découvert dans le contrat offert","succeeded":false,"remaining":""}))]
+                    }
                 },
                 _=>{
-                    s["created_contract_response"]=json!(response("read_declaration"));
-                    vec![("step_done",json!({"item":"","done":"Contrôle de découverte arrêté au contrat créé","succeeded":false,"remaining":""}))]
+                    let reader=s["metadata_reader_from_public_contract"].as_str().unwrap_or("");
+                    s["document_metadata_response"]=json!(response(reader));
+                    s["gap"]=json!("metadata call reached; sample extraction requires its actual returned contract, not an injected answer");
+                    vec![("step_done",json!({"item":"","done":"Contrôle documentaire borné aux contrats réellement rendus","succeeded":false,"remaining":""}))]
                 }
             };
             Ok((Finish::tool_call(actions.into_iter().enumerate().map(|(i,(name,args))|ToolCall::new(format!("public-discovery-{index}-{i}"),name,args.to_string())).collect()),Usage::default()))
@@ -501,4 +529,5 @@ fn public_root_tools_discover_a_template_and_read_its_created_contract() {
     assert_eq!(observed["created_selector_offered"],true,"first missing link: created backend selector is absent from the model's real refreshed catalogue");
     let answer:Value=serde_json::from_str(observed["created_contract_response"].as_str().unwrap()).unwrap();
     assert!(answer["content"].is_string(),"created template contract must be readable through the offered arguments: {answer}");
+    assert!(observed.get("gap").is_none(),"next missing link after the actual created contract: {}",observed["gap"]);
 }

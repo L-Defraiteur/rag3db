@@ -34,3 +34,16 @@ patch partagé ou second adaptateur créé dans ce lot ; Archi garde séparémen
 son ticket UI quota, navigation/film intacts. Critère : contrat du backend créé
 lisible avec argument effectivement offert, puis lecteur/échantillon via les
 contrats publics, pas un appel direct hôte du juge qui sauterait le catalogue.
+
+## Reprise sur composition distincte avec ED
+
+Pin EDd5f6cf1392 livré par coordination, témoin16b78 et correctif repris dans
+WT neuf Banc04-12-2026-public-discovery-ed. Base067999 conservée, ancien WT intact.
+Delta ED limité aux2frontières et son témoin ; écarts de base préexistants
+(routage/provenance et recherche output) préservés, pas de remplacement aveugle
+par fichiers entiers ni vert ED transféré à l'union. Catalogue initial41 comparé
+strictement au réel, sélecteur/backend choisi uniquement dans le nouveau schema.
+Puis liste des déclarations et README du backend créé, recherche des lecteurs
+par contrats réellement exposés ; aucune référence données soufflée. Arrêt au
+premier rouge, aucun fournisseur ni dépôt en file. Pas de contact ED, coordination
+centralisée ; UI quota d'Archi/Nav/film préservés.
