@@ -39,3 +39,18 @@ restent distincts et non joués. Premier nouveau rouge INEXPLIQUÉ arrête la su
 WT PC archi/04-12-2026-attachment-private-store, branche
 cx-archi-attachment-private-store-04dec-r1, base dfd782faa2. Pas de provider/modèle,
 route publique, activation attachments, changement de droit, migration ou déploiement.
+
+## Correction de cadrage directe Lucie, avant la première passe
+
+b0e2607cd4 conserve la préparation historique NON JOUÉE. Elle ne sert pas de design
+cible : destination ordinaire désormais le WORKSPACE de la tâche, sans copie depuis
+un stockage caché ni backend à créer. Le candidat reçoit la racine workspace capturée
+par l'hôte et rend handle+chemin relatif pieces/occurrence/file-nom, même fichier
+que voient les outils de workspace autorisés. Staging éventuel DANS ce workspace,
+détail interne de réception, pas une deuxième copie demandée à l'agent. Le témoin
+natif utilise la vraie tâche et son workspace ; ferme/réouvre son backend, vérifie
+les octets opaques et lit un second témoin UTF8 par le vrai read_file gardé/déclaré.
+Cette lecture ne prétend pas faire passer des octets nonUTF8 par un lecteur texte.
+Les sept autres invariants utilisent ce même emplacement logique de workspace.
+Aucun contenu déplacé dans un backend, aucune politique de purge/quota imposée.
+Le transport HTTP reste manquant et rouge291 reste conservé. Pas d'activation publique.

@@ -16,7 +16,13 @@ fn exact_opaque_bytes_survive_close_and_reopen_of_the_real_task_backend() {
     h.with_backend(&b, |_| ()).unwrap();
     h.ouvrir_une_tache(&b.id, "store").unwrap();
     let f = h.teammate_files(&b.id, "store").unwrap();
-    let s = Store::open(&f, 128).unwrap();
+    let t = h.tache(&b.id, "store").unwrap();
+    let workspace = t
+        .workspace
+        .as_ref()
+        .map(|w| w.racine.clone())
+        .unwrap_or_else(|| t.arbre.clone());
+    let s = Store::open(&f, &workspace, 128).unwrap();
     let r = s.put("opaque.bin", B).unwrap();
     assert_eq!(s.load(&r.handle).unwrap(), B);
     drop(s);
@@ -24,17 +30,52 @@ fn exact_opaque_bytes_survive_close_and_reopen_of_the_real_task_backend() {
     let closed = h.close(None, &t.manifest);
     assert_eq!(closed["closed"], true, "{closed}");
     h.with_backend_id(&t.id, |_| ()).unwrap();
-    let reopened = Store::open(&h.teammate_files(&b.id, "store").unwrap(), 128).unwrap();
+    let reopened =
+        Store::open(&h.teammate_files(&b.id, "store").unwrap(), &workspace, 128).unwrap();
     assert_eq!(reopened.load(&r.handle).unwrap(), B);
     assert_eq!(r.scope, f.key);
     assert_eq!(r.sha256, hash(B));
+    let rtext = reopened
+        .put(
+            "note.txt",
+            b"workspace-attachment-read
+",
+        )
+        .unwrap();
+    let tool = h
+        .with_backend_id(&t.id, |b| {
+            use crate::agent::ToolBox;
+            let backend = crate::backend_tools::BackendTools { backend: b };
+            let declared = crate::declare::DeclarationTools {
+                backend: b,
+                inner: &backend,
+            };
+            let tools = super::super::chat::OutilsDuChat::de(b, &declared, true);
+            assert!(
+                tools.tool_defs().iter().any(|d| d.name == "read_file"),
+                "reader is really authorized"
+            );
+            tools.call(&crate::llm::ToolCall {
+                id: "read-received".into(),
+                name: "read_file".into(),
+                arguments: serde_json::json!({"path":rtext.path,"format":"brut"}).to_string(),
+                provider_extra: None,
+                at_ms: None,
+            })
+        })
+        .unwrap();
+    assert!(
+        tool.content.contains("workspace-attachment-read"),
+        "real guarded file reader: {}",
+        tool.content
+    );
     h.shutdown();
 }
 #[test]
 fn two_equal_names_and_contents_are_distinct_occurrences_without_overwrite() {
     let d = tempfile::tempdir().unwrap();
     let f = files(d.path(), "project/A");
-    let s = Store::open(&f, 128).unwrap();
+    let s = Store::open(&f, &d.path().join("workspace"), 128).unwrap();
     let a = s.put("same.bin", B).unwrap();
     let b = s.put("same.bin", B).unwrap();
     assert_ne!(
@@ -47,9 +88,19 @@ fn two_equal_names_and_contents_are_distinct_occurrences_without_overwrite() {
 #[test]
 fn another_task_cannot_resolve_a_handle_even_when_it_knows_the_storage_location() {
     let d = tempfile::tempdir().unwrap();
-    let s = Store::open(&files(d.path(), "project/A"), 128).unwrap();
+    let s = Store::open(
+        &files(d.path(), "project/A"),
+        &d.path().join("workspace"),
+        128,
+    )
+    .unwrap();
     let r = s.put("a.bin", B).unwrap();
-    let other = Store::open(&files(d.path(), "project/B"), 128).unwrap();
+    let other = Store::open(
+        &files(d.path(), "project/B"),
+        &d.path().join("workspace"),
+        128,
+    )
+    .unwrap();
     assert!(
         other.load(&r.handle).is_err(),
         "handle is not a bearer grant across task scope"
@@ -58,7 +109,12 @@ fn another_task_cannot_resolve_a_handle_even_when_it_knows_the_storage_location(
 #[test]
 fn interrupted_write_before_publication_yields_no_usable_reference() {
     let d = tempfile::tempdir().unwrap();
-    let s = Store::open(&files(d.path(), "project/A"), 128).unwrap();
+    let s = Store::open(
+        &files(d.path(), "project/A"),
+        &d.path().join("workspace"),
+        128,
+    )
+    .unwrap();
     let mut candidate = String::new();
     let result = s.put_before_publish("a.bin", B, |h| {
         candidate = h.into();
@@ -69,16 +125,26 @@ fn interrupted_write_before_publication_yields_no_usable_reference() {
         s.load(&candidate).is_err(),
         "private provisional handle cannot resolve after interruption"
     );
-    let reopened = Store::open(&files(d.path(), "project/A"), 128).unwrap();
+    let reopened = Store::open(
+        &files(d.path(), "project/A"),
+        &d.path().join("workspace"),
+        128,
+    )
+    .unwrap();
     assert!(reopened.load(&candidate).is_err());
 }
 #[test]
 fn corruption_is_not_returned_as_the_received_version() {
     let d = tempfile::tempdir().unwrap();
-    let s = Store::open(&files(d.path(), "project/A"), 128).unwrap();
+    let s = Store::open(
+        &files(d.path(), "project/A"),
+        &d.path().join("workspace"),
+        128,
+    )
+    .unwrap();
     let r = s.put("a.bin", B).unwrap();
     let id = r.handle.strip_prefix("attachment:").unwrap();
-    std::fs::write(s.root.join(id).join("bytes"), b"corrupted").unwrap();
+    std::fs::write(s.root.join(id).join("file-a.bin"), b"corrupted").unwrap();
     assert!(
         s.load(&r.handle).is_err(),
         "hash and size bind the immutable received version"
@@ -87,7 +153,12 @@ fn corruption_is_not_returned_as_the_received_version() {
 #[test]
 fn fixture_bounds_and_traversal_are_refused_without_persisted_reference() {
     let d = tempfile::tempdir().unwrap();
-    let s = Store::open(&files(d.path(), "project/A"), 8).unwrap();
+    let s = Store::open(
+        &files(d.path(), "project/A"),
+        &d.path().join("workspace"),
+        8,
+    )
+    .unwrap();
     for name in ["../escape", "/absolute", "a\\b", ""] {
         assert!(s.put(name, b"x").is_err());
     }
@@ -100,7 +171,13 @@ fn fixture_bounds_and_traversal_are_refused_without_persisted_reference() {
 fn a_symlink_in_place_of_the_storage_root_is_refused() {
     let d = tempfile::tempdir().unwrap();
     let outside = tempfile::tempdir().unwrap();
-    std::os::unix::fs::symlink(outside.path(), d.path().join("attachments-private")).unwrap();
-    assert!(Store::open(&files(d.path(), "project/A"), 128).is_err());
+    std::fs::create_dir(d.path().join("workspace")).unwrap();
+    std::os::unix::fs::symlink(outside.path(), d.path().join("workspace/pieces")).unwrap();
+    assert!(Store::open(
+        &files(d.path(), "project/A"),
+        &d.path().join("workspace"),
+        128
+    )
+    .is_err());
     assert_eq!(std::fs::read_dir(outside.path()).unwrap().count(), 0);
 }

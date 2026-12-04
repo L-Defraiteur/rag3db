@@ -881,3 +881,11 @@ Sept témoins natifs préparés avant correction, filesystem réel sous tâche, 
 sans route/outil/consommateur produit actif. Bornes de fixture seulement, aucun quota
 ou TTL public. Rouge291HTTP conservé. Noms/contenus identiques distincts, scope,
 interruption/corruption et close/reopen à éprouver, copie/import non assimilés.
+
+Correction directe Lucie AVANT passe du candidat privé : destination ordinaire est
+le workspace de tâche, disponible via outils de fichiers réellement autorisés,
+sans backend ni copie préalable depuis stockage invisible. Candidat b0e260 historique
+NON JOUÉ, recentré avant rouge sur workspace avec référence+chemin relatif ; staging
+interne seulement. Témoin couvre bytes/réouverture et vrai read_file pour UTF8 selon
+ses droits ; pas promesse d'un lecteur binaire lossy. Copie/import optionnels hors
+réception. Aucune purge/quota public choisi, rougeHTTP291 préservé.
