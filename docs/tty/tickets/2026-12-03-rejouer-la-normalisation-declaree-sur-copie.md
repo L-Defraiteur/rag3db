@@ -64,3 +64,15 @@ TRANSFORM historique inchangé persisté pour contrôle, mémo des quatorze sort
 passe les attendus d'origine (quatorze refs/prix/énergies et filtre six réponses)
 puis échoue sur les inédits. Reçus et SHA dans le rapport05, uniquement sur PC.
 Ce contrôle ne qualifie ni auteur agent, ni livraison réelle, ni parcours IDE.
+
+## 4 décembre : compatibilité du manifeste effectivement créé
+
+Banc 2a2f60e5e57f1cc8a9d588d75dd42dd5642cd5b3, rapport9828563a2b :
+les vrais declare/read et l'arrêt du double sont attestés, mais notre exécuteur
+refuse avant ouverture declarations=auto et vector_extension=vector. Le catalogue
+graph_runs du gabarit public est également plus large que les nœuds purs joués.
+Diagnostic autorisé : admettre seulement ces valeurs identifiées, sans modifier
+le livrable ni ouvrir une capacité exécutée supplémentaire. Un chemin d'extension,
+un mode inconnu, un catalogue inconnu ou un graphe actif non pur doivent rester
+refusés avant ouverture. Conserver les reçus privés PC et ne pas rejouer le parcours
+agent ; aucun modèle, nouveau runner, dépôt ou plafond augmenté.
