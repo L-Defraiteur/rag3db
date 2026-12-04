@@ -63,5 +63,5 @@ fn current_real_profile_reaches_only_the_pre_provider_barrier_under_hd_capture()
     let no_reserve=std::fs::read(&ledger).unwrap()==ledger_before;let same_prices=std::fs::read(&prices).unwrap()==prices_before;
     let same_markers=markers.iter().all(|(p,b)|std::fs::read(p).as_ref().is_ok_and(|v|v==b));
     save(&proof,"postflight-safety.json",&json!({"root_provider_barrier_reached":hit,"provider_constructions":0,"ledger_bytes_unchanged":no_reserve,"prices_unchanged":same_prices,"historical_markers_unchanged":same_markers,"fresh_future_capture_required":true}));
-    assert!(hit,"root never reached the explicit pre-SDK barrier; preserve film and trace");assert!(no_reserve&&same_prices&&same_markers);
+    assert!(movie.is_ok(),"film assembly failed: {movie:?}");assert!(hit,"root never reached the explicit pre-SDK barrier; preserve film and trace");assert!(no_reserve&&same_prices&&same_markers);
 }
