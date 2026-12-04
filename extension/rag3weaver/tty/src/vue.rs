@@ -1837,6 +1837,8 @@ mod quiet_tests;
 #[cfg(test)]
 mod host_copy_tests;
 #[cfg(test)]
+mod repeated_conclusion_tests;
+#[cfg(test)]
 mod replay_order_tests;
 /// The agent's text is not cut in two by its run's end (23 November 2026).
 #[cfg(test)]
