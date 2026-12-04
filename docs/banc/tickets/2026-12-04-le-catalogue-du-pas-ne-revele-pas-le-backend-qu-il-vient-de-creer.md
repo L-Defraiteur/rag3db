@@ -8,7 +8,7 @@
 - **Pour** : Banc pour le rouge ; façade des outils créés à coordonner avec ED avant raccord
 - **Signalé par** : Banc, reprise gratuite de découvrabilité
 
-Parent : [juge concession](2026-12-03-juger-la-concession-reelle-sans-imposer-le-script.md).
+Parent : [juge concession, branche de preuves Banc](https://github.com/L-Defraiteur/rag3db/blob/067999047df52bc33d8c12fffb746c28835177b0/docs/banc/tickets/2026-12-03-juger-la-concession-reelle-sans-imposer-le-script.md).
 Preuves : R/banc-public-template-discovery-20261204/verdict.json et reçus.
 Catalogue initial EXACTEMENT identique aux41schemas réels. Le premier gabarit
 est extrait de l'aide effective create_backend, pièce depuis list_files ;
@@ -57,3 +57,11 @@ scope validation-onvb791v ROUGE/nettoyé. Premier essai v1 0 test joué
 (filtre exact sans module parent teammate_tools), non probant, conservé avec
 diagnostic de recette ; aucun vert emprunté. Cause de routage statique séparée :
 les lectures de déclaration absentes de ON_A_CREATED_BACKEND.
+
+## Qualification produit, sans dépôt
+
+Source d5f6cf1392be3c7fbec136e499d440b5a4f4830a : 19/0/0 ciblés,
+features9/9, scope validation-g_mnzu8k VERT0/restes[]/nettoyé.
+[Rapport ED et manifeste](../../everything-declarative/04-12-2026/01-catalogue-des-backends-crees-dans-le-meme-pas.md).
+Ticket ouvert : Banc garde la preuve publique et l’échantillon sur ce pin.
+Aucun dépôt ni paiement ; aucun vert transféré à une composition.
