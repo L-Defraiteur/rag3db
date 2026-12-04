@@ -296,3 +296,15 @@ cette écriture documentaire ; Cargo.lock privé de l'ancien worktree intact, SH
 c40231838fb42b416b3e8455f66384c1e4625df4cb24084f2a28da56ebe502c8 recoupé.
 Aucun changement source, F9, file/enqueue, enclave de production, Sairen, fournisseur
 ou déploiement. Qualification locale seulement, intégration/landed non affirmés.
+
+
+## Contrôle SSH synthétique TTY du 4 décembre
+
+Rapport docs/tty/04-12-2026/11-ssh-synthetique-sous-garde.md, source
+7b4cfa17f3db8c793945e3f58fdd40ec7e21bdfc : 1/0/0 natif, confinement VERT.
+Même expansion Host→HostName dans domaine ; copie synthétique extérieure refusée
+par exécuteur et vrai run_command, HOME inchangé. Aucun SSH personnel, modèle,
+connexion ni fetch. Refus DNS réel NON reproduit : chemin implicite/configuration
+effective et cause fine restent inconnus. Rapport réel préalable a056ef2c19 séparé ;
+trois runs/step_done après un seul fetch distincts du défaut de rendu TTY.
+Aucun contournement du bac, nouvelle racine, correction runtime ou relance.
