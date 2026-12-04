@@ -1019,3 +1019,17 @@ Store::open ne peut canonicalize files.dir. Refus/diagnostic conservés dans
 arrival-hint-hook-20261204-qual-v1 ; correction strictement locale de trois fixtures
 avant Store::open d'écriture, pas de création ajoutée au runtime readonly ni oracle
 assoupli. Poursuite autorisée des montages prouvés ; arrêt prochain rouge produit.
+
+### Arrivée verte, lot bloqué par révocation réelle du catalogue
+
+c020bcef27 :15verts (Store10, vraiXLSX1, texte trompeur1, options1, absence1,
+racines1) puis1rouge produit de révocation réelle. Le readonly relu est appliqué,
+l'avis apparaît dans le vrai contexte XLSX sans proposer un lecteur absent, aucun
+avis XLSX pour texte. Refus de fixture fcd conservé/corrigé localement avant cette passe.
+[Rapport et captures](../../everything-declarative/04-12-2026/13-arrivee-visible-et-rouge-de-revocation-reelle.md).
+La garde du ToolBox de fixture retire/refuse les outils, mais Agent::run les conserve
+dans opts.tools via ajoutes ; deuxième génération et indice encore périmés. Réserve
+Archi désormais prouvée, pas exécution hors droits (appel refusé). Arrêt au premier
+nouveau rouge produit, sans filtre de droits ad hoc ni correctif Agent/rejeu. Scope
+ROUGE101/nettoyé/restes[] ; aucun dépôt/globalvert. Les contrôles purs ne remplacent
+pas ce contrôle de vraie boucle. Correction de bookkeeping catalogue à cadrer avant suite.
