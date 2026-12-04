@@ -253,3 +253,7 @@ mod tests;
 #[cfg(test)]
 #[path = "delegation_projection_tests.rs"]
 mod delegation_projection_tests;
+
+#[cfg(test)]
+#[path = "thread_view_terminal_tests.rs"]
+mod terminal_tests;
