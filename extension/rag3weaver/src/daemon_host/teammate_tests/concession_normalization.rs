@@ -334,3 +334,68 @@ fn normalization_documentary_replay_uses_the_real_columns_and_rejects_the_fourte
         "heldout_expected":new_expected,"heldout_rows":documentary_unseen(),
         "historical":historical,"positive":positive,"memo_original":memo_old,"memo_heldout":memo_new}));
 }
+
+fn public_template_control() -> tempfile::TempDir {
+    let source = control(RULE);
+    let path = source.path().join("backend.json");
+    let mut manifest: Value = serde_json::from_slice(&read(&path).unwrap()).unwrap();
+    let template: Value = serde_json::from_slice(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/templates/backends/donnees/backend.json"))).unwrap();
+    manifest["declarations"] = template["declarations"].clone();
+    manifest["vector_extension"] = template["vector_extension"].clone();
+    manifest["graph_runs"] = template["graph_runs"].clone();
+    std::fs::write(path, manifest.to_string()).unwrap();
+    source
+}
+
+#[test]
+fn normalization_replay_admits_delivered_template_metadata_without_extra_execution_capabilities() {
+    let source = public_template_control();
+    let manifest = source.path().join("backend.json");
+    let receipt = replay_rows(&manifest, "normalize", "rows", heldout()).expect("public template metadata must preserve isolated pure replay");
+    assert_eq!(receipt["response"]["result"], expected());
+    assert_eq!(receipt["response"]["models"]["calls"], 0);
+    assert!(!source.path().join("never-open-original.rag3db").exists());
+    eprintln!("[normalization-template-compatibility] {receipt}");
+    // Optional additional offline observation: baseline above always runs.
+    // This consumes frozen readback copies only, never recreates an agent run.
+    if let Ok(root) = std::env::var("TTY_REPLAY_DELIVERED_BUNDLE") {
+        let root = Path::new(&root);
+        let rows: Vec<Value> = serde_json::from_slice(&read(&root.join("heldout.json")).unwrap()).unwrap();
+        let receipt = replay_rows(&root.join("backend.json"), "normalize", "rows", rows).expect("exact private delivered readbacks replay without an agent");
+        assert_eq!(receipt["response"]["models"]["calls"], 0);
+        assert_eq!(receipt["response"]["result"].as_array().unwrap().len(), 3);
+        eprintln!("[normalization-delivered-compatibility] {receipt}");
+    }
+}
+
+#[test]
+fn normalization_replay_refuses_unknown_metadata_extensions_and_active_nonpure_nodes() {
+    let source = public_template_control();
+    let manifest = source.path().join("backend.json");
+    let original = read(&manifest).unwrap();
+    for (field, values) in [
+        ("declarations", vec![json!("unknown"), json!("auto/../../outside"), json!(true), Value::Null]),
+        ("vector_extension", vec![json!("/tmp/never-load-control.so"), json!("../vector.so"), json!("vector.so"), json!("unknown"), Value::Null])
+    ] {
+        for value in values {
+            let mut raw: Value = serde_json::from_slice(&original).unwrap(); raw[field] = value;
+            std::fs::write(&manifest, raw.to_string()).unwrap();
+            assert!(replay_rows(&manifest, "normalize", "rows", heldout()).is_err(), "{field} must be refused");
+            assert!(!source.path().join("never-open-original.rag3db").exists());
+        }
+    }
+    std::fs::write(&manifest, &original).unwrap();
+    let mut raw: Value = serde_json::from_slice(&original).unwrap();
+    raw["graph_runs"]["nodes"].as_array_mut().unwrap().push(json!("LlmNode"));
+    std::fs::write(&manifest, raw.to_string()).unwrap();
+    assert!(replay_rows(&manifest, "normalize", "rows", heldout()).is_err());
+    std::fs::write(&manifest, &original).unwrap();
+    let graph = source.path().join("normalize.mmd");
+    let saved_graph = read(&graph).unwrap();
+    for node in ["AgentTurnNode", "DeclareEntityNode", "WriteTableNode"] {
+        let changed = String::from_utf8(saved_graph.clone()).unwrap().replace("RhaiNode", node);
+        std::fs::write(&graph, changed).unwrap();
+        assert!(replay_rows(&manifest, "normalize", "rows", heldout()).is_err(), "active {node} refused even if the public template declares it");
+    }
+    assert_eq!(std::fs::read_dir(source.path()).unwrap().count(), 2);
+}
