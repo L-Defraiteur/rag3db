@@ -895,3 +895,7 @@ pub fn data_roots_with(get: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Data
 pub fn data_roots() -> DataRoots {
     data_roots_with(&|k| std::env::var_os(k))
 }
+
+#[cfg(test)]
+#[path = "code_tree_identity_tests.rs"]
+mod identity_tests;

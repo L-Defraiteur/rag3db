@@ -60,3 +60,24 @@ au rapport docs/recherche/04-12-2026/01-diagnostic-cibles-attachees.md.
 Poignées détenues, accord avant accès d'une cible visible, révocation, reprise
 et métadonnées Git publiables restent NON QUALIFIÉS. Contrats da4022/ff14
 conservés, pas remplacés par l'inventaire global actuel.
+
+## Correctif d'identité repris après la preuve rouge — 4 décembre
+
+Recherche porte la résolution par racine canonique (pas par dépôt Git commun ni basename),
+la réservation d'un emplacement libre, les appelants index/autorisation et le reçu immédiat.
+Archi réserve le destinataire du verdict et sa notification ; son raccord 99aed72be9
+n'est pas composé automatiquement dans ce lot. La preuve stricte 6ec3fc058f reste conservée.
+La précision Lucie 6a889acb35 s'applique : deux racines homonymes reçoivent des libellés
+humains distincts et une référence exacte directement exploitable, avec état effectif
+et Git visible. Une seconde attache ou réouverture conserve référence et libellé.
+Aucune copie de dépôt ou d'index pour résoudre un conflit de noms. Les manifestes et index
+antérieurs restent en place. La marque d'écriture appartient à l'inscription exacte,
+jamais à la seule basename. Le contexte backend existant reste distinct du futur handle
+détenu et révocable par tâche : ce correctif ne livre pas le contrat complet.
+Témoins à compléter AVANT implémentation : reçus A/B/stabilité, deux recherches et lectures
+réelles après accord sur fixtures privées, racines Git liées distinctes, ancien manifeste
+personnalisé préservé, collision sans transfert de marque et référence répétée stable.
+Métadonnées Git : publier identité distante sans credentials/query/fragment, HEAD connu
+et branche/détachée ; ne pas faire de fetch ni promettre un catalogue pur déjà livré.
+Arrêt au premier nouveau rouge, même si ce rouge est de compilation. Aucun accès utilisateur,
+fournisseur réel, registre de handles complet ou déploiement.
