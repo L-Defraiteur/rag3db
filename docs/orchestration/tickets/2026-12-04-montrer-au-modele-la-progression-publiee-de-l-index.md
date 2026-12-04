@@ -145,3 +145,15 @@ BrancheA→B sur mêmesoctets, fermeture puis nouvelhôte/réouverture/show_prog
 Attendus : index_originnull, inconnu explicite, aucune substitution A/B/HEAD
 dans texte d'origine, aucune capsule fabriquée par lecture. Prépublication puis
 un seul exact sous poste ; au rouge arrêt/diagnostic, aucun correctif anticipé.
+
+### Ancien reçu sans origine : contrôle natif vert
+
+Source e33731809875a80d30b355dc30ce0a421f7b7fbe, produit0810 inchangé,
+un exact **1/0/0,3,61s**,validation-d50qhh6aVERT0/restes[]/nettoyé.
+Reçu réel accepté du graphe index inchangé (format sans capsule), conservé
+sans retrait de champ ni mutation ; vraie fin puis brancheB/nouvelhôte/relecture.
+index_originnull et inconnu explicite, aucun HEAD/brancheA/B substitué, aucune
+capsule créée ; original comparé octet pour octet.
+[RapportArchi15](../../rag3weaver-archi/04-12-2026/15-ancien-recu-origine-inconnue.md).
+Réserve native ancien reçu du rapport14 levée dans ce périmètre seulement ;
+aucune UI, union99aed, F9, file, intégration ou fournisseur. Ticket ouvert.
