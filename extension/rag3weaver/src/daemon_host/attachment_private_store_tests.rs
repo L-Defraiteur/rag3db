@@ -28,7 +28,8 @@ fn exact_opaque_bytes_survive_close_and_reopen_of_the_real_task_backend() {
     assert_eq!(s.load(&r.handle).unwrap(), B);
     drop(s);
     let t = h.tache(&b.id, "store").unwrap();
-    let closed = h.close(None, &t.manifest);
+    let session = h.open_session("attachment-private-fixture", None, vec![], None);
+    let closed = h.close(Some(&session), &t.manifest);
     assert_eq!(closed["result"]["closed"], true, "{closed}");
     h.with_backend_id(&t.id, |_| ()).unwrap();
     let reopened =
@@ -70,6 +71,7 @@ fn exact_opaque_bytes_survive_close_and_reopen_of_the_real_task_backend() {
         "real guarded file reader: {}",
         tool.content
     );
+    h.close_session(&session);
     h.shutdown();
 }
 #[test]

@@ -63,3 +63,9 @@ racine symlink suivie. Sixième échec = harnais de fermeture : close renvoie
 result.closed, et le backend de tâche doit être effectivement ouvert avant close.
 Correction de ce seul harnais publiée avant reprise ciblée de son cas, sans modifier
 le stockage. Ce cas ne qualifie pas encore réouverture/lecture.
+
+8e631a5d7a : reprise de fermeture0/1/0,1.70s, validation-t06ko1tpROUGE/nettoyé.
+Précision causale : le reçu disait surtout unknownSession ; le premier ajustement
+result.closed n'avait pas créé de session. Harnais corrigé par open_session réel
+puis close(Some(session)), sans exemption des contrôles ni modification du stockage.
+Ancien refus conservé ; pas un échec de durabilité attribué au produit.
