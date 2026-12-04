@@ -112,3 +112,29 @@ produit : le contrôleur est extérieur, seul premier retenu, second attend
 mêmes oracle/profil/source racine factice ; aucun index métier ni TTY.
 Archi garde ses témoins natifs. Résultat à consigner séparément, sans transférer
 le vert de cette primitive au projet/pairs/boîte.
+
+## Contrôle discriminant isolé Recherche : historique puis verrou existant
+
+[Rapport Recherche04](../../recherche/04-12-2026/04-comparaison-attachement-concurrent-sans-index.md).
+Témoin prépublié a35184023d sur9862 sans verrou, puis fichier IDENTIQUE
+SHA29530bd26d67e6accbed0617433c9aedb651944b0f092a240793779de1fe2658
+sur Recherche e85a2b9f3dd43c5a6e4bf18f42d898bd045772b4 (descendant b5).
+Sonde cfg(test) aprèsmkdir/avantcopie ; contrôleur extérieur, aucune attente
+à deux à l'intérieur du verrou, aucun nouveau verrou de production.
+
+Historique un passage **0/1/0,0.42s,rc101** : dossier présent/manifeste absent,
+second refus existe-déjà en13ms avant libération ; après,1inscription/1base/
+indexings0. Bruts+ELF conservés, diagnostic poussé724e5f096f AVANT seconde base.
+Recherche un passage **1/0/0,2.53s,rc0** : second attend la publication,
+2acceptations/mêmeid,label,manifeste,base et racine ;1inscription/1base/indexings0.
+Pas de suffixe, suppression d'inscription ou rejeu. Même contrôle sur mêmes
+config/hôte/racine à l'intérieur de chaque exercice, pas une comparaison
+naïve des ids entre TempDir distincts.
+
+Preuves PC concurrent-attach-comparison-12,30f/1214490583B, manifest
+`a3c54820a090fa7292b742c663c0f735123203691ab6f0c231bb1cfe99bd6187`.
+**Non bloquant pour ce contrôle :** mécanisme existant qualifié isolément.
+**Bloquant pour le parcours complet :** TTY natif/choix projet/pairs/boîte
+restent chez Archi ; cross-process distinct non testé, aucune union/F9/file.
+Deux WT personnels conservés, target unique revenu côté Recherche9.71Gio,
+poste rendu. Aucun accès Sairen ou indexation métier ; aucun modèle réel.
