@@ -34,7 +34,7 @@ fn the_scripted_terminal_keeps_the_captured_history_and_announces_step_done(){
 }
 
 /// Decode only publicly projected scalar fields; never expand display UUIDs.
-fn projected_rows(text:&str, identity:&str)->Result<Vec<Value>,String>{
+pub(super) fn projected_rows(text:&str, identity:&str)->Result<Vec<Value>,String>{
     let section=text.split_once("\n## Results\n").ok_or("missing rendered results section")?.1;
     let mut rows=Vec::new();
     for block in section.split("\n### ").skip(1){
@@ -60,7 +60,12 @@ fn projected_rows(text:&str, identity:&str)->Result<Vec<Value>,String>{
 }
 
 #[test]
-fn a_publicly_projected_reference_opens_the_first_catalogue_hit() {
+fn a_publicly_projected_reference_opens_the_first_catalogue_hit() { catalogue_case(false); }
+
+#[test]
+fn a_customer_collector_reads_search_and_card_through_its_task(){ catalogue_case(true); }
+
+fn catalogue_case(collector:bool) {
     let proof=root();
     // Free local negatives; no agent/host/stock/oracle consulted here.
     let old:Value=serde_json::from_slice(&std::fs::read("/home/lucied/.cache/rag3weaver-build/banc-catalogue-invocation-native-20261204/scripted-actual-evidence.json").unwrap()).unwrap();
@@ -72,13 +77,14 @@ fn a_publicly_projected_reference_opens_the_first_catalogue_hit() {
     assert!(projected_rows(&positive.replace("key=opaque-record-A","key="),"key").is_err());
     assert!(projected_rows(&(positive.to_owned()+"\n### 1. second ★ 1\n· key=other\n"),"key").is_err());
     save(&proof,"markdown-reader-controls.json",&json!({"old_missing_ref_refused":true,"public_field_positive":true,"ambiguous_identity_refused":true,"empty_identity_refused":true,"duplicate_first_rank_refused":true,"synthetic_control_values_not_agent_data":true}));
-    let state=Arc::new(Mutex::new(json!({"stage":0,"scripted":true,"offered":[]})));
+    let state=Arc::new(Mutex::new(json!({"stage":0,"scripted":true,"offered":[],"debug_bounds":[]})));
     let observed=state.clone();
     let mut fixture=dealer::prepare_complete(move |raw,_|Arc::new(move |host|{
         let inner=raw(host)?;let observed=observed.clone();
         Ok(Arc::new(CallbackLlm::new("concession-orchestrator-double",SCRIPTED_CONTEXT,move |turns,opts,sink|{
             let mut s=observed.lock().unwrap();
             let stage=s["stage"].as_u64().unwrap();
+            s["debug_bounds"].as_array_mut().unwrap().push(json!({"stage":stage,"turns_debug_bytes":format!("{turns:?}").len(),"tools_debug_bytes":format!("{:?}",opts.tools).len(),"response_format_debug_bytes":format!("{:?}",opts.response_format).len(),"fixture_max_output":opts.max_tokens,"real_profile_output_for_review":8192}));
             s["offered"].as_array_mut().unwrap().push(json!({"stage":stage,"tools":opts.tools.iter().map(|t|t.to_openai_json()).collect::<Vec<_>>()}));
             let last=|name:&str|turns.iter().rev().find(|t|t.tool_name.as_deref()==Some(name)).and_then(|t|serde_json::from_str::<Value>(&t.content).ok()).unwrap_or(Value::Null);
             let (name,args)=match stage {
@@ -230,6 +236,8 @@ fn a_publicly_projected_reference_opens_the_first_catalogue_hit() {
     let proof_value=json!({"fields":{"ref":"ref","price":"prix_ttc","energy":"energie","price_status":"prix_statut"},"probes":probes,"natural_search":{"query":query,"query_parameter":"query","expected_top_ref":"VO-00001","target_kind":"catalogue_records"},"effective_user_message":fixture.question,"interface":"actual task invoke_created_tool facade, not visitor HTTP or frontend","search_kind_requested":"BM25 full text only"});
     save(&proof,"customer-proof.json",&proof_value);
     let status=std::process::Command::new("python3").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/banc/concession_oracle.py")).arg("--oracle").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo-concession/attendu-sur-demande.json")).arg("--proof").arg(proof.join("customer-proof.json")).arg("--output").arg(proof.join("business-verdict.json")).status().unwrap();
+    let collected=if collector{customer_collector::qualify_fixture(&fixture,&s,&proof)}else{Ok(())};
     fixture.finish().unwrap();
+    collected.expect("actual collector must reach search and card within task authority");
     assert!(status.success(),"first catalogue search/stock oracle refusal: see business-verdict.json and actual probe");
 }

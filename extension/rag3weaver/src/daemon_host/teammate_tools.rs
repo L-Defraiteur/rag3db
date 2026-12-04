@@ -679,3 +679,17 @@ mod delegated_created_backend_tests;
 #[cfg(all(test, unix, feature = "code"))]
 #[path = "created_declared_reads_tests.rs"]
 mod created_declared_reads_tests;
+
+/// Test-bench collector binds the existing task toolbox, never a target Backend.call.
+#[cfg(all(test, feature="code", feature="rag3db-native", feature="openai-llm", feature="navigateur", target_os="linux"))]
+pub(super) fn collector_task_call(host:&DaemonHost, task_id:&str, files:TeammateFiles, call:&ToolCall, run:&str)->Result<(Vec<ToolDef>,Turn),String>{
+    let hosted=host.hosted_by_id(task_id)?;
+    let (defs,bus)=host.with_backend(&hosted,|b|{
+        let inner=crate::backend_tools::BackendTools{backend:b};let declared=crate::declare::DeclarationTools{backend:b,inner:&inner};
+        (OutilsDuChat::de(b,&declared,true).with_imports(host.imported_tools(b,&hosted.id)).tool_defs(),b.bus_de_publication())
+    })?;
+    let tools=Etanche{host,hosted,defs,files:None,hors_ligne:None,notice:Duration::from_secs(60),boite:files,repli:Mutex::new(Vec::new()),empreinte:(Arc::new(Mutex::new(Default::default())),0),bus:Some(bus),run:run.into()};
+    let offered=tools.tool_defs();
+    let invocation=ToolInvocation{handle:format!("#{}",call.id),bus:None,inbox:task_id.into(),scope:Arc::new(crate::agent::RunScope::default()),directory:None};
+    Ok((offered,tools.call_with(call,run,&invocation)))
+}

@@ -209,18 +209,8 @@ fn concession_attempt(second:bool) {
     if let Some(bytes)=terminal.then(||std::fs::read(proof.join("customer-plan.json")).ok()).flatten() {
         let plan:Value=serde_json::from_slice(&bytes).unwrap();judge_proof=plan.clone();judge_proof["effective_user_message"]=json!(message);
         for request in plan["requests"].as_array().expect("judge request array") {
-            let id=request["backend_id"].as_str().unwrap();
-            assert!(interfaces.iter().any(|i|i["backend_id"]==id),"only this task's live backends");
-            let tool=request["tool"].as_str().unwrap();assert_eq!(tool,"run_graph");
-            assert_eq!(request["read_only_reviewed_by"],"Banc");
-            let args=request["arguments"].clone();assert!(args["graph"].is_string()&&args.get("mermaid").is_none());
-            let name=request["name"].as_str().unwrap();let call=crate::llm::ToolCall::new(format!("customer-{name}"),tool,args.to_string());
-            let response=a.fixture.host.with_backend_id(id,|b| {
-                use crate::agent::ToolBox;
-                let inner=crate::backend_tools::BackendTools{backend:b};let tools=crate::declare::DeclarationTools{backend:b,inner:&inner};tools.call(&call)
-            }).unwrap();
-            judge_proof["probes"][name]=json!({"call_id":call.id,"backend_id":id,"tool":tool,"arguments":args,
-                "origin":"judge_readonly_probe","response":serde_json::from_str::<Value>(&response.content).unwrap_or(json!(response.content))});
+            let name=request["name"].as_str().unwrap();
+            judge_proof["probes"][name]=customer_collector::collect_probe(&a.fixture,request,&interfaces).expect("reviewed customer probe");
         }
     }
     save(&proof,"independent-customer-probes.json",&judge_proof);
@@ -623,3 +613,6 @@ mod tty_normalization;
 
 #[path = "concession_catalogue_search_tests.rs"]
 mod catalogue_search;
+
+#[path = "concession_customer_collector.rs"]
+mod customer_collector;
