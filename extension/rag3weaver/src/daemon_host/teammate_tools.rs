@@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
 pub(crate) fn create_backend_tool_def() -> ToolDef {
     ToolDef {
         name: CREATE_BACKEND.into(),
-        description: "Create a backend from a shipped template (notebook, memory, code…) under a new name, served at once. A \
+        description: "Create a backend from a shipped template under a new name, served at once. Discover templates and read their contracts with backend_templates first. A \
                       name already taken is refused, never overwritten; a task creates a bounded number, said when reached. \
                       Gives its manifest and the id it is served under."
             .into(),
@@ -39,6 +39,19 @@ pub(crate) fn create_backend_tool_def() -> ToolDef {
             "name": { "type": "string", "description": "The new backend's name: lower case letters, digits, - and _." },
             "files": { "type": "array", "items": { "type": "string" }, "description": "Files of your tree (paths relative to it, e.g. pieces/export.xlsx) copied under the new backend's files/ — the client's data it is built for." } },
             "required": ["template", "name"], "additionalProperties": false }),
+    }
+}
+
+/// Read-only discovery of the same delivered templates create_backend consumes.
+fn backend_templates_tool_def() -> ToolDef {
+    ToolDef {
+        name: "backend_templates".into(),
+        description: "Discover the shipped backend templates available to create_backend before creating anything. With no arguments list their names; query searches their names, manifests and README text. With template read a relative contract file (backend.json by default, README.md for documentation). No user configuration, workspace file or backend is opened.".into(),
+        parameters: json!({"type":"object","properties":{
+            "query":{"type":"string","description":"Search the delivered names, manifests and documentation."},
+            "template":{"type":"string","description":"A name returned by discovery; read that template instead of searching."},
+            "path":{"type":"string","description":"Contract file relative to that template's folder; defaults to backend.json. No absolute path or parent component."}
+        },"additionalProperties":false}),
     }
 }
 
@@ -246,6 +259,23 @@ impl Etanche<'_> {
 impl Etanche<'_> {
     /// `create_backend`, served by the host for this task: bounded, and said in its mailbox.
     fn create_a_backend(&self, call: &ToolCall) -> Option<Turn> {
+        if call.name == "backend_templates" {
+            let result = (|| -> Result<Value, String> {
+                let args: Value = serde_json::from_str(&call.arguments).map_err(|e| e.to_string())?;
+                let params = args.as_object().ok_or("backend_templates: expected an object")?;
+                for (key,value) in params {
+                    if !["query","template","path"].contains(&key.as_str()) || !value.is_string() {
+                        return Err(format!("backend_templates: unknown argument or non-string {key}"));
+                    }
+                }
+                crate::code_tree::backend_templates(args["query"].as_str(),args["template"].as_str(),args["path"].as_str())
+            })();
+            let response = match result {
+                Ok(mut value) => { value["ok"] = json!(true); value },
+                Err(error) => json!({"ok":false,"error":error}),
+            };
+            return Some(Turn::tool_result(&call.id,&call.name,response.to_string()));
+        }
         if call.name == ANSWER_QUESTION {
             let args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Null);
             return Some(Turn::tool_result(&call.id, &call.name, self.host.answer_question_call(&args).to_string()));
@@ -301,6 +331,9 @@ impl ToolBox for Etanche<'_> {
         // same task-scoped facade as at step preparation, without rebuilding
         // the step or lending a backend created by another task.
         let mut defs = self.defs.clone();
+        if !defs.iter().any(|d| d.name == "backend_templates") {
+            defs.push(backend_templates_tool_def());
+        }
         self.host.defs_with_created_backends(&self.boite, &mut defs);
         defs
     }

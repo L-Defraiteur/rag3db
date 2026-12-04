@@ -536,13 +536,7 @@ pub fn create_backend(roots: &Roots, template: &str, name: &str) -> Result<PathB
         return Err(format!("create_backend: « {name} » is not a backend name — lower case letters, digits, - and _, 64 at most"));
     }
     let gabarits = crate::builtin_templates::root()?;
-    let mut templates: Vec<String> = std::fs::read_dir(gabarits.join("backends"))
-        .map_err(|e| format!("{} : {e}", gabarits.display()))?
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().join("backend.json").is_file())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .collect();
-    templates.sort();
+    let templates = backend_template_names(&gabarits)?;
     if !templates.iter().any(|t| t == template) {
         return Err(format!("create_backend: no template « {template} »; the templates are {}", templates.join(", ")));
     }
@@ -894,4 +888,113 @@ pub fn data_roots_with(get: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Data
 /// [`DataRoots`] of this process's environment.
 pub fn data_roots() -> DataRoots {
     data_roots_with(&|k| std::env::var_os(k))
+}
+
+
+/// The same inventory drives creation and its read-only discovery surface.
+fn backend_template_names(root: &Path) -> Result<Vec<String>, String> {
+    let mut names: Vec<String> = std::fs::read_dir(root.join("backends"))
+        .map_err(|e| format!("{} : {e}", root.display()))?
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().join("backend.json").is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    names.sort();
+    Ok(names)
+}
+
+/// No source path supplied by the caller: creation's delivered source only.
+pub(crate) fn backend_templates(query: Option<&str>, template: Option<&str>, path: Option<&str>) -> Result<serde_json::Value, String> {
+    backend_templates_at(&crate::builtin_templates::root()?, query, template, path)
+}
+
+fn template_contract(root: &Path, template: &str, path: &str) -> Result<String, String> {
+    use std::io::Read;
+    if path.is_empty() || !Path::new(path).components().all(|c| matches!(c, std::path::Component::Normal(_))) {
+        return Err("template contract: path must be relative, without parent components".into());
+    }
+    let source = root.canonicalize().map_err(|e| e.to_string())?;
+    let file = root.join("backends").join(template).join(path).canonicalize().map_err(|e| format!("template {template}/{path}: {e}"))?;
+    if !file.starts_with(&source) || !file.is_file() {
+        return Err("template contract: file outside the delivered source or not a regular file".into());
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(&file).map_err(|e| e.to_string())?.take(262_145).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    if bytes.len() > 262_144 { return Err("template contract: file exceeds 262144 bytes; not truncated".into()); }
+    String::from_utf8(bytes).map_err(|e| format!("template contract is not UTF-8: {e}"))
+}
+
+fn backend_templates_at(root: &Path, query: Option<&str>, template: Option<&str>, path: Option<&str>) -> Result<serde_json::Value, String> {
+    use serde_json::json;
+    let names = backend_template_names(root)?;
+    if let Some(template) = template {
+        if query.is_some() { return Err("template contract: use query for discovery OR template for reading".into()); }
+        if !names.iter().any(|name| name == template) { return Err(format!("unknown template {template}; available: {}", names.join(", "))); }
+        let path = path.unwrap_or("backend.json");
+        return Ok(json!({"template":template, "path":path, "content":template_contract(root, template, path)?, "source":"create_backend"}));
+    }
+    if path.is_some() { return Err("template contract: path requires a template returned by discovery".into()); }
+    let mut matches = Vec::new();
+    for name in names {
+        let found = match query {
+            None => true,
+            Some(query) => {
+                let manifest = template_contract(root, &name, "backend.json")?;
+                let readme_path = root.join("backends").join(&name).join("README.md");
+                let readme = if readme_path.try_exists().map_err(|e| e.to_string())? { template_contract(root, &name, "README.md")? } else { String::new() };
+                format!("{name}\n{manifest}\n{readme}").to_lowercase().contains(&query.to_lowercase())
+            }
+        };
+        if found { matches.push(name); }
+    }
+    Ok(json!({"templates":matches, "source":"create_backend"}))
+}
+
+#[cfg(test)]
+mod template_discovery_tests {
+    use super::*;
+
+    #[test]
+    fn a_new_template_is_discovered_from_data_without_updating_examples() {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path();
+        std::fs::create_dir(root.join("backends")).unwrap();
+        assert_eq!(backend_templates_at(root, None, None, None).unwrap()["templates"], serde_json::json!([]));
+        let name = format!("new-{}", blake3::hash(root.as_os_str().as_encoded_bytes()).to_hex());
+        let folder = root.join("backends").join(&name);
+        std::fs::create_dir(&folder).unwrap();
+        let manifest = serde_json::json!({"name":name,"tools":{"custom_reader":{"graph":"reader.mmd"}}});
+        std::fs::write(folder.join("backend.json"), manifest.to_string()).unwrap();
+        std::fs::write(folder.join("README.md"), "an otherwise unknown capability: amber-orchard").unwrap();
+        assert_eq!(backend_templates_at(root, None, None, None).unwrap()["templates"], serde_json::json!([name]));
+        assert_eq!(backend_template_names(root).unwrap(), vec![name.clone()]);
+        assert_eq!(backend_templates_at(root, Some("AMBER-ORCHARD"), None, None).unwrap()["templates"], serde_json::json!([name]));
+        let read = backend_templates_at(root, None, Some(&name), None).unwrap();
+        assert_eq!(serde_json::from_str::<serde_json::Value>(read["content"].as_str().unwrap()).unwrap(), manifest);
+        std::fs::write(folder.join("README.md"), "now a different capability: indigo-bridge").unwrap();
+        assert_eq!(backend_templates_at(root, Some("amber-orchard"), None, None).unwrap()["templates"], serde_json::json!([]));
+        assert_eq!(backend_templates_at(root, Some("indigo-bridge"), None, None).unwrap()["templates"], serde_json::json!([name]));
+    }
+
+    #[test]
+    fn template_reads_refuse_unknown_paths_escapes_and_unbounded_content() {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path().join("source");
+        let folder = root.join("backends/plain");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("backend.json"), "{}").unwrap();
+        for (template,path) in [("missing","backend.json"),("plain","../backend.json"),("plain","/etc/passwd"),("plain","missing"),("plain","")] {
+            assert!(backend_templates_at(&root,None,Some(template),Some(path)).is_err());
+        }
+        assert!(backend_templates_at(&root,None,None,Some("backend.json")).is_err());
+        assert!(backend_templates_at(&root,Some("x"),Some("plain"),None).is_err());
+        std::fs::write(folder.join("large"), vec![b'x';262_145]).unwrap();
+        assert!(backend_templates_at(&root,None,Some("plain"),Some("large")).unwrap_err().contains("not truncated"));
+        std::fs::write(folder.join("invalid"), [255]).unwrap();
+        assert!(backend_templates_at(&root,None,Some("plain"),Some("invalid")).is_err());
+        #[cfg(unix)] {
+            std::fs::write(d.path().join("outside"), "not public").unwrap();
+            std::os::unix::fs::symlink(d.path().join("outside"), folder.join("link")).unwrap();
+            assert!(backend_templates_at(&root,None,Some("plain"),Some("link")).is_err());
+        }
+    }
 }
