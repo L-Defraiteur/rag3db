@@ -121,6 +121,7 @@ fn archive_error(e: crate::archive::Error) -> Error {
     }
 }
 struct Output {
+    warnings: Vec<Unavailable>,
     limits: Limits,
     bytes: usize,
     segments: Vec<Segment>,
@@ -159,6 +160,7 @@ pub fn read_document(kind: Kind, bytes: &[u8], limits: Limits) -> Result<Documen
         return Err(Error::Limit("zero budget"));
     }
     let mut out = Output {
+        warnings: Vec::new(),
         limits,
         bytes: 0,
         segments: Vec::new(),
@@ -270,7 +272,7 @@ pub fn read_document(kind: Kind, bytes: &[u8], limits: Limits) -> Result<Documen
     }
     Ok(Document {
         segments: out.segments,
-        warnings: Vec::new(),
+        warnings: out.warnings,
     })
 }
 fn cells<RS: std::io::Read + std::io::Seek, R: Reader<RS>>(
@@ -435,7 +437,20 @@ fn pdf(bytes: &[u8], out: &mut Output) -> Result<(), Error> {
         let text = doc
             .extract_text_with_limit(&[number], out.limits.expanded_bytes)
             .map_err(invalid)?;
-        out.push(text, Anchor::Page { page: number })?;
+        if text.trim().is_empty() {
+            if out.warnings.len() >= out.limits.segments
+                || 64 > out.limits.text_bytes.saturating_sub(out.bytes)
+            {
+                return Err(Error::Limit("page warnings"));
+            }
+            out.bytes += 64;
+            out.warnings.push(Unavailable {
+                source: Anchor::Page { page: number },
+                reason: "no text layer extracted; OCR not run",
+            });
+        } else {
+            out.push(text, Anchor::Page { page: number })?;
+        }
     }
     Ok(())
 }

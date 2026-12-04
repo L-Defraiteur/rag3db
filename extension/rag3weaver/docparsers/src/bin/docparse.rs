@@ -13,10 +13,13 @@ fn main() {
         read_document(kind, &bytes, limits)
     })();
     let (ok, value) = match result {
-        Ok(d) => (true, serde_json::json!({"status":"extracted","document":d})),
+        Ok(d) => (
+            true,
+            serde_json::json!({"status":if d.warnings.is_empty(){"extracted"}else{"partial"},"document":d}),
+        ),
         Err(e) => (
             false,
-            serde_json::json!({"status":"refused","error":e.to_string()}),
+            serde_json::json!({"status":"refused","error":e.to_string().chars().take(1024).collect::<String>()}),
         ),
     };
     if serde_json::to_writer(std::io::stdout().lock(), &value).is_err() {

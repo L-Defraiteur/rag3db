@@ -146,7 +146,17 @@ fn resource_limited_worker_returns_content_and_refuses_a_hostile_cell_range() {
     use std::process::{Command, Stdio};
     for (format, name, ok) in [
         ("txt", "words.txt", true),
+        ("md", "words.md", true),
+        ("csv", "words.csv", true),
         ("pdf", "words.pdf", true),
+        ("docx", "words.docx", true),
+        ("odt", "words.odt", true),
+        ("pptx", "slides.pptx", true),
+        ("xlsx", "stock.xlsx", true),
+        ("xlsm", "stock.xlsm", true),
+        ("xls", "types.xls", true),
+        ("xlsb", "issues.xlsb", true),
+        ("ods", "words.ods", true),
         ("xlsx", "hostile-range.xlsx", false),
     ] {
         let mut child = Command::new("timeout")
@@ -205,4 +215,76 @@ fn mixed_pdf_reports_nontext_pages_instead_of_silent_omission() {
         "page 2 must be explicitly unavailable without OCR"
     );
     assert_eq!(d.warnings[0].source, Anchor::Page { page: 2 });
+}
+
+#[test]
+fn every_family_honors_input_output_and_page_budgets() {
+    for (kind, name) in [
+        (Kind::Txt, "words.txt"),
+        (Kind::Md, "words.md"),
+        (Kind::Csv, "words.csv"),
+        (Kind::Pdf, "words.pdf"),
+        (Kind::Docx, "words.docx"),
+        (Kind::Odt, "words.odt"),
+        (Kind::Pptx, "slides.pptx"),
+        (Kind::Xlsx, "stock.xlsx"),
+        (Kind::Xlsm, "stock.xlsm"),
+        (Kind::Xls, "types.xls"),
+        (Kind::Xlsb, "issues.xlsb"),
+        (Kind::Ods, "words.ods"),
+    ] {
+        let original = fixture(name);
+        let bytes = original.clone();
+        assert!(
+            matches!(
+                read_document(
+                    kind,
+                    &bytes,
+                    Limits {
+                        input_bytes: 1,
+                        ..Limits::default()
+                    }
+                ),
+                Err(Error::Limit(_))
+            ),
+            "{name}"
+        );
+        assert!(
+            matches!(
+                read_document(
+                    kind,
+                    &bytes,
+                    Limits {
+                        text_bytes: 1,
+                        ..Limits::default()
+                    }
+                ),
+                Err(Error::Limit(_))
+            ),
+            "{name}"
+        );
+        assert_eq!(bytes, original);
+    }
+    assert!(matches!(
+        read_document(
+            Kind::Pdf,
+            &fixture("words.pdf"),
+            Limits {
+                pages: 0,
+                ..Limits::default()
+            }
+        ),
+        Err(Error::Limit(_))
+    ));
+    assert!(matches!(
+        read_document(
+            Kind::Pptx,
+            &fixture("slides.pptx"),
+            Limits {
+                pages: 1,
+                ..Limits::default()
+            }
+        ),
+        Err(Error::Limit(_))
+    ));
 }
