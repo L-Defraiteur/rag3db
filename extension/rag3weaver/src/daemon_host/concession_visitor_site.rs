@@ -1,4 +1,4 @@
-//! Scripted agent-authored view, transported only by declare_set, never written by the judge.
+//! Scripted agent-authored view, transported only by targeted declare, never written by the judge.
 pub(super) const PAGE:&str=r#"<!doctype html><html lang="fr"><meta charset="utf-8"><title>Catalogue local</title>
 <style>body{font:20px sans-serif;max-width:1100px;margin:40px auto}input,button{font:inherit;margin:8px;padding:8px}article{padding:10px;border:1px solid #ccc}pre{white-space:pre-wrap}</style>
 <h1>Catalogue du stock</h1><label>Votre recherche <input id="query" size="45"></label><button id="search">Chercher</button>
@@ -10,7 +10,8 @@ async function call(path,args){let u=path+'?'+new URLSearchParams(Object.entries
 function field(k,op,v){return {field:{key:k,value:[{op:op,value:v}]}}}
 function show(rows){let target=document.querySelector('#results');target.replaceChildren();for(let x of rows){let d=x.data||x;let e=document.createElement('article');e.textContent=d.ref+' — '+d.version+' — '+(d.prix_ttc??'sur demande')+' € ';let b=document.createElement('button');b.textContent='Ouvrir la fiche';b.onclick=()=>openCard(d.ref);e.append(b);target.append(e)}}
 async function openCard(ref){let rows=await call('/card.json',{filter:field('ref','eq',ref)});if(rows.length!==1)throw Error('Fiche absente ou ambiguë');ui.card=rows[0].data||rows[0];document.querySelector('#card').textContent=JSON.stringify(ui.card,null,2);ui.phase='card'}
-async function search(){let q=document.querySelector('#query').value;let text=await call('/search.json',{query:q});if(typeof text!=='string')throw Error('Rendu recherche inattendu');let refs=[];for(let block of text.split('\n### ').slice(1)){let m=[...block.matchAll(/(?:^| · |· )ref=([^·\n]+)/g)];if(m.length!==1)throw Error('Référence publique absente ou ambiguë');refs.push(m[0][1].trim())}if(!refs.length)throw Error('Aucun résultat');ui.refs=refs;let rows=await call('/filter.json',{filter:field('prix_ttc','gt',0)});ui.rows=rows.filter(x=>refs.includes((x.data||x).ref)).sort((a,b)=>refs.indexOf((a.data||a).ref)-refs.indexOf((b.data||b).ref));show(ui.rows);ui.phase='search'}
+function searchRows(value){if(typeof value!=='string')throw Error('Rendu recherche inattendu');return value;}
+async function search(){let q=document.querySelector('#query').value;let rows=searchRows(await call('/search.json',{query:q}));ui.refs=rows.map(x=>(x.data||x).ref);ui.rows=rows;show(ui.rows);ui.phase='search'}
 async function filter(){let max=Number(document.querySelector('#price').value);let rows=await call('/filter.json',{filter:field('prix_ttc','lt',max)});ui.rows=rows.filter(x=>ui.refs.includes((x.data||x).ref)).sort((a,b)=>ui.refs.indexOf((a.data||a).ref)-ui.refs.indexOf((b.data||b).ref));show(ui.rows);ui.phase='filtered'}
 function guarded(f){return ()=>f().catch(e=>{document.querySelector('#error').textContent=e.message;ui.phase='error'})}
 document.querySelector('#search').onclick=guarded(search);document.querySelector('#filter').onclick=guarded(filter);document.querySelector('#reload').onclick=guarded(()=>openCard(ui.card.ref));
