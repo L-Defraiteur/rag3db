@@ -2395,14 +2395,27 @@ mod tests {
             t.draw(|f| v.dessiner_a(f, f.area(), instant)).unwrap();
             let buf = t.backend().buffer().clone();
             let a = &v.theme.animations.reflechit;
-            let coeur = v.theme.replis.get(&a.coeur).cloned().unwrap_or(a.coeur.clone());
-            let glyphe = v.theme.replis.get(&a.glyphes[1]).cloned().unwrap_or(a.glyphes[1].clone());
-            let ligne = (0..buf.area.height).find(|y| (0..buf.area.width).any(|x| buf[(x, *y)].symbol() == coeur)).unwrap_or_else(|| panic!("{nom} : la ligne du Cercle"));
-            let cellule = |s: &str| (0..buf.area.width).map(|x| &buf[(x, ligne)]).find(|c| c.symbol() == s).unwrap_or_else(|| panic!("{nom} : pas de {s}")).clone();
+            // Identify roles by their declared template positions, never by
+            // colour/bold (the assertions below test those), or first symbol:
+            // ruche uses the same ⬢ in the left halo and in the heart.
+            assert_eq!(v.image(instant), 0);
+            let adapt = |text: &str| text.chars().map(|c| v.theme.replis.get(&c.to_string()).cloned().unwrap_or_else(|| c.to_string())).collect::<String>();
+            let coeur = adapt(&a.coeur);
+            let glyphe = adapt(&a.glyphes[1]);
+            let gauche = a.glyphes.iter().take(3).cloned().collect::<String>();
+            let template = &a.gabarits[0];
+            let prefix_coeur = template.split_once("{coeur}").expect("heart position").0.replace("{gauche}", &gauche);
+            let prefix_glyphe = template.split_once("{gauche}").expect("left halo position").0.to_string() + &a.glyphes[0];
+            let (x_coeur, x_glyphe) = (colonnes(&adapt(&prefix_coeur)) as u16, colonnes(&adapt(&prefix_glyphe)) as u16);
+            assert_ne!(x_coeur, x_glyphe, "distinct semantic occurrences");
+            let rows = (0..buf.area.height).filter(|y| buf[(x_coeur, *y)].symbol() == coeur && buf[(x_glyphe, *y)].symbol() == glyphe).collect::<Vec<_>>();
+            assert_eq!(rows.len(), 1, "{nom}: unique animation row at declared positions");
+            let (heart, halo_cell) = (&buf[(x_coeur, rows[0])], &buf[(x_glyphe, rows[0])]);
+            eprintln!("[tty-theme-role] {}", json!({"theme":nom,"row":rows[0],"heart":{"x":x_coeur,"symbol":heart.symbol(),"fg":format!("{:?}",heart.fg)},"halo":{"x":x_glyphe,"symbol":halo_cell.symbol(),"fg":format!("{:?}",halo_cell.fg)}}));
             let (texte, halo) = (rgb(&v.theme.couleurs.texte).unwrap(), rgb(v.theme.couleurs.halo.last().unwrap()).unwrap());
-            assert_eq!(cellule(&coeur).fg, Color::Rgb(texte.0, texte.1, texte.2), "{nom} : le cœur");
-            assert!(cellule(&coeur).modifier.contains(Modifier::BOLD), "{nom}");
-            assert_eq!(cellule(&glyphe).fg, Color::Rgb(halo.0, halo.1, halo.2), "{nom} : un glyphe du cercle");
+            assert_eq!(heart.fg, Color::Rgb(texte.0, texte.1, texte.2), "{nom} : le cœur");
+            assert!(heart.modifier.contains(Modifier::BOLD), "{nom}");
+            assert_eq!(halo_cell.fg, Color::Rgb(halo.0, halo.1, halo.2), "{nom} : un glyphe du cercle");
         }
     }
 
