@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use super::DaemonHost;
+mod index_origin;
 use crate::dataflow::worktree_nodes::{WorktreeAnswer, WorktreeHost};
 
 /// L'hôte des worktrees que l'hôte pose sur chaque backend qu'il ouvre.
@@ -495,6 +496,7 @@ fn lancer_sur(b: &crate::backend::Backend, manifeste: &Path, suivi: Option<(Weak
     if crate::dataflow::index_nodes::indexings_running(&b.catalog) > 0 {
         return Ok(None);
     }
+    let candidate = suivi.as_ref().and_then(|(_, hosted)| index_origin::capture(b, manifeste, hosted));
     let v = b.call("index", json!({ "confirm": true }))?;
     let journal = journal_du_recu(&v);
     if let Some(j) = &journal {
@@ -504,9 +506,12 @@ fn lancer_sur(b: &crate::backend::Backend, manifeste: &Path, suivi: Option<(Weak
         }
         let _ = std::fs::write(marque, j.display().to_string());
         if let Some((hote, hosted)) = suivi {
-            let racine = super::espace_du_manifeste(manifeste);
-            let (depot, branche) = racine.as_deref().map(|r| (super::repo_of(r), super::branch_of(r))).unwrap_or((None, None));
-            let quoi = json!({ "worktree": racine, "depot": depot, "branche": branche });
+            let origin = index_origin::accepted(&hosted, j, candidate);
+            let racine = origin["target"]["root"].as_str().map(PathBuf::from).or_else(|| super::espace_du_manifeste(manifeste));
+            let depot = racine.as_ref().and_then(|r| r.file_name()).and_then(|n| n.to_str());
+            let branche = origin["target"]["git"]["branch"].as_str();
+            let quoi = json!({ "worktree": racine, "depot": depot, "branche": branche,
+                "execution_id": origin["execution_id"], "index_origin": origin });
             suivre_le_premier_index(hote, hosted, j.clone(), quoi, BORNES_DU_SUIVI);
         }
     }
@@ -586,16 +591,7 @@ fn carte_si_avance(hote: &super::DaemonHost, manifeste: &Path) -> Option<Value> 
     if !avance {
         return None;
     }
-    // « dépôt · branche », le titre de la carte (archi : sinon elle montre l'id).
-    let racine = super::espace_du_manifeste(manifeste);
-    let titre = racine.as_deref().and_then(|r| {
-        let depot = super::repo_of(r)?;
-        Some(match super::branch_of(r) {
-            Some(b) => format!("{depot} · {b}"),
-            None => depot,
-        })
-    });
-    Some(json!({ "kind": "index_progress", "sujets": ["repos"], "repo": h.id, "manifest": h.manifest, "titre": titre }))
+    Some(index_origin::card(&h, index_origin::read(&h)))
 }
 
 /// Le backend de `h` est-il ouvert dans l'hôte (ou en train de l'être) ?
@@ -797,8 +793,15 @@ impl HoteDesWorktrees {
                 etat_de_l_index(&hote.state(), &manifeste)
             ),
         };
-        let identity = target_receipt(&hote, &manifeste, &worktree, &h.id)?;
-        let text = format!("{text}\nReçu : {identity}");
+        let origin = index_origin::read(&h);
+        let identity = if let Some(origin) = origin {
+            let mut identity = origin["target"].clone();
+            identity["index"] = json!(etat_de_l_index(&hote.state(), &manifeste));
+            identity
+        } else if attached_without_index(&manifeste) {
+            target_receipt(&hote, &manifeste, &worktree, &h.id)?
+        } else { Value::Null };
+        let text = format!("{text}\nReçu : {identity}{}", if identity.is_null() { " — identité de lancement non conservée" } else { "" });
         Ok(WorktreeAnswer { text, ui })
     }
 }
@@ -868,11 +871,15 @@ impl WorktreeHost for HoteDesWorktrees {
         let hote = self.hote()?;
         let mut lignes = Vec::new();
         let mut ui = Vec::new();
+        let mut active = false;
         let etat = hote.state();
         for m in hote.racines_de_code()?.registered_manifests() {
             let m = m.canonicalize().unwrap_or(m);
             let racine = super::espace_du_manifeste(&m);
-            let (depot, branche) = racine.as_deref().map(|r| (super::repo_of(r), super::branch_of(r))).unwrap_or((None, None));
+            let cible = hote.hosted(&m)?;
+            let origin = index_origin::read(&cible);
+            let depot = racine.as_ref().and_then(|r| r.file_name()).and_then(|n| n.to_str()).map(str::to_string);
+            let branche = origin.as_ref().and_then(|o| o["target"]["git"]["branch"].as_str()).map(str::to_string);
             let carte = carte_si_avance(&hote, &m);
             let vise = match repo {
                 // Un dépôt nommé : son nom, sa branche, « dépôt · branche » ou un bout du chemin.
@@ -888,22 +895,26 @@ impl WorktreeHost for HoteDesWorktrees {
             if !vise {
                 continue;
             }
-            let cible = hote.hosted(&m)?;
+            active |= carte.is_some();
             lignes.push(format!(
                 "- {} — dépôt {}, branche {} ; index : {} ; identité : {} ; contexte : {}",
                 racine.as_deref().map(|r| r.display().to_string()).unwrap_or_else(|| "?".into()),
                 depot.as_deref().unwrap_or("hors git"),
-                branche.as_deref().unwrap_or("détachée"),
+                branche.as_deref().unwrap_or("non renseignée"),
                 etat_de_l_index(&etat, &m),
-                target_receipt(&hote, &m, racine.as_deref().ok_or("racine inscrite absente")?, &cible.id)?,
+                origin.as_ref().map(|o| o["target"].clone()).unwrap_or(Value::Null),
                 json!({"target":{"kind":"backend","id":cible.id}})
             ));
-            ui.extend(carte);
+            if origin.is_none() {
+                lignes.push("identité de lancement non conservée".to_string());
+            }
+            // An explicit query also returns the known completed/unknown origin for reloading.
+            ui.extend(carte.or_else(|| repo.map(|_| index_origin::card(&cible, origin))));
         }
         let text = match (repo, lignes.is_empty()) {
             (Some(r), true) => return Err(format!("aucun worktree attaché ne répond à « {r} » : list_worktrees les dit")),
             (None, true) => "Aucun index n'avance en ce moment.".to_string(),
-            (_, false) if ui.is_empty() => lignes.join("\n"),
+            (_, false) if !active => lignes.join("\n"),
             (_, false) => format!("{}\nLa carte sous ce message suit l'avancement en direct.", lignes.join("\n")),
         };
         Ok(WorktreeAnswer { text, ui })
@@ -972,6 +983,7 @@ mod batch_independence_tests;
 
 #[cfg(all(test, feature = "rag3db-native"))]
 mod tests {
+    mod index_origin_tests { include!("worktrees/index_origin_tests.rs"); }
     use super::super::chat::ChatModel;
     use super::super::chat_qui_code::hote;
     use crate::llm::{CallbackLlm, Llm, MockLlm, Turn};

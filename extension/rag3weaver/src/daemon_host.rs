@@ -245,6 +245,9 @@ struct Hosted {
     /// Un index lancé par un outil, lui, la tient (`BUSY_INDEXING`).
     #[cfg(feature = "code")]
     rattrapage: std::sync::atomic::AtomicBool,
+    /// Immutable origin capsule of the latest accepted first-index execution, not current HEAD.
+    #[cfg(feature = "code")]
+    index_origin_record: Mutex<Option<Value>>,
     /// Combien de fois ce backend a été ouvert (1 au premier appel).
     opened: std::sync::atomic::AtomicUsize,
     /// Combien de fois il a été fermé par `POST /backend/close`.
@@ -2063,6 +2066,8 @@ impl DaemonHost {
                     backend: std::sync::RwLock::new(None),
                     #[cfg(feature = "code")]
                     rattrapage: Default::default(),
+                    #[cfg(feature = "code")]
+                    index_origin_record: Default::default(),
                     opened: Default::default(),
                     closed: Default::default(),
                     held_closed: Mutex::new(tenue),
