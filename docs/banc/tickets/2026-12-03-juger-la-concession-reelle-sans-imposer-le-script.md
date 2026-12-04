@@ -555,3 +555,9 @@ aucune liste de noms/capacités maintenue en parallèle. Chemins relatifs et
 noms autorisés ; erreurs visibles, aucune lecture de configuration utilisateur.
 Témoin rouge avant fix ; nouveau gabarit introduit comme données temporaires,
 pas changement des exemples de code. Banc garde preuve publique/échantillon.
+
+Rouge ED publié9589ee081ce806b63625c7f113d780249c2a2b6b :
+0/1/0 en0.13s, outil public de découverte absent du catalogue Etanche ;
+arrêt avant création. Paquet PC journaux-ed/template-discovery-20261204-red-v1,
+validation-oz8_wy_q ROUGE/nettoyé. Correctif à borner à la lecture des gabarits
+livrés, source commune avec création, pas à l'accès au document métier.
