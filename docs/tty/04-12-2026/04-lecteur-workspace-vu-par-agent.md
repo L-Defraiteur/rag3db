@@ -29,3 +29,57 @@ tout autre schéma nécessitera coordination, pas une adaptation silencieuse.
 À qualifier dans l'ordre : XLSX/repères, hors périmètre, puis autres formats selon
 scope/warnings documentés. Arrêt au premier rouge ; si offre absente, les contrôles
 de contenu, refus et matrice restent non joués. Aucun Vertex/déploiement.
+
+## Verdict conservé avant tout raccord
+
+Source fonctionnelle e6d4b603cc465c44db25d2fd93fd8af094d62d77 : **0/1/0 en2,40s**,
+validation-ehur7bdk ROUGE, rcCargo101. Aucun ignoré. Une première compilation sur
+637aacfc9a avait refusé Turn.name ; corrigé dans le témoin en tool_name/call_id,
+aucun résultat produit déduit de cette compilation refusée.
+
+Le vrai list_files répond : 1 fichier sous pieces/, pieces/stock.xlsx, non indexé.
+Six cadres d'offre finaux de41outils sont conservés avec leurs schémas. Aucun
+candidate document_range/read_document, donc aucune sélection de lecteur structuré.
+read_file existe en lecture texte standard, sans promesse de document structuré.
+Aucun create_backend/import_backend proposé ou exécuté. La source est inchangée.
+Bibliothèque et worker22cc ne sont pas invoqués par ce parcours.
+
+Le runtime effectue **trois pas automatiques** dans cette unique passe, chacun
+list_files puis step_done(succeeded=false), puis s'arrête pour trois pas sans
+élément réussi. Pas de rejeu manuel. Le reçu garde six propositions du double et
+le dernier historique de résultats visible ; il ne prétend pas conserver séparément
+les trois retours list_files. Le dernier vrai call_id observé est
+call_local_ab4c8f5b91f5cc8c. Aucun appel de lecteur non offert n'est fabriqué.
+
+Lecture XLSX, repères, refus du lecteur hors workspace et autres formats côté
+agent sont **NON JOUÉS/NON QUALIFIÉS**. Les verts de bibliothèque, et les verts CP
+texte/hors-source, ne sont pas transférés à ce contrat.
+
+Bruts privés PC :
+/home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-04-workspace-reader,
+first.{source,remote,log,rc} (compilation), observable.{source,remote,log,rc},
+observable-full.log, observed.json, diagnostic.json et copie du verdict Common.
+La résolution consommateur est revue : Cargo.lock n'ajoute que cinq liens vers les
+dépendances docparsers existantes, sans nouvelle version ni entrée Cargo.toml CP.
+
+## Suite autorisée après conservation
+
+ED sollicité pour l'interface d'offre et de dispatch, Archi pour le service de
+source/capacité de processus ; aucun verrou ne leur est attribué par déduction.
+CP porte FileSource/ByteRead, source49917e7f41 qualifiée13contrats+31texte/raw,
+rapports et check minimal/sansdocuments distincts ; aucune offre lecteur ajoutée
+par ce lot. Ce contrat optionnel n'est pas un droit aux octets d'une autre source.
+
+Raccord candidat : un lecteur workspace fondé sur la même FileSource autorisée,
+CP ByteRead et les lecteurs/worker22cc ; source/version gardées avant et après,
+processus complexe borné, résultat source/anchors/warnings réel. Pas d'import data,
+aucun graph_runs activé artificiellement, pas de File::open de secours ni conversion
+de String lossy vers octets. Catalogue et rôle doivent annoncer seulement la vraie
+capacité offerte. BackendTools délègue à Backend::describe/call ; OutilsDuChat et
+StepTools portent la présentation/imports/filtrage de l'agent. Le getter direct
+Backend::file_source n'a pas à remplacer la sélection de source de vue faite par
+build_services : conserver CALL_VIEW et l'autorité du workspace.
+
+Aucune correction partagée ni relance native après le premier rouge à ce stade.
+Les propriétaires sont consultés avant diff de raccord ; les autres formats restent
+suivis dans le ticket de familles, après le même XLSX et son refus hors périmètre.

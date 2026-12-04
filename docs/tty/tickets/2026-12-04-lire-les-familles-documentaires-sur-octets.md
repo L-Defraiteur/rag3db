@@ -51,3 +51,14 @@ Les fonctions par chemin historiques ne deviennent pas bornées par déduction.
 OCR, autres parties DOCX/notes PPTX/rendu/macro restent hors couverture explicite.
 Ticket reste en cours pour ces suites ; aucune dépendance à la réception générique
 n'a empêché de prouver les lecteurs natifs.
+
+
+## 4 décembre : première preuve agent, offre manquante
+
+Sourcee6d4b603cc : 0/1/0 natif2,40s, validation-ehur7bdk. Le vrai list_files voit
+le XLSX, mais aucun lecteur documentaire candidat n'est offert parmi41outils.
+Aucun import ou backend de données créé. Lecture/repères/refus hors workspace et
+matrice agent non joués ; arrêt au premier rouge et verdict conservé.
+Rapport04-lecteur-workspace-vu-par-agent.md. C7 autorise ensuite identification du
+raccord minimal avec ED (catalogue), CP (ByteRead49917 qualifié) et Archi (source de
+vue/processus). Aucun runtime partagé ni nouvelle qualification modifié ici.
