@@ -57,8 +57,8 @@ Paris. Aucun événement du4UTC dans ce registre. Daily_cap configuré10, mais
 l'ouverture pointée n'atteste pas ce nouveau jour ; «0 dépensé aujourd'hui» ne
 transforme pas ce prévol en autorité d'admission. La marge mensuelle reste due :
 **monthly_cap0.10 couvre la campagne, pas un nouveau crédit0.10 par hôte/essai**.
-Le plafond0.10/essai est une borne supérieure, actuellement moins large que ce
-que permet le mois, même si les autres gardes étaient satisfaites.
+Le plafond0.10/essai est une borne supérieure ; la marge mensuelle0.04241770
+est plus étroite, même si les autres gardes étaient satisfaites.
 
 Couverture bornée à nos lancements payés A17/concession1/concession2 et leur
 Ledger commun, avec les identités réelles conservées dans budget-observation.json.
