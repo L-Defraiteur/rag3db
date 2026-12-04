@@ -68,3 +68,32 @@ lancement. Coopération/mémoire ne sont pas qualifiées par cet inventaire.
 Preuves privées PC multi-repository-preflight-10,13f/6935677B, manifeste
 `3f8813f3412bbb5ccdb2bdbe4f6832b888270625f259d212f8a5e85c456f4cae`.
 Aucun contenu métier/chemin sensible publié, aucun lot déposé. Ticket ouvert.
+
+## Diagnostic RO Recherche unique du refus concurrent Archi19
+
+[Rapport Recherche03](../../recherche/04-12-2026/03-diagnostic-attachement-concurrent-meme-racine.md),
+source9862db9571 et rapportcafda75d56 relus sur PC, evidence-7b1f.json/summary
+personnellement réempreintés. Même racine canonique, même endpoint et serveur
+4threads : **création concurrente de la MÊME cible**, pas deux dépôts homonymes.
+TTY resolve→open_folder→POST/session+dossiers/ouvrir→ouvrir_un_dossier→
+attach_with(false)→add_files. Test manifeste.exists707 puis refus dossier.exists
+code_tree253 non sérialisés ; dossier créé265 avant copie266 et manifeste
+final écrit299. Existence du dossier ne vaut pas publication de cible.
+Message exact et source établissent la décision périmée ; horodatages internes
+et micro-ordre des créateurs non observés, aucun double writer affirmé.
+
+**Bloquant pour le démarrage natif au pin témoin.** b5b19/d433 ne sont pas
+ancêtres de9862, leur résolution canonique/verrou n'est pas présente. La
+branche Recherche vise déjà cette fenêtre, mais aucun de ses verts ne
+qualifie deux clients simultanés. Contrôle discriminant proposé NON JOUÉ :
+même racine concurrente avec retenue prépublication=>1inscription/2acceptations/
+mêmecontexte ; racines distinctes homonymes=>2identités, sans transfert de
+droits. Barrière déterministe à convenir, aucun remove, suffixage artificiel
+ou rejeu opportuniste. Archi garde le témoin natif ; base explicite avant
+reprise, aucun correctif runtime/union ici.
+
+Projet/pairs/boîte/livraison restent NON ATTEINTS après ce premier refus ;
+rc0 du seul client restant ne vaut pas succès métier. Un seul diagnostic,
+PC uniquement, aucun accès métier/Sairen, build/test/index/suppression.
+Preuves RO multi-root-concurrent-attachment-ro-11,3f/22182B, manifest
+`78a905314643e76e30abe2d01949e7343910a74180216bbdb7c25f1f8ed16477`.
