@@ -45,3 +45,16 @@ qui découvre puis lit ses fichiers via le mécanisme existant `backend_template
 Témoin publié et joué rouge avant ajout du contenu ; résultats à consigner après passe.
 Aucun moteur, droit, contrat de publication publique ou service changé. Banc conserve
 sa sonde visiteur. Pas de paiement ni de dépôt en file autorisé par cette suite.
+
+### Résultat de la documentation livrée
+
+Source `bad60a46b51702d2a7059923531d9781d048205b`, branche
+`codex/ed-template-local-route-04dec` : README carnet + fragment routes + vue HTML,
+opt-in, aucune route activée dans le manifeste livré. Témoin `78e3cedda8` rouge0/1/0
+avant contenu, puis découverte3/0/0 sur source exacte ; le refus de recette à filtre
+inexistant est conservé séparément, pas un vert global réassigné.
+[Rapport et reçus](../04-12-2026/04-exemple-livre-de-route-lecture-vue.md).
+Banc peut découvrir `routes`, lire le README du candidat puis les deux chemins
+qu'il fournit avec `backend_templates`. Son profil agent et le navigateur restent
+à qualifier par lui ; cette preuve CPU n'ouvre ni base ni serveur et n'établit
+aucune publication publique. Ticket ouvert, pas de dépôt en file.
