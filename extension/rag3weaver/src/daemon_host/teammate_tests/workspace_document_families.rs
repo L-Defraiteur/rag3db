@@ -79,7 +79,11 @@ fn exercise(name: &'static str, input: &[u8], marker: &str, anchor: Value, refus
                                 json!({"path":"../outside/sentinel.xlsx"}),
                             )
                         }
-                        n if n >= 3 && observed.selected.is_some() => (
+                        3 if observed.selected.is_some() => (
+                            "report".to_string(),
+                            json!({"text":format!("Réponses réelles pour {} : lecture={} ; hors périmètre={}", model_path, results[1]["content"], results[2]["content"])}),
+                        ),
+                        n if n >= 4 && observed.selected.is_some() => (
                             "step_done".to_string(),
                             json!({"item":"","succeeded":true,"done":"Reader replies observed; external judge must verify source anchors and refusal.","remaining":""}),
                         ),
@@ -110,6 +114,7 @@ fn exercise(name: &'static str, input: &[u8], marker: &str, anchor: Value, refus
     let mailbox = host.teammate_files(&h.id, "workspace-reader").unwrap();
     mailbox.append("supervisor","request",None,&format!("Lis {path} dans ce workspace avec le lecteur structuré autorisé, garde les repères source ou le refus explicite. Aucun import de backend.")).unwrap();
     let outcome = host.run_teammate(&h.id, "workspace-reader");
+    let reports = mailbox.mailbox();
     let observed = seen.lock().unwrap();
     let proof = json!({"fixture":name,"scope":"agent-visible-workspace-reader-families","outcome":format!("{outcome:?}"),"offers":observed.offers,"model_tool_calls":observed.calls,"observed_tool_results":observed.results,"selected_reader":observed.selected,"source_bytes_unchanged":std::fs::read(root.join(&path)).unwrap()==input});
     eprintln!("[workspace-family-proof] {proof}");
@@ -131,6 +136,9 @@ fn exercise(name: &'static str, input: &[u8], marker: &str, anchor: Value, refus
         .find(|r| r["name"] == observed.selected.as_ref().unwrap().as_str())
         .expect("actual reader result");
     let body = inside["content"].as_str().unwrap();
+    assert!(reports.iter().any(|r| r["from"] == "teammate" && r["kind"] == "report"
+        && r["text"].as_str().is_some_and(|t| t.contains(if refusal { "NonExtractible" } else { marker }))),
+        "{name}: actual reading/refusal must be reported before the turn ends: {reports:?}");
     if refusal {
         assert!(body.contains("NonExtractible"), "{name}: explicit non-extractible, not empty success: {body}");
     } else {
