@@ -64,3 +64,20 @@ La capacité ne promet pas un snapshot atomique en présence d’une écriture c
 comme la lecture texte existante ; aucune preuve de version ne doit en être déduite.
 Sans feature documents, pas de reconnaissance ; le témoin de refus exige cette feature.
 Mode raw inchangé. Première qualification à suivre, aucun vert présumé.
+
+## Nouveau rouge et contrat renforcé confirmé
+
+Sur0a4d964344, authorized_bytes_are_not_reopened_as_text échoue rc101 :
+compteur APItexte=1 attendu0. Arrêt des suites, diagnostic : le précontrôle
+rouvrait encore via source.read. Ce candidat n'est pas la qualification finale.
+TTY confirme8MiB pour le texte complet, distinct du plafond de sonde256KiB ;
+au-delà, refus technique explicite, aucun résultat tronqué présenté complet.
+UnknownIncomplete/Limit/IO ne reviennent pas silencieusement au texte lossy.
+
+Correction : le même flux autorisé est sondé puis remis à zéro pour le texte
+UTF8 strict borné. Aucun nouvel accès disque par le consommateur. Le flux
+WorkingTree vérifie identité/version FD et occurrence avant/après acquisition
+(métadonnées longueur/date et, sur Unix, dev/inode/ctime) ; Changed si mutation
+observée, pas de promesse de verrou ou d'immuabilité atomique du filesystem.
+Témoins ajoutés : mutation→Changed, source texteUnavailable, plafond8MiB,
+binaire inconnu nonUTF8. Le défaut raw reste séparé, inchangé.
