@@ -183,3 +183,12 @@ Rouge natif4149/rapport20 intact ; aucune sonde/scénario relancé. Contrat visi
 reste distinct/nonqualifié, recherche routes vide inchangée. Attend constatED
 avant nouvelle sonde ;0paiement/site/service/droits/déploiement/dépôt.
 Pièces banc-terminal-reader-offline-20261204/correlated-receipt.json.
+
+### Exemple ED épinglé, reprise de découverte — Banc
+
+Contenu bad60a46b51702d2a7059923531d9781d048205b composé : README notebook
+et deux exemples inertes, aucune route activée. Sonde du vrai tour : recherche
+routes→nom réellement retourné→README→appels backend_templates mentionnés dans
+ce texte. Aucun chemin exemple dans le prompt. Collecte durable avantcleanup,
+clôture limitée à cette inspection, pas livraison métier annoncée. Si vert,
+la suite reste livraison scriptée puis visiteur local ; arrêt premierrouge.
