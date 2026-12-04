@@ -49,3 +49,7 @@ Source 00f4a33fae : commentaire include! seul corrigé, assertions inchangées. 
 ## Reprise-3 Archi : démarrage partiel des deux sessions
 
 Source 9862db9571, harnais seul corrigé, assertions inchangées. Exercice unique : 0/1/0, 7.57s. Premier invariant manquant : deux clients ordinaires doivent démarrer ; l’un refuse code-multi-root déjà existant, l’autre ouvre sa tâche. Preuve sauvegardée avant assertion ; choix projet/pairs/boîte/livraison NON ATTEINTS. Arrêt sans correction produit ni rejeu. Voir [rapport 19](../../rag3weaver-archi/04-12-2026/19-premier-refus-de-demarrage-des-deux-sessions.md).
+
+## Contrôle séquentiel Archi — 4 décembre
+
+Source bfdf2fe6e1, une passe : 0/1/0, 7.47s. Barrière sur première tâche réellement ouverte avant lancement du second client. Deux clients code0/deux tâches : démarrage franchi, contrairement au concurrent figé. Premier invariant manquant ensuite : choix des projets déclarés ; selected_project=null, projet implicite multi-root, aucun nom déclaré dans les six observations modèle. Contrôle hôte set_task_project positif sur troisième tâche seulement. Présence/boîte/livraison non atteintes ; arrêt sans produit ni rejeu. Voir [rapport 20](../../rag3weaver-archi/04-12-2026/20-controle-sequentiel-projet-presence.md).
