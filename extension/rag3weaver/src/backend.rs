@@ -2086,6 +2086,20 @@ impl PreparedBackend {
         self.reading_graph(operation).is_some_and(|tool| self.nodes.snapshot_safe(tool.template()))
     }
 
+    /// Least-privilege data read exposed by the task host. Naming a declared
+    /// operation is not permission to use files, effects or a virtual dispatcher.
+    #[cfg(all(feature = "code", feature = "daemon", feature = "rag3db-native"))]
+    pub(crate) fn declared_database_read(&self, operation: &str) -> bool {
+        if (self.manifest.graph_tool && operation == GRAPH_TOOL)
+            || (self.manifest.graph_runs.is_some() && [RUN_GRAPH, VALIDATE_GRAPH, READ_RESULT,
+                "describe_document", "document_range", "document_find"].contains(&operation))
+            || (self.manifest.search_graphs && SEARCH_TOOLS.contains(&operation)) {
+            return false;
+        }
+        self.manifest.tools.get(operation).is_some_and(|a| !a.policy.read_files)
+            && self.reads_only_template(operation)
+    }
+
     /// Compile transport-independent search verbs without opening or querying a DB.
     pub fn compile_search_program(
         &self,

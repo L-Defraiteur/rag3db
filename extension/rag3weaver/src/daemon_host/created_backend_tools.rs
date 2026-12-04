@@ -98,3 +98,73 @@ impl DaemonHost {
         }
     }
 }
+
+
+#[cfg(feature = "code")]
+impl DaemonHost {
+    /// Effective contracts, not manifest prose. The task owns the backend;
+    /// default invocation authority grants only proven data reads, no new cap.
+    pub(super) fn created_read_tool_def(&self, files: &TeammateFiles,
+        authority: &crate::dataflow::invocation_nodes::InvocationAuthority) -> Option<ToolDef> {
+        let mut variants = Vec::new();
+        let mut names = Vec::new();
+        let mut operations = Vec::new();
+        for (name, manifest) in Self::backends_created_by(files) {
+            if manifest == authority.manifest { continue; }
+            let found = self.hosted(&manifest).and_then(|h| self.with_backend(&h, |b| {
+                if b.bus_de_publication().scope() != &authority.scope { return Vec::new(); }
+                let p = b.prepared();
+                crate::agent::ToolBox::tool_defs(&crate::backend_tools::BackendTools {backend:b})
+                    .into_iter().filter(|d| p.declared_database_read(&d.name)).collect::<Vec<_>>()
+            }));
+            match found {
+                Ok(defs) => for d in defs {
+                    names.push(name.clone()); operations.push(d.name.clone());
+                    // A schema embedded under arguments would change the base of
+                    // its local $refs. Keep the original contract as documentation;
+                    // the target's unchanged validator enforces it at invocation.
+                    variants.push(json!({"properties":{
+                        "backend":{"const":name}, "operation":{"const":d.name},
+                        "arguments":{"type":"object","description":format!("{} Arguments follow this original target schema: {}",d.description,d.parameters)}
+                    }}));
+                },
+                Err(e) => eprintln!("[équipier] lecture déclarée non offerte pour {name}: {e}"),
+            }
+        }
+        if variants.is_empty() { return None; }
+        names.sort();names.dedup();operations.sort();operations.dedup();
+        Some(ToolDef {
+            name:"invoke_created_tool".into(),
+            description:"Invoke a declared, proven read-only data operation of a backend THIS task created. Choose one backend/operation pair and its original argument contract from the schema variants. Declaration is not a grant: file access, writes, commands, models and opaque effects are refused. No arbitrary graph and no change to run_graph policy.".into(),
+            parameters:json!({"type":"object","properties":{
+                "backend":{"type":"string","enum":names},
+                "operation":{"type":"string","enum":operations},
+                "arguments":{"type":"object"}},
+                "required":["backend","operation","arguments"],"additionalProperties":false,"oneOf":variants}),
+        })
+    }
+
+    pub(super) fn invoke_created_read(&self, files: &TeammateFiles,
+        authority: &crate::dataflow::invocation_nodes::InvocationAuthority,
+        args: Value, parent_run: &str) -> Result<Value,String> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Request {backend:String,operation:String,arguments:Value}
+        let request:Request=serde_json::from_value(args).map_err(|e|format!("invocation invalide : {e}"))?;
+        if !request.arguments.is_object() { return Err("arguments cibles : objet attendu".into()); }
+        let created=Self::backends_created_by(files);
+        let (_,manifest)=created.iter().find(|(name,_)|name==&request.backend)
+            .ok_or("invocation refusée : backend non créé par cette tâche")?;
+        if manifest==&authority.manifest { return Err("auto-invocation interdite".into()); }
+        let hosted=self.hosted(manifest)?;
+        self.with_backend(&hosted, |b| {
+            if !b.prepared().declared_database_read(&request.operation) {
+                return Err("invocation refusée : opération non exposée ou non prouvée en lecture de données sans capacités supplémentaires".into());
+            }
+            let cancel=crate::dataflow::invocation_nodes::with_parent_cancel(|c|c.unwrap_or_else(||crate::dataflow::node::NodeContext::new().cancellation()));
+            let mut receipt=b.invoke_read(authority,&request.operation,request.arguments,cancel)?;
+            receipt["metadata"]["invocation"]=json!({"target":{"kind":"backend","id":hosted.id,"label":b.prepared().manifest.name},"operation":request.operation,"parent_run":parent_run,"run":receipt["run"]});
+            Ok(receipt)
+        })?
+    }
+}

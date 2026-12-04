@@ -87,3 +87,21 @@ fn a_real_origin_tool_named_like_the_host_facade_is_never_replaced() {
     assert!(def.parameters["properties"].get("operation").is_none());
     assert_eq!(play(&nested,"invoke_created_tool",json!({"number":93}))["result"],93,"actual origin operation, not the host facade");
 }
+
+#[test]
+fn a_shipped_search_is_readable_without_changing_the_free_graph_policy() {
+    let d=tempfile::tempdir().unwrap();let a=atelier(d.path());let _close=Close(a.host.clone());
+    let tools=box_for(&a.host,a.h.clone(),TeammateFiles::new(d.path().join("task"),"parent/task"));
+    let made=play(&tools,"create_backend",json!({"template":"notebook","name":"notes"}));assert_eq!(made["ok"],true,"{made}");
+    let def=tools.tool_defs().into_iter().find(|t|t.name=="invoke_created_tool").expect("read-only search in the actual catalog");
+    assert!(def.parameters.to_string().contains("search_notes"),"common declared search: {}",def.parameters);
+    let call=ToolCall::new("search","invoke_created_tool",request("notes","search_notes",json!({"query":"no matching note","options":{"signals":["bm25"]}})).to_string());
+    let result=tools.call(&call);
+    let content:Value=serde_json::from_str(&result.content).unwrap_or(Value::String(result.content));
+    assert!(content.get("error").is_none() && content["ok"]!=false,"{content}");
+    assert_eq!(result.metadata.unwrap()["invocation"]["operation"],"search_notes");
+    make(&tools,"free");
+    let graph="%% tool: forbidden\n%% result: source.query\ngraph LR\n source[\"SearchSourceNode(target_name='None',query='x')\"]\n";
+    let refused=play(&tools,"run_graph",json!({"backend":"free","mermaid":graph,"arguments":{},"dry_run":false}));
+    assert!(refused.to_string().contains("forbidden_node_type"),"the free graph is still bounded: {refused}");
+}
