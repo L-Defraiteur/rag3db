@@ -30,3 +30,14 @@ La découverte et la liste des handles rendent la même identité de catalogue. 
 Se servir des métadonnées publiées au catalogue, sans ouvrir la cible, faire de fetch ni inspecter ses fichiers à la demande de découverte. Ne rendre ni URL de transport brute, ni identifiants de connexion, paramètres secrets ou chemins privés non publiés.
 
 Compléter la recette avec deux dépôts nommés server de propriétaires différents, deux worktrees du même dépôt, un dépôt local sans distant en HEAD détachée et une cible documentaire hors Git. L’agent doit pouvoir désigner sans ambiguïté la cible de la demande d’accord dès la liste. Aucun de ces résultats ne doit accorder l'accès au contenu.
+
+## Diagnostic Recherche — premier vert borné, juge strict à jouer
+
+Branche personnelle recherche/attached-repository-routing-04dec-r1, PC seulement.
+Le premier passage464738ce67 trouve et ouvre A depuis la vraie tâche du parent,
+mais les reçus révèlent B faussement déclaré déjà attaché et inventaireAseul.
+Ce vert ne prouve pas deux cibles. Juge minimal renforcé avant correctif :
+inventaire effectif2contextes/2chemins/2ids sur deux racines homonymes.
+Arrêt au premier rouge ; runtime et branche d'orchestration non modifiés.
+Recette Git/découverte sans droit d'ouverture conservée, non qualifiée par ce
+passage. Rapport docs/recherche/04-12-2026/01-diagnostic-cibles-attachees.md.

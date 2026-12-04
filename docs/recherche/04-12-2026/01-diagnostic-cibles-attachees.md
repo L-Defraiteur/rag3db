@@ -60,3 +60,20 @@ précision complète la recette future, sans changer l'unique témoin de routage
 prépublié f34b1d51717c462308d7a1081ceb4d091c057267. Les deux fixtures de ce
 témoin sont Git sans distant ; leurs identités backend ne sont jamais déduites
 de leur nom commun. Métadonnées complètes/accord/handles NON qualifiés ici.
+
+## Premier passage : vert limité à A, juge d'inventaire incomplet
+
+Source464738ce6729ebe750b2ecab7a14a7b0829ff70e :1/0/0,rc0,6,37s.
+Le vrai catalogue de tâche offre context ; recherche indexée A et lecture
+réelle src/lib.rs3-5, reçu backendcd1fdd17e319, refus inconnu explicite.
+Mais les bruts montrent B déclaré « déjà attaché » et l'inventaire ne liste
+qu'A. Ce passage NE QUALIFIE PAS deux dépôts distincts ; aucune équivalence
+avec le cas utilisateur. Preuve conservée PC recherche/attached-routing-04dec-first-01,
+manifest2252594eb2f2fd67df63f991b0e0c9f65ccdfb262b65cac6d8d39461f44eef69.
+
+Avant toute correction produit, juge renforcé : exiger deux contextes dans
+l'inventaire RENDU au modèle, les deux chemins et deux ids différents. Même
+fixture homonyme, même tâche/index/routage, aucun gabarit/runtime partagé changé.
+Cette tête est publiée AVANT essai. Si rouge, STOP ; ne pas passer à une autre
+variante ni réparer l'attachement ou le test après ce premier rouge.
+La variante de déclaration search_workspace reste NON ÉCRITE/NON JOUÉE.

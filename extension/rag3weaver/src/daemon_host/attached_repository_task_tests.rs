@@ -89,6 +89,13 @@ fn a_parent_task_searches_the_returned_attached_target_and_opens_its_passage() {
     }
     let search_def = tools.iter().find(|t| t["name"] == "search_code").unwrap();
     assert!(search_def["parameters"]["properties"].get("context").is_some(), "offered search_code cannot name its target: {search_def}");
+    let inventory = seen.iter().find(|s| s["tool"] == "list_worktrees").expect("inventory returned to the task");
+    let inventory_text = text(inventory["content"].as_str().unwrap_or(""));
+    let contexts: Vec<Value> = inventory_text.lines().filter_map(|line| line.split("contexte : ").nth(1))
+        .map(|raw| serde_json::from_str(raw).expect("returned context is JSON")).collect();
+    assert_eq!(contexts.len(), 2, "[check: two-distinct-attached-targets] both private repositories must really be attached: {inventory_text}");
+    assert!(inventory_text.contains(alpha.to_str().unwrap()) && inventory_text.contains(beta.to_str().unwrap()), "both source paths must be discoverable: {inventory_text}");
+    assert_ne!(contexts[0]["target"]["id"], contexts[1]["target"]["id"], "homonymous roots must not share a target identity");
     let selected = chosen.lock().unwrap().clone().expect("context returned by list_worktrees, not a reconstructed manifest or view");
     let roots = a.host.racines_de_code().unwrap();
     let name = crate::code_tree::name_of_tree(&alpha.canonicalize().unwrap()).unwrap();
