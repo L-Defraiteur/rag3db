@@ -966,3 +966,22 @@ invalide l'ancienne liaison. Découverte seule signifie capacité éventuelle, p
 appelable ni import imposé. Inconnu/texte/CSV : aucun indice XLSX.
 Rouge historique5af0/1/0 et preuves8f3 restent intacts ; les contrôles ci-après sont
 locaux, sans faux ingress, modèle, service, disque, nouveau droit ou dépôt.
+
+### Composition et accord du point de génération pour le premier indice d'arrivée
+
+Composition ED de développement `d86658789343003428d0f69c58e04014b9bfa1aa` :
+réception7ef + oracle3aa + indice3bf + TTY22cc qualifié/f610. Seul conflit MD résolu
+en conservant les deux appendices. Archi confirme la lecture des ascendances et
+l'ownership ED de la couture au plus près de generate, options finales tools ET
+ToolChoice (None ou Function compris), même chemin pour retry, avis éphémère.
+Aucun diff Agent/chat/store avant premier témoin. Une résolution Store readonly
+réemployant la validation unique reste à proposer/revoir avant correctif ; open
+mutant ne devra pas être employé pour lire une occurrence absente.
+
+Le témoin à publier reçoit une pièce réelle par post_to_teammate sur hôte privé
+opt-in, capture les turns/GenOptions d'un vrai tour CallbackLlm avant assertion,
+puis s'arrête explicitement (pas de fournisseur). Le juge vérifie les octets via
+le Store existant et la vraie sonde TTY pour distinguer source/probe/contexte.
+Le prochain rouge attendu est l'absence d'indice, pas un ancien rouge HTTP réassigné.
+Contrôles texte et catalogue révoqué restent à jouer ensuite seulement si la règle
+d'arrêt au premier rouge l'autorise. CP ReadFileNode/FileSource restent intacts.

@@ -681,3 +681,7 @@ mod created_declared_reads_tests;
 #[cfg(all(test, feature = "code"))]
 #[path = "format_hint_boundary_tests.rs"]
 mod format_hint_boundary_tests;
+
+#[cfg(all(test, unix, feature = "code", feature = "openai-llm"))]
+#[path = "arrival_format_context_tests.rs"]
+mod arrival_format_context_tests;
