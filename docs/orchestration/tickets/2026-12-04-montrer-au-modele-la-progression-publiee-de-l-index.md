@@ -130,3 +130,7 @@ Nouvelle branche codex/ed-index-card-origin-04dec sur hôte081015af755722403c50a
 ### Projection ED composée sur hôte0810 — premier nouveau rouge conservé
 
 Sourceef8d8e1ebdc0218d0ced58ec1ba4f163b6f4cd38, codex/ed-index-card-origin-04dec : parent081015af, cc36/d433 ancêtres, sans99aed ; témoin9c9da byteidentique, production Rust/suiveur inchangés. Reçu index_origin projeté et hooks filtrés par execution_id ; bundle rebâti. Exact visuel unique **0/1/0,11,29s** : racine visible désormais, label canonique code-rag3db-essai et branche essai reçue séparément. Échec suivant sur ancien juge titre qui exige rag3db-essai · essai d'un tenant. [Rapport ED21](../../everything-declarative/04-12-2026/21-projection-origine-recue-et-refus-du-titre-historique.md), film/reçu/DOM22f PC SHA06593539…0628b. **Arrêt sans modification du juge ni rejeu** ; fin/réouverture et multi-exécution non atteintes. Scope validation-yaqu9705 ROUGE101/restes[]/nettoyé. Aucun F9/file/déploiement/Sairen. Verdict corrélé après rechargement reste à établir, pas de repli sur Rag global.
+
+### Reprise autorisée du seul oracle de titre
+
+Après968ebc88e7 : sélectionner la même carte par le repo et l'execution_id du reçu, comparer intégralement le label canonique dans son en-tête et la branche observée dans son champ sémantique. Pas deux contains permissifs. Produit, racine, prédicats/délais de fin et rechargement inchangés. Instrumentation de preuves par étape seulement ; une passe exacte après gel/push et arrêt au premier nouveau rouge. Aucun repli global, F9/file/modèle réel/déploiement.

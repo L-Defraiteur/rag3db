@@ -6,6 +6,12 @@ use crate::llm::{CallbackLlm, Llm, MockLlm, Turn};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+fn save_stage(stage:&str,value:&Value) {
+    if let Ok(path)=std::env::var("ED_INDEX_CARD_PROOF") {
+        let root=std::path::Path::new(&path).parent().unwrap();
+        std::fs::write(root.join(format!("stage-{stage}.json")),serde_json::to_vec_pretty(value).unwrap()).unwrap();
+    }
+}
 fn git(dir: &Path, args: &[&str]) {
     assert!(std::process::Command::new("git").args(args).current_dir(dir).status().unwrap().success());
 }
@@ -144,16 +150,36 @@ fn git(dir: &Path, args: &[&str]) {
         assert!(rendered.as_str().unwrap_or_default().contains(&source_root), "actual indexed root missing from visible card: {rendered}");
         drop(release); // Only after the during-index identity judge has passed.
 
-        assert!(n.evaluer(&format!("document.querySelector('{carte}').textContent")).as_str().unwrap_or_default().contains("rag3db-essai · essai"), "le titre de la carte");
+        let cards=receipt["result"]["turns"].as_array().expect("actual chat turns").iter()
+            .flat_map(|t|t["ui"].as_array().into_iter().flatten())
+            .filter(|u|u["kind"]=="index_progress").collect::<Vec<_>>();
+        assert_eq!(cards.len(),1,"one actual attachment card in this fixture");
+        let origin=&cards[0]["index_origin"];
+        assert_eq!(origin["target"]["root"],source_root);
+        assert_eq!(origin["target"]["label"],"code-rag3db-essai","fixture's canonical label");
+        assert_eq!(origin["target"]["git"]["branch"],"essai","fixture's launch branch");
+        let matched_card=format!("Array.from(document.querySelectorAll({})).filter(c => c.dataset.repo === {} && c.dataset.execution === {})",
+            json!(carte),origin["target"]["context"]["target"]["id"],origin["execution_id"]);
+        let identity=n.evaluer(&format!("(() => {{ const cards={matched_card}; const c=cards[0]; return {{count:cards.length,repo:c?.dataset.repo,execution:c?.dataset.execution,label:c?.firstElementChild?.children[0]?.textContent,branch:c?.querySelector('.index-git > .index-branch')?.textContent}}; }})()"));
+        save_stage("identity-before-assert",&json!({"origin":origin,"dom":identity}));
+        assert_eq!(identity["count"],1,"one DOM card matches this receipt, not another run");
+        assert_eq!(identity["repo"],origin["target"]["context"]["target"]["id"]);
+        assert_eq!(identity["execution"],origin["execution_id"]);
+        assert_eq!(identity["label"],format!("index {}",origin["target"]["label"].as_str().unwrap()),"complete canonical label in the card header");
+        assert_eq!(identity["branch"],format!("branche observée : {}",origin["target"]["git"]["branch"].as_str().unwrap()),"complete launch branch in its own semantic field");
+        save_stage("before-final-judge",&json!({"chat":ide("GET",&format!("/ide/chat?backend={id}"),Value::Null),"dom":n.evaluer(&format!("document.querySelector('{carte}').outerHTML"))}));
         n.attendre(&format!("document.querySelector('{carte}')?.dataset.etat === 'fini' && document.querySelector('{carte}').textContent.includes('terminé')"), "la carte dit la fin de l'index");
 
+        save_stage("final",&json!({"chat":ide("GET",&format!("/ide/chat?backend={id}"),Value::Null),"dom":n.evaluer(&format!("document.querySelector('{carte}').outerHTML"))}));
         assert_eq!(n.evaluer("window.__pas_rechargee ?? null"), json!(1), "la page s'est rechargée");
         // Rechargée : la carte reparaît, relue dans le tour (turn.ui), et dit l'index prêt.
         n.aller(&format!("{racine}/ide/code/{id}/chat"), "document.getElementById('lien')?.textContent === 'flux : ouvert'");
+        save_stage("reloaded-before-final-judge",&json!({"chat":ide("GET",&format!("/ide/chat?backend={id}"),Value::Null),"dom":n.evaluer(&format!("document.querySelector('{carte}')?.outerHTML ?? null"))}));
         n.attendre(&format!("document.querySelector('{carte}')?.dataset.etat === 'fini' && document.querySelector('{carte}').textContent.includes('index prêt')"), "la carte relue après le rechargement");
 
         let reopened = n.evaluer(&format!("document.querySelector('{carte}').textContent"));
         eprintln!("[index-card-identity] {}", json!({"phase":"reopened","source_root":source_root,"rendered":reopened}));
+        save_stage("reopened",&json!({"source_root":source_root,"rendered":reopened}));
         assert!(reopened.as_str().unwrap_or_default().contains(&source_root), "source identity disappeared after reload: {reopened}");
         assert!(n.erreurs.is_empty(), "erreurs à la console : {:#?}", n.erreurs);
         drop(n);
