@@ -1019,3 +1019,15 @@ Store::open ne peut canonicalize files.dir. Refus/diagnostic conservés dans
 arrival-hint-hook-20261204-qual-v1 ; correction strictement locale de trois fixtures
 avant Store::open d'écriture, pas de création ajoutée au runtime readonly ni oracle
 assoupli. Poursuite autorisée des montages prouvés ; arrêt prochain rouge produit.
+
+### Suite ciblée de provenance du catalogue Agent
+
+Rouge réel c020/ccbc conservé. ED reprend seulement Agent.rs et un module privé de
+contrôles : registre explicite distinct du catalogue dynamique, remplacement/retrait
+et garde inchangés. Entrées recensées : with_gen_options, with_postures, with_messaging ;
+le commentaire with_tool_def est périmé. Copie d'options dynamiques ne doit pas créer
+un ajout permanent. L'indice et son filtre ne sont pas modifiés pour masquer le défaut.
+Point partagé Agent déjà attribué à ED/accord94b4 ; Archi à recouper sur ce delta précis.
+TTY garde lecteur/enregistrement/dispatch distincts. Témoins publiés avant correctif ;
+pas de paid/déploiement/file. Qualification prévue sur tête figée : révocation,
+remplacement et ajout explicite, puis texte et vrai XLSX, régressions Agent.

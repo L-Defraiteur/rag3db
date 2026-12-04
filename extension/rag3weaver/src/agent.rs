@@ -3839,3 +3839,7 @@ mod tests {
         assert_eq!(session.recall("#read-1").map(|c| c.len()), Some(20_000));
     }
 }
+
+#[cfg(test)]
+#[path = "agent_catalog_refresh_tests.rs"]
+mod catalog_refresh_tests;
