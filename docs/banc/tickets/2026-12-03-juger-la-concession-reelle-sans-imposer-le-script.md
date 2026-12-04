@@ -611,3 +611,24 @@ Raccord au conducteur seulement après ces8verts ; nouvelle qualification native
 UNE fois, même surface42→47 et outils. Empreinte du fichier d'entrée vérifiée
 hors du conducteur et jointe au vrai call_id/arguments persistés, jamais fournie
 comme réponse au modèle. Bandeau/ligne des libellés/données restent distincts.
+
+### Vérificateur corrigé et unique nouveau témoin brut qualifiés
+
+[Rapport06](../04-12-2026/06-verifier-lechantillon-brut-sans-normaliser.md).
+Source23415bd678 sur codex/banc-raw-sample-check-04dec / WT Banc04-12-2026-raw-sample-verifier.
+8/0/0 contrôles de reçus après0/8/0rouges, puis UNE nouvelle exécution native
+1/0/0/4.92s/rc0,validation-i6s86b8i VERT/restes[]/nettoyétrue. Aucun produit modifié,
+seulement module/driver de test. Négatifs document/feuille/ordrecolonnes/valeurs
+permutées/positions et requête/source incorrectes refusés, baseline positive.
+
+description et range sont reliés par path/sha/sheet, colonnes et header décrits,
+clés des valeurs et positions recoupées avec l'aperçu. Empreinte de la pièce
+source calculée hors conducteur, vrais arguments/call_id persistés ; pas de
+réponse injectée.12colonnes/2rangées brutes qualifiées. Bandeau/header déclaré,
+row1libellés et row2premièredonnée restent séparés : aucune inférence/restauration
+d'entête métier, conversion ou normalisation prétendue. Cartographie physique
+prise des métadonnées, pas ordre indépendant de la map range.
+
+Anciens deux rouges/verdicts conservés,26fichiers du paquet ancien rehashés0écart,
+les deux films réels aussi intacts. Zéro fournisseur/paid, hausse de cap, nouveau
+exécuteur/catalogue parallèle ou dépôt. Pas de rejeu supplémentaire après ce vert.
