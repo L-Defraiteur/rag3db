@@ -138,3 +138,21 @@ Preuves PC concurrent-attach-comparison-12,30f/1214490583B, manifest
 restent chez Archi ; cross-process distinct non testé, aucune union/F9/file.
 Deux WT personnels conservés, target unique revenu côté Recherche9.71Gio,
 poste rendu. Aucun accès Sairen ou indexation métier ; aucun modèle réel.
+
+## Base explicite prête pour le futur témoin TTY concurrent — préparation seule
+
+[Rapport Recherche05](../../recherche/04-12-2026/05-base-explicite-temoin-tty-concurrent.md)
+et audit JSON joint. Branche personnelle PC codex/recherche-tty-concurrent-base-04dec,
+parent75e679cc3c (Rust identique à e85, mécanisme b5 présent). Deux fichiers
+cfg(test) seulement portés de9862db9571 : ordinary_sessions.rs exact et sa
+déclaration exacte dans projects_tests.rs. Aucun import des17autres chemins
+modifiés depuis l'ancêtre commun d5beef, aucun changement produit/assertion.
+
+Filtre exact transmis au relais C7/Archi :
+`daemon_host::projects_tests::ordinary_sessions::ordinary_sessions_offer_the_declared_projects_before_implicit_assignment`.
+Concurrent original, pas le séquentiel bfdf. **Non bloquant** portage statique
+sans conflit identifié ; **bloquant pour qualification** aucun build/run
+réalisé, codeparsers non matérialisé (gitlink exact préservé), aucune réussite
+native prétendue. Archi garde la passe après son contrôle de choix de projet,
+source/binaire TTY concordants et nouvelle preuve privée. Pas de nouveau GO
+run, F9 ou file déduit ; branches et preuves antérieures conservées.
