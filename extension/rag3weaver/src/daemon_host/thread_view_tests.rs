@@ -42,17 +42,20 @@ fn interleaved() -> (Vec<Value>, Vec<Value>) {
 }
 
 /// **An interleaved turn reads in its order**: the request, the phrase, « 3 appels d'outils », the phrase, « 5 appels
-/// d'outils », then the conclusion; the control tools (step_done) are never calls; nothing the person does not care about.
+/// d'outils », then the conclusion and the host's terminal receipt; the control tools (step_done) are never calls; nothing the person does not care about.
 #[test]
 fn an_interleaved_turn_reads_in_its_order() {
     let (lines, turns) = interleaved();
     let v = compose(&table(), &lines, &turns, "conversation");
     let items = v["items"].as_array().unwrap();
-    assert_eq!(kinds(items), vec!["message", "text", "tools:3", "text", "tools:5", "conclusion"], "{v:#}");
+    assert_eq!(kinds(items), vec!["message", "text", "tools:3", "text", "tools:5", "conclusion", "terminal"], "{v:#}");
     assert_eq!(items[0]["who"], json!("toi"), "the person by the table's name");
     assert_eq!(items[1]["who"], json!("équipier"));
     assert_eq!(items[5]["head"], json!("Résumé en une phrase."));
     assert_eq!(items[5]["body"], json!("### Le résumé\n\n- un"));
+    assert_eq!(items[6]["id"], json!("t:4"));
+    assert_eq!(items[6]["text"], json!("fait sans plan"));
+    assert_eq!(v["terminal"]["id"], json!("t:4"));
     assert_eq!(items[2]["calls"].as_array().unwrap().len(), 3, "the group unfolds into its calls");
     assert_eq!(items[2]["calls"][0]["target"], json!("docs/t0.md"));
 }
@@ -68,8 +71,8 @@ fn two_calls_are_shown_one_by_one() {
     assert_eq!(v["items"][2]["ms"], json!(1), "the call's duration, from its real times");
 }
 
-/// **What the person does not care about is hidden, unless asked**: no step_done, turn_changes, ended or host's
-/// instruction in `conversation`; in `verbose` each at its place in time.
+/// Technical details remain opt-in; the host's terminal receipt stays visible in both modes.
+/// step_done and the host's instruction retain their chronological places in verbose.
 #[test]
 fn the_details_come_only_when_asked_at_their_place() {
     let (lines, turns) = interleaved();
@@ -80,6 +83,7 @@ fn the_details_come_only_when_asked_at_their_place() {
     let detail = |k: &str| items.iter().position(|i| i["kind"] == "detail" && i["line_kind"] == k);
     let at = |k: &str| items.iter().position(|i| i["kind"] == k).unwrap();
     assert!(detail("host_instruction").unwrap() < at("text"), "the host's instruction before the teammate's first phrase: {all:#}");
-    assert!(detail("step_done").is_some() && detail("ended").unwrap() > at("conclusion"), "each detail at its place: {all:#}");
+    assert!(detail("step_done").is_some() && at("terminal") > at("conclusion"), "each detail and terminal receipt at its place: {all:#}");
+    assert!(detail("ended").is_none(), "the terminal reason is not duplicated as hidden technical detail");
     assert_eq!(all["verbosity"], json!("verbose"));
 }

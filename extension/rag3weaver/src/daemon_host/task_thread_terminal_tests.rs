@@ -8,6 +8,20 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
+const DOM_SNAPSHOT: &str = r#"(() => {
+      const section=document.querySelector('[data-task-thread]');
+      const visible=(rect,node)=>{
+        if(rect.width<=0||rect.height<=0||rect.top<0||rect.left<0||rect.bottom>innerHeight||rect.right>innerWidth)return false;
+        for(let p=node;p;p=p.parentElement){const st=getComputedStyle(p);if(st.display==='none'||st.visibility==='hidden')return false;
+          if(/auto|scroll|hidden|clip/.test(st.overflowX+' '+st.overflowY)){const c=p.getBoundingClientRect();if(rect.top<c.top||rect.bottom>c.bottom||rect.left<c.left||rect.right>c.right)return false;}}
+        return true;
+      };
+      const reasonVisible=(e)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let t;
+        while(t=w.nextNode()){const at=t.textContent.indexOf('spending cap reached');if(at<0)continue;const r=document.createRange();r.setStart(t,at);r.setEnd(t,at+'spending cap reached'.length);const rs=[...r.getClientRects()];if(rs.length&&rs.every(x=>visible(x,t.parentElement)))return true;}return false;};
+      return {text:section?.innerText,running:section?.dataset.running,terminal:section?.dataset.terminal,
+        ended:[...document.querySelectorAll('[data-task-thread] [data-line-kind=ended]')].map(e=>({text:e.innerText,visible:reasonVisible(e)}))};
+    })()"#;
+
 struct Cleanup {
     host: Arc<DaemonHost>,
     base: String,
@@ -159,19 +173,21 @@ fn a_real_monthly_cap_end_is_projected_and_visible_without_leaking_to_another_ta
     // Observe the natural live update without reload, polling only from the judge, not the product.
     let until = Instant::now() + Duration::from_secs(4);
     let dom = loop {
-        let v=n.evaluer(r#"(() => {
-      const section=document.querySelector('[data-task-thread]');
-      const visible=(rect,node)=>{
-        if(rect.width<=0||rect.height<=0||rect.top<0||rect.left<0||rect.bottom>innerHeight||rect.right>innerWidth)return false;
-        for(let p=node;p;p=p.parentElement){const st=getComputedStyle(p);if(st.display==='none'||st.visibility==='hidden')return false;
-          if(/auto|scroll|hidden|clip/.test(st.overflowX+' '+st.overflowY)){const c=p.getBoundingClientRect();if(rect.top<c.top||rect.bottom>c.bottom||rect.left<c.left||rect.right>c.right)return false;}}
-        return true;
-      };
-      const reasonVisible=(e)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let t;
-        while(t=w.nextNode()){const at=t.textContent.indexOf('spending cap reached');if(at<0)continue;const r=document.createRange();r.setStart(t,at);r.setEnd(t,at+'spending cap reached'.length);const rs=[...r.getClientRects()];if(rs.length&&rs.every(x=>visible(x,t.parentElement)))return true;}return false;};
-      return {text:section?.innerText,running:section?.dataset.running,terminal:section?.dataset.terminal,
-        ended:[...document.querySelectorAll('[data-task-thread] [data-line-kind=ended]')].map(e=>({text:e.innerText,visible:reasonVisible(e)}))};
-    })()"#);
+        let v = n.evaluer(DOM_SNAPSHOT);
+        if v["ended"]
+            .as_array()
+            .is_some_and(|xs| xs.iter().any(|e| e["visible"] == true))
+            || Instant::now() > until
+        {
+            break v;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    n.cliquer("[data-verbosity-choice=verbose]");
+    n.attendre("document.querySelector('[data-task-thread]')?.dataset.verbosity === 'verbose' && document.querySelectorAll('[data-task-thread] [data-line-kind=ended]').length === 1", "one terminal receipt in verbose");
+    let until = Instant::now() + Duration::from_secs(4);
+    let verbose_dom = loop {
+        let v = n.evaluer(DOM_SNAPSHOT);
         if v["ended"]
             .as_array()
             .is_some_and(|xs| xs.iter().any(|e| e["visible"] == true))
@@ -188,7 +204,7 @@ fn a_real_monthly_cap_end_is_projected_and_visible_without_leaking_to_another_ta
     let other_dom=n.evaluer("({text:document.querySelector('[data-task-thread]')?.innerText,terminal:document.querySelector('[data-task-thread]')?.dataset.terminal})");
     let other_api=n.evaluer(&format!("(async()=>await (await fetch('/ide/teammate/thread?backend={}&task=other&verbosity=conversation')).json())()",h.id));
     let lines = ledger.lines(&crate::host_log::now_iso()[..7]).0;
-    let proof = json!({"ended":ended,"metadata":api,"conversation":conversation,"verbose":verbose,"dom":dom,"other_dom":other_dom,"other_api":other_api,"model_callbacks":calls.load(Ordering::SeqCst),"ledger_lines":lines});
+    let proof = json!({"ended":ended,"metadata":api,"conversation":conversation,"verbose":verbose,"dom":dom,"verbose_dom":verbose_dom,"other_dom":other_dom,"other_api":other_api,"model_callbacks":calls.load(Ordering::SeqCst),"ledger_lines":lines});
     eprintln!("[quota-terminal] {proof}");
     if let Some(path) = std::env::var_os("RAG3WEAVER_TERMINAL_PROOF") {
         let path = std::path::PathBuf::from(path);
@@ -231,6 +247,13 @@ fn a_real_monthly_cap_end_is_projected_and_visible_without_leaking_to_another_ta
     assert_eq!(
         proof["dom"]["terminal"], "true",
         "turn ended, without inventing task success"
+    );
+    assert_eq!(proof["verbose_dom"]["terminal"], "true");
+    assert!(
+        proof["verbose_dom"]["ended"]
+            .as_array()
+            .is_some_and(|xs| xs.len() == 1 && xs[0]["visible"] == true),
+        "one visible reason after verbosity change: {proof}"
     );
     assert!(!proof["dom"]["text"]
         .as_str()
