@@ -118,6 +118,10 @@ fn exercise(name: &'static str, input: &[u8], marker: &str, anchor: Value, refus
     let observed = seen.lock().unwrap();
     let proof = json!({"fixture":name,"scope":"agent-visible-workspace-reader-families","outcome":format!("{outcome:?}"),"offers":observed.offers,"model_tool_calls":observed.calls,"observed_tool_results":observed.results,"selected_reader":observed.selected,"source_bytes_unchanged":std::fs::read(root.join(&path)).unwrap()==input});
     eprintln!("[workspace-family-proof] {proof}");
+    assert_eq!(outcome.as_ref().expect("host outcome").ended, "fait sans plan",
+        "the turn must actually finish with an answer, not the silent-turn fallback");
+    assert_eq!(observed.calls.iter().filter(|c|c["name"]=="step_done").count(), 1,
+        "step_done must not be blindly repeated after a refusal");
     assert!(
         observed
             .calls
@@ -189,4 +193,9 @@ fn agent_reads_document_families_with_real_anchors_and_explicit_refusals() {
     run!("types.xls","Places",json!({"Cell":{"sheet":"Types","row":0,"col":0}}),false,false);
     run!("issues.xlsb","ab",json!({"Cell":{"sheet":"datatypes","row":2,"col":0}}),false,false);
     run!("words.ods","ODS discriminant 652",json!({"Cell":{"sheet":"Mesures","row":0,"col":0}}),false,false);
+}
+
+#[test]
+fn image_pdf_double_finishes_with_an_answer_and_one_accepted_step_done() {
+    exercise("image.pdf",include_bytes!("../../../docparsers/tests/fixtures/image.pdf"),"",Value::Null,true,false);
 }
