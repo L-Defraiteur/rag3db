@@ -209,3 +209,39 @@ Aucune commande de test laissée active. Ancien worktree et Cargo.lock privé
 /home/lucied/git_workspaces/tty/21-11-2026-tty-card/extension/rag3weaver/docparsers/Cargo.lock
 intacts, SHA256 c40231838fb42b416b3e8455f66384c1e4625df4cb24084f2a28da56ebe502c8
 recoupé après ces opérations. Pas de copie tablette ni publication de preuve privée.
+
+## Capture native sur target hôte neuf — premier blocage de dépendance
+
+Reprise autorisée après707edb4427, produit EXACT09cf3c8f9ad9d0342a28a58a5a503f8640de33c9.
+Tête documentaire707edb4427 : seul diff au produit est ce ticket, aucun changement
+sous extension/rag3weaver. Worktree isolé inchangé, aucun changement source.
+Target hôte NEUF distinct vérifié absent avant lancement :
+/home/lucied/.cache/rag3weaver-build/target-tty-conclusion-isolated-host-r1-04dec.
+Sous poste cpu, POSTE_MEM_MAX32G/jobs8, RAG3WEAVER_TARGET_MAX_GO32 ; disque192GiB
+libres avant passe. Target TTY précédent ni vidé ni modifié par cette commande.
+
+La garde de provenance ne refuse plus. Nouveau rouge AVANT compilation/test :
+Cargo failed to get codeparsers, failed to read
+/home/lucied/git_workspaces/tty/04-12-2026-conclusion-isolated/extension/rag3weaver/codeparsers/Cargo.toml,
+No such file or directory (os error2). Dépendance path déjà déclarée dans Cargo.toml
+et activée par code ; le gitlink existe mais n'a pas été initialisé dans ce worktree
+neuf. Pin lu sans modification : `160000 commit 82df8c08f833fb6fe4a1362dfba7c7288bc7c27f	extension/rag3weaver/codeparsers`.
+Ce besoin de matérialiser le sous-module épinglé est un prérequis d'environnement,
+pas une dépendance aux lots documentaires ni un changement de codeparsers autorisé.
+
+rc1 du lanceur, validation-5_bdyapt ROUGE/code101/restes[]/nettoyétrue ;0suite
+rendue. Ne pas compter0/1/0 fonctionnel ou défaut du correctif. Aucune capture
+nouvelle, aucun relais joué, aucun vert ancien transféré. Arrêt sans initialisation,
+copie de dépendance, modification du pin, relance, F9, dépôt ou déploiement.
+Première action utile après reprise : matérialiser uniquement le sous-module au
+gitlink du produit09cf dans ce worktree, préserver les deux targets, puis capturer
+le natif et jouer le relais avec SON reçu sous les mêmes gardes.
+
+Bruts privés PC (répertoire conclusion-isolated indiqué plus haut) :
+native-r1.{source,product,target,log,rc}, native-r1-full.log,
+native-r1-codeparsers-{gitlink,status}.txt, native-r1-validation-verdict.json,
+native-r1-diagnostic.json, native-r1-proof-sha256.txt (SHA a8affcb9ca7ae90a73e78bbfe65a2bdc8bc98b373935d136a0dcf99b168a8f99).
+Aucun test actif après le refus. Cargo.lock privé de l'ancien worktree recoupé intact,
+SHA c40231838fb42b416b3e8455f66384c1e4625df4cb24084f2a28da56ebe502c8.
+Suite TTY203 du produit09cf acquise séparément, capture/relais toujours non qualifiés
+sur cette composition. Aucun accès Sairen/enclave de production/provider/tablette.
