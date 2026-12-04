@@ -722,3 +722,8 @@ publique de l'opération absente ;0/1/0,0.30s, validation-37i4yq7q ROUGE/nettoy�
 paquet red-v2 conservé. Raccord retenu : invoke_created_tool pour lectures de
 données prouvées seulement, avec contrats effectifs et autorité du pas hôte.
 Toute capacité supplémentaire reste refusée ; la déclaration n'en prête aucune.
+
+Premier fix10cce87bda : compilation refuse l'accès au champ privé
+PreparedBackend.manifest_path, l'accesseur manifest_path() existe. Aucun test
+joué sur ce fix ; validation-gd3f1g9b ROUGE/nettoyé, green-v1 conservé.
+Correction d'accès uniquement, aucune autorité/politique modifiée.

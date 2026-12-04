@@ -263,7 +263,7 @@ impl Etanche<'_> {
             let scope=self.bus.as_ref().map(|bus|bus.scope().clone())
                 .unwrap_or_else(||b.bus_de_publication().scope().clone());
             crate::dataflow::invocation_nodes::InvocationAuthority {
-                manifest:b.prepared().manifest_path.clone(),policy:Default::default(),scope
+                manifest:b.prepared().manifest_path().to_path_buf(),policy:Default::default(),scope
             }
         })
     }
