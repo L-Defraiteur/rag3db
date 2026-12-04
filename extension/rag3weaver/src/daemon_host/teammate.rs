@@ -2193,7 +2193,7 @@ fn conversation_before(lines: &[Value]) -> Option<String> {
     Some(format!("Earlier in this conversation (oldest first):\n- {}", lignes.join("\n- ")))
 }
 
-fn frontier_message(step: usize, news: &[Value], plans: &Plans, last: bool, request: &str, faits: &[Value], t: &super::prompts::Texts) -> String {
+pub(super) fn frontier_message(step: usize, news: &[Value], plans: &Plans, last: bool, request: &str, faits: &[Value], t: &super::prompts::Texts) -> String {
     let mut m = format!("{}\n", t.get("frontier.step", &[("step", &step.to_string())]));
     if !request.is_empty() && !news.iter().any(|l| l["kind"] == "request" && l["text"] == request) {
         m.push_str(&format!("\n{}\n", t.get("frontier.request", &[("request", request)])));
@@ -2711,6 +2711,12 @@ impl DaemonHost {
         if !matches!(kind, "request" | "instruction" | "answer" | "message" | "stop") {
             return Err(format!("genre inconnu : {kind} (request, instruction, answer, message, stop)"));
         }
+        #[cfg(all(unix,feature="code"))]
+        let incoming=super::attachment_private_store::incoming(extra,kind,self.task_attachment_max_bytes)?;
+        #[cfg(not(all(unix,feature="code")))]
+        if extra.get("attachments").is_some_and(|v|!v.is_null()&&v.as_array().is_none_or(|a|!a.is_empty())){
+            return Err(if self.task_attachment_max_bytes.is_some(){"réception de fichiers joints indisponible dans cette compilation"}else{"réception de fichiers joints non activée sur cet hôte"}.into());
+        }
         if text.trim().is_empty() && kind != "stop" {
             return Err("le texte est vide".into());
         }
@@ -2755,6 +2761,7 @@ impl DaemonHost {
         // (ni l'équipier ni l'hôte) lui est adressée. `mail reply` ne connaît que
         // l'id ; c'est la boîte qui sait qui l'a écrit.
         let mut extra = extra.clone();
+        if let Some(o)=extra.as_object_mut(){o.remove("attachments");}
         if kind == "answer" && extra["to"].is_null() {
             if let Some(r) = extra["reply_to"].as_str() {
                 if let Some(auteur) = files.mailbox().iter().find(|l| l["id"] == r).and_then(|l| l["from"].as_str().map(str::to_string)) {
@@ -2919,7 +2926,28 @@ impl DaemonHost {
                 text
             }
         };
-        let line = files.append_with(from, kind, item, text, &extra)?;
+        #[cfg(all(unix,feature="code"))]
+        let received=if let Some(input)=incoming {
+            let workspace=t.workspace.as_ref().ok_or("cette tâche ne dispose pas d'un workspace autorisé pour recevoir une pièce")?;
+            let store=super::attachment_private_store::Store::open(&files,&workspace.racine,self.task_attachment_max_bytes.ok_or("réception non configurée")?)?;
+            let reference=store.put(&input.name,&input.bytes)?;
+            let mut descriptor=serde_json::to_value(&reference).map_err(|e|e.to_string())?;
+            descriptor["mime"]=json!(input.mime); // Client declaration only, not a verified format.
+            extra["attachments"]=json!([descriptor]);
+            Some((store,reference))
+        }else{None};
+        #[cfg(all(unix,feature="code"))]
+        let delivered_text=match &received {Some((_,r))=>format!("{text}\n[file attached: {}; reference: {}]",r.path,r.handle),None=>text.to_string()};
+        #[cfg(not(all(unix,feature="code")))]
+        let delivered_text=text.to_string();
+        let line = match files.append_with(from, kind, item, &delivered_text, &extra){
+            Ok(line)=>line,
+            Err(error)=>{
+                #[cfg(all(unix,feature="code"))]
+                if let Some((store,reference))=&received {if let Err(cleanup)=store.rollback(reference){return Err(format!("{error}; rollback de pièce refusé : {cleanup}"));}}
+                return Err(error);
+            }
+        };
         if let Some(note) = refus {
             let _ = files.append("host", "report", None, &note);
         }

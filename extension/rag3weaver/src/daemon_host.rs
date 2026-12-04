@@ -484,6 +484,8 @@ pub struct DaemonHost {
     juge_model: chat::ChatModel,
     /// Les équipiers qui tournent, par `<parent>/<tâche>` ([`teammate`]).
     teammates: Mutex<std::collections::HashSet<String>>,
+    // Disabled by default; only an explicitly configured development host receives generic files.
+    task_attachment_max_bytes: Option<usize>,
     /// **The last occurrence of each declared schedule, as the host last saw it** (2 December 2026), by manifest and
     /// name: a closed backend is opened only when one of its schedules is due past it.
     schedules_seen: Mutex<HashMap<String, jiff::Timestamp>>,
@@ -797,8 +799,15 @@ impl DaemonHost {
             bilans: juge::FileDesBilans::default(),
             juge_model: chat::default_chat_model(),
             teammates: Mutex::new(std::collections::HashSet::new()),
+            task_attachment_max_bytes: None,
             schedules_seen: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// Explicit development-host opt-in. No CLI/env/default quota or retention policy is introduced.
+    pub fn with_task_attachment_reception(mut self,max_bytes:usize)->Result<Self,String>{
+        if max_bytes==0||max_bytes.checked_add(2).and_then(|n|n.checked_mul(4)).is_none(){return Err("invalid attachment bound".into());}
+        self.task_attachment_max_bytes=Some(max_bytes);Ok(self)
     }
 
     /// **L'hôte se connaît** : les backends qu'il ouvre ensuite reçoivent l'hôte des
@@ -6258,7 +6267,7 @@ mod attachment_reception_tests;
 #[path = "daemon_host/attachment_opaque_contract_tests.rs"]
 mod attachment_opaque_contract_tests;
 
-// Native private storage candidate: deliberately no production route or public tool consumer yet.
-#[cfg(all(test, unix, feature="code", feature="rag3db-native", feature="openai-llm"))]
+// One internal storage implementation, used by the explicitly configured receiver and its native tests.
+#[cfg(all(unix, feature="code"))]
 #[path="daemon_host/attachment_private_store.rs"]
 mod attachment_private_store;

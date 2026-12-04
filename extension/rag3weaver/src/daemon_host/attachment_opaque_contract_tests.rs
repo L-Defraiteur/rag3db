@@ -57,7 +57,11 @@ fn one_opaque_file_has_a_task_reference_and_exact_bytes_after_backend_reopen() {
         c.fetch_add(1, Ordering::SeqCst);
         Err("no model exists in opaque reception witness".into())
     });
-    let host = Arc::new(super::chat_qui_code::hote(d.path(), chat));
+    let host = Arc::new(
+        super::chat_qui_code::hote(d.path(), chat)
+            .with_task_attachment_reception(4096)
+            .unwrap(),
+    );
     host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
     host.with_backend(&h, |_| ()).unwrap();
@@ -127,16 +131,17 @@ fn one_opaque_file_has_a_task_reference_and_exact_bytes_after_backend_reopen() {
     assert!(
         inventory(&files.dir)
             .iter()
-            .any(|f| f["sha256"] == sha(bytes)
-                && f["path"].as_str().unwrap().starts_with("attachments/")),
+            .any(|f| f["sha256"] == sha(bytes) && f["path"].as_str().unwrap().contains("pieces/")),
         "received exact bytes persisted under task attachment store"
     );
     assert!(
         other.mailbox().iter().all(|l| l["attachments"].is_null()),
         "receipt must not be copied to another task"
     );
-    let closed = host.close(None, &task.manifest);
-    assert_eq!(closed["closed"], true, "{closed}");
+    let session = host.open_session("opaque-http-fixture", None, vec![], None);
+    host.with_backend_id(&task.id, |_| ()).unwrap();
+    let closed = host.close(Some(&session), &task.manifest);
+    assert_eq!(closed["result"]["closed"], true, "{closed}");
     host.with_backend_id(&task.id, |_| ()).unwrap();
     let again = host.teammate_files(&h.id, "opaque").unwrap();
     let receipt = again
@@ -150,12 +155,96 @@ fn one_opaque_file_has_a_task_reference_and_exact_bytes_after_backend_reopen() {
     );
     assert!(inventory(&again.dir)
         .iter()
-        .any(|f| f["sha256"] == sha(bytes)
-            && f["path"].as_str().unwrap().starts_with("attachments/")));
+        .any(|f| f["sha256"] == sha(bytes) && f["path"].as_str().unwrap().contains("pieces/")));
+    host.close_session(&session);
     std::fs::write(
         dir.join("reopened.json"),
         serde_json::to_vec_pretty(&json!({"receipt":receipt,"files":inventory(&again.dir)}))
             .unwrap(),
     )
     .unwrap();
+}
+
+#[test]
+fn unconfigured_or_invalid_generic_reception_refuses_without_a_successful_receipt() {
+    for enabled in [false, true] {
+        let d = tempfile::tempdir().unwrap();
+        let (_, m) = super::chat_qui_code::depot_inscrit(d.path(), false);
+        let chat: super::chat::ChatModel = Arc::new(|_| Err("no model in refusal witness".into()));
+        let owned = super::chat_qui_code::hote(d.path(), chat);
+        let owned = if enabled {
+            owned.with_task_attachment_reception(32).unwrap()
+        } else {
+            owned
+        };
+        let host = Arc::new(owned);
+        host.se_connaitre();
+        let b = host.hosted(&m).unwrap();
+        host.with_backend(&b, |_| ()).unwrap();
+        host.ouvrir_une_tache(&b.id, "refusal").unwrap();
+        let files = host.teammate_files(&b.id, "refusal").unwrap();
+        let t = host.tache(&b.id, "refusal").unwrap();
+        let workspace = &t.workspace.as_ref().unwrap().racine;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        assert_ne!(listener.local_addr().unwrap().port(), 7991);
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let http = tiny_http::Server::from_listener(listener, None).unwrap();
+        let hs = host.clone();
+        let server = std::thread::spawn(move || {
+            super::DaemonServer::new(http, 2).serve(hs, Some("j".into()))
+        });
+        let _cleanup = Cleanup {
+            host: host.clone(),
+            base: base.clone(),
+            server: Some(server),
+        };
+        let valid = json!({"name":"x.bin","mime":"application/octet-stream","data_base64":"eA=="});
+        let cases = if !enabled {
+            vec![json!({"attachments":[valid.clone()]})]
+        } else {
+            vec![
+                json!({"attachments":[{"name":"../outside","data_base64":"eA=="}]}),
+                json!({"attachments":[{"name":"large.bin","data_base64":base64::engine::general_purpose::STANDARD.encode([1u8;33])}]}),
+                json!({"attachments":[valid.clone()],"images":[{"name":"image.png","mime":"image/png","data_base64":"eA=="}]}),
+                json!({"attachments":[valid.clone(),valid]}),
+                json!({"attachments":[{"name":"invalid.bin","data_base64":"??"}]}),
+                json!({"attachments":{"not":"a list"}}),
+                json!({"attachments":[{"name":"foreign.bin","handle":"attachment:foreign"}]}),
+            ]
+        };
+        let mut observations = Vec::new();
+        for extra in cases {
+            let mut body = json!({"backend":b.id,"task":"refusal","kind":"request","from":"ide","text":"Refusal witness only."});
+            for (k, v) in extra.as_object().unwrap() {
+                body[k] = v.clone();
+            }
+            let mut r = crate::daemon::agent_de_temoin()
+                .post(format!("{base}/ide/teammate/mailbox"))
+                .header("Cookie", "rag3weaver_ide=j")
+                .header("content-type", "application/json")
+                .send(body.to_string())
+                .unwrap();
+            let response: Value =
+                serde_json::from_str(&r.body_mut().read_to_string().unwrap()).unwrap();
+            observations.push(json!({"enabled":enabled,"body":body,"response":response,"mailbox":files.mailbox()}));
+            let out = std::path::PathBuf::from(std::env::var("RAG3WEAVER_OPAQUE_PROOF").unwrap());
+            std::fs::create_dir_all(&out).unwrap();
+            std::fs::write(
+                out.join(format!("refusals-{enabled}.json")),
+                serde_json::to_vec_pretty(&observations).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(
+                response["ok"], false,
+                "must refuse before publication: {response}"
+            );
+            assert!(response["error"].as_str().is_some_and(|s| !s.is_empty()));
+            assert!(
+                files.mailbox().is_empty(),
+                "refusal cannot publish an accepted request"
+            );
+            assert!(!workspace.join("pieces").exists());
+            assert!(!files.dir.join("attachment-records-private").exists());
+        }
+    }
 }

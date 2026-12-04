@@ -19,7 +19,7 @@ const md = (text: string) => DOMPurify.sanitize(marked.parse(text, { async: fals
 type Line = Record<string, unknown>;
 
 
-/// An attached image as the host takes it (`{name, mime, data_base64}`, src/daemon_host/request_images.rs).
+/// Attached bytes as the host takes them (`{name, mime, data_base64}`, src/daemon_host/request_images.rs).
 async function forHost(i: Attached): Promise<{ name: string; mime: string; data_base64: string }> {
   const bytes = new Uint8Array(await (await fetch(i.url)).arrayBuffer());
   let s = "";
@@ -166,7 +166,7 @@ export function TaskThread({ backend, task, human = true }: { backend: string; t
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // A request says the gate the person's project asks for (bac by default), as the former sending did.
-        body: JSON.stringify({ backend, task, kind: running ? "instruction" : "request", text: text.trim(), from: "ide", gate: running ? undefined : projectGate(backend), images: await Promise.all(images.map(forHost)) }),
+        body: JSON.stringify({ backend, task, kind: running ? "instruction" : "request", text: text.trim(), from: "ide", gate: running ? undefined : projectGate(backend), images: await Promise.all(images.filter(i => i.type.startsWith("image/")).map(forHost)), attachments: await Promise.all(images.filter(i => !i.type.startsWith("image/")).map(forHost)) }),
       })).json();
       if (!r.ok) throw new Error(r.error ?? "le message est refusé");
       setText("");

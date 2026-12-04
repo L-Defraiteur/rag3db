@@ -1,5 +1,5 @@
-//! Private native candidate only: the bytes live in the task WORKSPACE, not a hidden copy depot.
-//! No route, parser, copy tool, public quota or purge policy. The tiny bounds are injected by tests.
+//! Internal receiver: bytes live directly in the task WORKSPACE, never a hidden copy depot.
+//! The host must opt in with explicit bounds. No parser, copy tool or purge policy.
 use super::teammate::TeammateFiles;
 use serde::{Deserialize, Serialize};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
@@ -8,15 +8,15 @@ use std::{
     path::{Path, PathBuf},
 };
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-struct Reference {
-    handle: String,
-    path: String,
-    name: String,
-    scope: String,
-    bytes: usize,
-    sha256: String,
+pub(crate) struct Reference {
+    pub(crate) handle: String,
+    pub(crate) path: String,
+    pub(crate) name: String,
+    pub(crate) scope: String,
+    pub(crate) bytes: usize,
+    pub(crate) sha256: String,
 }
-struct Store {
+pub(crate) struct Store {
     root: PathBuf,
     records: PathBuf,
     scope: String,
@@ -48,7 +48,7 @@ fn existing_directory(p: &Path) -> Result<(), String> {
 }
 fn valid_name(name: &str) -> bool {
     !name.is_empty()
-        && name.len() <= 255
+        && name.len() <= 250
         && !matches!(name, "." | "..")
         && !name
             .chars()
@@ -99,7 +99,11 @@ impl Drop for Pending {
     }
 }
 impl Store {
-    fn open(files: &TeammateFiles, workspace: &Path, max_bytes: usize) -> Result<Self, String> {
+    pub(crate) fn open(
+        files: &TeammateFiles,
+        workspace: &Path,
+        max_bytes: usize,
+    ) -> Result<Self, String> {
         // The host supplies an existing workspace and its trusted task scope; never a client path.
         let workspace = workspace.canonicalize().map_err(|e| e.to_string())?;
         let task = files.dir.canonicalize().map_err(|e| e.to_string())?;
@@ -114,7 +118,7 @@ impl Store {
             max_bytes,
         })
     }
-    fn put(&self, name: &str, bytes: &[u8]) -> Result<Reference, String> {
+    pub(crate) fn put(&self, name: &str, bytes: &[u8]) -> Result<Reference, String> {
         self.put_before_publish(name, bytes, |_| Ok(()))
     }
     fn put_before_publish(
@@ -182,7 +186,7 @@ impl Store {
         pending.committed = true;
         Ok(r)
     }
-    fn load(&self, handle: &str) -> Result<Vec<u8>, String> {
+    pub(crate) fn load(&self, handle: &str) -> Result<Vec<u8>, String> {
         let id = handle
             .strip_prefix("attachment:")
             .filter(|s| {
@@ -216,7 +220,81 @@ impl Store {
         }
         Ok(bytes)
     }
+    /// Roll back only a newly received occurrence, and only while its exact version still belongs to this task.
+    pub(crate) fn rollback(&self, reference: &Reference) -> Result<(), String> {
+        let bytes = self.load(&reference.handle)?;
+        if reference.scope != self.scope || hash(&bytes) != reference.sha256 {
+            return Err("rollback reference changed".into());
+        }
+        let id = reference
+            .handle
+            .strip_prefix("attachment:")
+            .ok_or("invalid handle")?;
+        std::fs::remove_dir_all(self.root.join(id)).map_err(|e| e.to_string())?;
+        std::fs::remove_file(self.records.join(format!("{id}.json"))).map_err(|e| e.to_string())
+    }
 }
-#[cfg(test)]
+#[cfg(all(test, feature = "rag3db-native", feature = "openai-llm"))]
 #[path = "attachment_private_store_tests.rs"]
 mod tests;
+
+pub(crate) struct Incoming {
+    pub name: String,
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+/// Validate the explicit host policy before opening a task, writing controls or decoding bytes.
+pub(crate) fn incoming(
+    extra: &serde_json::Value,
+    kind: &str,
+    max: Option<usize>,
+) -> Result<Option<Incoming>, String> {
+    use base64::Engine;
+    let Some(value) = extra.get("attachments").filter(|v| !v.is_null()) else {
+        return Ok(None);
+    };
+    let list = value.as_array().ok_or("attachments doit être une liste")?;
+    if list.is_empty() {
+        return Ok(None);
+    }
+    let max = max.ok_or("réception de fichiers joints non activée sur cet hôte")?;
+    if !matches!(kind, "request" | "instruction") {
+        return Err("une pièce accompagne request ou instruction seulement".into());
+    }
+    if list.len() != 1 {
+        return Err("cet hôte de développement reçoit une pièce par demande".into());
+    }
+    if extra["images"].as_array().is_some_and(|a| !a.is_empty()) {
+        return Err("demande mixte image/fichier non activée sur cet hôte".into());
+    }
+    let item = &list[0];
+    let name = item["name"]
+        .as_str()
+        .filter(|n| valid_name(n))
+        .ok_or("nom de pièce invalide")?;
+    let encoded = item["data_base64"]
+        .as_str()
+        .ok_or("octets base64 de pièce absents")?;
+    let bound = max
+        .checked_add(2)
+        .and_then(|n| n.checked_div(3))
+        .and_then(|n| n.checked_mul(4))
+        .ok_or("borne de réception invalide")?;
+    if encoded.len() > bound {
+        return Err("pièce au-delà de la borne explicite de cet hôte".into());
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|_| "base64 de pièce invalide")?;
+    if bytes.len() > max {
+        return Err("pièce au-delà de la borne explicite de cet hôte".into());
+    }
+    Ok(Some(Incoming {
+        name: name.into(),
+        mime: item["mime"]
+            .as_str()
+            .unwrap_or("application/octet-stream")
+            .into(),
+        bytes,
+    }))
+}

@@ -65,11 +65,17 @@ fn reception(only: Option<&str>) {
         counter.fetch_add(1, Ordering::SeqCst);
         Err("no model factory admitted in reception witness".into())
     });
-    let host = Arc::new(super::chat_qui_code::hote(d.path(), chat));
+    let owned = super::chat_qui_code::hote(d.path(), chat);
+    let owned = if only.is_none() {
+        owned.with_task_attachment_reception(4096).unwrap()
+    } else {
+        owned
+    };
+    let host = Arc::new(owned);
     host.se_connaitre();
     let h = host.hosted(&manifest).unwrap();
     host.with_backend(&h, |_| ()).unwrap();
-    for t in ["png-reception", "xlsx-reception"] {
+    for t in ["png-reception", "xlsx-reception", "txt-reception"] {
         host.ouvrir_une_tache(&h.id, t).unwrap();
     }
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -106,7 +112,14 @@ fn reception(only: Option<&str>) {
     );
     std::fs::create_dir_all(&proofdir).unwrap();
     let mut all = Vec::new();
-    let mut cases = vec![("png-reception", pp, png), ("xlsx-reception", xp, xlsx)];
+    let tp = source.join("selected-note.txt");
+    let tb = b"selected-note: available at the next turn\n".to_vec();
+    std::fs::write(&tp, &tb).unwrap();
+    let mut cases = vec![
+        ("png-reception", pp, png),
+        ("xlsx-reception", xp, xlsx),
+        ("txt-reception", tp, tb),
+    ];
     if let Some(format) = only {
         let (name, bytes): (&str, &[u8]) = match format {
             "txt" => (
@@ -198,7 +211,7 @@ fn reception(only: Option<&str>) {
         );
         let observed = n.evaluer("window.__attachmentRequests[0]");
         let files = host.teammate_files(&h.id, task).unwrap();
-        let proof = json!({"task":task,"base":base,"selection":selection,"observed":observed,"input_size":bytes.len(),"input_sha256":sha(&bytes),"mailbox":files.mailbox(),"persisted_before":before,"persisted":persisted(&files.dir),"format_case":only,"durable_copy":"NON ATTEINT: no accepted occurrence","dom":n.evaluer("document.querySelector('[data-task-thread]').innerText"),"factory_rejections":ct.load(Ordering::SeqCst),"model_instances":0,"model_generate_calls":0,"scheduler":"fixture-owned occupied admission slot, no running agent"});
+        let mut proof = json!({"task":task,"base":base,"selection":selection,"observed":observed,"input_size":bytes.len(),"input_sha256":sha(&bytes),"mailbox":files.mailbox(),"persisted_before":before,"persisted":persisted(&files.dir),"format_case":only,"durable_copy":"not exercised: direct workspace reception requires no copy","dom":n.evaluer("document.querySelector('[data-task-thread]').innerText"),"factory_rejections":ct.load(Ordering::SeqCst),"model_instances":0,"model_generate_calls":0,"scheduler":"fixture-owned occupied admission slot, no running agent"});
         all.push(proof.clone());
         std::fs::write(
             proofdir.join(format!("{task}.json")),
@@ -214,7 +227,11 @@ fn reception(only: Option<&str>) {
         assert_eq!(body["kind"], "request", "must use real request envelope");
         let sent = base64::engine::general_purpose::STANDARD
             .decode(
-                body["images"][0]["data_base64"]
+                body[if task == "png-reception" {
+                    "images"
+                } else {
+                    "attachments"
+                }][0]["data_base64"]
                     .as_str()
                     .expect("actual encoded body"),
             )
@@ -251,7 +268,7 @@ fn reception(only: Option<&str>) {
                 .as_str()
                 .expect("exact refusal");
             assert!(
-                error.contains("le type") && error.contains("n'est pas pris"),
+                error.contains("réception de fichiers joints non activée"),
                 "unexplained new refusal: {proof}"
             );
             assert!(
@@ -272,7 +289,79 @@ fn reception(only: Option<&str>) {
                 "unexpected attachment content persisted: {proof}"
             );
         } else {
-            assert_eq!(observed["response"]["ok"],true,"a real selected workbook needs an accepted source occurrence, not an image-MIME refusal; evidence saved: {proof}");
+            assert_eq!(observed["response"]["ok"],true,"a selected file must be accepted by the configured real route; evidence saved: {proof}");
+            let receipt = &observed["response"]["result"]["line"];
+            let reference = &receipt["attachments"][0];
+            assert_eq!(reference["sha256"], sha(&bytes));
+            assert_eq!(reference["bytes"], bytes.len());
+            let path = reference["path"].as_str().expect("relative workspace path");
+            assert!(!std::path::Path::new(path).is_absolute());
+            let t = host.tache(&h.id, task).unwrap();
+            let workspace = &t.workspace.as_ref().expect("real task workspace").racine;
+            assert_eq!(std::fs::read(workspace.join(path)).unwrap(), bytes);
+            let next = super::teammate::frontier_message(
+                2,
+                &files.mailbox(),
+                &Default::default(),
+                false,
+                "",
+                &[],
+                &super::prompts::Texts::shipped(),
+            );
+            assert!(
+                next.contains(path),
+                "next turn uses the real mailbox context: {next}"
+            );
+            let session = host.open_session("attachment-selector-fixture", None, vec![], None);
+            host.with_backend_id(&t.id, |_| ()).unwrap();
+            let closed = host.close(Some(&session), &t.manifest);
+            assert_eq!(closed["result"]["closed"], true, "{closed}");
+            host.with_backend_id(&t.id, |_| ()).unwrap();
+            assert_eq!(std::fs::read(workspace.join(path)).unwrap(), bytes);
+            proof["next_turn_context"] = json!(next);
+            proof["workspace"] = json!(workspace);
+            proof["reopened_bytes_sha256"] =
+                json!(sha(&std::fs::read(workspace.join(path)).unwrap()));
+            if task == "txt-reception" {
+                let tool = host
+                    .with_backend_id(&t.id, |b| {
+                        use crate::agent::ToolBox;
+                        let backend = crate::backend_tools::BackendTools { backend: b };
+                        let declared = crate::declare::DeclarationTools {
+                            backend: b,
+                            inner: &backend,
+                        };
+                        let tools = super::chat::OutilsDuChat::de(b, &declared, true);
+                        assert!(tools.tool_defs().iter().any(|d| d.name == "read_file"));
+                        tools.call(&crate::llm::ToolCall {
+                            id: "read-received".into(),
+                            name: "read_file".into(),
+                            arguments: json!({"path":path,"format":"brut"}).to_string(),
+                            provider_extra: None,
+                            at_ms: None,
+                        })
+                    })
+                    .unwrap();
+                assert!(
+                    tool.content
+                        .contains("selected-note: available at the next turn"),
+                    "{}",
+                    tool.content
+                );
+                proof["real_file_tool_result"] = json!(tool.content);
+            }
+            host.close_session(&session);
+            *all.last_mut().unwrap() = proof.clone();
+            std::fs::write(
+                proofdir.join(format!("{task}.json")),
+                serde_json::to_vec_pretty(&proof).unwrap(),
+            )
+            .unwrap();
+            std::fs::write(
+                proofdir.join("requests.json"),
+                serde_json::to_vec_pretty(&all).unwrap(),
+            )
+            .unwrap();
         }
     }
 }

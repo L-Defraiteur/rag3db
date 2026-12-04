@@ -904,3 +904,13 @@ Candidat cfg(test) filesystem réel ; aucune route/public tool activés, rougeHT
 reste vrai. Copie/import OPTIONNELS hors réception. Aucun quota/purge/migration/droits
 publics modifiés, ni modèle/scout/fournisseur. CapsulePC28f/149918octets,
 manifestcf576a36e70a1fe4820c3288e8527b913b9754b641857a324a76e6b06b894547 réhash concordant. Pas de dépôt/intégration, ticket ouvert.
+
+### Raccord sur branche produit de développement, avant qualification
+
+[Rapport06](../../rag3weaver-archi/04-12-2026/06-raccord-produit-developpement-des-pieces.md).
+Composant de stockage réemployé en produit, pas une seconde version de test. Générique
+fermé par défaut ; hôte jetable opt-in4096/une pièce/mixte refusé. Vrai Composer→route
+IDE→workspace→reçu/path→contexte du pas suivant, réouverture et vrai read_file pour
+UTF8 à qualifier. Aucun import/copieur nécessaire. Négatifs configuré/désactivé et
+image seule à contrôler, rouge291 préservé. Valeurs et activation de production non
+choisies, aucune mise en service publique, déploiement ni file. ED prévenu des zones.
