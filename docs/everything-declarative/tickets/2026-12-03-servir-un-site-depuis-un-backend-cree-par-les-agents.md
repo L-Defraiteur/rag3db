@@ -132,3 +132,15 @@ Banc ne les fabrique pas côté juge. Ensuite seulement qualifier navigateur neu
 recherche/filtre/fiche, valeurs indépendantes et absence de jeton administrateur.
 Preuve privéePC banc-visitor-bindings-ro-20261204/verdict.json ; aucunprovider,
 paiement, tunnel, service, droits changés, déploiement ou dépôt. Ticket ouvert.
+
+### Reprise du scénario scripté visiteur — Banc
+
+Prolonger le même parcours catalogue par le but visiteur et ses pièces ; décisions
+du double explicitement scriptées. Chemin utile déclaré : découvrir le contrat
+public des liaisons/vue avec le catalogue offert → lire contrat → déclarer/relire
+sur backend créé → livrer interface → navigateur neuf local recherche/filtre/fiche
+et prix rechargé. Aucun de ces actes ne vient du juge. Premier incrément observe
+la recherche de contrat via backend_templates réellement offert après la fiche ;
+si aucune déclaration de routes accessible n'en sort, arrêt documenté au premier
+chaînon, sans injecter contrat interne ou recette dans le prompt. PC,0paid,droits
+inchangés, ni service exposé ni dépôt. Les preuves précédentes restent figées.
