@@ -47,6 +47,35 @@ fn inventory(root: &std::path::Path) -> Vec<Value> {
     walk(root, root, &mut v);
     v
 }
+// Oracle only: observe the workspace captured from THIS task, never infer it from its state folder.
+fn workspace_blob(workspace: Option<&std::path::Path>, relative: Option<&str>) -> Value {
+    let Some(root) = workspace else {
+        return json!({"error":"task workspace absent"});
+    };
+    let Some(relative) = relative else {
+        return json!({"error":"receipt relative path absent"});
+    };
+    let path = std::path::Path::new(relative);
+    if path.is_absolute()
+        || path
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return json!({"error":"unsafe receipt path","relative":relative});
+    }
+    let observed = (|| -> Result<Value, String> {
+        let root = root.canonicalize().map_err(|e| e.to_string())?;
+        let file = root.join(path).canonicalize().map_err(|e| e.to_string())?;
+        if !file.starts_with(&root) || !file.is_file() {
+            return Err("receipt path is not a workspace file".into());
+        }
+        let b = std::fs::read(&file).map_err(|e| e.to_string())?;
+        Ok(
+            json!({"workspace":root,"relative":relative,"canonical":file,"bytes":b.len(),"sha256":sha(&b),"data_base64":base64::engine::general_purpose::STANDARD.encode(&b)}),
+        )
+    })();
+    observed.unwrap_or_else(|e| json!({"error":e,"workspace":root,"relative":relative}))
+}
 #[test]
 fn one_opaque_file_has_a_task_reference_and_exact_bytes_after_backend_reopen() {
     let d = tempfile::tempdir().unwrap();
@@ -98,7 +127,15 @@ fn one_opaque_file_has_a_task_reference_and_exact_bytes_after_backend_reopen() {
     let status = response.status().as_u16();
     let raw = response.body_mut().read_to_string().unwrap();
     let result: Value = serde_json::from_str(&raw).unwrap();
-    let proof = json!({"source": "published test before correction", "base":base,"body":body,"http_status":status,"response":result,"mailbox":files.mailbox(),"other_mailbox":other.mailbox(),"before":before,"after":inventory(&files.dir),"input_bytes":bytes.len(),"input_sha256":sha(bytes),"factory_rejections":calls.load(Ordering::SeqCst),"no_model_instance":true,"scheduler":"test-owned occupied admission; no teammate thread","backend_reopen":"NON ATTEINT until occurrence acceptance","copy_and_import":"separate NON ATTEINT"});
+    let workspace_before = task.workspace.as_ref().map(|w| w.racine.clone());
+    let workspace = host
+        .tache(&h.id, "opaque")
+        .and_then(|t| t.workspace.map(|w| w.racine));
+    let observed_blob = workspace_blob(
+        workspace.as_deref(),
+        result["result"]["line"]["attachments"][0]["path"].as_str(),
+    );
+    let proof = json!({"workspace_before":workspace_before,"workspace":workspace,"workspace_blob":observed_blob,"source": "oracle-only correction, runtime unchanged from 7efb068cd5", "base":base,"body":body,"http_status":status,"response":result,"mailbox":files.mailbox(),"other_mailbox":other.mailbox(),"before":before,"after":inventory(&files.dir),"input_bytes":bytes.len(),"input_sha256":sha(bytes),"factory_rejections":calls.load(Ordering::SeqCst),"no_model_instance":true,"scheduler":"test-owned occupied admission; no teammate thread","backend_reopen":"NON ATTEINT until occurrence acceptance","copy_and_import":"separate NON ATTEINT"});
     let dir = std::path::PathBuf::from(
         std::env::var("RAG3WEAVER_OPAQUE_PROOF").expect("external proof directory"),
     );
@@ -128,12 +165,17 @@ fn one_opaque_file_has_a_task_reference_and_exact_bytes_after_backend_reopen() {
     );
     assert_eq!(item["bytes"], bytes.len());
     assert_eq!(item["sha256"], sha(bytes));
-    assert!(
-        inventory(&files.dir)
-            .iter()
-            .any(|f| f["sha256"] == sha(bytes) && f["path"].as_str().unwrap().contains("pieces/")),
-        "received exact bytes persisted under task attachment store"
-    );
+    assert_eq!(observed_blob["relative"], item["path"], "{observed_blob}");
+    assert_eq!(observed_blob["bytes"], bytes.len(), "{observed_blob}");
+    assert_eq!(observed_blob["sha256"], sha(bytes), "{observed_blob}");
+    let actual = base64::engine::general_purpose::STANDARD
+        .decode(
+            observed_blob["data_base64"]
+                .as_str()
+                .expect("observed workspace bytes"),
+        )
+        .unwrap();
+    assert_eq!(actual, bytes, "received bytes in the actual task workspace");
     assert!(
         other.mailbox().iter().all(|l| l["attachments"].is_null()),
         "receipt must not be copied to another task"
@@ -141,6 +183,11 @@ fn one_opaque_file_has_a_task_reference_and_exact_bytes_after_backend_reopen() {
     let session = host.open_session("opaque-http-fixture", None, vec![], None);
     host.with_backend_id(&task.id, |_| ()).unwrap();
     let closed = host.close(Some(&session), &task.manifest);
+    std::fs::write(
+        dir.join("close-response.json"),
+        serde_json::to_vec_pretty(&closed).unwrap(),
+    )
+    .unwrap();
     assert_eq!(closed["result"]["closed"], true, "{closed}");
     host.with_backend_id(&task.id, |_| ()).unwrap();
     let again = host.teammate_files(&h.id, "opaque").unwrap();
@@ -153,16 +200,32 @@ fn one_opaque_file_has_a_task_reference_and_exact_bytes_after_backend_reopen() {
         receipt["attachments"],
         result["result"]["line"]["attachments"]
     );
-    assert!(inventory(&again.dir)
-        .iter()
-        .any(|f| f["sha256"] == sha(bytes) && f["path"].as_str().unwrap().contains("pieces/")));
+    let reopened_workspace = host
+        .tache(&h.id, "opaque")
+        .and_then(|t| t.workspace.map(|w| w.racine));
+    let reopened_blob = workspace_blob(
+        reopened_workspace.as_deref(),
+        receipt["attachments"][0]["path"].as_str(),
+    );
+    std::fs::write(dir.join("reopened.json"),serde_json::to_vec_pretty(&json!({"receipt":receipt,"workspace":reopened_workspace,"workspace_blob":reopened_blob,"state_files":inventory(&again.dir)})).unwrap()).unwrap();
+    assert_eq!(
+        reopened_workspace, workspace,
+        "same captured task workspace after backend reopen"
+    );
+    assert_eq!(reopened_blob["relative"], item["path"], "{reopened_blob}");
+    assert_eq!(reopened_blob["sha256"], sha(bytes), "{reopened_blob}");
+    let reopened_bytes = base64::engine::general_purpose::STANDARD
+        .decode(
+            reopened_blob["data_base64"]
+                .as_str()
+                .expect("reopened workspace bytes"),
+        )
+        .unwrap();
+    assert_eq!(
+        reopened_bytes, bytes,
+        "same opaque content after close/open"
+    );
     host.close_session(&session);
-    std::fs::write(
-        dir.join("reopened.json"),
-        serde_json::to_vec_pretty(&json!({"receipt":receipt,"files":inventory(&again.dir)}))
-            .unwrap(),
-    )
-    .unwrap();
 }
 
 #[test]

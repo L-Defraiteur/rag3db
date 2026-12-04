@@ -118,3 +118,18 @@ Capsule PC `/home/lucied/.cache/rag3weaver-build/archi-attachment-product-dev-pr
 22fichiers/1165236octets avant manifeste et reçu de rehash, manifesteSHA256
 `66ff7db0bf55c0d5f6754b2b6d9b4c0a97f75cdf67bd768b1660713a20c32456`, tous réhashs concordants. Journaux bundle/native, scripts tête exacte,
 JSON sélections/corps/réponses/mailbox et reçus de confinement conservés. Rien sur tablette.
+
+## Reprise autorisée : oracle opaque seulement
+
+Branche neuve cx-archi-attachment-http-oracle-04dec-r1, base42fc1cb2fc.
+Seul attachment_opaque_contract_tests.rs change côté code : capturer le workspace
+réel de CETTE tâche avant/juste après réponse, reçu et contenu observé avant assertion ;
+refuser un path absolu/horsracine dans l'oracle, comparer octets à workspace/path.
+Puis capturer close, reconstruire le contexte workspace après reopen, sauvegarder
+reçu/path/octets avant comparaison. Même hôte privé opt-in4096/unePJ/mixte refusé,
+même payload34octets, pas de fichier destination écrit par juge. Runtime/TSX/bundle
+strictement identiques7efb068cd5 ; pas de fix de réception dans cette reprise.
+ED prévenu : ses modules locaux format_hint* disponibles dans sa composition isolée,
+pas de changement concurrent de ces fichiers partagés sans coordination ; aucun
+vert de réception/F9 transféré à sa tête. Prendre le runtime de réception ensemble,
+jamais app.js seul. Discriminant IDE vert et anciens rouges gardés séparément.

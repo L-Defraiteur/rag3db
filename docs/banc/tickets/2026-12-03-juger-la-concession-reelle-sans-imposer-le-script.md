@@ -929,3 +929,9 @@ ne sont pas transférés. Rapport06 détaille les preuves et limites, tête non 
 globalement/pasdepot. CapsulePC22f/1165236octets,
 manifest66ff7db0bf55c0d5f6754b2b6d9b4c0a97f75cdf67bd768b1660713a20c32456 réhash concordant. Hôte public par défaut sans activation,
 valeurs de production non imposées, zéro fournisseur/7991/enqueue/déploiement.
+
+Reprise autorisée C7 : seul oracle HTTPopaque corrigé sur branche neuve ; capture du
+workspace réel/reçu/bytes avant nettoyage puis aprèsclose/open. Runtime7ef, opt-in
+4096et bornes inchangés, ni nouvelle route ni fix pour verdir. ED informé de la
+frontière des fichiers sur sa composition isolée. Aucun autre témoin rejoué ; anciens
+rouges et discriminant IDE séparés. Pin/verdict à ajouter après le cas exact.
