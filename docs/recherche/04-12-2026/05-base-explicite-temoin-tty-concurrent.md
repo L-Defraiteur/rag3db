@@ -66,3 +66,14 @@ message interfil direct envoyé : paquet prêt pour le relais C7 existant.
 Audit public joint : tty-concurrent-base-audit.json ; copie privée conservée
 sous ~/.cache/rag3weaver-build/recherche/tty-concurrent-base-preparation-13.
 L'identité du pin final est celle vérifiée distante lors de publication.
+
+## Pin source publié pour relais C7 vers Archi
+
+**a19cb9195624d0ae0d9c2545efc76553ead9f073**, distant vérifié sur la branche
+codex/recherche-tty-concurrent-base-04dec. Témoin ordinary_sessions.rs exact,
+SHA256 `d29544aaf95d510cd2662f9eee65214f33b2e6ee855e0ba137dc2d751de694b0`.
+7755entrées protégées vérifiées mode+OID sans différence. Premier vérificateur
+Git arrêté sur noms échappés ; correction du lecteur en chemins NUL, pas du
+témoin ; aucun conflit sémantique ou assertion modifiée.
+Paquet de relais privé PC : tty-concurrent-base-preparation-13/handoff-to-archi.md.
+Aucun message interfil direct envoyé ; C7 relaie via le transport existant.
