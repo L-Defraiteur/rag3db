@@ -716,3 +716,14 @@ complet/recherche→fiche NONQUALIFIÉS. API tâche distincte du frontend visite
 4appels agent utiles ajoutés, une seule invocation ; aucun fournisseur/dépôt/pose.
 Rouge09 et pièces/films/essais précédents intacts. CompilationinitialeE0283 gardée,
 correctiontypageseule avant le contrôle natif unique.
+
+### Référence ouvrable — constat hors ligne sans rejeu
+
+[Rapport11](../04-12-2026/11-reference-ouvrable-absente-du-retour-markdown.md) :
+le reçu rend IDcourt8caractères et version, pas de ref/UUIDcomplet ni règle
+publique de résolution du préfixe. La fiche offre un filtre version mais ne
+garantit pas l'unicité d'une annonce ; ne pas assimiler critère de sélection et
+identité. Aucun ID tiré du stock/attendu, aucun lookup secondaire, modification
+harnais, interface ED ou parcours natif. Condition de reprise vers fiche non
+établie ; BM25 et avertissements conservés, recherche→fiche NONQUALIFIÉ.
+Les22pièces du manifeste précédent sont revérifiées sans changement.
