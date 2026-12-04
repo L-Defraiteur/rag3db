@@ -6257,3 +6257,8 @@ mod attachment_reception_tests;
 #[cfg(all(test, unix, feature="code", feature="rag3db-native", feature="openai-llm"))]
 #[path = "daemon_host/attachment_opaque_contract_tests.rs"]
 mod attachment_opaque_contract_tests;
+
+// Native private storage candidate: deliberately no production route or public tool consumer yet.
+#[cfg(all(test, unix, feature="code", feature="rag3db-native", feature="openai-llm"))]
+#[path="daemon_host/attachment_private_store.rs"]
+mod attachment_private_store;

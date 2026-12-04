@@ -873,3 +873,11 @@ correction ni autre témoin natif. Contrat candidat manquant, pas régression d'
 Fermeture/réouverture, résolution scoped, mixte, copie/import NON ATTEINTS. Rapport04
 complété, capsulePC8f/194461octets manifeste571fd9bc5f542f2aa0e209f7d0bdfe87adc43e4d780b81653e794d646ed14cb9 réhash concordant.
 Bornes/durée encore proposées et non activées, ED sans verrou/copieur parallèle.
+
+### Brique de stockage privée, distincte du raccord HTTP
+
+[Candidat et pratiques de persistance](../../rag3weaver-archi/04-12-2026/05-stockage-prive-des-occurrences.md).
+Sept témoins natifs préparés avant correction, filesystem réel sous tâche, cfg(test)
+sans route/outil/consommateur produit actif. Bornes de fixture seulement, aucun quota
+ou TTL public. Rouge291HTTP conservé. Noms/contenus identiques distincts, scope,
+interruption/corruption et close/reopen à éprouver, copie/import non assimilés.

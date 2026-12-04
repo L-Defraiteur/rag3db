@@ -1,0 +1,41 @@
+# Candidat privé de stockage d'occurrences, avant raccord public
+
+Même ticket de réception, rouge HTTP291e27cd64 intact. Cette brique est isolée
+cfg(test), avec opérations filesystem réelles sous le dossier de tâche existant ;
+aucune fonction produit/publique/route/outil activée. Ce n'est pas annoncé comme
+capacité utilisable par un agent. Elle permet de qualifier le contrat interne avant
+consommateur runtime, sans allow dead_code ni faux usage. ED garde conseil/catalogue,
+aucun copieur parallèle. Limite FIXTURE explicite128octets (8pour son négatif), pas
+un quota utilisateur ; aucune durée/purge ni destination publique définie.
+
+## Pratiques relues
+
+TeammateFiles.write_plans, registre des tâches et recopier_par_un_voisin écrivent
+un voisin puis renomment. Cette dernière primitive nettoie le voisin sur erreur,
+mais copie/remplace un fichier cible ; elle est privée à taches.rs et n'assure pas
+publication atomique octets+métadonnées d'une occurrence. append_with sérialise la
+mailbox, pas une transaction plusieurs fichiers. OutputKeep réutilise identité de
+contenu et expiration de sorties texte : ne convient pas tel quel aux occurrences
+binaires. Réemployer le MÊME comportement de publication par renommage et stockage
+sous tâche, pas cette identité ni la politique TTL. Aucun nouveau journal proposé.
+
+## Témoins avant correction
+
+Première construction minimale réelle : fichiers octets/record sous tâche, écriture
+record par voisin+rename, identité de contenu. Témoins publiés avant exécution pour
+exposer les garanties manquantes : octets opaques après close/reopen backend réel,
+deux occurrences identiques distinctes, autre tâche même emplacement, interruption
+avant publication, corruption, bornes/traversal, racine symlink. Pas une couture
+retournant toujours Err. Le candidat ne publie aucun reçu mailbox et ne démontre
+pas une transaction mailbox+stockage ; cette intégration reste hors de ce jalon.
+
+Correction attendue si rouges attestés : identité d'occurrence générée sans écraser,
+scope/version vérifiés à résolution, préparation privée puis publication complète,
+refus fail-closed sur interruption. Les candidats internes observés par l'injection
+ne sont jamais des références retournées à un client. L'injection simule une erreur
+à la frontière de publication, pas une panne d'alimentation réelle. Copie/import
+restent distincts et non joués. Premier nouveau rouge INEXPLIQUÉ arrête la suite.
+
+WT PC archi/04-12-2026-attachment-private-store, branche
+cx-archi-attachment-private-store-04dec-r1, base dfd782faa2. Pas de provider/modèle,
+route publique, activation attachments, changement de droit, migration ou déploiement.
