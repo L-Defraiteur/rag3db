@@ -224,7 +224,7 @@ fn a_legacy_index_receipt_stays_unknown_after_branch_change_and_host_reopen() {
     assert_eq!(card_origin(&response), Some(&Value::Null), "[legacy invariant] unknown origin must be explicit, not rebuilt from HEAD: {response}");
     let text = response["result"].as_str().unwrap();
     assert!(text.contains("identité de lancement non conservée"), "unknown must be said explicitly: {response}");
-    for forbidden in [&head_a, &head_b, "legacy-a", "legacy-b"] {
+    for forbidden in [head_a.as_str(), head_b.as_str(), "legacy-a", "legacy-b"] {
         assert!(!text.contains(forbidden), "no observed or published HEAD may be substituted for an unknown launch origin: {response}");
     }
     assert!(!capsule.exists(), "reading a legacy receipt must not mint a captured origin");
