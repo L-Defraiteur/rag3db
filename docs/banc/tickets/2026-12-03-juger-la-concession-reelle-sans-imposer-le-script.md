@@ -999,3 +999,11 @@ Diagnostic c886 conservé : seule clé data remplacée par data_base64 selon inc
 juge inchangé. C7 autorise la poursuite des seuls défauts de montage prouvés/locaux,
 après conservation/diagnostic ; arrêt sur première divergence produit ou cause inconnue.
 Aucun hook d'indice, réception, lecture ou parseur modifié par cette correction.
+
+### Proposition ED de lecture seule du Store avant hook
+
+Rouge fonctionnel f275 conservé (preuve9beaf1441e). ED prépare
+[un delta unique readonly à relire par Archi](../../everything-declarative/04-12-2026/12-proposition-unique-store-readonly.md) :
+aucune création à l'absence, même résolution scope/version et retour de la référence
+validée avec les octets. Patch documentaire non appliqué, pas de deuxième store ou
+accès FileSource de secours. Revue requise avant modification partagée puis raccord.

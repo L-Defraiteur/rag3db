@@ -1,0 +1,67 @@
+--- a/extension/rag3weaver/src/daemon_host/attachment_private_store.rs
++++ b/extension/rag3weaver/src/daemon_host/attachment_private_store.rs
+@@ -104,19 +104,22 @@
+         workspace: &Path,
+         max_bytes: usize,
+     ) -> Result<Self, String> {
+-        // The host supplies an existing workspace and its trusted task scope; never a client path.
++        let store = Self::locate(files, workspace, max_bytes)?;
++        directory(&store.root)?;
++        directory(&store.records)?;
++        Ok(store)
++    }
++    // Resolve only the host-owned locations, without creating any state.
++    fn locate(files: &TeammateFiles, workspace: &Path, max_bytes: usize) -> Result<Self, String> {
+         let workspace = workspace.canonicalize().map_err(|e| e.to_string())?;
+         let task = files.dir.canonicalize().map_err(|e| e.to_string())?;
+-        let root = workspace.join("pieces");
+-        directory(&root)?;
+-        let records = task.join("attachment-records-private");
+-        directory(&records)?;
+-        Ok(Self {
+-            root,
+-            records,
+-            scope: files.key.clone(),
+-            max_bytes,
+-        })
++        Ok(Self { root:workspace.join("pieces"), records:task.join("attachment-records-private"), scope:files.key.clone(), max_bytes })
++    }
++    pub(crate) fn open_readonly(files: &TeammateFiles, workspace: &Path, max_bytes: usize) -> Result<ReadOnlyStore, String> {
++        let store = Self::locate(files, workspace, max_bytes)?;
++        existing_directory(&store.root)?;
++        existing_directory(&store.records)?;
++        Ok(ReadOnlyStore(store))
+     }
+     pub(crate) fn put(&self, name: &str, bytes: &[u8]) -> Result<Reference, String> {
+         self.put_before_publish(name, bytes, |_| Ok(()))
+@@ -187,6 +190,9 @@
+         Ok(r)
+     }
+     pub(crate) fn load(&self, handle: &str) -> Result<Vec<u8>, String> {
++        self.resolve(handle).map(|(_, bytes)| bytes)
++    }
++    fn resolve(&self, handle: &str) -> Result<(Reference, Vec<u8>), String> {
+         let id = handle
+             .strip_prefix("attachment:")
+             .filter(|s| {
+@@ -218,7 +224,7 @@
+         if bytes.len() != r.bytes || hash(&bytes) != r.sha256 {
+             return Err("received version is absent or changed".into());
+         }
+-        Ok(bytes)
++        Ok((r, bytes))
+     }
+     /// Roll back only a newly received occurrence, and only while its exact version still belongs to this task.
+     pub(crate) fn rollback(&self, reference: &Reference) -> Result<(), String> {
+@@ -298,3 +304,11 @@
+         bytes,
+     }))
+ }
++
++/// Same store and resolution checks; exposes no mutating operation to the advice adapter.
++pub(crate) struct ReadOnlyStore(Store);
++impl ReadOnlyStore {
++    pub(crate) fn resolve(&self, handle: &str) -> Result<(Reference, Vec<u8>), String> {
++        self.0.resolve(handle)
++    }
++}
