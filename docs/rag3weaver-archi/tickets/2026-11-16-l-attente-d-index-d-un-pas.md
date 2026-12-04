@@ -144,3 +144,20 @@ manifest50localSHA cf6a78c0c9426cc8076c9f3314d1ccdc6fb2c13da089649411257fd8bb568
 Anciens rouges inchangés. PasF9/global/navigation/provider/dépôt/intégration.
 Ticket ouvert : réouverture pendant index, reprise après arrêt hôte, erreurs
 stockage/verdicts partiels et autres portes d'index non qualifiées séparément.
+
+### Revue Archi du contrat d'identité — 4 décembre
+
+ED4d3a50ab88/rapport20 et Recherche51a09843ce relus, produitb5b19/Archi99aed
+recoupés sans composition ni essai. Accord borné : champ optionnel index_origin
+(version/execution_id/observed_at_ms/target=label,root,context,git observés),
+index mutable séparé. Capture unique avant lancement dans lancer_sur (y compris
+reprise à ouverture), corrélation au journal accepté, carte/show_progress relisent
+la même origine ; pas de nouveau Git côté carte. Persistance interne et lecture
+sans ouverture requises pour réouverture, null si absence d'instantané.
+HEAD observé au lancement ≠ commit effectivement indexé ; indexed_tree est
+une métadonnée de publication relevée en fin, pas une preuve de source figée.
+Bloquants : capture/transport/persistance manquants aux pins relus, aucun pin
+composé qualifié ; SCP sans utilisateur reste à Recherche. Archi garde le
+suiveur/stockage/lien d'exécution, ED carte/projection, Recherche producteur
+canonique/résolution. [Revue12](../04-12-2026/12-contrat-identite-du-lancement-pour-la-carte.md).
+Aucun changement runtime, composition, test ou file dans cette revue.
