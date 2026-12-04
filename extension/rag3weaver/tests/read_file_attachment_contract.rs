@@ -113,3 +113,27 @@ fn unrecognized_binary_bytes_are_not_lossy_text() {
     let error = execute(Arc::new(WorkingTree::new(directory.path())), "unknown.bin").unwrap_err();
     assert!(error.contains("not UTF-8"), "{error}");
 }
+
+#[test]
+fn a_missing_file_is_distinct_from_an_unavailable_byte_capability() {
+    use rag3weaver::code_tools::ByteRead;
+    let directory = tempfile::tempdir().unwrap();
+    assert!(matches!(WorkingTree::new(directory.path()).open_bytes("missing.txt").unwrap(), ByteRead::Missing));
+}
+
+#[cfg(unix)]
+#[test]
+fn an_escaping_symlink_has_no_authorized_byte_stream() {
+    let root = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::write(outside.path().join("stock.xlsx"), include_bytes!("fixtures/read_file_attachment/stock.xlsx")).unwrap();
+    std::os::unix::fs::symlink(outside.path().join("stock.xlsx"), root.path().join("alias.xlsx")).unwrap();
+    assert!(WorkingTree::new(root.path()).open_bytes("alias.xlsx").is_err());
+}
+
+#[test]
+fn an_authorized_byte_source_refuses_probable_secret_paths() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join(".env"), "TEST_ONLY=not-a-secret").unwrap();
+    assert!(WorkingTree::new(root.path()).open_bytes(".env").is_err());
+}
