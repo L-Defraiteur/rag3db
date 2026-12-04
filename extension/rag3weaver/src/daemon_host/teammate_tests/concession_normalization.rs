@@ -54,9 +54,18 @@ pub(crate) fn replay_rows(manifest: &Path, graph: &str, binding: &str, rows: Vec
     }
     let manifest_bytes = read(&source)?;
     let raw: Value = serde_json::from_slice(&manifest_bytes).map_err(|e| e.to_string())?;
-    let allowed = ["version", "name", "database", "entities", "tools", "graph_runs", "embeddings"];
+    let allowed = ["version", "name", "database", "entities", "tools", "graph_runs", "embeddings", "declarations", "vector_extension"];
     if raw.as_object().ok_or("manifest object required")?.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err("unsupported bundle: models/services/imports/hooks are not admitted by this pure executor".into());
+    }
+    // Explicit metadata must match the observed public-template values.
+    // "vector" is already the runtime's default: no manifest-selected library
+    // path or alternate extension is admitted here, even for an unused index.
+    if raw.get("declarations").is_some_and(|v| v != &json!("auto")) {
+        return Err("unsupported declarations metadata: only the delivered auto value is admitted".into());
+    }
+    if raw.get("vector_extension").is_some_and(|v| v.as_str() != Some(crate::backend::DEFAULT_VECTOR_EXTENSION)) {
+        return Err("unsupported vector_extension metadata: only the built-in default name vector is admitted".into());
     }
     // Backend preparation requires embedding identity even for a graph which
     // never embeds. Admit metadata only; open(..., None) keeps it explicitly absent.
@@ -82,9 +91,16 @@ pub(crate) fn replay_rows(manifest: &Path, graph: &str, binding: &str, rows: Vec
         return Err("only an existing data binding may receive held-out rows".into());
     }
     let pure = |name: &str| ["ValueNode", "RhaiNode"].contains(&name);
-    if tool.template().nodes.iter().any(|n| !pure(&n.node_type)) || raw["graph_runs"]["nodes"].as_array().is_none_or(|ns| ns.iter().any(|n| !n.as_str().is_some_and(pure))) {
-        return Err("unsupported node: this executor admits only pure ValueNode/RhaiNode".into());
+    let public_template: Value = serde_json::from_slice(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/templates/backends/donnees/backend.json"))).map_err(|e| e.to_string())?;
+    let pure_catalogue = raw["graph_runs"]["nodes"].as_array().is_some_and(|ns| ns.iter().all(|n| n.as_str().is_some_and(pure)));
+    let public_catalogue = raw["graph_runs"] == public_template["graph_runs"];
+    // A declared catalogue is not an executable capability grant. Only the exact
+    // shipped profile (or the previous pure subset) is recognized. Regardless of
+    // catalogue, every node of the actual named graph must still be pure.
+    if tool.template().nodes.iter().any(|n| !pure(&n.node_type)) || !(pure_catalogue || public_catalogue) {
+        return Err("unsupported node: only pure ValueNode/RhaiNode may execute; unknown declared catalogues are refused".into());
     }
+    let executed_nodes: Vec<&str> = tool.template().nodes.iter().map(|n| n.node_type.as_str()).collect();
     // Capture exact bytes first, then write only those into a private directory.
     // No DB snapshot is needed or claimed for this pure, stateless graph.
     let copy = tempfile::tempdir().map_err(|e| e.to_string())?;
@@ -125,6 +141,7 @@ pub(crate) fn replay_rows(manifest: &Path, graph: &str, binding: &str, rows: Vec
         "declaration_read":{"content":graph_text}, "heldout_sha256":sha(&input_bytes),
         "new_model_generations":0, "rule_inputs_supplied_by_judge":[],
         "tool":"run_graph", "arguments":arguments, "response":response,
+        "execution_boundary":{"node_types":executed_nodes,"declared_public_catalogue":public_catalogue,"manifest_bytes_preserved":true},
         "scope":"synthetic pure control only; no agent authorship receipts or delivered-backend qualification"}))
 }
 
@@ -380,7 +397,8 @@ fn normalization_replay_refuses_unknown_metadata_extensions_and_active_nonpure_n
         for value in values {
             let mut raw: Value = serde_json::from_slice(&original).unwrap(); raw[field] = value;
             std::fs::write(&manifest, raw.to_string()).unwrap();
-            assert!(replay_rows(&manifest, "normalize", "rows", heldout()).is_err(), "{field} must be refused");
+            let refusal = replay_rows(&manifest, "normalize", "rows", heldout()).unwrap_err();
+            assert!(refusal.contains(&format!("unsupported {field} metadata")), "refusal must precede backend opening: {refusal}");
             assert!(!source.path().join("never-open-original.rag3db").exists());
         }
     }
@@ -388,14 +406,15 @@ fn normalization_replay_refuses_unknown_metadata_extensions_and_active_nonpure_n
     let mut raw: Value = serde_json::from_slice(&original).unwrap();
     raw["graph_runs"]["nodes"].as_array_mut().unwrap().push(json!("LlmNode"));
     std::fs::write(&manifest, raw.to_string()).unwrap();
-    assert!(replay_rows(&manifest, "normalize", "rows", heldout()).is_err());
+    assert!(replay_rows(&manifest, "normalize", "rows", heldout()).unwrap_err().contains("unsupported node"));
     std::fs::write(&manifest, &original).unwrap();
     let graph = source.path().join("normalize.mmd");
     let saved_graph = read(&graph).unwrap();
     for node in ["AgentTurnNode", "DeclareEntityNode", "WriteTableNode"] {
         let changed = String::from_utf8(saved_graph.clone()).unwrap().replace("RhaiNode", node);
         std::fs::write(&graph, changed).unwrap();
-        assert!(replay_rows(&manifest, "normalize", "rows", heldout()).is_err(), "active {node} refused even if the public template declares it");
+        let refusal = replay_rows(&manifest, "normalize", "rows", heldout()).unwrap_err();
+        assert!(refusal.contains("unsupported node"), "active {node} must be refused before backend opening: {refusal}");
     }
     assert_eq!(std::fs::read_dir(source.path()).unwrap().count(), 2);
 }
