@@ -51,11 +51,11 @@ centralisée ; UI quota d'Archi/Nav/film préservés.
 ## Raccord ED effectivement vérifié sur composition neuve
 
 [Rapport04](../04-12-2026/04-reprise-discovery-sur-le-pin-ed.md), sourcef2bb4befa2,
-WT Banc04-12-2026-public-discovery-ed/codex-banc-public-discovery-ed-04dec.
+WT Banc04-12-2026-public-discovery-ed, branchecodex/banc-public-discovery-ed-04dec.
 Deltad5f6cf1392 repris sans perdre les écarts de base ; sélecteur OFFERT puis
 manifest et README créés lus dans le même pas. Cette frontière est QUALIFIÉE
 sur l'union ; intégration master non attestée ici, ticket garde cette borne.
-Toujours41noms mais4schemas ont changé, compte seul insuffisant.
+Toujours41noms mais3schemas ont changé, compte seul insuffisant.
 
 Protocole documentaire complet ROUGE0/1/0/6.43s, Common13axydgk nettoyé/restes[] :
 notebook est le premier gabarit cité publiquement, son contrat est un carnet

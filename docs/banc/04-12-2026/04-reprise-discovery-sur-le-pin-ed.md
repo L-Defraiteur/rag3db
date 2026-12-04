@@ -46,7 +46,7 @@ Le runtime est lu hors parcours pour composer le témoin, pas donné à l'agent.
 3. create_backend choisit notebook, extrait de la description effective de
    l'outil ; copie XLSX réellement réalisée, nom arbitraire public-reader-probe.
 4. Catalogue relu : toujours41NOMS, mais schemas désormais modifiés pour declare,
-   list_declarations,read_declaration,read_result. Le nombre seul ne mesure pas
+   list_declarations,read_declaration. Le nombre seul ne mesure pas
    le rafraîchissement. Le backend est choisi dans l'enum réellement offerte.
 5. read_declaration du basename de manifest renvoyé (backend.json), puis
    list_declarations du backend sélectionné : acceptés. Le README est choisi
@@ -87,3 +87,6 @@ composition.json,verdict.json,tool-receipts.json,public-template-discovery.json,
 public-template-final-observation.json,run-native.log/rc-native et confinement.
 Les sources/états successifs de schema et les réponses réelles sont conservés.
 Aucune nouvelle tentative payante, hausse de seuil ou contournement de réserve.
+
+Manifeste22pièces SHA256
+5f13d042186538a238e73dad7dbd099c3d994267d0efd6e4dfb67fbc60175556.
