@@ -41,3 +41,22 @@ inventaire effectif2contextes/2chemins/2ids sur deux racines homonymes.
 Arrêt au premier rouge ; runtime et branche d'orchestration non modifiés.
 Recette Git/découverte sans droit d'ouverture conservée, non qualifiée par ce
 passage. Rapport docs/recherche/04-12-2026/01-diagnostic-cibles-attachees.md.
+
+## Premier rouge minimal acquis par Recherche, PC seulement
+
+Sur fdf5cca887fa0aac83ae4388d77b74fe832bc6a3 :0/1/0,rc101,
+[check: two-distinct-attached-targets]1au lieu de2. Le faux modèle d'une vraie
+tâche voit un seul dépôt malgré deux racines git homonymes. Le reçu B dit déjà
+attaché et list_worktrees renvoie Aseul. name_of_tree utilise le basename,
+attach_with réutilise le manifeste existant sans contrôle de la seconde racine.
+Aucun correctif runtime/shared ni modification de la branche orchestration.
+Arrêt au premier rouge ; pas de variante parent, pas de relance après rouge.
+
+Le premier1/0/0 sur464738 prouvait seulement le catalogue/routage/recherche
+indexée/lecture de A et refus d'une cible inconnue ; son juge n'exigeait pas
+l'inventaire2 et ce vert ne qualifie pas deux cibles. Tous bruts conservés sur
+PC recherche/attached-routing-04dec-{first-01,strict-02}/, hashes et limites
+au rapport docs/recherche/04-12-2026/01-diagnostic-cibles-attachees.md.
+Poignées détenues, accord avant accès d'une cible visible, révocation, reprise
+et métadonnées Git publiables restent NON QUALIFIÉS. Contrats da4022/ff14
+conservés, pas remplacés par l'inventaire global actuel.

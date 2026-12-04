@@ -77,3 +77,74 @@ fixture homonyme, même tâche/index/routage, aucun gabarit/runtime partagé cha
 Cette tête est publiée AVANT essai. Si rouge, STOP ; ne pas passer à une autre
 variante ni réparer l'attachement ou le test après ce premier rouge.
 La variante de déclaration search_workspace reste NON ÉCRITE/NON JOUÉE.
+
+## Premier ROUGE strict acquis — arrêt
+
+Témoin prépublié sur fdf5cca887fa0aac83ae4388d77b74fe832bc6a3,
+source propre/distant vérifié, exécuté UNE fois : 0PASS/1FAIL/0ignored,
+rc101,5,86s de test. Assertion [check: two-distinct-attached-targets], left1
+right2. Pas d'erreur d'import/compilation donnée comme rouge fonctionnel.
+Aucun correctif ni essai après ce rouge. La variante de graphes parent reste
+NON ÉCRITE/NON JOUÉE, de même que les suites handles/accord/révocation/Git.
+
+Les bruts capturent l'offre réelle au faux modèle de la tâche, list_worktrees,
+search_code indexé A, read_file de src/lib.rs3-5, et le refus explicite d'id
+inconnu. search_code rend metadata.invocation.target.id=ec704b94df33,
+labelcode-rag3db-essai. B n'est PAS une deuxième cible opérationnelle : son
+reçu dit déjà attaché alors que l'inventaire ne porte que le chemin A. Ni
+l'absence d'un marqueur B dans A ni le premier rc0 ne qualifient cette isolation.
+
+### Chemin causal lu, sans correctif
+
+code_tree.rs155-162 : name_of_tree nettoie le DERNIER segment de chemin et
+préfixe code-. Les deux racines A/rag3db-essai et B/rag3db-essai donnent donc
+code-rag3db-essai. worktrees.rs692-694 choisit racines.manifest(nom), puis
+manifeste.exists() comme deja. La branche deja réutilise le Hosted de ce
+manifeste (711-713), sans vérifier que sa racine est la seconde racine.
+Le texte final739-742 cite cependant le chemin demandé B avec l'état du
+backend réutilisé. Ce chemin explique la collision observée dans ces fixtures.
+Il ne démontre PAS que le cas utilisateur parent/graphes échoue pour la même
+raison, ni qu'une simple modification du nom suffit sans contrat de migration.
+
+### Ce que les primitives existantes portent, et ce qui manque encore
+
+- HostedInvocations : cible backend exacte et non ambiguë, couche context.view
+  transmise aux arguments (argumentview explicite prioritaire), autorité en
+  lecture seule et même domaine. Reçu de cible effectif acquis pour A.
+- Tache::parent_session/vues/vue_active : sélection et restrictions de VUES
+  héritées de la session ; parent_session dit explicitement que la tâche ne
+  possède pas ces vues. juger_la_vue ne s'applique qu'aux outils déclarant
+  view, insère l'active ou refuse hors ensemble. Ce n'est pas l'inventaire de
+  handles backend acquis/détenus/revalidés demandé par le nouveau contrat.
+- list_worktrees : catalogue global des manifestes enregistrés, pas registre
+  détenu par tâche ; peut reprendre un index arrêté. Ne PAS le promouvoir
+  sans changement en découverte pure de métadonnées sans effets.
+- search_workspace.target désigne une ENTITÉ, atelier_search_code.context.target
+  un BACKEND. La déclaration des graphes privés du ticket doit être distinguée
+  du routage atelier qui a effectivement trouvé A. Aucune lecture des
+  manifestes/données de l'utilisatrice ni du dépôt interdit dans cette recette.
+
+### Preuves sur PC seulement
+
+/home/lucied/.cache/rag3weaver-build/recherche/attached-routing-04dec-first-01/
+conserve le vert borné464738 : manifeste
+2252594eb2f2fd67df63f991b0e0c9f65ccdfb262b65cac6d8d39461f44eef69.
+/home/lucied/.cache/rag3weaver-build/recherche/attached-routing-04dec-strict-02/
+conserve le rougefdf5 : qualification.log,returncode.txt,routing-summary.json,
+source-pins.json ;4fichiers435091octets, manifeste
+744fc1c97fb2cc67c60910332289fe672d9f9304a520b8bac61f6fefd8381db5.
+qualification.log SHA256bef2c3963c8d842ca4edb21d2bdad0fb9b18f2721155d9b23b3f6bdf150215c4.
+Les JSON de synthèse sont dérivés des bruts, jamais un substitut à eux ; noms
+TempDir et identités de fixtures seulement. Code test et sources gelés dans Git.
+
+Garde commune de target réellement jouée à la première passe ; ancien owner
+03-12-schedules invalidé, puis deuxième contrôle a aussi invalidé dix sorties
+build.rs visant l'ancien arbre. Dépendances conservées, aucune marque fictive.
+Même WT/profil conservés entre les deux essais ; poste CPU32G/j8, SDK2589c50f,
+Cargo offline ; aucun fournisseur, déploiement, service partagé ou index réel
+utilisateur. Après résultat : poste libre, aucune commande détenue active.
+Ni check_features complet, ni navigateur, ni passe d'intégration engagés.
+
+Prochaine décision : revoir ce rouge d'identité avec le porteur du contrat avant
+le correctif ; ne pas poser un registre de handles qui masquerait la collision
+et ne pas confondre nom affiché, identité, occurrence worktree et vue.
