@@ -42,3 +42,11 @@ def pdf(name,image=False):
  out+=b'trailer\n<< /Size '+str(len(objs)+1).encode()+b' /Root 1 0 R >>\nstartxref\n'+str(start).encode()+b'\n%%EOF\n';(p/name).write_bytes(out)
 pdf('words.pdf');pdf('image.pdf',True)
 (p/'words.txt').write_text('Texte discriminant 583\nDeuxième ligne\n',encoding='utf-8');(p/'words.md').write_text('# Titre 671\n\n[Libellé](https://network.invalid/ne-pas-suivre)\n',encoding='utf-8');(p/'words.csv').write_text('libellé;valeur\n"CSV ; discriminant";83\n',encoding='utf-8')
+
+# Adversarial packages for discriminating tests, not claimed as valid documents.
+with zipfile.ZipFile(p/'words.docx') as z: word_parts=[(n,z.read(n)) for n in z.namelist()]
+archive('spoofed.docx',[(n,b.replace(b'wordprocessingml.document.main+xml',b'spreadsheetml.sheet.main+xml')) if n=='[Content_Types].xml' else (n,b) for n,b in word_parts])
+with zipfile.ZipFile(p/'slides.pptx') as z: slide_parts=[(n,z.read(n)) for n in z.namelist()]
+archive('aliased-slides.pptx',[(n,b.replace(b'xmlns:r=',b'xmlns:rel=').replace(b'r:id=',b'rel:id=')) if n=='ppt/presentation.xml' else (n,b) for n,b in slide_parts])
+with zipfile.ZipFile(p/'stock.xlsx') as z: stock_parts=[(n,z.read(n)) for n in z.namelist()]
+archive('hostile-range.xlsx',[(n,b.replace(b'</sheetData>',b'<row r="1048576"><c r="XFD1048576"><v>9</v></c></row></sheetData>')) if n=='xl/worksheets/sheet1.xml' else (n,b) for n,b in stock_parts])

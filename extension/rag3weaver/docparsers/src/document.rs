@@ -14,14 +14,14 @@ impl TryFrom<&str> for Kind {
 #[derive(Clone, Copy, Debug)]
 pub struct Limits { pub input_bytes:usize,pub expanded_bytes:usize,pub archive_entries:usize,pub segments:usize,pub text_bytes:usize,pub pages:usize }
 impl Default for Limits {fn default()->Self{Self{input_bytes:8*1024*1024,expanded_bytes:32*1024*1024,archive_entries:256,segments:100_000,text_bytes:4*1024*1024,pages:512}}}
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub enum Anchor {
     Line{line:usize}, Cell{sheet:String,row:u32,col:u32}, Paragraph{part:String,index:usize},
     Slide{slide:usize,part:String,paragraph:usize}, Page{page:u32},
 }
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Segment {pub text:String,pub source:Anchor}
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub struct Document {pub segments:Vec<Segment>}
 use std::io::Cursor;
 use calamine::Reader;

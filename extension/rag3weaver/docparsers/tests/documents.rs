@@ -31,3 +31,21 @@ fn limits_unknown_formats_and_wrong_containers_are_explicit(){
  assert!(read_document(Kind::Docx,&fixture("stock.xlsx"),Limits::default()).is_err());
  assert!(read_document(Kind::Pdf,b"not a PDF",Limits::default()).is_err());
 }
+
+#[test]
+fn namespaces_are_semantic_and_spoofed_package_types_are_refused(){
+ assert!(read_document(Kind::Docx,&fixture("spoofed.docx"),Limits::default()).is_err(),"wrong main content type must not become DOCX");
+ let d=read_document(Kind::Pptx,&fixture("aliased-slides.pptx"),Limits::default()).expect("XML prefix alias must preserve relationship identity");
+ assert_eq!(d.segments[0].text,"Diapo logique un 907");
+}
+#[cfg(target_os="linux")]
+#[test]
+fn resource_limited_worker_returns_content_and_refuses_a_hostile_cell_range(){
+ use std::process::{Command,Stdio};use std::io::Write;
+ for (format,name,ok) in [("txt","words.txt",true),("pdf","words.pdf",true),("xlsx","hostile-range.xlsx",false)]{
+  let mut child=Command::new("timeout").args(["8s","prlimit","--as=536870912","--cpu=5","--fsize=0","--nofile=32","--",env!("CARGO_BIN_EXE_docparse"),format]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+  child.stdin.take().unwrap().write_all(&fixture(name)).unwrap();let output=child.wait_with_output().unwrap();
+  let response:serde_json::Value=serde_json::from_slice(&output.stdout).unwrap_or_else(|_|panic!("{name}: expected bounded structured refusal, status={:?}, stderr={}",output.status,String::from_utf8_lossy(&output.stderr)));
+  assert_eq!(output.status.success(),ok,"{name}: {response}");if !ok{assert!(response["error"].as_str().unwrap().contains("Limit"),"{response}");}
+ }
+}

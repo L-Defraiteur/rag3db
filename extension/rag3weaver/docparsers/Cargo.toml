@@ -15,3 +15,4 @@ flate2 = "1"
 crc32fast = "1"
 # Already used by rag3weaver's PDF readback witnesses.
 lopdf = { version = "=0.47.0", default-features = false }
+serde_json = "1"
