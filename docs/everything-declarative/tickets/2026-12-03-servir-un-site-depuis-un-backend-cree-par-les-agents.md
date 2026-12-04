@@ -337,3 +337,18 @@ check-ignore.git/info/exclude/démos confirmé. Aucuncodecommitédansprincipal.
 Jugeavantcorrectif : reçus31conservés,référence modifiée et prix relus depuis
 stock,filtreactif réel<12000 ; comparer liste/prix/fiche sansIDattenduinjecté.
 Rougeofflineexigéavantmodifiervuescriptée. Source31/filmsintacts,0Vertex/exposition.
+
+### Liste/filtre cohérents — corrigé dans la vue scriptée, films11/12 accessibles
+
+[Rapport32](../../banc/04-12-2026/32-films-accessibles-et-liste-filtre-coherents.md).
+Film31 copiéen11-scripte1080psansécrasement,SHAfad745...fd35identique/check-ignore.
+Jugeavantfixae4f7surreçus31 ROUGE (liste/prixpérimés),pasdenouveaurunrouge.
+Correctifb636a597cc : relecturefichepuisvraifiltrebackendavantlisterendu,
+aucunprixlocalarrangé. Uniqueparcours1/0/0,47,86s/validation-tws_dmkm,
+backend9624db8b1392. FicheVO00001/12345,listefiltréelt12000=VO00022/9400,
+juge5/5 etrapprochementCSVensemblefiltre backend8refs corrects. CinqGET200,
+fermeturesameinstanceOk. HD18,84s/imagefinaleinspectée ; copieadditionnelle12
+scripte1080p/SHA dfae1c597957c45521725cd0023ed2e3c247f04aeb98be055ddf2fa190490aa8
+(détails exacts rapport32),check-ignore confirmé.
+Défautlistedu31corrigédanscettevue ; ticketresteouvertpourprésentation/autorité
+publique/autreslimites.0Vertex/stockréel/exposition/dépôt/déploiement.
