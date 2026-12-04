@@ -116,3 +116,14 @@ seul texte de réponse du double4a3db0a553 verte1/0/0 2,50s (validation-9qi4265u
 Oracle exige ended="fait sans plan" et un seul step_done. Vrais refus/source intacte
 inchangés. Matrice complète non rejouée conformément au mandat ; rapport05 et
 bruts terminal-* sur PC. Aucun fournisseur/parser/raccord ED modifié.
+
+## Matrice avec fin de tour corrigée : première qualification complète
+
+Source5b9f116188e11cb860c52d5ee7801f818aaa5d18, branche isolée inchangée.
+1test/13cas,1/0/0 36,09s, validation-itkdud8a, rc0. Treize fins "fait sans plan",
+un seul step_done chacune, source intacte13/13 ; vrais outils, contenu/repères,
+refus hors source, PDF image NonExtractible et PDF mixte partial/warning vérifiés.
+Première passe de cette matrice avec le correctif, distincte du vert incomplet e46c.
+XLSX antérieur d5072 distinct/non rejoué ; rapport05 et bruts matrix-terminal-* PC.
+Pas de nouveau rouge. Reste vues divergentes/sidecar/qualification globale, aucune
+clôture d'intégration ni F9 déduit. Aucun changement de raccord ED ou parseur.

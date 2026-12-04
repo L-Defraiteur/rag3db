@@ -164,3 +164,41 @@ Index terminal-sha256.txt SHA
 e67e6a6d2071f9d3ad7b98df5e82405161511cc8be23711d658b20692d89fdaf.
 Aucun provider/déploiement, aucun nouveau runner ou diff parallèle ED. Ticket reste
 ouvert pour les autres qualifications ; aucune commande de test TTY laissée active.
+
+## Première matrice complète avec fin de tour corrigée : qualifiée
+
+Source exacte5b9f116188e11cb860c52d5ee7801f818aaa5d18, branche
+codex/tty-agent-document-families-04dec, tête locale/distante recoupée avant départ.
+Aucun changement source pour cette vérification ; double4a3db0a553 et oracle
+terminal renforcé133511851a déjà présents. Pas de modification parseur/runtime/ED.
+
+Passe native sous poste cpu, target propre : **1/0/0, 36,09s**, rc0,
+validation-itkdud8a VERT. Un test séquentiel contient13cas ; ne pas appeler cela
+13tests Cargo. Tous ont terminé leurs assertions : TXT, MD, CSV, PDF texte, PDF
+image NonExtractible, PDF mixte partial/warning page2, DOCX, ODT, PPTX, XLSM, XLS,
+XLSB et ODS. Repères précis détaillés dans la section précédente inchangés.
+Ces13cas couvrent les11autres formats plus les deux cas PDF supplémentaires ;
+XLSX reste la preuve agent d5072c1099 distincte, non rejouée ici.
+
+Les13outcome finissent réellement par "fait sans plan". Chaque double propose
+exactement cinq appels : list_files, read_document, read_document(hors source),
+report, step_done. Un seul step_done, pas de repli "l'agent n'a pas répondu".
+Sélection de read_document dans l'offre réelle, octets intacts13/13, contenu/ancre
+ou refus attendu, refus hors source et compte rendu vérifiés. Seule la génération
+est doublée ; aucune réponse d'outil ou fin du runtime fabriquée par le juge.
+Le refus PDF image correct n'a pas été modifié, ni OCR ajouté.
+
+C'est la PREMIÈRE matrice complète avec le correctif terminal. Le vert incomplet
+e46c et ses treize fins muettes restent historiques, séparés de cette preuve.
+Aucun nouveau rouge lors de cette passe, aucune relance supplémentaire nécessaire.
+
+Preuves privées sur luciepc dans le répertoire workspace-reader indiqué plus haut :
+matrix-terminal.{source,log,rc}, matrix-terminal-full.log,
+matrix-terminal-observed.json, matrix-terminal-sha256.txt. SHA de l'index5bruts :
+f53db4735a74891b862e5fac15c757c60eac0bb0e6ba5151f9f1d4e454293ef1.
+Aucune preuve/target copiée vers tablette. Cargo.lock docparsers privé préservé.
+
+Ticket reste ouvert pour suites distinctes (vues divergentes/fallback historique,
+installation du sidecar et qualification globale selon procédure). Aucun F9/global,
+intégration ou sandbox réseau/FS prêté par ce vert ciblé. ED garde sa composition ;
+pas de fournisseur, Vertex, déploiement ou dépôt de lot.
