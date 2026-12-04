@@ -2,6 +2,10 @@
 
 ## Reprendre
 
+Reprise autorisée ultérieure : [lecteurs et sonde qualifiés](03-lecteurs-documentaires-par-famille.md),
+22cc3a4795 ; le premier rouge et l'arrêt ci-dessous restent historiques.
+
+
 Arrêt au premier rouge sur 5c36a8239ae0da212caf4db450201a636a374224 : 0/1/0, rc101.
 Contrat proposé et témoin publiés ; aucune correction ni détection livrée.
 
