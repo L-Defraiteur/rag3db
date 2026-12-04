@@ -32,6 +32,7 @@ fn exercise(name: &'static str, input: &[u8], marker: &str, anchor: Value, refus
     let model: ChatModel = Arc::new(
         move |_prepared: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
             let captured = captured.clone();
+            let model_path = model_path.clone();
             Ok(Arc::new(CallbackLlm::new(
                 "workspace-reader-double",
                 16384,
