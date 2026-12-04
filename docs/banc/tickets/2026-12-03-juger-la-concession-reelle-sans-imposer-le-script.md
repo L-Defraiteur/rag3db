@@ -972,3 +972,13 @@ Source/RootPolicy/rôle restent à vérifier par l'adaptateur ; snapshot pas ver
 immuable. Contrôles de manque/corruption/scope/liens à exécuter par ED, pas verts
 inférés de cette RO. Aucun patch/runtime/test natif/modèle/déploiement ni second
 raccord Archi ; revueb046TTY distincte, rougef275/proof9beaf conservés.
+
+
+### Pause Lucie du 4 décembre — passation Archi pour le 5
+
+[Passation Claude](../../rag3weaver-archi/04-12-2026/09-passation-claude-05-decembre.md).
+Archi en pause, aucun nouveau produit/build/essai/modèle/relance. Pins runtime7ef,
+oracle3aa et accords94/4b figés ; application/qualification readonly/hook chez ED,
+lecteur/source chez TTY+CP, pas de second raccord. Branches/proofs sauvegardés et SHA
+distants vérifiés, pas de WIP sale ni job Archi actif connu. Preuves/target privés
+conservés sur PC. Matin du5 n'est pas un GO programmé ; attendre reprise explicite.
