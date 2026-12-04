@@ -311,3 +311,20 @@ Nouveaurefuschargeurread.mmdsans%%tool:,avantopen/écriture/relecture. Aucun
 navigateur/concession/filmrepris,stockinchangé. Stop sanscorrectif/rejeu ;
 suiteBancficheoutilreadconformecontrat,puisréellemutation/relectureisolées.
 Pièces banc-stock-mutation-content-20261204/verdict.json.0fournisseur/dépôt/pose.
+
+### Mutation native puis fiche visiteur rechargée — témoin local vert
+
+[Rapport31](../../banc/04-12-2026/31-stock-modifie-et-fiche-visiteur-rechargee.md),
+sourcefaef9ee965 : référencequery_graphacceptée, fichescontrôleconformes ;
+isolé1/0/0,0,24s(vraiesécritures/relectures100→12345), uniquevisiteur1/0/0,33,57s,
+validation-qhrsxwyr. Backend7c10a93e0124,declare/relecturespropres/API6verts ;
+rechercheinchangée→filtre→ficheVO00001/11300 puis mutationTESTstockjetable12345,
+relecturestockindépendanteavantclic, secondGETmêmefiche12345affiché.19checks
+rapprochement,HD18,12s/imagesavant-aprèsinspectées,arrêt/join/shutdownuniqueOk.
+PasDeepSeek/publication/rechargementpageentière ; ancienrougesintacts,0paid/dépôt/pose.
+
+DéfautresteBancdansvueSCRIPTÉE : liste conserve11300 alorsqueficheactualisée12345,
+pasrevalidationfiltre ; critèrefuturcohérenceliste/filtreaprèsactualisationchoisie,
+sansprixfabriquéUI. FicheJSONbrut/métadonnéesresteàprésenter. Ticketouvertpour
+ceslimitesetautorit épublique,aucuncorrectif/rejeudecespointsdanscettepasse.
+Pièces banc-visitor-stock-final-20261204/verdict.json et filmvisitor-film.
