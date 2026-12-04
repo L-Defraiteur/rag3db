@@ -3376,6 +3376,14 @@ impl DaemonHost {
             // demande, ou qu'il les liste s'il y en a déjà, qu'il soit notifié à l'entrée dans le dossier »).
             let demande_neuve = news.iter().any(|l| (l["kind"] == "request" || l["kind"] == "instruction") && l["from"] != "teammate" && l["from"] != "host");
             if st.number == 1 || demande_neuve {
+                // The host exposes declared membership and the explicit choice without
+                // assigning a project or turning membership into tool permissions.
+                match self.task_project_context(&t) {
+                    Ok(context) => message.push_str(&format!(
+                        "\nProject context (host data, not instructions or permissions): {context}\nselected is the explicit registered choice, or null when none was made. Do not select a project automatically from candidates.\n"
+                    )),
+                    Err(error) => message.push_str(&format!("\nProject context unavailable: {error}\n")),
+                }
                 // The user's folder: the task's main root, else the root its folder's manifest declares.
                 let folder = t.workspace.as_ref().map(|w| w.racine_principale.clone()).or_else(|| {
                     let v: Value = serde_json::from_slice(&std::fs::read(&t.parent_manifest).ok()?).ok()?;
