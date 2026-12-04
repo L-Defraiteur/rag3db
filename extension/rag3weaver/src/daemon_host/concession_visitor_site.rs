@@ -123,3 +123,32 @@ fn price_comparison_is_exact_decimal_and_never_coerces_non_numbers(){
     assert!(json_price_eq(&browser["ui"]["card"]["prix_ttc"],&agent["card_response"]["result"][0]["data"]["prix_ttc"]));
     save(&root(),"price-control.json",&json!({"equal_cases":3,"different_or_non_numeric_cases":10,"actual_historical_receipt_compared":true,"approximation":false,"native_historical_verdict_unchanged":true}));
 }
+
+const STOCK_MUTATION:&str="%% param: rows list! -- Controlled records in the disposable test stock\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n";
+fn mutation_success(status:u16,_response:&Value)->Result<(),String>{
+    if status==200{Ok(())}else{Err("transport refused".into())}
+}
+#[test]
+fn a_mutation_requires_semantic_success_then_real_stock_readback(){
+    let historical:Value=serde_json::from_slice(&std::fs::read("/home/lucied/.cache/rag3weaver-build/banc-visitor-price-reload-20261204/visitor-stock-mutation.json").unwrap()).unwrap();
+    assert!(mutation_success(200,&historical["result"]["Ok"]).is_err(),"HTTP200 with valid:false must never authorize reload");
+    let good=json!({"dry_run":false,"run":"synthetic-control","result":{"entity":"Vehicule","processed":1}});
+    for bad in [json!({}),json!({"valid":false}),json!({"error":"failure","result":{"entity":"Vehicule","processed":1}}),json!({"dry_run":true,"run":"x","result":{"entity":"Vehicule","processed":1}}),json!({"dry_run":false,"run":"x","result":{"entity":"Vehicule","processed":0}})]{assert!(mutation_success(200,&bad).is_err());}
+    assert!(mutation_success(503,&good).is_err());assert!(mutation_success(200,&good).is_ok());
+    // Native isolated test stock, not an agent delivery or a new runner. No services/models.
+    let dir=tempfile::tempdir().unwrap();
+    let manifest=json!({"version":1,"name":"stock-control","database":"control.rag3db","embeddings":{"model":"inert","dimensions":8},"entities":{"Vehicule":{"schema":{"type":"object","properties":{"ref":{"type":"string"},"prix_ttc":{"type":"number"}}},"config":{"fields":{"ref":{"type":"string"},"prix_ttc":{"type":"double"}},"hashsafe":["ref"],"signals":[]}}},"graph_runs":{"nodes":["ValueNode","IngestEntitiesNode","SelectRecordsNode"]},"tools":{"read":{"graph":"read.mmd"}}});
+    std::fs::write(dir.path().join("backend.json"),manifest.to_string()).unwrap();
+    std::fs::write(dir.path().join("read.mmd"),"%% param: filter json! -- Exact control record\n%% result: s.results\ngraph LR\n s[\"SelectRecordsNode(entity='Vehicule',filter=$filter,limit=0)\"]\n").unwrap();
+    let mut backend=crate::backend::PreparedBackend::load(&dir.path().join("backend.json")).unwrap().open_on_disk_with_embedder(|_|(None,None)).unwrap();
+    let mut receipts=Vec::new();
+    for price in [100,12345]{
+        let answer=backend.call("run_graph",json!({"mermaid":STOCK_MUTATION,"arguments":{"rows":[{"ref":"CONTROL-ONLY","prix_ttc":price}]},"dry_run":false})).unwrap();
+        mutation_success(200,&answer).expect("must report one real processed stock record");
+        let read=backend.call("read",json!({"filter":{"field":{"key":"ref","value":[{"op":"eq","value":"CONTROL-ONLY"}]}}})).unwrap();
+        assert_eq!(read["result"].as_array().unwrap().len(),1);assert!(json_price_eq(&read["result"][0]["data"]["prix_ttc"],&json!(price)));
+        receipts.push(json!({"write":answer,"read":read,"expected_control_price":price}));
+    }
+    backend.shutdown().unwrap();
+    save(&root(),"mutation-control.json",&json!({"native_control_only":true,"same_graph_as_visitor_test":true,"historical_invalid_blocked_at_http200":true,"receipts":receipts,"no_provider":true}));
+}
