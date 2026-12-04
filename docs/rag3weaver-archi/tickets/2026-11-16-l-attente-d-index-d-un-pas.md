@@ -130,3 +130,17 @@ tour actif retenu dans son vrai Callback ; autre tâche ouverte sans destinatair
 abonnements et finish doublés pour idempotence, compteur de Callbackconcurrents.
 Publication avant qualification ciblée séquentielle arrêt sur premier rouge.
 Aucun provider/Sairen/file/déploiement, anciens rouges inchangés.
+
+### Raccord ciblé qualifié99aed72be9
+
+Source `99aed72be969a57b5b531111c3da63b4075a05e4` :4casnatifs1/0/0chacun
+(normal,muet,stop,touractif) +2régressions existantes1/0/0chacune,6juges/6invocations.
+Verdict réel en boîte une fois puis avis textuel et clôture pour normal/muet ;
+stop explicite aucun réveil, autre tâche inchangée, doublons du reçu sans ajout,
+touractif séquentiel/picCallback1. RepoIndexed15/15 préservé aux2abonnés.
+Confinements a0m4sw28 et5x_glozp VERT0/restes[]/nettoyés.
+Voir [rapport11](../04-12-2026/11-verdict-du-premier-index-dans-la-tache.md),
+manifest50localSHA cf6a78c0c9426cc8076c9f3314d1ccdc6fb2c13da089649411257fd8bb568484.
+Anciens rouges inchangés. PasF9/global/navigation/provider/dépôt/intégration.
+Ticket ouvert : réouverture pendant index, reprise après arrêt hôte, erreurs
+stockage/verdicts partiels et autres portes d'index non qualifiées séparément.
