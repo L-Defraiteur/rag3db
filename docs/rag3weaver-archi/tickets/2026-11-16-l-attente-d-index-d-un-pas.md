@@ -61,3 +61,11 @@ ce n'est pas encore la preuve du parcours normal. Arrêt sans correction runtime
 ni rejeu. Suite de fixture demandée : 15fichiers autonomes + vraie réponse visible
 avant step_done (done seul exclu), barrière conservée ; non appliquée après rouge.
 Chronologie, SHA et preuves au rapport10 lié ci-dessus.
+
+Reprise autorisée du seul témoin : 15 petits fichiers Rust générés en tempfile,
+barrière inchangée. Callback produit maintenant une vraie réponse textuelle avant
+step_done. Avant libération : une réponse réelle en boîte (report teammate),
+step_done réussi, ended présent, aucun answered_nothing. Si le second tour est
+atteint : réponse textuelle de résultat unique en boîte + clôture normale, pas
+seulement done. Preuve intermédiaire persistée avant le premier assert de normalité.
+Publication avant exercice unique ; anciens rouges intacts, runtime inchangé.
