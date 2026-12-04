@@ -48,3 +48,12 @@ backends créés par CETTE tâche, garder les chemins relatifs et refuser le
 backend réellement créé par une autre tâche. Pas de second adaptateur.
 Témoin local complémentaire à publier avant fix ; rouge Banc b4303 conservé.
 Pas de fournisseur payé, UI, L1, mutation de file ou dépôt autorisé ici.
+
+Rouge ED acquis sur 16b78fcb1199dfc6c766ff266d5c6b81af2f9149 :
+0/1/0, 0.44s, après vraie création notebook par Etanche.call_with.
+Assertion enum backend attendue [owned-contract], actual Null : catalogue figé.
+Journaux PC journaux-ed/created-catalogue-20261204-red-v2,
+scope validation-onvb791v ROUGE/nettoyé. Premier essai v1 0 test joué
+(filtre exact sans module parent teammate_tools), non probant, conservé avec
+diagnostic de recette ; aucun vert emprunté. Cause de routage statique séparée :
+les lectures de déclaration absentes de ON_A_CREATED_BACKEND.
