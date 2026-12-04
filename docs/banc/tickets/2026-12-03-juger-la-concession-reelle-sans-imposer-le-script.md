@@ -945,3 +945,17 @@ opt-in4096/unePJ/mixte refusé inchangé. Discriminant IDE vert et vieux rouges 
 séparés ; F9/global non joués. ED informé du périmètre format_hint* et du runtime
 figé sur sa composition isolée. CapsulePC11f/268252octets,
 manifest00cd133c238ed708431098372b19d2464e72cb96ac625115bad9300d7f92576d réhash concordant. Pas de modèle/fournisseur/7991/enqueue/deploiement.
+
+### Accord Archi/ED sur la couture après catalogue offert
+
+[Point précis, pins et partage](../../rag3weaver-archi/04-12-2026/07-accord-point-injection-indice.md).
+Relu sur compositionEDd866 (3aa+producteur3bf+TTY22cc), propre et ancêtres vérifiés ;
+ED confirme sa propriété unique du hook et de sa propagation. Accord avantgenerate
+Agent::run, APRES outils/choix effectifs, pour initial+retry, pas frontier_message ni
+catalogue brut ; None/Function et révocation/collision/version doivent rester effectifs.
+Indice éphémère, aucun droit ni appel automatique. ED garde agent/chat/glue/adaptateur
+format_hint* selon le partage ; Archi réception/store/UI/oracle figés, aucun second
+raccord. Read-only Store à recouper avant modification (open crée des dossiers).
+CP source/texte et TTY détection restent distincts. Réserve RO : ajoutes peut conserver
+anciens ToolDef ; à éprouver sur vrai Agent, pas guérison par seconde politique hint.
+Accord de point ≠ intégration qualifiée, aucun run/build/modèle ou runtime modifié ici.
