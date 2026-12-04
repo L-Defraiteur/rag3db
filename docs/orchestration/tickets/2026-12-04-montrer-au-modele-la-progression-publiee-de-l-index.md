@@ -61,3 +61,11 @@ Rendre ce mécanisme disponible partout où le produit présente un objet identi
 Sur le ticket 42, « Ouvrir le fil » lit la première page et rend le handle du fil. « Voir les participants » est aussi une action directe de lecture : elle peut être offerte depuis le ticket, déjà liée à son fil, et rend une page de personnes avec leurs handles, sans devoir afficher le fil ni ouvrir un sous-menu. Sur le fil lui-même, la même opération reste disponible. Pas de second mécanisme pour ce raccourci.
 
 « Clore le ticket » modifie son état. Offrir l’action d’après les transitions déclarées par le gabarit et les droits de l’acteur ; contrôler à l’exécution les conditions de clôture et rendre le nouvel état ou un refus précis. Aucun nom de colonne ne décide à lui seul de la clôture. Un raccourci ancien ne rouvre jamais un ticket déjà clos. Ouvrir le menu d’une personne n’envoie rien. La recette doit vérifier ces différences à partir du même menu de ticket.
+
+## Naviguer pour enquêter, depuis l’agent ou le terminal
+
+Permettre à une personne en CLI et à l’agent de parcourir les mêmes objets et menus sous leurs droits respectifs. Exemple : ticket 42 → fil → participants → Nora → interventions dans ce fil. « Retour » restaure la vue précédente avec ses filtres, sa page et sa sélection quand celle-ci existe encore. Réévaluer ses actions et leur autorisation. La pile est propre à la navigation de chaque acteur ; parcourir le fil en CLI ne déplace pas l’agent.
+
+« Fermer le contexte » quitte l’exploration courante et vide sa pile ; l’enquête suivante démarre sans objet sélectionné. Ce geste ne clôt pas le ticket, ne retire pas les handles de recherche détenus, n’efface ni l’historique de conversation ni les faits, et n’annule aucune action déjà exécutée. Maintenir une distinction explicite avec « Clore le ticket ». La navigation de lecture ne déclenche ni envoi ni changement d’état. Les noms CLI et API sont illustratifs.
+
+Témoin proposé : suivre ce parcours avec un agent scripté et une CLI humaine, revenir à la même page des participants, fermer un seul contexte, constater que le ticket reste ouvert et que l’autre navigation reste en place. Ne pas imposer cette extension à la qualification de la première carte.
