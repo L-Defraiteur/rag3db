@@ -964,6 +964,7 @@ mod batch_independence_tests;
 
 #[cfg(all(test, feature = "rag3db-native"))]
 mod tests {
+    mod index_origin_tests { include!("worktrees/index_origin_tests.rs"); }
     use super::super::chat::ChatModel;
     use super::super::chat_qui_code::hote;
     use crate::llm::{CallbackLlm, Llm, MockLlm, Turn};
