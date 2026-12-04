@@ -291,3 +291,13 @@ Arrêtpremiernouveaurouge,sansrejouerconcession/navigateur/film ; ancienrouge27
 intact. SuiteBancfixturecheminschema+fichier,puispositifmétieravantreprise.
 Preuve banc-stock-mutation-green-20261204/verdict.json (verdictROUGE malgré
 nomdossier).0stockmodifié/fournisseur/paiement/serveur/déploiement/dépôt.
+
+### Fixture schéma fichier corrigée ; contenu minimal non déclaré
+
+[Rapport29](../../banc/04-12-2026/29-schema-fichier-et-contenu-du-stock-isole.md).
+f822969c6c,difffixtureseule : cheminVehicule.schema.json+fichier, gardeinchangée.
+Contrôle0/1/0,0,00s,validation-1af8hwln : nouveaurefuschargeur «aucunchampde
+contenu», avantopen/écriture/relecture. Pasdepositifmétier,pasderepriseconcession/
+navigateur/film. Stop sanscorrectif/rejeu ; suiteBanccontenuisContentdansfixture
+seule,sansaffaiblircontrat ni toucherconcession. Preuve
+banc-stock-mutation-schema-20261204/verdict.json,anciensrougesintacts.0paid/pose/dépôt.
