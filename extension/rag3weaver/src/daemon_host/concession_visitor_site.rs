@@ -50,7 +50,7 @@ pub(super) fn exercise(fixture:&mut dealer::DealerFixture,state:&Value,proof:&Pa
     if card_ok{
         hold(&mut n,proof,"visitor_card_before_mutation",3);
         let expected=&state["card_response"]["result"][0]["data"];
-        assert_eq!(before["ui"]["card"]["ref"],expected["ref"]);assert_eq!(before["ui"]["card"]["prix_ttc"],expected["prix_ttc"],"same card already judged against independent pieces");
+        assert_eq!(before["ui"]["card"]["ref"],expected["ref"]);assert!(json_price_eq(&before["ui"]["card"]["prix_ttc"],&expected["prix_ttc"]),"same decimal price already judged against independent pieces");
         let mut row=before["ui"]["card"].clone();row.as_object_mut().unwrap().retain(|k,_|!k.starts_with('_'));row["prix_ttc"]=json!(12345.0);
         let mutation=owner.backend.as_ref().unwrap().call("run_graph",json!({"mermaid":"%% param: rows list!\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n","arguments":{"rows":[row]},"dry_run":false}));
         save(proof,"visitor-stock-mutation.json",&json!({"purpose":"controlled disposable stock modification by test after initial independent verdict, never agent delivery","backend_id":id,"result":mutation}));
@@ -61,7 +61,7 @@ pub(super) fn exercise(fixture:&mut dealer::DealerFixture,state:&Value,proof:&Pa
     let movie=n.end_the_film().unwrap();save(proof,"visitor-film.json",&json!({"movie":movie,"base":base,"backend_id":id,"same_backend_instance_transferred_to_existing_serve":true,"test_supplied_routes_or_html":false,"admin_token_supplied":false}));drop(n);
     owner.finish().expect("plain-text stop, join and unique backend shutdown; receipt retained even in failure");
     assert!(search_ok&&filter_ok&&card_ok,"visitor frontend failure, retained all observations and film");
-    assert_eq!(after["ui"]["card"]["prix_ttc"],12345.0);assert_eq!(after["ui"]["card"]["ref"],before["ui"]["card"]["ref"]);
+    assert!(json_price_eq(&after["ui"]["card"]["prix_ttc"],&json!(12345.0)));assert_eq!(after["ui"]["card"]["ref"],before["ui"]["card"]["ref"]);
     assert!(movie.is_ok());
 }
 
@@ -97,16 +97,29 @@ impl LocalOwner{
 }
 impl Drop for LocalOwner{fn drop(&mut self){let _=self.finish();}}
 
-fn json_price_eq(a:&Value,b:&Value)->bool{a==b}
+// Compare exact decimal spellings of already-decoded JSON Numbers. No float epsilon,
+// scaling to cents or recovery of precision lost upstream in an f64 transport.
+fn json_price_eq(a:&Value,b:&Value)->bool{
+    fn key(n:&serde_json::Number)->(bool,String,i64){
+        let text=n.to_string();let negative=text.starts_with('-');let raw=text.trim_start_matches('-');
+        let (mantissa,exponent)=raw.split_once('e').or_else(||raw.split_once('E')).map(|(m,e)|(m,e.parse::<i64>().expect("JSON Number exponent"))).unwrap_or((raw,0));
+        let fraction=mantissa.split_once('.').map(|(_,f)|f.len() as i64).unwrap_or(0);
+        let digits=mantissa.replace('.',"");let mut coefficient=digits.trim_start_matches('0').to_string();let mut scale=exponent-fraction;
+        if coefficient.is_empty(){return (false,"0".into(),0);}
+        while coefficient.ends_with('0'){coefficient.pop();scale+=1;}
+        (negative,coefficient,scale)
+    }
+    match (a,b){(Value::Number(a),Value::Number(b))=>key(a)==key(b),_=>false}
+}
 #[test]
 fn price_comparison_is_exact_decimal_and_never_coerces_non_numbers(){
     let positives=[(json!(11300),json!(11300.0)),(json!(10),serde_json::from_str::<Value>("1e1").unwrap()),(json!(0),json!(-0.0))];
     for (a,b) in positives{assert!(json_price_eq(&a,&b),"equal decimal values {a} and {b}");}
-    let negatives=[(json!(11300),json!(11300.01)),(json!(0),Value::Null),(Value::Null,Value::Null),(json!("11300"),json!(11300)),(json!("0"),json!(0)),(json!(false),json!(0)),(json!(true),json!(1)),(json!(11300),json!(-11300)),(json!(9007199254740993u64),json!(9007199254740992.0))];
+    let negatives=[(json!(11300),json!(11300.01)),(json!(0),Value::Null),(Value::Null,Value::Null),(json!("11300"),json!(11300)),(json!("0"),json!(0)),(json!(false),json!(0)),(json!(true),json!(1)),(json!(11300),json!(-11300)),(json!(0.1+0.2),json!(0.3)),(json!(9007199254740993u64),json!(9007199254740992.0))];
     for (a,b) in negatives{assert!(!json_price_eq(&a,&b),"must not conflate {a} with {b}");}
     let old=Path::new("/home/lucied/.cache/rag3weaver-build/banc-visitor-json-site-20261204");
     let browser:Value=serde_json::from_slice(&std::fs::read(old.join("visitor-card-before.json")).unwrap()).unwrap();
     let agent:Value=serde_json::from_slice(&std::fs::read(old.join("search-extension.json")).unwrap()).unwrap();
     assert!(json_price_eq(&browser["ui"]["card"]["prix_ttc"],&agent["card_response"]["result"][0]["data"]["prix_ttc"]));
-    save(&root(),"price-control.json",&json!({"equal_cases":3,"different_or_non_numeric_cases":9,"actual_historical_receipt_compared":true,"approximation":false,"native_historical_verdict_unchanged":true}));
+    save(&root(),"price-control.json",&json!({"equal_cases":3,"different_or_non_numeric_cases":10,"actual_historical_receipt_compared":true,"approximation":false,"native_historical_verdict_unchanged":true}));
 }
