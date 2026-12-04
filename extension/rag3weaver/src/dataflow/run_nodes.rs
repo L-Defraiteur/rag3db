@@ -1610,3 +1610,7 @@ mod tests {
 #[cfg(test)]
 #[path = "run_nodes_task_root_tests.rs"]
 mod task_root_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "run_nodes_ssh_alias_tests.rs"]
+mod ssh_alias_diagnostic;
