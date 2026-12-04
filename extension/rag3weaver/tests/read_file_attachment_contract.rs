@@ -65,3 +65,51 @@ fn an_incomplete_zip_is_a_technical_refusal() {
     std::fs::write(directory.path().join("broken.xlsx"), b"PK\x03\x04truncated package").unwrap();
     assert!(execute(Arc::new(WorkingTree::new(directory.path())), "broken.xlsx").is_err());
 }
+
+#[test]
+fn a_mutated_byte_occurrence_is_refused_as_changed() {
+    use rag3weaver::code_tools::{ByteRead, ByteStream};
+    use std::sync::Mutex;
+    struct Source(Mutex<Option<Box<dyn ByteStream>>>);
+    impl FileSource for Source {
+        fn cursor(&self) -> String { "fixture:stale".into() }
+        fn list(&self) -> Result<Vec<String>, String> { Ok(vec!["note.txt".into()]) }
+        fn read(&self, _: &str) -> Result<Option<String>, String> { panic!("no text fallback") }
+        fn open_bytes(&self, _: &str) -> Result<ByteRead, String> {
+            Ok(ByteRead::Stream(self.0.lock().unwrap().take().unwrap()))
+        }
+    }
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(directory.path().join("note.txt"), b"initial").unwrap();
+    let stream = match WorkingTree::new(directory.path()).open_bytes("note.txt").unwrap() {
+        ByteRead::Stream(stream) => stream,
+        _ => panic!("authorized bytes unavailable"),
+    };
+    std::fs::write(directory.path().join("note.txt"), b"changed and longer").unwrap();
+    let error = execute(Arc::new(Source(Mutex::new(Some(stream)))), "note.txt").unwrap_err();
+    assert!(error.contains("Changed"), "{error}");
+}
+
+#[test]
+fn a_text_only_source_never_claims_verified_bytes() {
+    use rag3weaver::code_tools::{ByteRead, Snapshot};
+    let source = Snapshot::new("text-only", [("not-a-workbook.xlsx".into(), "ordinary UTF-8 text".into())]);
+    assert!(matches!(source.open_bytes("not-a-workbook.xlsx").unwrap(), ByteRead::Unavailable));
+    execute(Arc::new(source), "not-a-workbook.xlsx").unwrap();
+}
+
+#[test]
+fn text_bytes_are_bounded_without_truncated_success() {
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(directory.path().join("large.txt"), vec![b'x'; rag3weaver::code_tools::BYTE_TEXT_MAX_BYTES as usize + 1]).unwrap();
+    let error = execute(Arc::new(WorkingTree::new(directory.path())), "large.txt").unwrap_err();
+    assert!(error.contains("exceeds"), "{error}");
+}
+
+#[test]
+fn unrecognized_binary_bytes_are_not_lossy_text() {
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(directory.path().join("unknown.bin"), [0xff, 0x00, 0x80]).unwrap();
+    let error = execute(Arc::new(WorkingTree::new(directory.path())), "unknown.bin").unwrap_err();
+    assert!(error.contains("not UTF-8"), "{error}");
+}

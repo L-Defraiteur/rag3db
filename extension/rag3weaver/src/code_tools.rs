@@ -51,8 +51,49 @@ pub const MAX_GREP_FILE_BYTES: usize = 2 * 1024 * 1024;
 /// réponses au modèle.
 /// A byte stream belongs to the same authority as its FileSource. Consumers
 /// must enforce finite read/seek budgets; it is not permission to open a path.
-pub trait ByteStream: std::io::Read + std::io::Seek + Send {}
-impl<T: std::io::Read + std::io::Seek + Send> ByteStream for T {}
+pub trait ByteStream: std::io::Read + std::io::Seek + Send {
+    /// Refuse Changed when the source's occurrence/version no longer matches.
+    fn check_current(&self) -> Result<(), String>;
+}
+/// An owned in-memory snapshot has no mutable external handle.
+impl ByteStream for std::io::Cursor<Vec<u8>> {
+    fn check_current(&self) -> Result<(), String> { Ok(()) }
+}
+
+struct WorkingTreeBytes {
+    file: std::fs::File,
+    path: PathBuf,
+    version: std::fs::Metadata,
+}
+impl std::io::Read for WorkingTreeBytes {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        std::io::Read::read(&mut self.file, buf)
+    }
+}
+impl std::io::Seek for WorkingTreeBytes {
+    fn seek(&mut self, pos: std::io::SeekFrom) -> std::io::Result<u64> {
+        std::io::Seek::seek(&mut self.file, pos)
+    }
+}
+fn same_byte_version(a: &std::fs::Metadata, b: &std::fs::Metadata) -> bool {
+    if a.len() != b.len() || a.modified().ok() != b.modified().ok() { return false; }
+    #[cfg(unix)] {
+        use std::os::unix::fs::MetadataExt;
+        if a.dev() != b.dev() || a.ino() != b.ino() || a.ctime() != b.ctime() || a.ctime_nsec() != b.ctime_nsec() { return false; }
+    }
+    true
+}
+impl ByteStream for WorkingTreeBytes {
+    fn check_current(&self) -> Result<(), String> {
+        let changed = || format!("Changed: {} changed during authorized byte reading", self.path.display());
+        let fd = self.file.metadata().map_err(|_| changed())?;
+        let path = std::fs::metadata(&self.path).map_err(|_| changed())?;
+        if !same_byte_version(&self.version, &fd) || !same_byte_version(&self.version, &path) {
+            return Err(changed());
+        }
+        Ok(())
+    }
+}
 
 /// Absence of capability is distinct from absence of a file. Text-only sources
 /// must not reconstruct original bytes from a String or fall back to local disk.
@@ -341,7 +382,11 @@ impl FileSource for WorkingTree {
             return Err(crate::commande::secret_refusal(path));
         }
         match std::fs::File::open(&full) {
-            Ok(file) => Ok(ByteRead::Stream(Box::new(file))),
+            Ok(file) => {
+                let version = file.metadata().map_err(|e| format!("{}: {e}", full.display()))?;
+                if !version.is_file() { return Err(format!("{}: byte source must be a regular file", full.display())); }
+                Ok(ByteRead::Stream(Box::new(WorkingTreeBytes { file, path: full, version })))
+            },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ByteRead::Missing),
             Err(e) => Err(format!("{}: {e}", full.display())),
         }
@@ -781,10 +826,49 @@ pub fn probe_source_format(
         ByteRead::Stream(mut stream) => {
             use std::io::{Seek, SeekFrom};
             stream.seek(SeekFrom::Start(0)).map_err(|e| format!("format probe: {e}"))?;
-            docparsers::format_probe::probe_format(&mut stream, Default::default())
-                .map(Some).map_err(|e| format!("format probe: {e}"))
+            stream.check_current()?;
+            let result = docparsers::format_probe::probe_format(&mut stream, Default::default())
+                .map_err(|e| format!("format probe: {e}"))?;
+            stream.check_current()?;
+            Ok(Some(result))
         }
     }
+}
+
+/// Maximum complete text acquired from an authorized byte stream. This is
+/// distinct from the metadata probe's 256 KiB read budget and from raw mode.
+pub const BYTE_TEXT_MAX_BYTES: u64 = 8 * 1024 * 1024;
+
+#[cfg(feature = "documents")]
+fn read_source_text(source: &dyn FileSource, path: &str) -> Result<Option<String>, String> {
+    use docparsers::format_probe::{FormatProbe, UnknownReason};
+    use std::io::{Read, Seek, SeekFrom};
+    let mut stream = match source.open_bytes(path)? {
+        ByteRead::Unavailable => return source.read(path),
+        ByteRead::Missing => return Ok(None),
+        ByteRead::Stream(stream) => stream,
+    };
+    stream.check_current()?;
+    stream.seek(SeekFrom::Start(0)).map_err(|e| format!("format probe: {e}"))?;
+    let probe = docparsers::format_probe::probe_format(&mut stream, Default::default())
+        .map_err(|e| format!("format probe: {e}"))?;
+    stream.check_current()?;
+    match probe {
+        FormatProbe::XlsxContainer { .. } => return Err(format!("{path}: conteneur XLSX vérifié, classeur structuré et non document texte ; read_file texte refusé")),
+        FormatProbe::Unknown { reason: UnknownReason::LimitReached, .. } => return Err(format!("{path}: reconnaissance de format hors budget ; format non vérifié, lecture texte refusée")),
+        FormatProbe::Unknown { reason: UnknownReason::Incomplete, .. } => return Err(format!("{path}: paquet incomplet ; format non vérifié, lecture texte refusée")),
+        FormatProbe::Unknown { reason: UnknownReason::NotRecognized, .. } => {}
+    }
+    stream.seek(SeekFrom::Start(0)).map_err(|e| format!("text stream: {e}"))?;
+    let mut bytes = Vec::new();
+    (&mut stream).take(BYTE_TEXT_MAX_BYTES + 1).read_to_end(&mut bytes)
+        .map_err(|e| format!("text stream: {e}"))?;
+    stream.check_current()?;
+    if bytes.len() as u64 > BYTE_TEXT_MAX_BYTES {
+        return Err(format!("{path}: text stream exceeds {BYTE_TEXT_MAX_BYTES} bytes; complete text refused"));
+    }
+    String::from_utf8(bytes).map(Some)
+        .map_err(|_| format!("{path}: authorized source is not UTF-8 text; format not verified"))
 }
 
 /// La même, avec une frontière d'accès : un chemin absent de la source mais
@@ -802,17 +886,11 @@ pub fn read_file_with(
         return Err(crate::commande::secret_refusal(path));
     }
     #[cfg(feature = "documents")]
-    match probe_source_format(source, path)? {
-        Some(docparsers::format_probe::FormatProbe::XlsxContainer { .. }) => {
-            return Err(format!("{path}: conteneur XLSX vérifié, classeur structuré et non document texte ; read_file texte refusé"));
-        }
-        Some(docparsers::format_probe::FormatProbe::Unknown {
-            reason: docparsers::format_probe::UnknownReason::LimitReached, ..
-        }) => return Err(format!("{path}: reconnaissance de format hors budget ; format non vérifié, lecture texte refusée")),
-        _ => {}
-    }
+    let source_content = read_source_text(source, path)?;
+    #[cfg(not(feature = "documents"))]
+    let source_content = source.read(path)?;
     let mut outside = false;
-    let content = match source.read(path)? {
+    let content = match source_content {
         Some(c) => c,
         // Un chemin **absolu** ne peut pas être une faute de frappe sur un
         // chemin de source : c'est la frontière d'accès qui répond, et son
