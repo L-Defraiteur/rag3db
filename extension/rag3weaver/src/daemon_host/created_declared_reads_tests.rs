@@ -1,0 +1,89 @@
+//! The task's actual toolbox; no direct invocation used as the model's path.
+use super::*;
+use crate::agent::RunScope;
+use crate::daemon_host::atelier_fichiers::tests::atelier;
+
+struct Close(Arc<DaemonHost>);
+impl Drop for Close { fn drop(&mut self) { for e in self.0.shutdown() { eprintln!("declared-read cleanup: {e}"); } } }
+fn box_for(host: &DaemonHost, hosted: Arc<Hosted>, files: TeammateFiles) -> Etanche<'_> {
+    let defs = host.with_backend(&hosted, |b| {
+        let inner = crate::backend_tools::BackendTools { backend:b };
+        crate::agent::ToolBox::tool_defs(&crate::declare::DeclarationTools {backend:b,inner:&inner})
+    }).unwrap();
+    Etanche { host,hosted,defs,files:None,hors_ligne:None,notice:Duration::from_secs(60),boite:files,repli:Mutex::new(Vec::new()),empreinte:(Arc::new(Mutex::new(Default::default())),0),bus:None,run:"declared-read".into() }
+}
+fn play(tools: &Etanche<'_>, name: &str, args: Value) -> Value {
+    let inv = ToolInvocation {handle:"#declared".into(),bus:None,inbox:"parent/task".into(),scope:Arc::new(RunScope::default()),directory:None};
+    let t = tools.call_with(&ToolCall::new("declared",name,args.to_string()),"declared-read",&inv);
+    serde_json::from_str(&t.content).unwrap_or(Value::String(t.content))
+}
+fn make(tools: &Etanche<'_>, name: &str) {
+    let r=play(tools,"create_backend",json!({"template":"donnees","name":name}));assert_eq!(r["ok"],true,"{r}");
+}
+fn attach(tools: &Etanche<'_>, backend: &str, op: &str, graph: &str, policy: Value) {
+    let path=format!("graphs/{op}.mmd");
+    let r=play(tools,"declare",json!({"backend":backend,"path":path,"content":graph,"reason":"declare the witness operation"}));assert_eq!(r["ok"],true,"graph: {r}");
+    let r=play(tools,"read_declaration",json!({"backend":backend,"path":"backend.json"}));assert_eq!(r["ok"],true,"{r}");
+    let mut m:Value=serde_json::from_str(r["content"].as_str().unwrap()).unwrap();
+    m["tools"][op]=json!({"graph":path,"policy":policy});
+    let r=play(tools,"declare",json!({"backend":backend,"path":"backend.json","content":m.to_string(),"reason":"attach the witness operation"}));assert_eq!(r["ok"],true,"attachment: {r}");
+}
+const ECHO: &str="%% tool: echo\n%% description: returns its argument\n%% param: backend string! -- Domain value, not a routing argument.\n%% result: v.value\ngraph LR\n v[\"ValueNode(value=$backend)\"]\n";
+const NUMBER: &str="%% tool: number\n%% description: returns its number\n%% param: number int! -- A number.\n%% result: v.value\ngraph LR\n v[\"ValueNode(value=$number)\"]\n";
+fn request(backend:&str,op:&str,args:Value)->Value {json!({"backend":backend,"operation":op,"arguments":args})}
+
+#[test]
+fn a_declared_read_is_offered_and_invoked_without_stealing_origin_names() {
+    let d=tempfile::tempdir().unwrap();let a=atelier(d.path());let _close=Close(a.host.clone());
+    let tools=box_for(&a.host,a.h.clone(),TeammateFiles::new(d.path().join("task"),"parent/task"));
+    let origin=tools.tool_defs().into_iter().find(|t|t.name=="read_file").unwrap().parameters;
+    make(&tools,"mine");attach(&tools,"mine","read_file",ECHO,json!({}));
+    let defs=tools.tool_defs();
+    let def=defs.iter().find(|t|t.name=="invoke_created_tool").expect("the declared operation must have a public authorized invocation");
+    assert!(def.parameters.to_string().contains("read_file"));
+    assert_eq!(defs.iter().find(|t|t.name=="read_file").unwrap().parameters,origin,"origin name/schema preserved");
+    let result=play(&tools,"invoke_created_tool",request("mine","read_file",json!({"backend":"domain-value"})));
+    assert_eq!(result,json!("domain-value"),"routing backend and operation's backend argument differ: {result}");
+    make(&tools,"second");attach(&tools,"second","read_file",NUMBER,json!({}));
+    let r=play(&tools,"invoke_created_tool",request("second","read_file",json!({"number":37})));
+    assert_eq!(r["result"],37,"same operation name on a different owned backend: {r}");
+    assert_eq!(play(&tools,"invoke_created_tool",request("mine","read_file",json!({"backend":"still-first"}))),json!("still-first"));
+}
+
+#[test]
+fn a_declared_capability_never_grants_itself_execution_or_a_foreign_backend() {
+    let d=tempfile::tempdir().unwrap();let a=atelier(d.path());let _close=Close(a.host.clone());
+    let tools=box_for(&a.host,a.h.clone(),TeammateFiles::new(d.path().join("task"),"parent/task"));
+    let foreign=box_for(&a.host,a.h.clone(),TeammateFiles::new(d.path().join("other"),"other/task"));
+    make(&tools,"mine");attach(&tools,"mine","read",ECHO,json!({}));
+    make(&foreign,"foreign");attach(&foreign,"foreign","read",ECHO,json!({}));
+    attach(&tools,"mine","not_granted",ECHO,json!({"call_models":true}));
+    for (backend,op) in [("foreign","read"),("mine","not_granted"),("mine","missing")] {
+        let r=play(&tools,"invoke_created_tool",request(backend,op,json!({"backend":"must-not-run"})));
+        assert_eq!(r["ok"],false,"{r}");assert!(r["error"].is_string());
+    }
+    let stale=tools.tool_defs().into_iter().find(|t|t.name=="invoke_created_tool").unwrap().parameters;
+    assert!(!stale.to_string().contains("not_granted"));
+    attach(&tools,"mine","read",NUMBER,json!({}));
+    let fresh=tools.tool_defs().into_iter().find(|t|t.name=="invoke_created_tool").unwrap().parameters;
+    assert_ne!(fresh,stale,"declaration changes are visible");
+    let wrong=play(&tools,"invoke_created_tool",request("mine","read",json!({"backend":"old-schema"})));
+    assert_eq!(wrong["ok"],false,"old schema cannot execute: {wrong}");
+    assert_eq!(play(&tools,"invoke_created_tool",request("mine","read",json!({"number":81})))["result"],81);
+    attach(&tools,"mine","read",NUMBER,json!({"call_models":true}));
+    let revoked=play(&tools,"invoke_created_tool",request("mine","read",json!({"number":82})));
+    assert_eq!(revoked["ok"],false,"policy changed since the old catalog: {revoked}");
+}
+
+#[test]
+fn a_real_origin_tool_named_like_the_host_facade_is_never_replaced() {
+    let d=tempfile::tempdir().unwrap();let a=atelier(d.path());let _close=Close(a.host.clone());
+    let files=TeammateFiles::new(d.path().join("task"),"parent/task");let tools=box_for(&a.host,a.h.clone(),files.clone());
+    make(&tools,"mine");attach(&tools,"mine","invoke_created_tool",NUMBER,json!({}));
+    let path=DaemonHost::backends_created_by(&files).into_iter().find(|(n,_)|n=="mine").unwrap().1;
+    let nested=box_for(&a.host,a.host.hosted(&path).unwrap(),files);
+    let def=nested.tool_defs().into_iter().find(|t|t.name=="invoke_created_tool").unwrap();
+    assert!(def.parameters["properties"]["number"].is_object());
+    assert!(def.parameters["properties"].get("operation").is_none());
+    assert_eq!(play(&nested,"invoke_created_tool",json!({"number":93}))["result"],93,"actual origin operation, not the host facade");
+}

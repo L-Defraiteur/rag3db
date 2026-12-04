@@ -625,3 +625,7 @@ mod list_files_fallback_tests {
 #[cfg(all(test, unix, feature = "code"))]
 #[path = "created_backend_call_tests.rs"]
 mod created_backend_call_tests;
+
+#[cfg(all(test, unix, feature = "code"))]
+#[path = "created_declared_reads_tests.rs"]
+mod created_declared_reads_tests;
