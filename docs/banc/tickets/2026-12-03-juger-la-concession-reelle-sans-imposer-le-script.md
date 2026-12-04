@@ -654,3 +654,14 @@ refuse le manifeste créé (clés declarations/vector_extension hors allowlist)
 avant ouverture, sans exécuter les inédits. Attribution/persistance acquises sur
 ce témoin ; généralisation NONQUALIFIÉE. Frontière de rejeu à coordonner TTY,
 Banc garde le parcours. Arrêt au premier rouge, aucun contournement ni paiement.
+
+### Rapprochement TTY compatible — sans rejeu
+
+[Rapport 08](../04-12-2026/08-rapprochement-du-rejeu-tty-et-des-recus-agent.md) :
+source TTY e43487cf4e, reçu natif run graph-1a23ef1d451-4, neuf fichiers indexés
+vérifiés, 55 contrôles de provenance/intégrité puis trois lignes inédites vertes
+via le comparateur métier existant. Attribution aux vrais declare/read du double,
+SHA exacts, fin attestée et zéro génération modèle ; aucune règle fournie au rejeu.
+Persistance et généralisation trois lignes du DOUBLE SCRIPTÉ acquises par
+rapprochement, pas catalogue complet ni conception DeepSeek. Aucun nouveau run,
+paiement ou dépôt. Rouge initial 2a2f60e5e5 et toutes ses preuves inchangés.
