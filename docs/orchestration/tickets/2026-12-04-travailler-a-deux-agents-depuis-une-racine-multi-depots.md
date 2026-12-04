@@ -41,3 +41,13 @@ Une session ordinaire propose à un pair une revue ou la coordination d’un tra
 Témoin attendu sur dépôt jetable. A partage une PR avec B. B accepte et retrouve la même vue sans deuxième worktree. Une requête à limite 1 retrouve une ligne modifiée malgré une meilleure occurrence hors diff dans le même fichier. Une suppression se lit côté base. Après un nouveau commit, B recherche dans le seul incrément depuis sa revue, ouvre si besoin une définition inchangée puis rend à A un constat lié aux révisions exactes. Contrôler le refus hors projet et l’intégrité du checkout. Cette suite laisse prioritaire le premier parcours sur release depuis la tablette.
 
 Pour le parcours mixte Codex et Ruche, reprendre la boîte adressée et la livraison Codex existantes. Vérifier les deux initiatives et leurs réponses dans les fils destinataires, comme décrit dans la note de conception ci-dessus.
+
+## Premier test scripté du retour vers Codex
+
+Le 4 décembre, révision 47a341a554, le test natif `a_codex_request_gets_the_teammates_reply_in_the_same_thread` échoue en 3,81 s (0 réussi, 1 échoué, 0 ignoré). Pour le rejouer, sélectionner ce nom dans la suite lib sur Linux avec `rag3db-native,code,daemon,openai-llm,token-count`. Il crée un dépôt, un hôte, un registre de pairs privé, un modèle local scripté et une fausse commande Codex isolée dans son propre processus.
+
+Le contrôle direct de livraison par le raccord Codex trouve le UUID de test et dépose un message. Cette trace est effacée avant la demande. La demande identifiée comme venant du fil Codex ouvre le tour de la tâche. Le modèle reçoit la référence de vue dans le texte et appelle le vrai `send_to_session`, présent dans son catalogue. L’outil cherche `codex:reviewer-test` dans le registre des pairs et rend « no session named ». Le tour se termine sans dépôt de la réponse dans la file Codex. L’assertion ultérieure de corrélation n’est pas atteinte.
+
+Ce test localise le manque au routage de cet outil. Il ne prouve ni l’ouverture d’une vue de PR ni le comportement d’un client Codex réel. Prochaine vérification après raccord au transport existant : repasser ce témoin inchangé, puis exercer l’initiative inverse et vérifier la réception effective des deux côtés. Aucun changement de produit, de session personnelle ni d’accès au projet professionnel pendant ce test.
+
+Preuve privée sur luciepc : `~/.cache/rag3weaver-build/orchestration-search-code-04dec/codex-reply-witness-32g.log`, SHA256 `0a62bd0afabdc41829294517069de07a4596369942faea9c361aba2f59f57c0c`. Premier lancement refusé avant la file pour plafond du poste à 40 Gio, puis relance à 32 Gio. Validation `validation-te2xt_wp`.
