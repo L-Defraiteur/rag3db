@@ -742,3 +742,17 @@ l'exemple public, retrouve la déclaration de son entité, projette ses champs
 et fiche via la référence exacte du premier résultat. Lecteur Markdown strict
 avec négatifs absence/ambiguïté, un contrôle natif justifié. Aucune référence
 attendue ou recette dans le prompt visiteur ; garde API/UI, pas de paiement/dépôt/pose.
+
+### Projection et recherche→fiche acquises sur reçus ; terminaison rouge
+
+[Rapport12](../04-12-2026/12-projection-publique-et-fiche-du-premier-resultat.md),
+source3ddfdb400c : unique contrôle natif0/1/0 en25,15s. Public backend_templates
+lu, returnFields déclaré/rel u (hashsafe inchangé), première refVO-00001 réellement
+reçue puis une seule fiche par invoke_created_tool, même backend/vue courante,
+aucune version/IDoracle/secours. 5contrôles lecteur ; juge métier existant six
+checks verts hors ligne et41contrôles de rapprochement, hybride11300€ recoupée
+aux pièces distincte du filtre diesel/420d. BM25 lexical+avertissements maintenus.
+Le natif reste ROUGE : MockLlm final refuse6241tokens/max4096 avant step_done,
+puis3pas sans élément réussi. SuiteBanc harnais finale, aucune correction/reprise
+ici. API métier sur reçus ≠clôture complète/DeepSeek/frontend. e34cc6 et anciens
+verdicts/films intacts ; aucun paiement/dépôt/déploiement.
