@@ -702,3 +702,17 @@ Banc préserve ses gardes modèle, capture, Scope, route créée et live ; run_g
 Un contrôle justifié sur hôte jetable PC : contrat effectivement offert
 invoke_created_tool, requête visiteur intacte puis fiche de l'annonce retournée,
 pièces/oracle hors agent et distinction API/frontend. Aucun paiement/dépôt/déploiement.
+
+### Raccord ED joué — premier rouge du rendu côté double
+
+[Rapport10](../04-12-2026/10-invocation-creee-recherche-bm25-retour-rendu.md),
+source9e19a3336e :0/1/0,21,27s. invoke_created_tool réellement offert et routé,
+query visiteur intacte, BM25 joue et classe 430d devant 420d ; métadonnées cible,
+parent/run et avertissement lexical0,59/0,88 conservés. Le double parse à tort
+le Markdown comme JSON puis n'ouvre aucune fiche. Contrat fiche pourtant offert.
+Suite **Banc harnais**, pas de défaut ED démontré ; aucune réparation après rouge.
+Filtre/fiches du même parcours restent verts dans le juge existant ; catalogue
+complet/recherche→fiche NONQUALIFIÉS. API tâche distincte du frontend visiteur.
+4appels agent utiles ajoutés, une seule invocation ; aucun fournisseur/dépôt/pose.
+Rouge09 et pièces/films/essais précédents intacts. CompilationinitialeE0283 gardée,
+correctiontypageseule avant le contrôle natif unique.
