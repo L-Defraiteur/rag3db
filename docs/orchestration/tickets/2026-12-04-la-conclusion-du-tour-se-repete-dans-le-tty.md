@@ -29,3 +29,19 @@ Rapport docs/tty/04-12-2026/07-diagnostic-conclusion-repetee.md : bruts PC,
 mécanisme, limites et prochaine preuve native inter-sujets. Note utile/question
 suivante/arrêt restent non joués. Pas de déduplication par similarité, de Sairen,
 modèle réel, déploiement ni modification runtime partagé. Ticket reste ouvert.
+
+## Suite avec hôte et transport locaux réels
+
+Sources5dbfcc6b3b/755ef61ac3, rapport TTY07 complété. Vrai hôte HTTP+SSE, génération
+seule doublée :1/0/0 2,71s, validation-2lako_vj. Un appel modèle, un step_done réel,
+304fragments,315trames, une copie host_copy, fin "fait sans plan" ; tokens reçus
+identiques au texte émis. Ordre natif observé : tokens AVANT copie, pas de répétition.
+
+Relais TCP/SSE local de TEST vers vrai client flux+Vue, mêmes enveloppes comparées :
+ordre capturé→1affichage ; ordre contrôlé retardant tous les Token après host_copy
+→2affichages.0/1/0 0,06s, rc101, premier nouveau rouge conservé, arrêt sans correctif.
+Une génération/clôture unique peut donc produire deux affichages sous cet ordre,
+mais cet ordre n'est PAS démontré sur le multiplexeur natif non modifié. Historique
+Sairen/personnel non consulté ; reformulation/troisième conclusion non attribuées.
+Bruts natifs, ordres et snapshots visibles privés PC dans conclusion-repetition.
+Aucun flux/clôture partagés modifiés ; coordonner Archi avant diff. Ticket ouvert.

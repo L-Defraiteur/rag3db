@@ -65,3 +65,70 @@ Target TTY propre : /home/lucied/.cache/rag3weaver-build/target-tty-conclusion-d
 Deux essais de rendu par cargo test --offline sous poste cpu ; pas de fournisseur.
 Aucune commande de test laissée active, preuves antérieures et Cargo.lock privés
 préservés ; aucun fichier personnel supprimé.
+
+## Suite native : génération, clôture, transport et rendu liés
+
+Sources :5dbfcc6b3b (témoin hôte/SSE) et755ef61ac3 (rendu par relais TCP local),
+même branche codex/tty-repeated-conclusion-diagnostic-04dec/worktree PC. Le cas
+synthétique67b4 reste conservé. Aucune modification du flux partagé ou de la clôture,
+aucun parseur ni fournisseur. Seulement modules privés de tests et déclarations.
+
+### Transport natif réellement observé
+
+Nouveau témoin lib one_conclusion_keeps_its_model_calls_closure_and_real_sse_trace :
+vrai DaemonHost isolé, dépôt jetable, HTTP /ide/teammate/mailbox et client SSE réel
+rag3weaver_tty::flux::suivre, écoute127.0.0.1:port éphémère. Le modèle seul est doublé,
+une génération donnant un texte unique de304fragments et un appel step_done.
+Sink natif instrumenté avant transmission, demandes/options modèle, appels/résultats
+outil, boîte et enveloppes SSE conservés. Résultat **1/0/0, 2,71s**, rc0,
+validation-2lako_vj VERT. Un appel modèle, un step_done commencé/terminé, une copie
+host_copy, une fin utile "fait sans plan",315trames reçues. Le texte des Token reçus
+est exactement celui émis par le modèle, sans perte ni doublon.
+
+L'ordre NATIF de cette passe contient d'abord les tokens (premier au rang2), puis
+host_copy (rang312). Il NE reproduit PAS une copie avant tous les tokens.
+Cette observation ne prouve pas qu'un autre ordonnancement natif serait impossible.
+Aucun historique personnel ou Sairen consulté/instrumenté, aucune attribution de la
+reformulation ou troisième conclusion rapportée par Lucie à ce mécanisme précis.
+
+### Même contenu natif, vrai transport local, ordre contrôlé discriminant
+
+Le second témoin TTY lit le reçu natif privé puis sert ses enveloppes inchangées via
+un relais HTTP/SSE TCP local de test, reçu par le vrai flux::suivre puis Vue::trame.
+Chaque payload reçu est comparé à celui annoncé par le relais : aucune trame perdue,
+ajoutée ou modifiée. Les nouveaux ids SSE du relais sont monotones ; les ids et
+rangs du serveur natif restent conservés dans le reçu et la correspondance d'ordre.
+L'identité du relais n'est pas celle du serveur natif et n'est pas prétendue telle.
+
+Sous-cas1 : ordre effectivement capturé,315trames, une conclusion visible.
+Sous-cas2 : mêmes315trames ; le relais de TEST retient explicitement tous les Token
+jusqu'après host_copy. Ce n'est PAS un ordre naturellement observé. Cet ordre impose
+le seul facteur changé ; tokens, texte natif, appels modèle et clôture restent les
+mêmes. Résultat : **deux occurrences visibles** pour un unique texte émis — copie
+historique et texte reçu ensuite. Historique ET zone vivante suivis après chaque
+trame ; snapshots, payloads, correspondance d'ordre et résultats conservés.
+
+Témoin native_conclusion_over_local_transport_is_visible_once : **0/1/0, 0,06s**,
+rc101. Il est opt-in car il requiert le reçu natif privé ; exécuté expressément avec
+--ignored, aucun ignoré dans le bilan demandé. Ce n'est pas un test sauté présenté
+vert. Premier nouveau rouge conservé, arrêt sans correction ni relance supplémentaire.
+
+Conclusion bornée : une seule génération/clôture peut donner deux affichages quand
+cet ordre est imposé via un vrai transport local et des trames issues du vrai hôte.
+La capacité du transport natif non modifié à produire cet ordre précis reste NON
+ÉTABLIE par cette passe. Ne pas remplacer cette limite par un diagnostic de la
+session historique. Une déduplication par similarité n'a été ni ajoutée ni proposée.
+
+### Preuves et reprise
+
+Répertoire PC inchangé :
+/home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-04-conclusion-repetition/
+native-transport.{source,log,rc}, native-transport-full.log,
+native-transport-observed.json ; relay-render.{source,log,rc} ;
+relay-natural.json et relay-delayed.json (reçus/snapshots/ordres) ;
+native-relay-diagnostic.json et index SHA actualisé proof-sha256.txt.
+Targets PC propres cités plus haut ; aucun transfert tablette. Pas de test encore
+actif après ces passes. Les contrôles nouvelle utile/question suivante/arrêt restent
+ouverts, sans vert déduit. Avant tout correctif partagé, coordonner Archi ; première
+suite utile : prouver/borner l'ordre atteignable du multiplexeur natif puis décider
+le contrat d'identité/occurrence de copie et de texte, sans changer ce contrat ici.
