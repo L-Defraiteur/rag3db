@@ -100,3 +100,14 @@ omis, précondition exige ended muet réel/answered_nothing, zéro réponse init
 Même fixture15, barrière, embedder, abonnés, délai, produit et mesures ; réponse
 du second tour reste inchangée, contrôle de sa normalité porte seulement sur ce
 tour.23a4 non rejoué. Publication avant un seul exercice, pas de produit modifié.
+
+Comparaison15/15 terminée, référence23a4 non rejouée. Variante muette633274e3c5 :
+0/1/0,17,78s,validation-3rs7y8enROUGE101/restes[]/nettoyé. Premier ended
+muet attesté avant barrière libérée ; RepoIndexedok15/15 reçu2abonnés.
+Même premier invariant manquant que23a4 : aucun verdict en boîte, aucun réveil ;
+avis effectif NON ATTEINT. Pas d'exception pour fin muette ni causalité exclusive.
+Provenance entrée :request f9e3d19c530b/index-requester:0,runagent-1a242411810-0 ;
+indexgraph-1a2424119a0-2 sous backendindexé,parent/stepnull. Recoupementsource :
+suivi ne porte que backendindexé et quoi(worktree/depot/branche), pas destinataire
+tâche/exécution ; publicationrepos seule. Rapport10 contient comparaison complète
+et hashes. Aucun runtime ni nouvelle passe ; suite produit à reprendre séparément.

@@ -149,3 +149,66 @@ avis effectif→clôture. Dans23a4 : absence en boîte mesurée, absence de nouv
 tour mesurée, avis non atteint ; aucun défaut d'affichage démontré. Tour actif
 et stop explicite restent des contrôles distincts. Aucune nouvelle passe
 engagée après ce compte rendu du premier invariant manquant.
+
+## Comparaison contrôlée 15/15 : livraison absente dans les deux cas
+
+Référence normale23a4 conservée, NON rejouée. Seconde moitié source publiée
+`633274e3c5c34daf5c637ca8b690b152e8287282`, exercice unique : **0/1/0**,17,78s.
+`validation-3rs7y8en` ROUGE101/restes[]/nettoyé=true. Même produit (diff limité
+au témoin et aux docs), mêmes15contenus `.rs` générés, recette/tempfile autonome,
+barrière/embedding/two subscribers/délais identiques. Les chemins jetables,
+identités et timestamps d'exécution diffèrent naturellement entre invocations.
+Seule entrée comportementale changée : réponse initiale omise ; précondition
+adaptée pour attester une fin réellement muette, oracle du réveil inchangé.
+
+| Étape |23a4 : réponse initiale|6332 : réponse initiale omise|
+|---|---|---|
+| Réponse effective avant libération |1report teammate|0report, answered_nothing=true|
+| Premier ended avant fin index |fait sans plan,1796407722725|l'agent n'a pas répondu,1796407892507|
+| Verdict effectif index |ok,15fichiers/15symboles,id102|ok,15fichiers/15symboles,id98|
+| Deux abonnés IDE |mêmeid102 chacun|mêmeid98 chacun|
+| Verdict dans boîte destinataire |absent|absent|
+| Nouveau tour après10s |absent,1seule frontière/ended|absent,1seule frontière/ended|
+| Avis résultat effectif et clôture tour2 |NON ATTEINTS|NON ATTEINTS|
+
+Premier invariant manquant identique : **livrer le verdict dans la boîte de la
+tâche demandeuse**. Les deux observations ne montrent pas une dépendance à la
+présence du texte initial. Ne pas les transformer en attribution exclusive ou
+en exception de politique : une fin muette n'est pas un stop utilisateur.
+Aucun refus de réveil par stop n'est exercé ici ; tour actif, dédup/reprise et
+autre tâche restent à qualifier. Arrêt sans correctif produit ni nouvelle passe.
+
+### Provenance du destinataire au départ de l'index
+
+Preuves de la demande réelle et de l'appel `attach_worktree` :
+
+-23a4 : boîte `2c20c02a1621/index-requester`, request`:0`,
+ run agent`agent-1a2423e80e1-0` ; backend du flux = déclarations de CETTE tâche.
+ L'index démarre sous backend code-rag3db-essai,
+ run`graph-1a2423e8291-2`, parent=null/step=null.
+-6332 : boîte `f9e3d19c530b/index-requester`, request`:0`,
+ run agent`agent-1a242411810-0` ; backend du flux = déclarations de CETTE tâche.
+ Index run`graph-1a2424119a0-2`, backend code-rag3db-essai,
+ parent=null/step=null.
+
+Recoupement source du produit inchangé : `worktrees.rs::lancer_l_index`
+construit un suivi `(Weak<DaemonHost>, Hosted)` du backend INDEXÉ ;
+`lancer_sur` construit `quoi={worktree,depot,branche}`. La tâche, sa demande et
+son run n'y sont pas portés. `suivre_le_premier_index` publie sur sujet repos
+avec le manifeste indexé puis l'état hôte, sans message de boîte. Les traces
+prouvent l'identité de la demande à l'entrée ; elles ne prouvent pas une
+association destinataire conservée dans le suiveur (elle est absente de ce contrat).
+Aucun patch ajouté pour remédier à ce point dans cette passe.
+
+Preuves PC :
+
+-`/home/lucied/.cache/rag3weaver-build/archi-first-index-wake-20261204/run-6332.log`,
+ SHA256 `4dbf5182d141edaf0feec9bbb0c021456faa03a634c34b0bc8d74af171fdf1e3`.
+-`/home/lucied/.cache/rag3weaver-build/archi-first-index-wake-20261204/evidence-6332.json`,
+ SHA256 `056f87bf0d6f69b4bd03ddc0feca4f85fd54dc592118a7c25661cacf52441122`.
+-`/home/lucied/.cache/rag3weaver-build/archi-first-index-wake-20261204/comparison-23a4-6332.json`,
+ SHA256 `fb1c387b417168e9cb6f4c861135af7d12755aa3811dcae4ada71801a7cd34f3`,
+ contient événements d'origine/départ/fin, mesures et hashes de la recette15sources.
+-`/home/lucied/.cache/rag3weaver-build/validations/validation-3rs7y8en/verdict.json`.
+
+Aucun fournisseur, Sairen, changement runtime, file ou déploiement.
