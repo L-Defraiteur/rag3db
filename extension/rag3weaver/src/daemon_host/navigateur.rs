@@ -371,6 +371,16 @@ impl Navigateur {
         self.commande("Page.startScreencast", json!({ "format": "jpeg", "quality": 80, "maxWidth": 1600, "maxHeight": 1000 }));
     }
 
+    /// Banc-only native HD capture for this attachment/reader witness.
+    #[cfg(all(feature="code",feature="rag3db-native",feature="openai-llm",target_os="linux"))]
+    pub(crate) fn start_filming_attachment_hd(&mut self,mut f:film::Film){
+        self.commande("Emulation.setDeviceMetricsOverride",json!({"width":1920,"height":1080,"screenWidth":1920,"screenHeight":1080,"deviceScaleFactor":1,"mobile":false}));
+        let first=self.commande("Page.captureScreenshot",json!({"format":"jpeg","quality":90}));
+        f.frame(first["data"].as_str().expect("native HD first frame"),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64());
+        self.film=Some(f);
+        self.commande("Page.startScreencast",json!({"format":"jpeg","quality":90,"maxWidth":1920,"maxHeight":1080}));
+    }
+
     /// **The film ends and is assembled**: its webm's path, or what kept it from being made; none if nothing was filmed.
     pub(crate) fn end_the_film(&mut self) -> Option<Result<PathBuf, String>> {
         self.film.as_ref()?;

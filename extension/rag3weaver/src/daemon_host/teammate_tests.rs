@@ -28,6 +28,8 @@ mod announced_path_outside_refused;
 mod asked_by_an_agent;
 mod attente_commande;
 mod arrival_reader_journey;
+#[cfg(all(feature="navigateur",feature="code",feature="rag3db-native",feature="openai-llm",target_os="linux"))]
+mod arrival_reader_browser;
 mod author;
 mod bac_outside_root;
 mod bac_shell_lines;
