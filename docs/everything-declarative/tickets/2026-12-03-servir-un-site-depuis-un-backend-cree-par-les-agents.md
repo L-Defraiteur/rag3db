@@ -218,3 +218,13 @@ Stage0, aucune route/vue tentée, navigateur/film nonexécutés. Suite Banc rece
 identité auteur/committer explicite au seul sousprocessus jetable, sansconfig
 globale/changerisolation/droits. Pasdecorrigé/rejeu aprèscerouge. Preuves
 banc-visitor-site-owned-20261204/verdict.json.0paid/exposition/déploiement/dépôt.
+
+### Prérequis Git isolé — recette du sous-processus
+
+Contrôle PC banc-private-home-git-identity-20261204/verdict.json : mêmeHOMEprivé,
+dépôtjetable,commit sansidentitérc128 puis identité auteur/committer transmise
+parquatrevariables uniquement→rc0. Commitb8209a8adff0d4b169ad19b65bb4aaeafca595f1
+vérifié (deuxemailsgmail,contenuexact,arbrepropre),aucuneconfiglocale/globale
+créée/copiée,aucunréseau. Script test-only scripts/banc/visitor_identity_env.sh.
+Une reprise native justifiée avec cette recette, anciensrouges préservés,
+collecte avantcleanup et arrêt premiernouveaurouge, sansreleverborne/droits.
