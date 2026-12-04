@@ -28,6 +28,8 @@ Réutiliser le ticket de routage 2026-12-04-rechercher-un-depot-attache-depuis-l
 
 ## Passer une revue à un pair depuis la même racine
 
+[Note de conception « Se passer une revue entre sessions »](../visions/2026-12-04-partager-une-vue-de-revue.md)
+
 Trois sessions Codex du même projet professionnel ont répondu le 4 décembre. La coordinatrice recoupe la base, la tête déjà relue et la nouvelle tête à chaque livraison. Un relecteur recrée une copie de la révision et y remet son banc de test. Un autre lit directement les objets Git aux SHA vérifiés et rend un bilan au pair qui lui a confié deux points. Ils commencent au diff et suivent parfois un appel hors du diff. Ces retours de pratique ne qualifient aucun raccord dans la Ruche.
 
 Le projet doit pouvoir référencer plusieurs vues. Pour une revue, A transmet à B la référence d’une vue existante avec le dépôt, la PR, la base et la tête observées. B résout la même révision et lit avec ses propres droits, y compris si A a quitté son chat. Aucun checkout, rattachement ou index supplémentaire nécessaire quand la vue adéquate existe et est accessible. Si le worktree est modifié localement, distinguer son état vivant de la révision de PR. Pour un essai qui écrit des fichiers, isoler les sorties ou la copie de test. Aucune modification du worktree d’un pair à son insu.
