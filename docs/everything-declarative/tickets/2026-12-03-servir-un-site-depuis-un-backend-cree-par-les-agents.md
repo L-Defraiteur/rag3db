@@ -279,3 +279,15 @@ rechargement200 observée maispasrawfinal,aucunprixnouveauqualifié. FilmHD15,32
 inspecté et fermeturearrêt/join/shutdownuniqueOk conservés. Stop sanscorrectif/
 rejeu ; suiteBancficheparam+gardesémantiquemutation,sansdroits/prixarrangés.
 Pièces banc-visitor-price-reload-20261204/verdict.json.0paid/dépôt/pose.
+
+### Garde sémantique pré-rechargement — premier refus fixture isolée
+
+[Rapport28](../../banc/04-12-2026/28-garde-mutation-et-schema-du-controle.md).
+973285red : validfalsehistoriquesous200 acceptéàtort. 80418b4e31 corrigeen-tête
+rows+gardesuccèsmétier/relectureavantclic ; contrôle0/1/0,0,00s,
+validation-6_gyjhu3 :fixtureisoleerefuse schemaobjet làoùPathBufattendu.
+Négatifsdegar defranchisavantloadmaisaucunpositifnatifécriture/relectureprouvé.
+Arrêtpremiernouveaurouge,sansrejouerconcession/navigateur/film ; ancienrouge27
+intact. SuiteBancfixturecheminschema+fichier,puispositifmétieravantreprise.
+Preuve banc-stock-mutation-green-20261204/verdict.json (verdictROUGE malgré
+nomdossier).0stockmodifié/fournisseur/paiement/serveur/déploiement/dépôt.
