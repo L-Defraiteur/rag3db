@@ -50,8 +50,9 @@ spontanée inférée du CallbackLlm scripté ; aucun modèle payé.
 ## Nouveau rouge produit : la réserve ajoutes est observée
 
 Exact `actual_agent_refresh_does_not_advise_a_tool_revoked_by_its_own_guard` :
-**0/1/0**,0.02s,rc101. Vraie boucle Agent, ToolBox de fixture révocable et vraie source
-reçue de fixture ; pas une politique supplémentaire dans l'adaptateur.
+**0/1/0**,0.02s,rc101. Vraie boucle Agent, ToolBox de fixture révocable et octets réellement conservés
+par le Store de fixture ; mailbox montée par le juge, pas un second test de réception.
+Aucune politique supplémentaire dans l'adaptateur.
 Après le premier appel, la garde fournit un catalogue vide et refuse réellement
 backend_templates. Pourtant la deuxième génération annonce encore
 `[backend_templates, read_file]` et comporte encore **1avis**. Captures avant assertion :
