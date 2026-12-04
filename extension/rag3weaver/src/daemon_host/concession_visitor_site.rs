@@ -52,8 +52,14 @@ pub(super) fn exercise(fixture:&mut dealer::DealerFixture,state:&Value,proof:&Pa
         let expected=&state["card_response"]["result"][0]["data"];
         assert_eq!(before["ui"]["card"]["ref"],expected["ref"]);assert!(json_price_eq(&before["ui"]["card"]["prix_ttc"],&expected["prix_ttc"]),"same decimal price already judged against independent pieces");
         let mut row=before["ui"]["card"].clone();row.as_object_mut().unwrap().retain(|k,_|!k.starts_with('_'));row["prix_ttc"]=json!(12345.0);
-        let mutation=owner.backend.as_ref().unwrap().call("run_graph",json!({"mermaid":"%% param: rows list!\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n","arguments":{"rows":[row]},"dry_run":false}));
-        save(proof,"visitor-stock-mutation.json",&json!({"purpose":"controlled disposable stock modification by test after initial independent verdict, never agent delivery","backend_id":id,"result":mutation}));
+        let mutation=owner.backend.as_ref().unwrap().call("run_graph",json!({"mermaid":STOCK_MUTATION,"arguments":{"rows":[row]},"dry_run":false}));
+        save(proof,"visitor-stock-mutation.json",&json!({"purpose":"controlled disposable stock modification by test after initial independent verdict, never agent delivery","backend_id":id,"result":mutation,"graph":STOCK_MUTATION}));
+        let answer=mutation.as_ref().expect("mutation library call failed before reload");
+        mutation_success(200,answer).expect("semantic write success required before reload; ResultOk alone is insufficient");
+        let readback=owner.backend.as_ref().unwrap().call("fiche_vo",json!({"filter":{"field":{"key":"ref","value":[{"op":"eq","value":before["ui"]["card"]["ref"]}]}}}));
+        save(proof,"visitor-stock-readback-before-reload.json",&json!({"backend_id":id,"response":readback,"purpose":"independent judge confirms actual store before visitor refresh"}));
+        let stored=readback.as_ref().expect("stock readback failed");assert_eq!(stored["result"].as_array().unwrap().len(),1);
+        assert_eq!(stored["result"][0]["data"]["ref"],before["ui"]["card"]["ref"]);assert!(json_price_eq(&stored["result"][0]["data"]["prix_ttc"],&json!(12345)));
         n.cliquer("#reload");n.attendre("ui.card&&ui.card.prix_ttc===12345||ui.phase==='error'","backend price visible after reload");
         hold(&mut n,proof,"visitor_card_after_stock_reload",3);
     }
@@ -125,8 +131,10 @@ fn price_comparison_is_exact_decimal_and_never_coerces_non_numbers(){
 }
 
 const STOCK_MUTATION:&str="%% param: rows list! -- Controlled records in the disposable test stock\n%% result: i.report\ngraph LR\n v[\"ValueNode(type='Any',value=$rows)\"]\n i[\"IngestEntitiesNode(entity='Vehicule')\"]\n v -->|value:records| i\n";
-fn mutation_success(status:u16,_response:&Value)->Result<(),String>{
-    if status==200{Ok(())}else{Err("transport refused".into())}
+fn mutation_success(status:u16,response:&Value)->Result<(),String>{
+    if status!=200||response["valid"]==false||response["validation"]["accepted"]==false||!response["error"].is_null(){return Err(format!("mutation not admitted: {response}"));}
+    if response["dry_run"]!=false||response["run"].as_str().is_none_or(str::is_empty)||response["result"]["entity"]!="Vehicule"||response["result"]["processed"].as_u64()!=Some(1){return Err(format!("one real stock write not established: {response}"));}
+    Ok(())
 }
 #[test]
 fn a_mutation_requires_semantic_success_then_real_stock_readback(){
