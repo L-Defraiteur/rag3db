@@ -1,4 +1,9 @@
-# Candidat privé de stockage d'occurrences, avant raccord public
+# Candidat privé de réception sur workspace, avant raccord public
+
+**État actuel : octets directement dans le workspace de tâche, sans copie préalable
+ni backend à créer.** Le composant reste cfg(test), pas une réception produit
+activée. Les paragraphes initiaux ci-dessous conservent le cadrage historique,
+corrigé par la consigne directe de Lucie avant la première passe.
 
 Même ticket de réception, rouge HTTP291e27cd64 intact. Cette brique est isolée
 cfg(test), avec opérations filesystem réelles sous le dossier de tâche existant ;
@@ -86,3 +91,57 @@ fichier utilisateur. open/read refusent les symlinks contrôlés et bornent les 
 Pas de garantie de panne d'alimentation/process-kill démontrée ni de transaction
 mailbox+workspace revendiquée ; référence privée et intégration HTTP restent distinctes.
 Le composant reste cfg(test), pas une route ou capacité modèle activée.
+
+
+## Résultat ciblé sur la tête figée
+
+Source **`be2488a7b7d3b0981bca861f893878af557ef023`**, branche `cx-archi-attachment-private-store-04dec-r1`, WT PC
+`/home/lucied/git_workspaces/archi/04-12-2026-attachment-private-store`.
+**7/0/0,2.41s**, aucun ignoré, **validation-at70ziogVERT/nettoyé/restes[]**.
+Pas de nouveau rouge inexpliqué à l'issue de cet exercice ciblé, pas de test élargi.
+
+- Vraie tâche/hôte et workspace capturé : fichier opaque écrit par le composant,
+  référence avec chemin relatif ; drop/reconstruction du Store et close/open du
+  vrai backend avec session réelle ; mêmes octets/hash. Ensuite note UTF8 reçue
+  par la même primitive et lue par read_file déclaré/gardé après réouverture.
+  Le journal `[workspace-received]` conserve références, chemins et réponse outil.
+  Le composant ne transcode pas l'opaque pour prétendre à une lecture texte binaire.
+- Deux mêmes noms ET mêmes octets : handles/path distincts, aucun écrasement ; chaque
+  version relue identique. Ce ne sont plus les identités de contenu d'OutputKeep.
+- Scope : autre tâche refusée même si elle connaît emplacement et handle, avant
+  lecture des octets. L'origine de l'autorité reste le contexte TeammateFiles et
+  workspace injecté par l'hôte, pas un champ client.
+- Interruption injectée AVANT publication : Err, candidat non résoluble puis encore
+  non résoluble après reconstruction. Pas un vrai crash processus/panne physique,
+  ni une preuve de reprise de mailbox+workspace sous panne. Les objets de test sont
+  jetables ; seules leurs créations réservées sont retirées, aucune purge utilisateur.
+- Contenu changé : refus du hash/taille d'origine. Bornes FIXTURE128/8octets et noms
+  horsracine/traversal refusés ; racine pieces symlink refusée sans écrire à sa cible.
+
+Les octets n'existent qu'une fois : voisin .content.pending DANS l'occurrence de
+workspace, renommé vers pieces/id/file-nom. Métadonnées de référence seules dans le
+contrôle de tâche attachment-records-private, pas un magasin de contenu invisible.
+Le chemin retourné est directement utilisable par l'outillage workspace autorisé ;
+aucun appel de copie préalable, aucune création de backend. Une modification légitime
+ultérieure du fichier rend la version d'origine non résoluble ; elle n'est pas
+renvoyée sous son ancien hash. L'index de référence n'est pas une nouvelle politique
+d'outil ni un droit de lecture/écriture supplémentaire.
+
+## Portée et prochaine couture
+
+Pas de raccord HTTP/Composer/public tool ni activation attachments : rouge291 et les
+premières preuves PNG/XLSX/matrice restent intacts. Le candidat est isolé cfg(test)
+pour sa qualification privée, et sa mise à disposition produit reste un travail
+séparé ; ne pas annoncer un handle reçu dans un vrai tour agent à partir de ces tests.
+Réception de route, demandes mixtes et publication commune du reçu devront réemployer
+ce chemin workspace (ou ses invariants), pas réintroduire le détour caché. Copie vers
+backend et import après redémarrage sont OPTIONNELS/hors critère de réception, pas
+ses prérequis. Aucune durée/purge/quota, migration ou destination publique imposée.
+
+Preuves PC : `/home/lucied/.cache/rag3weaver-build/archi-attachment-private-store-proofs-v1`,
+28fichiers/149918octets avant manifeste et reçu de rehash, manifesteSHA256
+`cf576a36e70a1fe4820c3288e8527b913b9754b641857a324a76e6b06b894547`, tous réhashs concordants. Journaux rouges, correction de harnais,
+contrôle isolé et vert final/scripts/recevabilités conservés. Documentation de preuve
+sur branche `cx-archi-attachment-private-store-proofs-04dec-r1`, WT PC suffixe `-proofs`.
+Arbres et têtes distants vérifiés après push ; pas de F9/lib complète/NAV/fusion/dépôt
+revendiqués, ni modèle, scout, paiement ou déploiement. Ticket toujours ouvert.

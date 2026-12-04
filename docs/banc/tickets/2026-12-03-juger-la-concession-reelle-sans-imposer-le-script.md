@@ -889,3 +889,18 @@ NON JOUÉ, recentré avant rouge sur workspace avec référence+chemin relatif ;
 interne seulement. Témoin couvre bytes/réouverture et vrai read_file pour UTF8 selon
 ses droits ; pas promesse d'un lecteur binaire lossy. Copie/import optionnels hors
 réception. Aucune purge/quota public choisi, rougeHTTP291 préservé.
+
+
+### Candidat privé workspace qualifié, réception publique toujours manquante
+
+Têtebe2488a7b7d3b0981bca861f893878af557ef023 :7/0/0,2.41s, validation-at70ziogVERT/nettoyé/restes[].
+[Rapport05](../../rag3weaver-archi/04-12-2026/05-stockage-prive-des-occurrences.md).
+Octets directement dans le workspace et chemin relatif, pas copie préalable depuis
+stockage invisible/backend. Réouverture réelle/session + vrai read_file autorisé pour
+UTF8, opaque conservé exact ; deux occurrences identiques distinctes, autre tâche,
+interruption avant publication, corruption, bornes de fixture/traversal/symlink.
+Rouge a58(1/6/0) et harnais session8e(0/1/0) conservés, contrôle883(1/0/0) puis vert.
+Candidat cfg(test) filesystem réel ; aucune route/public tool activés, rougeHTTP291
+reste vrai. Copie/import OPTIONNELS hors réception. Aucun quota/purge/migration/droits
+publics modifiés, ni modèle/scout/fournisseur. CapsulePC28f/149918octets,
+manifestcf576a36e70a1fe4820c3288e8527b913b9754b641857a324a76e6b06b894547 réhash concordant. Pas de dépôt/intégration, ticket ouvert.
