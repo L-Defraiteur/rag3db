@@ -113,3 +113,43 @@ restent SPÉCIFIÉS/NON JOUÉS tant que ce premier point manque. Pas de vert pr�
 PC WT `/home/lucied/git_workspaces/archi/04-12-2026-attachment-opaque-contract`, branche
 `cx-archi-attachment-opaque-contract-04dec-r1`, base1ab83f7a05. Contrat candidat et test,
 pas correctif. Publication/red et verdict seront ajoutés sans effacer les anciens rouges.
+
+
+## Verdict réel du premier témoin — arrêt sans correction
+
+Source exacte `291e27cd640db0d1b90528cf5ef1f6c8689ec448`, publiée avant exécution sous poste CPU32G/j8 et confineur,
+arbre propre/sous-module initialisé. **0/1/0,2.84s**, rc101,
+**validation-dx77asc5ROUGE/nettoyé/restes[]**. L'assertion échoue sur l'absence de la
+liste de références dans la vraie réponse, pas sur compilation ni couture vide.
+Aucun autre test, correctif ou rejeu après ce premier rouge.
+
+Hôte réel `http://127.0.0.1:46395`, pas7991. Le corps candidat contient34octets opaques
+avec NUL/nonUTF8, MIME application/octet-stream, SHA256
+`95862343bd52c33796f16c18b970356c4445c960618e9d4378c903e4b3662f12`.
+La réponse HTTP200/JSONoktrue contient une request réelle
+`092aa9b813e5/opaque:0`, started=false, mais PAS attachments ni handle. Boîte=request
+seulement, inventaire de tâche sans fichier de ces octets. L'autre boîte est vide.
+Fabrique modèle consultée0fois : aucun Llm/generate/scout/fournisseur. Scheduler
+occupé par fixture sans agent réel ; aucun reçu fabriqué par le juge.
+
+Cause SOURCE recoupée avec cette observation : ide.rs construit extra en énumérant
+les champs connus et images, sans transmettre attachments à post_to_teammate.
+Cette expérience établit que le CONTRAT CANDIDAT manque dans le produit actuel ;
+elle n'appelle pas cela une régression d'un champ public déjà livré. Le précédent
+trajet sélecteur/images refuse les documents et reste documenté séparément. Élargir
+la liste de MIME ne suffit pas à construire occurrence/référence/durée/autorité.
+
+Le checkpoint suivant (octets/référence après close/reopen backend) est **NON ATTEINT**,
+comme résolution scoped négative, requête mixte, reprise après interruption, copie
+backend et import après redémarrage. La présence d'une request textuelle acceptée ne
+prouve pas une pièce reçue. Aucune garantie de durabilité ni politique de limites
+n'est déduite d'un champ ignoré ; propositions ci-dessus toujours non activées.
+
+Preuves PC exclusivement :
+`/home/lucied/.cache/rag3weaver-build/archi-attachment-opaque-first-proofs-v1`,
+8fichiers/194461octets avant manifeste et reçu de rehash, manifesteSHA256
+`571fd9bc5f542f2aa0e209f7d0bdfe87adc43e4d780b81653e794d646ed14cb9`, tous réhashs concordants. Script tête exacte, journal, JSON
+corps/réponse/mailbox/inventaires et reçu du confinement conservés. Sources produit
+intactes, images inchangées. Documentation sur branche
+`cx-archi-attachment-opaque-proofs-04dec-r1`, WT PC suffixe `attachment-opaque-proofs`.
+Ticket toujours ouvert, aucun dépôt, paiement, service, déploiement ou mouvement de file.

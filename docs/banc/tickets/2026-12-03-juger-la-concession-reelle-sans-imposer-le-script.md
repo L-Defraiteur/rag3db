@@ -863,3 +863,13 @@ ED confirme aucun verrou stockage/copie ni copieur parallèle. Témoin natif pub
 avant exécution : vraie route existante avec corps candidat, captures avant assertion,
 puis close/reopen backend seulement si occurrence acceptée. Copie backend/import
 après redémarrage restent distincts. Aucune modification runtime ou interface livrée.
+
+
+Premier rouge opaque réellement exécuté sur291e27cd64 :0/1/0,2.84s,rc101,
+validation-dx77asc5ROUGE/nettoyé/restes[]. Corps candidat34octets NUL/nonUTF8 transmis
+à la vraie route ; HTTP200/oktrue avec request mais champ attachments ignoré, aucun
+handle ni octets conservés. Fabrique/génération/scout/fournisseur0 ; arrêt sans
+correction ni autre test. Contrat candidat manquant, pas régression d'une API livrée.
+Fermeture/réouverture, résolution scoped, mixte, copie/import NON ATTEINTS. Rapport04
+complété, capsulePC8f/194461octets manifeste571fd9bc5f542f2aa0e209f7d0bdfe87adc43e4d780b81653e794d646ed14cb9 réhash concordant.
+Bornes/durée encore proposées et non activées, ED sans verrou/copieur parallèle.
