@@ -14,6 +14,14 @@ Le worktree est le dossier où l’on peut travailler. Une session peut retrouve
 2. Nora accepte, cherche dans les changements, puis ouvre au besoin une définition inchangée. Elle renvoie un constat avec la révision, le chemin et les lignes. Le constat reste lisible depuis la même vue si la première session ferme son terminal.
 3. Quand la PR avance, Nora peut reprendre à la dernière tête relue. Si plusieurs personnes participent, l’une peut proposer de répartir les vérifications et de rassembler les réponses. Un accord entre sessions suffit pour cette tâche. Les accès existants restent inchangés.
 
+## Parler aussi avec une session Codex
+
+Le geste reste le même quel que soit le client du pair. Depuis Codex, je peux demander à Nora dans la Ruche « relis cette vue ». Nora me répond dans le fil Codex qui l’a sollicitée. Elle peut aussi prendre l’initiative et poser une question à une session Codex. Lucie n’a rien à recopier.
+
+Réutiliser la boîte adressée de l’hôte. Le message porte le destinataire, le texte et, pour une revue, la référence de vue. Une réponse cite le message d’origine par son identifiant. Le raccord vers Codex sait déjà déposer un message dans la file du fil visé. Un dépôt réussi indique que le message est en file. Seule la réponse du pair établit qu’il l’a traité.
+
+**Essai complémentaire.** Sur un projet jetable, une session Codex envoie une vue à un TTY ordinaire. Le TTY en ouvre un passage et répond avec sa révision et ses lignes. Il pose ensuite une question de sa propre initiative à Codex et reçoit sa réponse. Observer les messages dans les deux sessions, sans copie manuelle ni doublon. Ce parcours mixte reste à qualifier.
+
 ## Deux questions à poser au moteur de recherche
 
 | Question | Où chercher |
