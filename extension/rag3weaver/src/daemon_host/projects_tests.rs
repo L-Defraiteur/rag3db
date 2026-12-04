@@ -111,3 +111,6 @@ fn a_tasks_backend_never_stands_for_its_repository() {
 }
 
 mod project_choice_http { include!("projects_tests/project_choice_http.rs"); }
+
+#[cfg(all(feature="code",feature="rag3db-native",target_os="linux"))]
+mod tty_project_choice;
