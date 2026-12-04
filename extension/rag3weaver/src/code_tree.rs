@@ -903,10 +903,12 @@ fn backend_template_names(root: &Path) -> Result<Vec<String>, String> {
 }
 
 /// No source path supplied by the caller: creation's delivered source only.
+#[cfg(all(feature = "daemon", feature = "rag3db-native"))]
 pub(crate) fn backend_templates(query: Option<&str>, template: Option<&str>, path: Option<&str>) -> Result<serde_json::Value, String> {
     backend_templates_at(&crate::builtin_templates::root()?, query, template, path)
 }
 
+#[cfg(any(test, all(feature = "daemon", feature = "rag3db-native")))]
 fn template_contract(root: &Path, template: &str, path: &str) -> Result<String, String> {
     use std::io::Read;
     if path.is_empty() || !Path::new(path).components().all(|c| matches!(c, std::path::Component::Normal(_))) {
@@ -923,6 +925,7 @@ fn template_contract(root: &Path, template: &str, path: &str) -> Result<String, 
     String::from_utf8(bytes).map_err(|e| format!("template contract is not UTF-8: {e}"))
 }
 
+#[cfg(any(test, all(feature = "daemon", feature = "rag3db-native")))]
 fn backend_templates_at(root: &Path, query: Option<&str>, template: Option<&str>, path: Option<&str>) -> Result<serde_json::Value, String> {
     use serde_json::json;
     let names = backend_template_names(root)?;

@@ -561,3 +561,10 @@ Rouge ED publié9589ee081ce806b63625c7f113d780249c2a2b6b :
 arrêt avant création. Paquet PC journaux-ed/template-discovery-20261204-red-v1,
 validation-oz8_wy_q ROUGE/nettoyé. Correctif à borner à la lecture des gabarits
 livrés, source commune avec création, pas à l'accès au document métier.
+
+Premier correctif aa73528da1 : 29/0/0 ciblés, puis F9 ROUGE sans-feature :
+backend_templates et deux helpers sont compilés sans leur consommateur
+runtime (daemon natif), -Ddead-code. Arrêt, validation-eqc11es_ ROUGE1,
+restes[]/nettoyé ; paquet template-discovery-20261204-green-v1 conservé.
+Correction : cfg du vrai consommateur, helpers également sous test ; aucun
+allow(dead_code)/faux usage, pas de changement de comportement des lectures.
