@@ -843,3 +843,16 @@ banc-real-profile-hd-barrier-20261204, verdict.json. Aucun fournisseur/réserve,
 registre SHA identique rapport15. Suite : observer vrai catalogue de tour sans
 injection, puis qualifier images/encodeur/barrière. Chaque future tentative
 réarmera sa propre capture et relira budget/ouverture ; aucun troisième payé.
+
+### Capture du vrai tour avant fournisseur qualifiée gratuitement
+
+[Rapport17](../04-12-2026/17-capture-hd-du-vrai-tour-avant-fournisseur.md),
+sourcefa3068e3e7 :1/0/0,17,68s,validation-77kx5fneVERT. Catalogue du collecteur
+séparé ; vrais opts.tools racine42 dontcreate_backend, aucune injection.
+Hôte41873, première image durable/encodeur avant envoi/génération ; exportHD
+1920×1080/9s inspecté (premièreJPEG, export0s/6s). But/pièces puis refus SDK
+lisibles. Scout/racine atteignent barrièreofflineavantSDK, constructeur0,
+registre/prix/marqueurs inchangés. Rouge16 intact, aucunpaid/métier/déploiement/dépôt.
+Pièces banc-real-profile-hd-barrier-fixed-20261204/verdict.json. Gate désormais
+fermée : prochaine tentative doit recréer capture et revérifier budget/jour/
+réserves/Sources/outils ; aucun troisième payé autorisé par cette preuve.
