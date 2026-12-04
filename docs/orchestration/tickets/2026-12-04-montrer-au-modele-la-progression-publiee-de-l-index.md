@@ -173,3 +173,16 @@ contrôlé avant éviction, puis traffic synthétique2050 pour établir lacune e
 inconnu sans substitution. C'est la preuve bornée d'une lecture existante,
 pas une nouvelle API ni une correction UI. Prépublication avant passe unique ;
 arrêt au premier rouge et aucun producteur/origine recréé.
+
+### Replay terminal HTTP existant prouvé, limite explicite
+
+RO ED22 puis témoin natif9e23053e24 : **1/0/0,3,77s**,
+validation-w_f7qspeVERT0/restes[]/nettoyé. Deux vrais index du même backend,
+15/15puis16/16, execution_id distincts : GET/ide/flux?depuis=0&sujets=repos
+retrouve chacun des objets RepoIndexed exacts, pas le dernier verdict global.
+Lecture donc accessible, bornée au tampon2048global ; après2050événements
+noise, Last-Event-ID0 renvoie lacune et plus aucune de ces fins.
+Aucun lookup durable par exécution recensé après éviction/restart.
+[RapportArchi16](../../rag3weaver-archi/04-12-2026/16-relecture-terminale-par-replay-http.md)
+donne le contrat à ED, ses limites et preuves. Pas d'UI ni nouvelle API,
+origine non recréée, rouge ED conservé, aucune perte d'index inférée.
