@@ -992,3 +992,10 @@ Refus de compilation ae73 conservé, diagnostic d68bcb9e3d. Correction limitée 
 snapshot : champs name/description/parameters capturés explicitement, sans derive
 sur ToolDef ni changement du juge. Même exact à jouer sur nouveau SHA ; premier
 rouge fonctionnel à diagnostiquer, pas de correction du hook ou de modèle réel.
+
+### Même témoin après correction du snapshot
+
+08b4f13b9a compile, puis0/1/0 en0.11s : payload du harnais contient data au lieu
+de data_base64, refus réel « octets base64 de pièce absents » conservé. Pas de
+réception/sonde/génération atteinte ni de rouge produit d'indice. Correction de clé
+identifiée, non appliquée ; arrêt sans rejeu. [Diagnostic court et reçus](../../everything-declarative/04-12-2026/10-refus-du-payload-du-temoin-arrivee.md).
