@@ -54,3 +54,12 @@ Cette lecture ne prétend pas faire passer des octets nonUTF8 par un lecteur tex
 Les sept autres invariants utilisent ce même emplacement logique de workspace.
 Aucun contenu déplacé dans un backend, aucune politique de purge/quota imposée.
 Le transport HTTP reste manquant et rouge291 reste conservé. Pas d'activation publique.
+
+Premier rouge workspace a58b9df94c :1/6/0,1.80s,
+validation-re4xpou5ROUGE/nettoyé/restes[]. Défauts attendus de la construction minimale
+sur vraie persistance : égalité de contenu confond deux occurrences ; scope non
+vérifié ; interruption avant retour laisse un objet lisible ; corruption renvoyée ;
+racine symlink suivie. Sixième échec = harnais de fermeture : close renvoie
+result.closed, et le backend de tâche doit être effectivement ouvert avant close.
+Correction de ce seul harnais publiée avant reprise ciblée de son cas, sans modifier
+le stockage. Ce cas ne qualifie pas encore réouverture/lecture.

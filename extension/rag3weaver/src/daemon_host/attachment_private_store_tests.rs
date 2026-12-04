@@ -17,6 +17,7 @@ fn exact_opaque_bytes_survive_close_and_reopen_of_the_real_task_backend() {
     h.ouvrir_une_tache(&b.id, "store").unwrap();
     let f = h.teammate_files(&b.id, "store").unwrap();
     let t = h.tache(&b.id, "store").unwrap();
+    h.with_backend_id(&t.id, |_| ()).unwrap();
     let workspace = t
         .workspace
         .as_ref()
@@ -28,7 +29,7 @@ fn exact_opaque_bytes_survive_close_and_reopen_of_the_real_task_backend() {
     drop(s);
     let t = h.tache(&b.id, "store").unwrap();
     let closed = h.close(None, &t.manifest);
-    assert_eq!(closed["closed"], true, "{closed}");
+    assert_eq!(closed["result"]["closed"], true, "{closed}");
     h.with_backend_id(&t.id, |_| ()).unwrap();
     let reopened =
         Store::open(&h.teammate_files(&b.id, "store").unwrap(), &workspace, 128).unwrap();
