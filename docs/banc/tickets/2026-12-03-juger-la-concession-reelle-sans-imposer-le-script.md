@@ -935,3 +935,34 @@ workspace réel/reçu/bytes avant nettoyage puis aprèsclose/open. Runtime7ef, o
 4096et bornes inchangés, ni nouvelle route ni fix pour verdir. ED informé de la
 frontière des fichiers sur sa composition isolée. Aucun autre témoin rejoué ; anciens
 rouges et discriminant IDE séparés. Pin/verdict à ajouter après le cas exact.
+### Témoins locaux de la frontière ED après coordination
+
+CP possède ReadFileNode/code_tools (aucun verrou) ; Archi réception/occurrence,
+TTY reconnaissance sur octets. ED reprend uniquement format déjà vérifié + catalogue
+final → indice. Module de contrat local inactif (aucun appel runtime), témoins utilisant
+les vrais schémas document_views et backend_templates, filtre selected_tools existant
+pour les restrictions enfant. Premier rouge à acquérir puis arrêt/diagnostic ; aucune
+pièce reçue, détection, read_file, réception, Node ou contexte modèle modifiés.
+
+### Pins avant correction locale ED de l'indice
+
+Référence privée Archi `be2488a7b7d3b0981bca861f893878af557ef023` : handle opaque
+attachment:id, scope de tâche, path relatif pieces/id/file-nom, taille et sha256 ;
+résolution vérifie scope puis taille/hash. Composant cfg(test), pas une réception
+HTTP livrée. La PJ est le fichier du workspace ; ni parser ni backend requis pour
+sa réception ou sa conservation, import ultérieur facultatif.
+Reconnaissance TTY `a25fa59add0830a1ac9fe7c1435910844e2549da`, blob
+`ac06a3d070ae6a2e05fa0f50ffa9b55126fafbbf` relu sur7faafad482 : flux Read+Seek déjà
+autorisé, aucun chemin ; XlsxContainer métadonnées seulement ou Unknown(reason),
+256KiB lus/128read-seek/256entrées/64KiB XML proposés. Aucun verdict sur cellules,
+aucun gonflement ni repli parseur. ED ne copie et n'appelle pas cette sonde.
+
+La couture locale sera remplacée par une fonction pure sans hook réception/read_file.
+Entrées empruntées, non désérialisables : référence validée et version observée,
+format reconnu, catalogue final et éventuelle liaison de lecture déjà autorisée
+pour cette occurrence/version. Aucune inférence de chemin/backend depuis un enum.
+L'action doit encore correspondre exactement au schéma offert ; retrait ou changement
+invalide l'ancienne liaison. Découverte seule signifie capacité éventuelle, pas lecteur
+appelable ni import imposé. Inconnu/texte/CSV : aucun indice XLSX.
+Rouge historique5af0/1/0 et preuves8f3 restent intacts ; les contrôles ci-après sont
+locaux, sans faux ingress, modèle, service, disque, nouveau droit ou dépôt.

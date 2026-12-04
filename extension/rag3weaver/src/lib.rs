@@ -476,3 +476,6 @@ mod le_tls_ne_tire_pas_openssl {
 mod lot_judge_tests;
 #[cfg(test)]
 mod lot_judge_rules_tests;
+
+/// Advice from already-verified task occurrences and the final authorized catalog.
+pub mod format_hints;
