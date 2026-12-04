@@ -724,3 +724,8 @@ path = "tests/structured_payloads.rs"
 [[test]]
 name = "usages_rendu"
 path = "tests/usages_rendu.rs"
+
+[[test]]
+name = "read_file_attachment_contract"
+path = "tests/read_file_attachment_contract.rs"
+required-features = ["rag3db-native", "code"]
