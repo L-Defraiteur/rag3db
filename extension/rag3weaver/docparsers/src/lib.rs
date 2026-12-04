@@ -4,6 +4,8 @@
 //! value with its type of origin, formula and its cached value, bold, number format, hyperlink) and its merged
 //! regions. What a column means, what a value is worth, is for the reader of this representation to decide.
 
+pub mod format_probe;
+
 use calamine::{open_workbook, Data, Reader, Xlsx, XlsxError};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
