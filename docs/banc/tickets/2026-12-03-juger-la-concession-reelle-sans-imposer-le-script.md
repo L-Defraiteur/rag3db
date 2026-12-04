@@ -816,3 +816,15 @@ invalide l'ancienne liaison. Découverte seule signifie capacité éventuelle, p
 appelable ni import imposé. Inconnu/texte/CSV : aucun indice XLSX.
 Rouge historique5af0/1/0 et preuves8f3 restent intacts ; les contrôles ci-après sont
 locaux, sans faux ingress, modèle, service, disque, nouveau droit ou dépôt.
+
+### Producteur local ED qualifié, sans hook
+
+Source `3bf6acd98849459e7620cc8ea1222b5a14172a0a`, branche
+`codex/ed-format-hint-local-04dec` : couture None remplacée par producteur pur.
+Rouge5af conservé ;11contrôles locaux+12politiques+3découverte=26/0/0, checkCPUvert,
+scopeVERT0/restes[]/nettoyé. [Contrats épinglés, limites, mesures et reçus](../../everything-declarative/04-12-2026/07-indice-local-de-format-verifie.md).
+Référence de workspace et version déjà vérifiées requises ; lecture directe seulement
+avec liaison autorisée qui correspond encore au schéma offert, jamais inférée d'un
+backend créé. Découverte facultative, aucun import/backend préalable à la réception.
+Aucun ingress/détection/read_file/contexte modèle modifié ; aucune adoption spontanée
+ni pièce reçue prouvée par ces fixtures locales. Pas de Vertex/service/dépôt/file.
