@@ -82,3 +82,47 @@ interruption, piles de tous les fils puis arrêt de l’inférieur.
 Compilation bornée15minutes, mémoire32G,4jobs au maximum, target de session
 existant plafonné32Go. Aucun changement de code, ptrace_scope ou CI.
 Preuves locales : /home/lucied/.cache/rag3weaver-build/lucivy-paresseux/ci74-observation-20261204.
+
+### Résultat de l’unique observation du 4 décembre
+
+Compilation ciblée --offline --locked --no-run réussie en14,11s, profil debug
+comme la CI. Puis GDB dès le lancement : deux tests en parallèle,
+2PASS /0FAIL /0IGNORED /0FILTERED, durée libtest3,42s.
+Les deux noms indiqués plus haut ont chacun une ligne ok. L’inférieur sort
+normalement, sans signal ni dépassement du délai180s. Aucun gel reproduit ;
+aucune pile de blocage disponible. Aucun second essai, boucle ou rejeu CI.
+
+Le code1 du lanceur GDB n’est pas un échec des tests : après la sortie normale,
+la commande finale kill répond « The program is not being run. ». Le journal
+montre explicitement « Inferior 1 ... exited normally » et le résultat2PASS.
+Ne pas utiliser ce code comme verdict moteur, ni masquer cette limite du
+lanceur. L’observation demandée est effectuée, le défaut reste ouvert.
+
+Source PC détachée et inchangée :
+/home/lucied/git_workspaces/lucivy-session/04-12-2026-ci74-observation
+à5df0273416b8a47dd8b9a5d55eddbc9868a12b5d.
+Binaire : /home/lucied/.cache/rag3weaver-build/target-lucivy-session/debug/deps/test_merge_drops_dead_ids-531aa667d7b6ab2a
+SHA256 c8fb590d554ab1581bede8dcf20212d6288518efec85b621fc7d271459c94bd8.
+Rustc1.98.0 (88d9e12ae2026-08-18). Mémoire32G,4jobs,2fils libtest,
+sous poste cpu. Target existant27Go avant/après, aucune purge.
+TMPDIR privé vide après exécution ; aucun processus résiduel dont l’exécutable
+est sous ce target au contrôle final ; poste libre0/4. Worktrees conservés.
+
+Limites : Cargo.lock n’est pas suivi dans la tête CI. Le verrou utilisé est
+celui du worktree PC593928a, copié uniquement sur PC, SHA256
+80fdc4d8eb055fa120bf86d392bcb96e272d776154c5daf27a7ea858ea7b4447.
+Les dépendances exactes du runner CI ne sont donc pas reproduites à l’identique.
+GDB, ordonnanceur et machine diffèrent aussi ; une réussite unique sous GDB
+ne prouve pas l’absence du défaut intermittent ni une cause dans la CI.
+Aucun changement ptrace_scope, aucun processus d’autrui arrêté.
+
+Preuves brutes conservées uniquement dans le dossier annoncé :
+- build.log,193112octets, SHA256285e26f94cd3116bf3c5c6da4abeedf60b51a9569cb4478bbce592122eb73ae8 ;
+- gdb.log,14187octets, SHA25651fc69ffccb696f099175d60d1e3d26d64948432cec6e32c74380283043d362d ;
+- result.json,646octets, SHA2566e3f36b90b4710186db55c02a7753adfe221e225273376892d8c6f84bd717586 ;
+- observe.py,2863octets, SHA2569e441ce68d28cfb1fb878b4e26c7d4965a4fb0cbb0ec7902db19d80f30f7c78f.
+
+Suite : l’observation unique autorisée est consommée. Ne pas répéter une passe
+identique ; avant toute nouvelle expérimentation, définir un signal discriminant
+ou une instrumentation des attentes à relire. Aucun correctif démontré,
+aucune fusion74, aucune publication. La CI reste au dernier verdict annulé.
