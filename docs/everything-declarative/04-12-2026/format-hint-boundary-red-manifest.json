@@ -1,0 +1,81 @@
+{
+  "root": "/home/lucied/.cache/rag3weaver-build/journaux-ed/format-hint-boundary-20261204-red-v1",
+  "source": "5af16616b40c449d8f72dfc86421d8b08805b0c6",
+  "files": [
+    {
+      "path": "outer.log",
+      "size": 314,
+      "sha256": "ec49056d0459cac2c74c714c75363e69464347dd4df37c89d03c1a2604f08cf5"
+    },
+    {
+      "path": "run.sh",
+      "size": 1594,
+      "sha256": "5cfd6be208ed9c9bf3fb9e66b85ce84fab97e5be0b8b541fc18f99365162153f"
+    },
+    {
+      "path": "sdk-after.log",
+      "size": 697,
+      "sha256": "22b08adcda58d7b1c95b1d48143d9ecbc6d3cd0e6013d80a86aacb49a4529a6c"
+    },
+    {
+      "path": "sdk-before.log",
+      "size": 697,
+      "sha256": "22b08adcda58d7b1c95b1d48143d9ecbc6d3cd0e6013d80a86aacb49a4529a6c"
+    },
+    {
+      "path": "sdk-export.log",
+      "size": 448,
+      "sha256": "64528d2445d45ac2a8e6af3f30b007b53040dacf7ed74ce78f5fd278448d05d4"
+    },
+    {
+      "path": "source.sha",
+      "size": 41,
+      "sha256": "c4056ec503df445d8249909557f3f5314e607d4213f36d477235609f17f82f43"
+    },
+    {
+      "path": "superviseur/validation-yazrptud/autorite.json",
+      "size": 467,
+      "sha256": "88d0657ba31a46c4023a31f7ac05a99f082c331de5a128bae8975f10aa513c3b"
+    },
+    {
+      "path": "superviseur/validation-yazrptud/bus.xml",
+      "size": 239,
+      "sha256": "35cd449e6998486cdab0055acb4de8e835d806f0c99c341e52e01b38a390bfff"
+    },
+    {
+      "path": "superviseur/validation-yazrptud/enfants.json",
+      "size": 36705,
+      "sha256": "9318cf211180848c4dad8e5823b308bf3c5e6e9e8fbe57fb6387af631b4f5ac8"
+    },
+    {
+      "path": "superviseur/validation-yazrptud/recette.json",
+      "size": 740,
+      "sha256": "5b67a136a048a33ac787b329454574289a449963e11b058489679f91885cea8d"
+    },
+    {
+      "path": "superviseur/validation-yazrptud/verdict.json",
+      "size": 124,
+      "sha256": "91b25fd89fc71527d5ed2196c2385c2afe0b3144407dfd18b9b9a9d07287df0a"
+    },
+    {
+      "path": "target-guard.log",
+      "size": 220,
+      "sha256": "d10bb02ebf4901b2773dea28d246142e4844d3f7f984ad9f09344e8b9743dfff"
+    },
+    {
+      "path": "target-size",
+      "size": 76,
+      "sha256": "c304a2934b9722d17dbc4fa7f6cc695d4b7dbd20cf16f855d5b37c6b0bc4df23"
+    },
+    {
+      "path": "test.log",
+      "size": 16762,
+      "sha256": "42747bb64c29ff1f6b987c704d9c64a53b0113f9ec6787894298ce0528bfddf0"
+    },
+    {
+      "path": "test.rc",
+      "size": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    }
+  ]
+}

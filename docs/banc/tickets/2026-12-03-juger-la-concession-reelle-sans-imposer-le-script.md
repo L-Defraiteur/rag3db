@@ -793,3 +793,15 @@ final → indice. Module de contrat local inactif (aucun appel runtime), témoin
 les vrais schémas document_views et backend_templates, filtre selected_tools existant
 pour les restrictions enfant. Premier rouge à acquérir puis arrêt/diagnostic ; aucune
 pièce reçue, détection, read_file, réception, Node ou contexte modèle modifiés.
+
+### Premier rouge local ED, arrêt respecté
+
+Source `5af16616b40c449d8f72dfc86421d8b08805b0c6` : six témoins locaux préparés,
+un seul joué0/1/0 rc101 après compilation, producteur d'indice absent (couture de test
+None). Scope ROUGE/code101/restes[]/nettoyé ; aucun correctif ni autre exact lancé.
+[Diagnostic, limites et reçus](../../everything-declarative/04-12-2026/06-premier-rouge-local-de-l-indice-de-format.md).
+Schémas livrés réels mais catalogues fixtures, pas preuve parent/enfant en production.
+Référence de source autorisée/version à transporter avant implémentation ; aucun
+chemin/backend inventé par l'indice. Complément Archi5c3 : sélection de fichiers
+non-images existe, transport sous images puis refus MIME ; réception XLSX non livrée.
+CP lecture, TTY détection, Archi réception, ED indice restent les propriétaires séparés.
