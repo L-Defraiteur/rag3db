@@ -208,21 +208,29 @@ fn catalogue_case_mode(collector:bool,visitor:bool) {
                 },
                 63=>{
                     let a=last("read_declaration");let mut m:Value=serde_json::from_str(a["content"].as_str().unwrap()).unwrap();
+                    let target=s["created"]["result"]["name"].clone();
+                    let def=opts.tools.iter().find(|d|d.name=="declare").expect("targeted declare must be offered");
+                    assert!(def.parameters["properties"]["backend"]["enum"].as_array().is_some_and(|v|v.contains(&target)),"created target absent from actual declare schema");
                     m["routes"]=json!({"GET /catalogue":{"tool":"catalogue_vo","view":"catalogue.html"},"GET /search.json":{"tool":"search_vo"},"GET /filter.json":{"tool":"catalogue_vo"},"GET /card.json":{"tool":"fiche_vo"}});
-                    s["visitor_manifest"]=json!(m.to_string());s["stage"]=json!(64);
-                    ("declare_set",json!({"backend":s["created"]["result"]["name"],"files":[{"path":"views/catalogue.html","content":visitor_site::PAGE},{"path":"backend.json","content":m.to_string()}],"reason":"Scripted local visitor view and read routes from public contract; keep existing tools"}))
+                    s["visitor_manifest"]=json!(m.to_string());s["visitor_declare_schema"]=json!(def.to_openai_json());s["stage"]=json!(64);
+                    ("declare",json!({"backend":target,"path":"views/catalogue.html","content":visitor_site::PAGE,"reason":"Scripted local visitor view before dependent route manifest"}))
                 },
                 64=>{
-                    let a=last("declare_set");s["visitor_write"]=a.clone();
-                    if a["ok"]!=true{s["gap"]=json!("visitor declare_set refused");s["stage"]=json!(69);("step_done",json!({"item":"","succeeded":false,"done":"Visitor declaration refused","remaining":""}))}
-                    else{s["stage"]=json!(65);("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":"backend.json"}))}
+                    let a=last("declare");s["visitor_view_write"]=a.clone();
+                    if a["ok"]!=true{s["gap"]=json!("visitor view declare refused");s["stage"]=json!(69);("step_done",json!({"item":"","succeeded":false,"done":"Visitor view refused","remaining":""}))}
+                    else{s["stage"]=json!(65);("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":"views/catalogue.html"}))}
                 },
                 65=>{
-                    let a=last("read_declaration");s["visitor_manifest_readback"]=a.clone();assert_eq!(a["content"],s["visitor_manifest"]);s["stage"]=json!(66);
-                    ("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":"views/catalogue.html"}))
+                    let a=last("read_declaration");s["visitor_view_readback"]=a.clone();assert_eq!(a["content"],visitor_site::PAGE);s["stage"]=json!(67);
+                    ("declare",json!({"backend":s["created"]["result"]["name"],"path":"backend.json","content":s["visitor_manifest"],"reason":"Scripted local read routes reference the view just written and read back; preserve existing tools"}))
                 },
-                66=>{
-                    let a=last("read_declaration");s["visitor_view_readback"]=a.clone();assert_eq!(a["content"],visitor_site::PAGE);s["visitor_delivered"]=json!(true);s["stage"]=json!(6);
+                67=>{
+                    let a=last("declare");s["visitor_manifest_write"]=a.clone();
+                    if a["ok"]!=true{s["gap"]=json!("visitor manifest declare refused");s["stage"]=json!(69);("step_done",json!({"item":"","succeeded":false,"done":"Visitor routes refused","remaining":""}))}
+                    else{s["stage"]=json!(68);("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":"backend.json"}))}
+                },
+                68=>{
+                    let a=last("read_declaration");s["visitor_manifest_readback"]=a.clone();assert_eq!(a["content"],s["visitor_manifest"]);s["visitor_delivered"]=json!(true);s["stage"]=json!(6);
                     return scripted_terminal(turns,opts,sink,true);
                 },
                 _=>{return crate::llm::MockLlm::new("Les réponses du catalogue sont disponibles dans le fil.").with_context_len(SCRIPTED_CONTEXT).generate(turns,opts,sink);}
