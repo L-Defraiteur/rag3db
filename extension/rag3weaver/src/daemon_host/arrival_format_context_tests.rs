@@ -28,7 +28,8 @@ fn a_received_xlsx_has_an_indication_in_the_actual_generation_context() {
         let tx=tx.clone();
         Ok(Arc::new(CallbackLlm::new("scripted-arrival-capture",32768,move |turns,opts,_sink| {
             // Exactly what the real Agent forwarded. No appended notice or fabricated tool answer.
-            let snapshot=json!({"turns":turns,"tools":opts.tools,"tool_choice":format!("{:?}",opts.tool_choice)});
+            let tools=opts.tools.iter().map(|d|json!({"name":d.name,"description":d.description,"parameters":d.parameters})).collect::<Vec<_>>();
+            let snapshot=json!({"turns":turns,"tools":tools,"tool_choice":format!("{:?}",opts.tool_choice)});
             let _=tx.send(snapshot);
             Err(LlmError::Model("scripted_capture_stop: no provider or business completion".into()))
         })) as Arc<dyn Llm>)

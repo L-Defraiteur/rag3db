@@ -985,3 +985,10 @@ le Store existant et la vraie sonde TTY pour distinguer source/probe/contexte.
 Le prochain rouge attendu est l'absence d'indice, pas un ancien rouge HTTP réassigné.
 Contrôles texte et catalogue révoqué restent à jouer ensuite seulement si la règle
 d'arrêt au premier rouge l'autorise. CP ReadFileNode/FileSource restent intacts.
+
+### Reprise du seul snapshot ToolDef
+
+Refus de compilation ae73 conservé, diagnostic d68bcb9e3d. Correction limitée au
+snapshot : champs name/description/parameters capturés explicitement, sans derive
+sur ToolDef ni changement du juge. Même exact à jouer sur nouveau SHA ; premier
+rouge fonctionnel à diagnostiquer, pas de correction du hook ou de modèle réel.
