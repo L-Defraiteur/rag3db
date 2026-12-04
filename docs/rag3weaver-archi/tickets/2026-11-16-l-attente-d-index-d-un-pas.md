@@ -33,3 +33,15 @@ Le TTY a bien reçu un succès RepoIndexed sur le flux du dépôt. À la lecture
 Pour un premier index lancé par une tâche, conserver l’identité de la tâche demandeuse et de l’exécution. À la fin effective, lui adresser un seul message de fond avec le résultat et les compteurs connus. Réutiliser le réveil de la boîte des commandes de fond. Si le tour précédent est fini, le message ouvre un tour. Si un tour est actif, sérialiser la livraison. Consigne souhaitée « Informe l’utilisateur du résultat. Si rien ne demande une action immédiate, termine ce tour. » Un échec ou un résultat partiel doit être annoncé comme tel. Aucun réveil par pourcentage, pour une réindexation ordinaire ou pour une tâche arrêtée.
 
 Le témoin doit finir le premier tour avant la fin d'un index réel miniature, constater la livraison au bon agent puis une seule réponse visible et la fin du second tour sans relance humaine. Contrôler un second abonné IDE, une autre tâche, un doublon de fin, une réouverture et un arrêt avant livraison. Aucun réveil rétroactif de la session de Lucie.
+
+
+## Reprise Archi — 4 décembre, témoin de réveil
+
+Base coordonnée `800c948947` (code `89ed84d8f0`), projection des compteurs préservée.
+Branche `codex/archi-first-index-wake-witness-04dec`, worktree PC
+`/home/lucied/git_workspaces/archi/04-12-2026-first-index-wake`.
+Témoin natif publié avant exécution : vrai premier index miniature retenu dans
+l'embedder local, premier tour terminé avant libération, fin RepoIndexed puis
+attente d'un seul second tour et de son message. Deux abonnés IDE. Modèle Callback
+uniquement ; aucun correctif du suiveur. Arrêt au premier rouge ; arrêt utilisateur,
+doublon/reprise et autre tâche restent à qualifier ensuite, sans vert anticipé.
