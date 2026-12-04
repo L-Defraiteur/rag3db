@@ -106,3 +106,13 @@ le motif terminal. Nouveau défaut de double/oracle conservé, arrêt sans corre
 ou relance. Aucun défaut parseur/runtime attribué ; pas de vert global de parcours.
 Rapport05 et diagnostic privé families-report-diagnostic.json détaillent la reprise :
 assertion terminale rouge avant correction du callback. ED/raccord inchangés.
+
+## Fin de tour isolée corrigée et qualifiée
+
+Diagnostic affiné : deux step_done refusés faute de texte au user, puis troisième
+accepté answered_nothing ; report seul ne satisfait pas la garde. Pas de défaut
+runtime établi. Témoin ciblé PDF image133511851a rouge0/1/0, puis correction du
+seul texte de réponse du double4a3db0a553 verte1/0/0 2,50s (validation-9qi4265u).
+Oracle exige ended="fait sans plan" et un seul step_done. Vrais refus/source intacte
+inchangés. Matrice complète non rejouée conformément au mandat ; rapport05 et
+bruts terminal-* sur PC. Aucun fournisseur/parser/raccord ED modifié.

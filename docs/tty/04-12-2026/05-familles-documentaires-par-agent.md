@@ -127,3 +127,40 @@ Index des cinq bruts initiaux families-report-sha256.txt SHA
 3e3a49db841255270015254d2852ab8cd2e3629e54de31d2d7c0d6f3858caa05
 (le diagnostic ajouté ensuite est séparé). Anciennes preuves, y compris interruption
 PDF image, intactes. Pas de F9/global/intégration, fournisseur, Vertex ou déploiement.
+
+## Diagnostic discriminant terminal : rouge puis vert sur PDF image seul
+
+Reprise autorisée limitée au double/oracle, pas de matrice complète rejouée.
+La relecture des résultats step_done corrige/précise l'hypothèse précédente : les
+répétitions précèdent une clôture acceptée. Les deux premiers résultats disent
+ok:false, step_done refused: you have not written a word to the user in this turn.
+Write your answer first, in the text of your reply [...] (1/2), puis (2/2).
+Le troisième est accepté avec answered_nothing par la garde déclarée existante.
+Un appel report écrit en boîte mais ne remplace pas le texte de réponse du modèle
+requis par la garde. Le double ignore les refus car son branchement n>=4 répète
+step_done quels que soient les résultats. Pas de défaut runtime à corriger ici.
+
+Témoin discriminant133511851a : seul cas image.pdf réutilisant exercise, oracle
+renforcé ended == "fait sans plan" ET exactement un step_done proposé. Rouge réel
+0/1/0 en2,20s, validation-m_0234g7, rc1 : ended == "l'agent n'a pas répondu".
+Bruts complets et source conservés avant correction/rotation.
+
+Correction minimale4a3db0a553 : lors de la génération qui propose step_done, écrire
+dans le texte de réponse les vrais contenus des résultats lecture/hors périmètre,
+puis proposer l'outil. Pas de nouvelle règle de lecture ni résultat fabriqué.
+Le refus NonExtractible, les gardes, services, parseurs et runtime ne changent pas.
+
+Même témoin ciblé **1/0/0, 2,50s**, rc0, validation-9qi4265u VERT. Un seul pas,
+ended:"fait sans plan" ; cinq propositions list_files/read_document/read_document/
+report/step_done, contre sept au rouge. Source intacte ; véritable NonExtractible
+PDF sans OCR, refus hors source et rapport contrôlés par les mêmes assertions.
+Ceci qualifie la fin de tour PDF image sur cette source, pas la matrice entière
+après correction. Les treize cas de lecture antérieurs e46c restent distincts,
+avec leur limite terminale historique explicitée ; aucun F9/global transféré.
+
+Preuves PC : terminal-{red,green}.{source,log,rc}, terminal-{red,green}-full.log,
+terminal-{red,green}-observed.json dans le répertoire workspace-reader indiqué.
+Index terminal-sha256.txt SHA
+e67e6a6d2071f9d3ad7b98df5e82405161511cc8be23711d658b20692d89fdaf.
+Aucun provider/déploiement, aucun nouveau runner ou diff parallèle ED. Ticket reste
+ouvert pour les autres qualifications ; aucune commande de test TTY laissée active.
