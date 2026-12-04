@@ -145,7 +145,8 @@ fn a_mutation_requires_semantic_success_then_real_stock_readback(){
     assert!(mutation_success(503,&good).is_err());assert!(mutation_success(200,&good).is_ok());
     // Native isolated test stock, not an agent delivery or a new runner. No services/models.
     let dir=tempfile::tempdir().unwrap();
-    let manifest=json!({"version":1,"name":"stock-control","database":"control.rag3db","embeddings":{"model":"inert","dimensions":8},"entities":{"Vehicule":{"schema":{"type":"object","properties":{"ref":{"type":"string"},"prix_ttc":{"type":"number"}}},"config":{"fields":{"ref":{"type":"string"},"prix_ttc":{"type":"double"}},"hashsafe":["ref"],"signals":[]}}},"graph_runs":{"nodes":["ValueNode","IngestEntitiesNode","SelectRecordsNode"]},"tools":{"read":{"graph":"read.mmd"}}});
+    let manifest=json!({"version":1,"name":"stock-control","database":"control.rag3db","embeddings":{"model":"inert","dimensions":8},"entities":{"Vehicule":{"schema":"Vehicule.schema.json","config":{"fields":{"ref":{"type":"string"},"prix_ttc":{"type":"double"}},"hashsafe":["ref"],"signals":[]}}},"graph_runs":{"nodes":["ValueNode","IngestEntitiesNode","SelectRecordsNode"]},"tools":{"read":{"graph":"read.mmd"}}});
+    std::fs::write(dir.path().join("Vehicule.schema.json"),json!({"type":"object","properties":{"ref":{"type":"string"},"prix_ttc":{"type":"number"}}}).to_string()).unwrap();
     std::fs::write(dir.path().join("backend.json"),manifest.to_string()).unwrap();
     std::fs::write(dir.path().join("read.mmd"),"%% param: filter json! -- Exact control record\n%% result: s.results\ngraph LR\n s[\"SelectRecordsNode(entity='Vehicule',filter=$filter,limit=0)\"]\n").unwrap();
     let mut backend=crate::backend::PreparedBackend::load(&dir.path().join("backend.json")).unwrap().open_on_disk_with_embedder(|_|(None,None)).unwrap();
