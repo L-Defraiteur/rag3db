@@ -156,3 +156,11 @@ réalisé, codeparsers non matérialisé (gitlink exact préservé), aucune réu
 native prétendue. Archi garde la passe après son contrôle de choix de projet,
 source/binaire TTY concordants et nouvelle preuve privée. Pas de nouveau GO
 run, F9 ou file déduit ; branches et preuves antérieures conservées.
+
+Pin SOURCE prêt à relayer par C7 vers Archi :
+**a19cb9195624d0ae0d9c2545efc76553ead9f073**, branche
+codex/recherche-tty-concurrent-base-04dec, distant vérifié. Témoin9862 exact
+SHA256d29544aaf95d510cd2662f9eee65214f33b2e6ee855e0ba137dc2d751de694b0,
+7755entrées protégées0écart mode/OID. Ce pin n'est pas qualifié par un build ;
+Archi garde la passe après son contrôle de choix de projet. Sources et preuves
+anciennes intactes, aucun target créé, aucun index ou message interfil direct.

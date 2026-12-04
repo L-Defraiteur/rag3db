@@ -56,5 +56,6 @@
   "transport": "prepared pin for relay through C7; no interthread message emitted",
   "protected_tree_entries_checked": 7755,
   "protected_mode_OID_differences": 0,
-  "checker_correction": "NUL-delimited Git tree/index paths; prior whitespace/quoted path verifier failed before commit; no witness assertion changed"
+  "checker_correction": "NUL-delimited Git tree/index paths; prior whitespace/quoted path verifier failed before commit; no witness assertion changed",
+  "published_source_pin": "a19cb9195624d0ae0d9c2545efc76553ead9f073"
 }
