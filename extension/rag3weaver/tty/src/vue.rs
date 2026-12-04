@@ -214,6 +214,13 @@ pub struct Vue {
     turn_in_flight: bool,
     /// Text of the model flowed in this turn: the host's end of step copy is then never shown (23 Nov. 2026).
     streamed_this_turn: bool,
+    /// Agent occurrences observed since this request. A legacy host_copy has no
+    /// run field: bind it only when this set is unambiguous.
+    turn_agent_runs: std::collections::HashSet<String>,
+    /// Runs already presented by their provenance-marked copy, or stopped.
+    /// Their late tokens remain in the transport journal, not a second answer.
+    hidden_token_runs: std::collections::HashSet<String>,
+    stopped_this_turn: bool,
     /// A reopened turn's landing line, said after the turn's words (24 Nov. 2026).
     landing_pending: Option<String>,
     /// The turn's run finished and its `ended` has not come: the host reviews it (23 Nov. 2026).
@@ -334,6 +341,9 @@ impl Vue {
             still: false,
             turn_in_flight: false,
             streamed_this_turn: false,
+            turn_agent_runs: Default::default(),
+            hidden_token_runs: Default::default(),
+            stopped_this_turn: false,
             landing_pending: None,
             reviewing: false,
             turn: 0,
@@ -593,6 +603,11 @@ impl Vue {
                 self.attente_depuis = Instant::now();
                 self.thinking_live = false;
                 if e["kind"] == "RunStarted" {
+                    if e["run_kind"].as_str().is_none_or(|k| k == "agent") {
+                        if let Some(run) = e["run"].as_str() {
+                            self.turn_agent_runs.insert(run.to_string());
+                        }
+                    }
                     self.texte_coule.clear();
                 }
                 if let Some(m) = e["model"].as_str() {
@@ -691,6 +706,9 @@ impl Vue {
                 self.valider(Genre::Note, format!("  {dit}"));
             }
             "Token" => {
+                if e["run"].as_str().is_some_and(|r| self.hidden_token_runs.contains(r)) {
+                    return;
+                }
                 if e["text"].as_str().is_some_and(|t| !t.trim().is_empty()) {
                     self.streamed_this_turn = true;
                 }
@@ -900,6 +918,8 @@ impl Vue {
                 }
                 self.reviewing = false;
                 self.streamed_this_turn = false;
+                self.turn_agent_runs.clear();
+                self.stopped_this_turn = false;
                 self.turn += 1;
                 self.calls_this_turn = 0;
                 self.repondu = false;
@@ -915,6 +935,8 @@ impl Vue {
         // **A stopped turn says so** (a trial of the stop, 23 Nov. 2026): read from the host's fields, never from its
         // sentence; what already landed is said, and the turn is not « sans répondre ».
         if l["from"] == "host" && l["kind"] == "ended" && l["stopped"] == true {
+            self.stopped_this_turn = true;
+            self.hidden_token_runs.extend(self.turn_agent_runs.iter().cloned());
             let n = l["landed"].as_array().map_or(0, Vec::len);
             let dit = if n == 0 { "tour arrêté : rien n'a encore changé dans ton dossier".to_string() } else { format!("tour arrêté : {n} fichier(s) déjà dans ton dossier") };
             self.clore();
@@ -926,8 +948,19 @@ impl Vue {
         }
         // **The host's copy of a streamed turn is never shown** (a trial on 23 Nov. 2026: « il parle 2 fois »): it joins
         // the announcement and the answer the view already wrote, and serves only the reopening of a conversation.
-        if l["from"] == "teammate" && l["kind"] == "report" && l["origin"] == "host_copy" && self.streamed_this_turn {
-            return;
+        if l["from"] == "teammate" && l["kind"] == "report" && l["origin"] == "host_copy" {
+            if self.streamed_this_turn || self.stopped_this_turn {
+                return;
+            }
+            // No content comparison: the copy is an alternative presentation
+            // of this one known agent occurrence, never of an ambiguous run.
+            if !l["text"].as_str().unwrap_or_default().trim().is_empty() {
+                let run = l["run"].as_str().filter(|r| self.turn_agent_runs.contains(*r)).map(str::to_string)
+                    .or_else(|| (self.turn_agent_runs.len() == 1).then(|| self.turn_agent_runs.iter().next().unwrap().clone()));
+                if let Some(run) = run {
+                    self.hidden_token_runs.insert(run);
+                }
+            }
         }
         let mut corps_seul: Option<String> = None;
         // **La plomberie de l'équipier** (Lucie, 15 nov.) : une étape faite et la fin du pas ne

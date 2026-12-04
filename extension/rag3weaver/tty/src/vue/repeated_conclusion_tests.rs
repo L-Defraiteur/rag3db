@@ -95,3 +95,54 @@ fn native_conclusion_over_local_transport_is_visible_once() {
         assert_eq!(count,1,"one real captured conclusion rendered twice (controlled token delay={delay_tokens}); native generation and closure counts remain one");
     }
 }
+
+#[test]
+fn conclusion_identity_preserves_equal_turns_and_stop_boundaries() {
+    // The original discriminating red, both delivery orders.
+    one_scripted_conclusion_is_shown_once_even_if_its_copy_overtakes_tokens();
+    let ev=|e:serde_json::Value|json!({"evenement":e});
+    for copy_first in [false,true] {
+        let mut v=Vue::new(200,true);let mut history=Vec::new();
+        let text="Réponse identique 946, mais occurrence distincte.";
+        for n in 1..=2 {
+            let run=format!("equal-r{n}");
+            v.ligne_de_boite(&json!({"id":format!("equal:{n}:request"),"from":"supervisor","kind":"request","text":"Ma vraie question suivante."}));
+            v.trame(&ev(json!({"kind":"RunStarted","run":run,"run_kind":"agent"})));
+            let token=ev(json!({"kind":"Token","run":run,"text":text}));
+            let copy=json!({"id":format!("equal:{n}:copy"),"from":"teammate","kind":"report","origin":"host_copy","text":text});
+            if !copy_first {v.trame(&token);}
+            v.trame(&ev(json!({"kind":"RunFinished","run":run,"ok":true})));
+            v.ligne_de_boite(&copy);
+            if copy_first {v.trame(&token);}
+            v.tick(Instant::now()+Duration::from_secs(5));
+            v.ligne_de_boite(&json!({"id":format!("equal:{n}:ended"),"from":"host","kind":"ended","text":"fait sans plan"}));
+            history.extend(v.prendre_lignes().into_iter().map(|l|l.texte));
+            assert_eq!(history.iter().filter(|s|s.contains("Réponse identique 946")).count(),n,
+                "different turns keep their equal answers: {history:?}");
+        }
+        eprintln!("[tty-identity-turns] {}",json!({"copy_first":copy_first,"distinct_turns":2,"equal_answers":2,"history":history}));
+    }
+    for copy_before_stop in [false,true] {
+        let mut v=Vue::new(200,true);
+        v.ligne_de_boite(&json!({"id":"stop:request","from":"supervisor","kind":"request","text":"Travaille."}));
+        v.trame(&ev(json!({"kind":"RunStarted","run":"stopped-r","run_kind":"agent"})));
+        let copy=json!({"id":"stop:copy","from":"teammate","kind":"report","origin":"host_copy","text":"Conclusion tardive 947."});
+        if copy_before_stop {v.ligne_de_boite(&copy);}
+        let before=v.prendre_lignes().into_iter().map(|l|l.texte).collect::<Vec<_>>();
+        v.ligne_de_boite(&json!({"id":"stop:ended","from":"host","kind":"ended","stopped":true,"landed":[],"text":"arrêté par la boîte"}));
+        v.trame(&ev(json!({"kind":"Token","run":"stopped-r","text":"Conclusion tardive 947."})));
+        if !copy_before_stop {v.ligne_de_boite(&copy);}
+        v.tick(Instant::now()+Duration::from_secs(5));
+        let after=v.prendre_lignes().into_iter().map(|l|l.texte).collect::<Vec<_>>();
+        assert!(!after.iter().any(|s|s.contains("Conclusion tardive 947")) && !v.en_cours.contains("Conclusion tardive 947"),"stop adds no new conclusion: {after:?}");
+        assert!(matches!(v.etat,Etat::Fini(_)));
+        eprintln!("[tty-identity-stop] {}",json!({"copy_before_stop":copy_before_stop,"before":before,"after":after,"live":v.en_cours}));
+        // A genuine next answer is allowed, even with identical words.
+        v.ligne_de_boite(&json!({"id":"next:request","from":"supervisor","kind":"request","text":"Nouvelle question."}));
+        v.trame(&ev(json!({"kind":"RunStarted","run":"next-r","run_kind":"agent"})));
+        v.trame(&ev(json!({"kind":"Token","run":"next-r","text":"Conclusion tardive 947."})));
+        v.trame(&ev(json!({"kind":"RunFinished","run":"next-r","ok":true})));
+        v.tick(Instant::now()+Duration::from_secs(5));
+        assert_eq!(v.prendre_lignes().iter().filter(|l|l.texte.contains("Conclusion tardive 947")).count(),1);
+    }
+}
