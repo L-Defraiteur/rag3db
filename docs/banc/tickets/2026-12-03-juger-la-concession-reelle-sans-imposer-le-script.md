@@ -736,3 +736,10 @@ La recherche partagée a été invoquée/reçu acquis ; son contrôle graphe lib
 collision lit aussi mal le résultat direct. Corriger les fixtures vers une
 vraie lecture SchemaNode ; préserver toutes les assertions de frontières.
 Ajouter le coin collision de nom après déclaration dans un pas déjà ouvert.
+
+Rouge discriminant de collision tardive f51871596a :0/1/0,0.73s,
+validation-vrwjlnng ROUGE/nettoyé. Un pas déjà ouvert prend l'opération
+invoke_created_tool nouvellement déclarée par son origine pour la façade hôte,
+car il ne consulte que les noms initiaux. Corriger la réservation du nom depuis
+le catalogue courant, conserver l'opération d'origine et son contrat ; pas de
+changement d'autorité/domaine/capacités, pas de relâchement snapshot_safe.

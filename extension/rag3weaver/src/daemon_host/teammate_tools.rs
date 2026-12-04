@@ -258,6 +258,17 @@ impl Etanche<'_> {
 
 impl Etanche<'_> {
     #[cfg(feature = "code")]
+    fn origin_created_read_tool(&self) -> Result<Option<ToolDef>,String> {
+        let current = self.host.with_backend(&self.hosted, |b| {
+            crate::agent::ToolBox::tool_defs(&crate::backend_tools::BackendTools {backend:b})
+                .into_iter().find(|d| d.name == "invoke_created_tool")
+        })?;
+        // Keep initial imported/host names reserved too; an unavailable origin
+        // never lends its namespace to the dispatcher as a fallback.
+        Ok(current.or_else(||self.defs.iter().find(|d|d.name=="invoke_created_tool").cloned()))
+    }
+
+    #[cfg(feature = "code")]
     fn created_read_authority(&self) -> Result<crate::dataflow::invocation_nodes::InvocationAuthority,String> {
         self.host.with_backend(&self.hosted, |b| {
             let scope=self.bus.as_ref().map(|bus|bus.scope().clone())
@@ -273,7 +284,7 @@ impl Etanche<'_> {
     /// `create_backend`, served by the host for this task: bounded, and said in its mailbox.
     fn create_a_backend(&self, call: &ToolCall) -> Option<Turn> {
         #[cfg(feature = "code")]
-        if call.name == "invoke_created_tool" && !self.defs.iter().any(|d| d.name == call.name) {
+        if call.name == "invoke_created_tool" && matches!(self.origin_created_read_tool(), Ok(None)) {
             let result=self.created_read_authority().and_then(|authority| {
                 let args=serde_json::from_str(&call.arguments).map_err(|e|format!("invocation invalide : {e}"))?;
                 self.host.invoke_created_read(&self.boite,&authority,args,&self.run)
@@ -360,11 +371,16 @@ impl ToolBox for Etanche<'_> {
         }
         self.host.defs_with_created_backends(&self.boite, &mut defs);
         #[cfg(feature = "code")]
-        if !self.defs.iter().any(|d| d.name == "invoke_created_tool") {
-            match self.created_read_authority() {
+        match self.origin_created_read_tool() {
+            Ok(Some(def)) => {
+                defs.retain(|d|d.name != "invoke_created_tool");
+                defs.push(def);
+            },
+            Ok(None) => match self.created_read_authority() {
                 Ok(authority) => if let Some(def) = self.host.created_read_tool_def(&self.boite,&authority) { defs.push(def); },
                 Err(e) => eprintln!("[équipier] autorité de lecture indisponible : {e}"),
-            }
+            },
+            Err(e) => eprintln!("[équipier] espace des noms de l'origine indisponible : {e}"),
         }
         defs
     }
