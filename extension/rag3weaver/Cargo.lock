@@ -3131,7 +3131,10 @@ name = "docparsers"
 version = "0.1.0"
 dependencies = [
  "calamine",
+ "crc32fast",
  "csv",
+ "flate2",
+ "quick-xml 0.42.0",
  "serde",
 ]
 
