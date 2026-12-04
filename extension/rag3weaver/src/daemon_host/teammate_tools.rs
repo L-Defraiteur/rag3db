@@ -678,6 +678,6 @@ mod created_backend_call_tests;
 mod created_declared_reads_tests;
 
 // Local contract preparation only: no reception/read_file/model integration.
-#[cfg(test)]
+#[cfg(all(test, feature = "code"))]
 #[path = "format_hint_boundary_tests.rs"]
 mod format_hint_boundary_tests;
