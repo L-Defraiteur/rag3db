@@ -191,3 +191,18 @@ fn resource_limited_worker_returns_content_and_refuses_a_hostile_cell_range() {
         }
     }
 }
+
+#[test]
+fn mixed_pdf_reports_nontext_pages_instead_of_silent_omission() {
+    let d = read_document(Kind::Pdf, &fixture("mixed.pdf"), Limits::default()).unwrap();
+    assert!(d
+        .segments
+        .iter()
+        .any(|s| s.text.contains("PDF discriminant 483")));
+    assert_eq!(
+        d.warnings.len(),
+        1,
+        "page 2 must be explicitly unavailable without OCR"
+    );
+    assert_eq!(d.warnings[0].source, Anchor::Page { page: 2 });
+}

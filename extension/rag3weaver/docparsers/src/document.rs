@@ -101,6 +101,12 @@ pub struct Segment {
 #[derive(Debug, serde::Serialize)]
 pub struct Document {
     pub segments: Vec<Segment>,
+    pub warnings: Vec<Unavailable>,
+}
+#[derive(Debug, serde::Serialize)]
+pub struct Unavailable {
+    pub source: Anchor,
+    pub reason: &'static str,
 }
 use calamine::Reader;
 use std::io::Cursor;
@@ -264,6 +270,7 @@ pub fn read_document(kind: Kind, bytes: &[u8], limits: Limits) -> Result<Documen
     }
     Ok(Document {
         segments: out.segments,
+        warnings: Vec::new(),
     })
 }
 fn cells<RS: std::io::Read + std::io::Seek, R: Reader<RS>>(
