@@ -632,3 +632,15 @@ prise des métadonnées, pas ordre indépendant de la map range.
 Anciens deux rouges/verdicts conservés,26fichiers du paquet ancien rehashés0écart,
 les deux films réels aussi intacts. Zéro fournisseur/paid, hausse de cap, nouveau
 exécuteur/catalogue parallèle ou dépôt. Pas de rejeu supplémentaire après ce vert.
+
+## Suite du 4 décembre — chaîne persistée par le double
+
+Recoupement TTY `4d808c499a` / exécuteur `e275ef81db` : le positif documentaire
+est un contrôle synthétique de déclarations écrites par le test, pas une livraison
+agent. Le parcours historique `9eaaf77557` exécutait le TRANSFORM en ligne.
+Aucun reçu ne prouve leur chaîne commune. Banc reprend sur un hôte jetable PC :
+lecture brute publique déjà qualifiée, décisions historiques explicitement scriptées,
+écriture et relecture via outils du profil, arrêt attesté puis exécuteur TTY inchangé.
+Le juge seul fournit les lignes inédites et l'attendu. Premier refus conservé,
+aucun contournement de la capacité étroite de l'exécuteur, aucun fournisseur,
+aucun nouveau runner, aucun troisième paiement ni dépôt.
