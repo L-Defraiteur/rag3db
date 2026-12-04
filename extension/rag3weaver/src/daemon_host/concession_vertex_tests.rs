@@ -497,7 +497,7 @@ fn public_root_tools_discover_a_template_and_read_its_created_contract() {
                 5=>{
                     s["created_readme_response"]=json!(response("read_declaration"));
                     let initial=s["steps"][0]["offered"].as_array().unwrap();
-                    let reader=opts.tools.iter().find(|t|!initial.iter().any(|d|d["function"]["name"]==t.name)&&t.parameters["properties"].get("path").is_some()&&t.description.to_lowercase().contains("document"));
+                    let reader=opts.tools.iter().find(|t|!initial.iter().any(|d|d["function"]["name"]==t.name)&&t.parameters["properties"].get("path").is_some()&&t.description.to_lowercase().contains("document")&&t.parameters["required"].as_array().is_none_or(|a|a.iter().all(|v|matches!(v.as_str(),Some("path"|"backend")))));
                     if let Some(reader)=reader {
                         let path=s["creation"]["result"]["files"][0].as_str().unwrap().to_string();
                         s["metadata_reader_from_public_contract"]=json!(reader.name);
@@ -507,11 +507,33 @@ fn public_root_tools_discover_a_template_and_read_its_created_contract() {
                         vec![("step_done",json!({"item":"","done":"Pas de lecteur documentaire découvert dans le contrat offert","succeeded":false,"remaining":""}))]
                     }
                 },
-                _=>{
+                6=>{
                     let reader=s["metadata_reader_from_public_contract"].as_str().unwrap_or("");
-                    s["document_metadata_response"]=json!(response(reader));
-                    s["gap"]=json!("metadata call reached; sample extraction requires its actual returned contract, not an injected answer");
-                    vec![("step_done",json!({"item":"","done":"Contrôle documentaire borné aux contrats réellement rendus","succeeded":false,"remaining":""}))]
+                    let raw=response(reader);s["document_metadata_response"]=json!(raw);
+                    let metadata:Value=serde_json::from_str(&raw).unwrap_or(Value::Null);
+                    fn sheet(v:&Value)->Option<String> {
+                        if let Some(a)=v.get("sheets").and_then(Value::as_array) {
+                            if let Some(n)=a.first().and_then(|x|x.as_str().or_else(||x.get("name").and_then(Value::as_str))) {return Some(n.into());}
+                        }
+                        match v {Value::Object(o)=>o.values().find_map(sheet),Value::Array(a)=>a.iter().find_map(sheet),_=>None}
+                    }
+                    let sample=opts.tools.iter().find(|t|t.parameters["properties"].get("path").is_some()&&t.parameters["properties"].get("limit").is_some()&&t.description.to_lowercase().contains("document")&&t.parameters["required"].as_array().is_none_or(|a|a.iter().all(|v|matches!(v.as_str(),Some("path"|"backend"|"sheet"|"start"|"limit")))));
+                    if let Some(sample)=sample {
+                        let mut args=json!({"backend":s["target_from_offered_enum"],"path":s["creation"]["result"]["files"][0],"limit":1});
+                        if sample.parameters["properties"].get("start").is_some(){args["start"]=json!(0);}
+                        if let Some(name)=sheet(&metadata){if sample.parameters["properties"].get("sheet").is_some(){args["sheet"]=json!(name);}}
+                        s["sample_reader_from_public_contract"]=json!(sample.name);
+                        vec![(sample.name.as_str(),args)]
+                    } else {s["gap"]=json!("no sample reader found in the actual exposed contract");vec![("step_done",json!({"item":"","done":"Contrat de lecture d'échantillon manquant","succeeded":false,"remaining":""}))]}
+                },
+                _=>{
+                    let name=s["sample_reader_from_public_contract"].as_str().unwrap_or("");
+                    let raw=response(name);s["sample_response"]=json!(raw);
+                    let answer:Value=serde_json::from_str(&raw).unwrap_or(Value::Null);
+                    fn rows(v:&Value)->bool {match v {Value::Object(o)=>o.iter().any(|(k,v)|((k=="rows"||k=="cells"||k=="values")&&v.as_array().is_some_and(|a|!a.is_empty()))||rows(v)),Value::Array(a)=>a.iter().any(rows),_=>false}}
+                    let succeeded=answer["ok"]!=false&&rows(&answer);s["sample_observed"]=json!(succeeded);
+                    if !succeeded{s["gap"]=json!("sample call did not return verifiable nonempty rows; inspect raw receipt before any replay");}
+                    vec![("step_done",json!({"item":"","done":"Contrôle documentaire par les contrats réellement rendus","succeeded":succeeded,"remaining":""}))]
                 }
             };
             Ok((Finish::tool_call(actions.into_iter().enumerate().map(|(i,(name,args))|ToolCall::new(format!("public-discovery-{index}-{i}"),name,args.to_string())).collect()),Usage::default()))
@@ -529,5 +551,5 @@ fn public_root_tools_discover_a_template_and_read_its_created_contract() {
     assert_eq!(observed["created_selector_offered"],true,"first missing link: created backend selector is absent from the model's real refreshed catalogue");
     let answer:Value=serde_json::from_str(observed["created_contract_response"].as_str().unwrap()).unwrap();
     assert!(answer["content"].is_string(),"created template contract must be readable through the offered arguments: {answer}");
-    assert!(observed.get("gap").is_none(),"next missing link after the actual created contract: {}",observed["gap"]);
+    assert_eq!(observed["sample_observed"],true,"next missing link after the actual created contract: {}",observed["gap"]);
 }
