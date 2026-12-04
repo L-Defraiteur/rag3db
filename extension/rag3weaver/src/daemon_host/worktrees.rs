@@ -28,6 +28,35 @@ pub struct HoteDesWorktrees {
     pub backend: String,
 }
 
+/// A public remote identity, never the transport URL, its credentials or query/fragment.
+fn public_remote(raw: &str) -> Option<String> {
+    if let Ok(url) = url::Url::parse(raw.trim()) {
+        if !matches!(url.scheme(), "http" | "https" | "ssh" | "git") { return None }
+        let host = url.host_str()?;
+        let path = url.path().trim_matches('/').trim_end_matches(".git");
+        return (!path.is_empty()).then(|| format!("{host}/{path}"));
+    }
+    let (host, path) = raw.trim().split_once(':')?;
+    let host = host.rsplit('@').next()?;
+    let path = path.split(['?', '#']).next()?.trim_matches('/').trim_end_matches(".git");
+    if host.is_empty() || host.contains(['/', ' ', '\\']) || path.is_empty() || host.chars().chain(path.chars()).any(char::is_control) { return None }
+    Some(format!("{host}/{path}"))
+}
+
+/// These facts are read locally on the already attached root; no fetch, no content acquisition.
+fn target_receipt(hote: &DaemonHost, manifest: &Path, root: &Path, id: &str) -> Result<Value, String> {
+    let m: Value = serde_json::from_slice(&std::fs::read(manifest).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let git_facts = if git(root, &["rev-parse", "--is-inside-work-tree"]).is_ok() {
+        json!({
+            "remote": git(root, &["config", "--get", "remote.origin.url"]).ok().and_then(|s| public_remote(&s)),
+            "branch": git(root, &["symbolic-ref", "--quiet", "--short", "HEAD"]).ok().map(|s| s.trim().to_owned()),
+            "commit": git(root, &["rev-parse", "--verify", "HEAD"]).ok().map(|s| s.trim().to_owned())
+        })
+    } else { Value::Null };
+    Ok(json!({"label":m["name"],"root":root,"context":{"target":{"kind":"backend","id":id}},
+        "index":etat_de_l_index(&hote.state(), manifest),"git":git_facts}))
+}
+
 impl HoteDesWorktrees {
     fn hote(&self) -> Result<Arc<DaemonHost>, String> {
         self.hote.upgrade().ok_or_else(|| "l'hôte de rag3weaver s'arrête : réessayez quand il sera revenu".to_string())
@@ -560,9 +589,7 @@ fn copy_the_repositorys_index(hote: &DaemonHost, racines: &crate::code_tree::Roo
     if worktree.canonicalize().is_ok_and(|w| w == principal) {
         return false;
     }
-    let Ok(nom) = crate::code_tree::name_of_tree(&principal) else { return false };
-    // Its manifest by its tree's name, whatever its file is called (Lucie's is `rag3db.json`).
-    let du_depot = racines.source_manifest(&nom).unwrap_or_else(|_| racines.manifest(&nom));
+    let Ok(Some(du_depot)) = racines.manifest_for_tree(&principal) else { return false };
     if !du_depot.is_file() || attached_without_index(&du_depot) {
         return false;
     }
@@ -689,23 +716,19 @@ impl HoteDesWorktrees {
         }
         let hote = self.hote()?;
         let racines = hote.racines_de_code()?;
-        let nom = crate::code_tree::name_of_tree(&worktree)?;
-        let manifeste = racines.manifest(&nom);
-        let deja = manifeste.exists();
-        let mut indexer = indexer;
-        if !deja {
+        let (manifeste, deja, indexer) = racines.with_tree_registration(|| {
+            if let Some(m) = racines.manifest_for_tree(&worktree)? { return Ok((m, true, indexer)); }
+            let (nom, label) = racines.available_tree_slot(&worktree)?;
             std::fs::create_dir_all(&racines.data).map_err(|e| format!("{} : {e}", racines.data.display()))?;
             let (source, a_effacer) = gabarit_livre(&racines.data)?;
-            let inscrit = crate::code_tree::add_files(&racines, &worktree, &source.display().to_string(), Some(&nom));
+            let inscrit = crate::code_tree::add_files_with_label(&racines, &worktree, &source.display().to_string(), Some(&nom), false, Some(&label));
             let _ = std::fs::remove_dir_all(&a_effacer);
-            inscrit?;
-            // **A worktree of an indexed repository starts from its index** (Lucie, 6 Nov 2026: one index per
-            // repository): its base is a copy of the repository's, and its first index catches up the branch.
-            indexer = indexer || copy_the_repositorys_index(&hote, &racines, &worktree, &manifeste);
-            if !indexer {
-                set_watches_aside(&manifeste)?;
-            }
-        }
+            let manifeste = inscrit?.manifest;
+            // Reuse an index only for a linked worktree of this exact registered repository.
+            let indexer = indexer || copy_the_repositorys_index(&hote, &racines, &worktree, &manifeste);
+            if !indexer { set_watches_aside(&manifeste)?; }
+            Ok((manifeste, false, indexer))
+        })?;
         // Comparé à `/etat` par son chemin canonique, comme l'hôte le tient.
         let manifeste = manifeste.canonicalize().unwrap_or(manifeste);
         let h = hote.hosted(&manifeste)?;
@@ -742,6 +765,8 @@ impl HoteDesWorktrees {
                 etat_de_l_index(&hote.state(), &manifeste)
             ),
         };
+        let identity = target_receipt(&hote, &manifeste, &worktree, &h.id)?;
+        let text = format!("{text}\nReçu : {identity}");
         Ok(WorktreeAnswer { text, ui })
     }
 }
@@ -794,8 +819,7 @@ impl WorktreeHost for HoteDesWorktrees {
         // déjà ouverte ailleurs ne l'est pas : c'est l'arbre de quelqu'un.
         if commande.is_some() {
             let racines = self.hote()?.racines_de_code()?;
-            let nom = crate::code_tree::name_of_tree(&worktree.canonicalize().unwrap_or(worktree.clone()))?;
-            let marque = racines.marque_de_l_atelier(&nom);
+            let marque = racines.mark_for_tree(&worktree)?.ok_or("worktree créé mais non inscrit")?;
             if let Some(d) = marque.parent() {
                 std::fs::create_dir_all(d).map_err(|e| format!("{} : {e}", d.display()))?;
             }
@@ -834,11 +858,12 @@ impl WorktreeHost for HoteDesWorktrees {
             }
             let cible = hote.hosted(&m)?;
             lignes.push(format!(
-                "- {} — dépôt {}, branche {} ; index : {} ; contexte : {}",
+                "- {} — dépôt {}, branche {} ; index : {} ; identité : {} ; contexte : {}",
                 racine.as_deref().map(|r| r.display().to_string()).unwrap_or_else(|| "?".into()),
                 depot.as_deref().unwrap_or("hors git"),
                 branche.as_deref().unwrap_or("détachée"),
                 etat_de_l_index(&etat, &m),
+                target_receipt(&hote, &m, racine.as_deref().ok_or("racine inscrite absente")?, &cible.id)?,
                 json!({"target":{"kind":"backend","id":cible.id}})
             ));
             ui.extend(carte);
@@ -892,11 +917,12 @@ impl WorktreeHost for HoteDesWorktrees {
             let (depot, branche) = racine.as_deref().map(|r| (super::repo_of(r), super::branch_of(r))).unwrap_or((None, None));
             let cible = hote.hosted(&m)?;
             lignes.push(format!(
-                "- {} — dépôt {}, branche {} ; index : {} ; contexte : {}",
+                "- {} — dépôt {}, branche {} ; index : {} ; identité : {} ; contexte : {}",
                 racine.as_deref().map(|r| r.display().to_string()).unwrap_or_else(|| "?".into()),
                 depot.as_deref().unwrap_or("hors git"),
                 branche.as_deref().unwrap_or("détachée"),
                 etat_de_l_index(&etat, &m),
+                target_receipt(&hote, &m, racine.as_deref().ok_or("racine inscrite absente")?, &cible.id)?,
                 json!({"target":{"kind":"backend","id":cible.id}})
             ));
         }
@@ -2464,4 +2490,20 @@ mod tests {
         assert_eq!(dus(), 0, "les morceaux refusés sont repris par l'index suivant : {}", std::fs::read_to_string(&journal).unwrap_or_default());
     }
 
+}
+
+#[cfg(test)]
+mod identity_receipt_tests {
+    use super::public_remote;
+
+    #[test]
+    fn remote_identity_strips_transport_credentials_and_secrets() {
+        for (raw, expected) in [
+            ("https://user:password@git.example/org/server.git?token=secret#fragment", Some("git.example/org/server")),
+            ("ssh://git@git.example/org/server.git", Some("git.example/org/server")),
+            ("git@git.example:org/server.git?token=secret", Some("git.example/org/server")),
+            ("file:///private/project", None),
+            ("/private/project", None),
+        ] { assert_eq!(public_remote(raw).as_deref(), expected, "public identity of a synthetic remote"); }
+    }
 }

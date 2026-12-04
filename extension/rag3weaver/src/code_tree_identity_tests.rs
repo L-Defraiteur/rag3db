@@ -51,3 +51,22 @@ fn storage_slots_refuse_existing_database_sidecars_and_dangling_links() {
     }
     assert_eq!(std::fs::read(roots.data.join("code-server.rag3db.readers")).unwrap(), b"old lock");
 }
+
+#[test]
+fn two_linked_worktrees_share_git_but_never_the_registered_occurrence() {
+    let d = tempfile::tempdir().unwrap();
+    let roots = Roots { config:d.path().join("config"), data:d.path().join("data") };
+    let a = d.path().join("A/server");
+    let b = d.path().join("B/server");
+    std::fs::create_dir_all(&a).unwrap();
+    for args in [vec!["init", "-q", "-b", "main"], vec!["-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-q", "--allow-empty", "-m", "fixture"], vec!["worktree", "add", "-q", "-b", "other", b.to_str().unwrap()]] {
+        assert!(Command::new("git").args(args).current_dir(&a).status().unwrap().success());
+    }
+    let m = register(&roots, "first", &a, "server");
+    assert!(roots.manifest_for_tree(&b).unwrap().is_none());
+    let (key, label) = roots.available_tree_slot(&b).unwrap();
+    let n = register(&roots, &key, &b, &label);
+    assert_ne!(m, n);
+    assert_eq!(roots.manifest_for_tree(&a).unwrap(), Some(m));
+    assert_eq!(roots.manifest_for_tree(&b).unwrap(), Some(n));
+}

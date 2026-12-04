@@ -94,7 +94,7 @@ fn a_parent_task_searches_the_returned_attached_target_and_opens_its_passage() {
         let m = a.host.racines_de_code().unwrap().manifest_for_tree(repo).unwrap().unwrap();
         let before = std::fs::read(&m).unwrap();
         let closed = a.host.close(None, &m);
-        assert_eq!(closed["closed"], true, "fixture backend must close: {closed}");
+        assert_eq!(closed["result"]["closed"], true, "fixture backend must close: {closed}");
         let reopened = a.appeler("attach_worktree", json!({"path":repo})).unwrap();
         let reopened: Value = serde_json::from_str(reopened["result"].as_str().unwrap().lines().find_map(|l| l.strip_prefix("Reçu : ")).unwrap()).unwrap();
         assert_eq!(reopened["context"], receipts.last().unwrap()["context"]);
@@ -108,6 +108,11 @@ fn a_parent_task_searches_the_returned_attached_target_and_opens_its_passage() {
     let task = a.host.ouvrir_une_tache(&a.h.id, "attached-routing").expect("real parent task opens");
     assert_eq!(task.parent, a.h.id);
     assert!(!task.workspace.as_ref().unwrap().racine.join("src/lib.rs").exists(), "the parent/task must not contain a fixture code copy");
+    for repo in [&alpha, &beta] {
+        let requested = a.host.atelier_demander(None, repo.to_str().unwrap(), "read", "private fixture content routing", Some(&task.id)).unwrap();
+        let id = requested.ui[0]["id"].as_str().unwrap();
+        a.host.decider_accord(id, true, "fixture user").unwrap();
+    }
     let answer = a.host.chat_turn(&task.id, "List the attached targets. Search route_alpha_marker in A with its returned context, open its three lines, and refuse a foreign target.");
     let seen = observations.lock().unwrap().clone();
     eprintln!("TASK_RESULT {answer:?}\nOFFERED_AND_RETURNED {}", serde_json::to_string_pretty(&seen).unwrap());

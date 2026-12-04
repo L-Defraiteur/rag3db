@@ -76,6 +76,88 @@ impl Roots {
         chemins
     }
 
+    /// Resolve an occurrence by canonical root, preserving legacy filenames and storage keys.
+    /// A shared Git common directory or a shared basename never identifies an occurrence.
+    pub fn manifest_for_tree(&self, tree: &Path) -> Result<Option<PathBuf>, String> {
+        let root = tree.canonicalize().map_err(|e| format!("{} : {e}", tree.display()))?;
+        let mut found = None;
+        for path in self.registered_manifests() {
+            let m: Value = serde_json::from_slice(&std::fs::read(&path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+            let Some(candidate) = m["workspace"]["root"].as_str() else { continue };
+            let canonical = match Path::new(candidate).canonicalize() {
+                Ok(p) => p,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(format!("racine inscrite inaccessible : {e}")),
+            };
+            if canonical == root {
+                if found.is_some() { return Err(format!("cible ambiguë : plusieurs manifestes pour {}", root.display())); }
+                found = Some(path);
+            }
+        }
+        Ok(found)
+    }
+
+    /// The write marker belongs to the actual registration, not a reconstructed basename.
+    pub fn mark_for_tree(&self, tree: &Path) -> Result<Option<PathBuf>, String> {
+        self.manifest_for_tree(tree)?.map(|m| {
+            let folder = m.ancestors().nth(4).ok_or("inscription sans dossier")?;
+            Ok(folder.join(MARQUE_DE_L_ATELIER))
+        }).transpose()
+    }
+
+    /// Allocate storage independently of the human label; never reuse an old base or lock.
+    /// Call under `with_tree_registration` before creating a registration.
+    pub fn available_tree_slot(&self, tree: &Path) -> Result<(String, String), String> {
+        let base = name_of_tree(tree)?;
+        let label = tree.file_name().and_then(|s| s.to_str()).ok_or("nom de cible absent")?;
+        let labels: Vec<String> = self.registered_manifests().into_iter().map(|m| {
+            let v: Value = serde_json::from_slice(&std::fs::read(m).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+            Ok(v["name"].as_str().unwrap_or_default().to_owned())
+        }).collect::<Result<_, String>>()?;
+        let mut number = 0u64;
+        let key = loop {
+            let key = if number == 0 { base.clone() } else { format!("{base}-{number}") };
+            let db = self.data.join(format!("{key}.rag3db"));
+            let mut paths = database_files(&db);
+            paths.push(PathBuf::from(format!("{}.readers", db.display())));
+            paths.push(self.config.join(&key));
+            let mut occupied = false;
+            for path in paths { occupied |= occupied_path(&path)?; }
+            if !occupied { break key }
+            number = number.checked_add(1).ok_or("plus de noms libres")?;
+        };
+        let mut number = 0u64;
+        let display = loop {
+            let candidate = if number == 0 { label.to_owned() } else { format!("{label} ({number})") };
+            if !labels.contains(&candidate) { break candidate }
+            number = number.checked_add(1).ok_or("plus de libellés libres")?;
+        };
+        Ok((key, display))
+    }
+
+    /// Serialize resolve + allocation + publication across hosts sharing these roots.
+    pub fn with_tree_registration<T>(&self, action: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _local = LOCK.lock().map_err(|_| "verrou des inscriptions empoisonné")?;
+        std::fs::create_dir_all(&self.config).map_err(|e| e.to_string())?;
+        let _file = std::fs::OpenOptions::new().create(true).truncate(false).write(true)
+            .open(self.config.join(".tree-registration.lock")).map_err(|e| e.to_string())?;
+        #[cfg(unix)] {
+            use std::os::fd::AsRawFd;
+            let start = std::time::Instant::now();
+            loop {
+                // SAFETY: the live file descriptor is held until action returns (including unwinding).
+                if unsafe { libc::flock(_file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 { break }
+                let e = std::io::Error::last_os_error();
+                if e.kind() != std::io::ErrorKind::WouldBlock || start.elapsed() >= std::time::Duration::from_secs(10) {
+                    return Err(format!("verrou des inscriptions : {e}"));
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+        }
+        action()
+    }
+
     /// Le manifeste du backend `nom`.
     pub fn manifest(&self, nom: &str) -> PathBuf {
         self.config.join(nom).join("templates/backends/code/backend.json")
@@ -148,6 +230,14 @@ pub struct Added {
     /// **Les copies de gabarits de `--from` qui différaient du livré** : remplacées par le livré et sauvées à côté
     /// `(valeur, livré, copie sauvée)` ; vide avec `--keep-copies`.
     pub copies_replaced: Vec<(String, String, PathBuf)>,
+}
+
+fn occupied_path(path: &Path) -> Result<bool, String> {
+    match std::fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(format!("{} : {e}", path.display())),
+    }
 }
 
 /// Le nom d'un backend d'arbre : `code-<dernier segment>`, réduit aux lettres,
@@ -235,6 +325,10 @@ pub fn add_files(roots: &Roots, tree: &Path, from: &str, name: Option<&str>) -> 
 /// [`add_files`], et `keep_copies` (`--keep-copies`) : les copies de gabarits de `--from` qui diffèrent du livré sont
 /// gardées telles quelles au lieu d'être remplacées par le livré.
 pub fn add_files_with(roots: &Roots, tree: &Path, from: &str, name: Option<&str>, keep_copies: bool) -> Result<Added, String> {
+    add_files_with_label(roots, tree, from, name, keep_copies, None)
+}
+
+pub(crate) fn add_files_with_label(roots: &Roots, tree: &Path, from: &str, name: Option<&str>, keep_copies: bool, label: Option<&str>) -> Result<Added, String> {
     let tree = std::fs::canonicalize(tree).map_err(|e| format!("arbre {} : {e}", tree.display()))?;
     if !tree.is_dir() {
         return Err(format!("arbre {} : pas un dossier", tree.display()));
@@ -250,22 +344,25 @@ pub fn add_files_with(roots: &Roots, tree: &Path, from: &str, name: Option<&str>
 
     let identite = identite_des_declarations(&tree, &name)?;
     let dossier = roots.config.join(&name);
-    if dossier.exists() {
+    if occupied_path(&dossier)? {
         return Err(format!("{name} existe déjà ({}) : `code-tree remove {name}` d'abord", dossier.display()));
     }
     let database = roots.data.join(format!("{name}.rag3db"));
-    if let Some(p) = database_files(&database).into_iter().find(|p| p.exists()) {
-        return Err(format!("{name} : {} existe déjà — une base ne s'écrase pas", p.display()));
+    let mut existing = database_files(&database);
+    existing.push(PathBuf::from(format!("{}.readers", database.display())));
+    for p in existing {
+        if occupied_path(&p)? { return Err(format!("{name} : {} existe déjà — une base ne s'écrase pas", p.display())); }
     }
 
     // Le gabarit : tout `templates/` de `from` (outils, graphes, rendus).
     // Le premier ancêtre nommé `templates` (le manifeste peut porter un autre
     // nom que backend.json, ou venir d'un chemin donné).
     let gabarit = source.ancestors().find(|a| a.file_name().is_some_and(|n| n == "templates")).ok_or("le manifeste de --from n'est pas sous un dossier templates/")?;
-    std::fs::create_dir_all(&dossier).map_err(|e| format!("{} : {e}", dossier.display()))?;
+    std::fs::create_dir_all(&roots.config).map_err(|e| e.to_string())?;
+    std::fs::create_dir(&dossier).map_err(|e| format!("{} : {e}", dossier.display()))?;
     copy(gabarit, &dossier.join("templates"), false)?;
 
-    m["name"] = Value::String(name.clone());
+    m["name"] = Value::String(label.unwrap_or(&name).to_owned());
     m["database"] = Value::String(database.display().to_string());
     let w = m.get_mut("workspace").and_then(Value::as_object_mut).ok_or_else(|| format!("--from {from} : le manifeste n'a pas de `workspace`"))?;
     w.insert("root".into(), Value::String(tree.display().to_string()));
