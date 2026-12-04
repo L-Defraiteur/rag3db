@@ -1,5 +1,6 @@
 use super::*;
 fn files(d: &std::path::Path, key: &str) -> TeammateFiles {
+    std::fs::create_dir_all(d.join("workspace")).unwrap();
     TeammateFiles::new(d.to_path_buf(), key)
 }
 const B: &[u8] = b"\x00\xffopaque\r\n\x80exact\x00";
@@ -70,6 +71,10 @@ fn exact_opaque_bytes_survive_close_and_reopen_of_the_real_task_backend() {
         tool.content.contains("workspace-attachment-read"),
         "real guarded file reader: {}",
         tool.content
+    );
+    println!(
+        "[workspace-received] {}",
+        serde_json::json!({"opaque":r,"text":rtext,"workspace":workspace,"reader":"read_file","reader_result":tool.content,"backend_reopened":true})
     );
     h.close_session(&session);
     h.shutdown();

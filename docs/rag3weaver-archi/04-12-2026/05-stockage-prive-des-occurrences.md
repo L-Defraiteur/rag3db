@@ -69,3 +69,20 @@ Précision causale : le reçu disait surtout unknownSession ; le premier ajustem
 result.closed n'avait pas créé de session. Harnais corrigé par open_session réel
 puis close(Some(session)), sans exemption des contrôles ni modification du stockage.
 Ancien refus conservé ; pas un échec de durabilité attribué au produit.
+
+8839790469 : contrôle de réouverture corrigé1/0/0,4.67s,
+validation-2y1vl3ndVERT/nettoyé/restes[]. Octets opaques conservés dans le workspace,
+puis fichier UTF8 lu par read_file réellement offert et gardé, sans modèle. Ce vert
+de contrôle n'efface aucun des cinq défauts de stockage attestés avant correction.
+
+Correction privée : occurrence aléatoire réservée par création de dossier exclusive,
+path relatif pieces/id/file-nom dans le workspace. Octets écrits UNE FOIS dans un
+voisin de ce fichier puis renommés sur leur nom final ; pas de copie depuis un
+stockage invisible. Index de référence seul dans l'état interne de tâche, scope et
+hash/version vérifiés avant renvoi de bytes. L'index n'est pas une deuxième copie.
+Avant publication finale, une interruption rend la résolution impossible et retire
+seulement les chemins nouvellement possédés. Pas de sweep/purge, ni écrasement de
+fichier utilisateur. open/read refusent les symlinks contrôlés et bornent les lectures.
+Pas de garantie de panne d'alimentation/process-kill démontrée ni de transaction
+mailbox+workspace revendiquée ; référence privée et intégration HTTP restent distinctes.
+Le composant reste cfg(test), pas une route ou capacité modèle activée.

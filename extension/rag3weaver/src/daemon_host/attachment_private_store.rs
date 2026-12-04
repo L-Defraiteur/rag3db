@@ -1,7 +1,12 @@
-//! Private native candidate only: no route, parser, copy tool, user quota or purge policy.
+//! Private native candidate only: the bytes live in the task WORKSPACE, not a hidden copy depot.
+//! No route, parser, copy tool, public quota or purge policy. The tiny bounds are injected by tests.
 use super::teammate::TeammateFiles;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::{
+    io::{Read, Write},
+    path::{Path, PathBuf},
+};
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 struct Reference {
     handle: String,
@@ -13,6 +18,7 @@ struct Reference {
 }
 struct Store {
     root: PathBuf,
+    records: PathBuf,
     scope: String,
     max_bytes: usize,
 }
@@ -20,20 +26,90 @@ fn hash(b: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     format!("{:x}", Sha256::digest(b))
 }
+fn directory(p: &Path) -> Result<(), String> {
+    match std::fs::DirBuilder::new().mode(0o700).create(p) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(e.to_string()),
+    }
+    let m = std::fs::symlink_metadata(p).map_err(|e| e.to_string())?;
+    if !m.is_dir() || m.file_type().is_symlink() {
+        return Err("storage directory is not an owned regular directory".into());
+    }
+    Ok(())
+}
+fn existing_directory(p: &Path) -> Result<(), String> {
+    let m = std::fs::symlink_metadata(p).map_err(|e| e.to_string())?;
+    if m.is_dir() && !m.file_type().is_symlink() {
+        Ok(())
+    } else {
+        Err("storage directory replaced or symlinked".into())
+    }
+}
+fn valid_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 255
+        && !matches!(name, "." | "..")
+        && !name
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '/' | '\\'))
+}
+fn new_file(path: &Path) -> Result<std::fs::File, String> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+        .map_err(|e| e.to_string())
+}
+fn bounded_read(path: &Path, max: usize) -> Result<Vec<u8>, String> {
+    let f = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+        .map_err(|e| e.to_string())?;
+    if !f.metadata().map_err(|e| e.to_string())?.is_file() {
+        return Err("not a regular file".into());
+    }
+    let mut b = Vec::new();
+    f.take(max.saturating_add(1) as u64)
+        .read_to_end(&mut b)
+        .map_err(|e| e.to_string())?;
+    if b.len() > max {
+        return Err("stored version exceeds fixture bound".into());
+    }
+    Ok(b)
+}
+// Cleanup touches ONLY the newly reserved occurrence. No sweep of user work or retention policy.
+struct Pending {
+    dir: PathBuf,
+    record: PathBuf,
+    record_owned: bool,
+    committed: bool,
+}
+impl Drop for Pending {
+    fn drop(&mut self) {
+        if !self.committed {
+            let _ = std::fs::remove_dir_all(&self.dir);
+            if self.record_owned {
+                let _ = std::fs::remove_file(&self.record);
+            }
+        }
+    }
+}
 impl Store {
-    fn open(
-        files: &TeammateFiles,
-        workspace: &std::path::Path,
-        max_bytes: usize,
-    ) -> Result<Self, String> {
-        std::fs::create_dir_all(workspace).map_err(|e| e.to_string())?;
-        let root = workspace
-            .canonicalize()
-            .map_err(|e| e.to_string())?
-            .join("pieces");
-        std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+    fn open(files: &TeammateFiles, workspace: &Path, max_bytes: usize) -> Result<Self, String> {
+        // The host supplies an existing workspace and its trusted task scope; never a client path.
+        let workspace = workspace.canonicalize().map_err(|e| e.to_string())?;
+        let task = files.dir.canonicalize().map_err(|e| e.to_string())?;
+        let root = workspace.join("pieces");
+        directory(&root)?;
+        let records = task.join("attachment-records-private");
+        directory(&records)?;
         Ok(Self {
             root,
+            records,
             scope: files.key.clone(),
             max_bytes,
         })
@@ -47,14 +123,38 @@ impl Store {
         bytes: &[u8],
         before: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<Reference, String> {
-        if bytes.len() > self.max_bytes
-            || name.is_empty()
-            || name.contains('/')
-            || name.contains('\\')
-        {
+        if !valid_name(name) || bytes.len() > self.max_bytes {
             return Err("fixture bounds or invalid name".into());
         }
-        let id = hash(bytes);
+        existing_directory(&self.root)?;
+        existing_directory(&self.records)?;
+        let mut id = String::new();
+        let mut dir = PathBuf::new();
+        for _ in 0..8 {
+            let mut random = [0u8; 16];
+            getrandom::fill(&mut random)
+                .map_err(|e| format!("occurrence entropy unavailable: {e}"))?;
+            id = random.iter().map(|b| format!("{b:02x}")).collect();
+            dir = self.root.join(&id);
+            match std::fs::DirBuilder::new().mode(0o700).create(&dir) {
+                Ok(()) => break,
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    dir = PathBuf::new();
+                    continue;
+                }
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+        if dir.as_os_str().is_empty() {
+            return Err("cannot reserve a fresh occurrence".into());
+        }
+        let record_path = self.records.join(format!("{id}.json"));
+        let mut pending = Pending {
+            dir: dir.clone(),
+            record: record_path.clone(),
+            record_owned: false,
+            committed: false,
+        };
         let r = Reference {
             handle: format!("attachment:{id}"),
             path: format!("pieces/{id}/file-{name}"),
@@ -63,26 +163,58 @@ impl Store {
             bytes: bytes.len(),
             sha256: hash(bytes),
         };
-        let dir = self.root.join(&id);
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        std::fs::write(dir.join(format!("file-{name}")), bytes).map_err(|e| e.to_string())?;
-        let tmp = dir.join("record.neuf");
-        std::fs::write(&tmp, serde_json::to_vec(&r).unwrap()).map_err(|e| e.to_string())?;
-        std::fs::rename(tmp, dir.join("record.json")).map_err(|e| e.to_string())?;
+        let staged = dir.join(".content.pending");
+        let mut f = new_file(&staged)?;
+        f.write_all(bytes)
+            .and_then(|_| f.sync_all())
+            .map_err(|e| e.to_string())?;
+        drop(f);
+        // This trusted index is not another copy of the payload. Before the final rename, it cannot resolve.
+        let mut meta = new_file(&record_path)?;
+        pending.record_owned = true;
+        meta.write_all(&serde_json::to_vec(&r).map_err(|e| e.to_string())?)
+            .and_then(|_| meta.sync_all())
+            .map_err(|e| e.to_string())?;
+        drop(meta);
         before(&r.handle)?;
+        // Fresh occurrence directory + create_new files: no existing user's file is replaced.
+        std::fs::rename(staged, dir.join(format!("file-{name}"))).map_err(|e| e.to_string())?;
+        pending.committed = true;
         Ok(r)
     }
     fn load(&self, handle: &str) -> Result<Vec<u8>, String> {
         let id = handle
             .strip_prefix("attachment:")
-            .filter(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+            .filter(|s| {
+                s.len() == 32
+                    && s.bytes()
+                        .all(|c| c.is_ascii_digit() || matches!(c, b'a'..=b'f'))
+            })
             .ok_or("invalid handle")?;
-        let dir = self.root.join(id);
-        let record: Reference = serde_json::from_slice(
-            &std::fs::read(dir.join("record.json")).map_err(|e| e.to_string())?,
-        )
+        existing_directory(&self.records)?;
+        let r: Reference = serde_json::from_slice(&bounded_read(
+            &self.records.join(format!("{id}.json")),
+            16384,
+        )?)
         .map_err(|e| e.to_string())?;
-        std::fs::read(dir.join(format!("file-{}", record.name))).map_err(|e| e.to_string())
+        // Verify authority BEFORE touching payload bytes. The handle is not an authorization token.
+        if r.scope != self.scope || r.handle != handle {
+            return Err("reference belongs to another task".into());
+        }
+        if !valid_name(&r.name)
+            || r.path != format!("pieces/{id}/file-{}", r.name)
+            || r.bytes > self.max_bytes
+        {
+            return Err("invalid stored reference".into());
+        }
+        existing_directory(&self.root)?;
+        let dir = self.root.join(id);
+        existing_directory(&dir)?;
+        let bytes = bounded_read(&dir.join(format!("file-{}", r.name)), self.max_bytes)?;
+        if bytes.len() != r.bytes || hash(&bytes) != r.sha256 {
+            return Err("received version is absent or changed".into());
+        }
+        Ok(bytes)
     }
 }
 #[cfg(test)]
