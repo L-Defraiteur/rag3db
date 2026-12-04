@@ -23,8 +23,9 @@ fn current_real_profile_reaches_only_the_pre_provider_barrier_under_hd_capture()
     let files=a.fixture.host.teammate_files(&a.fixture.parent_id,&a.fixture.task_name).unwrap();
     let call=crate::llm::ToolCall::new("preflight-declarations-only","read_declaration",json!({"path":"backend.json"}).to_string());
     let (tools,read)=super::super::teammate_tools::collector_task_call(&a.fixture.host,&a.fixture.task_id,files,&call,"capture-preflight-readonly").unwrap();
-    assert!(tools.iter().any(|d|d.name=="backend_templates"));assert!(tools.iter().any(|d|d.name=="create_backend"));
-    save(&proof,"resolved-task-tools.json",&json!({"task_id":a.fixture.task_id,"tools":tools.iter().map(|d|d.to_openai_json()).collect::<Vec<_>>(),"declaration_response":read,"provider_constructions":0}));
+    assert!(tools.iter().any(|d|d.name=="backend_templates"));
+    assert!(!tools.iter().any(|d|d.name=="create_backend"),"collector definitions remain separate from real turn additions");
+    save(&proof,"collector-tools-only.json",&json!({"task_id":a.fixture.task_id,"tools":tools.iter().map(|d|d.to_openai_json()).collect::<Vec<_>>(),"declaration_response":read,"provider_constructions":0}));
     let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();let addr=listener.local_addr().unwrap();assert_ne!(addr.port(),7991);
     let base=format!("http://{addr}");let server=tiny_http::Server::from_listener(listener,None).unwrap();let host=a.fixture.host.clone();
     let worker=std::thread::spawn(move||super::super::DaemonServer::new(server,2).serve(host,Some("j".into())));
@@ -52,6 +53,10 @@ fn current_real_profile_reaches_only_the_pre_provider_barrier_under_hd_capture()
         if Instant::now()>=until{break false;}
         std::thread::sleep(Duration::from_millis(50));
     };
+    let input=std::fs::read_dir(proof.join("model-inputs")).unwrap().filter_map(Result::ok)
+        .map(|e|e.path()).find(|p|p.file_name().unwrap().to_string_lossy().ends_with("-orchestrator.json"));
+    let actual=input.as_ref().map(|p|serde_json::from_slice::<Value>(&std::fs::read(p).unwrap()).unwrap());
+    save(&proof,"real-turn-catalogue.json",&json!({"input_path":input,"input":actual,"source":"ReadingTime.generate opts.tools before guarded campaign model","collector_is_not_complete_turn":true}));
     save(&proof,"provider-barrier-events.json",&json!({"events":a.provider_barriers.lock().unwrap().clone(),"root_reached":hit,"providers_constructed":a.providers.load(Ordering::SeqCst),"no_auth_or_sdk_called":true}));
     save(&proof,"factory-events.json",&json!(*a.factories.events.lock().unwrap()));
     save(&proof,"barrier-observation.json",&super::super::concession_observation::take(&a.fixture));
@@ -63,5 +68,6 @@ fn current_real_profile_reaches_only_the_pre_provider_barrier_under_hd_capture()
     let no_reserve=std::fs::read(&ledger).unwrap()==ledger_before;let same_prices=std::fs::read(&prices).unwrap()==prices_before;
     let same_markers=markers.iter().all(|(p,b)|std::fs::read(p).as_ref().is_ok_and(|v|v==b));
     save(&proof,"postflight-safety.json",&json!({"root_provider_barrier_reached":hit,"provider_constructions":0,"ledger_bytes_unchanged":no_reserve,"prices_unchanged":same_prices,"historical_markers_unchanged":same_markers,"fresh_future_capture_required":true}));
+    assert!(actual.as_ref().is_some_and(|v|v["offered_tools"].as_array().unwrap().iter().any(|d|d["function"]["name"]=="create_backend")),"actual guarded turn lacks create_backend");
     assert!(movie.is_ok(),"film assembly failed: {movie:?}");assert!(hit,"root never reached the explicit pre-SDK barrier; preserve film and trace");assert!(no_reserve&&same_prices&&same_markers);
 }
