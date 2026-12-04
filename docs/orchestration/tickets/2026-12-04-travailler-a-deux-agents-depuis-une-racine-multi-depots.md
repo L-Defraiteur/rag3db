@@ -156,3 +156,7 @@ réalisé, codeparsers non matérialisé (gitlink exact préservé), aucune réu
 native prétendue. Archi garde la passe après son contrôle de choix de projet,
 source/binaire TTY concordants et nouvelle preuve privée. Pas de nouveau GO
 run, F9 ou file déduit ; branches et preuves antérieures conservées.
+
+## Archi — concurrent exact sur a19cb, 5 décembre
+
+Une passe native autorisée, témoin9862 byte-identique, sous-module82df vérifié, TTY reconstruit. 0/1/0, 6.71s ; un client/tâche seulement. Nouveau premier refus : installation atelier partagée, cp config/atelier/templates « Le fichier existe ». Diagnostic code_tree::poser_l_atelier906–922 / daemon_host1745–1760, distinct de code-multi-root déjà existant. Arrêt sans mutation/rejeu. Choix et présence NON ATTEINTS. Voir [rapport Archi du 5 décembre](../../rag3weaver-archi/05-12-2026/01-deux-tty-sur-base-recherche.md).
