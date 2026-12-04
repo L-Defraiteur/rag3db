@@ -5351,6 +5351,27 @@ fn nodes_signature(dir: &Path) -> Vec<(String, u64, u128)> {
 }
 
 impl Backend {
+    /// The same per-call source used by graph services and workspace readers.
+    /// Keep the established view priority and fallback policy in one place.
+    #[cfg(feature = "code")]
+    pub(crate) fn file_source_for_call(&self, prepared: &PreparedBackend) -> Option<Arc<dyn crate::code_tools::FileSource>> {
+    let en_ecriture = WRITABLE_VIEW.with(|c| c.borrow().clone());
+    let de_la_vue: Option<Arc<dyn crate::code_tools::FileSource>> = CALL_VIEW
+        .with(|v| v.borrow().clone())
+        .and_then(|r| r.layer.strip_prefix("worktree:").map(PathBuf::from))
+        .or_else(|| en_ecriture.clone())
+        .filter(|racine| racine.is_dir())
+        .and_then(|racine| {
+            let mut w = prepared.manifest.workspace.clone()?;
+            if en_ecriture.as_ref() == Some(&racine) {
+                w.read_only = false;
+            }
+            w.root = racine;
+            crate::backend_code::build_source(&w, &prepared.directory, &prepared.manifest.name).ok()
+        });
+        de_la_vue.or_else(|| self.file_source.clone())
+    }
+
     /// The files the tools read (`read_file`, `grep_files`): the chat checks a cited path against it before it links it.
     // Read only by the host (the chat's cited paths): without the daemon, nothing calls it.
     #[cfg(all(feature = "code", feature = "daemon"))]
@@ -7405,21 +7426,7 @@ impl Backend {
             // read-only, its index gate), not the backend's own root.
             // A writable view (the host posed it, see `with_writable_view`) is that worktree's, writable; the call's
             // view, when it names a worktree, goes first.
-            let en_ecriture = WRITABLE_VIEW.with(|c| c.borrow().clone());
-            let de_la_vue: Option<Arc<dyn crate::code_tools::FileSource>> = CALL_VIEW
-                .with(|v| v.borrow().clone())
-                .and_then(|r| r.layer.strip_prefix("worktree:").map(PathBuf::from))
-                .or_else(|| en_ecriture.clone())
-                .filter(|racine| racine.is_dir())
-                .and_then(|racine| {
-                    let mut w = prepared.manifest.workspace.clone()?;
-                    if en_ecriture.as_ref() == Some(&racine) {
-                        w.read_only = false;
-                    }
-                    w.root = racine;
-                    crate::backend_code::build_source(&w, &prepared.directory, &prepared.manifest.name).ok()
-                });
-            if let Some(source) = de_la_vue.or_else(|| self.file_source.clone()) {
+            if let Some(source) = self.file_source_for_call(prepared) {
                 services.register::<Arc<dyn crate::code_tools::FileSource>>(
                     crate::code_tools::FILE_SOURCE_SERVICE,
                     source,
