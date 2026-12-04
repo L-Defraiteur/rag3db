@@ -122,3 +122,15 @@ reçu projeté dans le processus. Coupure/crash/IO/vues alternatives non qualifi
 par le témoin natifA/B ; ne pas déduire une garantie de source figée.
 Publication avant un seul exercicec391, arrêt au premier nouveau rouge ;
 aucune composition UI, provider, Sairen, fusion, file ou déploiement.
+
+### Origine persistée : témoin A/B/nouvel hôte vert
+
+Source081015af755722403c50ae5291f8ce839624f11e, parentRecherchecc36b06e88
+(projectiond433ancêtre), témoinc391strictementidentique. Un exact **1/0/0,3,90s**,
+validation-k7o6lxqxVERT0/restes[]/nettoyé. Nouvelle captureA structurée et
+execution_id, égalité entière après brancheB puis fermeture/nouvelhôte/relecture
+réellement atteintes. [RapportArchi14](../../rag3weaver-archi/04-12-2026/14-origine-index-capturee-et-relue.md).
+Capsule interne corrélée au journal accepté, titre et show_progress sans
+nouveauGit ; ancien reçu sans capsule=>null et inconnu explicite (cas séparé
+non qualifié par c391). Aucun UI, union99aed, provider, F9/global, file ou
+intégration revendiqués. Témoin rouge c391 intact ; ticket ouvert.
