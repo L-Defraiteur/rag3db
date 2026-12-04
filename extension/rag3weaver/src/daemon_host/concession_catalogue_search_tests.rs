@@ -3,9 +3,45 @@ use super::*;
 use crate::llm::{CallbackLlm, Finish, ToolCall, Usage};
 use std::sync::Mutex;
 
+/// Decode only publicly projected scalar fields; never expand display UUIDs.
+fn projected_rows(text:&str, identity:&str)->Result<Vec<Value>,String>{
+    let section=text.split_once("\n## Results\n").ok_or("missing rendered results section")?.1;
+    let mut rows=Vec::new();
+    for block in section.split("\n### ").skip(1){
+        let title=block.lines().next().unwrap_or_default();
+        let rank=title.split_once(". ").and_then(|(n,_)|n.parse::<usize>().ok()).ok_or("missing rank")?;
+        if rank!=rows.len()+1{return Err("ambiguous or missing ranked result".into());}
+        let mut fields=serde_json::Map::new();let mut identity_count=0;
+        for line in block.lines().filter_map(|line|line.strip_prefix("· ")){
+            for field in line.split(" · "){
+                if let Some((key,value))=field.split_once('='){
+                    if key==identity{identity_count+=1;}
+                    fields.insert(key.into(),json!(value));
+                }
+            }
+        }
+        if identity_count!=1||fields.get(identity).and_then(Value::as_str).is_none_or(|v|v.trim().is_empty()){
+            return Err("missing or ambiguous public record identity".into());
+        }
+        rows.push(Value::Object(fields));
+    }
+    if rows.is_empty(){return Err("no rendered record".into());}
+    Ok(rows)
+}
+
 #[test]
-fn a_created_catalogue_search_is_invoked_through_the_offered_read_contract() {
+fn a_publicly_projected_reference_opens_the_first_catalogue_hit() {
     let proof=root();
+    // Free local negatives; no agent/host/stock/oracle consulted here.
+    let old:Value=serde_json::from_slice(&std::fs::read("/home/lucied/.cache/rag3weaver-build/banc-catalogue-invocation-native-20261204/scripted-actual-evidence.json").unwrap()).unwrap();
+    let old_body=old["transcript"]["turns"].as_array().unwrap().iter().find(|t|t["tool_name"]=="invoke_created_tool").unwrap()["content"].as_str().unwrap();
+    assert!(projected_rows(old_body,"ref").is_err(),"old UUID prefixes must never become record references");
+    let positive="\n## Results\n\n### 1. display-only ★ 1 · bm25\n· key=opaque-record-A · version=sample\n";
+    assert_eq!(projected_rows(positive,"key").unwrap()[0]["key"],"opaque-record-A");
+    assert!(projected_rows(&positive.replace("key=opaque-record-A","key=opaque-record-A · key=opaque-record-B"),"key").is_err());
+    assert!(projected_rows(&positive.replace("key=opaque-record-A","key="),"key").is_err());
+    assert!(projected_rows(&(positive.to_owned()+"\n### 1. second ★ 1\n· key=other\n"),"key").is_err());
+    save(&proof,"markdown-reader-controls.json",&json!({"old_missing_ref_refused":true,"public_field_positive":true,"ambiguous_identity_refused":true,"empty_identity_refused":true,"duplicate_first_rank_refused":true,"synthetic_control_values_not_agent_data":true}));
     let state=Arc::new(Mutex::new(json!({"stage":0,"scripted":true,"offered":[]})));
     let observed=state.clone();
     let mut fixture=dealer::prepare_complete(move |raw,_|Arc::new(move |host|{
@@ -29,11 +65,55 @@ fn a_created_catalogue_search_is_invoked_through_the_offered_read_contract() {
                         s["gap"]=json!("read declared catalogue manifest refused");
                         ("step_done",json!({"item":"","succeeded":false,"done":"Search attachment blocked","remaining":"Read actual manifest"}))
                     }else{
-                        let mut m:Value=serde_json::from_str(answer["content"].as_str().unwrap()).unwrap();
-                        m["tools"]["search_vo"]=json!({"graph":"builtin:tools/search_structured.mmd","bindings":{"target":"Vehicule","options":{"signals":["bm25"],"limit":5}},"metadata":[{"node":"render","port":"meta"}]});
-                        s["declared_manifest"]=json!(m.to_string());s["stage"]=json!(2);
-                        ("declare",json!({"backend":s["created"]["result"]["name"],"path":"backend.json","content":m.to_string(),"reason":"Scripted catalogue full-text search using the common delivered search graph"}))
+                        s["stage"]=json!(20);
+                        ("backend_templates",json!({"query":"returnFields"}))
                     }
+                },
+                20=>{
+                    let found=last("backend_templates");s["projection_discovery"]=found.clone();
+                    let names=found["templates"].as_array().expect("public template names");
+                    let chosen=names.iter().filter_map(Value::as_str).find(|n|n.contains("note")).or_else(||names.first().and_then(Value::as_str)).expect("public projection example");
+                    s["projection_template"]=json!(chosen);s["stage"]=json!(21);
+                    ("backend_templates",json!({"template":chosen}))
+                },
+                21=>{
+                    let example=last("backend_templates");
+                    let document:Value=serde_json::from_str(example["content"].as_str().expect("public example content")).unwrap();
+                    let config=document["entities"].as_object().unwrap().values().filter_map(|v|v.get("config")).find(|c|c["returnFields"].is_array()&&c["hashsafe"].is_array()).expect("public example separates projected fields and identity");
+                    s["projection_example"]=example.clone();s["public_projection_contract"]=config.clone();s["stage"]=json!(22);
+                    ("list_declarations",json!({"backend":s["created"]["result"]["name"]}))
+                },
+                22=>{
+                    let listing=last("list_declarations");s["entity_listing"]=listing.clone();
+                    let paths=listing["paths"].as_array().expect("public declaration list");
+                    let entities=paths.iter().filter_map(Value::as_str).filter(|p|p.starts_with("entities/")&&p.ends_with(".json")).collect::<Vec<_>>();
+                    assert_eq!(entities.len(),1,"no guessed entity path");s["entity_path"]=json!(entities[0]);s["stage"]=json!(23);
+                    ("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":entities[0]}))
+                },
+                23=>{
+                    let answer=last("read_declaration");s["entity_before"]=answer.clone();
+                    let mut entity:Value=serde_json::from_str(answer["content"].as_str().expect("actual entity declaration")).unwrap();
+                    let identity=entity["config"]["hashsafe"].as_array().expect("declared identity");assert_eq!(identity.len(),1);
+                    s["identity_field"]=identity[0].clone();s["identity_before"]=json!(identity);
+                    let fields=entity["config"]["fields"].as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+                    assert!(fields.iter().any(|f|Some(f.as_str())==s["identity_field"].as_str()));
+                    entity["config"]["returnFields"]=json!(fields);
+                    s["declared_entity"]=json!(entity.to_string());s["stage"]=json!(24);
+                    ("declare",json!({"backend":s["created"]["result"]["name"],"path":s["entity_path"],"content":entity.to_string(),"reason":"Apply the public projection contract to the already declared entity fields; keep identity unchanged"}))
+                },
+                24=>{
+                    let answer=last("declare");s["projection_write"]=answer.clone();
+                    if answer["ok"]!=true{s["gap"]=json!("public projection declaration refused");("step_done",json!({"item":"","succeeded":false,"done":"Projection refused","remaining":"See original declaration response"}))}
+                    else{s["stage"]=json!(25);("read_declaration",json!({"backend":s["created"]["result"]["name"],"path":s["entity_path"]}))}
+                },
+                25=>{
+                    let answer=last("read_declaration");s["projection_readback"]=answer.clone();
+                    assert_eq!(answer["content"],s["declared_entity"],"exact projection readback");
+                    let entity:Value=serde_json::from_str(answer["content"].as_str().unwrap()).unwrap();assert_eq!(entity["config"]["hashsafe"],s["identity_before"]);
+                    let mut m:Value=serde_json::from_str(s["before"]["content"].as_str().unwrap()).unwrap();
+                    m["tools"]["search_vo"]=json!({"graph":"builtin:tools/search_structured.mmd","bindings":{"target":"Vehicule","options":{"signals":["bm25"],"limit":5}},"metadata":[{"node":"render","port":"meta"}]});
+                    s["declared_manifest"]=json!(m.to_string());s["stage"]=json!(2);
+                    ("declare",json!({"backend":s["created"]["result"]["name"],"path":"backend.json","content":m.to_string(),"reason":"Scripted catalogue full-text search using the common delivered search graph"}))
                 },
                 2=>{
                     let answer=last("declare");s["write"]=answer.clone();
@@ -51,12 +131,13 @@ fn a_created_catalogue_search_is_invoked_through_the_offered_read_contract() {
                     else{s["gap"]=json!("read-only declared search absent from the actual offered contract");("step_done",json!({"item":"","succeeded":false,"done":"Declared search unavailable","remaining":"See offered operation variants"}))}
                 },
                 4=>{
-                    let answer=last("invoke_created_tool");s["search_response"]=answer.clone();
-                    let rows=answer["result"].as_array().or_else(||answer["result"]["head"].as_array());
-                    let reference=rows.and_then(|rows|rows.first()).map(|r|r.get("data").unwrap_or(r)).and_then(|r|r["ref"].as_str()).map(str::to_string);
+                    let raw=turns.iter().rev().find(|t|t.tool_name.as_deref()==Some("invoke_created_tool")).map(|t|t.content.clone()).unwrap_or_default();
+                    s["search_rendered"]=json!(raw);
+                    let parsed=projected_rows(&raw,s["identity_field"].as_str().unwrap());s["search_parse"]=json!(&parsed);
+                    let reference=parsed.ok().and_then(|rows|rows.first().and_then(|r|r[s["identity_field"].as_str().unwrap()].as_str()).map(str::to_string));
                     let admitted=opts.tools.iter().find(|t|t.name=="invoke_created_tool").is_some_and(|d|d.parameters["oneOf"].as_array().is_some_and(|vs|vs.iter().any(|v|v["properties"]["backend"]["const"]==s["created"]["result"]["name"]&&v["properties"]["operation"]["const"]=="fiche_vo")));
                     s["card_operation_offered"]=json!(admitted);
-                    if let Some(reference)=reference.filter(|_|admitted){s["returned_ref"]=json!(reference);s["stage"]=json!(5);("invoke_created_tool",json!({"backend":s["created"]["result"]["name"],"operation":"fiche_vo","arguments":{"filter":{"field":{"key":"ref","value":[{"op":"eq","value":reference}]}}}}))}
+                    if let Some(reference)=reference.filter(|_|admitted){s["returned_ref"]=json!(reference);s["stage"]=json!(5);("invoke_created_tool",json!({"backend":s["created"]["result"]["name"],"operation":"fiche_vo","arguments":{"filter":{"field":{"key":s["identity_field"],"value":[{"op":"eq","value":reference}]}}}}))}
                     else{s["gap"]=json!("search did not return an openable record or its card contract is absent");("step_done",json!({"item":"","succeeded":false,"done":"Search/card blocked","remaining":"See actual search response and contract"}))}
                 },
                 5=>{
@@ -85,7 +166,7 @@ fn a_created_catalogue_search_is_invoked_through_the_offered_read_contract() {
     let created=ids["created"].as_array().unwrap().iter().find(|v|v["name"]==s["created"]["result"]["name"]).unwrap_or_else(||ids["created"].as_array().unwrap().first().unwrap());
     let backend_id=created["backend_id"].as_str().unwrap();
     let query="Je cherche une 430d xDrive Coupe";
-    save(&proof,"judge-new-query.json",&json!({"query":query,"never_sent_to_scripted_agent":true,"converted_to_filter":false}));
+    save(&proof,"judge-new-query.json",&json!({"query":query,"not_in_original_user_question":true,"sent_unchanged_by_scripted_agent":true,"converted_to_filter":false}));
     let mut probes=json!({});
     // Reuse actual completed filter/card receipts; do not invoke them again.
     let turns=e.transcript["turns"].as_array().unwrap();
@@ -103,7 +184,7 @@ fn a_created_catalogue_search_is_invoked_through_the_offered_read_contract() {
         let response=turns.iter().find(|t|t["tool_call_id"]==call["id"]&&t["role"]=="tool").unwrap();
         assert_eq!(response["metadata"]["invocation"]["target"]["id"],backend_id,"actual routed target identity");
         assert_eq!(response["metadata"]["invocation"]["operation"],operation);
-        probes[name]=json!({"call_id":call["id"],"backend_id":backend_id,"tool":"invoke_created_tool","arguments":args["arguments"],"transport_arguments":args,"actual_response_metadata":response["metadata"],"response":serde_json::from_str::<Value>(response["content"].as_str().unwrap()).unwrap(),"origin":"agent_tool_receipt"});
+        probes[name]=json!({"call_id":call["id"],"backend_id":backend_id,"tool":"invoke_created_tool","arguments":args["arguments"],"transport_arguments":args,"actual_response_metadata":response["metadata"],"response":if operation=="search_vo"{json!({"result":projected_rows(response["content"].as_str().unwrap(),s["identity_field"].as_str().unwrap()).unwrap()})}else{serde_json::from_str::<Value>(response["content"].as_str().unwrap()).unwrap()},"response_rendered_original":response["content"],"decoding":if operation=="search_vo"{"ranked projected scalar fields, exact identity only"}else{"JSON receipt"},"origin":"agent_tool_receipt"});
     }
     assert_eq!(probes["natural_search"]["transport_arguments"]["arguments"]["query"],query,"unchanged visitor query, no filter translation");
     save(&proof,"independent-search-probe.json",&probes["natural_search"]);
