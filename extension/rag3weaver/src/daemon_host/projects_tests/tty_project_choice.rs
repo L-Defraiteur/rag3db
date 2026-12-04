@@ -62,7 +62,15 @@ fn an_ordinary_tty_user_choice_selects_a_declared_project_before_resume() {
 master,slave=pty.openpty()
 fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',40,140,0,0))
 env=os.environ.copy();env['TERM']='xterm-256color'
-child=subprocess.Popen(sys.argv[1:],stdin=slave,stdout=slave,stderr=slave,env=env)
+env['HOME']=os.path.abspath('tty-home')
+env['XDG_CONFIG_HOME']=os.path.join(env['HOME'],'config')
+env['XDG_CACHE_HOME']=os.path.join(env['HOME'],'cache')
+env['XDG_DATA_HOME']=os.path.join(env['HOME'],'data')
+os.makedirs(env['HOME'],exist_ok=True)
+def session():
+ os.setsid()
+ fcntl.ioctl(slave,termios.TIOCSCTTY,0)
+child=subprocess.Popen(sys.argv[1:],stdin=slave,stdout=slave,stderr=slave,env=env,preexec_fn=session)
 os.close(slave)
 try:
  with open('terminal.raw','wb') as log:
