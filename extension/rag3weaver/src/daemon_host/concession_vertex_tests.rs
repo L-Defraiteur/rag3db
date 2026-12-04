@@ -53,11 +53,13 @@ struct Assembly {
     factories:Factories,
     named:super::chat::ModeleNomme,
     providers:Arc<AtomicUsize>,
+    provider_barriers:Arc<std::sync::Mutex<Vec<Value>>>,
 }
-fn prepare(proof:&Path, film:&Film, paid:bool)->Assembly {
+fn prepare(proof:&Path, film:&Film, paid:bool)->Assembly { prepare_with_opening(proof,film,paid,Path::new(OPENING)) }
+fn prepare_with_opening(proof:&Path, film:&Film, paid:bool, opening:&Path)->Assembly {
     assert_eq!(std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap().trim().to_lowercase(),"luciepc");
-    let bytes=std::fs::read(OPENING).unwrap();
-    let sha=std::fs::read_to_string(Path::new(OPENING).with_extension("sha256")).unwrap();
+    let bytes=std::fs::read(opening).unwrap();
+    let sha=std::fs::read_to_string(opening.with_extension("sha256")).unwrap();
     let campaign=campaign::Campaign::from_banc_declaration(Path::new(campaign::REAL_BASE),&bytes,sha.split_whitespace().next().unwrap()).unwrap();
     let before=campaign.state().unwrap();
     let ledger=campaign.ledger();
@@ -70,10 +72,14 @@ fn prepare(proof:&Path, film:&Film, paid:bool)->Assembly {
     let profile=dealer::DealerProfile{orchestrator:sources["orchestrator"].clone(),dealer_inspector:sources["dealer-inspector"].clone(),small:sources["small"].clone(),streams_events:true};
     let f=Factories::new(film.gate(),sources.clone());
     let providers=Arc::new(AtomicUsize::new(0));let count=providers.clone();
+    let provider_barriers=Arc::new(std::sync::Mutex::new(Vec::new()));let barriers=provider_barriers.clone();
     let sdk=campaign::vertex_from_env();
     let vertex:campaign::Vertex=Arc::new(move |s,p,l,m| {
+        if !paid {
+            barriers.lock().unwrap().push(json!({"source_name":s.name,"model":m,"project":p,"region":l,"before_sdk_ns":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos().to_string(),"refused_before_sdk":true}));
+            return Err("preflight forbids SDK/auth/provider construction".into());
+        }
         count.fetch_add(1,Ordering::SeqCst);
-        if !paid {return Err("preflight forbids SDK/auth/provider construction".into());}
         sdk(s,p,l,m)
     });
     let request=Arc::new(OnceLock::new());
@@ -104,7 +110,7 @@ fn prepare(proof:&Path, film:&Film, paid:bool)->Assembly {
     save(proof,"resolved-real-profile.json",&json!({"sources":fixture.sources,"raw_factories_replaced":true,
         "capture_gate_outside_lazy_campaign":true,"one_metered_per_client":true,"scripted_fallback":false,
         "max_attempt_usd":0.1,"monthly_cap":prices.monthly_cap,"credentials_json_inspected":false}));
-    Assembly{fixture,campaign,factories:f,named,providers}
+    Assembly{fixture,campaign,factories:f,named,providers,provider_barriers}
 }
 fn root()->PathBuf {let p=PathBuf::from(std::env::var_os("RAG3WEAVER_CONCESSION_PROOF").expect("private PC proof root"));std::fs::create_dir_all(&p).unwrap();p}
 
@@ -616,3 +622,6 @@ mod catalogue_search;
 
 #[path = "concession_customer_collector.rs"]
 mod customer_collector;
+
+#[path = "concession_capture_preflight.rs"]
+mod capture_preflight;
