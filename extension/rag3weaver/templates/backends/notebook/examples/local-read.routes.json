@@ -1,0 +1,6 @@
+{
+  "routes": {
+    "GET /note": { "tool": "get_note", "view": "note.html" },
+    "GET /note.json": { "tool": "get_note" }
+  }
+}
