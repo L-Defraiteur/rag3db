@@ -55,3 +55,12 @@ La résolution automatique racine→projet et la découverte de pairs restent
 à qualifier par TTY/orchestration ; set_task_project ne constitue pas un ACL.
 Présence, livraison mailbox et lecture mémoire seront des juges séparés.
 Témoin publié avant exécution sous docs/memoire/04-12-2026/deux-agents-probe.py.
+
+Premier rouge du double sur8e96ead0fb : sortie1, get_fiche absent des17outils
+code et imports[], lecteur présent dans memory. Aucun accès mémoire ensuite.
+Voir docs/memoire/04-12-2026/02-deux-agents-premier-maillon.md pour preuve PC,
+limites et contrat TTY/orchestration/mémoire avant tout diff produit partagé.
+Ce test ne qualifie ni présence de pairs ni livraison ni isolement projet.
+Le rappel privé agent historique et le partage explicite entre A/B sont des
+politiques distinctes ; ne pas les confondre. Dépendance attendue : manifeste
+préparé/outils runtime et association autorisée au backend mémoire projet.
