@@ -13,3 +13,5 @@ serde = { version = "1", features = ["derive"] }
 quick-xml = "=0.42.0"
 flate2 = "1"
 crc32fast = "1"
+# Already used by rag3weaver's PDF readback witnesses.
+lopdf = { version = "=0.47.0", default-features = false }

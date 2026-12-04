@@ -19,7 +19,8 @@ pub(crate) fn elements(bytes:&[u8]) -> Result<Vec<Element>> {
                 out.push(Element{ns,name:e.local_name().as_ref().to_owned(),attrs});
             }
             Event::End(_)=>{depth=depth.checked_sub(1).ok_or(Error::Invalid)?;}
-            Event::DocType(_)|Event::GeneralRef(_)=>return Err(Error::Unsupported),
+            Event::DocType(_)=>return Err(Error::Unsupported),
+            Event::GeneralRef(e)=>{if e.resolve_char_ref().map_err(|_|Error::Invalid)?.is_none() && quick_xml::escape::resolve_predefined_entity(e.as_ref()).is_none(){return Err(Error::Unsupported);}},
             Event::Text(e) if depth==0 && !e.as_ref().bytes().all(|b|b.is_ascii_whitespace())=>return Err(Error::Invalid),
             Event::Eof=>{if depth!=0||!root{return Err(Error::Invalid);}return Ok(out);}
             _=>{}

@@ -23,5 +23,150 @@ pub enum Anchor {
 pub struct Segment {pub text:String,pub source:Anchor}
 #[derive(Debug)]
 pub struct Document {pub segments:Vec<Segment>}
-/// Stub before the first missing-family witness. No product-tool accessibility claimed.
-pub fn read_document(_kind:Kind,_bytes:&[u8],_limits:Limits)->Result<Document,Error>{Err(Error::Unsupported("content reader not implemented"))}
+use std::io::Cursor;
+use calamine::Reader;
+fn invalid(e:impl std::fmt::Display)->Error{Error::Invalid(e.to_string())}
+fn archive_error(e:crate::archive::Error)->Error{match e{crate::archive::Error::Limit=>Error::Limit("archive"),crate::archive::Error::Unsupported=>Error::Unsupported("archive feature"),e=>invalid(format!("{e:?}"))}}
+struct Output {limits:Limits,bytes:usize,segments:Vec<Segment>}
+impl Output {
+ fn push(&mut self,text:String,source:Anchor)->Result<(),Error>{
+  if text.is_empty(){return Ok(());}if self.segments.len()>=self.limits.segments||text.len()>self.limits.text_bytes.saturating_sub(self.bytes){return Err(Error::Limit("output"));}
+  self.bytes+=text.len();self.segments.push(Segment{text,source});Ok(())
+ }
+}
+/// Extract without file/network access. Formulas use cached values only; no OCR.
+/// Hosts handling hostile inputs must additionally impose process CPU/memory limits.
+pub fn read_document(kind:Kind,bytes:&[u8],limits:Limits)->Result<Document,Error>{
+ if bytes.len()>limits.input_bytes{return Err(Error::Limit("input"));}
+ if limits.segments==0||limits.text_bytes==0||limits.expanded_bytes==0{return Err(Error::Limit("zero budget"));}
+ let mut out=Output{limits,bytes:0,segments:Vec::new()};
+ match kind {
+  Kind::Txt|Kind::Md=>{let text=std::str::from_utf8(bytes).map_err(invalid)?;if text.contains('\0'){return Err(invalid("NUL in text"));}for (i,line)in text.lines().enumerate(){out.push(line.to_owned(),Anchor::Line{line:i+1})?;}},
+  Kind::Csv=>{
+   let text=std::str::from_utf8(bytes).map_err(invalid)?;let header=text.lines().next().unwrap_or("");
+   let delimiter=[b',',b';',b'\t'].into_iter().max_by_key(|c|header.bytes().filter(|b|b==c).count()).unwrap();
+   let mut reader=csv::ReaderBuilder::new().delimiter(delimiter).has_headers(false).flexible(true).from_reader(bytes);
+   for(row,record)in reader.records().enumerate(){for(col,field)in record.map_err(invalid)?.iter().enumerate(){out.push(field.to_owned(),Anchor::Cell{sheet:"csv".into(),row:row as u32,col:col as u32})?;}}
+  },
+  Kind::Xls=>{let book=calamine::Xls::new(Cursor::new(bytes)).map_err(invalid)?;cells(book,&mut out)?;},
+  Kind::Xlsx|Kind::Xlsm|Kind::Xlsb|Kind::Ods=>{
+   let parts=parts(bytes,limits)?;
+   if kind==Kind::Ods {if parts.get("mimetype").map(Vec::as_slice)!=Some(b"application/vnd.oasis.opendocument.spreadsheet"){return Err(invalid("not an ODS package"));}}
+   else {
+    let ct=parts.get("[Content_Types].xml").ok_or_else(||invalid("missing content types"))?;
+    let types=crate::xml::elements(ct).map_err(archive_error)?;
+    let expected=match kind{Kind::Xlsm=>"application/vnd.ms-excel.sheet.macroEnabled.main+xml",Kind::Xlsb=>"application/vnd.ms-excel.sheet.binary.macroEnabled.main",_=>"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"};
+    if !types.iter().any(|e|e.attrs.get("ContentType").is_some_and(|s|s==expected)){return Err(invalid("wrong spreadsheet package type"));}
+   }
+   match kind{Kind::Xlsx|Kind::Xlsm=>cells(calamine::Xlsx::new(Cursor::new(bytes)).map_err(invalid)?,&mut out)?,Kind::Xlsb=>cells(calamine::Xlsb::new(Cursor::new(bytes)).map_err(invalid)?,&mut out)?,Kind::Ods=>cells(calamine::Ods::new(Cursor::new(bytes)).map_err(invalid)?,&mut out)?,_=>unreachable!()}
+  },
+  Kind::Pdf=>pdf(bytes,&mut out)?,
+  Kind::Docx|Kind::Odt|Kind::Pptx=>office(kind,bytes,&mut out)?,
+ }
+ if out.segments.is_empty(){return Err(Error::NonExtractible(if kind==Kind::Pdf{"PDF has no extractible text; OCR is separate and was not run"}else{"empty document"}));}
+ Ok(Document{segments:out.segments})
+}
+fn cells<RS:std::io::Read+std::io::Seek,R:Reader<RS>>(mut book:R,out:&mut Output)->Result<(),Error>{
+ let names=book.sheet_names().to_vec();if names.len()>out.limits.pages{return Err(Error::Limit("sheets"));}
+ for name in names{let range=book.worksheet_range(&name).map_err(|e|invalid(format!("{e:?}")))?;
+  if range.height().checked_mul(range.width()).is_none_or(|n|n>out.limits.segments){return Err(Error::Limit("cell range"));}
+  let(r0,c0)=range.start().unwrap_or((0,0));for(r,c,v)in range.used_cells(){out.push(v.to_string(),Anchor::Cell{sheet:name.clone(),row:r0+r as u32,col:c0+c as u32})?;}
+ }Ok(())
+}
+fn parts(bytes:&[u8],limits:Limits)->Result<std::collections::BTreeMap<String,Vec<u8>>,Error>{
+ let mut r=Cursor::new(bytes);let entries=crate::archive::directory(&mut r,limits.archive_entries,limits.input_bytes).map_err(archive_error)?;
+ let mut left=limits.expanded_bytes;let mut parts=std::collections::BTreeMap::new();
+ for e in entries{if e.name.ends_with('/'){continue;}let b=crate::archive::part(&mut r,&e,limits.input_bytes,left).map_err(archive_error)?;left-=b.len();
+  // Validate XML structure and expansion counts before handing it to a reader.
+  if e.name.ends_with(".xml"){
+   let elements=crate::xml::elements(&b).map_err(archive_error)?;let mut expansion=1usize;
+   for element in elements{for(k,v)in element.attrs{if k.ends_with("number-rows-repeated")||k.ends_with("number-columns-repeated"){
+    expansion=expansion.checked_mul(v.parse::<usize>().map_err(invalid)?).ok_or(Error::Limit("repetitions"))?;if expansion>limits.segments{return Err(Error::Limit("repetitions"));}
+   }}}
+  }
+  parts.insert(e.name,b);
+ }Ok(parts)
+}
+fn pdf(bytes:&[u8],out:&mut Output)->Result<(),Error>{
+ if !bytes.starts_with(b"%PDF-"){return Err(invalid("not PDF"));}
+ let options=lopdf::LoadOptions{strict:true,max_decompressed_size:Some(out.limits.expanded_bytes),..Default::default()};
+ let doc=lopdf::Document::load_mem_with_options(bytes,options).map_err(invalid)?;
+ if doc.is_encrypted(){return Err(Error::NonExtractible("encrypted PDF"));}
+ if doc.objects.len()>out.limits.segments{return Err(Error::Limit("PDF objects"));}
+ let pages=doc.get_pages();if pages.len()>out.limits.pages{return Err(Error::Limit("PDF pages"));}
+ let mut left=out.limits.expanded_bytes;
+ for(number,id)in pages{
+  let content=doc.get_page_content_with_limit(id,left).map_err(invalid)?;left=left.checked_sub(content.len()).ok_or(Error::Limit("PDF content"))?;
+  let text=doc.extract_text_with_limit(&[number],out.limits.expanded_bytes).map_err(invalid)?;
+  out.push(text,Anchor::Page{page:number})?;
+ }Ok(())
+}
+const W:&str="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const P:&str="http://schemas.openxmlformats.org/presentationml/2006/main";
+const A:&str="http://schemas.openxmlformats.org/drawingml/2006/main";
+const O:&str="urn:oasis:names:tc:opendocument:xmlns:office:1.0";
+const T:&str="urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+fn normalize_part(base:&str,target:&str)->Result<String,Error>{
+ if target.contains('\\')||target.contains(':'){return Err(invalid("external or invalid part"));}
+ let mut path:Vec<&str>=if target.starts_with('/') {Vec::new()}else{base.split('/').filter(|s|!s.is_empty()).collect()};
+ for component in target.split('/'){match component{""|"."=>{},".."=>{path.pop().ok_or_else(||invalid("part escapes package"))?;},s=>path.push(s)}}
+ let name=path.join("/");if !crate::archive::safe_part(&name){return Err(invalid("part path"));}Ok(name)
+}
+fn office(kind:Kind,bytes:&[u8],out:&mut Output)->Result<(),Error>{
+ let parts=parts(bytes,out.limits)?;
+ if kind==Kind::Odt{
+  if parts.get("mimetype").map(Vec::as_slice)!=Some(b"application/vnd.oasis.opendocument.text"){return Err(invalid("not ODT"));}
+  let b=parts.get("content.xml").ok_or_else(||invalid("missing content.xml"))?;
+  paragraphs(b,O,"document-content",T,out,|index|Anchor::Paragraph{part:"content.xml".into(),index})?;return Ok(());
+ }
+ let rels=crate::xml::elements(parts.get("_rels/.rels").ok_or_else(||invalid("missing root relationships"))?).map_err(archive_error)?;
+ let main=rels.iter().filter(|e|e.name=="Relationship"&&e.attrs.get("Type").is_some_and(|s|s.ends_with("/officeDocument"))).collect::<Vec<_>>();
+ if main.len()!=1||main[0].attrs.get("TargetMode").is_some_and(|s|s!="Internal"){return Err(invalid("ambiguous or external main part"));}
+ let main=normalize_part("",main[0].attrs.get("Target").ok_or_else(||invalid("missing target"))?)?;
+ let b=parts.get(&main).ok_or_else(||invalid("missing main part"))?;
+ if kind==Kind::Docx{paragraphs(b,W,"document",W,out,|index|Anchor::Paragraph{part:main.clone(),index})?;return Ok(());}
+ let presentation=crate::xml::elements(b).map_err(archive_error)?;
+ if presentation.first().is_none_or(|e|e.ns!=P||e.name!="presentation"){return Err(invalid("not PPTX"));}
+ let(base,file)=main.rsplit_once('/').unwrap_or(("",main.as_str()));let relpath=format!("{base}/_rels/{file}.rels");
+ let links=crate::xml::elements(parts.get(&relpath).ok_or_else(||invalid("missing slide relationships"))?).map_err(archive_error)?;
+ let mut slide=0;
+ for entry in presentation.iter().filter(|e|e.ns==P&&e.name=="sldId"){
+  slide+=1;if slide>out.limits.pages{return Err(Error::Limit("slides"));}
+  let id=entry.attrs.get("r:id").ok_or_else(||invalid("missing slide id"))?;
+  let matching=links.iter().filter(|e|e.attrs.get("Id")==Some(id)).collect::<Vec<_>>();
+  if matching.len()!=1||matching[0].attrs.get("TargetMode").is_some_and(|s|s!="Internal")||matching[0].attrs.get("Type").is_none_or(|s|!s.ends_with("/slide")){return Err(invalid("external/ambiguous slide"));}
+  let target=normalize_part(base,matching[0].attrs.get("Target").ok_or_else(||invalid("missing slide target"))?)?;
+  let b=parts.get(&target).ok_or_else(||invalid("missing slide"))?;
+  paragraphs(b,P,"sld",A,out,|paragraph|Anchor::Slide{slide,part:target.clone(),paragraph})?;
+ }Ok(())
+}
+fn paragraphs<F:Fn(usize)->Anchor>(bytes:&[u8],root_ns:&str,root_name:&str,text_ns:&str,out:&mut Output,anchor:F)->Result<(),Error>{
+ use quick_xml::{events::Event,name::ResolveResult,reader::NsReader,XmlVersion};
+ let mut reader=NsReader::from_reader(bytes);let mut buf=Vec::new();let mut stack:Vec<(String,String)>=Vec::new();let mut current:Option<String>=None;let mut para_depth=0;let mut index=0;
+ loop{
+  let(ns,event)=reader.read_resolved_event_into(&mut buf).map_err(invalid)?;
+  let ns=match ns{ResolveResult::Bound(n)=>n.0.to_owned(),ResolveResult::Unbound=>String::new(),_=>return Err(invalid("unknown namespace"))};
+  match event{
+   Event::Start(ref e)|Event::Empty(ref e)=>{
+    let name=e.local_name().as_ref().to_owned();if stack.is_empty()&&(ns!=root_ns||name!=root_name){return Err(invalid("wrong document root"));}
+    let empty=matches!(event,Event::Empty(_));
+    if ns==text_ns&&["p","h"].contains(&name.as_str()){
+     if current.is_some(){return Err(invalid("nested paragraphs"));}index+=1;current=Some(String::new());para_depth=stack.len()+1;
+    }
+    if let Some(text)=current.as_mut(){
+     let special=if ns==T&&name=="s"{let mut n=1;for a in e.attributes(){let a=a.map_err(invalid)?;if a.key.as_ref()=="text:c"{n=a.normalized_value(XmlVersion::Implicit1_0).map_err(invalid)?.parse::<usize>().map_err(invalid)?;}}Some((' ',n))}
+      else if ns==text_ns&&name=="tab"{Some(('\t',1))}else if ns==text_ns&&["br","line-break"].contains(&name.as_str()){Some(('\n',1))}else{None};
+     if let Some((c,n))=special{if n>out.limits.text_bytes.saturating_sub(text.len()){return Err(Error::Limit("paragraph"));}text.extend(std::iter::repeat_n(c,n));}
+    }
+    if !empty{stack.push((ns,name));}else if current.is_some()&&para_depth==stack.len()+1{out.push(current.take().unwrap(),anchor(index))?;}
+   },
+   Event::End(_)=>{if current.is_some()&&para_depth==stack.len(){out.push(current.take().unwrap(),anchor(index))?;}stack.pop().ok_or_else(||invalid("unbalanced XML"))?;},
+   Event::Text(e)=>{if let Some(text)=current.as_mut(){if text_ns==T||stack.iter().any(|(ns,n)|ns==text_ns&&n=="t"){let t=e.xml_content(XmlVersion::Implicit1_0);if t.len()>out.limits.text_bytes.saturating_sub(text.len()){return Err(Error::Limit("paragraph"));}text.push_str(&t);}}},
+   Event::GeneralRef(e)=>{if let Some(text)=current.as_mut(){if text_ns==T||stack.iter().any(|(ns,n)|ns==text_ns&&n=="t"){
+    let value=if let Some(c)=e.resolve_char_ref().map_err(invalid)?{c.to_string()}else{quick_xml::escape::resolve_predefined_entity(e.as_ref()).ok_or_else(||invalid("external entity"))?.to_owned()};text.push_str(&value);if text.len()>out.limits.text_bytes{return Err(Error::Limit("paragraph"));}
+   }}},
+   Event::DocType(_)=>return Err(Error::Unsupported("DTD")),
+   Event::Eof=>{if !stack.is_empty()||current.is_some(){return Err(invalid("incomplete XML"));}break;},_=>{}
+  }buf.clear();
+ }Ok(())
+}
