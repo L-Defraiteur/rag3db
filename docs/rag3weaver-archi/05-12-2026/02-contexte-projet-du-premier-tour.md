@@ -1,0 +1,25 @@
+# Contexte projet du premier tour — correctif borné du 5 décembre
+
+## Rouge conservé et changement produit
+
+Référence rouge : source 31b5d0dec5de0a28d654528f9bf78772e908d08a, rapport22 (docs sur 87ade89931), preuve privée archi-project-choice-20261204. Même demande HTTP réelle project=B, deux projets déclarés pour la même racine. B était déjà persisté au premier callback et conservé après réouverture dans ce cas, mais les projets et le choix étaient absents des tours modèle. Ce rouge reste intact.
+
+Correctif source e4ec99625e3250f863192fa2f38313690c894c61, branche codex/archi-project-context-runtime-05dec, WT neuf depuis 31b5 sur PC : /home/lucied/git_workspaces/archi/05-12-2026-project-context-runtime. ED et TTY consultés avant diff, aucun verrou/diff concurrent annoncé sur ces blocs. Produit : projects.rs et montage du contexte dans teammate.rs seulement, 25 lignes ajoutées. Aucun client TTY, outil/catalogue, droit ou interface publique modifié. La branche Recherche de concurrence est indépendante, non importée.
+
+projects.rs::task_project_context réutilise task_repository (racine principale d’origine, sinon dépôt) et declared_projects (projects.json). Candidats = déclarations dont repos contient exactement cette racine, mêmes sémantiques de chemins déclarés que la projection existante ; aucune ascendance, scan ou décision par basename. Projection de id/name seulement. Le choix est relu depuis la tâche actuellement enregistrée, et non déduit du candidat ou du projet implicite. selected=null sans choix explicite ; choix déclaré disparu garde son ID et declared=false, pas de remplacement inventé. Aucun appel de setter ni écriture. Source absente : candidats vides sans création ; source illisible : erreur exposée comme contexte indisponible, pas comme choix valide. Ces branches limites sont lues dans le code, non exercées par le témoin courant.
+
+Le montage du pas ajoute ce contexte à l’entrée du premier pas et à chaque nouvelle demande/instruction, avant l’appel du scout et la génération du pas. Les données sont présentées comme contexte hôte, non comme instructions ou permissions ; aucune sélection automatique par le raccord. Ceci n’injecte pas un nouveau service projet dans les graphes scouts : leur contrat d’entrée n’est pas changé. La route mailbox et son ordre start_teammate puis set_task_project ne sont PAS modifiés par ce lot.
+
+## Qualification exacte
+
+Témoin project_choice_http.rs byte-identique à 31b5 : blob Git 1dbad561cac0c901273b9be1b1396f66fc258a63. Source poussée et distante vérifiée AVANT lancement. Une passe native, même filtre exact, poste cpu/32G/j8/confineur, aucune génération fournisseur. Résultat 1/0/0, 0.91s ; validation-fhror1gv VERT/code0/restes=[]/nettoye=true.
+
+La première génération contient réellement : candidates=[aurora-fixture/Aurora fixture,borealis-fixture/Borealis fixture], root=racine synthétique, selected={id:borealis-fixture,name:Borealis fixture,declared:true}, source=projects.json. Le registre observé au callback porte B. Trois générations Callback locales, zéro modèle réel. Nouveau natif relire_les_taches : même backend 738e7a4c8fde, même agent_key agent:project-choice-f0141b et même B ; registre original identique octet pour octet après relecture. Aucun setter de projet dans le juge : B vient du project de la vraie requête HTTP.
+
+Ce vert qualifie l’exposition au premier tour dans CE cas et sa compatibilité avec la persistance du choix explicite. Il ne garantit pas l’ordre général de la route ; le callback favorable ne supprime pas le risque structurel décrit au rapport21. L’absence de choix automatique est assurée par le caractère purement lecteur de ce raccord, mais le parcours dynamique sans project n’est pas exercé ici. Choix interactif TTY, refus projet inconnu, racines alias, déclarations invalides, contexte projet de graphe enfant/scout, UI, F9/lib entière et intégration non qualifiés. Le modèle local finit sur absence de progrès, pas un accomplissement métier. Deux sessions simultanées, présence réciproque, adresse et livraison restent des jalons indépendants.
+
+## Reprendre et preuves
+
+Preuves PC seules à conserver : /home/lucied/.cache/rag3weaver-build/archi-project-context-runtime-20261205 ; source.json, run.sh/log, evidence-7b1f.json (nom historique de recette, source effective e4ec), summary.json et manifest.json. SHA256 manifeste 2a4e88f1729d0d3032760da7891091807c35c9234d419c58b93168e129b980bf ; preuve 0a53887f414051dccc38d7a8480b0d5917de90665c3947ca33d244ca6df778f7. Sous-module conservé au gitlink82df. Aucun job de ce lot actif ; WT propre après publication documentaire.
+
+Première suite utile : témoin sans choix explicite (deux candidats, selected=null, aucune mutation), puis sélection explicite et ordonnancement commun au lancement si mandat. Coordonner tout client TTY avec son propriétaire ; ne pas créer de hiérarchie projet ou d’ACL. Recherche garde poser_l_atelier/concurrence, aucun nouveau rejeu deuxTTY ici. Aucun fournisseur, Sairen, UI, fusion master, file ou déploiement. Ticket parent ouvert.
