@@ -322,3 +322,19 @@ pas de rejeu commande. Écart avec arrêt métier attendu, pas nouveau bug rendu
 ni causalité du vrai modèle établie. Premier rouge arrêté, runtime/plafond
 inchangés ; aucune réussite fabriquée. Avant tout correctif, contrat terminal
 bloqué à coordonner avec Archi. Preuves PC et SHAmanifest au rapport.
+
+
+## 5 décembre — contrôle remaining vide, refus conservé
+
+Sourceb64cd94d9c1786140ae1b207b4690be45c077e16, branchecodex/tty-empty-remaining-control-05dec.
+Rapport docs/tty/05-12-2026/02-cloture-en-echec-remaining-vide.md.
+UNE passe native1/0/0 : même commande code73, même demande/done/conclusion,
+succeeded:false conservé ; seul remaining de réponse devient vide.
+1pas/run,2LlmCall,1conclusion,1step_done false ; ended «fait sans plan»,
+teammate_running=false, ni question ni awaiting. Arrêt sans succès métier,
+pas attente humaine persistante. Comparaison ancien rouge78d8 :3pas/4générations,
+sans rejeu de ce rouge ni de commande. Runtime/plafond/TTY réel inchangés.
+Contrat proposé à discuter avec Archi : remaining=continuation entreprenable ;
+refus communiqué sans suite locale=remaining vide avec échec conservé ;
+attente humaine=protocole explicite, non texte libre. Aucun changement produit
+ou nouveau libellé implémenté. Preuves/manifest et limites au rapport.
