@@ -50,3 +50,17 @@ Trois contrôles initiaux inchangés (XLSX, texte, hors source), puis sources te
 seules, manquant, chemins/secret/symlink, sonde bornée et régressions raw/texte.
 Pas de modèle, dépôt en file ou déploiement. Premier nouveau rouge : arrêt et
 diagnostic avant suite ; aucun rouge de montage rebaptisé défaut produit.
+
+## Confirmation TTY et première composition
+
+TTY confirme trois états, défautUnavailable, gardes identiques et budgets ci-dessus.
+Pin sûr22cc (les gardes XML récentes excluent le premier vert ancien91ea).
+Composition minimale : archive.rs/xml.rs/format_probe.rs exacts de22cc et leurs
+seules dépendances ; pas de lecteur document, worker, catalogue ou outil ajouté.
+WorkingTree ouvre sous son autorité ; Snapshot/GitCommit/Component/Observed restent
+Unavailable. Le garde commun read_file_with refuse XLSX reconnu sans conseil,
+limite épuisée et I/O sont refus techniques ; inconnu non classé conserve le texte.
+La capacité ne promet pas un snapshot atomique en présence d’une écriture concurrente,
+comme la lecture texte existante ; aucune preuve de version ne doit en être déduite.
+Sans feature documents, pas de reconnaissance ; le témoin de refus exige cette feature.
+Mode raw inchangé. Première qualification à suivre, aucun vert présumé.

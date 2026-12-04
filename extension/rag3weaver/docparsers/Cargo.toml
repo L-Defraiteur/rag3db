@@ -9,3 +9,8 @@ description = "Reads documents (spreadsheets first) into a typed representation 
 calamine = "0.38"
 csv = "1"
 serde = { version = "1", features = ["derive"] }
+
+# Bounded format probe, composed from TTY pin 22cc3a4795.
+quick-xml = "=0.42.0"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+crc32fast = "1"
