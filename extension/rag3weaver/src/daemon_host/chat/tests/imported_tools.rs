@@ -54,6 +54,7 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
                 let request = turns[start].content.clone();
                 let tools: Vec<String> = opts.tools.iter().map(|t| t.name.clone()).collect();
                 let results: Vec<String> = turns[start..].iter().filter(|t| t.role == "tool").map(|t| t.content.clone()).collect();
+                eprintln!("FIXTURE request={request} tools={tools:?} results={results:?}");
                 seen.lock().unwrap().push((request.clone(), tools.clone(), results.clone()));
                 let reader = tools.iter().any(|t| t == "get_fiche");
                 assert_eq!(reader, !request.starts_with("C:"), "effective reader of {request}: {tools:?}");
@@ -100,6 +101,7 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
         .with_chats_root(dir.path().join("chats"))
         .with_runs_root(dir.path().join("runs"))
         .with_racines_de_code(roots()).with_chat_model(model.clone());
+    host.relire_les_taches();
     host.reread_chats();
     let reopened = host.hosted(&b_manifest).unwrap();
     assert_eq!(reopened.id, b.id);

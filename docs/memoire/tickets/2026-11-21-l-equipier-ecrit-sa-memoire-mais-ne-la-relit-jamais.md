@@ -53,3 +53,11 @@ pas de contournement par appel backend privilégié. Un refus par absence d'impo
 ne prouvera pas un ACL de projet ; importer explicitement constitue une autre
 politique à décider. Témoin à publier avant jeu ; seul ce test natif sera tenté
 sur PC sous poste/budget, aucun fournisseur ni mémoire personnelle.
+
+7306143411 : première commande sans features,0test/1984filtrés, pas vert.
+Diagnostic avant nouvelle tentative : chat/tests est sous cfg(test,code,
+rag3db-native). Recette corrigée vers cargo_magasin avec ces deux features,
+même target/poste/budget borné. Montage de réouverture relu : ajouter
+relire_les_taches avant contrôle de l'identité B ; with_racine_des_taches
+configure le chemin sans relire le registre. Aucun invariant produit testé
+à cette première commande ; journal premier essai conservé.
