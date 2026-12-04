@@ -118,3 +118,44 @@ fn a_steps_catalogue_reveals_its_new_backend_and_reads_only_its_contract() {
     }
     assert_eq!(schema(tools.tool_defs())["properties"]["backend"]["enum"], json!(["owned-contract"]), "other task is never offered");
 }
+
+#[test]
+fn a_step_discovers_shipped_templates_and_reads_their_contract_before_creating() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let _close = CloseHost(a.host.clone());
+    let files = TeammateFiles::new(d.path().join("task"), "parent/task");
+    let tools = Etanche {
+        host: &a.host, hosted: a.h.clone(), defs: vec![create_backend_tool_def()], files: None, hors_ligne: None,
+        notice: Duration::from_secs(60), boite: files.clone(), repli: Mutex::new(Vec::new()),
+        empreinte: (Arc::new(Mutex::new(Default::default())), 0), bus: None, run: "discovery".into(),
+    };
+    let defs = tools.tool_defs();
+    let surface = defs.iter().find(|t| t.name == "backend_templates").expect("a public template discovery surface, not examples in create_backend");
+    assert!(surface.parameters["properties"]["query"].is_object());
+    assert!(defs.iter().find(|t| t.name == "create_backend").unwrap().description.contains("backend_templates"));
+    let inv = ToolInvocation { handle: "#discovery".into(), bus: None, inbox: "parent/task".into(), scope: Arc::new(RunScope::default()), directory: None };
+    let call = |args: Value| ToolCall::new("discover", "backend_templates", args.to_string());
+    let listed: Value = serde_json::from_str(&tools.call_with(&call(json!({})), "discovery", &inv).content).unwrap();
+    assert_eq!(listed["ok"], true, "{listed}");
+    let root = crate::builtin_templates::root().unwrap();
+    let mut actual: Vec<String> = std::fs::read_dir(root.join("backends")).unwrap().map(Result::unwrap).filter(|e| e.path().join("backend.json").is_file()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    actual.sort();
+    assert_eq!(listed["templates"], json!(actual), "the actual creation source, not a second catalog");
+    let chosen = listed["templates"][0].as_str().expect("at least one shipped template");
+    let args = json!({"template":chosen,"path":"backend.json"});
+    for result in [tools.call(&call(args.clone())), tools.call_in(&call(args.clone()), "discovery"), tools.call_with(&call(args), "discovery", &inv)] {
+        let result: Value = serde_json::from_str(&result.content).unwrap();
+        assert_eq!(result["ok"], true, "{result}");
+        assert_eq!(result["content"].as_str().unwrap(), std::fs::read_to_string(root.join("backends").join(chosen).join("backend.json")).unwrap());
+    }
+    let filtered: Value = serde_json::from_str(&tools.call(&call(json!({"query":chosen}))).content).unwrap();
+    assert!(filtered["templates"].as_array().unwrap().contains(&json!(chosen)));
+    for args in [json!({"template":"../outside"}), json!({"template":chosen,"path":"../backend.json"}), json!({"template":chosen,"path":"/etc/passwd"}), json!({"path":"backend.json"}), json!({"query":false}), json!({"other":true})] {
+        let refused: Value = serde_json::from_str(&tools.call(&call(args)).content).unwrap();
+        assert_eq!(refused["ok"], false, "{refused}");
+        assert!(refused["error"].is_string());
+        assert!(refused.get("content").is_none());
+    }
+    assert!(DaemonHost::backends_created_by(&files).is_empty(), "discovery creates no backend");
+}
