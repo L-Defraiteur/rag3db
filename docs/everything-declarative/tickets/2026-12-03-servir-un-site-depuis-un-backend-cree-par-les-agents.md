@@ -241,3 +241,16 @@ Rechargementrefusésurbackendtâchecode,aucunerelecturevisiteurréussie. Stop
 sanscorrectif/rejeu ; suiteBanc décisionsscriptéesrespectantdeclareetordre
 vue/manifeste, pasextensiondedroits. Navigateur/filmnonlancés,0paid/dépôt/pose.
 Pièces banc-visitor-site-identity-20261204/verdict.json ; rougesantérieursintacts.
+
+### Vue puis routes ciblées livrées ; usage navigateur rouge
+
+[Rapport25](../../banc/04-12-2026/25-livraison-ciblee-et-format-visiteur.md),
+source6f0d90cd49 : livraison par declare ciblé+relectures exactes acquise sur
+atelier-vo/77aa2ce8b745 (vue puis manifeste, commits86e4/4f29), jugeAPI6verts.
+Globalnative0/1/0,28,74s : navigateur neuflocal40561/HD5,84s, rechercheinchangée
+HTTP200résultatstableauJSON ; vuescriptéeattendMarkdown→Rendu recherche inattendu.
+Filtre/fiche/stockrechargénonexercés. Export/trace conservés, imagefinaleinspectée.
+Secondrefusharnais nettoyage : demander parse/arret textecommeJSON ; panicmasque
+UImaisreçuspréservés. Portfermé,join/shutdownuniquenonatteints. Stop sansrejeu ;
+suiteBanc vueJSON+lectureHTTPtexte pourarrêt,sansdroits/routesparallèles/résultat
+secours. Pièces banc-visitor-targeted-declare-20261204/verdict.json.0paid/dépôt/pose.
