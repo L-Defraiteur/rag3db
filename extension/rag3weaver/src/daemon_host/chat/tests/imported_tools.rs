@@ -60,8 +60,9 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
                 assert_eq!(reader, !request.starts_with("C:"), "effective reader of {request}: {tools:?}");
                 let tool = if results.is_empty() {
                     match request.as_str() {
-                        "A:fiche" => Some(("put_fiche", json!({"record":{"name":"synthetic-project-fiche", "about":"synthetic knowledge repo-p revision fixture-r1 route.txt:1", "state":"current"}}))),
+                        "A:fiche" => Some(("put_fiche", json!({"record":{"name":"synthetic-project-fiche", "about":"synthetic knowledge repo-p revision fixture-r1 route.txt:1 source=sources/synthetic-project.md", "state":"current"}}))),
                         "A:source" => Some(("put_source", json!({"record":{"chemin":"sources/synthetic-project.md", "titre":"synthetic source", "contenu":"repo-p revision fixture-r1 route.txt:1", "origine":"envoi"}}))),
+                        "B:source" => Some(("get_source", json!({"record":{"chemin":"sources/synthetic-project.md"}}))),
                         "B:read" | "C:known-id" => Some(("get_fiche", json!({"record":{"name":"synthetic-project-fiche"}}))),
                         _ => panic!("unknown synthetic action {request}"),
                     }
@@ -75,7 +76,7 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
     };
     let path = memory.to_string_lossy().to_string();
     let (dir, host, _manifest, parent) = banc_avec(model.clone(), move |c| {
-        c["imports"] = json!([{"backend":path,"tools":["put_fiche","put_source","get_fiche"]}]);
+        c["imports"] = json!([{"backend":path,"tools":["put_fiche","put_source","get_fiche","get_source"]}]);
     });
     let roots = || crate::code_tree::Roots { config: dir.path().join("project-config"), data: dir.path().join("project-data") };
     let host = host.with_racines_de_code(roots());
@@ -90,7 +91,7 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
         host.chat_turn(&a.id, action).unwrap();
         let rows = seen.lock().unwrap();
         let result = rows.iter().rev().find(|r| r.0 == action && !r.2.is_empty()).expect("actual tool result");
-        assert!(result.2.iter().all(|r| serde_json::from_str::<Value>(r).unwrap()["ok"] == true), "{tool} succeeds through A: {:?}", result.2);
+        assert!(result.2.iter().all(|r| serde_json::from_str::<Value>(r).is_ok_and(|v| v["validation"]["accepted"] == true && v["result"]["uuid"].is_string())), "{tool} succeeds through A: {:?}", result.2);
     }
     let b_manifest = b.manifest.clone();
     let b_key = b.agent_key.clone();
@@ -108,7 +109,10 @@ fn two_project_tasks_share_sourced_memory_and_a_third_has_no_reader() {
     assert_eq!(host.tache(&parent, "synthetic-b").unwrap().agent_key, b_key);
     host.chat_turn(&b.id, "B:read").unwrap();
     let b_results: Vec<String> = seen.lock().unwrap().iter().filter(|r| r.0 == "B:read").flat_map(|r| r.2.clone()).collect();
-    assert!(b_results.iter().any(|r| r.contains("synthetic knowledge repo-p revision fixture-r1 route.txt:1")), "B reads persisted fiche: {b_results:?}");
+    assert!(b_results.iter().any(|r| r.contains("synthetic knowledge repo-p revision fixture-r1 route.txt:1 source=sources/synthetic-project.md")), "B reads persisted fiche: {b_results:?}");
+    host.chat_turn(&b.id, "B:source").unwrap();
+    let source_results: Vec<String> = seen.lock().unwrap().iter().filter(|r| r.0 == "B:source").flat_map(|r| r.2.clone()).collect();
+    assert!(source_results.iter().any(|r| r.contains("repo-p revision fixture-r1 route.txt:1")), "B reads persisted source through its own tools: {source_results:?}");
     // Third task is not granted the memory import. Known name must not bypass its actual toolbox.
     let (_c_dir, c_host, _c_manifest, c_parent) = banc(model);
     let c_host = c_host.with_racines_de_code(roots());

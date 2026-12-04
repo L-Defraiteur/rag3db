@@ -74,3 +74,12 @@ variable manifest inutilisée dans le nouveau harnais ligne77. Aucun test
 exécuté. Diagnostic avant diff : renommer uniquement en _manifest ; garder
 journal daemon-inventaire.log, publier avant nouvel inventaire. Aucun
 correctif produit ni affaiblissement des warnings.
+
+Premier jeu réel82cc9ff49a :0/1/0 en4.04s, journal premier-invariant.log.
+Diagnostic avant diff : le juge exigeait un ok racine absent du résultat
+graphe réussi. La trace prouve validation.accepted=true, result.uuid et
+data.author=agent:synthetic-a ; aucune erreur écriture observée. Corriger
+le juge vers ce contrat réel, pas une ACL. Ajouter lecture get_source par B
+et référence explicite au chemin source dans la fiche pour ne pas assimiler
+l'existence d'une source indépendante à la vérification de provenance.
+Ce rouge de harnais reste conservé ; B et C non encore atteints.
