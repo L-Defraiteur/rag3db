@@ -137,3 +137,20 @@ DictionaryFold::finish), vérifier que seule l’attente Reply est visible.
 Un graphe vide ou un acteur TAKEN ne prouve ni absence de blocage ni cycle.
 Témoin borné30s, sous poste cpu, target existant, mémoire32G,4jobs ;
 preuves sur luciepc dans lucivy-paresseux/ci74-luciole-20261204.
+
+### Verdict piste Luciole
+
+Carte consommateurs/producteurs, DAG, tâches et fermeture :
+../04-12-2026/02-acteur-luciole-et-attentes-ci74.md. Signal éprouvé : Reply
+visible avec warning10s, fold actif invisible au WaitGraph. Témoin contrôlé
+1PASS/0FAIL/0IGNORED en10,51s sur commit lucivy
+ad5cf3b8a9a7da1c726b479f6d5861a490934698, branche
+codex/lucivy-ci74-wait-visibility-20261204, distant vérifié.
+Aucun gel historique reproduit, aucun cycle prouvé, aucun runtime modifié.
+Perte de Reply : autre mécanisme possible (collect incomplet), diagnostic
+LUCIOLE_REPLY_TRACE existant, non observé historiquement.
+Prochaine action : sonde diagnostique relue des phases et états privés
+(compteur batch, fold, messages de fin) corrélée aux piles producteurs ;
+pas de répétition identique. Ticket toujours ouvert. Traces privées PC :
+/home/lucied/.cache/rag3weaver-build/lucivy-paresseux/ci74-luciole-20261204.
+Aucune relance CI/fusion/publication ; aucun processus du target restant.
