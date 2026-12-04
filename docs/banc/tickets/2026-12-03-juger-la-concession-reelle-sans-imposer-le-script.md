@@ -1041,3 +1041,7 @@ avec Archi94b4, aucun patch concurrent signalé ; correctif ne touche ni Scope,
 ni garde, ni metering, ni indice, ni registre lecteur TTY. Apports explicites suivis
 séparément ; noms connus du catalogue dynamique ne deviennent pas permanents par
 copie de GenOptions. Contrôles de provenance/ajouts et régressions avant dépôt interdit.
+
+### Reprise ED — composition arrivée/lecteur du 4 décembre
+
+Union 734b9ae120 (afb68ac644 + lecteur TTY d5072c1099), source propre reprise sur PC. Archi sans commande/édition active au dernier relevé ; TTY qualifie sa matrice séparée, ses sources ne sont pas modifiées ici. Le worker manque au target ED et doit être bâti depuis la source épinglée. Nouveau témoin arrival_reader_journey : réception réelle puis action de l'indice, exécution réelle et cellule rendue depuis sa réponse, refus hors source. Le modèle scripté ne reçoit aucun attendu métier. Écart source confirmé : direct=None et describe_document uniquement, donc pas de liaison read_document ; rouge requis avant correction. Aucun fournisseur, service ou dépôt en file.

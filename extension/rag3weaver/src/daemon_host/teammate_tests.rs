@@ -27,6 +27,7 @@ mod announced_command_still_gated;
 mod announced_path_outside_refused;
 mod asked_by_an_agent;
 mod attente_commande;
+mod arrival_reader_journey;
 mod author;
 mod bac_outside_root;
 mod bac_shell_lines;
