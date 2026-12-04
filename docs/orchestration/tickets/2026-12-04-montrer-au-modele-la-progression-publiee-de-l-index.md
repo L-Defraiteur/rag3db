@@ -85,3 +85,5 @@ showMenu(nora) a la même signature dans l’annuaire et dans le ticket 42. Le n
 Recette : passer de l’annuaire au ticket 42, puis faire Retour. Rejouer exactement showMenu(nora) à chaque position, vérifier la variation des entrées contextuelles et la stabilité de la cible et de la sémantique de textContact(nora). Un CLI humain et un agent peuvent se trouver sur deux écrans différents. Un raccourci déjà émis pour le ticket 42 garde sa destination ou devient invalide. Un cache du menu complet doit tenir compte de la navigation effective et des droits ; la seule clé Nora ne suffit pas.
 
 La [maquette interactive des références](../visions/maquettes/navigation-des-objets.html) explore les alias de projet `@nora` et `#42`, la fiche accessible par `info` et le menu selon le contexte. Les données et les actions sont simulées. Ouvrir le fichier dans un navigateur.
+
+Le [contrat des objets et actions](../visions/maquettes/objets-et-actions.md) et la seconde maquette comparent IDE, terminal et agent sur la pause d’une seule surveillance. Conception et contrôles locaux uniquement.
