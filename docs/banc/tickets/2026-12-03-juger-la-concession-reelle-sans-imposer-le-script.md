@@ -765,3 +765,15 @@ Aucun historique supprimé dans le parcours, step_done émis par le double et no
 appelé par le juge ; un seul parcours complet après preuve de différence.
 Même requête/projection/juge/droits, aucun changement produit, budget ou délai.
 Arrêt au premier nouveau rouge après correction ; PC seul, zéro payé/dépôt/pose/UI.
+
+### Terminaison alignée et parcours API clos — 231286a942
+
+[Rapport13](../04-12-2026/13-terminaison-du-double-et-parcours-catalogue-clos.md) :
+isolé f5d324108f0/1/0(4115/4096), puis même historique1/0/0 ; source231286a942,
+unique parcours complet1/0/0 en10,24s, juge métier six contrôles VERTS.
+Les6241tokens complets sont conservés ; Mock final aligné32768 déjàannoncés,
+sans changement de politique/limite produit ni réduction d'historique.
+Double émet step_done après fiche ; outil ok/succeeded et boîteSucceeded attestés.
+30→31appels : seulement clôture, aucune sonde en plus. 44contrôles de rapprochement,
+rouge6241/4096 et17pièces historiques intacts. API scriptée acquise dans ces
+bornes ; pas DeepSeek, frontend/visiteur ni équipier persistant. Zéro payé/pose/dépôt.
