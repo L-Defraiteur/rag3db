@@ -1712,7 +1712,7 @@ impl Step {
             },
             ToolDef {
                 name: NOTIFY_USER.into(),
-                description: "Tell the user at once, in the middle of your work, that an action her request waited for is done: a server started (give its address), a file written (its path), a command finished (its result). She sees it now, apart from your reply; then go on.".into(),
+                description: "Send a brief update directly to the user during work. Use it when an important discovery, an obstacle or your next action is worth sharing. Include the address, path or result when something the user is waiting for is ready. Routine tool calls may stay silent.".into(),
                 parameters: json!({ "type": "object", "properties": {
                     "message": { "type": "string", "description": "what is done, in one short sentence, in her language" },
                     "link": { "type": "string", "description": "the address or the path that serves her (example: http://localhost:5173/)" }
