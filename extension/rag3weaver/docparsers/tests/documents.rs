@@ -35,6 +35,9 @@ fn limits_unknown_formats_and_wrong_containers_are_explicit(){
 #[test]
 fn namespaces_are_semantic_and_spoofed_package_types_are_refused(){
  assert!(read_document(Kind::Docx,&fixture("spoofed.docx"),Limits::default()).is_err(),"wrong main content type must not become DOCX");
+}
+#[test]
+fn renamed_xml_prefix_preserves_slide_identity(){
  let d=read_document(Kind::Pptx,&fixture("aliased-slides.pptx"),Limits::default()).expect("XML prefix alias must preserve relationship identity");
  assert_eq!(d.segments[0].text,"Diapo logique un 907");
 }
