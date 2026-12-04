@@ -34,3 +34,64 @@ fn one_scripted_conclusion_is_shown_once_even_if_its_copy_overtakes_tokens() {
             "a single generated conclusion must not become two rendered answers: {proof}");
     }
 }
+
+/// Opt-in because its input is private evidence from the native host witness.
+/// Both branches use the real SSE client and a loopback TCP relay; only the
+/// second branch deliberately delays Token delivery, without changing payloads.
+#[test]
+#[ignore = "requires native local-host capture in TTY_CONCLUSION_CAPTURE"]
+fn native_conclusion_over_local_transport_is_visible_once() {
+    use std::io::{Read,Write};
+    use std::sync::atomic::AtomicBool;
+    use crate::{endpoint::Endpoint,flux};
+    let input=std::env::var("TTY_CONCLUSION_CAPTURE").expect("native capture path");
+    let capture:serde_json::Value=serde_json::from_slice(&std::fs::read(input).unwrap()).unwrap();
+    assert_eq!(capture["model_calls"].as_array().unwrap().len(),1);
+    assert_eq!(capture["mailbox"].as_array().unwrap().iter().filter(|l|l["kind"]=="step_done").count(),1);
+    assert!(capture["mailbox"].as_array().unwrap().iter().any(|l|l["kind"]=="ended"&&l["text"]=="fait sans plan"));
+    for delay_tokens in [false,true] {
+        let source=capture["frames"].as_array().unwrap();
+        let mut order=Vec::new();
+        for row in source {
+            if delay_tokens && row["frame"]["evenement"]["kind"]=="Token" {continue;}
+            order.push(row.clone());
+            if delay_tokens && row["frame"]["evenement"]["line"]["origin"]=="host_copy" {
+                order.extend(source.iter().filter(|r|r["frame"]["evenement"]["kind"]=="Token").cloned());
+            }
+        }
+        assert_eq!(order.len(),source.len(),"the relay must neither invent nor lose events");
+        let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address=listener.local_addr().unwrap().to_string();
+        let wire=order.clone();
+        let server=std::thread::spawn(move ||{
+            let(mut socket,_)=listener.accept().unwrap();socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let mut request=Vec::new();let mut b=[0u8;1];
+            while !request.ends_with(b"\r\n\r\n"){socket.read_exact(&mut b).unwrap();request.push(b[0]);assert!(request.len()<8192);}
+            socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n").unwrap();
+            // A new local relay's SSE ids are monotonic; the captured payloads
+            // retain the original host ids, recorded separately in `order`.
+            for(i,row)in wire.iter().enumerate(){write!(socket,"id: {}\ndata: {}\n\n",i+1,row["frame"]).unwrap();}
+            socket.write_all(b"event: diagnostic_done\ndata: {}\n\n").unwrap();socket.flush().unwrap();
+        });
+        let ep=Endpoint{address,token:"local-replay-only".into(),user_token:None};
+        let mut v=Vue::new(200,true);let mut history=Vec::new();let mut snapshots=Vec::new();let mut received=Vec::new();
+        let result=flux::suivre(&ep,&["agent","tokens","mailbox"],None,&AtomicBool::new(false),&mut ||{},|t|{
+            if t.event=="diagnostic_done" {return flux::Suite::Couper;}
+            if let Ok(frame)=serde_json::from_str::<serde_json::Value>(&t.data){
+                v.trame(&frame);let delta=v.prendre_lignes().into_iter().map(|l|l.texte).collect::<Vec<_>>();
+                history.extend(delta.clone());snapshots.push(json!({"received_id":t.id,"history_delta":delta,"live":v.en_cours}));received.push(frame);
+            }
+            flux::Suite::Continuer
+        }).unwrap();server.join().unwrap();
+        assert_eq!(result.1,flux::Fin::Coupe);
+        assert_eq!(received,order.iter().map(|r|r["frame"].clone()).collect::<Vec<_>>(),"wire order and contents must match the declared relay");
+        v.tick(Instant::now()+Duration::from_secs(5));history.extend(v.prendre_lignes().into_iter().map(|l|l.texte));
+        let count=history.iter().filter(|s|s.contains("Conclusion transport853")).count()+usize::from(v.en_cours.contains("Conclusion transport853"));
+        let proof=json!({"native_model_calls":1,"native_step_done":1,"controlled_token_delay":delay_tokens,"original_order":source,"relay_order":order,"received":received,"snapshots":snapshots,"history":history,"live":v.en_cours,"visible_conclusions":count});
+        if let Ok(dir)=std::env::var("TTY_CONCLUSION_RENDER_PROOFS"){
+            std::fs::write(std::path::Path::new(&dir).join(if delay_tokens{"relay-delayed.json"}else{"relay-natural.json"}),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();
+        }
+        eprintln!("[tty-native-render-summary] {}",json!({"controlled_token_delay":delay_tokens,"frames":received.len(),"visible_conclusions":count,"model_calls":1,"step_done":1}));
+        assert_eq!(count,1,"one real captured conclusion rendered twice (controlled token delay={delay_tokens}); native generation and closure counts remain one");
+    }
+}
