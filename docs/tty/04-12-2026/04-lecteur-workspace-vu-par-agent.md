@@ -83,3 +83,19 @@ build_services : conserver CALL_VIEW et l'autorité du workspace.
 Aucune correction partagée ni relance native après le premier rouge à ce stade.
 Les propriétaires sont consultés avant diff de raccord ; les autres formats restent
 suivis dans le ticket de familles, après le même XLSX et son refus hors périmètre.
+
+## Préparation du raccord après nouvelle consigne
+
+Composition0814c0fb7d : CP49917 exact, sondes22cc exactes, bibliothèque complète
+et entrée read_file_attachment_contract conservées. Conflits de composition
+réduits aux dépendances et déclaration de module docparsers ; aucun vert transféré.
+Module workspace_documents.rs préparé seul : aucun enregistrement/runtime activé
+à ce pin. Source fournie par l'appelant, ByteRead CP, check_current avant/après,
+lecture8MiB, SHA et pagination32(64max), worker22cc réel voisin de l'exécutable hôte
+s'il est installé/exécutable, prlimit512MiB/CPU5s/deadline8s/FD32/écriture0/core0,
+transport32MiB. Aucun PATH de workspace ni fallback disque/inprocess. Les erreurs
+worker/timeout/protocole ne sont jamais des documents vides réussis.
+Le point d'offre intrinsèque PreparedBackend::describe et le dispatch restent à
+accorder avec ED ; agent.rs/chat/teammate_tools non touchés. Archi confirme absence
+de verrou source/services et demande de factoriser le sélecteur déjà existant
+avant toute utilisation. Le module préparatoire n'est pas encore compilé ni qualifié.
