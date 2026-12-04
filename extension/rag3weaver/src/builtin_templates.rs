@@ -394,8 +394,13 @@ pub(crate) fn livre_of(manifest: &Path) -> PathBuf {
 
 /// **Note qu'un manifeste vient du gabarit livré `builtin`**, juste après qu'il est écrit.
 pub fn record(manifest: &Path, builtin: &str) -> Result<(), String> {
+    record_from(manifest, manifest, builtin)
+}
+
+/// Record a prepared manifest under its final path before that path is published.
+pub(crate) fn record_from(manifest: &Path, prepared: &Path, builtin: &str) -> Result<(), String> {
     let content: Value = serde_json::from_slice(get(builtin).ok_or_else(|| format!("aucun gabarit livré « {builtin} »"))?).map_err(|e| format!("{builtin} : {e}"))?;
-    let ecrit = std::fs::read(manifest).map_err(|e| format!("{} : {e}", manifest.display()))?;
+    let ecrit = std::fs::read(prepared).map_err(|e| format!("{} : {e}", prepared.display()))?;
     let livre = Livre { builtin: builtin.to_string(), content, written: blake3::hash(&ecrit).to_hex().to_string() };
     let p = livre_of(manifest);
     if let Some(d) = p.parent() {

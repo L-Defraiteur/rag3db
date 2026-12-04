@@ -178,3 +178,14 @@ après copie avant configuration ; capturer visibilité finale et instantané
 à CHAQUE retour (types, DB, root, launched_from, templates, livre). Aucun
 backend/index/modèle ni Sairen. Rouge attendu à conserver et diagnostiquer
 avant correction ; aucun nouveau passage TTY, Archi garde l'original inchangé.
+
+Rouge prépublié45fb113e8e : **0/1/0,0.06s,rc101**. Config/data initialement
+absentes, premier retenu après copie : manifeste final déjà visible. Second
+retourne OK/reused sur JSON typé valide MAIS database/root/launched_from
+incorrects et livre absent. Observation avant assertion ; ELF/bruts archivés
+avant correction. Cette publication prématurée déterministe n'est pas le
+même stderr cp qu'Archi, mais confirme l'initialisation partagée non atomique.
+Un verrou sur poser seul ne protège pas le fast path de l'hôte qui voit le
+fichier. Correction prévue : réemployer with_tree_registration, préparer à
+l'écart, écrire la provenance pour le chemin final puis publier atomiquement.
+Pas de suppression/réparation silencieuse d'installation incomplète existante.
