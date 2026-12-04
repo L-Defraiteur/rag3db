@@ -45,3 +45,16 @@ aucun produit partagé, UI, donnée pro, LLM réel, file ou déploiement.
 ## Reprise Archi après dépendance du cache — 4 décembre
 
 Source 00f4a33fae : commentaire include! seul corrigé, assertions inchangées. Nouveau refus de compilation E0277 (ToolDef non Serialize et String + &String), déjà présents au journal E0753 conservé. Aucune session ni invariant produit atteint ; arrêt sans autre correction. Voir [rapport 18](../../rag3weaver-archi/04-12-2026/18-reprise-du-temoin-projet-presence.md).
+
+## Prépublication Recherche : contrôle d'inscription concurrente isolé
+
+Base historique9862db9571, témoin nativeTTY laissé à Archi. Deux appels directs
+attach_with(false), UNE racine non Git factice, mêmes config/hôte. Sonde
+cfg(test) après création du dossier et avant copie du manifeste ; contrôleur
+hors section critique retient le premier et fait arriver le second. Aucune
+attente de deux entrants dans le verrou, aucun nouveau verrou produit.
+Capturer avant assertions les deux retours/résolutions, état prépublication,
+inscriptions/bases et indexings=0. Oracle deux acceptations/même identité/
+une inscription. Même fichier test à rejouer ensuite sur base Recherche,
+seulement APRÈS conservation et diagnostic du premier résultat. Pas de
+remove, index métier, modèle réel, Sairen, TTY natif ou correctif runtime.

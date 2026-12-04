@@ -19,6 +19,10 @@ use std::process::Command;
 
 use serde_json::Value;
 
+// A test-only observation gate; not a production synchronization mechanism.
+#[cfg(test)]
+pub(crate) static REGISTRATION_DIRECTORY_CREATED_FOR_TEST: std::sync::OnceLock<Box<dyn Fn(&Path) + Send + Sync>> = std::sync::OnceLock::new();
+
 /// Où vivent les manifestes et les bases.
 #[derive(Debug, Clone)]
 pub struct Roots {
@@ -263,6 +267,8 @@ pub fn add_files_with(roots: &Roots, tree: &Path, from: &str, name: Option<&str>
     // nom que backend.json, ou venir d'un chemin donné).
     let gabarit = source.ancestors().find(|a| a.file_name().is_some_and(|n| n == "templates")).ok_or("le manifeste de --from n'est pas sous un dossier templates/")?;
     std::fs::create_dir_all(&dossier).map_err(|e| format!("{} : {e}", dossier.display()))?;
+    #[cfg(test)]
+    if let Some(observe) = REGISTRATION_DIRECTORY_CREATED_FOR_TEST.get() { observe(&dossier); }
     copy(gabarit, &dossier.join("templates"), false)?;
 
     m["name"] = Value::String(name.clone());
