@@ -590,3 +590,14 @@ prétendus. Critère du conducteur à corriger/qualifier séparément (métadonn
 colonnes + valeurs de plage), et distinction entête/données à porter explicitement.
 Aucun code métier, réponse, source interne ou backend référence fourni ; pas de
 catalogue parallèle, fournisseur, paiement, dépôt ou contact autre fil.
+
+### Vérificateur brut repris séparément, sans produit
+
+Nouvelle tête/WT Banc04-12-2026-raw-sample-verifier, anciens deux rouges gelés.
+Module de TEST seulement, predicate historique reproduit puis contrôles sur
+les vrais reçus existants : identité document/feuille/requête, colonnes et ordre,
+valeurs/positions comparées à l'aperçu du même document. Négatifs autre document,
+autre feuille, colonnes réordonnées, valeurs décalées et rangée déplacée, chacun
+avec baseline positive exigée. Aucun normaliseur/nom de colonne métier imposé.
+Après qualification du critère, un SEUL nouveau parcours natif justifié avec
+mêmes outils ; aucune modification produit ou ancien verdict/film.

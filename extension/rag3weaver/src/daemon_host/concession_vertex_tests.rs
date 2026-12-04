@@ -541,3 +541,6 @@ fn public_capacity_discovery_reads_an_original_document_sample() {
     let observed=state.lock().unwrap().clone();let evidence=super::concession_observation::take(&fixture);save(&proof,"capacity-discovery.json",&observed);save(&proof,"capacity-final-observation.json",&evidence);fixture.finish().unwrap();
     assert_eq!(observed["sample_observed"],true,"first missing link: {}",observed["gap"]);
 }
+
+#[path = "concession_sample_verifier.rs"]
+mod raw_sample;
