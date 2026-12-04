@@ -245,3 +245,54 @@ Aucun test actif après le refus. Cargo.lock privé de l'ancien worktree recoup�
 SHA c40231838fb42b416b3e8455f66384c1e4625df4cb24084f2a28da56ebe502c8.
 Suite TTY203 du produit09cf acquise séparément, capture/relais toujours non qualifiés
 sur cette composition. Aucun accès Sairen/enclave de production/provider/tablette.
+
+## Composition isolée09cf : capture native et SON relais qualifiés
+
+Préparation autorisée après2f427478ee, uniquement dans le worktree isolé luciepc.
+Codeparsers matérialisé par clone Git LOCAL --no-hardlinks --no-checkout depuis
+l'ancien worktree TTY, source vérifiée propre et possédant le commit. Checkout
+détaché exact **82df8c08f833fb6fe4a1362dfba7c7288bc7c27f**, parent et sous-module
+propres, gitlink inchangé ; ni --remote, import d'une autre tête ou changement source.
+
+Produit qualifié **09cf3c8f9ad9d0342a28a58a5a503f8640de33c9**, base master
+d5beef3300d43ff3155ad9dcd2a75409dd3e7bda. Tête d'exécution2f427478ee : seul diff
+au produit, ce ticket documentaire ; aucun diff sous extension/rag3weaver. Les
+quatre chemins de code de la composition restent exactement ceux revus.
+
+Préconditions vérifiées avant l'UNIQUE capture : HEAD/propreté sous-module et
+parent, dépendance vendor/tree-sitter-scss présente, Cargo metadata --offline
+--locked --no-deps rc0, marqueur .arbre-du-target au chemin du worktree hôte,
+plafond32GiB, poste cpu mémoire32GiB/jobs8, disque187GiB disponibles. Le marqueur
+sous-modules du target est géré par sa garde normale, pas falsifié. Target hôte
+/home/lucied/.cache/rag3weaver-build/target-tty-conclusion-isolated-host-r1-04dec ;
+le target TTY n'est ni vidé ni utilisé par la compilation hôte. Ancien refus de
+provenance et sous-module absent conservés séparément, sans masquer leurs verdicts.
+
+**Capture native1/0/0,1,65s,rc0**, validation-tj2y32gn VERT/restes[]/nettoyétrue.
+Vrai hôte HTTP/SSE isolé, modèle seul scripté : un appel modèle, un step_done
+réel,304fragments,315trames ; texte reçu identique à l'émis, fin utile
+"fait sans plan". Reçu FRAIS native-r2-observed.json, SHA256
+4cff89901c061a0fd11df6d49bd4f5611fcd1c130f7bf11dcd121d8e4d49d89a.
+
+Puis uniquement le relais sur CE reçu et le même produit : **1/0/0,0,06s,rc0**.
+315payloads comparés dans chacun des deux ordres, **1affichage** dans l'ordre
+capturé et **1affichage** quand les tokens sont retardés par le relais de test.
+La différence d'ordre reste contrôlée ; aucun ordre personnel/Sairen n'est prétendu
+observé. Cas opt-in joué explicitement --ignored, aucun ignoré dans le bilan demandé.
+Target TTY existant réutilisé normalement, sans purge ni modification manuelle.
+Pas de nouveau test TTY général : ses203verts acquis sur09cf restent distincts.
+Ainsi la composition isolée a ses203tests TTY précédents + capture native fraîche
++ relais frais ; aucun vert de l'ancienne branche n'est transféré.
+
+Preuves privées PC :
+/home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-04-conclusion-isolated/
+native-r2.{source,product,log,rc}, native-r2-full.log, native-r2-observed.json,
+native-r2-validation-verdict.json, native-r2-metadata.{json,log},
+native-r2-submodule*, native-r2-target*, native-r2-qualified.json ;
+relay-r2.{source,product,log,rc}, relay-r2/relay-{natural,delayed}.json ;
+native-r2-proof-sha256.txt (SHA 6f68ecada8e3921d88889b587d8da2e07a3730e8729756a14cc94a9eac8b45fc).
+Aucun nouveau rouge. Pas de test encore actif. Parent/sous-module propres avant
+cette écriture documentaire ; Cargo.lock privé de l'ancien worktree intact, SHA
+c40231838fb42b416b3e8455f66384c1e4625df4cb24084f2a28da56ebe502c8 recoupé.
+Aucun changement source, F9, file/enqueue, enclave de production, Sairen, fournisseur
+ou déploiement. Qualification locale seulement, intégration/landed non affirmés.
