@@ -665,3 +665,15 @@ SHA exacts, fin attestée et zéro génération modèle ; aucune règle fournie 
 Persistance et généralisation trois lignes du DOUBLE SCRIPTÉ acquises par
 rapprochement, pas catalogue complet ni conception DeepSeek. Aucun nouveau run,
 paiement ou dépôt. Rouge initial 2a2f60e5e5 et toutes ses preuves inchangés.
+
+## Suite recherche catalogue — 4 décembre
+
+Reçus indépendants `banc-concession-customer-probes-20261203-1801` : filtre et
+fiches vrais, recherche naturelle absente. Banc prolonge le scénario complet TTY
+sans fixture/runner parallèle : après ses étapes actuelles, déclaration d'une
+recherche sur Vehicule via gabarit commun, relecture puis requête neuve conservée
+intacte côté juge, fiche du résultat et recoupement documentaire discriminant.
+Vise d'abord l'API native, sans prétendre le frontend visiteur/IDE acquis.
+Sans service dense, nommer la voie réellement jouée (plein texte BM25 si tel est
+le reçu). Aucun attendu ni référence juge dans les réponses du double. PC seul,
+pas de fournisseur, paiement, déploiement ou dépôt. Arrêt au premier rouge.
