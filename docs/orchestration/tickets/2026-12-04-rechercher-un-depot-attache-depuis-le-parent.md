@@ -187,3 +187,31 @@ Preuves PC attached-routing-scp-red-06,10f/765451B, manifest
 Voir rapport « SCP sans utilisateur : rouge isolé observé » et « Réemploi du
 reçu par ED ». C7 a relayé les champs, réserves fichiers consignées ; aucune
 union Archi/F9/file/déploiement ni message interfil Recherche supplémentaire.
+
+### Correction SCP et avis précis sur la réservation ED4d3a50ab88
+
+Reprise autorisée du rouge1e5dd2fe73/rapport51a09843ce : uniquement public_remote,
+puis exact SCP et contrôles d'assainissement si vert, chacun une fois. Avant
+repli, distinguer URI admise, URI explicite interdite, SCP reconnaissable et
+chemin local. Sans user@, une autorité DNS pointée est requise ; un alias nu
+`custom:org/repo` est ambigu avec un schéma inconnu et reste refusé. Un préfixe
+DNS suivi de : et d'un chemin sans // d'autorité est traité comme SCP selon
+la grammaire Git, même si Url::parse y voit un schéma opaque. Aucun repli pour
+une URI `scheme://`, chemin local/Windows, autorité invalide ou donnée de
+contrôle. Schémas non admis, file/local et secrets restent refusés/assainis.
+Contrôles prépubliés avant implémentation ; aucun changement carte/suiveur/droits.
+
+Avis à relayer par C7, proposition ED4d3a50ab88 relue : **non bloquant / accord
+sur la réservation de carte_si_avance à ED pour signature et construction du
+payload de transport uniquement**, avec un champ `identity` contenant
+label/root/context.target/git, sans index ni compteurs. Pas de nouveau calcul
+Git, pas d'inférence de root depuis manifest/repo/titre, pas d'autorité donnée
+par l'affichage. Recherche garde target_receipt/public_remote/résolution,
+et la capture UNIQUE initiale dans attach_with partagée entre texte et carte.
+ED peut projeter le même objet, pas rappeler target_receipt depuis la carte.
+Archi garde suiveur/destinataire/verdict ; aucun de ses blocs réservé à ED.
+**Bloquant pour composer le raccord complet :** arrêter ensemble le stockage
+et la provenance de l'instantané d'exécution retrouvé par show_progress et
+après relecture. Une identité relue dans Git courant ne remplace pas celle de
+l'index démarré ; une propriété React seule ne suffit pas à ces parcours.
+Aucun champ/stockage nouveau livré ici, aucun accord d'union ou d'intégration.

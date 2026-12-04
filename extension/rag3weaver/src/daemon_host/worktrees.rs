@@ -2504,7 +2504,28 @@ mod identity_receipt_tests {
             ("git@git.example:org/server.git?token=secret", Some("git.example/org/server")),
             ("file:///private/project", None),
             ("/private/project", None),
-        ] { assert_eq!(public_remote(raw).as_deref(), expected, "public identity of a synthetic remote"); }
+            ("git.example:org/server.git?token=secret#fragment", Some("git.example/org/server")),
+            ("git.example:/org/server.git", Some("git.example/org/server")),
+            ("ftp://git.example/org/server.git", None),
+            ("custom.protocol://git.example/org/server.git", None),
+            ("file:org/server.git", None),
+            ("custom:org/server.git", None),
+            ("./git.example:org/server.git", None),
+            ("/tmp/git.example:org/server.git", None),
+            ("C:\\private\\server.git", None),
+            ("C:/private/server.git", None),
+            ("git.example://org/server.git", None),
+            ("git@bad..example:org/server.git", None),
+            ("git@-bad.example:org/server.git", None),
+            ("git@git.example:", None),
+            ("git@git.example:org/ser\nver.git", None),
+        ] {
+            let actual = public_remote(raw);
+            for secret in ["user", "password", "token=", "secret", "fragment"] {
+                assert!(!actual.as_deref().unwrap_or("").contains(secret), "synthetic secret in public identity");
+            }
+            assert_eq!(actual.as_deref(), expected, "public identity of a synthetic remote");
+        }
     }
 
     #[test]
