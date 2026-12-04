@@ -1,0 +1,249 @@
+//! Workspace document service: authorized FileSource bytes, existing parser worker,
+//! bounded page of anchored results. No path fallback, backend import or model.
+use crate::code_tools::{ByteRead, FileSource};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+const MAX_TRANSPORT: u64 = 32 * 1024 * 1024;
+fn executable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    path.metadata()
+        .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+/// A trusted installed sibling, never selected by a tool argument or the workspace.
+fn worker() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let parent = exe.parent()?;
+    let parent = if parent.file_name().is_some_and(|s| s == "deps") {
+        parent.parent()?
+    } else {
+        parent
+    };
+    let worker = parent.join("docparse");
+    (executable(&worker)
+        && executable(Path::new("/usr/bin/timeout"))
+        && executable(Path::new("/usr/bin/prlimit")))
+    .then_some(worker)
+}
+pub fn available() -> bool {
+    worker().is_some()
+}
+pub fn definition() -> Value {
+    json!({"name":"read_document","description":"Read an authorized workspace document as bounded text/cached values with source anchors. No data-backend import needed. TXT, MD, CSV, PDF text (no OCR), DOCX main body, ODT, PPTX slide text, XLSX/XLSM/XLS/XLSB/ODS cached cells. No macros, formulas or external links are executed. offset/limit page the segments; use returned sha256 to pin later pages. Unsupported byte sources and technical limits are explicit refusals.","inputSchema":{"type":"object","additionalProperties":false,"required":["path"],"properties":{
+    "path":{"type":"string","minLength":1,"description":"Relative virtual path in the current authorized workspace/source."},
+    "format":{"type":"string","enum":["txt","md","csv","pdf","docx","odt","pptx","xlsx","xlsm","xls","xlsb","ods"],"description":"Reader family; default is filename extension. The parser verifies the bytes; an extension alone does not prove a format."},
+    "offset":{"type":"integer","minimum":0,"maximum":100000},"limit":{"type":"integer","minimum":1,"maximum":64},
+    "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$","description":"Refuse Changed if the source differs from the earlier page."}
+    }}})
+}
+
+/// The caller supplies the same selected source as its other file tools.
+pub fn read(source: &dyn FileSource, args: Value) -> Result<Value, String> {
+    jsonschema::validator_for(&definition()["inputSchema"])
+        .map_err(|e| e.to_string())?
+        .validate(&args)
+        .map_err(|e| e.to_string())?;
+    let path = args["path"]
+        .as_str()
+        .ok_or("read_document: path required")?;
+    let mut stream=match source.open_bytes(path)? {
+        ByteRead::Stream(stream)=>stream,ByteRead::Unavailable=>return Err("Unavailable: this source provides no authorized byte stream; no local-disk or lossy-text fallback".into()),
+        ByteRead::Missing=>return Err(format!("Missing: {path}")),
+    };
+    stream.check_current()?;
+    let format = args["format"]
+        .as_str()
+        .or_else(|| Path::new(path).extension().and_then(|s| s.to_str()))
+        .ok_or("Unsupported: document format must be specified")?
+        .trim_start_matches('.')
+        .to_ascii_lowercase();
+    docparsers::document::Kind::try_from(format.as_str()).map_err(|e| e.to_string())?;
+    let max_input = docparsers::document::Limits::default().input_bytes;
+    let mut bytes = Vec::new();
+    stream
+        .by_ref()
+        .take(max_input as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("read_document: source I/O: {e}"))?;
+    stream.check_current()?;
+    if bytes.len() > max_input {
+        return Err("Limit: document source exceeds 8 MiB".into());
+    }
+    let sha256 = format!("{:x}", Sha256::digest(&bytes));
+    if args["sha256"]
+        .as_str()
+        .is_some_and(|wanted| wanted != sha256)
+    {
+        return Err("Changed: document fingerprint differs from the requested page".into());
+    }
+    let worker =
+        worker().ok_or("Unavailable: trusted resource-limited document worker is not installed")?;
+    let response = run_worker(&worker, &format, &bytes)?;
+    stream.check_current()?;
+    let doc = &response["document"];
+    let segments = doc["segments"]
+        .as_array()
+        .ok_or("Technical refusal: document worker returned no segments")?;
+    let scope = doc["scope"]
+        .as_str()
+        .ok_or("Technical refusal: document worker returned no coverage")?;
+    let warnings = doc["warnings"]
+        .as_array()
+        .ok_or("Technical refusal: document worker returned no warning status")?;
+    let offset = (args["offset"].as_u64().unwrap_or(0) as usize).min(segments.len());
+    let limit = args["limit"].as_u64().unwrap_or(32) as usize;
+    let end = (offset + limit).min(segments.len());
+    Ok(
+        json!({"result":{"source":{"path":path,"sha256":sha256},"scope":scope,"status":response["status"],
+        "segments":&segments[offset..end],"offset":offset,"total_segments":segments.len(),"remaining":segments.len()-end,
+        "next_offset":if end<segments.len(){Some(end)}else{None},"warnings":warnings.iter().take(16).collect::<Vec<_>>(),"warnings_total":warnings.len(),"warnings_remaining":warnings.len().saturating_sub(16)}}),
+    )
+}
+fn run_worker(worker: &Path, format: &str, bytes: &[u8]) -> Result<Value, String> {
+    let mut child = Command::new("/usr/bin/timeout")
+        .args([
+            "--kill-after=1s",
+            "8s",
+            "/usr/bin/prlimit",
+            "--as=536870912",
+            "--cpu=5",
+            "--fsize=0",
+            "--core=0",
+            "--nofile=32",
+            "--",
+        ])
+        .arg(worker)
+        .arg(format)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Technical refusal: cannot start document worker: {e}"))?;
+    let mut input = child
+        .stdin
+        .take()
+        .ok_or("Technical refusal: worker stdin unavailable")?;
+    let output = child
+        .stdout
+        .take()
+        .ok_or("Technical refusal: worker stdout unavailable")?;
+    let errors = child
+        .stderr
+        .take()
+        .ok_or("Technical refusal: worker stderr unavailable")?;
+    let (status, out, err, write) = std::thread::scope(|s| {
+        let writer = s.spawn(move || input.write_all(bytes));
+        let stdout = s.spawn(move || {
+            let mut b = Vec::new();
+            output
+                .take(MAX_TRANSPORT + 1)
+                .read_to_end(&mut b)
+                .map(|_| b)
+        });
+        let stderr = s.spawn(move || {
+            let mut b = Vec::new();
+            errors.take(4097).read_to_end(&mut b).map(|_| b)
+        });
+        (child.wait(), stdout.join(), stderr.join(), writer.join())
+    });
+    let status = status.map_err(|e| format!("Technical refusal: worker wait: {e}"))?;
+    let out = out
+        .map_err(|_| "Technical refusal: worker stdout thread")?
+        .map_err(|e| e.to_string())?;
+    let err = err
+        .map_err(|_| "Technical refusal: worker stderr thread")?
+        .map_err(|e| e.to_string())?;
+    if out.len() as u64 > MAX_TRANSPORT || err.len() > 4096 {
+        return Err("Limit: document worker transport".into());
+    }
+    let response: Value = serde_json::from_slice(&out).map_err(|_| {
+        format!("Technical refusal: worker status {status}, invalid or missing JSON protocol")
+    })?;
+    if !status.success() {
+        return Err(format!(
+            "Document refused: {}",
+            response["error"].as_str().unwrap_or("worker error")
+        ));
+    }
+    write
+        .map_err(|_| "Technical refusal: worker stdin thread")?
+        .map_err(|e| format!("Technical refusal: worker input: {e}"))?;
+    if !["extracted", "partial"].contains(&response["status"].as_str().unwrap_or("")) {
+        return Err("Technical refusal: unexpected document worker status".into());
+    }
+    Ok(response)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::code_tools::{Snapshot, WorkingTree};
+    #[test]
+    fn source_only_reader_keeps_real_xlsx_anchors_pagination_and_scope() {
+        assert!(
+            available(),
+            "the trusted parser sidecar must be built before this explicit integration witness"
+        );
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let bytes = include_bytes!("../docparsers/tests/fixtures/stock.xlsx");
+        std::fs::write(root.path().join("stock.xlsx"), bytes).unwrap();
+        std::fs::write(outside.path().join("stock.xlsx"), bytes).unwrap();
+        let source = WorkingTree::new(root.path());
+        let answer = read(&source, json!({"path":"stock.xlsx","limit":32})).unwrap();
+        let data = &answer["result"];
+        assert_eq!(data["source"]["path"], "stock.xlsx");
+        assert!(
+            data["segments"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|s| s["text"] == "VO-00018"
+                    && s["source"]["Cell"]["sheet"] == "Stock VO"
+                    && s["source"]["Cell"]["row"] == 3
+                    && s["source"]["Cell"]["col"] == 0),
+            "real discriminant and exact cell: {answer}"
+        );
+        assert!(data["remaining"].as_u64().unwrap() > 0);
+        let next = read(
+            &source,
+            json!({"path":"stock.xlsx","offset":32,"limit":2,"sha256":data["source"]["sha256"]}),
+        )
+        .unwrap();
+        assert_eq!(next["result"]["segments"].as_array().unwrap().len(), 2);
+        let refused = read(&source, json!({"path":outside.path().join("stock.xlsx")})).unwrap_err();
+        assert!(
+            refused.contains("relative") || refused.contains("outside"),
+            "scope, not parse refusal: {refused}"
+        );
+        let stale = read(
+            &source,
+            json!({"path":"stock.xlsx","sha256":"0".repeat(64)}),
+        )
+        .unwrap_err();
+        assert!(stale.contains("Changed"));
+        assert_eq!(
+            std::fs::read(root.path().join("stock.xlsx")).unwrap(),
+            bytes
+        );
+        eprintln!(
+            "[workspace-document-service] {}",
+            json!({"inside":answer,"next":next,"outside_refusal":refused,"stale_refusal":stale})
+        );
+    }
+    #[test]
+    fn text_only_source_has_no_byte_or_disk_fallback() {
+        let source = Snapshot::new(
+            "text-only",
+            [(
+                "stock.xlsx".into(),
+                "This String is not the original workbook bytes".into(),
+            )],
+        );
+        let error = read(&source, json!({"path":"stock.xlsx"})).unwrap_err();
+        assert!(error.contains("Unavailable"));
+    }
+}

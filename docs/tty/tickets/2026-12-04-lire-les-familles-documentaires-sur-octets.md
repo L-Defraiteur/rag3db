@@ -1,6 +1,6 @@
 # Lire les familles documentaires sur octets autorisés
 
-- **État** : en cours — reconnaissance XLSX rouge publiée, lecteurs par familles à qualifier
+- **État** : en cours — bibliothèque/worker douze formats qualifiés ; raccord produit séparé à prouver
 - **Famille** : produit
 - **Gravité** : pièces jointes non exploitables sans extraction réelle et repères source
 - **Atteignable en service** : oui, bibliothèque ; accessibilité produit reste une preuve séparée
@@ -33,3 +33,32 @@ PC : /home/lucied/git_workspaces/tty/04-12-2026-format-probe, branche
 codex/tty-format-probe-04dec. Target privé target-tty-format-probe-04dec.
 Premier rouge 5c36a8239a et ses bruts conservés. Reconnaissance : uniquement
 conteneur OOXML, pas promesse de validité de toutes les cellules.
+
+
+## Résultat bibliothèque et suites
+
+Pin22cc3a47958074c4258ba7af92e75b767cda5d1f : 11/0/0 contenu +1/0/0 reconnaissance,
+aucun ignoré. Les six incréments ci-dessus sont réalisés au niveau bibliothèque,
+avec fixtures discriminantes et repères ; 17 réponses réelles du worker plafonné
+sont conservées sur PC. PDF image non extractible, PDF mixte partiel et warnings,
+paquet trompeur, alias XML et plage hostile couverts. Rapport lié :
+../04-12-2026/03-lecteurs-documentaires-par-famille.md.
+
+À reprendre par propriétaire : CP/ED outil réellement autorisé/catalogue/refus
+texte, Archi arrivée de PJ/flux autorisé et isolation/transport du processus,
+compositeur lockfile consommateur et F9. Aucun de ces raccords n'est livré ici.
+Les fonctions par chemin historiques ne deviennent pas bornées par déduction.
+OCR, autres parties DOCX/notes PPTX/rendu/macro restent hors couverture explicite.
+Ticket reste en cours pour ces suites ; aucune dépendance à la réception générique
+n'a empêché de prouver les lecteurs natifs.
+
+
+## 4 décembre : première preuve agent, offre manquante
+
+Sourcee6d4b603cc : 0/1/0 natif2,40s, validation-ehur7bdk. Le vrai list_files voit
+le XLSX, mais aucun lecteur documentaire candidat n'est offert parmi41outils.
+Aucun import ou backend de données créé. Lecture/repères/refus hors workspace et
+matrice agent non joués ; arrêt au premier rouge et verdict conservé.
+Rapport04-lecteur-workspace-vu-par-agent.md. C7 autorise ensuite identification du
+raccord minimal avec ED (catalogue), CP (ByteRead49917 qualifié) et Archi (source de
+vue/processus). Aucun runtime partagé ni nouvelle qualification modifié ici.
