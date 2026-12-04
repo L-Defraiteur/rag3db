@@ -13,8 +13,9 @@ async function openCard(ref){let rows=await call('/card.json',{filter:field('ref
 function searchRows(value){if(!Array.isArray(value))throw Error('Rendu recherche JSON inattendu');let seen=new Set();for(let x of value){let d=x&&x.data||x;if(!d||typeof d.ref!=='string'||!d.ref.trim()||seen.has(d.ref))throw Error('Référence publique absente ou ambiguë');seen.add(d.ref)}return value;}
 async function search(){let q=document.querySelector('#query').value;let rows=searchRows(await call('/search.json',{query:q}));ui.refs=rows.map(x=>(x.data||x).ref);ui.rows=rows;show(ui.rows);ui.phase='search'}
 async function filter(){let max=Number(document.querySelector('#price').value);let rows=await call('/filter.json',{filter:field('prix_ttc','lt',max)});ui.rows=rows.filter(x=>ui.refs.includes((x.data||x).ref)).sort((a,b)=>ui.refs.indexOf((a.data||a).ref)-ui.refs.indexOf((b.data||b).ref));show(ui.rows);ui.phase='filtered'}
+async function reloadCard(){ui.refreshing=true;try{await openCard(ui.card.ref);if(document.querySelector('#price').value.trim()!=='')await filter();else await search();ui.phase='card'}finally{ui.refreshing=false}}
 function guarded(f){return ()=>f().catch(e=>{document.querySelector('#error').textContent=e.message;ui.phase='error'})}
-document.querySelector('#search').onclick=guarded(search);document.querySelector('#filter').onclick=guarded(filter);document.querySelector('#reload').onclick=guarded(()=>openCard(ui.card.ref));
+document.querySelector('#search').onclick=guarded(search);document.querySelector('#filter').onclick=guarded(filter);document.querySelector('#reload').onclick=guarded(reloadCard);
 </script></html>"#;
 
 use super::*;
@@ -60,15 +61,17 @@ pub(super) fn exercise(fixture:&mut dealer::DealerFixture,state:&Value,proof:&Pa
         save(proof,"visitor-stock-readback-before-reload.json",&json!({"backend_id":id,"response":readback,"purpose":"independent judge confirms actual store before visitor refresh"}));
         let stored=readback.as_ref().expect("stock readback failed");assert_eq!(stored["result"].as_array().unwrap().len(),1);
         assert_eq!(stored["result"][0]["data"]["ref"],before["ui"]["card"]["ref"]);assert!(json_price_eq(&stored["result"][0]["data"]["prix_ttc"],&json!(12345)));
-        n.cliquer("#reload");n.attendre("ui.card&&ui.card.prix_ttc===12345||ui.phase==='error'","backend price visible after reload");
+        n.cliquer("#reload");n.attendre("ui.card&&ui.card.prix_ttc===12345&&!ui.refreshing||ui.phase==='error'","backend price visible after reload");
         hold(&mut n,proof,"visitor_card_after_stock_reload",3);
     }
     let after=n.evaluer("({ui,audit,error:document.querySelector('#error').textContent,storage:{local:Object.keys(localStorage),session:Object.keys(sessionStorage)},url:location.href,cookies:document.cookie})");save(proof,"visitor-after-reload.json",&after);
+    let coherence=std::process::Command::new("python3").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/banc/concession_view_coherence.py")).arg("--proof").arg(proof).arg("--output").arg(proof.join("visitor-coherence-verdict.json")).status().unwrap();
     let movie=n.end_the_film().unwrap();save(proof,"visitor-film.json",&json!({"movie":movie,"base":base,"backend_id":id,"same_backend_instance_transferred_to_existing_serve":true,"test_supplied_routes_or_html":false,"admin_token_supplied":false}));drop(n);
     owner.finish().expect("plain-text stop, join and unique backend shutdown; receipt retained even in failure");
     assert!(search_ok&&filter_ok&&card_ok,"visitor frontend failure, retained all observations and film");
     assert!(json_price_eq(&after["ui"]["card"]["prix_ttc"],&json!(12345.0)));assert_eq!(after["ui"]["card"]["ref"],before["ui"]["card"]["ref"]);
     assert!(movie.is_ok());
+    assert!(coherence.success(),"view/list/filter coherence judge refused; film and closure retained");
 }
 
 
