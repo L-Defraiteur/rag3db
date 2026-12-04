@@ -677,3 +677,17 @@ Vise d'abord l'API native, sans prétendre le frontend visiteur/IDE acquis.
 Sans service dense, nommer la voie réellement jouée (plein texte BM25 si tel est
 le reçu). Aucun attendu ni référence juge dans les réponses du double. PC seul,
 pas de fournisseur, paiement, déploiement ou dépôt. Arrêt au premier rouge.
+
+### Recherche catalogue : premier rouge `fcd69a7bfd`
+
+[Rapport09](../04-12-2026/09-recherche-catalogue-declaree-refus-du-graphe-libre.md) :
+0/1/0,10,06s. Recherche commune rattachée/rechargée/relue dans le backend créé ;
+sonde naturelle neuve inchangée refusée par run_graph (`SearchSourceNode` hors
+politique des graphes libres). Filtre/fiches verts dans ce même parcours,
+VO-00072 recoupée aux pièces ; recherche et fiche naturelle NONQUALIFIÉES.
+Catalogue agent après déclaration sans `search_vo`, façade limitée aux neuf
+outils communs. C7 coordonne ED/Archi pour le chemin autorisé d'outil déclaré,
+Banc garde le témoin. Aucune permission élargie, aucun appel direct alternatif,
+aucun rejeu après rouge. Trois appels agent utiles + une sonde juge ajoutés,
+deux répétitions d'arrêt du wrapper conservées. API native distincte du frontend
+visiteur non prouvé. Zéro paiement/déploiement/dépôt ; films et preuves précédentes intacts.
