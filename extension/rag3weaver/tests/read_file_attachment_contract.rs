@@ -137,3 +137,7 @@ fn an_authorized_byte_source_refuses_probable_secret_paths() {
     std::fs::write(root.path().join(".env"), "TEST_ONLY=not-a-secret").unwrap();
     assert!(WorkingTree::new(root.path()).open_bytes(".env").is_err());
 }
+
+// Exercise the exact TTY probe witness in the consumer's locked dependency graph.
+#[path = "../docparsers/tests/format_probe.rs"]
+mod composed_probe;
