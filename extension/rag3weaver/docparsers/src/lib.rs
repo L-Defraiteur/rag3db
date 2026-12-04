@@ -7,6 +7,7 @@
 mod archive;
 mod xml;
 pub mod format_probe;
+pub mod document;
 
 use calamine::{open_workbook, Data, Reader, Xlsx, XlsxError};
 use serde::{Deserialize, Serialize};
