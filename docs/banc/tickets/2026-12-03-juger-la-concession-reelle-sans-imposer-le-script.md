@@ -784,3 +784,16 @@ Source/code_tools peut rendre du texte lossy, secours FileTools refuse le non-UT
 coordination CP/documents et raccord des pièces à confirmer avant diff runtime.
 Cas préparés NON JOUÉS, aucune capacité produit nouvelle revendiquée. Banc garde
 parcours public/sonde ; ni Vertex ni action sur le lot visiteur.
+
+### Réception Archi : occurrence et source autorisée, contrat avant interface
+
+[Premier contrat et témoin préparé](../../rag3weaver-archi/04-12-2026/02-occurrence-de-piece-a-la-reception.md),
+base dca5a00a0d. Correction du constat trop bref : le sélecteur Composer accepte déjà
+les non-images ; TaskThread les sérialise dans images, et request_images::save refuse
+le MIME non-image. La réception générique XLSX est donc manquante après le sélecteur,
+pas absente du sélecteur. Aucun signal d'arrivée déduit de files/create_backend.
+Occurrence liée au reçu réel/task/source autorisée/version hôte, contenu distinct
+d'identité et de portée ; ne crée aucun droit d'outil. Images existantes préservées,
+interface publique inchangée. Partage : Archi réception ; TTY détection ; CP lecture ;
+ED action/catalogue final du tour. Protocole minimal préparé NON EXÉCUTÉ, aucun rouge
+ou vert natif revendiqué ; aucune détection/politique d'outil implémentée ici.

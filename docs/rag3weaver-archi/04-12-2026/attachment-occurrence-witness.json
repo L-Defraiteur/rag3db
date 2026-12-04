@@ -1,0 +1,57 @@
+{
+  "status": "prepared_not_executed",
+  "source": "dca5a00a0ddb742ccec149fdf5fa59d538ae211b",
+  "entry": "real Composer selector -> TaskThread.forHost -> POST /ide/teammate/mailbox -> post_to_teammate",
+  "provider_calls": 0,
+  "scout_calls": 0,
+  "public_api_change": false,
+  "cases": [
+    {
+      "id": "image-compatibility",
+      "fixture": "tiny valid PNG",
+      "observations": [
+        "selector accepts",
+        "images envelope",
+        "host saves image under task",
+        "mailbox image reference; no embedded bytes"
+      ],
+      "expected": "existing image contract unchanged"
+    },
+    {
+      "id": "generic-ingress-current-gap",
+      "fixture": "small stable UTF8 file named piece.txt, non-image MIME",
+      "observations": [
+        "selector accepts non-image",
+        "forHost preserves exact bytes",
+        "current images envelope",
+        "host rejects MIME"
+      ],
+      "expected_current": "non-image is not an accepted attachment occurrence; no XLSX detection claim"
+    },
+    {
+      "id": "future-occurrence",
+      "phase": "after input contract agreed and before fix",
+      "fixture": "two requests with same filename and same bytes",
+      "expected": [
+        "different occurrence identities linked to real request receipts",
+        "same content hash allowed",
+        "host-authorized source exact bytes",
+        "no bytes injected in mailbox/prompt"
+      ]
+    },
+    {
+      "id": "isolation",
+      "phase": "after input contract agreed",
+      "expected": [
+        "other task cannot resolve occurrence",
+        "hostile filename cannot grant external path access",
+        "client MIME/hash/by never become authority"
+      ]
+    },
+    {
+      "id": "mixed-input",
+      "phase": "contract decision required before implementation",
+      "expected": "explicit acceptance/failure semantics preserving image behavior, no implicit atomicity claim"
+    }
+  ]
+}
