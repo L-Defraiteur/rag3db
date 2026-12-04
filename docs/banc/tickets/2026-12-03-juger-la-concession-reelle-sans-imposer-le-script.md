@@ -1010,3 +1010,12 @@ GenOptions.tools/ToolChoice finaux, avis éphémère, sans réception/read_file 
 TTY lecteur en cours non importé ; seules découverte réellement offerte et données
 reconnues par probe22cc peuvent alimenter l'avis. Contrôles readonly puis vrai tour,
 texte et choix/retrait requis avant toute qualification ; arrêt premier nouveau rouge produit.
+
+### Premier passage du hook et défaut de montage d'adaptateur
+
+fcd0c0f465 : Store10/0/0 +vrai XLSX1/0/0 (indice visible) +texte trompeur1/0/0
+(sans indice). Puis options0/1/0, avant adaptateur : fixture sans dossier tâche,
+Store::open ne peut canonicalize files.dir. Refus/diagnostic conservés dans
+arrival-hint-hook-20261204-qual-v1 ; correction strictement locale de trois fixtures
+avant Store::open d'écriture, pas de création ajoutée au runtime readonly ni oracle
+assoupli. Poursuite autorisée des montages prouvés ; arrêt prochain rouge produit.

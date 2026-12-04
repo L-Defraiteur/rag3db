@@ -15,6 +15,7 @@ fn actual_adapter_recomputes_choices_revocation_and_version_without_persisting_n
     let w = d.path().join("workspace");
     std::fs::create_dir(&w).unwrap();
     let files = TeammateFiles::new(d.path().join("task"), "A");
+    std::fs::create_dir(&files.dir).unwrap();
     let store = Store::open(&files, &w, 4096).unwrap();
     let r = store
         .put(
@@ -115,6 +116,7 @@ fn denied_roots_do_not_probe_or_create_state_even_with_discovery_offered() {
     let w = d.path().join("workspace");
     std::fs::create_dir(&w).unwrap();
     let files = TeammateFiles::new(d.path().join("task"), "A");
+    std::fs::create_dir(&files.dir).unwrap();
     let store = Store::open(&files, &w, 4096).unwrap();
     let r = store
         .put(
@@ -195,6 +197,7 @@ fn actual_agent_refresh_does_not_advise_a_tool_revoked_by_its_own_guard() {
     let w = d.path().join("workspace");
     std::fs::create_dir(&w).unwrap();
     let files = TeammateFiles::new(d.path().join("task"), "A");
+    std::fs::create_dir(&files.dir).unwrap();
     let store = Store::open(&files, &w, 4096).unwrap();
     let r = store
         .put(
