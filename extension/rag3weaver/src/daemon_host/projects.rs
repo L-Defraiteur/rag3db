@@ -141,6 +141,23 @@ impl DaemonHost {
         (project_id(&name), name, true)
     }
 
+    /// Read-only launch context: membership is declared data, not a choice or a grant.
+    /// Read the current registered task because an explicit launch choice may have been
+    /// persisted after the runner took its initial task snapshot.
+    pub(crate) fn task_project_context(&self, task: &super::taches::Tache) -> Result<Value, String> {
+        let task = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(&task.manifest).cloned().unwrap_or_else(|| task.clone());
+        let root = task_repository(&task);
+        let declared = self.declared_projects()?;
+        let candidates: Vec<Value> = declared.iter().filter(|p| {
+            p["repos"].as_array().into_iter().flatten().filter_map(Value::as_str).any(|r| Path::new(r) == root.as_path())
+        }).map(|p| json!({ "id": p["id"], "name": p["name"] })).collect();
+        let selected = task.project.as_ref().map(|id| {
+            let known = declared.iter().find(|p| p["id"].as_str() == Some(id.as_str()));
+            json!({ "id": id, "name": known.map(|p| p["name"].clone()), "declared": known.is_some() })
+        });
+        Ok(json!({ "source": "projects.json", "root": root, "candidates": candidates, "selected": selected }))
+    }
+
     /// **A backend a task created plugs into the task's project** (lot 10d3b): a declared project takes it among its
     /// backends; the implicit project of the task's repository is declared, with its repository, to take it.
     pub(crate) fn plug_into_task_project(&self, files: &super::teammate::TeammateFiles, manifest: &str) -> Result<(), String> {
