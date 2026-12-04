@@ -144,3 +144,16 @@ la recherche de contrat via backend_templates réellement offert après la fiche
 si aucune déclaration de routes accessible n'en sort, arrêt documenté au premier
 chaînon, sans injecter contrat interne ou recette dans le prompt. PC,0paid,droits
 inchangés, ni service exposé ni dépôt. Les preuves précédentes restent figées.
+
+### Scénario visiteur prolongé — premier rouge du harnais
+
+[Rapport Banc19](../../banc/04-12-2026/19-scenario-visiteur-borne-du-harnais.md),
+sourcef4543b9db5 :0/1/0,110,77s,validation-a8g3rcoqROUGE. But visiteur ajouté
+sans recette ; branche scriptée prévue vers découverte publique du contrat.
+Mais dépassement attente110s AVANT sauvegarde snapshot/state : résultat de la
+recherche de contrat NONOBSERVÉ, aucune absence produit déduite. Piste source
+stage61 nonterminal après step_done(false), causalité non attestée faute tours.
+Premier travail restant Banc : sauvegarder état/tours avant timeout puis lire
+réponse terminale, sans relever délai ni rejouer à l'aveugle. Pas de nouveau run.
+Aucun serveur/navigateur/film visiteur, paiement/droits/déploiement/dépôt ; rouge18
+et anciennes preuves intacts. Verdict privé banc-visitor-contract-discovery-20261204.
