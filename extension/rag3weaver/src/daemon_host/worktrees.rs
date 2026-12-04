@@ -30,17 +30,41 @@ pub struct HoteDesWorktrees {
 
 /// A public remote identity, never the transport URL, its credentials or query/fragment.
 fn public_remote(raw: &str) -> Option<String> {
-    if let Ok(url) = url::Url::parse(raw.trim()) {
-        if !matches!(url.scheme(), "http" | "https" | "ssh" | "git") { return None }
-        let host = url.host_str()?;
-        let path = url.path().trim_matches('/').trim_end_matches(".git");
-        return (!path.is_empty()).then(|| format!("{host}/{path}"));
+    if raw.chars().any(char::is_control) { return None }
+    let raw = raw.trim();
+    if raw.contains('\\') { return None }
+    if let Ok(url) = url::Url::parse(raw) {
+        if matches!(url.scheme(), "http" | "https" | "ssh" | "git") {
+            let host = url.host_str()?;
+            let path = url.path().trim_matches('/').trim_end_matches(".git");
+            return (!path.is_empty()).then(|| format!("{host}/{path}"));
+        }
+        // A DNS SCP authority can be parsed as an opaque URL scheme. Only its
+        // explicit Git shape may fall through; scheme:// never gets a second meaning.
     }
-    let (host, path) = raw.trim().split_once(':')?;
-    let host = host.rsplit('@').next()?;
+    if raw.contains("://") { return None }
+    let (authority, path) = raw.split_once(':')?;
+    if authority.contains('/') { return None }
+    let (user, host) = match authority.rsplit_once('@') {
+        Some((user, host)) => {
+            if user.is_empty() || !user.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c)) { return None }
+            (Some(user), host)
+        }
+        None => (None, authority),
+    };
+    // Without an explicit user, a bare alias is indistinguishable from an
+    // unsupported URI scheme. Require a DNS-shaped dotted host, not a local drive.
+    if host.len() > 253 || (user.is_none() && !host.contains('.')) { return None }
+    if !host.split('.').all(|label| {
+        !label.is_empty() && label.len() <= 63
+            && label.as_bytes()[0].is_ascii_alphanumeric()
+            && label.as_bytes()[label.len() - 1].is_ascii_alphanumeric()
+            && label.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    }) { return None }
     let path = path.split(['?', '#']).next()?.trim_matches('/').trim_end_matches(".git");
-    if host.is_empty() || host.contains(['/', ' ', '\\']) || path.is_empty() || host.chars().chain(path.chars()).any(char::is_control) { return None }
-    Some(format!("{host}/{path}"))
+    // Do not reinterpret a malformed credential-bearing URL as a repository path.
+    if path.is_empty() || path.contains(['@', ':']) { return None }
+    Some(format!("{}/{path}", host.to_ascii_lowercase()))
 }
 
 /// These facts are read locally on the already attached root; no fetch, no content acquisition.
