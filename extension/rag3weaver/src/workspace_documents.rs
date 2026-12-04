@@ -28,10 +28,10 @@ fn worker() -> Option<PathBuf> {
         && executable(Path::new("/usr/bin/prlimit")))
     .then_some(worker)
 }
-pub(crate) fn available() -> bool {
+pub fn available() -> bool {
     worker().is_some()
 }
-pub(crate) fn definition() -> Value {
+pub fn definition() -> Value {
     json!({"name":"read_document","description":"Read an authorized workspace document as bounded text/cached values with source anchors. No data-backend import needed. TXT, MD, CSV, PDF text (no OCR), DOCX main body, ODT, PPTX slide text, XLSX/XLSM/XLS/XLSB/ODS cached cells. No macros, formulas or external links are executed. offset/limit page the segments; use returned sha256 to pin later pages. Unsupported byte sources and technical limits are explicit refusals.","inputSchema":{"type":"object","additionalProperties":false,"required":["path"],"properties":{
     "path":{"type":"string","minLength":1,"description":"Relative virtual path in the current authorized workspace/source."},
     "format":{"type":"string","enum":["txt","md","csv","pdf","docx","odt","pptx","xlsx","xlsm","xls","xlsb","ods"],"description":"Reader family; default is filename extension. The parser verifies the bytes; an extension alone does not prove a format."},
@@ -41,7 +41,7 @@ pub(crate) fn definition() -> Value {
 }
 
 /// The caller supplies the same selected source as its other file tools.
-pub(crate) fn read(source: &dyn FileSource, args: Value) -> Result<Value, String> {
+pub fn read(source: &dyn FileSource, args: Value) -> Result<Value, String> {
     jsonschema::validator_for(&definition()["inputSchema"])
         .map_err(|e| e.to_string())?
         .validate(&args)
@@ -175,4 +175,75 @@ fn run_worker(worker: &Path, format: &str, bytes: &[u8]) -> Result<Value, String
         return Err("Technical refusal: unexpected document worker status".into());
     }
     Ok(response)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::code_tools::{Snapshot, WorkingTree};
+    #[test]
+    fn source_only_reader_keeps_real_xlsx_anchors_pagination_and_scope() {
+        assert!(
+            available(),
+            "the trusted parser sidecar must be built before this explicit integration witness"
+        );
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let bytes = include_bytes!("../docparsers/tests/fixtures/stock.xlsx");
+        std::fs::write(root.path().join("stock.xlsx"), bytes).unwrap();
+        std::fs::write(outside.path().join("stock.xlsx"), bytes).unwrap();
+        let source = WorkingTree::new(root.path());
+        let answer = read(&source, json!({"path":"stock.xlsx","limit":32})).unwrap();
+        let data = &answer["result"];
+        assert_eq!(data["source"]["path"], "stock.xlsx");
+        assert!(
+            data["segments"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|s| s["text"] == "VO-00018"
+                    && s["source"]["Cell"]["sheet"] == "Stock VO"
+                    && s["source"]["Cell"]["row"] == 3
+                    && s["source"]["Cell"]["col"] == 0),
+            "real discriminant and exact cell: {answer}"
+        );
+        assert!(data["remaining"].as_u64().unwrap() > 0);
+        let next = read(
+            &source,
+            json!({"path":"stock.xlsx","offset":32,"limit":2,"sha256":data["source"]["sha256"]}),
+        )
+        .unwrap();
+        assert_eq!(next["result"]["segments"].as_array().unwrap().len(), 2);
+        let refused = read(&source, json!({"path":outside.path().join("stock.xlsx")})).unwrap_err();
+        assert!(
+            refused.contains("relative") || refused.contains("outside"),
+            "scope, not parse refusal: {refused}"
+        );
+        let stale = read(
+            &source,
+            json!({"path":"stock.xlsx","sha256":"0".repeat(64)}),
+        )
+        .unwrap_err();
+        assert!(stale.contains("Changed"));
+        assert_eq!(
+            std::fs::read(root.path().join("stock.xlsx")).unwrap(),
+            bytes
+        );
+        eprintln!(
+            "[workspace-document-service] {}",
+            json!({"inside":answer,"next":next,"outside_refusal":refused,"stale_refusal":stale})
+        );
+    }
+    #[test]
+    fn text_only_source_has_no_byte_or_disk_fallback() {
+        let source = Snapshot::new(
+            "text-only",
+            [(
+                "stock.xlsx".into(),
+                "This String is not the original workbook bytes".into(),
+            )],
+        );
+        let error = read(&source, json!({"path":"stock.xlsx"})).unwrap_err();
+        assert!(error.contains("Unavailable"));
+    }
 }
