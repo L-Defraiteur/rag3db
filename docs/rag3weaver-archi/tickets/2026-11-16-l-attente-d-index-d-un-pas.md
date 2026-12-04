@@ -25,3 +25,11 @@ Les trois témoins de la page, avec une estimation fournie par le témoin. Passe
 
 1 jour. Aucun (le contrat existe).
 
+
+## Premier index demandé par une tâche, précision de Lucie du 4 décembre
+
+Le TTY a bien reçu un succès RepoIndexed sur le flux du dépôt. À la lecture avant la demande manuelle suivante, aucune ligne ne figurait dans la boîte de la tâche après ce succès. Le suiveur du premier index publie sur repos. L'ancien témoin de l'atelier qualifie explicitement une ligne d'interface invisible au modèle. Ce cas diffère du rattrapage IndexReady d'une vue et du résultat consulté via show_progress.
+
+Pour un premier index lancé par une tâche, conserver l’identité de la tâche demandeuse et de l’exécution. À la fin effective, lui adresser un seul message de fond avec le résultat et les compteurs connus. Réutiliser le réveil de la boîte des commandes de fond. Si le tour précédent est fini, le message ouvre un tour. Si un tour est actif, sérialiser la livraison. Consigne souhaitée « Informe l’utilisateur du résultat. Si rien ne demande une action immédiate, termine ce tour. » Un échec ou un résultat partiel doit être annoncé comme tel. Aucun réveil par pourcentage, pour une réindexation ordinaire ou pour une tâche arrêtée.
+
+Le témoin doit finir le premier tour avant la fin d'un index réel miniature, constater la livraison au bon agent puis une seule réponse visible et la fin du second tour sans relance humaine. Contrôler un second abonné IDE, une autre tâche, un doublon de fin, une réouverture et un arrêt avant livraison. Aucun réveil rétroactif de la session de Lucie.
