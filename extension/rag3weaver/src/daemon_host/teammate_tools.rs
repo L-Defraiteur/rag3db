@@ -257,8 +257,43 @@ impl Etanche<'_> {
 }
 
 impl Etanche<'_> {
+    #[cfg(feature = "code")]
+    fn origin_created_read_tool(&self) -> Result<Option<ToolDef>,String> {
+        let current = self.host.with_backend(&self.hosted, |b| {
+            crate::agent::ToolBox::tool_defs(&crate::backend_tools::BackendTools {backend:b})
+                .into_iter().find(|d| d.name == "invoke_created_tool")
+        })?;
+        // Keep initial imported/host names reserved too; an unavailable origin
+        // never lends its namespace to the dispatcher as a fallback.
+        Ok(current.or_else(||self.defs.iter().find(|d|d.name=="invoke_created_tool").cloned()))
+    }
+
+    #[cfg(feature = "code")]
+    fn created_read_authority(&self) -> Result<crate::dataflow::invocation_nodes::InvocationAuthority,String> {
+        self.host.with_backend(&self.hosted, |b| {
+            let scope=self.bus.as_ref().map(|bus|bus.scope().clone())
+                .unwrap_or_else(||b.bus_de_publication().scope().clone());
+            crate::dataflow::invocation_nodes::InvocationAuthority {
+                manifest:b.prepared().manifest_path().to_path_buf(),policy:Default::default(),scope
+            }
+        })
+    }
+}
+
+impl Etanche<'_> {
     /// `create_backend`, served by the host for this task: bounded, and said in its mailbox.
     fn create_a_backend(&self, call: &ToolCall) -> Option<Turn> {
+        #[cfg(feature = "code")]
+        if call.name == "invoke_created_tool" && matches!(self.origin_created_read_tool(), Ok(None)) {
+            let result=self.created_read_authority().and_then(|authority| {
+                let args=serde_json::from_str(&call.arguments).map_err(|e|format!("invocation invalide : {e}"))?;
+                self.host.invoke_created_read(&self.boite,&authority,args,&self.run)
+            });
+            return Some(match result {
+                Ok(value)=>crate::backend_tools::turn_from_answer(call,value),
+                Err(error)=>Turn::tool_result(&call.id,&call.name,json!({"ok":false,"error":error}).to_string()),
+            });
+        }
         if call.name == "backend_templates" {
             let result = (|| -> Result<Value, String> {
                 let args: Value = serde_json::from_str(&call.arguments).map_err(|e| e.to_string())?;
@@ -335,6 +370,18 @@ impl ToolBox for Etanche<'_> {
             defs.push(backend_templates_tool_def());
         }
         self.host.defs_with_created_backends(&self.boite, &mut defs);
+        #[cfg(feature = "code")]
+        match self.origin_created_read_tool() {
+            Ok(Some(def)) => {
+                defs.retain(|d|d.name != "invoke_created_tool");
+                defs.push(def);
+            },
+            Ok(None) => match self.created_read_authority() {
+                Ok(authority) => if let Some(def) = self.host.created_read_tool_def(&self.boite,&authority) { defs.push(def); },
+                Err(e) => eprintln!("[équipier] autorité de lecture indisponible : {e}"),
+            },
+            Err(e) => eprintln!("[équipier] espace des noms de l'origine indisponible : {e}"),
+        }
         defs
     }
 }
@@ -629,3 +676,6 @@ mod created_backend_call_tests;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
 #[path = "delegated_created_backend_tests.rs"]
 mod delegated_created_backend_tests;
+#[cfg(all(test, unix, feature = "code"))]
+#[path = "created_declared_reads_tests.rs"]
+mod created_declared_reads_tests;

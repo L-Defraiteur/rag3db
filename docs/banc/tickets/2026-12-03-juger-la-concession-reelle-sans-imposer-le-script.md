@@ -691,3 +691,14 @@ Banc garde le témoin. Aucune permission élargie, aucun appel direct alternatif
 aucun rejeu après rouge. Trois appels agent utiles + une sonde juge ajoutés,
 deux répétitions d'arrêt du wrapper conservées. API native distincte du frontend
 visiteur non prouvé. Zéro paiement/déploiement/dépôt ; films et preuves précédentes intacts.
+
+### Reprise invoke_created_tool — source ED a7975e784d
+
+Composition neuve Banc depuis 7c686d4ded, delta ED exact entre 9050af69c0 et
+le pin qualifié a7975e784d sur ses cinq fichiers runtime/témoin uniquement.
+Fusion générale examinée puis abandonnée avant commit : autres chantiers non requis.
+Résolution unique sur les déclarations de modules de tests : garder les deux.
+Banc préserve ses gardes modèle, capture, Scope, route créée et live ; run_graph inchangé.
+Un contrôle justifié sur hôte jetable PC : contrat effectivement offert
+invoke_created_tool, requête visiteur intacte puis fiche de l'annonce retournée,
+pièces/oracle hors agent et distinction API/frontend. Aucun paiement/dépôt/déploiement.

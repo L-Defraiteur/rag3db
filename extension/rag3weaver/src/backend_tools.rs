@@ -158,6 +158,14 @@ fn the_node_durations_stay_out_of_the_model_text() {
     assert_eq!(model_text(&read), "fn main() {}");
 }
 
+/// Render an already executed authorized operation exactly like BackendTools,
+/// including UI and the host's invocation receipt, without executing it twice.
+#[cfg(all(feature = "code", feature = "daemon", feature = "rag3db-native"))]
+pub(crate) fn turn_from_answer(call: &ToolCall, result: Value) -> Turn {
+    let (text, ui, metadata) = the_parts_of_an_answer(result);
+    Turn { ui, metadata, ..Turn::tool_result(&call.id, &call.name, text) }
+}
+
 impl crate::agent::ToolBox for BackendTools<'_> {
     fn tool_defs(&self) -> Vec<ToolDef> {
         self.backend.prepared().describe()["tools"]
