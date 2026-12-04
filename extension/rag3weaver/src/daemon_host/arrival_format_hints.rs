@@ -10,6 +10,7 @@ pub(crate) struct ArrivalAdvice<'a> {
     files: TeammateFiles,
     workspace: PathBuf,
     bound: usize,
+    access: crate::code_tools::RootPolicy,
     handles: Vec<String>,
 }
 impl<'a> ArrivalAdvice<'a> {
@@ -18,6 +19,7 @@ impl<'a> ArrivalAdvice<'a> {
         files: TeammateFiles,
         workspace: PathBuf,
         bound: usize,
+        access: crate::code_tools::RootPolicy,
     ) -> Option<Self> {
         // Identity snapshot only, not a catalog snapshot. Pending later requests wait for their own step.
         let lines = files.mailbox();
@@ -41,6 +43,7 @@ impl<'a> ArrivalAdvice<'a> {
                 files,
                 workspace,
                 bound,
+                access,
                 handles,
             })
         }
@@ -59,6 +62,11 @@ impl Llm for ArrivalAdvice<'_> {
         opts: &GenOptions,
         sink: &mut dyn TokenSink,
     ) -> Result<(Finish, Usage), LlmError> {
+        // A task reference is not a read grant. The declaring backend grants read_files;
+        // the final recipient must still be offered its read_file capability.
+        if !opts.tools.iter().any(|d| d.name == "read_file") {
+            return self.inner.generate(turns, opts, sink);
+        }
         // This is the effective generation choice, not another access policy.
         let catalog = match &opts.tool_choice {
             ToolChoice::None => return self.inner.generate(turns, opts, sink),
@@ -72,6 +80,15 @@ impl Llm for ArrivalAdvice<'_> {
         };
         // No trusted workspace-reader mapping is supplied yet. Never infer one from a backend enum.
         if !catalog.iter().any(|d| d.name == "backend_templates") {
+            return self.inner.generate(turns, opts, sink);
+        }
+        // Reuse RootPolicy BEFORE reading payload bytes. Conservatively require the
+        // whole receiver-owned pieces subtree, not a guessed per-backend file root.
+        if self
+            .access
+            .resolve(&self.workspace.join("pieces").to_string_lossy())
+            .is_err()
+        {
             return self.inner.generate(turns, opts, sink);
         }
         let Ok(store) = Store::open_readonly(&self.files, &self.workspace, self.bound) else {

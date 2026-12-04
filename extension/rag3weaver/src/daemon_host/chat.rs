@@ -1393,9 +1393,10 @@ impl DaemonHost {
         #[cfg(all(unix, feature = "code"))]
         let arrival_advice = step.and_then(|s| {
             let bound = self.task_attachment_max_bytes?;
+            if !tour.prepared.manifest.tools.get("read_file").is_some_and(|t| t.policy.read_files) { return None; }
             let task = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get(tour.prepared.manifest_path()).cloned()?;
             let workspace = task.workspace.as_ref()?.racine.clone();
-            super::arrival_format_hints::ArrivalAdvice::for_step(llm.as_ref(), s.files.clone(), workspace, bound)
+            super::arrival_format_hints::ArrivalAdvice::for_step(llm.as_ref(), s.files.clone(), workspace, bound, tour.prepared.file_access_policy())
         });
         #[cfg(all(unix, feature = "code"))]
         let inner_model: &dyn crate::llm::Llm = arrival_advice.as_ref().map(|m| m as &dyn crate::llm::Llm).unwrap_or(llm.as_ref());
