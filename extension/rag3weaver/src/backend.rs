@@ -2767,6 +2767,10 @@ impl PreparedBackend {
             if manifest.graph_runs.is_some() && (name == VALIDATE_GRAPH || name == RUN_GRAPH || name == READ_RESULT) {
                 return Err(format!("reserved tool {name} (graph_runs)"));
             }
+            #[cfg(all(feature = "documents", feature = "code", target_os = "linux"))]
+            if manifest.workspace.is_some() && name == "read_document" {
+                return Err(format!("reserved tool {name} (workspace document reader)"));
+            }
             if attachment.graph.as_os_str().is_empty() {
                 return Err(format!("{name}: a tool names its template by `graph`, or an instance by `instance`"));
             }
@@ -3461,6 +3465,10 @@ impl PreparedBackend {
             // The bounded views of a document (1 December 2026): a document is navigable, never read whole.
             #[cfg(all(feature = "documents", feature = "code"))]
             tools.extend(crate::document_views::definitions());
+        }
+        #[cfg(all(feature = "documents", feature = "code", target_os = "linux"))]
+        if self.manifest.workspace.is_some() && crate::workspace_documents::available() {
+            tools.push(crate::workspace_documents::definition());
         }
         #[cfg(feature = "code")]
         let file_access = match self.file_access_policy().allowed_roots() {
@@ -6484,6 +6492,13 @@ impl Backend {
     /// declared by `declare_set` once the call has returned, all or nothing with its result — a call that fails
     /// declares nothing. The response says them (`pending`) and their commit (`declared`).
     fn call_tool_on(&self, prepared: &PreparedBackend, name: &str, args: Value) -> Result<Value, String> {
+        #[cfg(all(feature = "documents", feature = "code", target_os = "linux"))]
+        if name == "read_document" && prepared.manifest.workspace.is_some() {
+            // Capture the invocation's view on this thread, before the parser worker.
+            let source = self.file_source_for_call(prepared)
+                .ok_or_else(|| "read_document: authorized file source unavailable".to_string())?;
+            return crate::workspace_documents::read(source.as_ref(), args);
+        }
         let pending: crate::dataflow::table_node::PendingDeclarations = Default::default();
         let response = {
             struct Restore(Option<crate::dataflow::table_node::PendingDeclarations>);

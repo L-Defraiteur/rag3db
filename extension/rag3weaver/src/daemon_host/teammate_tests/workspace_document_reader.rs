@@ -143,10 +143,11 @@ fn agent_selects_an_authorized_workspace_reader_without_import_and_keeps_source_
         .expect("actual reader result");
     let body = inside["content"].as_str().unwrap();
     assert!(body.contains("VO-00018"), "actual workbook data: {body}");
-    assert!(
-        body.contains("\"source\"") || body.contains("\"row\""),
-        "source anchors must be in the actual reply: {body}"
-    );
+    let actual: Value = serde_json::from_str(body).expect("structured reader JSON");
+    assert!(actual["result"]["segments"].as_array().unwrap().iter().any(|s|
+        s["text"] == "VO-00018" && s["source"]["Cell"]["sheet"] == "Stock VO"
+        && s["source"]["Cell"]["row"] == 3 && s["source"]["Cell"]["col"] == 0
+    ), "exact cell in the actual reply: {body}");
     let outside_result = observed
         .results
         .iter()
