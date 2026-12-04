@@ -716,3 +716,9 @@ json mais paramètre backend déclaré string. Validateur de déclaration correc
 0/1/0,0.75s, validation-sys57pne ROUGE/nettoyé. Gardé dans
 journaux-ed/created-declared-reads-20261204-red-v1. Corriger la fixture JSON,
 aucun relâchement du validateur ni correctif produit avant rouge causal.
+
+Rouge causal ED15767b486c : déclaration/rechargement réussis, invocation
+publique de l'opération absente ;0/1/0,0.30s, validation-37i4yq7q ROUGE/nettoyé,
+paquet red-v2 conservé. Raccord retenu : invoke_created_tool pour lectures de
+données prouvées seulement, avec contrats effectifs et autorité du pas hôte.
+Toute capacité supplémentaire reste refusée ; la déclaration n'en prête aucune.
