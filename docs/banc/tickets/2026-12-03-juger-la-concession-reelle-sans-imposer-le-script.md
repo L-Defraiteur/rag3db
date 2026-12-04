@@ -777,3 +777,18 @@ Double émet step_done après fiche ; outil ok/succeeded et boîteSucceeded atte
 30→31appels : seulement clôture, aucune sonde en plus. 44contrôles de rapprochement,
 rouge6241/4096 et17pièces historiques intacts. API scriptée acquise dans ces
 bornes ; pas DeepSeek, frontend/visiteur ni équipier persistant. Zéro payé/pose/dépôt.
+
+### Prévol gratuit après rapport13 — BLOQUÉ, aucun troisième payé
+
+[Rapport14](../04-12-2026/14-prevol-gratuit-deepseek-apres-cloture-scriptee.md),
+composition231286a942/98b71517f4 lue surPC. Premier blocage : ouverture pointée
+UTC3 incompatible jourLedgerUTC4 ; marqueurs premier/second conservés et aucune
+entrée troisième préparée. Registre46lignes/23appels réglés0.05758230USD,
+réserves0, marge mensuelle0.04241770 ; aucun événementUTC4, pas de resetmensuel.
+Ancien candidat+nouveau scout hypothétique dépasserait0.10 ; aucun gain de coût
+promis par les nouvelles capacités (42outils initiaux,48aprèslivraison).
+Juge cœur acceptevariantecourte mais collecteur réel reste run_graph-only :
+raccordBanc invoke_created_tool à qualifier. HD historique1920×1080 recontrôlé,
+assets/encodeur présents, pas de capturefraîchearmée. Visiteur et équipier réel/
+persistant distincts, aucun vertUI déduit. Zéro modèle/scénario/testrejoué,
+paiement, secret/ADC/tablette, écriture registre/ouverture, dépôt ou déploiement.
