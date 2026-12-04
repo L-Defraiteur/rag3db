@@ -6,6 +6,7 @@ use std::sync::Mutex;
 const SCRIPTED_CONTEXT:usize=32768;
 fn scripted_terminal(turns:&[crate::llm::Turn],opts:&GenOptions,sink:&mut dyn crate::llm::TokenSink,succeeded:bool)->Result<(Finish,Usage),crate::llm::LlmError>{
     crate::llm::MockLlm::new("La recherche déclarée et la fiche ont été appelées ; les réponses sont conservées pour vérification indépendante.")
+        .with_context_len(SCRIPTED_CONTEXT)
         .with_tool_calls(vec![("step_done",json!({"item":"","succeeded":succeeded,"done":"Catalogue et recherche déclarée appelés, réponses conservées","remaining":""}).to_string())]).generate(turns,opts,sink)
 }
 
@@ -171,9 +172,10 @@ fn a_publicly_projected_reference_opens_the_first_catalogue_hit() {
                 },
                 5=>{
                     let answer=last("invoke_created_tool");s["card_response"]=answer.clone();s["stage"]=json!(6);
+                    s["terminal_input"]=json!({"turns":turns.len(),"tokens":turns.iter().map(|t|crate::llm::fragments(&t.content).len()).sum::<usize>(),"announced_context":SCRIPTED_CONTEXT,"history_filtered":false});
                     return scripted_terminal(turns,opts,sink,answer.get("error").is_none()&&answer["ok"]!=false);
                 },
-                _=>{return crate::llm::MockLlm::new("Les réponses du catalogue sont disponibles dans le fil.").generate(turns,opts,sink);}
+                _=>{return crate::llm::MockLlm::new("Les réponses du catalogue sont disponibles dans le fil.").with_context_len(SCRIPTED_CONTEXT).generate(turns,opts,sink);}
             };
             Ok((Finish::tool_call(vec![ToolCall::new(format!("catalogue-search-{stage}"),name,args.to_string())]),Usage::default()))
         })))
@@ -188,6 +190,15 @@ fn a_publicly_projected_reference_opens_the_first_catalogue_hit() {
     save(&proof,"search-extension.json",&s);
     save(&proof,"scripted-actual-evidence.json",&json!({"transcript":e.transcript,"mailbox":e.mailbox,"effects":e.effects,"child_runs":e.child_runs,"results":e.results}));
     if s["stage"]!=6{fixture.finish().unwrap();panic!("first catalogue search gap: {} ; actual response {}",s["gap"],s["write"]);}
+    // Observe the actual model call and host acceptance. The judge never calls step_done.
+    let actual_turns=e.transcript["turns"].as_array().unwrap();
+    let card_index=actual_turns.iter().position(|t|t["tool_name"]=="invoke_created_tool"&&t["metadata"]["invocation"]["operation"]=="fiche_vo").unwrap();
+    let (done_index,done)=actual_turns.iter().enumerate().flat_map(|(i,t)|t["tool_calls"].as_array().into_iter().flatten().map(move|c|(i,c))).find(|(_,c)|c["name"]=="step_done").expect("double must emit actual step_done");
+    assert!(done_index>card_index,"finish only after real card response");
+    let accepted=actual_turns.iter().find(|t|t["role"]=="tool"&&t["tool_call_id"]==done["id"]).unwrap();
+    let answer:Value=serde_json::from_str(accepted["content"].as_str().unwrap()).unwrap();assert_eq!(answer["ok"],true);assert_eq!(answer["succeeded"],true);
+    let mailbox_done=e.mailbox.iter().find(|m|m["kind"]=="step_done"&&m["succeeded"]==true).expect("host must accept model-issued closure");
+    save(&proof,"terminal-acceptance.json",&json!({"model_call":done,"tool_response":accepted,"mailbox":mailbox_done,"card_before_done":true,"judge_called_no_tool":true,"terminal_input":s["terminal_input"]}));
     // Existing filter/card checks belong to this same integrated path, not separate runs.
     dealer::judge_complete(&e);
     let ids=resolve_live_catalogue_backends(&fixture);save(&proof,"live-backend-identities.json",&ids);
