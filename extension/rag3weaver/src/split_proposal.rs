@@ -150,7 +150,10 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
         *uses.entry((ea, eb)).or_default() += 1.0;
     }
     // Communities over the elements outside the tests.
-    let kept: Vec<usize> = (0..elements.len()).filter(|&e| !is_test[e]).collect();
+    // An element linked to nothing else in the file is called from outside: it stays in the parent module, with the type.
+    let linked = |e: usize| weights.keys().any(|&(a, b)| a == e || b == e);
+    let isolated: Vec<usize> = (0..elements.len()).filter(|&e| !is_test[e] && !linked(e)).collect();
+    let kept: Vec<usize> = (0..elements.len()).filter(|&e| !is_test[e] && linked(e)).collect();
     let index: HashMap<usize, usize> = kept.iter().enumerate().map(|(i, &e)| (e, i)).collect();
     let edges: Vec<crate::community::Edge> = weights.iter().map(|(&(a, b), &w)| (index[&a], index[&b], w)).collect();
     let community = crate::community::louvain(kept.len(), &edges);
@@ -177,7 +180,7 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
             }
         }
         groups.push(SplitGroup {
-            name: module_name(&elements[head].name),
+            name: module_name(elements[head].name.rsplit("::").next().unwrap_or(&elements[head].name)),
             lines: members.iter().map(|&e| elements[e].lines).sum(),
             elements: members.iter().map(|&e| elements[e].clone()).collect(),
             inside,
@@ -210,7 +213,7 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
         total_lines: content.lines().count(),
         groups,
         tests: (0..elements.len()).filter(|&e| is_test[e]).map(|e| elements[e].clone()).collect(),
-        isolated: Vec::new(),
+        isolated: isolated.iter().map(|&e| elements[e].clone()).collect(),
         crossings,
         modularity,
         glue_lines,
@@ -259,6 +262,16 @@ impl SplitProposal {
                 g.outside
             ));
             for e in &g.elements {
+                out.push_str(&format!("- `{}` ({}) — {} lignes : {}\n", e.name, e.kind, e.lines, ranges(e)));
+            }
+        }
+        if !self.isolated.is_empty() {
+            out.push_str(&format!(
+                "\n## Sans lien dans le fichier : restent dans le module parent ({} éléments, {} lignes)\n\n",
+                self.isolated.len(),
+                self.isolated.iter().map(|e| e.lines).sum::<usize>()
+            ));
+            for e in &self.isolated {
                 out.push_str(&format!("- `{}` ({}) — {} lignes : {}\n", e.name, e.kind, e.lines, ranges(e)));
             }
         }
