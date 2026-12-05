@@ -611,6 +611,8 @@ mod invocation;
 /// L'atelier lit et écrit : les outils de fichier, par l'hôte.
 #[cfg(feature = "code")]
 mod atelier_fichiers;
+#[cfg(all(test, feature = "code", feature = "rag3db-native"))]
+mod attached_repository_task_tests;
 
 /// L'empreinte de lecture du chat : écrire des lignes exige de les avoir lues.
 mod empreintes;
@@ -1599,11 +1601,8 @@ impl DaemonHost {
     pub fn index_folder(&self, chemin: &Path) -> Result<Value, String> {
         let dossier = chemin.canonicalize().map_err(|e| format!("indexer {} : {e}", chemin.display()))?;
         let racines = self.racines_de_code()?;
-        let nom = crate::code_tree::name_of_tree(&dossier)?;
-        let manifeste = racines.manifest(&nom);
-        if !manifeste.is_file() {
-            return Err(format!("indexer {} : ce dossier n'est pas attaché ; ouvrez-le d'abord (POST /dossiers/ouvrir)", dossier.display()));
-        }
+        let manifeste = racines.manifest_for_tree(&dossier)?.ok_or_else(||
+            format!("indexer {} : ce dossier n'est pas attaché ; ouvrez-le d'abord (POST /dossiers/ouvrir)", dossier.display()))?;
         let manifeste = manifeste.canonicalize().unwrap_or(manifeste);
         // Its watches back first; an open backend is closed so that it reopens with them.
         let etait_sans_index = worktrees::restore_watches(&manifeste)?;
@@ -1625,10 +1624,8 @@ impl DaemonHost {
     #[cfg(feature = "code")]
     pub fn decline_index(&self, chemin: &Path) -> Result<Value, String> {
         let dossier = chemin.canonicalize().map_err(|e| format!("{} : {e}", chemin.display()))?;
-        let manifeste = self.racines_de_code()?.manifest(&crate::code_tree::name_of_tree(&dossier)?);
-        if !manifeste.is_file() {
-            return Err(format!("{} n'est pas attaché : il n'y a rien à refuser", dossier.display()));
-        }
+        let manifeste = self.racines_de_code()?.manifest_for_tree(&dossier)?.ok_or_else(||
+            format!("{} n'est pas attaché : il n'y a rien à refuser", dossier.display()))?;
         worktrees::note_decline(&manifeste)?;
         Ok(json!({ "path": dossier, "index_offer": false, "index_offer_why": "refusé" }))
     }
@@ -1638,8 +1635,11 @@ impl DaemonHost {
     #[cfg(feature = "code")]
     fn index_offer_for(&self, atelier: &Arc<Hosted>, dossier: &Path) -> (bool, String) {
         let Ok(racines) = self.racines_de_code() else { return (false, "les racines de code sont illisibles".into()) };
-        let Ok(nom) = crate::code_tree::name_of_tree(dossier) else { return (false, "le dossier n'a pas de nom d'arbre".into()) };
-        let manifeste = racines.manifest(&nom);
+        let manifeste = match racines.manifest_for_tree(dossier) {
+            Ok(Some(m)) => m,
+            Ok(None) => return (false, "ce dossier n'est pas attaché".into()),
+            Err(e) => return (false, e),
+        };
         let Some(note) = worktrees::no_index_note(&manifeste) else { return (false, "ce dossier a déjà son index".into()) };
         if let Some(quand) = note["refused_ms"].as_u64() {
             return (false, format!("refusé le {}", rangement::iso_utc(quand)));

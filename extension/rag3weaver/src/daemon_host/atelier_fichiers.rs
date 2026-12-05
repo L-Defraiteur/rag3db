@@ -223,7 +223,7 @@ impl DaemonHost {
             }
         }
         let Ok(racines) = self.racines_de_code() else { return false };
-        crate::code_tree::name_of_tree(&w.racine).is_ok_and(|nom| racines.marque_de_l_atelier(&nom).is_file())
+        racines.mark_for_tree(&w.racine).is_ok_and(|m| m.is_some_and(|p| p.is_file()))
     }
 
     /// Un accord couvre-t-il ce chemin pour ce mode ? (`write` vaut aussi lecture.)
@@ -850,8 +850,7 @@ pub(super) mod tests {
     /// sortie du processus).
     pub(crate) fn attendre_l_index(a: &Atelier, depot: &Path) {
         let racines = a.host.racines_de_code().unwrap();
-        let nom = crate::code_tree::name_of_tree(&depot.canonicalize().unwrap()).unwrap();
-        let m = racines.manifest(&nom).canonicalize().unwrap();
+        let m = racines.manifest_for_tree(depot).unwrap().unwrap().canonicalize().unwrap();
         let h = a.host.hosted(&m).unwrap();
         let debut = std::time::Instant::now();
         while a.host.with_backend(&h, |b| crate::dataflow::index_nodes::indexings_running(&b.catalog)).unwrap() > 0 {

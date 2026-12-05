@@ -28,6 +28,67 @@ pub struct HoteDesWorktrees {
     pub backend: String,
 }
 
+/// A public remote identity, never the transport URL, its credentials or query/fragment.
+fn public_remote(raw: &str) -> Option<String> {
+    if raw.chars().any(char::is_control) { return None }
+    let raw = raw.trim();
+    if raw.contains('\\') { return None }
+    if let Ok(url) = url::Url::parse(raw) {
+        if matches!(url.scheme(), "http" | "https" | "ssh" | "git") {
+            let host = url.host_str()?;
+            let path = url.path().trim_matches('/').trim_end_matches(".git");
+            return (!path.is_empty()).then(|| format!("{host}/{path}"));
+        }
+        // A DNS SCP authority can be parsed as an opaque URL scheme. Only its
+        // explicit Git shape may fall through; scheme:// never gets a second meaning.
+    }
+    if raw.contains("://") { return None }
+    let (authority, path) = raw.split_once(':')?;
+    if authority.contains('/') { return None }
+    let (user, host) = match authority.rsplit_once('@') {
+        Some((user, host)) => {
+            if user.is_empty() || !user.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c)) { return None }
+            (Some(user), host)
+        }
+        None => (None, authority),
+    };
+    // Without an explicit user, a bare alias is indistinguishable from an
+    // unsupported URI scheme. Require a DNS-shaped dotted host, not a local drive.
+    if host.len() > 253 || (user.is_none() && !host.contains('.')) { return None }
+    if !host.split('.').all(|label| {
+        !label.is_empty() && label.len() <= 63
+            && label.as_bytes()[0].is_ascii_alphanumeric()
+            && label.as_bytes()[label.len() - 1].is_ascii_alphanumeric()
+            && label.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    }) { return None }
+    let path = path.split(['?', '#']).next()?.trim_matches('/').trim_end_matches(".git");
+    // Do not reinterpret a malformed credential-bearing URL as a repository path.
+    if path.is_empty() || path.contains(['@', ':']) { return None }
+    Some(format!("{}/{path}", host.to_ascii_lowercase()))
+}
+
+/// Canonical identity projection for a verified source root/backend, independent of host index state.
+/// Reads local metadata only; Git commands are successive observations, not an atomic Git snapshot.
+/// The caller owns source/authority validation and capture-to-execution correlation.
+pub(super) fn target_identity(manifest: &Path, root: &Path, id: &str) -> Result<Value, String> {
+    let m: Value = serde_json::from_slice(&std::fs::read(manifest).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let git_facts = if git(root, &["rev-parse", "--is-inside-work-tree"]).is_ok() {
+        json!({
+            "remote": git(root, &["config", "--get", "remote.origin.url"]).ok().and_then(|s| public_remote(&s)),
+            "branch": git(root, &["symbolic-ref", "--quiet", "--short", "HEAD"]).ok().map(|s| s.trim().to_owned()),
+            "commit": git(root, &["rev-parse", "--verify", "HEAD"]).ok().map(|s| s.trim().to_owned())
+        })
+    } else { Value::Null };
+    Ok(json!({"label":m["name"],"root":root,"context":{"target":{"kind":"backend","id":id}},"git":git_facts}))
+}
+
+/// The current full receipt retains its mutable index state and the same canonical identity fields.
+fn target_receipt(hote: &DaemonHost, manifest: &Path, root: &Path, id: &str) -> Result<Value, String> {
+    let mut receipt = target_identity(manifest, root, id)?;
+    receipt["index"] = json!(etat_de_l_index(&hote.state(), manifest));
+    Ok(receipt)
+}
+
 impl HoteDesWorktrees {
     fn hote(&self) -> Result<Arc<DaemonHost>, String> {
         self.hote.upgrade().ok_or_else(|| "l'hôte de rag3weaver s'arrête : réessayez quand il sera revenu".to_string())
@@ -573,9 +634,7 @@ fn copy_the_repositorys_index(hote: &DaemonHost, racines: &crate::code_tree::Roo
     if worktree.canonicalize().is_ok_and(|w| w == principal) {
         return false;
     }
-    let Ok(nom) = crate::code_tree::name_of_tree(&principal) else { return false };
-    // Its manifest by its tree's name, whatever its file is called (Lucie's is `rag3db.json`).
-    let du_depot = racines.source_manifest(&nom).unwrap_or_else(|_| racines.manifest(&nom));
+    let Ok(Some(du_depot)) = racines.manifest_for_tree(&principal) else { return false };
     if !du_depot.is_file() || attached_without_index(&du_depot) {
         return false;
     }
@@ -702,23 +761,19 @@ impl HoteDesWorktrees {
         }
         let hote = self.hote()?;
         let racines = hote.racines_de_code()?;
-        let nom = crate::code_tree::name_of_tree(&worktree)?;
-        let manifeste = racines.manifest(&nom);
-        let deja = manifeste.exists();
-        let mut indexer = indexer;
-        if !deja {
+        let (manifeste, deja, indexer) = racines.with_tree_registration(|| {
+            if let Some(m) = racines.manifest_for_tree(&worktree)? { return Ok((m, true, indexer)); }
+            let (nom, label) = racines.available_tree_slot(&worktree)?;
             std::fs::create_dir_all(&racines.data).map_err(|e| format!("{} : {e}", racines.data.display()))?;
             let (source, a_effacer) = gabarit_livre(&racines.data)?;
-            let inscrit = crate::code_tree::add_files(&racines, &worktree, &source.display().to_string(), Some(&nom));
+            let inscrit = crate::code_tree::add_files_with_label(&racines, &worktree, &source.display().to_string(), Some(&nom), false, Some(&label));
             let _ = std::fs::remove_dir_all(&a_effacer);
-            inscrit?;
-            // **A worktree of an indexed repository starts from its index** (Lucie, 6 Nov 2026: one index per
-            // repository): its base is a copy of the repository's, and its first index catches up the branch.
-            indexer = indexer || copy_the_repositorys_index(&hote, &racines, &worktree, &manifeste);
-            if !indexer {
-                set_watches_aside(&manifeste)?;
-            }
-        }
+            let manifeste = inscrit?.manifest;
+            // Reuse an index only for a linked worktree of this exact registered repository.
+            let indexer = indexer || copy_the_repositorys_index(&hote, &racines, &worktree, &manifeste);
+            if !indexer { set_watches_aside(&manifeste)?; }
+            Ok((manifeste, false, indexer))
+        })?;
         // Comparé à `/etat` par son chemin canonique, comme l'hôte le tient.
         let manifeste = manifeste.canonicalize().unwrap_or(manifeste);
         let h = hote.hosted(&manifeste)?;
@@ -755,6 +810,8 @@ impl HoteDesWorktrees {
                 etat_de_l_index(&hote.state(), &manifeste)
             ),
         };
+        let identity = target_receipt(&hote, &manifeste, &worktree, &h.id)?;
+        let text = format!("{text}\nReçu : {identity}");
         Ok(WorktreeAnswer { text, ui })
     }
 }
@@ -807,8 +864,7 @@ impl WorktreeHost for HoteDesWorktrees {
         // déjà ouverte ailleurs ne l'est pas : c'est l'arbre de quelqu'un.
         if commande.is_some() {
             let racines = self.hote()?.racines_de_code()?;
-            let nom = crate::code_tree::name_of_tree(&worktree.canonicalize().unwrap_or(worktree.clone()))?;
-            let marque = racines.marque_de_l_atelier(&nom);
+            let marque = racines.mark_for_tree(&worktree)?.ok_or("worktree créé mais non inscrit")?;
             if let Some(d) = marque.parent() {
                 std::fs::create_dir_all(d).map_err(|e| format!("{} : {e}", d.display()))?;
             }
@@ -848,11 +904,12 @@ impl WorktreeHost for HoteDesWorktrees {
             }
             let cible = hote.hosted(&m)?;
             lignes.push(format!(
-                "- {} — dépôt {}, branche {} ; index : {} ; contexte : {}",
+                "- {} — dépôt {}, branche {} ; index : {} ; identité : {} ; contexte : {}",
                 racine.as_deref().map(|r| r.display().to_string()).unwrap_or_else(|| "?".into()),
                 depot.as_deref().unwrap_or("hors git"),
                 branche.as_deref().unwrap_or("détachée"),
                 sample.unwrap_or_else(|| etat_de_l_index(&etat, &m)),
+                target_receipt(&hote, &m, racine.as_deref().ok_or("racine inscrite absente")?, &cible.id)?,
                 json!({"target":{"kind":"backend","id":cible.id}})
             ));
             ui.extend(carte);
@@ -906,11 +963,12 @@ impl WorktreeHost for HoteDesWorktrees {
             let (depot, branche) = racine.as_deref().map(|r| (super::repo_of(r), super::branch_of(r))).unwrap_or((None, None));
             let cible = hote.hosted(&m)?;
             lignes.push(format!(
-                "- {} — dépôt {}, branche {} ; index : {} ; contexte : {}",
+                "- {} — dépôt {}, branche {} ; index : {} ; identité : {} ; contexte : {}",
                 racine.as_deref().map(|r| r.display().to_string()).unwrap_or_else(|| "?".into()),
                 depot.as_deref().unwrap_or("hors git"),
                 branche.as_deref().unwrap_or("détachée"),
                 current_sample(&cible).unwrap_or_else(|| etat_de_l_index(&etat, &m)),
+                target_receipt(&hote, &m, racine.as_deref().ok_or("racine inscrite absente")?, &cible.id)?,
                 json!({"target":{"kind":"backend","id":cible.id}})
             ));
         }
@@ -2484,3 +2542,149 @@ mod tests {
     }
 
 }
+
+#[cfg(test)]
+mod identity_receipt_tests {
+    use super::public_remote;
+
+    #[test]
+    fn remote_identity_strips_transport_credentials_and_secrets() {
+        for (raw, expected) in [
+            ("https://user:password@git.example/org/server.git?token=secret#fragment", Some("git.example/org/server")),
+            ("ssh://git@git.example/org/server.git", Some("git.example/org/server")),
+            ("git@git.example:org/server.git?token=secret", Some("git.example/org/server")),
+            ("file:///private/project", None),
+            ("/private/project", None),
+            ("git.example:org/server.git?token=secret#fragment", Some("git.example/org/server")),
+            ("git.example:/org/server.git", Some("git.example/org/server")),
+            ("ftp://git.example/org/server.git", None),
+            ("custom.protocol://git.example/org/server.git", None),
+            ("file:org/server.git", None),
+            ("custom:org/server.git", None),
+            ("./git.example:org/server.git", None),
+            ("/tmp/git.example:org/server.git", None),
+            ("C:\\private\\server.git", None),
+            ("C:/private/server.git", None),
+            ("git.example://org/server.git", None),
+            ("git@bad..example:org/server.git", None),
+            ("git@-bad.example:org/server.git", None),
+            ("git@git.example:", None),
+            ("git@git.example:org/ser\nver.git", None),
+        ] {
+            let actual = public_remote(raw);
+            for secret in ["user", "password", "token=", "secret", "fragment"] {
+                assert!(!actual.as_deref().unwrap_or("").contains(secret), "synthetic secret in public identity");
+            }
+            assert_eq!(actual.as_deref(), expected, "public identity of a synthetic remote");
+        }
+    }
+
+    #[test]
+    fn scp_without_a_user_keeps_public_identity_in_string_and_repository_receipt() {
+        use serde_json::json;
+        use std::sync::Arc;
+        // Keep sanitation and unsupported local-transport controls before the new failing assertion.
+        for (raw, expected) in [
+            ("https://fixture-user:fixture-password@git.example/org/server.git?token=fixture-token#fixture-fragment", Some("git.example/org/server")),
+            ("git@git.example:org/server.git?token=fixture-token#fixture-fragment", Some("git.example/org/server")),
+            ("file:///private/fixture", None),
+            ("/private/fixture", None),
+        ] {
+            let actual = public_remote(raw);
+            eprintln!("SANITIZED_CONTROL {}", json!({"expected":expected,"actual":actual}));
+            for secret in ["fixture-user", "fixture-password", "fixture-token", "fixture-fragment"] {
+                assert!(!actual.as_deref().unwrap_or("").contains(secret), "synthetic secret leaked");
+            }
+            assert_eq!(actual.as_deref(), expected, "sanitation control");
+        }
+        let d = tempfile::tempdir().unwrap();
+        let repo = d.path().join("server");
+        std::fs::create_dir(&repo).unwrap();
+        let raw = "git.example:org/server.git";
+        for args in [
+            vec!["init", "-q", "-b", "fixture"],
+            vec!["-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-q", "--allow-empty", "-m", "fixture"],
+            vec!["remote", "add", "origin", raw],
+        ] {
+            assert!(std::process::Command::new("git").args(args).current_dir(&repo)
+                .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .status().unwrap().success());
+        }
+        let model: super::super::chat::ChatModel = Arc::new(|_| Ok(Arc::new(crate::llm::MockLlm::new("unused fixture"))));
+        let host = super::super::chat_qui_code::hote(d.path(), model).with_runs_root(d.path().join("runs"));
+        let manifest = d.path().join("receipt-fixture.json");
+        std::fs::write(&manifest, json!({"name":"server"}).to_string()).unwrap();
+        let direct = public_remote(raw);
+        let receipt = super::target_receipt(&host, &manifest, &repo, "synthetic-unopened-target").unwrap();
+        eprintln!("SCP_WITHOUT_USER_OBSERVED {}", json!({"direct":direct,"receipt":receipt}));
+        assert_eq!(receipt["git"]["branch"], "fixture");
+        assert_eq!(receipt["git"]["commit"].as_str().unwrap().len(), 40);
+        assert_eq!(receipt["index"], "pas ouvert");
+        assert!(host.state()["backends"].as_array().unwrap().is_empty(), "receipt must not open a backend");
+        let rendered = receipt.to_string();
+        for secret in ["fixture-user", "fixture-password", "fixture-token", "fixture-fragment"] {
+            assert!(!rendered.contains(secret), "receipt leaks a synthetic credential");
+        }
+        assert_eq!(direct.as_deref(), Some("git.example/org/server"), "[scp-without-user: string] public identity must not disappear");
+        assert_eq!(receipt["git"]["remote"], "git.example/org/server", "[scp-without-user: repository] exact receipt must retain public identity");
+    }
+
+
+    #[test]
+    fn canonical_identity_projection_has_no_mutable_index_and_preserves_receipt_fields() {
+        use serde_json::json;
+        use std::sync::Arc;
+        let d = tempfile::tempdir().unwrap();
+        let repo = d.path().join("source");
+        let documents = d.path().join("documents");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::create_dir(&documents).unwrap();
+        for args in [
+            vec!["init", "-q", "-b", "fixture"],
+            vec!["-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-q", "--allow-empty", "-m", "fixture"],
+            vec!["remote", "add", "origin", "git.example:org/server.git?token=fixture-secret"],
+        ] {
+            assert!(std::process::Command::new("git").args(args).current_dir(&repo)
+                .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .status().unwrap().success());
+        }
+        let model: super::super::chat::ChatModel = Arc::new(|_| Ok(Arc::new(crate::llm::MockLlm::new("unused fixture"))));
+        let host = super::super::chat_qui_code::hote(d.path(), model).with_runs_root(d.path().join("runs"));
+        let manifest = d.path().join("identity-only.json");
+        std::fs::write(&manifest, json!({"name":"server (1)"}).to_string()).unwrap();
+        // The same contract now calls the extracted producer directly, without a host argument.
+        let projection = super::target_identity;
+        let target = projection(&manifest, &repo, "exact-source-id").unwrap();
+        eprintln!("CANONICAL_IDENTITY_OBSERVED {target}");
+        let mut keys: Vec<_> = target.as_object().unwrap().keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["context", "git", "label", "root"], "[identity-only-contract] mutable index must not enter index_origin.target");
+        assert_eq!(target["label"], "server (1)");
+        assert_eq!(target["root"], repo.to_str().unwrap());
+        assert_eq!(target["context"], json!({"target":{"kind":"backend","id":"exact-source-id"}}));
+        assert_eq!(target["git"]["branch"], "fixture");
+        assert_eq!(target["git"]["remote"], "git.example/org/server");
+        assert!(!target.to_string().contains("fixture-secret"));
+        let mut receipt = super::target_receipt(&host, &manifest, &repo, "exact-source-id").unwrap();
+        assert_eq!(receipt.as_object_mut().unwrap().remove("index"), Some(json!("pas ouvert")));
+        assert_eq!(receipt, target, "full receipt must reuse the exact same canonical identity fields");
+        assert!(std::process::Command::new("git").args(["checkout", "-q", "--detach"]).current_dir(&repo).env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null").status().unwrap().success());
+        let detached = projection(&manifest, &repo, "exact-source-id").unwrap();
+        assert!(detached["git"]["branch"].is_null());
+        assert_eq!(detached["git"]["commit"], target["git"]["commit"]);
+        assert_eq!(target["git"]["branch"], "fixture", "a later capture must not rewrite the prior value");
+        assert!(std::process::Command::new("git").args(["remote", "remove", "origin"]).current_dir(&repo).env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null").status().unwrap().success());
+        let local = projection(&manifest, &repo, "exact-source-id").unwrap();
+        assert!(local["git"]["remote"].is_null());
+        assert_eq!(local["git"]["commit"], target["git"]["commit"]);
+        let non_git = projection(&manifest, &documents, "document-source-id").unwrap();
+        assert!(non_git["git"].is_null());
+        assert_eq!(non_git["root"], documents.to_str().unwrap());
+        assert!(host.state()["backends"].as_array().unwrap().is_empty());
+    }
+
+}
+
+#[cfg(all(test, feature = "code", feature = "rag3db-native"))]
+#[path = "concurrent_registration_tests.rs"]
+mod concurrent_registration_tests;

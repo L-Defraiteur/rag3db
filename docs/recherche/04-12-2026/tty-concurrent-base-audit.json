@@ -1,0 +1,61 @@
+{
+  "base": "75e679cc3c73c1904302f06470f7365ec8616c69",
+  "qualified_mechanism_source": "e85a2b9f3dd43c5a6e4bf18f42d898bd045772b4",
+  "mechanism_original": "b5b19ed340",
+  "witness": "9862db9571b5ebba80e7b2ba1fffb1b9886bb890",
+  "common_ancestor": "d5beef3300d43ff3155ad9dcd2a75409dd3e7bda",
+  "imported": [
+    {
+      "path": "extension/rag3weaver/src/daemon_host/projects_tests.rs",
+      "source_git_blob": "1dd459dfc938baa86fb75c3244424cc25f36561e",
+      "sha256": "27bc541cbfd66580194c94b3068659ac32e94f4024435904e29030dc7253e621",
+      "bytes": 7975
+    },
+    {
+      "path": "extension/rag3weaver/src/daemon_host/projects_tests/ordinary_sessions.rs",
+      "source_git_blob": "76522ce0379cc71ea69f183b4d9c81f4b4179f44",
+      "sha256": "d29544aaf95d510cd2662f9eee65214f33b2e6ee855e0ba137dc2d751de694b0",
+      "bytes": 7987
+    }
+  ],
+  "unchanged_dependencies": [
+    "extension/rag3weaver/src/daemon_host/projects.rs",
+    "extension/rag3weaver/src/daemon_host/taches.rs",
+    "extension/rag3weaver/src/daemon_host/chat_qui_code.rs",
+    "extension/rag3weaver/src/llm.rs",
+    "extension/rag3weaver/Cargo.toml",
+    "extension/rag3weaver/Cargo.lock",
+    "extension/rag3weaver/tty/src/main.rs",
+    "extension/rag3weaver/tty/src/client.rs"
+  ],
+  "unrelated_witness_branch_deltas_not_imported": [
+    "extension/rag3weaver/src/catalog.rs",
+    "extension/rag3weaver/src/catalog/progress.rs",
+    "extension/rag3weaver/src/daemon_host.rs",
+    "extension/rag3weaver/src/daemon_host/teammate.rs",
+    "extension/rag3weaver/src/daemon_host/teammate_tests/context_rewrite.rs",
+    "extension/rag3weaver/src/daemon_host/worktrees.rs",
+    "extension/rag3weaver/src/dataflow/catalog_read.rs",
+    "extension/rag3weaver/src/dataflow/generic_search_nodes.rs",
+    "extension/rag3weaver/src/dataflow/node_factories.rs",
+    "extension/rag3weaver/templates/backends/atelier/backend.json",
+    "extension/rag3weaver/templates/backends/code/backend.json",
+    "extension/rag3weaver/templates/backends/code/snapshot.json",
+    "extension/rag3weaver/templates/teammate/prompts/system.md",
+    "extension/rag3weaver/templates/tools/atelier_search_code.mmd",
+    "extension/rag3weaver/templates/tools/search_workspace.mmd",
+    "extension/rag3weaver/tests/e2e_lectures.rs",
+    "extension/rag3weaver/tests/e2e_portee.rs"
+  ],
+  "exact_filter": "daemon_host::projects_tests::ordinary_sessions::ordinary_sessions_offer_the_declared_projects_before_implicit_assignment",
+  "assertions": "byte-identical full source; no sequential switch imported",
+  "no_runtime_change": true,
+  "compiled_or_executed": false,
+  "target_created_or_adopted": false,
+  "native_owner": "Archi, after project-choice control",
+  "transport": "prepared pin for relay through C7; no interthread message emitted",
+  "protected_tree_entries_checked": 7755,
+  "protected_mode_OID_differences": 0,
+  "checker_correction": "NUL-delimited Git tree/index paths; prior whitespace/quoted path verifier failed before commit; no witness assertion changed",
+  "published_source_pin": "a19cb9195624d0ae0d9c2545efc76553ead9f073"
+}

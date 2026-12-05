@@ -3275,6 +3275,13 @@ impl DaemonHost {
             // demande, ou qu'il les liste s'il y en a déjà, qu'il soit notifié à l'entrée dans le dossier »).
             let demande_neuve = news.iter().any(|l| (l["kind"] == "request" || l["kind"] == "instruction") && l["from"] != "teammate" && l["from"] != "host");
             if st.number == 1 || demande_neuve {
+                // The host exposes declared membership and the explicit choice without
+                // assigning a project or turning membership into tool permissions.
+                let project_context = match self.task_project_context(&t) {
+                    Ok(context) => context,
+                    Err(error) => json!({ "available": false, "error": error }),
+                };
+                message.push_str(&format!("\n{}\n", textes.get("context.project", &[("project", &project_context.to_string())])));
                 // The user's folder: the task's main root, else the root its folder's manifest declares.
                 let folder = t.workspace.as_ref().map(|w| w.racine_principale.clone()).or_else(|| {
                     let v: Value = serde_json::from_slice(&std::fs::read(&t.parent_manifest).ok()?).ok()?;
@@ -3294,16 +3301,11 @@ impl DaemonHost {
             }
             // **Its tree is not her folder** (23 Nov 2026, `~/essai-2`).
             if let Some(w) = t.workspace.as_ref().filter(|w| w.racine != w.racine_principale) {
-                message.push_str(&format!(
-                    "\nYou work in your own tree ({}); the user is in her folder {}, where your work lands at the end of each step. Any command or path you give the user names {}, never your tree.\n",
-                    w.racine.display(),
-                    w.racine_principale.display(),
-                    w.racine_principale.display()
-                ));
+                message.push_str(&format!("\n{}\n", textes.get("context.workspace", &[("tree", &w.racine.display().to_string()), ("folder", &w.racine_principale.display().to_string())])));
             }
             match expected_deliverable(&lines).map(|(_, e)| e) {
-                Some(e) if e == "report" => message.push_str("\nLa demande exige un report (outil report) avant la fin : sans lui, la tâche attend le superviseur.\n"),
-                Some(e) if e == "approval" => message.push_str("\nLa demande exige l'accord du superviseur avant la fin : propose (report, question), puis attends sa réponse.\n"),
+                Some(e) if e == "report" => message.push_str(&format!("\n{}\n", textes.get("context.expected_report", &[]))),
+                Some(e) if e == "approval" => message.push_str(&format!("\n{}\n", textes.get("context.expected_approval", &[]))),
                 _ => {}
             }
             if let Some(r) = st.relaunch.take() {
