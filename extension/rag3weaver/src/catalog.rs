@@ -521,6 +521,8 @@ pub struct Catalog {
     /// le choisit ([`choisir_le_stockage_du_plein_texte`](Self::choisir_le_stockage_du_plein_texte)).
     fts_storage_pose: bool,
     fts_positions: bool,
+    /// The bounds of lucivy's lookup cache for the indexes this catalog creates (`fts.lookup_cache`).
+    fts_lookup_cache: crate::backend::FtsLookupCache,
     /// **L'identité de cet écrivain**, pour que sa marque de travail en attente
     /// ne se confonde pas avec celle d'un autre processus. Tirée à la
     /// construction : deux catalogues du même programme sont deux écrivains.
@@ -917,6 +919,7 @@ fn read_threads() -> u64 {
             fts_storage: Default::default(),
             fts_storage_pose: false,
             fts_positions: false,
+            fts_lookup_cache: Default::default(),
             writer_id: crate::uuid::hashsafe_uuid(
                 "_writer",
                 &[&format!("{:?}", std::time::SystemTime::now()), &format!("{:?}", std::thread::current().id())],
@@ -1191,6 +1194,11 @@ fn read_threads() -> u64 {
     /// existing persisted indexes keep their schema. Without a call: no positions (19 November 2026).
     pub fn set_fts_positions(&mut self, positions: bool) {
         self.fts_positions = positions;
+    }
+
+    /// The bounds of lucivy's lookup cache for the full-text indexes created from now on; existing ones keep theirs.
+    pub fn set_fts_lookup_cache(&mut self, cache: crate::backend::FtsLookupCache) {
+        self.fts_lookup_cache = cache;
     }
 
     /// Choose storage before opening any FTS handle.
@@ -2018,7 +2026,10 @@ fn read_threads() -> u64 {
                     crate::fts_handle::DEFAULT_SHARDS,
                     positions,
                 ) {
-                    Ok(c) => c,
+                    Ok(c) => {
+                        let _ = self.fts_lookup_cache; // RED-STUB
+                        c
+                    }
                     Err(e) => return Err(Some(format!("schéma du plein texte invalide pour {table} : {e}"))),
                 };
                 match ShardedHandle::create_with_storage(storage()?, &config) {

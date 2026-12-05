@@ -469,6 +469,21 @@ pub struct FtsPolicy {
     /// La maintenance nocturne ; absente, celle par défaut.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub maintenance: Option<FtsMaintenancePolicy>,
+    /// **The bounds of lucivy's lookup cache** (lucivy 4.6.2, 5 December 2026), fixed when a full-text index is
+    /// created; an existing index keeps its own. Absent: lucivy's defaults (born at 64 KiB, grown up to 64 MiB). A host
+    /// with many bases (nect4r, the hosted index) bounds it here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lookup_cache: Option<FtsLookupCache>,
+}
+
+/// `fts.lookup_cache` of the manifest: lucivy's `lookup_cache_min_slots` and `lookup_cache_max_slots`, either or both.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FtsLookupCache {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_slots: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_slots: Option<u32>,
 }
 
 /// **La maintenance nocturne du plein texte** (15 novembre 2026, c7) : chaque nuit à `at` (heure
@@ -506,6 +521,11 @@ impl Default for FtsMaintenancePolicy {
 
 impl BackendManifest {
     /// La maintenance nocturne de ce backend : celle du manifeste, ou celle par défaut.
+    /// The bounds of lucivy's lookup cache for the full-text indexes this backend creates (`fts.lookup_cache`).
+    pub fn fts_lookup_cache(&self) -> FtsLookupCache {
+        self.fts.as_ref().and_then(|f| f.lookup_cache).unwrap_or_default()
+    }
+
     pub fn fts_maintenance(&self) -> FtsMaintenancePolicy {
         self.fts.as_ref().and_then(|f| f.maintenance.clone()).unwrap_or_default()
     }
@@ -3795,6 +3815,7 @@ impl PreparedBackend {
         );
         cat.set_moteur_texte(MoteurTexte::Lucivy);
         cat.set_fts_positions(self.manifest.fts_positions());
+        cat.set_fts_lookup_cache(self.manifest.fts_lookup_cache());
         // **Le creux, enfin branché.** Le backend comptait le signal `sparse`
         // pour exiger un service, puis ne donnait jamais d'embarqueur creux
         // au catalogue (trouvé le 3 octobre 2026) : le signal restait muet.
@@ -9994,6 +10015,7 @@ mod tests {
         );
         // The manifest's positions policy, read as the opening reads it (`BackendManifest::fts_positions`).
         catalog.set_fts_positions(prepared.manifest.fts_positions());
+        catalog.set_fts_lookup_cache(prepared.manifest.fts_lookup_cache());
         catalog.initialize().unwrap();
         // Les nœuds de code consultent File/Scope : le schéma de code
         // s'enregistre, la connexion à vide absorbe les DDL.
@@ -10170,6 +10192,27 @@ mod tests {
         assert_eq!(scope_positions(&backend), Some(false), "the light profile is the default");
         let (_dir, backend) = indexed_code_backend(&[("outils.rs", "pub fn depart() {}\n")], &|m| m["fts_positions"] = json!(true));
         assert_eq!(scope_positions(&backend), Some(true), "fts_positions: true keeps them");
+    }
+
+    /// **The bounds of lucivy's lookup cache come from the manifest** (lucivy 4.6.2, 5 December 2026): `fts.lookup_cache`
+    /// sets them on the full-text indexes the backend creates; without it, lucivy's defaults (`None`).
+    #[cfg(all(feature = "code", feature = "rag3db-native"))]
+    #[test]
+    fn the_manifest_bounds_the_lookup_cache_of_the_full_text_it_creates() {
+        let cache = |backend: &Backend| {
+            let cat = backend.catalog.lock().unwrap();
+            let table = cat.resolve_search_target(crate::code::SCOPE).unwrap().parent_table;
+            let c = &cat.fts_handles().get(&table).expect("the full text of Scope").config;
+            (c.lookup_cache_min_slots, c.lookup_cache_max_slots)
+        };
+        let (_dir, backend) = indexed_code_backend(&[("outils.rs", "pub fn depart() {}\n")], &|_| {});
+        assert_eq!(cache(&backend), (None, None), "without fts.lookup_cache, lucivy's defaults");
+        let (_dir, backend) = indexed_code_backend(&[("outils.rs", "pub fn depart() {}\n")], &|m| {
+            m["fts"] = json!({"lookup_cache": {"min_slots": 1024, "max_slots": 8192}})
+        });
+        assert_eq!(cache(&backend), (Some(1024), Some(8192)), "fts.lookup_cache bounds the cache at the creation");
+        let e = serde_json::from_value::<FtsPolicy>(json!({"lookup_cache": {"min": 1}})).unwrap_err().to_string();
+        assert!(e.contains("min"), "an unknown key of fts.lookup_cache is refused: {e}");
     }
 
     /// **The same code search answers the same with and without positions** (19 November 2026): the light
