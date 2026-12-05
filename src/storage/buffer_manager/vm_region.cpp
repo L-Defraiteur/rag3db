@@ -125,11 +125,22 @@ void VMRegion::releaseFrame(frame_idx_t frameIdx) const {
 
 uint64_t VMRegion::getNumFrameGroupsInUse() {
     std::unique_lock xLck{mtx};
-    return numFrameGroups;
+    return numFrameGroups - freeFrameGroups.size();
+}
+
+void VMRegion::releaseFrameGroup(frame_group_idx_t frameGroupIdx) {
+    std::unique_lock xLck{mtx};
+    KU_ASSERT(frameGroupIdx < numFrameGroups);
+    freeFrameGroups.push_back(frameGroupIdx);
 }
 
 frame_group_idx_t VMRegion::addNewFrameGroup() {
     std::unique_lock xLck{mtx};
+    if (!freeFrameGroups.empty()) {
+        const auto frameGroupIdx = freeFrameGroups.back();
+        freeFrameGroups.pop_back();
+        return frameGroupIdx;
+    }
     if (numFrameGroups >= maxNumFrameGroups) {
         // LCOV_EXCL_START
         throw BufferManagerException("No more frame groups can be added to the allocator.");

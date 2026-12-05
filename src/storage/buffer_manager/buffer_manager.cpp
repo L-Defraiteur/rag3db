@@ -76,6 +76,17 @@ std::span<EvictionCandidate, EvictionQueue::BATCH_SIZE> EvictionQueue::next() {
         data.get() + ((evictionCursor += BATCH_SIZE) % capacity), BATCH_SIZE);
 }
 
+void EvictionQueue::removeFile(uint32_t fileIdx) {
+    for (uint64_t i = 0; i < capacity; i++) {
+        auto slot = std::atomic_ref{data[i]};
+        auto candidate = slot.load();
+        if (candidate != EMPTY && candidate.fileIdx() == fileIdx &&
+            slot.compare_exchange_strong(candidate, EMPTY)) {
+            size--;
+        }
+    }
+}
+
 void EvictionQueue::clear(EvictionCandidate& candidate) {
     auto slot = std::atomic_ref{candidate};
     auto nonEmpty = slot.load();
@@ -89,7 +100,13 @@ void EvictionQueue::clear(EvictionCandidate& candidate) {
 BufferManager::BufferManager(const std::string& databasePath, const std::string& spillToDiskPath,
     uint64_t bufferPoolSize, uint64_t maxDBSize, VirtualFileSystem* vfs, bool readOnly)
     : bufferPoolSize{bufferPoolSize}, evictionQueue{bufferPoolSize / RAG3DB_PAGE_SIZE},
-      usedMemory{evictionQueue.getCapacity() * sizeof(EvictionCandidate)}, vfs{vfs} {
+      usedMemory{evictionQueue.getCapacity() * sizeof(EvictionCandidate)},
+      fileHandleSlots{static_cast<std::atomic<FileHandle*>*>(
+          std::calloc(MAX_FILE_HANDLES, sizeof(std::atomic<FileHandle*>)))},
+      vfs{vfs} {
+    if (fileHandleSlots == nullptr) {
+        throw BufferManagerException("Cannot allocate the file slots of the buffer manager.");
+    }
     verifySizeParams(bufferPoolSize, maxDBSize);
 #if !BM_MALLOC
     vmRegions[0] = std::make_unique<VMRegion>(REGULAR_PAGE, maxDBSize);
@@ -297,6 +314,7 @@ void BufferManager::unpin(FileHandle& fileHandle, page_idx_t pageIdx) {
 
 // evicts up to 64 pages and returns the space reclaimed
 uint64_t BufferManager::evictPages() {
+    std::shared_lock release{fileHandlesRelease};
     std::array<EvictionCandidate*, EvictionQueue::BATCH_SIZE> evictionCandidates{};
     size_t evictablePages = 0;
     uint64_t claimedMemory = 0;
@@ -315,9 +333,13 @@ uint64_t BufferManager::evictPages() {
             if (evictionCandidate == EvictionQueue::EMPTY) {
                 continue;
             }
-            KU_ASSERT(evictionCandidate.fileIdx() < fileHandles.size());
-            auto* pageState =
-                fileHandles[evictionCandidate.fileIdx()]->getPageState(evictionCandidate.pageIdx());
+            auto* candidateFile = fileHandleAt(evictionCandidate.fileIdx());
+            if (candidateFile == nullptr) {
+                // A file given back after this candidate was read: nothing to evict.
+                evictionQueue.clear(candidate);
+                continue;
+            }
+            auto* pageState = candidateFile->getPageState(evictionCandidate.pageIdx());
             auto pageStateAndVersion = pageState->getStateAndVersion();
             if (!evictionCandidate.isEvictable(pageStateAndVersion)) {
                 if (evictionCandidate.isSecondChanceEvictable(pageStateAndVersion)) {
@@ -336,6 +358,7 @@ uint64_t BufferManager::evictPages() {
 }
 
 void BufferManager::removeEvictedCandidates() {
+    std::shared_lock release{fileHandlesRelease};
     auto startCursor = evictionQueue.getEvictionCursor();
     while (evictionQueue.getEvictionCursor() - startCursor < evictionQueue.getCapacity()) {
         for (auto& candidate : evictionQueue.next()) {
@@ -343,9 +366,13 @@ void BufferManager::removeEvictedCandidates() {
             if (evictionCandidate == EvictionQueue::EMPTY) {
                 continue;
             }
-            KU_ASSERT(evictionCandidate.fileIdx() < fileHandles.size());
-            auto* pageState =
-                fileHandles[evictionCandidate.fileIdx()]->getPageState(evictionCandidate.pageIdx());
+            auto* candidateFile = fileHandleAt(evictionCandidate.fileIdx());
+            if (candidateFile == nullptr) {
+                // A file given back after this candidate was read: nothing to evict.
+                evictionQueue.clear(candidate);
+                continue;
+            }
+            auto* pageState = candidateFile->getPageState(evictionCandidate.pageIdx());
             auto pageStateAndVersion = pageState->getStateAndVersion();
             if (PageState::getState(pageStateAndVersion) == PageState::EVICTED) {
                 evictionQueue.clear(candidate);
@@ -445,7 +472,12 @@ uint64_t BufferManager::tryEvictPage(EvictionCandidate& _candidate) {
     if (candidate.pageIdx() == INVALID_PAGE_IDX) {
         return 0;
     }
-    auto& pageState = *fileHandles[candidate.fileIdx()]->getPageState(candidate.pageIdx());
+    // Called by evictPages, under its shared hold of fileHandlesRelease.
+    auto* candidateFile = fileHandleAt(candidate.fileIdx());
+    if (candidateFile == nullptr) {
+        return 0;
+    }
+    auto& pageState = *candidateFile->getPageState(candidate.pageIdx());
     auto currStateAndVersion = pageState.getStateAndVersion();
     // We check if the page is evictable again. Note that if the page's state or version has
     // changed after the check, `tryLock` will fail, and we will abort the eviction of this page.
@@ -464,14 +496,14 @@ uint64_t BufferManager::tryEvictPage(EvictionCandidate& _candidate) {
         pageState.unlockUnchanged();
         return 0;
     }
-    if (fileHandles[candidate.fileIdx()]->isInMemoryMode()) {
+    if (candidateFile->isInMemoryMode()) {
         // Cannot flush pages under in memory mode.
         return 0;
     }
     // At this point, the page is LOCKED, and we have exclusive access to the eviction candidate.
     // Next, flush out the frame into the file page if the frame
     // is dirty. Finally remove the page from the frame and reset the page to EVICTED.
-    auto& fileHandle = *fileHandles[candidate.fileIdx()];
+    auto& fileHandle = *candidateFile;
     fileHandle.flushPageIfDirtyWithoutLock(candidate.pageIdx());
     auto numBytesFreed = fileHandle.getPageSize();
     releaseFrameForPage(fileHandle, candidate.pageIdx());
@@ -497,7 +529,57 @@ void BufferManager::cachePageIntoFrame(FileHandle& fileHandle, page_idx_t pageId
 }
 
 uint64_t BufferManager::getNumFileHandles() const {
-    return fileHandles.size();
+    std::lock_guard lck{fileHandlesMtx};
+    return ownedFileHandles.size() - freeFileIdxes.size();
+}
+
+FileHandle* BufferManager::getFileHandle(const std::string& filePath, uint8_t flags,
+    VirtualFileSystem* vfs, main::ClientContext* context) {
+    std::lock_guard lck{fileHandlesMtx};
+    file_idx_t fileIdx = 0;
+    if (!freeFileIdxes.empty()) {
+        fileIdx = freeFileIdxes.back();
+    } else {
+        fileIdx = static_cast<file_idx_t>(ownedFileHandles.size());
+        if (fileIdx >= MAX_FILE_HANDLES) {
+            throw BufferManagerException(stringFormat(
+                "Too many files open in the buffer manager ({} at most).", MAX_FILE_HANDLES));
+        }
+    }
+    auto fileHandle = std::make_unique<FileHandle>(filePath, flags, this, fileIdx, vfs, context);
+    auto* registered = fileHandle.get();
+    if (fileIdx == ownedFileHandles.size()) {
+        ownedFileHandles.push_back(std::move(fileHandle));
+    } else {
+        freeFileIdxes.pop_back();
+        ownedFileHandles[fileIdx] = std::move(fileHandle);
+    }
+    fileHandleSlots.get()[fileIdx].store(registered, std::memory_order_release);
+    return registered;
+}
+
+void BufferManager::releaseFileHandle(FileHandle* fileHandle) {
+    if (fileHandle == nullptr) {
+        return;
+    }
+    const auto fileIdx = fileHandle->getFileIndex();
+    KU_ASSERT(fileHandleAt(fileIdx) == fileHandle);
+    {
+        // No eviction runs while the file leaves: its frames are released, the queue forgets
+        // it, and its slot is emptied before its index can name another file.
+        std::unique_lock release{fileHandlesRelease};
+        removeFilePagesFromFrames(*fileHandle);
+        evictionQueue.removeFile(fileIdx);
+        fileHandleSlots.get()[fileIdx].store(nullptr, std::memory_order_release);
+#if !BM_MALLOC
+        for (const auto frameGroupIdx : fileHandle->getFrameGroupIdxes()) {
+            vmRegions[fileHandle->getPageSizeClass()]->releaseFrameGroup(frameGroupIdx);
+        }
+#endif
+    }
+    std::lock_guard lck{fileHandlesMtx};
+    ownedFileHandles[fileIdx].reset();
+    freeFileIdxes.push_back(fileIdx);
 }
 
 uint64_t BufferManager::getNumFrameGroupsInUse() const {
@@ -518,8 +600,12 @@ void BufferManager::removeFilePagesFromFrames(FileHandle& fileHandle) {
 
 void BufferManager::updateFrameIfPageIsInFrame(file_idx_t fileIdx, const uint8_t* newPage,
     page_idx_t pageIdx) {
-    KU_ASSERT(fileIdx < fileHandles.size());
-    auto& fileHandle = *fileHandles[fileIdx];
+    std::shared_lock release{fileHandlesRelease};
+    auto* candidateFile = fileHandleAt(fileIdx);
+    if (candidateFile == nullptr) {
+        return;
+    }
+    auto& fileHandle = *candidateFile;
     auto state = fileHandle.getPageState(pageIdx);
     if (!state) {
         return;

@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <functional>
 #include <memory>
+#include <mutex>
+#include <shared_mutex>
 #include <vector>
 
 #include "common/types/types.h"
@@ -89,6 +91,9 @@ public:
     // locking the page state to make sure there wasn't a data race
     std::span<EvictionCandidate, BATCH_SIZE> next();
     void clear(EvictionCandidate& candidate);
+    // Empties every slot that names this file. Called with no eviction running, before the file's
+    // index is given to another file: an entry left in the queue would name the new file's page.
+    void removeFile(uint32_t fileIdx);
 
     uint64_t getSize() const { return size; }
     uint64_t getEvictionCursor() const { return evictionCursor; }
@@ -229,11 +234,20 @@ public:
         common::page_idx_t pageIdx);
 
     // For files that are managed by BM, their FileHandles should be created through this function.
+    // Each file gets an index that names it in the eviction queue, and a slot read without the
+    // registration lock by the eviction (fileHandleAt).
     FileHandle* getFileHandle(const std::string& filePath, uint8_t flags,
-        common::VirtualFileSystem* vfs, main::ClientContext* context) {
-        fileHandles.emplace_back(
-            std::make_unique<FileHandle>(filePath, flags, this, fileHandles.size(), vfs, context));
-        return fileHandles.back().get();
+        common::VirtualFileSystem* vfs, main::ClientContext* context);
+    // Gives a file back: its pages leave their frames, its frame groups go back to their region,
+    // the queue forgets it, then its slot is emptied and the file destroyed; its index can serve
+    // another file. The file must have no user left (no pinned page, no reader). A checkpoint
+    // gives its shadow file back (ShadowFile::reset); a database closed in a shared buffer manager
+    // will give all of its files back.
+    void releaseFileHandle(FileHandle* fileHandle);
+    FileHandle* fileHandleAt(common::file_idx_t fileIdx) const {
+        return fileIdx < MAX_FILE_HANDLES ?
+                   fileHandleSlots.get()[fileIdx].load(std::memory_order_acquire) :
+                   nullptr;
     }
 
     uint64_t getMemoryLimit() const { return bufferPoolSize; }
@@ -273,6 +287,12 @@ private:
         return fileHandle.getPageState(pageIdx)->getPage();
 #else
         return vmRegions[fileHandle.getPageSizeClass()]->getFrame(fileHandle.getFrameIdx(pageIdx));
+#endif
+    }
+    void releaseFrameGroup(common::PageSizeClass pageSizeClass,
+        common::frame_group_idx_t frameGroupIdx) {
+#if !BM_MALLOC
+        vmRegions[pageSizeClass]->releaseFrameGroup(frameGroupIdx);
 #endif
     }
     common::frame_group_idx_t addNewFrameGroup(
@@ -319,7 +339,20 @@ private:
     // Each VMRegion corresponds to a virtual memory region of a specific page size. Currently, we
     // hold two sizes of REGULAR_PAGE and TEMP_PAGE.
     std::array<std::unique_ptr<VMRegion>, 2> vmRegions;
-    std::vector<std::unique_ptr<FileHandle>> fileHandles;
+    // The registered files, by index. The slots are allocated once and never move, so that the
+    // eviction reads them without the registration lock; a slot empty is a file given back.
+    static constexpr uint32_t MAX_FILE_HANDLES = 1u << 20;
+    struct FreeSlots {
+        void operator()(std::atomic<FileHandle*>* slots) const { std::free(slots); }
+    };
+    std::unique_ptr<std::atomic<FileHandle*>, FreeSlots> fileHandleSlots;
+    // Guards ownedFileHandles and freeFileIdxes.
+    mutable std::mutex fileHandlesMtx;
+    std::vector<std::unique_ptr<FileHandle>> ownedFileHandles;
+    std::vector<common::file_idx_t> freeFileIdxes;
+    // Held shared by every reader of a slot that may race with a release (the eviction), and
+    // exclusively by releaseFileHandle: a file is never destroyed under a reader.
+    std::shared_mutex fileHandlesRelease;
     std::unique_ptr<Spiller> spiller;
     common::VirtualFileSystem* vfs;
 };
