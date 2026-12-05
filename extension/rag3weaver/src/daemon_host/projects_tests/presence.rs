@@ -148,11 +148,13 @@ fn an_ordinary_session_can_deliver_only_after_discovery_and_send_authority() {
     let a_observations:Vec<_>=observations.iter().filter(|o|o["manifest"]==json!(a.manifest)).collect();
     let send_offered=a_observations.iter().any(|o|o["tools"].as_array().unwrap().iter().any(|t|t["name"]=="send_to_session"));
     let send_results:Vec<_>=a_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).filter(|t|t["role"]=="tool"&&t["tool_name"]=="send_to_session").cloned().collect();
-    let resolved:Vec<_>=ordinary.iter().filter(|t|t.agent_key==b.agent_key).map(|t|json!({"parent":t.parent,"task":t.nom,"project":t.project})).collect();
+    let send_calls:Vec<_>=a_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|call|call["name"]=="send_to_session").cloned().collect();
+    let target=send_calls.first().and_then(|call|call["arguments"].as_str()).and_then(|args|serde_json::from_str::<Value>(args).ok()).and_then(|args|args["to"].as_str().map(str::to_string));
+    let resolved:Vec<_>=ordinary.iter().filter(|t|target.is_some()&&t.agent_key==target).map(|t|json!({"parent":t.parent,"task":t.nom,"project":t.project})).collect();
     let b_box=host.teammate_files(&b.parent,&b.nom).unwrap().mailbox();let c_box=host.teammate_files(&c.parent,&c.nom).unwrap().mailbox();
     let b_entered=b_box.iter().any(|l|l["text"].as_str().is_some_and(|s|s.contains("demande synthétique")));
     let b_consumed=observations.iter().filter(|o|o["manifest"]==json!(b.manifest)).any(|o|o["turns"].to_string().contains("demande synthétique"));
-    evidence["delivery"]=json!({"reference_source":"actual list_project_peers receipt in the caller model turns","target_resolution_read_only":resolved,"send_offered":send_offered,"send_results":send_results,"b_mailbox":b_box,"b_entered":b_entered,"b_consumed":b_consumed,"c_mailbox":c_box,"judge_sent_message":false,"pair_enabled":false,"return_to_a":"not_reached_unless_delivery_succeeds"});
+    evidence["delivery"]=json!({"reference_source":"actual list_project_peers receipt in the caller model turns","actual_send_calls":send_calls,"actual_target_reference":target,"target_resolution_read_only":resolved,"send_offered":send_offered,"send_results":send_results,"b_mailbox":b_box,"b_entered":b_entered,"b_consumed":b_consumed,"c_mailbox":c_box,"judge_sent_message":false,"pair_enabled":false,"return_to_a":"not_reached_unless_delivery_succeeds"});
     evidence["stage"]=json!("after_native_send_attempt_before_delivery_judge");save(&evidence);
     assert_eq!(resolved.len(),1,"no ambiguous destination may be chosen");
     assert!(!send_results.is_empty(),"actual call refusal must be observed, not inferred from catalogue alone");
