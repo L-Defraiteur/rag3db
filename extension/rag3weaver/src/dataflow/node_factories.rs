@@ -1682,6 +1682,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     // The connectors' brick: one declared HTTPS call, under the `network` capability (5 December 2026).
     registry.register(Box::new(super::http_request_node::HttpRequestNodeFactory));
     registry.register(Box::new(super::auth_node::AuthNodeFactory));
+    registry.register(Box::new(super::diff_node::DiffNodeFactory));
     // Le lancement en fond posé comme nœud (page 12-octobre-2026-recherche/03).
     registry.register(Box::new(super::spawn_nodes::SpawnNodeFactory));
     registry.register(Box::new(super::rhai_node::RhaiNodeFactory));
@@ -1822,7 +1823,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
 /// Nombre de types de nœuds enregistrés par [`register_builtins`] — les tests
 /// de comptage le lisent ici pour suivre les features.
 pub const BUILTIN_NODE_COUNT: usize =
-    86 + if cfg!(feature = "code") { 24 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
+    87 + if cfg!(feature = "code") { 24 } else { 0 } + if cfg!(all(feature = "documents", feature = "code")) { DOCUMENT_NODE_COUNT } else { 0 };
 
 /// The document nodes (`ReadDocumentNode`, `ProfileColumnsNode`), under `documents` and `code`.
 const DOCUMENT_NODE_COUNT: usize = 4 + if cfg!(feature = "pdf") { 1 } else { 0 };
@@ -2102,6 +2103,7 @@ mod tests {
                 "SystemdReadNode" => serde_json::json!({ "host": "fixture.invalid", "units": ["demo.service"] }),
                 "HttpRequestNode" => serde_json::json!({ "url": "https://api.toy-host.example/v1", "hosts": ["api.toy-host.example"] }),
                 "AuthNode" => serde_json::json!({ "scheme": "none" }),
+                "DiffNode" => serde_json::json!({ "identity": ["name"] }),
                 "WaitOutputNode" => serde_json::json!({ "journal": "sortie.log", "pattern": "prêt" }),
                 "WorktreeNode" => serde_json::json!({ "action": "list" }),
                 "InvokeToolNode" => serde_json::json!({"operation":"schema","context":{"target":{"kind":"backend","id":"B"}},"arguments":{}}),

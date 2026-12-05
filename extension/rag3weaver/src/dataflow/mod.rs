@@ -67,6 +67,8 @@ pub mod report;
 pub mod runtime;
 pub mod graph_node;
 pub mod graph_tool;
+/// The plan between declared and read items, by identity, with its fingerprint.
+pub mod diff_node;
 /// A connector's declared authentication: handles resolved by the host, never values.
 pub mod auth_node;
 /// One declared HTTPS call: the generic brick of the connectors (`templates/connectors/`).
