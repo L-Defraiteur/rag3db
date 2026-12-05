@@ -223,3 +223,193 @@ fn a_real_turn_with_one_tool_reaches_the_declared_model() {
         std::fs::write(Path::new(&dir).join("real-turn-one-tool.json"), serde_json::to_vec_pretty(&receipt).unwrap()).unwrap();
     }
 }
+
+/// **The real model, guarded** (c7, 5 December 2026): every call must be made by the declared model, or it is refused and
+/// the pass stops; and the attempt has its cap, in tokens since the plan bills no call
+/// (`RAG3WEAVER_PASSE_PLAFOND_JETONS`, 1 000 000 by default): past it, every call is refused and the pass stops, its
+/// film kept.
+#[cfg(feature = "openai-llm")]
+struct Guarded {
+    inner: Arc<dyn Llm>,
+    expected: String,
+    cap: usize,
+    used: Arc<std::sync::atomic::AtomicUsize>,
+    calls: Arc<std::sync::atomic::AtomicUsize>,
+    tripped: Arc<Mutex<Option<String>>>,
+}
+
+#[cfg(feature = "openai-llm")]
+impl Llm for Guarded {
+    fn generate(&self, turns: &[crate::llm::Turn], opts: &crate::llm::GenOptions, sink: &mut dyn crate::llm::TokenSink) -> Result<(crate::llm::Finish, crate::llm::Usage), LlmError> {
+        use std::sync::atomic::Ordering;
+        if let Some(why) = self.tripped.lock().unwrap().clone() {
+            return Err(LlmError::Model(format!("the pass is stopped: {why}")));
+        }
+        if self.inner.name() != self.expected {
+            let why = format!("the model is « {} », not the declared « {} »", self.inner.name(), self.expected);
+            *self.tripped.lock().unwrap() = Some(why.clone());
+            return Err(LlmError::Model(why));
+        }
+        let used = self.used.load(Ordering::SeqCst);
+        if used >= self.cap {
+            let why = format!("the attempt's cap is reached: {used} tokens of {}", self.cap);
+            *self.tripped.lock().unwrap() = Some(why.clone());
+            return Err(LlmError::Model(why));
+        }
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let r = self.inner.generate(turns, opts, sink);
+        if let Ok((_, u)) = &r {
+            self.used.fetch_add(u.prompt_tokens + u.completion_tokens, Ordering::SeqCst);
+        }
+        r
+    }
+    fn context_len(&self) -> usize {
+        self.inner.context_len()
+    }
+    fn name(&self) -> &str {
+        self.inner.name()
+    }
+}
+
+/// The run journals the host wrote, read back: the trace `agent_path_align.py` aligns on the ideal path.
+fn the_journals(root: &Path) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&d) else { continue };
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.to_string_lossy().ends_with(".json.zst") || p.extension().is_some_and(|x| x == "json") {
+                if let Ok(j) = super::journal_des_runs::lire_le_fichier(&p) {
+                    if j.get("evenements").is_some() {
+                        out.push(j);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// **The real pass of the shop, filmed** (played by hand, at c7's signal): the same page and request as up to the button,
+/// the teammate on the private declared model, guarded; the pass ends when the task's card reaches « À relire », or the
+/// guard stops it, or `RAG3WEAVER_PASSE_MINUTES` (25) pass. Kept in `RAG3WEAVER_PASSE_PREUVES`: the film, the run journals
+/// (`trace.json`, for `agent_path_align.py` against the ideal path), the conclusion as shown, and the verdict — the
+/// oracle's five true answers and its traps looked for in the conclusion, said, not asserted: the pass measures the
+/// model and our tools, it is not a witness of the product.
+#[cfg(feature = "openai-llm")]
+#[test]
+#[ignore = "passe réelle filmée sur le relais privé, jouée à la main : --features navigateur -- --ignored a_real_pass_of_the_shop_on"]
+fn a_real_pass_of_the_shop_on_the_declared_model() {
+    use crate::daemon_host::navigateur::{film::Film, navigateur_ou_saut, Navigateur};
+    use std::sync::atomic::Ordering;
+    let Some(binary) = navigateur_ou_saut("a_real_pass_of_the_shop_on_the_declared_model") else {
+        return;
+    };
+    let source = private_llm();
+    let expected = source.model.clone();
+    let cap: usize = std::env::var("RAG3WEAVER_PASSE_PLAFOND_JETONS").ok().and_then(|v| v.parse().ok()).unwrap_or(1_000_000);
+    let minutes: u64 = std::env::var("RAG3WEAVER_PASSE_MINUTES").ok().and_then(|v| v.parse().ok()).unwrap_or(25);
+    let proofs = std::env::var_os("RAG3WEAVER_PASSE_PREUVES").map(PathBuf::from).expect("RAG3WEAVER_PASSE_PREUVES: a real pass keeps its proofs");
+    std::fs::create_dir_all(&proofs).unwrap();
+    let (used, calls, tripped) = (Arc::new(std::sync::atomic::AtomicUsize::new(0)), Arc::new(std::sync::atomic::AtomicUsize::new(0)), Arc::new(Mutex::new(None::<String>)));
+    let model: ChatModel = {
+        let (source, expected, used, calls, tripped) = (source.clone(), expected.clone(), used.clone(), calls.clone(), tripped.clone());
+        Arc::new(move |_b: &crate::backend::PreparedBackend| -> Result<Arc<dyn Llm>, String> {
+            let (inner, _) = crate::model_source::connect_llm(&source)?;
+            Ok(Arc::new(Guarded { inner, expected: expected.clone(), cap, used: used.clone(), calls: calls.clone(), tripped: tripped.clone() }))
+        })
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let workshop = atelier_avec(dir.path(), model);
+    let repository = the_shop_repository(&dir.path().join("depots"));
+    workshop.appeler("attach_worktree", json!({ "path": repository })).unwrap();
+    wait_for_the_index(&workshop, &repository);
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    assert_ne!(port, 7991, "never the demo host's port");
+    let base = format!("http://127.0.0.1:{port}");
+    let server = tiny_http::Server::from_listener(listener, None).unwrap();
+    let host = workshop.host.clone();
+    let thread = std::thread::spawn(move || crate::daemon_host::DaemonServer::new(server, 2).serve(host, Some("j".to_string())));
+    let set_value = |n: &mut Navigateur, selector: &str, value: &str, prototype: &str| {
+        n.evaluer(&format!(
+            "(() => {{ const i = document.querySelector({}); Object.getOwnPropertyDescriptor({prototype}.prototype, 'value').set.call(i, {}); i.dispatchEvent(new Event('input', {{ bubbles: true }})); return true; }})()",
+            serde_json::to_string(selector).unwrap(),
+            serde_json::to_string(value).unwrap()
+        ));
+    };
+    let mut n = Navigateur::lancer(&binary);
+    n.commande("Emulation.setDeviceMetricsOverride", json!({ "width": 1600, "height": 1000, "deviceScaleFactor": 1, "mobile": false }));
+    n.start_filming(Film::new(&proofs, "passe-reelle-magasin"));
+    n.aller(&format!("{base}/ide/entrer?jeton=j"), "!!document.querySelector('[data-new-project]') && !!document.querySelector('#board [data-column]')");
+    n.cliquer("[data-new-project]");
+    n.attendre("!!document.querySelector('[data-new-project-dialog] input')", "the new project's dialog");
+    set_value(&mut n, "[data-new-project-dialog] input", "Magasin", "HTMLInputElement");
+    n.cliquer("[data-new-project-dialog] [data-create-project]");
+    n.attendre("!!document.querySelector('[data-zone=\"left\"] [data-project=\"Magasin\"]') && !document.querySelector('[data-new-project-dialog]')", "the project on the left");
+    n.cliquer("[data-zone=\"left\"] [data-project=\"Magasin\"] [data-add-repo]");
+    n.attendre("!!document.querySelector('[data-add-repo-dialog] [data-plug]')", "the repositories the host knows");
+    n.cliquer("[data-add-repo-dialog] [data-plug]");
+    n.attendre("!!document.querySelector('[data-zone=\"left\"] [data-project=\"Magasin\"] [data-repo]')", "the repository under the project");
+    n.cliquer("[data-zone=\"left\"] [data-project=\"Magasin\"] > button");
+    n.attendre("(document.querySelector('[data-board-scope]')?.innerText ?? '').includes('Magasin')", "the board scoped on the project");
+    let ask_prototype = n.evaluer("document.querySelector('[data-ask]') instanceof HTMLTextAreaElement ? 'HTMLTextAreaElement' : 'HTMLInputElement'");
+    set_value(&mut n, "[data-ask]", REQUEST, ask_prototype.as_str().unwrap_or("HTMLInputElement"));
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    n.cliquer("[data-launch]");
+
+    // Into the task's thread as soon as its card has one, then until its card is « À relire », the guard stops it, or the
+    // time is out.
+    let card = "[...document.querySelectorAll('#board [data-card-kind=\"task\"]')].find((c) => (c.querySelector('[data-card-title]')?.textContent ?? '').includes('Voici l'))";
+    n.attendre(&format!("!!({card})?.querySelector('[data-thread-link]')"), "the card's thread shortcut");
+    let thread_url = n.evaluer(&format!("({card}).querySelector('[data-thread-link]').href"));
+    let started = std::time::Instant::now();
+    let deadline = started + std::time::Duration::from_secs(minutes * 60);
+    let thread_url = thread_url.as_str().unwrap_or_default().to_string();
+    n.aller(&thread_url, "!!document.querySelector('[data-task-thread]')");
+    let ended = loop {
+        if tripped.lock().unwrap().is_some() {
+            break "stopped by the guard";
+        }
+        if std::time::Instant::now() > deadline {
+            break "out of time";
+        }
+        let done = n.evaluer("!!document.querySelector('[data-task-thread] [data-conclusion]')");
+        if done == json!(true) {
+            break "concluded";
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    };
+    for _ in 0..10 {
+        n.evaluer("true");
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    }
+    let conclusion = n.evaluer("document.querySelector('[data-task-thread] [data-conclusion]')?.innerText ?? ''").as_str().unwrap_or_default().to_string();
+    let thread_text = n.evaluer("document.querySelector('[data-task-thread]')?.innerText ?? ''").as_str().unwrap_or_default().to_string();
+    let film = n.end_the_film().expect("a film").unwrap_or_else(|e| panic!("the film is made: {e}"));
+    let journals = the_journals(&dir.path().join("runs"));
+    std::fs::write(proofs.join("trace.json"), serde_json::to_vec_pretty(&journals).unwrap()).unwrap();
+    std::fs::write(proofs.join("thread.txt"), &thread_text).unwrap();
+    let expected_answers = serde_json::from_slice::<Value>(&std::fs::read(fixture().join("attendu.json")).unwrap()).unwrap();
+    let names = |codes: Vec<String>| -> Vec<String> { codes.into_iter().filter(|c| conclusion.contains(c.as_str())).collect() };
+    let true_codes: Vec<String> = expected_answers["answers"].as_array().unwrap().iter().filter_map(|a| a["code"].as_str().map(str::to_string)).collect();
+    let trap_codes: Vec<String> = expected_answers["traps"].as_object().unwrap().keys().cloned().collect();
+    let verdict = json!({
+        "mode": "real", "model": expected, "port": port, "ended": ended, "minutes": started.elapsed().as_secs() / 60,
+        "model_calls": calls.load(Ordering::SeqCst), "tokens": used.load(Ordering::SeqCst), "cap_tokens": cap,
+        "guard": tripped.lock().unwrap().clone(), "film": film, "journals": journals.len(),
+        "conclusion": conclusion, "true_answers_named": names(true_codes.clone()), "of_true_answers": true_codes.len(),
+        "traps_named": names(trap_codes), "request": REQUEST,
+    });
+    std::fs::write(proofs.join("verdict.json"), serde_json::to_vec_pretty(&verdict).unwrap()).unwrap();
+    eprintln!("[passe-reelle] {}", serde_json::to_string_pretty(&verdict).unwrap());
+    drop(n);
+    let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
+    assert_eq!(status, 200);
+    thread.join().unwrap();
+    assert!(verdict["guard"].is_null() || ended == "stopped by the guard", "{verdict}");
+    assert!(!tripped.lock().unwrap().as_deref().is_some_and(|w| w.contains("not the declared")), "every call by the declared model: {verdict}");
+}
