@@ -351,7 +351,7 @@ impl Drop for Attribution {
     }
 }
 
-fn current_caller() -> Caller {
+pub(crate) fn current_caller() -> Caller {
     CALLER.with(|c| c.borrow().clone().unwrap_or_default())
 }
 
