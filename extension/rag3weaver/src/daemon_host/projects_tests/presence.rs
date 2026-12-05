@@ -34,7 +34,7 @@ fn git(dir: &Path, args: &[&str]) {
 }
 
 #[test]
-fn an_ordinary_session_can_deliver_only_after_discovery_and_send_authority() {
+fn two_declared_volunteer_tasks_exchange_through_the_existing_mailbox() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("multi-root");
     for child in ["repo-a", "repo-b"] {
@@ -57,6 +57,9 @@ fn an_ordinary_session_can_deliver_only_after_discovery_and_send_authority() {
     let graphs=roots.config.join("templates/teammate/graphs");std::fs::create_dir_all(&graphs).unwrap();
     std::fs::write(graphs.join("at_turn_start.mmd"),GRAPH.replace("timeout_s=1)","timeout_s=5)").replace("timeout_s=2)","timeout_s=6)")).unwrap();
     std::fs::write(graphs.join("at_turn_start.json"),json!({"scout":{"mode":"off","knows_threshold":0.5,"max_ms":5000,"models":[]}}).to_string()).unwrap();
+    // Operator declaration before any session starts. No grant is inferred from project membership.
+    std::fs::create_dir_all(roots.config.join("teammate")).unwrap();
+    std::fs::write(roots.config.join("teammate/task_exchanges.json"),json!({"version":1,"exchanges":[{"root":root,"project":"borealis-fixture","participants":["ordinary-a","ordinary-b"]}]}).to_string()).unwrap();
     let release=Arc::new(AtomicBool::new(false));
     let calls=Arc::new(Mutex::new(std::collections::BTreeMap::<String,usize>::new()));
     let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
@@ -70,8 +73,17 @@ fn an_ordinary_session_can_deliver_only_after_discovery_and_send_authority() {
                 let end=Instant::now()+Duration::from_secs(30);while !release.load(Ordering::SeqCst)&&Instant::now()<end{std::thread::sleep(Duration::from_millis(10));}
                 let mut counts=calls.lock().unwrap();let n=counts.entry(observed_manifest.display().to_string()).or_default();let first=*n==0;*n+=1;drop(counts);
                 let discovered=turns.iter().rev().filter(|t|t.role=="tool"&&t.tool_name.as_deref()==Some("list_project_peers")).find_map(|t|t.content.lines().rev().find_map(|line|serde_json::from_str::<Value>(line).ok())).and_then(|v|v["peers"][0]["reference"].as_object().map(|_|v["peers"][0]["reference"].clone()));
-                let already_sent=turns.iter().any(|t|t.role=="tool"&&t.tool_name.as_deref()==Some("send_to_session"));
-                let tool=if first&&opts.tools.iter().any(|t|t.name=="list_project_peers") {("list_project_peers",json!({}))}else if observed_manifest.to_string_lossy().contains("/ordinary-a/")&&!already_sent&&discovered.is_some(){("send_to_session",json!({"to":discovered.unwrap()["id"],"text":"Peux-tu confirmer la réception de cette demande synthétique ?"}))}else{("step_done",json!({"item":"","succeeded":false,"done":"Observation de la livraison sans droit nouveau","remaining":""}))};
+                let request_text="demande-synthetique: peux-tu confirmer sa reception ?";
+                let return_text="retour-synthetique: demande recue et lue dans mon tour";
+                let saw_request=turns.iter().any(|t|t.content.contains(request_text)&&t.role!="assistant");
+                let sent=turns.iter().any(|t|t.role=="tool"&&t.tool_name.as_deref()==Some("send_project_message"));
+                let is_a=observed_manifest.to_string_lossy().contains("/ordinary-a/");let is_b=observed_manifest.to_string_lossy().contains("/ordinary-b/");
+                let send_offered=opts.tools.iter().any(|t|t.name=="send_project_message");
+                let tool=if first&&opts.tools.iter().any(|t|t.name=="list_project_peers") {("list_project_peers",json!({}))}
+                  else if send_offered&&!sent&&discovered.is_some()&&(is_a||(is_b&&saw_request)){("send_project_message",json!({"to":discovered.unwrap(),"text":if is_a{request_text}else{return_text}}))}
+                  else if is_b&&saw_request&&!sent&&discovered.is_none(){("list_project_peers",json!({}))}
+                  else if is_a&&!sent&&discovered.is_some()&&!send_offered{("send_to_session",json!({"to":discovered.unwrap()["id"],"text":request_text}))}
+                  else{("step_done",json!({"item":"","succeeded":false,"done":"Echange observe sans attribution par le juge","remaining":""}))};
                 MockLlm::new("Je consulte l’inventaire effectivement offert ; je ne connais aucune adresse de pair à l’avance.")
                     .with_context_len(32768).with_tool_calls(vec![(tool.0.to_string(),tool.1.to_string())]).generate(turns, opts, sink)
             })))
@@ -120,6 +132,12 @@ fn an_ordinary_session_can_deliver_only_after_discovery_and_send_authority() {
         if Instant::now()>=end { break; }
         std::thread::sleep(Duration::from_millis(100));
     }
+    let until=Instant::now()+Duration::from_secs(20);
+    loop{
+       let all:Vec<_>=host.taches.lock().unwrap().values().filter(|t|["ordinary-a","ordinary-b"].contains(&t.nom.as_str())).cloned().collect();
+       let returned=all.iter().find(|t|t.nom=="ordinary-a").and_then(|t|host.teammate_files(&t.parent,&t.nom).ok()).is_some_and(|f|f.mailbox().iter().any(|l|l["text"]=="retour-synthetique: demande recue et lue dans mon tour"));
+       if returned&&all.iter().all(|t|!host.teammate_running(&t.parent,&t.nom)){break;}if Instant::now()>=until{break;}std::thread::sleep(Duration::from_millis(20));
+    }
     let statuses:Vec<Value>=clients.0.iter_mut().map(|c|c.try_wait().unwrap().map(|s|json!({"success":s.success(),"code":s.code()})).unwrap_or(json!({"running":true}))).collect();
     let outputs:Vec<Value>=paths.iter().map(|(name,out,err)|json!({"session":name,"stdout":std::fs::read_to_string(out).unwrap(),"stderr":std::fs::read_to_string(err).unwrap()})).collect();
     let observations=seen.lock().unwrap().clone();
@@ -146,19 +164,28 @@ fn an_ordinary_session_can_deliver_only_after_discovery_and_send_authority() {
     }
     let a=ordinary.iter().find(|t|t.nom=="ordinary-a").unwrap();let b=ordinary.iter().find(|t|t.nom=="ordinary-b").unwrap();let c=ordinary.iter().find(|t|t.nom=="outside-project").unwrap();
     let a_observations:Vec<_>=observations.iter().filter(|o|o["manifest"]==json!(a.manifest)).collect();
-    let send_offered=a_observations.iter().any(|o|o["tools"].as_array().unwrap().iter().any(|t|t["name"]=="send_to_session"));
-    let send_results:Vec<_>=a_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).filter(|t|t["role"]=="tool"&&t["tool_name"]=="send_to_session").cloned().collect();
-    let send_calls:Vec<_>=a_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|call|call["name"]=="send_to_session").cloned().collect();
-    let target=send_calls.first().and_then(|call|call["arguments"].as_str()).and_then(|args|serde_json::from_str::<Value>(args).ok()).and_then(|args|args["to"].as_str().map(str::to_string));
+    let send_offered=a_observations.iter().any(|o|o["tools"].as_array().unwrap().iter().any(|t|t["name"]=="send_project_message"));
+    let send_results:Vec<_>=a_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).filter(|t|t["role"]=="tool"&&t["tool_name"]=="send_project_message").cloned().collect();
+    let send_calls:Vec<_>=a_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|call|call["name"]=="send_project_message").cloned().collect();
+    let target=send_calls.first().and_then(|call|call["arguments"].as_str()).and_then(|args|serde_json::from_str::<Value>(args).ok()).and_then(|args|args["to"]["id"].as_str().map(str::to_string));
     let resolved:Vec<_>=ordinary.iter().filter(|t|target.is_some()&&t.agent_key==target).map(|t|json!({"parent":t.parent,"task":t.nom,"project":t.project})).collect();
     let b_box=host.teammate_files(&b.parent,&b.nom).unwrap().mailbox();let c_box=host.teammate_files(&c.parent,&c.nom).unwrap().mailbox();
-    let b_entered=b_box.iter().any(|l|l["text"].as_str().is_some_and(|s|s.contains("demande synthétique")));
-    let b_consumed=observations.iter().filter(|o|o["manifest"]==json!(b.manifest)).any(|o|o["turns"].to_string().contains("demande synthétique"));
-    evidence["delivery"]=json!({"reference_source":"actual list_project_peers receipt in the caller model turns","actual_send_calls":send_calls,"actual_target_reference":target,"target_resolution_read_only":resolved,"send_offered":send_offered,"send_results":send_results,"b_mailbox":b_box,"b_entered":b_entered,"b_consumed":b_consumed,"c_mailbox":c_box,"judge_sent_message":false,"pair_enabled":false,"return_to_a":"not_reached_unless_delivery_succeeds"});
+    let b_entered=b_box.iter().any(|l|l["text"].as_str().is_some_and(|s|s.contains("demande-synthetique:")));
+    let b_consumed=observations.iter().filter(|o|o["manifest"]==json!(b.manifest)).any(|o|o["turns"].to_string().contains("demande-synthetique:"));
+    let a_box=host.teammate_files(&a.parent,&a.nom).unwrap().mailbox();
+    let returned=a_box.iter().find(|l|l["text"]=="retour-synthetique: demande recue et lue dans mon tour").cloned();
+    let c_has_exchange=c_box.iter().any(|l|l["text"].as_str().is_some_and(|s|s.contains("demande-synthetique:")||s.contains("retour-synthetique:")));
+    let c_send_offered=observations.iter().filter(|o|o["manifest"]==json!(c.manifest)).any(|o|o["tools"].as_array().unwrap().iter().any(|t|t["name"]=="send_project_message"));
+    evidence["delivery"]=json!({"reference_source":"actual list_project_peers receipt in the caller model turns","actual_send_calls":send_calls,"actual_target_reference":target,"target_resolution_read_only":resolved,"send_offered":send_offered,"send_results":send_results,"b_mailbox":b_box,"b_entered":b_entered,"b_consumed":b_consumed,"c_mailbox":c_box,"judge_sent_message":false,"pair_enabled":false,"a_mailbox":a_box,"return_to_a":returned,"third_exchange":c_has_exchange,"third_send_offered":c_send_offered});
     evidence["stage"]=json!("after_native_send_attempt_before_delivery_judge");save(&evidence);
     assert_eq!(resolved.len(),1,"no ambiguous destination may be chosen");
     assert!(!send_results.is_empty(),"actual call refusal must be observed, not inferred from catalogue alone");
     assert!(b_entered,"first missing: discovered reference resolved but ordinary session cannot deliver with the offered authority; see actual send result");
     assert!(b_consumed,"entry and consumption are separate");
+    assert!(returned.is_some(),"actual return must enter A mailbox");
+    let incoming=b_box.iter().find(|l|l["text"]=="demande-synthetique: peux-tu confirmer sa reception ?").unwrap();
+    assert_eq!(incoming["from"],json!(a.agent_key));assert_eq!(incoming["by"]["kind"],"agent");
+    assert_eq!(returned.as_ref().unwrap()["from"],json!(b.agent_key));assert_eq!(returned.as_ref().unwrap()["by"]["kind"],"agent");
+    assert!(!c_has_exchange&&!c_send_offered,"third task is not a participant");
 
 }
