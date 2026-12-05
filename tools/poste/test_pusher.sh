@@ -50,7 +50,7 @@ cp "$HERE/lot_judge.py" tools/poste/lot_judge.py
 # The deployed script reads policy from Git, including when its cache has no
 # sidecar. A source-adjacent fallback used to hide this missing fixture resource.
 cp "$HERE/rangement.txt" tools/poste/rangement.txt
-cp "$HERE/chemins-lourds.txt" tools/poste/chemins-lourds.txt
+cp "$HERE/heavy-paths.txt" tools/poste/heavy-paths.txt
 echo 'fn main() {} // Main.dc.html canvas.json icon.png' > extension/rag3weaver/src/lib.rs
 mkdir -p extension/rag3weaver/tests && printf '#[test] fn t() {}\n#[test] fn some_witness() {}\n#[test] fn lw_witness() {}\n' > extension/rag3weaver/tests/e2e_code.rs && cp extension/rag3weaver/tests/e2e_code.rs extension/rag3weaver/tests/e2e_code_sync.rs
 echo '#[test] fn usages_does_not_show_the_declaration() {}' >> extension/rag3weaver/tests/e2e_code_sync.rs
@@ -1655,7 +1655,7 @@ on_master tl-a && on_master tl-b || ko "le décor du cas 74 : tl-a et tl-b n'ont
   && ok "un worktree sale est gardé, et le journal le dit" || ko "worktree sale : $(grep -P '\ttl-b\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
 unset PUSHER_TIDY_HOME PUSHER_HERE PUSHER_TIDY_DELAY_S; : > "$D/outcomes"
 # 77. Applicative lots and heavy lots (5 Dec. 2026, Lucie through c7): a Rust lot of the crate's application (graphs,
-# templates, nodes, host, IDE) is applicative; one that touches a path of tools/poste/chemins-lourds.txt (read from
+# templates, nodes, host, IDE) is applicative; one that touches a path of tools/poste/heavy-paths.txt (read from
 # master: the catalogue, the indexing, the embedders, burn, Cargo.lock) is heavy, the path its reason; LOURD="<reason>"
 # forces heavy, and a bare LOURD=1 is refused (say why). The deposit says the weight, the queue keeps it.
 weight() { # <id> → the weight the deposit said, from its last line

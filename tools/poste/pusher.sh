@@ -120,13 +120,13 @@ kind_of() { # <head>
   if [ -n "$code" ]; then echo rust; else echo scripts; fi
 }
 
-# **Applicative or heavy** (5 Dec. 2026, Lucie through c7): a Rust lot that touches a path of tools/poste/chemins-lourds.txt
+# **Applicative or heavy** (5 Dec. 2026, Lucie through c7): a Rust lot that touches a path of tools/poste/heavy-paths.txt
 # (read from origin/master, git glob pathspecs) is heavy, the first such path its reason; any other Rust lot of the crate is
 # applicative. Without the table, every Rust lot is heavy, said so.
 weight_of() { # <head> → « applicatif », or « lourd : <reason> »
   local mb table pattern hit
   mb=$(g merge-base origin/master "$1") || return 1
-  table=$(g show origin/master:tools/poste/chemins-lourds.txt 2>/dev/null) || { echo "lourd : table chemins-lourds.txt absente de master"; return 0; }
+  table=$(g show origin/master:tools/poste/heavy-paths.txt 2>/dev/null) || { echo "lourd : table heavy-paths.txt absente de master"; return 0; }
   while IFS= read -r pattern; do
     pattern=${pattern%%#*}; pattern=$(echo "$pattern" | xargs)
     [ -n "$pattern" ] || continue
