@@ -70,33 +70,56 @@ pub fn propose_split(path: &str, content: &str) -> SplitProposal {
 /// in the grouping (the elements that use the same module go together, one sub-module carries the dependency) and are
 /// said per group.
 pub fn propose_split_in(path: &str, project: Vec<(String, String)>, large: usize) -> SplitProposal {
-    let content = project.iter().find(|(p, _)| p == path).map(|(_, c)| c.clone()).unwrap_or_default();
-    propose_split_with(path, &content, large)
+    propose(path, path, project, large)
 }
 
 /// [`propose_split`], an element above `large` lines decomposed into its members (`Type::method`), the type's own
 /// definition kept as an element.
 pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitProposal {
-    use std::collections::{BTreeMap, HashMap};
     let name = std::path::Path::new(path).file_name().and_then(|n| n.to_str()).unwrap_or(path).to_string();
-    let analysis = crate::code::analyze("/split", vec![(name, content.to_string())]);
+    propose(path, &name.clone(), vec![(name, content.to_string())], large)
+}
+
+/// The module of a project's file, its first folder under `src/` (`src/dataflow/x.rs` → `dataflow`, `src/host.rs` →
+/// `host`): the unit an element depends on outside its file.
+fn module_of(file: &str) -> String {
+    let rest = match file.rfind("/src/") {
+        Some(i) => &file[i + 5..],
+        None => file.strip_prefix("src/").unwrap_or(file),
+    };
+    let head = rest.split('/').next().unwrap_or(rest);
+    head.strip_suffix(".rs").unwrap_or(head).to_string()
+}
+
+fn propose(display: &str, target: &str, project: Vec<(String, String)>, large: usize) -> SplitProposal {
+    use std::collections::{BTreeMap, BTreeSet, HashMap};
+    let total_lines = project.iter().find(|(p, _)| p == target).map_or(0, |(_, c)| c.lines().count());
+    let analysis = crate::code::analyze("/split", project);
     let scopes = &analysis.scopes;
+    let mine = |i: usize| scopes[i].file_path == target;
     let contains = |a: &crate::code::ScopeRecord, b: &crate::code::ScopeRecord| {
-        (a.start_line, std::cmp::Reverse(a.end_line)) < (b.start_line, std::cmp::Reverse(b.end_line)) && a.start_line <= b.start_line && b.end_line <= a.end_line
+        a.file_path == b.file_path
+            && (a.start_line, std::cmp::Reverse(a.end_line)) < (b.start_line, std::cmp::Reverse(b.end_line))
+            && a.start_line <= b.start_line
+            && b.end_line <= a.end_line
     };
     // Glue, outside the groups: the analyser's file scopes (`file_scope_NN`: the lines between the items, `use`s and
     // attributes) and a module declared on one line (`mod x;`); they stay in the parent module.
     let glue = |s: &crate::code::ScopeRecord| {
         s.name.starts_with("file_scope_") || (matches!(s.scope_type.as_str(), "namespace" | "module") && s.start_line == s.end_line)
     };
-    let glue_lines: usize = scopes.iter().filter(|s| glue(s)).map(|s| s.end_line + 1 - s.start_line).sum();
+    let ours: Vec<usize> = (0..scopes.len()).filter(|&i| mine(i)).collect();
+    let glue_lines: usize = ours.iter().filter(|&&i| glue(&scopes[i])).map(|&i| scopes[i].end_line + 1 - scopes[i].start_line).sum();
     // The direct children of a scope: the non-glue scopes it contains that no other non-glue scope inside it contains.
     let children = |p: usize| -> Vec<usize> {
-        let inside: Vec<usize> = (0..scopes.len()).filter(|&i| !glue(&scopes[i]) && contains(&scopes[p], &scopes[i])).collect();
+        let inside: Vec<usize> = ours.iter().copied().filter(|&i| !glue(&scopes[i]) && contains(&scopes[p], &scopes[i])).collect();
         inside.iter().copied().filter(|&i| !inside.iter().any(|&o| contains(&scopes[o], &scopes[i]))).collect()
     };
-    let mut top: Vec<usize> =
-        (0..scopes.len()).filter(|&i| !glue(&scopes[i]) && !scopes.iter().any(|o| !glue(o) && contains(o, &scopes[i]))).collect();
+    let mut top: Vec<usize> = ours
+        .iter()
+        .copied()
+        .filter(|&i| !glue(&scopes[i]) && !ours.iter().any(|&o| !glue(&scopes[o]) && contains(&scopes[o], &scopes[i])))
+        .collect();
     top.sort_by_key(|&i| (scopes[i].start_line, scopes[i].end_line));
     // The top-level scopes of the same name merged (a type and its impl blocks), in order of first appearance.
     let mut merged: Vec<(String, Vec<usize>)> = Vec::new();
@@ -133,11 +156,16 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
             SplitElement { name: n.clone(), kind: kind.clone(), lines: span(roots), ranges }
         })
         .collect();
-    let mut is_test: Vec<bool> = vec![false; elements.len()];
-    // Each scope's element: the unit one of whose roots is it or contains it.
+    // Each scope of the file's element: the unit one of whose roots is it or contains it.
     let element_of: Vec<Option<usize>> = (0..scopes.len())
-        .map(|i| units.iter().position(|(_, _, roots)| roots.iter().any(|&r| r == i || contains(&scopes[r], &scopes[i]))))
+        .map(|i| {
+            if !mine(i) {
+                return None;
+            }
+            units.iter().position(|(_, _, roots)| roots.iter().any(|&r| r == i || contains(&scopes[r], &scopes[i])))
+        })
         .collect();
+    let mut is_test: Vec<bool> = vec![false; elements.len()];
     for (i, s) in scopes.iter().enumerate() {
         if let Some(e) = element_of[i] {
             if !s.test_role.is_empty() {
@@ -146,36 +174,77 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
         }
     }
     let by_key: HashMap<&str, usize> = scopes.iter().enumerate().map(|(i, s)| (s.key.as_str(), i)).collect();
-    // The links between elements outside the tests: each CONSUMES between two scopes of different elements.
+    // The links between elements outside the tests (each CONSUMES between two scopes of different elements), and the
+    // uses of each element towards the other files' modules.
     let mut weights: BTreeMap<(usize, usize), f64> = BTreeMap::new();
     let mut uses: BTreeMap<(usize, usize), f64> = BTreeMap::new();
+    let mut outward: BTreeMap<(usize, String), usize> = BTreeMap::new();
     for r in &analysis.relations {
         if r.rel != "CONSUMES" || r.from_entity != crate::code::SCOPE || r.to_entity != crate::code::SCOPE {
             continue;
         }
         let (Some(&a), Some(&b)) = (by_key.get(r.from_key.as_str()), by_key.get(r.to_key.as_str())) else { continue };
-        let (Some(ea), Some(eb)) = (element_of[a], element_of[b]) else { continue };
-        if ea == eb || is_test[ea] || is_test[eb] {
+        let Some(ea) = element_of[a] else { continue };
+        if is_test[ea] {
             continue;
         }
-        *weights.entry((ea.min(eb), ea.max(eb))).or_default() += 1.0;
-        *uses.entry((ea, eb)).or_default() += 1.0;
+        match element_of[b] {
+            Some(eb) if eb != ea && !is_test[eb] => {
+                *weights.entry((ea.min(eb), ea.max(eb))).or_default() += 1.0;
+                *uses.entry((ea, eb)).or_default() += 1.0;
+            }
+            None if !mine(b) => *outward.entry((ea, module_of(&scopes[b].file_path))).or_default() += 1,
+            _ => {}
+        }
     }
-    // Communities over the elements outside the tests.
-    // An element linked to nothing else in the file is called from outside: it stays in the parent module, with the type.
-    let linked = |e: usize| weights.keys().any(|&(a, b)| a == e || b == e);
+    // The uses towards other files that the analysis leaves as rendezvous (resolved at ingest, by name): a name defined
+    // in other files of a single module is a use of that module; a name found in several modules is not guessed.
+    let mut defined_in: HashMap<&str, BTreeSet<String>> = HashMap::new();
+    for (i, sc) in scopes.iter().enumerate() {
+        if !mine(i) && !glue(sc) {
+            defined_in.entry(sc.name.as_str()).or_default().insert(module_of(&sc.file_path));
+        }
+    }
+    for (key, name, kind) in &analysis.pending {
+        if kind != "CONSUMES" {
+            continue;
+        }
+        let Some(&a) = by_key.get(key.as_str()) else { continue };
+        let Some(ea) = element_of[a] else { continue };
+        if is_test[ea] {
+            continue;
+        }
+        let short = name.rsplit("::").next().unwrap_or(name);
+        if let Some(ms) = defined_in.get(short).filter(|ms| ms.len() == 1) {
+            *outward.entry((ea, ms.iter().next().unwrap().clone())).or_default() += 1;
+        }
+    }
+    // An element linked to nothing, inside or outside the file, stays in the parent module, with the type.
+    let linked = |e: usize| weights.keys().any(|&(a, b)| a == e || b == e) || outward.keys().any(|(a, _)| *a == e);
     let isolated: Vec<usize> = (0..elements.len()).filter(|&e| !is_test[e] && !linked(e)).collect();
     let kept: Vec<usize> = (0..elements.len()).filter(|&e| !is_test[e] && linked(e)).collect();
     let index: HashMap<usize, usize> = kept.iter().enumerate().map(|(i, &e)| (e, i)).collect();
-    let edges: Vec<crate::community::Edge> = weights.iter().map(|(&(a, b), &w)| (index[&a], index[&b], w)).collect();
-    let community = crate::community::louvain(kept.len(), &edges);
-    let modularity = crate::community::modularity(kept.len(), &edges, &community);
+    // Communities over the elements and one node per outer module, an element's use of a module weighing 1 whatever its
+    // number of calls (a module used everywhere must not glue the file together).
+    let modules: Vec<String> = outward.keys().map(|(_, m)| m.clone()).collect::<BTreeSet<_>>().into_iter().collect();
+    let module_node: HashMap<&str, usize> = modules.iter().enumerate().map(|(j, m)| (m.as_str(), kept.len() + j)).collect();
+    let mut edges: Vec<crate::community::Edge> = weights.iter().map(|(&(a, b), &w)| (index[&a], index[&b], w)).collect();
+    for (e, m) in outward.keys() {
+        edges.push((index[e], module_node[m.as_str()], 1.0));
+    }
+    let nodes = kept.len() + modules.len();
+    let community = crate::community::louvain(nodes, &edges);
+    let modularity = crate::community::modularity(nodes, &edges, &community);
     let k = community.iter().copied().max().map_or(0, |c| c + 1);
-    let group_of = |e: usize| community[index[&e]];
-    // Each group and its name.
+    let comm_of = |e: usize| community[index[&e]];
+    // Each community with elements is a group; the modules' nodes are not files.
     let mut groups: Vec<SplitGroup> = Vec::new();
+    let mut group_at: HashMap<usize, usize> = HashMap::new();
     for c in 0..k {
-        let members: Vec<usize> = kept.iter().copied().filter(|&e| group_of(e) == c).collect();
+        let members: Vec<usize> = kept.iter().copied().filter(|&e| comm_of(e) == c).collect();
+        if members.is_empty() {
+            continue;
+        }
         let used = |e: usize| members.iter().map(|&f| uses.get(&(f, e)).copied().unwrap_or(0.0)).sum::<f64>();
         // Named after its largest element (the type, usually), then its most used, then the first.
         let head = members
@@ -185,19 +254,26 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
             .unwrap();
         let (mut inside, mut outside) = (0.0, 0.0);
         for (&(a, b), &w) in &weights {
-            match (group_of(a) == c, group_of(b) == c) {
+            match (comm_of(a) == c, comm_of(b) == c) {
                 (true, true) => inside += w,
                 (true, false) | (false, true) => outside += w,
                 _ => {}
             }
         }
+        let mut outside_modules: BTreeMap<String, usize> = BTreeMap::new();
+        for ((e, m), n) in &outward {
+            if members.contains(e) {
+                *outside_modules.entry(m.clone()).or_default() += n;
+            }
+        }
+        group_at.insert(c, groups.len());
         groups.push(SplitGroup {
             name: module_name(elements[head].name.rsplit("::").next().unwrap_or(&elements[head].name)),
             lines: members.iter().map(|&e| elements[e].lines).sum(),
             elements: members.iter().map(|&e| elements[e].clone()).collect(),
             inside,
             outside,
-            outside_modules: Default::default(),
+            outside_modules,
         });
     }
     // Two groups of the same proposed name: the second takes its rank.
@@ -206,24 +282,21 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
             groups[i].name = format!("{}_{}", groups[i].name, i + 1);
         }
     }
+    let group_name = |e: usize| groups[group_at[&comm_of(e)]].name.clone();
     // The elements another group uses.
     let mut crossings: Vec<Crossing> = Vec::new();
     for &e in &kept {
-        let mut users: Vec<String> = kept
-            .iter()
-            .copied()
-            .filter(|&f| group_of(f) != group_of(e) && uses.contains_key(&(f, e)))
-            .map(|f| groups[group_of(f)].name.clone())
-            .collect();
+        let mut users: Vec<String> =
+            kept.iter().copied().filter(|&f| comm_of(f) != comm_of(e) && uses.contains_key(&(f, e))).map(group_name).collect();
         users.sort();
         users.dedup();
         if !users.is_empty() {
-            crossings.push(Crossing { element: elements[e].name.clone(), group: groups[group_of(e)].name.clone(), used_by: users });
+            crossings.push(Crossing { element: elements[e].name.clone(), group: group_name(e), used_by: users });
         }
     }
     SplitProposal {
-        path: path.to_string(),
-        total_lines: content.lines().count(),
+        path: display.to_string(),
+        total_lines,
         groups,
         tests: (0..elements.len()).filter(|&e| is_test[e]).map(|e| elements[e].clone()).collect(),
         isolated: isolated.iter().map(|&e| elements[e].clone()).collect(),
@@ -274,6 +347,12 @@ impl SplitProposal {
                 g.inside,
                 g.outside
             ));
+            if !g.outside_modules.is_empty() {
+                out.push_str(&format!(
+                    "hors du fichier : {}\n\n",
+                    g.outside_modules.iter().map(|(m, n)| format!("{m} {n}")).collect::<Vec<_>>().join(", ")
+                ));
+            }
             for e in &g.elements {
                 out.push_str(&format!("- `{}` ({}) — {} lignes : {}\n", e.name, e.kind, e.lines, ranges(e)));
             }
@@ -395,7 +474,27 @@ mod tests {
     #[ignore = "a dry run on the file named by SPLIT_FILE, written to SPLIT_OUT"]
     fn the_proposal_of_a_named_file() {
         let path = std::env::var("SPLIT_FILE").expect("SPLIT_FILE");
-        let p = propose_split(&path, &std::fs::read_to_string(&path).unwrap());
+        // With SPLIT_ROOT (a crate's folder), every `.rs` under its `src/` is read, and SPLIT_FILE is relative to it.
+        let p = match std::env::var("SPLIT_ROOT") {
+            Ok(root) => {
+                let root = std::path::PathBuf::from(root);
+                let mut project = Vec::new();
+                let mut stack = vec![root.join("src")];
+                while let Some(dir) = stack.pop() {
+                    for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+                        let p = entry.path();
+                        if p.is_dir() {
+                            stack.push(p);
+                        } else if p.extension().is_some_and(|e| e == "rs") {
+                            let rel = p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+                            project.push((rel, std::fs::read_to_string(&p).unwrap_or_default()));
+                        }
+                    }
+                }
+                propose_split_in(&path, project, LARGE_ELEMENT_LINES)
+            }
+            Err(_) => propose_split(&path, &std::fs::read_to_string(&path).unwrap()),
+        };
         std::fs::write(std::env::var("SPLIT_OUT").expect("SPLIT_OUT"), p.to_markdown()).unwrap();
     }
 
@@ -454,3 +553,4 @@ mod tests {
         assert!(md.contains("## `store.rs`") && md.contains("## `render.rs`") && md.contains("`check`"), "{md}");
     }
 }
+
