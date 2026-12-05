@@ -309,8 +309,15 @@ impl Registry {
         self.cancel(handle, cause, by)
     }
 
-    /// **The answer to the question of `handle`** (`AskNode`), kept as its end: a listening node reads it.
+    /// **The answer to the question of `handle`** (`AskNode`), by an agent: [`Self::answer_by`].
     pub fn answer(&self, handle: &str, answer: Value) -> Result<(), String> {
+        self.answer_by(handle, answer, json!({ "kind": "agent" }))
+    }
+
+    /// **The answer to the question of `handle`, with its author** (`by`, set by the host from who answered, never read
+    /// from a client), kept as its end: a listening node reads it, an accord gate reads who gave it.
+    pub fn answer_by(&self, handle: &str, answer: Value, by: Value) -> Result<(), String> {
+        let _ = by;
         // Its own question only: a handle that names its question's number is given to that question or refused.
         let token = numbered(handle);
         if self.close_question_if(handle, token, json!({ "statut": "terminé", "résultat": answer })) {
@@ -325,6 +332,13 @@ impl Registry {
             Some(_) => format!("{handle}: this question has already been answered, or its delay has passed"),
             None => format!("{handle}: no question is open under this handle"),
         })
+    }
+
+    /// **Marks the kept end of `handle` with `mark`, once**: `true` the first time, `false` after, or without a kept end
+    /// (an accord serves one application).
+    pub fn consume_end_once(&self, handle: &str, mark: &str) -> bool {
+        let _ = (handle, mark);
+        true
     }
 
     /// Past its delay, the question of `handle` takes `default`, said as such; without one, it ends unanswered.

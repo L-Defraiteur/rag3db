@@ -94,6 +94,8 @@ fn a_question_is_answered_by_the_tool_answer_question() {
     let handle = asked["result"]["handle"].as_str().unwrap_or_else(|| panic!("a handle: {asked}")).to_string();
     let done = host.answer_question_call(&json!({"handle": handle, "answer": "HT"}));
     assert!(done["ok"] == json!(true) && done.to_string().contains("HT"), "the call resumes with the answer: {done}");
+    let end = host.background.end_of(&handle).expect("the question's end is kept");
+    assert_eq!(end["by"]["kind"], "agent", "an answer by the tool is never a person's: {end}");
     let missing = host.answer_question_call(&json!({"answer": "HT"}));
     assert!(missing["error"].as_str().is_some_and(|e| e.contains("handle")), "{missing}");
 }

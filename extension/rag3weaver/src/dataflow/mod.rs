@@ -67,6 +67,8 @@ pub mod report;
 pub mod runtime;
 pub mod graph_node;
 pub mod graph_tool;
+/// Lets an application through only on a person's yes to exactly this plan, read again, once.
+pub mod accord_gate_node;
 /// The plan between declared and read items, by identity, with its fingerprint.
 pub mod diff_node;
 /// A connector's declared authentication: handles resolved by the host, never values.

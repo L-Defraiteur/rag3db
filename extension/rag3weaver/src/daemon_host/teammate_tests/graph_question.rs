@@ -72,6 +72,9 @@ fn a_graphs_question_reaches_the_tasks_mailbox_and_its_checked_answer_returns_to
         assert!(Instant::now() < end, "the answer did not come back as the tool's result: {:?}", results.lock().unwrap());
         std::thread::sleep(Duration::from_millis(50));
     }
+    let handle = question["handle"].as_str().unwrap_or_default();
+    let end = host.background.end_of(handle).expect("the question's end is kept");
+    assert_eq!(end["by"], json!({ "kind": "human", "client": "tty" }), "a person's answer by the mailbox keeps its author: {end}");
     let answer = files.mailbox().into_iter().find(|l| l["kind"] == "answer" && l["reply_to"] == question["id"]).expect("the answer line");
     assert!(answer.get("granted").is_none_or(Value::is_null), "a yes to a graph's question grants nothing: {answer}");
 }
