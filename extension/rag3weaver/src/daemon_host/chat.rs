@@ -1558,6 +1558,8 @@ pub(crate) fn juger_la_vue(args: &Value, vues: &[String], active: &str, prend_vi
 
 pub(crate) struct OutilsDuChat<'a> {
     inner: &'a (dyn crate::agent::ToolBox + Sync),
+    /// The backend the calls go to: its layers decide where a child's view is routed (`view_route`).
+    backend: &'a Backend,
     /// L'empreinte de lecture, le numéro du tour et la racine de travail (les chemins
     /// relatifs s'y joignent), quand la conversation en tient une.
     empreinte: Option<(std::sync::Arc<std::sync::Mutex<super::empreintes::Empreintes>>, usize, Option<PathBuf>)>,
@@ -1611,7 +1613,7 @@ impl<'a> ImportedTools<'a> {
 }
 
 impl<'a> OutilsDuChat<'a> {
-    pub(crate) fn de(b: &Backend, inner: &'a (dyn crate::agent::ToolBox + Sync), dans_une_tache: bool) -> Self {
+    pub(crate) fn de(b: &'a Backend, inner: &'a (dyn crate::agent::ToolBox + Sync), dans_une_tache: bool) -> Self {
         let prepared = b.prepared();
         let mut ecrivent = HashSet::new();
         let mut retires = HashMap::new();
@@ -1643,7 +1645,7 @@ impl<'a> OutilsDuChat<'a> {
             }
         }
         Self {
-            inner, ecrivent, retires, empreinte: None, rattacher: None, pas_pret: None, vues: None, imported: None, ouvrir_la_tache: None,
+            inner, backend: b, ecrivent, retires, empreinte: None, rattacher: None, pas_pret: None, vues: None, imported: None, ouvrir_la_tache: None,
             #[cfg(feature = "code")]
             en_attente: None,
         }
@@ -1838,16 +1840,18 @@ impl<'a> OutilsDuChat<'a> {
 }
 
 impl OutilsDuChat<'_> {
-    /// A child's views on the call: refused outside them, the active one when it names none.
-    fn avec_la_vue(&self, call: &crate::llm::ToolCall) -> Result<crate::llm::ToolCall, crate::llm::Turn> {
-        let Some((vues, active)) = &self.vues else { return Ok(call.clone()) };
+    /// A child's views on the call: refused outside them, the active one when it names none; then routed to the backend
+    /// that carries it (`view_route`): a worktree this backend has no layer for is the call's root, not its view.
+    fn avec_la_vue(&self, call: &crate::llm::ToolCall) -> Result<(crate::llm::ToolCall, Option<PathBuf>), crate::llm::Turn> {
+        let Some((vues, active)) = &self.vues else { return Ok((call.clone(), None)) };
         let prend = self.inner.tool_defs().iter().any(|d| d.name == call.name && d.parameters["properties"].get("view").is_some());
         let args: Value = serde_json::from_str(&call.arguments).unwrap_or(Value::Object(Default::default()));
         match juger_la_vue(&args, vues, active, prend) {
             Ok(a) => {
+                let (a, _, racine) = super::view_route::route_the_view(a, None, || self.backend.view_names().unwrap_or_default());
                 let mut c = call.clone();
                 c.arguments = a.to_string();
-                Ok(c)
+                Ok((c, racine))
             }
             Err(e) => Err(crate::llm::Turn::tool_result(&call.id, &call.name, serde_json::json!({ "ok": false, "error": e }).to_string())),
         }
@@ -1880,7 +1884,7 @@ impl crate::agent::ToolBox for OutilsDuChat<'_> {
         }
         match self.avec_la_vue(call) {
             Err(t) => t,
-            Ok(c) => self.appeler(&c, || self.inner.call(&c)),
+            Ok((c, racine)) => crate::backend::with_view_root(racine, || self.appeler(&c, || self.inner.call(&c))),
         }
     }
     fn call_in(&self, call: &crate::llm::ToolCall, run: &str) -> crate::llm::Turn {
@@ -1892,7 +1896,7 @@ impl crate::agent::ToolBox for OutilsDuChat<'_> {
         }
         match self.avec_la_vue(call) {
             Err(t) => t,
-            Ok(c) => self.appeler(&c, || self.inner.call_in(&c, run)),
+            Ok((c, racine)) => crate::backend::with_view_root(racine, || self.appeler(&c, || self.inner.call_in(&c, run))),
         }
     }
     fn call_with(&self, call: &crate::llm::ToolCall, run: &str, inv: &crate::agent::ToolInvocation) -> crate::llm::Turn {
@@ -1904,7 +1908,7 @@ impl crate::agent::ToolBox for OutilsDuChat<'_> {
         }
         match self.avec_la_vue(call) {
             Err(t) => t,
-            Ok(c) => self.appeler(&c, || self.inner.call_with(&c, run, inv)),
+            Ok((c, racine)) => crate::backend::with_view_root(racine, || self.appeler(&c, || self.inner.call_with(&c, run, inv))),
         }
     }
     fn tool_defs(&self) -> Vec<crate::tools::ToolDef> {

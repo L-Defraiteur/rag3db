@@ -4929,6 +4929,26 @@ pub fn with_writable_view<T>(racine: Option<PathBuf>, f: impl FnOnce() -> T) -> 
     f()
 }
 
+/// **The worktree a call is served under, read only** (5 December 2026, `daemon_host::view_route`): the host poses it
+/// when the call's view names a worktree this backend carries no layer for; the call's file source is that worktree's,
+/// as under a `worktree:` view, without loading a stack the backend does not have.
+pub fn with_view_root<T>(racine: Option<PathBuf>, f: impl FnOnce() -> T) -> T {
+    struct Remettre(Option<PathBuf>);
+    impl Drop for Remettre {
+        fn drop(&mut self) {
+            VIEW_ROOT.with(|c| *c.borrow_mut() = self.0.take());
+        }
+    }
+    let avant = VIEW_ROOT.with(|c| c.replace(racine));
+    let _remettre = Remettre(avant);
+    f()
+}
+
+thread_local! {
+    /// See [`with_view_root`].
+    static VIEW_ROOT: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
 /// **The cargo target of the view a session writes in** (ticket « sous une vue, cargo écrit le target partagé du
 /// dépôt », 21 November 2026): the host poses it with the writable view; the commands' sandbox under that view takes it
 /// for `{repo_target}`, and a folder beside it for `{task_dir}`, instead of the repository's shared target.
@@ -7395,6 +7415,7 @@ impl Backend {
             let de_la_vue: Option<Arc<dyn crate::code_tools::FileSource>> = CALL_VIEW
                 .with(|v| v.borrow().clone())
                 .and_then(|r| r.layer.strip_prefix("worktree:").map(PathBuf::from))
+                .or_else(|| VIEW_ROOT.with(|c| c.borrow().clone()))
                 .or_else(|| en_ecriture.clone())
                 .filter(|racine| racine.is_dir())
                 .and_then(|racine| {
