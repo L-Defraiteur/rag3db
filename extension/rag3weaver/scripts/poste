@@ -722,6 +722,36 @@ if [ "${POSTE_SCCACHE:-1}" = 1 ] && command -v sccache > /dev/null 2>&1; then
   [ -n "${RUSTC_WRAPPER+posée}" ] || export RUSTC_WRAPPER=sccache
   [ -n "${SCCACHE_DIR+posée}" ] || export SCCACHE_DIR="$HOME/.cache/sccache"
   [ -n "${SCCACHE_CACHE_SIZE+posée}" ] || export SCCACHE_CACHE_SIZE=40G
+  # **Le serveur, avec les base dirs de chaque target** (5 décembre 2026, accord de Lucie) : la clé de sccache contient
+  # le chemin du target, si bien que d'un target à l'autre rien ne se réutilisait (mesure : 0 sur 852 ; au même chemin,
+  # 846 sur 852, un bâti de 10 min en 3). SCCACHE_BASEDIRS retire ces préfixes de la clé, mais seul le serveur la lit, à
+  # son démarrage : poste le démarre donc lui-même, avec chaque dossier target-* bâti (un debug/ ou un release/ ; sinon
+  # ses sous-dossiers bâtis, pour un target par worktree) et le dossier des worktrees, et le relance quand la liste
+  # change, seulement si rien ne compile (POSTE_SCCACHE_BUSY, par défaut un rustc de l'utilisateur). La taille et le
+  # dossier du cache suivent. POSTE_SCCACHE_BASEDIRS=0 rend l'ancien service : poste ne touche plus au serveur.
+  if [ "${POSTE_SCCACHE_BASEDIRS:-1}" != 0 ]; then
+    sc_root=${POSTE_SCCACHE_ROOT:-$HOME/.cache/rag3weaver-build}
+    sc_voulue=$(
+      for t in "$sc_root"/target-*; do
+        [ -d "$t" ] || continue
+        if [ -d "$t/debug" ] || [ -d "$t/release" ]; then echo "$t"; continue; fi
+        for u in "$t"/*; do { [ -d "$u/debug" ] || [ -d "$u/release" ]; } && echo "$u"; done
+      done | sort -u
+      echo "${POSTE_SCCACHE_WORKSPACES:-$HOME/git_workspaces}"
+    )
+    sc_voulue=$(printf '%s\n' "$sc_voulue" | sed '/^$/d' | sort -u | paste -sd: -)
+    sc_stats=$(sccache --show-stats 2>/dev/null); sc_repond=$?
+    sc_en_place=$(printf '%s\n' "$sc_stats" | sed -n 's/^Base directories *//p' | sed 's#/, #\n#g; s#/$##' | sed '/^(none)$/d; /^$/d' | sort -u | paste -sd: -)
+    if [ "$sc_en_place" != "$sc_voulue" ]; then
+      if sh -c "${POSTE_SCCACHE_BUSY:-pgrep -u $(id -u) -x rustc}" > /dev/null 2>&1; then
+        echo "poste : sccache garde ses base dirs (on compile) ; le target neuf réutilisera au prochain démarrage" >&2
+      else
+        [ "$sc_repond" = 0 ] && sccache --stop-server > /dev/null 2>&1
+        SCCACHE_BASEDIRS=$sc_voulue sccache --start-server > /dev/null 2>&1 \
+          && echo "poste : serveur sccache relancé, $(printf '%s' "$sc_voulue" | tr ':' '\n' | grep -c .) base dirs, $SCCACHE_CACHE_SIZE" >&2
+      fi
+    fi
+  fi
 fi
 if command -v mold > /dev/null 2>&1 && command -v clang > /dev/null 2>&1 && [ -z "${CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER+posée}" ]; then
   export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=clang

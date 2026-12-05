@@ -669,7 +669,7 @@ starts() { grep -c '^--start-server' "$F/calls" 2>/dev/null || echo 0; }
 sc POSTE_SCCACHE_BUSY=false
 l=$(cat "$F/running" 2>/dev/null)
 case ":$l:" in *":$F/build/target-a:"*) a=1 ;; *) a=0 ;; esac
-case ":$l:" in *":$F/build/target-b:"*":$F/build/target-nest/x:"*|*":$F/build/target-nest/x:"*":$F/build/target-b:"*) b=1 ;; *) b=0 ;; esac
+b=0; case ":$l:" in *":$F/build/target-b:"*) case ":$l:" in *":$F/build/target-nest/x:"*) b=1 ;; esac ;; esac
 case ":$l:" in *":$F/ws:"*) w=1 ;; *) w=0 ;; esac
 case ":$l:" in *":$F/build/target-vide:"*|*":$F/build/target-nest:"*) v=1 ;; *) v=0 ;; esac
 [ "$a$b$w$v" = 1110 ] && grep -q '^--start-server .* SIZE=40G$' "$F/calls"
