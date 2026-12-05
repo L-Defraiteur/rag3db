@@ -181,6 +181,46 @@ fn run_worker(worker: &Path, format: &str, bytes: &[u8]) -> Result<Value, String
 mod tests {
     use super::*;
     use crate::code_tools::{Snapshot, WorkingTree};
+    /// **A reference, a sheet, a range** (5 December 2026, the menu of a file): `read_document` takes the reference
+    /// `read_file` gives (`file:<source>/<path>@<16 hex>`), re-checked against the call's source and the bytes — another
+    /// source or a changed file is refused, saying so —; `sheet` keeps that sheet's cells, `range` (A1) those of a range;
+    /// exactly one of `path` and `ref`.
+    #[test]
+    fn a_reference_a_sheet_and_a_range_are_read_and_checked() {
+        assert!(available(), "the trusted parser sidecar must be built before this explicit integration witness");
+        let root = tempfile::tempdir().unwrap();
+        let bytes = include_bytes!("../docparsers/tests/fixtures/stock.xlsx");
+        std::fs::write(root.path().join("stock.xlsx"), bytes).unwrap();
+        let source = WorkingTree::new(root.path());
+        let sha = format!("{:x}", Sha256::digest(bytes));
+        let reference = crate::code_tools::document_reference(&source, "stock.xlsx", &sha);
+
+        let by_ref = read(&source, json!({"ref": reference, "limit": 8})).unwrap_or_else(|e| panic!("a reference is read: {e}"));
+        assert_eq!(by_ref["result"]["source"]["path"], "stock.xlsx", "{by_ref}");
+
+        let foreign = format!("file:another-source/stock.xlsx@{}", &sha[..16]);
+        let e = read(&source, json!({"ref": foreign})).expect_err("another source");
+        assert!(e.contains("another-source"), "the source is named: {e}");
+
+        let sheet = read(&source, json!({"path": "stock.xlsx", "sheet": "Stock VO", "limit": 64})).unwrap_or_else(|e| panic!("a sheet: {e}"));
+        let cells = sheet["result"]["segments"].as_array().cloned().unwrap_or_default();
+        assert!(!cells.is_empty() && cells.iter().all(|c| c["source"]["Cell"]["sheet"] == "Stock VO"), "only its sheet: {sheet}");
+
+        let range = read(&source, json!({"path": "stock.xlsx", "sheet": "Stock VO", "range": "A1:B4", "limit": 64})).unwrap_or_else(|e| panic!("a range: {e}"));
+        let cells = range["result"]["segments"].as_array().cloned().unwrap_or_default();
+        assert!(
+            !cells.is_empty() && cells.iter().all(|c| c["source"]["Cell"]["row"].as_u64().is_some_and(|r| r < 4) && c["source"]["Cell"]["col"].as_u64().is_some_and(|k| k < 2)),
+            "only its range: {range}"
+        );
+
+        assert!(read(&source, json!({"path": "stock.xlsx", "ref": reference})).is_err(), "not both");
+        assert!(read(&source, json!({})).is_err(), "not neither");
+
+        std::fs::write(root.path().join("stock.xlsx"), b"changed").unwrap();
+        let e = read(&source, json!({"ref": reference})).expect_err("a changed file");
+        assert!(e.contains("changed") || e.contains("changé"), "said: {e}");
+    }
+
     #[test]
     fn source_only_reader_keeps_real_xlsx_anchors_pagination_and_scope() {
         assert!(
