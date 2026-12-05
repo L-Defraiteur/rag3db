@@ -839,13 +839,30 @@ pub fn probe_source_format(
 /// distinct from the metadata probe's 256 KiB read budget and from raw mode.
 pub const BYTE_TEXT_MAX_BYTES: u64 = 8 * 1024 * 1024;
 
+/// **A text read refused because the bytes are a verified structured format** (5 December 2026): not a failure of the
+/// read but its answer, which the node gives as its result `{ok: false, error, format}`. `format` is only ever a
+/// verified container; an unknown or unverified format is a plain error, without it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FormatRefusal {
+    /// The verified format, `"xlsx"`.
+    pub format: &'static str,
+    /// One short line, the path first.
+    pub error: String,
+}
+
 #[cfg(feature = "documents")]
-fn read_source_text(source: &dyn FileSource, path: &str) -> Result<Option<String>, String> {
+enum SourceText {
+    Text(Option<String>),
+    Refused(FormatRefusal),
+}
+
+#[cfg(feature = "documents")]
+fn read_source_text(source: &dyn FileSource, path: &str) -> Result<SourceText, String> {
     use docparsers::format_probe::{FormatProbe, UnknownReason};
     use std::io::{Read, Seek, SeekFrom};
     let mut stream = match source.open_bytes(path)? {
-        ByteRead::Unavailable => return source.read(path),
-        ByteRead::Missing => return Ok(None),
+        ByteRead::Unavailable => return source.read(path).map(SourceText::Text),
+        ByteRead::Missing => return Ok(SourceText::Text(None)),
         ByteRead::Stream(stream) => stream,
     };
     stream.check_current()?;
@@ -854,7 +871,10 @@ fn read_source_text(source: &dyn FileSource, path: &str) -> Result<Option<String
         .map_err(|e| format!("format probe: {e}"))?;
     stream.check_current()?;
     match probe {
-        FormatProbe::XlsxContainer { .. } => return Err(format!("{path}: conteneur XLSX vérifié, classeur structuré et non document texte ; read_file texte refusé")),
+        FormatProbe::XlsxContainer { .. } => return Ok(SourceText::Refused(FormatRefusal {
+            format: "xlsx",
+            error: format!("{path}: conteneur XLSX vérifié, classeur structuré et non document texte ; read_file texte refusé"),
+        })),
         FormatProbe::Unknown { reason: UnknownReason::LimitReached, .. } => return Err(format!("{path}: reconnaissance de format hors budget ; format non vérifié, lecture texte refusée")),
         FormatProbe::Unknown { reason: UnknownReason::Incomplete, .. } => return Err(format!("{path}: paquet incomplet ; format non vérifié, lecture texte refusée")),
         FormatProbe::Unknown { reason: UnknownReason::NotRecognized, .. } => {}
@@ -867,7 +887,7 @@ fn read_source_text(source: &dyn FileSource, path: &str) -> Result<Option<String
     if bytes.len() as u64 > BYTE_TEXT_MAX_BYTES {
         return Err(format!("{path}: text stream exceeds {BYTE_TEXT_MAX_BYTES} bytes; complete text refused"));
     }
-    String::from_utf8(bytes).map(Some)
+    String::from_utf8(bytes).map(|text| SourceText::Text(Some(text)))
         .map_err(|_| format!("{path}: authorized source is not UTF-8 text; format not verified"))
 }
 
@@ -882,11 +902,27 @@ pub fn read_file_with(
     offset: usize,
     limit: usize,
 ) -> Result<ReadResult, String> {
+    read_file_checked(source, catalog, access, path, offset, limit)?.map_err(|refusal| refusal.error)
+}
+
+/// [`read_file_with`], a verified structured format kept apart from the errors: `Ok(Err(refusal))` is the read's
+/// answer, which `ReadFileNode` gives as its result with the format.
+pub fn read_file_checked(
+    source: &dyn FileSource,
+    catalog: Option<&dyn crate::read_view::ReadCatalog>,
+    access: &RootPolicy,
+    path: &str,
+    offset: usize,
+    limit: usize,
+) -> Result<Result<ReadResult, FormatRefusal>, String> {
     if crate::commande::secret_file(path) {
         return Err(crate::commande::secret_refusal(path));
     }
     #[cfg(feature = "documents")]
-    let source_content = read_source_text(source, path)?;
+    let source_content = match read_source_text(source, path)? {
+        SourceText::Text(text) => text,
+        SourceText::Refused(refusal) => return Ok(Err(refusal)),
+    };
     #[cfg(not(feature = "documents"))]
     let source_content = source.read(path)?;
     let mut outside = false;
@@ -920,7 +956,7 @@ pub fn read_file_with(
             if candidates.is_empty() && !access.is_closed() {
                 if let Ok(resolved) = access.resolve(path) {
                     let content = std::fs::read_to_string(&resolved).map_err(|e| format!("'{path}' : {e}"))?;
-                    return read_window(source, catalog, path, offset, limit, content, true);
+                    return read_window(source, catalog, path, offset, limit, content, true).map(Ok);
                 }
             }
             return Err(if candidates.is_empty() {
@@ -930,7 +966,7 @@ pub fn read_file_with(
             });
         }
     };
-    read_window(source, catalog, path, offset, limit, content, outside)
+    read_window(source, catalog, path, offset, limit, content, outside).map(Ok)
 }
 
 /// La fenêtre, une fois le contenu obtenu — quelle qu'en soit la provenance.
