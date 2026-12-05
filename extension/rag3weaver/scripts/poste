@@ -738,6 +738,8 @@ if [ "${POSTE_SCCACHE:-1}" = 1 ] && command -v sccache > /dev/null 2>&1; then
         for u in "$t"/*; do { [ -d "$u/debug" ] || [ -d "$u/release" ]; } && echo "$u"; done
       done | sort -u
       echo "${POSTE_SCCACHE_WORKSPACES:-$HOME/git_workspaces}"
+      # Le target de la commande, encore vide avant son premier bâti : c'est ce bâti qui doit réutiliser.
+      [ -n "${CARGO_TARGET_DIR:-}" ] && echo "${CARGO_TARGET_DIR%/}"
     )
     sc_voulue=$(printf '%s\n' "$sc_voulue" | sed '/^$/d' | sort -u | paste -sd: -)
     sc_stats=$(sccache --show-stats 2>/dev/null); sc_repond=$?
