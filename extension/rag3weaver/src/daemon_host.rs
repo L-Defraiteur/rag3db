@@ -917,11 +917,22 @@ impl DaemonHost {
             if path.is_absolute() || path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
                 return Err(format!("create_backend: « {p} » is outside the task's tree"));
             }
+            let tree_root = match tree {
+                Some(t) => Some(t.canonicalize().map_err(|e| format!("create_backend: the task's tree {}: {e}", t.display()))?),
+                None => None,
+            };
+            // A `pieces/` path is a file attached to the request (the task's folder) or one laid in the tree; where both
+            // exist, the call is refused naming the ambiguity, never a silent choice.
             let (base, origin) = if path.starts_with("pieces") {
-                (task_dir.to_path_buf(), "task")
+                let in_task = std::fs::symlink_metadata(task_dir.join(path)).is_ok();
+                let in_tree = tree_root.as_ref().is_some_and(|r| std::fs::symlink_metadata(r.join(path)).is_ok());
+                match (in_task, in_tree, &tree_root) {
+                    (true, true, _) => return Err(format!("create_backend: « {p} » is both a file attached to the request and a file of the task's tree — move one")),
+                    (false, true, Some(r)) => (r.clone(), "tree"),
+                    _ => (task_dir.to_path_buf(), "task"),
+                }
             } else {
-                let tree = tree.ok_or("create_backend: « files » outside pieces/ are read in the task's tree, and this call has none")?;
-                (tree.canonicalize().map_err(|e| format!("create_backend: the task's tree {}: {e}", tree.display()))?, "tree")
+                (tree_root.ok_or("create_backend: « files » outside pieces/ are read in the task's tree, and this call has none")?, "tree")
             };
             let at = base.join(path);
             let meta = std::fs::symlink_metadata(&at).map_err(|_| format!("create_backend: « {p} » is not in the task's tree (absent)"))?;
