@@ -61,6 +61,8 @@ pub struct ListResult {
     pub hint: Option<String>,
 }
 
+/// The time given to the folders' sizes (5 December 2026: 30 ms for 10 573 files at luciepc).
+pub const LIST_SIZES_BUDGET: std::time::Duration = std::time::Duration::from_millis(500);
 pub const DEFAULT_LIST_LIMIT: usize = 200;
 pub const MAX_LIST_LIMIT: usize = 2000;
 /// Like `ls`: the folder's files and its sub-folders.
@@ -105,7 +107,10 @@ impl ListResult {
             out.push_str(&format!("\n{hint}\n"));
         }
         for d in &self.dirs {
-            out.push_str(&format!("- `{}` — {}\n", d.path, counted(d.files, "file", "files")));
+            match d.bytes {
+                Some(b) => out.push_str(&format!("- `{}` — {}, {}\n", d.path, counted(d.files, "file", "files"), human_bytes(b))),
+                None => out.push_str(&format!("- `{}` — {}\n", d.path, counted(d.files, "file", "files"))),
+            }
         }
         for e in &self.entries {
             let state = match (e.indexed, e.stale) {
@@ -167,7 +172,44 @@ pub fn parse_list_depth(v: &serde_json::Value) -> Result<usize, String> {
 /// the sum of `size` over the files under each folder, said in its line. Over `budget`, or when one size is unknown, a
 /// folder's size is not said; over the budget, the summary says it.
 pub fn fill_dir_bytes(r: &mut ListResult, paths: &[String], size: &dyn Fn(&str) -> Option<u64>, budget: std::time::Duration) {
-    let _ = (r, paths, size, budget);
+    if r.dirs.is_empty() {
+        return;
+    }
+    let start = std::time::Instant::now();
+    // Each folder of the page: its total, or None once one of its files has no size.
+    let mut totals: Vec<Option<u64>> = vec![Some(0); r.dirs.len()];
+    for (n, path) in paths.iter().enumerate() {
+        if n % 256 == 0 && start.elapsed() >= budget {
+            for d in &mut r.dirs {
+                d.bytes = None;
+            }
+            r.about.push_str(&format!(" · folder sizes not said (over {} ms)", budget.as_millis()));
+            return;
+        }
+        let Some(i) = r.dirs.iter().position(|d| path.starts_with(d.path.as_str())) else { continue };
+        totals[i] = match (totals[i], size(path)) {
+            (Some(t), Some(b)) => Some(t + b),
+            _ => None,
+        };
+    }
+    for (d, t) in r.dirs.iter_mut().zip(totals) {
+        d.bytes = t;
+    }
+}
+
+/// A size for the reader: bytes under 1 KiB, then KiB, MiB, GiB with one decimal.
+pub fn human_bytes(bytes: u64) -> String {
+    const UNITS: [&str; 3] = ["KiB", "MiB", "GiB"];
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    let mut value = bytes as f64 / 1024.0;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    format!("{value:.1} {}", UNITS[unit])
 }
 
 /// **The page of a listing, from its paths** (no state read): the counts, the folders where the listing stops at the
