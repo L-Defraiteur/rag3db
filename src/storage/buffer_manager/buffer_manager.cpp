@@ -496,6 +496,20 @@ void BufferManager::cachePageIntoFrame(FileHandle& fileHandle, page_idx_t pageId
 #endif
 }
 
+uint64_t BufferManager::getNumFileHandles() const {
+    return fileHandles.size();
+}
+
+uint64_t BufferManager::getNumFrameGroupsInUse() const {
+    uint64_t numFrameGroups = 0;
+#if !BM_MALLOC
+    for (const auto& vmRegion : vmRegions) {
+        numFrameGroups += vmRegion->getNumFrameGroupsInUse();
+    }
+#endif
+    return numFrameGroups;
+}
+
 void BufferManager::removeFilePagesFromFrames(FileHandle& fileHandle) {
     for (auto pageIdx = 0u; pageIdx < fileHandle.getNumPages(); ++pageIdx) {
         removePageFromFrame(fileHandle, pageIdx, false /* do not flush */);

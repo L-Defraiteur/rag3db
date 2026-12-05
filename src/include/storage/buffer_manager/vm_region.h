@@ -48,6 +48,7 @@ public:
                (idx & (framesPerChunk - 1)) * frameSize;
     }
     uint64_t getChunkSize() const { return chunkSize; }
+    uint64_t getNumFrameGroupsInUse();
 
 protected:
     // Réserve une tranche d'adresses (sans mémoire) ; nul si le système la refuse.
