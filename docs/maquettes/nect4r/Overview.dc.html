@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nect4r console — overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:500;font-display:swap;src:url(/_blob/733846b2a70e7c2b11ef59e4643efea3) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:600;font-display:swap;src:url(/_blob/83f0129494d48bfa404f551396e1076d) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:700;font-display:swap;src:url(/_blob/aa0e6b3a5e96243f64557d1ef906df25) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:800;font-display:swap;src:url(/_blob/7b4a2090ead4dccd1d7ccb558ebc6851) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(/_blob/1e214ac2b53e78b8f4db22f9ece41c8e) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/_blob/6dc1d955f5b91422606f8bb408094286) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(/_blob/ce0ce136fde5a0890d191cc5be5fbe14) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(/_blob/087d70a714fffaca53cb9058c9753be8) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;src:url(/_blob/42d1325b29f650a2c37169562f6dd00f) format('woff2')}
+body{margin:0;background:#F4F5F2;color:#16181D;font-family:"IBM Plex Sans",system-ui,sans-serif}
+a{color:#9A5B07}a:hover{color:#6E4105}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F4F5F2; color: #16181D; font-family: 'IBM Plex Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Console" style="flex: 1 1 220px; max-width: 260px; background: #16181D; color: #C9CCD1; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 27 9.5v13L16 29 5 22.5v-13Z" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M16 10 21 13v6l-5 3-5-3v-6Z" fill="{{accent}}"/></svg>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 20px; color: #FFFFFF">nect4r</span>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a href="#" style="{{n.style}}">{{n.label}}</a>
+</sc-for>
+<div style="margin-top: auto"></div>
+<label style="display: flex; flex-direction: column; gap: 4px; padding: 0 8px 12px; font-size: 12px; color: #C9CCD1">Language<select style="min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2C2F36; background: #16181D; color: #FFFFFF; font: inherit"><option>English</option><option>Français</option></select></label>
+<div style="padding: 16px 8px 0; border-top: 1px solid #2C2F36; font-size: 13px">Organisation <strong style="color: #FFFFFF; font-weight: 600">Acme Labs</strong> · sample</div>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #5B5F66">December 2026</span>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 36px; letter-spacing: -0.02em">Overview</h1>
+<p style="margin: 0; font-size: 14px; color: #3A3E45; max-width: 68ch">Two counters, never mixed. Your usage: what you spend yourself. Your customers' usage: what your customers spend from their credits, and what you collect.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+<sc-for list="{{counters}}" as="c" hint-placeholder-count="2">
+<div role="group" aria-label="{{c.label}}" style="background: #FFFFFF; border: 1px solid #DEE0DA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: #5B5F66">{{c.label}}</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums">{{c.value}}</span>
+<span style="font-size: 12px; color: #5B5F66">{{c.hint}}</span>
+</div>
+</sc-for>
+</div>
+
+<section aria-labelledby="attention-h" style="background: #FFFFFF; border: 1px solid #DEE0DA; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="attention-h" style="margin: 0; font-size: 18px; font-weight: 600">Needs your attention</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{attention}}" as="a" hint-placeholder-count="4">
+<li style="padding: 10px 0; border-bottom: 1px solid #ECEDE8; font-size: 14px"><a href="#" style="color: #9A5B07; text-underline-offset: 4px">{{a.text}}</a> <span style="color: #5B5F66">· {{a.screen}}</span></li>
+</sc-for>
+</ul>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px">
+<sc-for list="{{counts}}" as="n" hint-placeholder-count="3">
+<a href="#" style="color: #9A5B07; text-underline-offset: 4px">{{n.text}}</a>
+</sc-for>
+</div>
+
+<p style="margin: 0; font-size: 13px; color: #5B5F66">Sample data. Every figure comes from a route that already exists (usage, accounts, keys, services); each line leads to the screen where it is dealt with.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E8A33D","options":["#E8A33D","#D9901A","#F2B653"]},"$preview":{"width":1360,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const navItem = (label, on) => ({ label, style: 'display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;text-decoration:none;font-size:15px;' + (on ? 'background:#2C2F36;color:#FFFFFF;font-weight:600' : 'color:#C9CCD1') });
+    return {
+      accent: this.props.accent ?? '#E8A33D',
+      nav: [navItem('Overview', true), navItem('Services', false), navItem('Keys', false), navItem('Customers', false), navItem('Tools (MCP) · soon', false), navItem('Members & roles · soon', false), navItem('Sessions & trace', false), navItem('Usage & billing', false), navItem('Audit log · soon', false)],
+      counters: [
+        { label: 'Your usage', value: '[AMOUNT]', hint: 'what you spend yourself, with your Service keys' },
+        { label: 'Your customers’ usage', value: '[AMOUNT]', hint: 'spent on their credits — yours to collect' }
+      ],
+      attention: [
+        { text: 'Atelier 12 is paused: no credits left', screen: 'Customers' },
+        { text: 'Nordwind is low on credits: 9% left', screen: 'Customers' },
+        { text: 'Key bloom-app expires in 4 days', screen: 'Keys' },
+        { text: 'support-bot has used 88% of its monthly budget', screen: 'Services' }
+      ],
+      counts: [
+        { text: '[N] active keys' },
+        { text: '[N] customers' },
+        { text: '[N] services' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
