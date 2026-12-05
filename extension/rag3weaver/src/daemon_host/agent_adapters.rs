@@ -116,6 +116,29 @@ impl Bounds {
     }
 }
 
+/// **The turn's model, bounded** (B2): before each call the bounds are checked, and once one is passed no call
+/// leaves — a reply made of tool calls alone pushes no text a sink could stop.
+struct BoundedLlm<'a> {
+    inner: &'a dyn crate::llm::Llm,
+    bounds: &'a Bounds,
+}
+
+impl crate::llm::Llm for BoundedLlm<'_> {
+    fn generate(&self, turns: &[Turn], opts: &crate::llm::GenOptions, sink: &mut dyn crate::llm::TokenSink) -> Result<(crate::llm::Finish, crate::llm::Usage), crate::llm::LlmError> {
+        self.bounds.check();
+        if let Some(why) = self.bounds.over.lock().unwrap_or_else(|p| p.into_inner()).clone() {
+            return Err(crate::llm::LlmError::Model(why));
+        }
+        self.inner.generate(turns, opts, sink)
+    }
+    fn context_len(&self) -> usize {
+        self.inner.context_len()
+    }
+    fn name(&self) -> &str {
+        self.inner.name()
+    }
+}
+
 /// The turn's sink: it stops the next call once a bound is passed.
 struct BoundedSink {
     inner: crate::llm::StringSink,
@@ -279,7 +302,8 @@ impl AgentAdapter for TeammateAdapter {
             let mut sink = BoundedSink { inner: crate::llm::StringSink::default(), over: bounds.over.clone() };
             // Under this turn, the agents are those of the next depth, asked by this one (B2).
             let under = host.agent_adapters_at(&self.backend_id, self.depth + 1, Some((self.name.clone(), self.declared["delegates"] == true)));
-            let run = crate::backend::with_agent_adapters(Some(under), || crate::agent::Agent::new(llm.as_ref(), &tools).with_limits(limits).run(&mut turns, &mut sink));
+            let bounded = BoundedLlm { inner: llm.as_ref(), bounds: &bounds };
+            let run = crate::backend::with_agent_adapters(Some(under), || crate::agent::Agent::new(&bounded, &tools).with_limits(limits).run(&mut turns, &mut sink));
             let passed = bounds.over.lock().unwrap_or_else(|p| p.into_inner()).clone();
             let trace = tools.trace.into_inner().unwrap_or_else(|p| p.into_inner());
             match run {
@@ -305,6 +329,8 @@ impl AgentAdapter for TeammateAdapter {
                         ..Default::default()
                     }
                 }
+                // A bound passed is a stop, said to the agent that asked, never a failure.
+                Err(_) if passed.is_some() => TurnOutput { trace, status: json!({ "state": "stopped", "why": passed }), ..Default::default() },
                 Err(e) => TurnOutput { trace, ..failed(format!("the turn failed: {e}")) },
             }
         });
