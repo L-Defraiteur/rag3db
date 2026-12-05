@@ -29,11 +29,16 @@ Une **référence opaque**, de la même famille que la référence de fichier (`
 index:<source>@<couche>[#<rang>]
 ```
 
-- `<source>` : l'id du backend servi par l'hôte (celui de `/describe`), **résolu au chemin réel du worktree avant
-  tout jugement de droits** : deux poignées qui nomment le même index par un lien et par son chemin réel sont la même ;
+- `<source>` : **opaque**. Aujourd'hui l'id du backend servi par l'hôte (celui de `/describe`), **résolu au chemin réel
+  du worktree avant tout jugement de droits** : deux poignées qui nomment le même index par un lien et par son chemin
+  réel sont la même. Demain, l'identité d'un dépôt de l'organisation, servie par l'index hébergé et interrogée à
+  distance (URL distante normalisée et commit racine, § 7 d'archi, `docs/rag3weaver-archi/05-12-2026/06-…`) : rien
+  dans la forme n'y fige un backend local, la résolution au moment de l'usage l'accueille ;
 - `<couche>` : la vue (`backend`, `refs/heads/<branche>`, `worktree:<chemin>`), le mot du code (`ViewRequest { layer,
   rank? }`) ;
-- `#<rang>` : facultatif, une génération publiée précise ; sans lui, la dernière.
+- `#<rang>` : facultatif, une génération publiée précise ; sans lui, la dernière. **Toute réponse d'un outil lu par
+  une poignée dit le commit qu'elle sert** : l'agent sait ce qu'il a lu, et l'index hébergé, qui épingle par commit, s'y
+  raccorde.
 
 Pas de registre : l'hôte la résout à chaque usage, et la refuse en la nommant si la source n'est pas dans les droits de
 l'appelant ou n'est plus servie. **La restriction au diff ne vit pas dans la poignée** : `base` et `head` sont dans
@@ -50,7 +55,10 @@ d'aucun worktree indexé, la recherche refuse et nomme `open_view {repo, base: <
 2. **Au démarrage du terminal**, dans un dossier racine : cette liste, une ligne par dépôt (nom, branche, état de
    l'index, poignée courte). Rien n'est indexé sans qu'on le demande.
 3. **Une session tient plusieurs poignées** : la liste côté hôte ; les outils de lecture prennent `view` (déjà là) et,
-   pour changer de backend, une poignée entière ; l'attache du client mince à un seul manifeste reste le défaut.
+   pour changer de backend, une poignée entière ; l'attache du client mince à un seul manifeste reste le défaut. **Un
+   seul point de routage** : la règle « une vue va au backend qui la porte » (`daemon_host/view_route.rs`, lot de
+   recherche `recherche-view-reading`) sert aussi la poignée vers un autre backend. Une règle, deux entrées, jamais un
+   second routage.
 4. **Donner une poignée** : une chaîne dans un message (`send_to_session`, un échange déclaré) ; l'autre agent la
    passe à `use_view` ou à un appel de lecture. La découverte parent → enfant par `views {}` (recherche) en est le cas
    particulier.
