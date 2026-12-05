@@ -19,9 +19,9 @@ fn a_user_can_clarify_terminal_failure_and_task_instructions_without_rebuilding(
         Ok(Arc::new(CallbackLlm::new("prompt-only-script",32768,move |turns,opts,sink| {
             seen.lock().unwrap().push(json!({"pid":std::process::id(),"exe":std::env::current_exe().unwrap(),"system":turns.iter().filter(|t|t.role=="system").map(|t|t.content.clone()).collect::<Vec<_>>().join("\n")}));
             let text = if seen.lock().unwrap().len() == 1 {
-                "J'ai relevé la consigne livrée ; aucune opération métier n'a été exécutée."
+                "Instructions A reçues."
             } else {
-                "J'ai relevé la consigne personnelle modifiée, sur le même hôte ; aucune opération métier n'a été exécutée."
+                "Instructions B reçues."
             };
             answer(turns,opts,sink,text,calls(&[("step_done",json!({"item":"","succeeded":false,"done":"capture synthétique de consigne uniquement","remaining":""}))]))
         })) as Arc<dyn Llm>)
