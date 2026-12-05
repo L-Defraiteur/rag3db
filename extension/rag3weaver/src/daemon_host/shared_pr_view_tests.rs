@@ -50,5 +50,13 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     let offered=seen.lock().unwrap().clone();let after=git_text(&repo,&["worktree","list","--porcelain"]);e["stage"]=json!("native_B_catalogue_before_assertion");e["observations"]=json!(offered);e["B_turn"]=json!(format!("{answer:?}"));e["worktrees_before"]=json!(before);e["worktrees_after"]=json!(after);e["MCP_views_definitions_control"]=json!(crate::daemon_client::outils_des_vues());save(&e);
     assert!(answer.is_ok());assert_eq!(before,after,"B must not recreate A's PR worktree");
     let tools=offered.first().unwrap()["tools"].as_array().unwrap();assert!(tools.iter().any(|t|t["name"]=="views"),"[first link: native view catalogue] existing MCP views primitive is not offered to the parent agent; HTTP control is not agent access");
-    // Stop at the first missing link. View selection, content search and exact diff-line restriction are downstream.
+    let received:Vec<_>=offered.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).filter(|t|t["role"]=="tool"&&t["tool_name"]=="views").cloned().collect();
+    let returned=received.iter().find_map(|t|t["content"].as_str().and_then(|text|serde_json::from_str::<Value>(text).ok())).unwrap_or(Value::Null);
+    e["B_actual_views_receipts"]=json!(received);e["B_actual_views_result"]=returned.clone();e["B_scope_after"]=json!(a.host.vues_de(&b.id));save(&e);
+    assert!(!received.is_empty(),"catalogue alone is not model invocation");
+    assert_eq!(returned["ok"],true,"actual native call must retain session controls: {returned}");
+    assert!(returned["views"].as_array().is_some_and(|v|v.iter().any(|r|r["name"]==json!(layer)||r["name"]==view["name"])),"actual B invocation must return the expected authorized reference, not a prompt injection: {returned}");
+    assert!(returned["views"].as_array().unwrap().iter().all(|v|v["name"]=="backend"||v["name"]==json!(layer)),"outside B assigned views: {returned}");
+    assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())),"no selection or rights changed");
+    // View reuse, content search and exact diff-line restriction remain downstream.
 }
