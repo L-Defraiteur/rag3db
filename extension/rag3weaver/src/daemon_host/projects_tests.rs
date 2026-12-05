@@ -111,3 +111,6 @@ fn a_tasks_backend_never_stands_for_its_repository() {
 }
 
 mod human_choice { include!("projects_tests/human_choice.rs"); }
+
+#[cfg(all(feature="code",feature="rag3db-native",target_os="linux"))]
+mod project_choice_graph;

@@ -213,3 +213,13 @@ Témoin a7d99436c2 après correction de métadonnée du montage8840, sans runtim
 ## Archi — DAG déclaré atteint, enveloppe absente, 5 décembre
 
 Source6fa97474d7 sur base5d8ca, témoin a7d994 byte-identique. Déclaration valide de graphe utilisateur réemployée pour invocation sans mémoire/scout ; défaut sans déclaration inchangé, attente max_ms et frontière stop conservées. Une passe0/1/0,0.83s : ancien invariant DAG atteint franchi (trace received et marqueur), un callback local sans service activé. NOUVEAU premier rouge : turn.task.backend Null au lieu du backend réel ; received reste request/recent/recall/scout/threshold, enveloppe hôte non transmise. Arrêt sans raccorder les données ni rejouer. Pas de pin humain complet à prêter à TTY. Voir [rapport09](../../rag3weaver-archi/05-12-2026/09-dag-atteint-enveloppe-absente.md).
+
+
+## 5 décembre — reprise TTY du choix par gabarit, avant essai
+
+Base exacte b8618acf05, branchecodex/tty-project-template-choice-05dec.
+Premier ciblé : vrai hook déclaré AskNode→ListenNode, deux projets synthétiques,
+demande humaine ambiguë ; aucune boîte QuestionBox factice/default/setter ni
+client modifié. Première assertion : question graph réellement publiée. Si elle
+manque, arrêt avant réponse humaine corrélée/écriture et propriétaire hôte nommé.
+Archi informé ; son diagnostic flux turn_start reste séparé, aucun diff partagé.
