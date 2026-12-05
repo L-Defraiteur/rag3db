@@ -1,0 +1,4 @@
+{
+  "about": "The tool sets a task loads with load_tools (the catalogue's rule, 5 December 2026): a tool listed in a set is not in the starting catalogue, and is offered from the turn after its set is loaded, to that task alone. A set only declares: each tool keeps its one implementation, its gate and its confirmations. Each MCP server of mcp/servers.json is also a set of its name, never written here. Your own file of this name under your configuration (templates/teammate/tool_sets.json) replaces a set of the same name.",
+  "sets": {}
+}
