@@ -608,8 +608,11 @@ impl Navigateur {
     /// trois dans le lot, 2/2 vert seul — hotfixs, nuit du 25 octobre 2026). Deux
     /// minutes au plus en tout : au-delà, c'est une vraie panne.
     pub(crate) fn attendre(&mut self, condition: &str, quoi: &str) {
-        const CALME: Duration = Duration::from_secs(20);
-        const TOUT: Duration = Duration::from_secs(120);
+        self.attendre_borne(condition, quoi, Duration::from_secs(20), Duration::from_secs(120));
+    }
+
+    /// The same wait, its calm and its whole bound given (a witness of the wait itself waits less).
+    pub(crate) fn attendre_borne(&mut self, condition: &str, quoi: &str, calme: Duration, tout: Duration) {
         let depart = Instant::now();
         let mut calme_depuis = Instant::now();
         loop {
@@ -633,7 +636,7 @@ impl Navigateur {
                     calme_depuis = Instant::now();
                 }
             }
-            if calme_depuis.elapsed() > CALME || depart.elapsed() > TOUT {
+            if calme_depuis.elapsed() > calme || depart.elapsed() > tout {
                 let vue = self.evaluer("document.getElementById('vue')?.innerText ?? document.body?.innerText ?? ''");
                 let en_vol = self.evaluer("[...(window.__temoin_en_vol ?? new Map()).values()]");
                 // **What the page loaded** (entry 5, the chat page that rendered nothing under load): the document
@@ -652,8 +655,13 @@ impl Navigateur {
                     0 => String::new(),
                     k => format!(" ; piles de l'hôte relevées {k} fois, au journal (« [navigateur] … piles de l'hôte »)"),
                 };
+                // **What each side saw of the stream** (ticket of 5 December 2026: four witnesses red at random under
+                // load, nothing saying where the stream's events went): whole in the pass's journal, its head here.
+                let flux = self.flux_reading();
+                let _ = std::io::stderr().write_all(format!("[navigateur] {} : {quoi} — le flux des deux côtés : {flux}\n", time_of_day()).as_bytes());
+                let flux: String = flux.chars().take(4000).collect();
                 panic!(
-                    "{quoi} : « {condition} » jamais vraie en {} s ({} s de calme) ; la vue : {vue} ; en vol : {en_vol} ; erreurs : {:?} ; réseau : {:?} ; état : {etat}{piles}",
+                    "{quoi} : « {condition} » jamais vraie en {} s ({} s de calme) ; la vue : {vue} ; en vol : {en_vol} ; erreurs : {:?} ; réseau : {:?} ; état : {etat}{piles} ; flux : {flux}",
                     depart.elapsed().as_secs(),
                     calme_depuis.elapsed().as_secs(),
                     self.erreurs,
@@ -666,6 +674,23 @@ impl Navigateur {
 }
 
 impl Navigateur {
+    /// **What each side saw of the stream, read from the page** (5 December 2026): the page's reading
+    /// (`window.__ide.fluxReleve()`, its ring and its worker's) and the host's (`GET /ide/flux/releve`, asked by the page
+    /// with its own title), each bounded to 3 s, as JSON `{page, hote}`. What does not come is said in its place — a page
+    /// or a host that does not serve it, a worker that does not answer, a page gone — never a panic: it is read when a
+    /// wait has already failed.
+    pub(crate) fn flux_reading(&mut self) -> String {
+        let expression = "(async () => { \
+            const borne = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r('pas de réponse en 3 s'), 3000))]); \
+            const page = window.__ide?.fluxReleve ? await borne(Promise.resolve().then(() => window.__ide.fluxReleve())).catch((e) => 'erreur : ' + e) : 'absent : la page ne sert pas fluxReleve'; \
+            const hote = await borne(fetch('/ide/flux/releve').then(async (r) => r.ok ? r.json() : ('HTTP ' + r.status + ' : ' + (await r.text()).slice(0, 200)))).catch((e) => 'erreur : ' + e); \
+            return JSON.stringify({ page, hote }); })()";
+        match self.commande_ou_navigation("Runtime.evaluate", json!({ "expression": expression, "returnByValue": true, "awaitPromise": true })) {
+            Ok(r) => r["result"]["value"].as_str().map(str::to_string).unwrap_or_else(|| format!("illisible : {r}")),
+            Err(e) => format!("la page ne répond pas : {e}"),
+        }
+    }
+
     /// **The host's stacks, for a request of the page in flight past [`Navigateur::stacks_bound`]** (2 December 2026,
     /// ticket `2026-12-02-la-relecture-d-une-tache-ne-repond-pas-sous-la-charge-d-un-train`). The witnesses' host runs
     /// in this process: its stacks are this process's, read by gdb, which stops it for the time of the read (said in
