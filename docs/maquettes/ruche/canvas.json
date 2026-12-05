@@ -81,6 +81,14 @@
       "h": 920,
       "title": "L'orchestrateur assigne — dépendances, priorité, affinité, capacité",
       "is_interactive": true
+    },
+    "Main.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1360,
+      "h": 2200,
+      "title": "Main — l'accueil public de la ruche (rag3weaver.luciformresearch.com), EN puis FR",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
