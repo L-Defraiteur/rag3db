@@ -7,8 +7,11 @@
 //! An item read but not declared is **left alone** unless `prune` says otherwise: a DNS plan never removes the records
 //! nobody declared.
 
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
+use sha2::{Digest, Sha256};
 
 use super::node::{Node, NodeContext};
 use super::node_registry::{ConfigParam, ConfigParamType, DryRun, NodeFactory, NodeSchema};
@@ -34,13 +37,66 @@ impl Config {
     }
 }
 
-/// The plan, and its fingerprint: the sha256 of its canonical JSON (keys sorted, changes by key).
-pub fn plan(desired: &[Value], current: &[Value], identity: &[String], ignore: &[String], prune: bool) -> Result<Value, String> {
-    let _ = (desired, current, identity, ignore, prune);
-    Ok(json!({}))
+fn key_of(item: &Value, identity: &[String], side: &str, index: usize) -> Result<String, String> {
+    let o = item.as_object().ok_or_else(|| format!("DiffNode: {side} item {index} is not an object"))?;
+    let parts = identity
+        .iter()
+        .map(|f| match o.get(f) {
+            Some(Value::Null) | None => Err(format!("DiffNode: {side} item {index} has no {f}")),
+            Some(Value::String(s)) => Ok(s.clone()),
+            Some(v) => Ok(v.to_string()),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(parts.join(" "))
 }
 
-#[allow(dead_code)] // the red
+fn index(items: &[Value], identity: &[String], side: &str) -> Result<BTreeMap<String, Value>, String> {
+    let mut by_key = BTreeMap::new();
+    for (i, item) in items.iter().enumerate() {
+        let key = key_of(item, identity, side, i)?;
+        if by_key.insert(key.clone(), item.clone()).is_some() {
+            return Err(format!("DiffNode: two {side} items are « {key} »"));
+        }
+    }
+    Ok(by_key)
+}
+
+/// The plan, and its fingerprint: the sha256 of its canonical JSON (keys sorted, changes by key).
+pub fn plan(desired: &[Value], current: &[Value], identity: &[String], ignore: &[String], prune: bool) -> Result<Value, String> {
+    let wanted = index(desired, identity, "declared")?;
+    let read = index(current, identity, "read")?;
+    let mut changes = Vec::new();
+    for (key, want) in &wanted {
+        match read.get(key) {
+            None => changes.push(json!({"kind": "added", "key": key, "before": Value::Null, "after": want})),
+            Some(have) => {
+                let w = want.as_object().cloned().unwrap_or_default();
+                let fields: Vec<String> = w
+                    .iter()
+                    .filter(|(f, _)| !ignore.contains(f) && !identity.contains(f))
+                    .filter(|(f, v)| have.get(f.as_str()) != Some(*v))
+                    .map(|(f, _)| f.clone())
+                    .collect();
+                if !fields.is_empty() {
+                    let before: Map<String, Value> = fields.iter().map(|f| (f.clone(), have.get(f.as_str()).cloned().unwrap_or(Value::Null))).collect();
+                    let after: Map<String, Value> = fields.iter().map(|f| (f.clone(), w[f].clone())).collect();
+                    changes.push(json!({"kind": "changed", "key": key, "fields": fields, "before": before, "after": after, "current": have}));
+                }
+            }
+        }
+    }
+    if prune {
+        for (key, have) in &read {
+            if !wanted.contains_key(key) {
+                changes.push(json!({"kind": "removed", "key": key, "before": have, "after": Value::Null}));
+            }
+        }
+    }
+    changes.sort_by(|a, b| a["key"].as_str().cmp(&b["key"].as_str()).then(a["kind"].as_str().cmp(&b["kind"].as_str())));
+    let fingerprint = hex(&Sha256::digest(serde_json::to_string(&changes).map_err(|e| e.to_string())?.as_bytes()));
+    Ok(json!({"changes": changes, "fingerprint": fingerprint, "nothing_to_do": changes.is_empty()}))
+}
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
