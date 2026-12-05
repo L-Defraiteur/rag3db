@@ -9311,7 +9311,9 @@ mod tests {
             // a prefix of dataflow/readable_tables.json (never templates/secrets/), and writes nothing.
             // RepeatNode (1 December 2026, G1 of the teammate's loop as a graph): a cited graph played again within a
             // bound; its graph's node types stay under the tool's policy, as GraphNode's and ForEachNode's do.
-            53 + usize::from(cfg!(feature = "code"))
+            // CollapseCopiesNode (5 December 2026, the copies of a content in search_code's first ten): folds the
+            // results with the same declared field under the first, reading that field from the base, nothing written.
+            54 + usize::from(cfg!(feature = "code"))
                 // SlowReadNode, in the test builds only (`backend::lecture_lente`): the slow read on the call's
                 // snapshot that the host-path witness of the interruption stops. Never in the product.
                 + usize::from(cfg!(test)),
