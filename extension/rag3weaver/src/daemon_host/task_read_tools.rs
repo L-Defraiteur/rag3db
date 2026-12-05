@@ -35,9 +35,7 @@ impl ToolCaller for ReadCaller{
 pub(super) struct TaskReadTools<'a>{inner:&'a(dyn ToolBox+Sync),graph:GraphTool,caller:Arc<dyn ToolCaller>}
 impl<'a> TaskReadTools<'a>{
  pub(super) fn new(host:&DaemonHost,files:&TeammateFiles,inner:&'a(dyn ToolBox+Sync))->Result<Self,String>{
-  let path=host.racines_de_code().ok().map(|r|r.config.join(TEMPLATE));
-  let source=match path.filter(|p|p.exists()) {Some(p)=>std::fs::read_to_string(p).map_err(|e|e.to_string())?,None=>String::from_utf8(crate::builtin_templates::get(TEMPLATE).ok_or("task read template missing")?.to_vec()).map_err(|e|e.to_string())?};
-  let graph=GraphTool::from_mermaid(&source).and_then(|g|g.bind(super::step_graphs::node_registry())).map_err(|e|e.to_string())?;
+  let graph=declared_graph(host,TEMPLATE)?;
   if inner.tool_defs().iter().any(|d|d.name==graph.name()){return Err("task read graph shadows an existing tool".into());}
   let caller=Arc::new(ReadCaller{host:host.soi.get().cloned().ok_or("host identity missing")?,origin:files.key.clone()});
   Ok(Self{inner,graph,caller})
@@ -47,9 +45,7 @@ impl<'a> TaskReadTools<'a>{
   let result=(||->Result<String,String>{
    let args:Value=serde_json::from_str(&call.arguments).map_err(|e|e.to_string())?;
    if !args.as_object().is_some_and(|o|o.is_empty()){return Err("task read: no scope argument is accepted".into());}
-   let def=self.graph.instantiate(&args).map_err(|e|e.to_string())?;
-   let mut services=crate::dataflow::ServiceRegistry::new();services.register::<Arc<dyn ToolCaller>>(&tool_caller_key(Some("task_read")),self.caller.clone());
-   execute_definition_as(&def,super::step_graphs::node_registry(),Arc::new(services),&NodeTypePolicy::only(["CallTool","RhaiNode"]),self.graph.result(),run).map_err(|e|e.to_string())
+   run_declared_graph(&self.graph,&args,self.caller.clone(),"task_read",run)
   })();
   Some(Turn::tool_result(&call.id,&call.name,result.unwrap_or_else(|e|json!({"error":e}).to_string())))
  }
@@ -60,4 +56,17 @@ impl ToolBox for TaskReadTools<'_>{
  fn call_with(&self,c:&ToolCall,r:&str,i:&ToolInvocation)->Turn{self.read(c,Some(r)).unwrap_or_else(||self.inner.call_with(c,r,i))}
  fn tool_defs(&self)->Vec<ToolDef>{let mut defs=self.inner.tool_defs();defs.push(self.graph.tool_def());defs}
  fn is_async(&self,tool:&str)->bool{tool!=self.graph.name()&&self.inner.is_async(tool)}
+}
+
+/// Shared declaration loader; the host selects which capabilities a loaded graph receives.
+pub(super) fn declared_graph(host:&DaemonHost,template:&str)->Result<GraphTool,String>{
+  let path=host.racines_de_code().ok().map(|r|r.config.join(template));
+  let source=match path.filter(|p|p.exists()) {Some(p)=>std::fs::read_to_string(p).map_err(|e|e.to_string())?,None=>String::from_utf8(crate::builtin_templates::get(template).ok_or("task read template missing")?.to_vec()).map_err(|e|e.to_string())?};
+  let graph=GraphTool::from_mermaid(&source).and_then(|g|g.bind(super::step_graphs::node_registry())).map_err(|e|e.to_string())?;
+  Ok(graph)
+}
+pub(super) fn run_declared_graph(graph:&GraphTool,args:&Value,caller:Arc<dyn ToolCaller>,service:&str,run:Option<&str>)->Result<String,String>{
+ let def=graph.instantiate(args).map_err(|e|e.to_string())?;
+ let mut services=crate::dataflow::ServiceRegistry::new();services.register::<Arc<dyn ToolCaller>>(&tool_caller_key(Some(service)),caller);
+ execute_definition_as(&def,super::step_graphs::node_registry(),Arc::new(services),&NodeTypePolicy::only(["CallTool","RhaiNode"]),graph.result(),run).map_err(|e|e.to_string())
 }

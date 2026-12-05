@@ -1,0 +1,9 @@
+%% tool: send_project_message
+%% description: Send a message to the discovered agent reference only when both tasks explicitly participate in a declared exchange. The host checks consent and the unique destination at send time. Gives an entry receipt, not proof of consumption or reply. Does not use or enable teammate.pair.
+%% param: to json! -- agent reference actually obtained from discovery
+%% param: text string! -- message for that task
+%% result: send.result
+graph LR
+    args["RhaiNode(script='#{to: input.to, text: input.text}', inputs='to,text', to=$to, text=$text)"]
+    send["CallTool(tool='post_message', on='task_exchange')"]
+    args -->|result:args| send

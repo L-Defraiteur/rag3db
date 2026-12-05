@@ -583,6 +583,7 @@ pub mod card;
 /// d'outil, le repli sur les fichiers du worktree quand il manque.
 mod teammate_tools;
 mod task_read_tools;
+mod task_exchange_tools;
 mod projects;
 mod preferences;
 mod call_questions;
