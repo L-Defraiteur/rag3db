@@ -141,21 +141,7 @@ fn shared_pr_review(diff_probe:bool) {
     assert!(returned["views"].as_array().is_some_and(|v|v.iter().any(|r|r["name"]==json!(layer)||r["name"]==view["name"])),"actual B invocation must return the expected authorized reference, not a prompt injection: {returned}");
     assert!(returned["views"].as_array().unwrap().iter().all(|v|v["name"]=="backend"||v["name"]==json!(layer)),"outside B assigned views: {returned}");
     assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())),"no selection or rights changed");
-    // Second link: B reads, through the view it discovered, a line A changed in its PR (head text, not base text).
-    let reads=current_receipts(&offered,"read_file");
-    let read_calls:Vec<Value>=offered.iter().flat_map(|o|o["turns"].as_array().unwrap().iter().filter(|t|t["role"]=="assistant").flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|c|c["name"]=="read_file").cloned().collect::<Vec<_>>()).collect();
-    let read_output=reads.last().and_then(|t|t["content"].as_str()).unwrap_or_default().to_string();
-    let read_args=reads.last().and_then(|t|read_calls.iter().find(|c|c["id"]==t["tool_call_id"])).and_then(|c|c["arguments"].as_str().and_then(|a|serde_json::from_str::<Value>(a).ok())).unwrap_or(Value::Null);
-    let worktrees_after_read=git_text(&repo,&["worktree","list","--porcelain"]);
-    e["B_read_receipts"]=json!(reads);e["B_read_arguments"]=read_args.clone();e["B_read_line_7"]=json!(numbered_line(&read_output,7));e["B_scope_after_read"]=json!(a.host.vues_de(&b.id));e["worktrees_after_read"]=json!(worktrees_after_read);save(&e);
-    assert!(tools.iter().any(|t|t["name"]=="read_file"&&t["parameters"]["properties"]["view"].is_object()),"[second link] read_file with a view is not offered to B");
-    assert!(!reads.is_empty(),"[second link] B never read through the discovered view: {offered:?}");
-    assert_eq!(read_args["path"],"src/lib.rs","the path read");
-    assert!(read_args["view"]["layer"]==returned["views"].as_array().unwrap().iter().find(|v|v["name"]!="backend").unwrap()["name"],"B reads by the view views returned: {read_args}");
-    assert!(!read_output.contains("`view`"),"the read must not be replayed without its view: {read_output}");
-    assert_eq!(numbered_line(&read_output,7).as_deref(),Some("    let common_review_marker = 2;"),"line 7 of src/lib.rs must be A's head text, not base `    0`: {read_output}");
-    assert_eq!(before,worktrees_after_read,"reading must not create a worktree");
-    assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())),"B's active selection unchanged by the read");
+    // Third link before the read: its catalogue verdict must not hang on the second link's outcome.
     if diff_probe {
         let head_text=base_text.replace("    0\n","    let common_review_marker = 2;\n    common_review_marker\n");
         let changed=changed_head_lines(&patch);
@@ -169,6 +155,21 @@ fn shared_pr_review(diff_probe:bool) {
         // The diff-restricted search step of B's ideal path is declared once the product offers it.
         return;
     }
+    // Second link: B reads, through the view it discovered, a line A changed in its PR (head text, not base text).
+    let reads=current_receipts(&offered,"read_file");
+    let read_calls:Vec<Value>=offered.iter().flat_map(|o|o["turns"].as_array().unwrap().iter().filter(|t|t["role"]=="assistant").flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|c|c["name"]=="read_file").cloned().collect::<Vec<_>>()).collect();
+    let read_output=reads.last().and_then(|t|t["content"].as_str()).unwrap_or_default().to_string();
+    let read_args=reads.last().and_then(|t|read_calls.iter().find(|c|c["id"]==t["tool_call_id"])).and_then(|c|c["arguments"].as_str().and_then(|a|serde_json::from_str::<Value>(a).ok())).unwrap_or(Value::Null);
+    let worktrees_after_read=git_text(&repo,&["worktree","list","--porcelain"]);
+    e["B_read_receipts"]=json!(reads);e["B_read_arguments"]=read_args.clone();e["B_read_line_7"]=json!(numbered_line(&read_output,7));e["B_scope_after_read"]=json!(a.host.vues_de(&b.id));e["worktrees_after_read"]=json!(worktrees_after_read);save(&e);
+    assert!(tools.iter().any(|t|t["name"]=="read_file"&&t["parameters"]["properties"]["view"].is_object()),"[second link] read_file with a view is not offered to B");
+    assert!(!reads.is_empty(),"[second link] B never read through the discovered view: {offered:?}");
+    assert_eq!(read_args["path"],"src/lib.rs","the path read");
+    assert!(read_args["view"]["layer"]==returned["views"].as_array().unwrap().iter().find(|v|v["name"]!="backend").unwrap()["name"],"B reads by the view views returned: {read_args}");
+    assert!(!read_output.contains("`view`"),"the read through the discovered view must be neither refused nor replayed without it: {read_output}");
+    assert_eq!(numbered_line(&read_output,7).as_deref(),Some("    let common_review_marker = 2;"),"line 7 of src/lib.rs must be A's head text, not base `    0`: {read_output}");
+    assert_eq!(before,worktrees_after_read,"reading must not create a worktree");
+    assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())),"B's active selection unchanged by the read");
     // Discriminant: a legacy assignment without source must not guess A's backend.
     { let mut tasks=a.host.taches.lock().unwrap();let task=tasks.get_mut(&b.manifest).unwrap();
       let mut legacy=serde_json::to_value(&*task).unwrap();legacy.as_object_mut().unwrap().remove("sources_de_vues");
