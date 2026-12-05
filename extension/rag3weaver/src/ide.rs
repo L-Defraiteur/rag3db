@@ -204,6 +204,12 @@ impl Flux {
         flux
     }
 
+    /// **The stream's reading** (banc's ticket of 5 December 2026: under load, a page's stream opened late or lost
+    /// events, and nothing said which side lost them).
+    pub fn releve(&self) -> Value {
+        json!({})
+    }
+
     /// **The host's epoch**, drawn when its stream is made.
     pub fn epoch(&self) -> &str {
         &self.epoch
@@ -2153,5 +2159,72 @@ pub(crate) mod blocked_route {
         let (released, cv) = &RELEASED;
         *released.lock().unwrap_or_else(|p| p.into_inner()) = true;
         cv.notify_all();
+    }
+}
+
+/// **The stream's reading counts each window it dropped, and why** (banc's ticket of 5 December 2026: four browser
+/// witnesses red under load, a page's stream opening late or losing events, and nothing on either side to say where).
+/// A window that stopped reading fills its queue and is dropped; a window whose writer failed has left and is dropped
+/// at the next frame. Both were silent; the reading counts them, with the last number published, by subject too.
+#[cfg(test)]
+mod releve_tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    /// A window that stopped reading: its writer holds its first write until released.
+    struct Bouchee(Arc<AtomicBool>);
+    impl Write for Bouchee {
+        fn write(&mut self, _b: &[u8]) -> std::io::Result<usize> {
+            while !self.0.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(std::io::Error::other("relâchée"))
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// A window that left: every write fails.
+    struct Partie;
+    impl Write for Partie {
+        fn write(&mut self, _b: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::Error::other("partie"))
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_streams_reading_counts_each_window_it_dropped_and_why() {
+        let flux = Flux::new();
+        let lache = Arc::new(AtomicBool::new(false));
+        flux.abonner_une_fenetre(Box::new(Bouchee(lache.clone())), None, None);
+        flux.abonner_une_fenetre(Box::new(Partie), Some(["files".to_string()].into_iter().collect()), None);
+        let fin = Instant::now() + Duration::from_secs(5);
+        while flux.fenetres() != 1 {
+            assert!(Instant::now() < fin, "the window that left was never seen gone");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let r = flux.releve();
+        assert_eq!(r["fenetres"].as_array().map(Vec::len), Some(2), "both listed until a frame drops one: {r}");
+        assert_eq!(r["epoch"], flux.epoch(), "{r}");
+
+        for i in 0..EN_ATTENTE_PAR_FENETRE + 2 {
+            flux.publier("files", "*", json!({ "kind": "FileChanged", "path": format!("f{i}") }));
+        }
+        flux.publier("index", "b", json!({ "kind": "IndexReady" }));
+        let n = (EN_ATTENTE_PAR_FENETRE + 3) as u64;
+        let r = flux.releve();
+        lache.store(true, Ordering::SeqCst);
+        assert_eq!(r["dernier_publie"], n, "{r}");
+        assert_eq!(r["par_sujet"]["files"], n - 1, "{r}");
+        assert_eq!(r["par_sujet"]["index"], n, "{r}");
+        assert_eq!(r["abandons"]["file_pleine"], 1, "the window that stopped reading: {r}");
+        assert_eq!(r["abandons"]["partie"], 1, "the window that left: {r}");
+        assert_eq!(r["fenetres"].as_array().map(Vec::len), Some(0), "{r}");
+        assert_eq!(r["tampon"]["longueur"], TAMPON, "{r}");
+        assert_eq!(r["tampon"]["premier"], n - TAMPON as u64 + 1, "{r}");
     }
 }
