@@ -586,6 +586,7 @@ mod teammate_tools;
 mod projects;
 mod preferences;
 mod call_questions;
+mod view_route;
 mod created_backend_tools;
 #[cfg(all(test, unix, feature = "code"))]
 mod created_backend_tools_tests;
@@ -2700,7 +2701,10 @@ impl DaemonHost {
             if let Some(rangee) = self.ranger_une_ecriture(&hosted, &s, humain, name, &arguments)? {
                 return Ok(rangee);
             }
-            let vue = s.default_view.clone();
+            // **A view goes to the backend that carries it** (5 December 2026, `view_route`): under a worktree this
+            // backend has no layer for, the call is served with that worktree as its root, and the view stays here.
+            let (arguments, vue, racine_de_la_vue) =
+                view_route::route_the_view(arguments, s.default_view.clone(), || self.noms_des_vues(manifest).unwrap_or_default());
             // The agent writes in a view the host opened for it, on its branch (point 1 of tty's scenario 1).
             // The view's own target goes with it (ticket « sous une vue, cargo écrit le target partagé du dépôt »).
             let (en_ecriture, cible_de_la_vue) = match self.vue_en_ecriture_de(&s)? {
@@ -2710,14 +2714,14 @@ impl DaemonHost {
             // The sandbox of the call: the roots granted to the agent of this backend and to every agent, the v1
             // defaults (the creation root, the caches, the network), the protected folders.
             let bac = self.call_sandbox_for(&hosted.id);
-            crate::backend::with_call_sandbox(bac, || crate::backend::with_writable_view_target(cible_de_la_vue, || crate::backend::with_writable_view(en_ecriture, || crate::backend::with_session_view(vue, || self.with_backend(&hosted, |b| match (&cell, humain) {
+            crate::backend::with_call_sandbox(bac, || crate::backend::with_view_root(racine_de_la_vue, || crate::backend::with_writable_view_target(cible_de_la_vue, || crate::backend::with_writable_view(en_ecriture, || crate::backend::with_session_view(vue, || self.with_backend(&hosted, |b| match (&cell, humain) {
                 // La cellule de la session (marche 1 bis) : elle passe par la
                 // requête, jamais par le catalogue.
                 (Some(cell), false) => b.call_in(cell, name, arguments),
                 (Some(cell), true) => b.call_in_humain(cell, name, arguments),
                 (None, false) => b.call(name, arguments),
                 (None, true) => b.call_humain(name, arguments),
-            })))))
+            }))))))
             .and_then(|r| r)
             .inspect(|r| self.journaliser_l_appel(&hosted.id, &client, humain, name, &appel, r))
         });
