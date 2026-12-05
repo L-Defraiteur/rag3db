@@ -977,6 +977,9 @@ mod monte {
         fn modified(&self, path: &str) -> Option<std::time::SystemTime> {
             self.0.modified(path)
         }
+        fn size(&self, path: &str) -> Option<u64> {
+            self.0.size(path)
+        }
     }
 
     /// Construit la source déclarée. `snapshot` lit l'arbre une fois

@@ -434,12 +434,16 @@ impl FileTools {
                 };
                 let page = crate::listing::ListPage { offset: n("offset", 0, u64::MAX), limit: n("limit", 200, 2000), depth };
                 let prefixe = s("path_prefix");
+                let fichiers = self.fichiers("");
                 let mut liste = crate::listing::list_page_of(
-                    self.fichiers(""),
+                    fichiers.clone(),
                     Some(prefixe.as_str()).filter(|p| !p.is_empty()),
                     page,
                     self.root.display().to_string(),
                 );
+                // The folders' sizes, as the `list` graph says them (5 December 2026).
+                let taille = |p: &str| std::fs::metadata(self.root.join(p)).ok().filter(|m| m.is_file()).map(|m| m.len());
+                crate::listing::fill_dir_bytes(&mut liste, &fichiers, &taille, crate::listing::LIST_SIZES_BUDGET);
                 for e in &mut liste.entries {
                     e.lines = Some(std::fs::read_to_string(self.root.join(&e.path)).map(|t| t.lines().count()).unwrap_or(0));
                 }
@@ -586,7 +590,8 @@ mod list_files_fallback_tests {
         let first = |t: &str| t.lines().next().unwrap_or("").to_string();
         let docs = tools.call("list_files", &json!({"path_prefix": "docs/"})).unwrap();
         assert_eq!(first(&docs), "6 files in 3 folders under `docs/` · depth 1: 3 folders and 0 files · showing 1–3 of 3", "{docs}");
-        assert!(docs.contains("- `docs/d1/` — 2 files"), "{docs}");
+        // Its size too, as the `list` graph says it (5 December 2026): 4 and 11 bytes.
+        assert!(docs.contains("- `docs/d1/` — 2 files, 15 B\n"), "{docs}");
         let page = tools.call("list_files", &json!({"path_prefix": "docs/", "depth": "all", "limit": 2, "offset": 2})).unwrap();
         assert_eq!(first(&page), "6 files in 3 folders under `docs/` · depth all: 6 files · showing 3–4 of 6 · truncated — next: offset=4", "{page}");
         assert!(page.contains("- `docs/d2/a.md` (1 lines)") && page.contains("- `docs/d2/b.md` (2 lines)"), "{page}");
