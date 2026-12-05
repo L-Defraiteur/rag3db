@@ -6,7 +6,8 @@ use serde_json::{json,Value};
 use std::io::{Read,Write};
 use std::sync::{Arc,Mutex};
 use std::time::{Duration,Instant};
-fn save(e:&Value){std::fs::write(std::env::var("ARCHI_PROJECT_EVIDENCE").unwrap(),serde_json::to_vec_pretty(e).unwrap()).unwrap();}
+// The private evidence is kept only where its destination is given (5 Dec 2026: a witness of the lib needs none).
+fn save(e:&Value){if let Ok(path)=std::env::var("ARCHI_PROJECT_EVIDENCE"){std::fs::write(path,serde_json::to_vec_pretty(e).unwrap()).unwrap();}}
 fn post(address:std::net::SocketAddr,path:&str,body:&Value,human:bool)->Value{
     let body=body.to_string();let mut socket=std::net::TcpStream::connect(address).unwrap();socket.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
     let title=if human{"X-Rag3weaver-User: human-fixture\r\n"}else{""};
