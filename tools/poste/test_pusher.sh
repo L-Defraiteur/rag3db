@@ -50,6 +50,7 @@ cp "$HERE/lot_judge.py" tools/poste/lot_judge.py
 # The deployed script reads policy from Git, including when its cache has no
 # sidecar. A source-adjacent fallback used to hide this missing fixture resource.
 cp "$HERE/rangement.txt" tools/poste/rangement.txt
+cp "$HERE/chemins-lourds.txt" tools/poste/chemins-lourds.txt
 echo 'fn main() {} // Main.dc.html canvas.json icon.png' > extension/rag3weaver/src/lib.rs
 mkdir -p extension/rag3weaver/tests && printf '#[test] fn t() {}\n#[test] fn some_witness() {}\n#[test] fn lw_witness() {}\n' > extension/rag3weaver/tests/e2e_code.rs && cp extension/rag3weaver/tests/e2e_code.rs extension/rag3weaver/tests/e2e_code_sync.rs
 echo '#[test] fn usages_does_not_show_the_declaration() {}' >> extension/rag3weaver/tests/e2e_code_sync.rs
@@ -1653,4 +1654,30 @@ on_master tl-a && on_master tl-b || ko "le décor du cas 74 : tl-a et tl-b n'ont
 [ -e "$D/home/git_workspaces/author-p/wt-sale/extension/rag3weaver/src/tlb.rs" ] && grep -P '\ttl-b\t' "$D/pusher/log.tsv" | grep -q 'gardé' \
   && ok "un worktree sale est gardé, et le journal le dit" || ko "worktree sale : $(grep -P '\ttl-b\t' "$D/pusher/log.tsv" | tail -2 | cut -f3,4 | tr '\n' ' ' | cut -c1-200)"
 unset PUSHER_TIDY_HOME PUSHER_HERE PUSHER_TIDY_DELAY_S; : > "$D/outcomes"
+# 77. Applicative lots and heavy lots (5 Dec. 2026, Lucie through c7): a Rust lot of the crate's application (graphs,
+# templates, nodes, host, IDE) is applicative; one that touches a path of tools/poste/chemins-lourds.txt (read from
+# master: the catalogue, the indexing, the embedders, burn, Cargo.lock) is heavy, the path its reason; LOURD="<reason>"
+# forces heavy, and a bare LOURD=1 is refused (say why). The deposit says the weight, the queue keeps it.
+weight() { # <id> → the weight the deposit said, from its last line
+  echo "$1" | tail -1 | sed -n 's/^déposé : [^ ]* (rust, \([^)]*\)).*/\1/p'
+}
+out=$(P enqueue wa-node wa-node "$(lot wa-node extension/rag3weaver/src/dataflow/code_nodes.rs 'pub fn n() {}')" rust some_witness e2e_code - - author-q 2>&1)
+[ "$(weight "$out")" = applicatif ] && grep -qP '^wa-node\t.*\tapplicatif$' "$D/pusher/queue.tsv" \
+  && ok "un lot de nœud est applicatif, et la file le garde" || ko "lot de nœud : « $(echo "$out" | tail -1) » ; file : $(grep -P '^wa-node\t' "$D/pusher/queue.tsv" | cut -f11)"
+out=$(P enqueue wa-cat wa-cat "$(lot wa-cat extension/rag3weaver/src/catalog.rs 'pub fn c() {}')" rust some_witness e2e_code - - author-q 2>&1)
+[ "$(weight "$out")" = "lourd : extension/rag3weaver/src/catalog.rs" ] \
+  && ok "un lot du catalogue est lourd, son chemin pour raison" || ko "lot du catalogue : « $(echo "$out" | tail -1) »"
+out=$(P enqueue wa-lock wa-lock "$(lot wa-lock extension/rag3weaver/Cargo.lock '# lucivy 4.4.2')" rust some_witness e2e_code - - author-q 2>&1)
+[ "$(weight "$out")" = "lourd : extension/rag3weaver/Cargo.lock" ] \
+  && ok "un lot qui change Cargo.lock est lourd" || ko "Cargo.lock : « $(echo "$out" | tail -1) »"
+out=$(P enqueue wa-toml wa-toml "$(lot wa-toml extension/rag3weaver/Cargo.toml '[[test]]')" rust some_witness e2e_code - - author-q 2>&1)
+[ "$(weight "$out")" = applicatif ] \
+  && ok "un lot qui ne touche que Cargo.toml reste applicatif" || ko "Cargo.toml : « $(echo "$out" | tail -1) »"
+out=$(LOURD="gros correctif du bus" P enqueue wa-force wa-force "$(lot wa-force extension/rag3weaver/src/daemon_host.rs 'pub fn f() {}')" rust some_witness e2e_code - - author-q 2>&1)
+[ "$(weight "$out")" = "lourd : gros correctif du bus" ] && grep -P '\twa-force\tdéposé\t' "$D/pusher/log.tsv" | grep -q 'lourd : gros correctif du bus' \
+  && ok "LOURD=<raison> force lourd, et le journal garde la raison" || ko "LOURD forcé : « $(echo "$out" | tail -1) »"
+out=$(LOURD=1 P enqueue wa-bare wa-bare "$(lot wa-bare extension/rag3weaver/src/agent.rs 'pub fn b() {}')" rust some_witness e2e_code - - author-q 2>&1)
+! grep -qP '^wa-bare\t' "$D/pusher/queue.tsv" && echo "$out" | grep -q 'raison' \
+  && ok "LOURD=1 sans raison est refusé" || ko "LOURD=1 nu : « $(echo "$out" | tail -1) »"
+for i in wa-node wa-cat wa-lock wa-toml wa-force wa-bare; do P dequeue $i > /dev/null 2>&1; done
 exit $red

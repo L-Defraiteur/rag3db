@@ -1,0 +1,25 @@
+# **Les chemins lourds** (5 décembre 2026, règle de Lucie) : un lot rust qui touche l'un d'eux est « lourd » et garde la
+# passe complète ; un autre lot rust du crate est « applicatif » (graphes, gabarits, nœuds, hôte, IDE, terminal). Le
+# pousseur lit cette table dans origin/master ; absente, tout lot rust est lourd. Une ligne par motif, au format glob des
+# pathspecs de git (`**` traverse les dossiers), relatif à la racine du dépôt ; `#` commente. Un lot force « lourd » au
+# dépôt par LOURD="<raison>".
+# Le catalogue et son stockage.
+extension/rag3weaver/src/catalog.rs
+extension/rag3weaver/src/catalog/**
+extension/rag3weaver/src/catalog_threads.rs
+extension/rag3weaver/src/buffered_blob_store.rs
+extension/rag3weaver/src/cypher_blob_store.rs
+# L'indexation : synchronisation, découpage, index creux, nœuds d'index et migrations physiques.
+extension/rag3weaver/src/code_sync*.rs
+extension/rag3weaver/src/chunker.rs
+extension/rag3weaver/src/sparse_index.rs
+extension/rag3weaver/src/ingest_*.rs
+extension/rag3weaver/src/dataflow/index_nodes.rs
+extension/rag3weaver/src/dataflow/migrations/**
+extension/rag3weaver/codeparsers/**
+# L'embarquement, burn et l'OCR.
+extension/rag3weaver/src/*embedder*.rs
+extension/rag3weaver/src/embedding_*.rs
+extension/rag3weaver/src/burn_*.rs
+# Les dépendances (lucivy, burn, cubecl…) : un changement de dépendance change Cargo.lock ; un [[test]] déclaré seul non.
+extension/rag3weaver/Cargo.lock
