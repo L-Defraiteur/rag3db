@@ -44,6 +44,9 @@ pub struct SplitProposal {
     pub groups: Vec<SplitGroup>,
     /// The tests, kept apart (a `tests` module of their own).
     pub tests: Vec<SplitElement>,
+    /// The elements linked to nothing else in the file (called from other files): they stay with the type, in the
+    /// parent module.
+    pub isolated: Vec<SplitElement>,
     pub crossings: Vec<Crossing>,
     pub modularity: f64,
     /// The lines between the elements (`use`s, attributes, blank lines): they stay in the parent module.
@@ -207,6 +210,7 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
         total_lines: content.lines().count(),
         groups,
         tests: (0..elements.len()).filter(|&e| is_test[e]).map(|e| elements[e].clone()).collect(),
+        isolated: Vec::new(),
         crossings,
         modularity,
         glue_lines,
@@ -373,7 +377,7 @@ mod tests {
     #[test]
     fn a_type_above_the_threshold_is_grouped_member_by_member() {
         let p = propose_split_with("lib.rs", TWO_FAMILIES, 5);
-        let all: Vec<&str> = p.groups.iter().flat_map(|g| g.elements.iter().map(|e| e.name.as_str())).collect();
+        let all: Vec<&str> = p.groups.iter().flat_map(|g| g.elements.iter()).chain(p.isolated.iter()).map(|e| e.name.as_str()).collect();
         for name in ["Store", "Store::add", "Store::total", "Render::line", "Render::title", "check", "sum", "pad", "upper"] {
             assert!(all.contains(&name), "{name} missing: {}", p.to_markdown());
         }
@@ -381,6 +385,18 @@ mod tests {
         assert_eq!(group_of("Store::add"), group_of("check"), "add calls check: {}", p.to_markdown());
         assert_eq!(group_of("Render::title"), group_of("upper"), "title calls upper: {}", p.to_markdown());
         assert_ne!(group_of("check"), group_of("upper"), "{}", p.to_markdown());
+    }
+
+    /// An element linked to nothing in the file is not a group of its own: it stays in the parent module. A member's
+    /// group is named after the member, without its type.
+    #[test]
+    fn an_isolated_element_stays_in_the_parent_module_and_members_name_their_group_without_the_type() {
+        let content = format!("{TWO_FAMILIES}\npub fn lonely() -> u32 {{\n    7\n}}\n");
+        let p = propose_split_with("lib.rs", &content, 5);
+        assert!(p.isolated.iter().any(|e| e.name == "lonely"), "{}", p.to_markdown());
+        assert!(p.groups.iter().all(|g| g.elements.iter().all(|e| e.name != "lonely")), "{}", p.to_markdown());
+        assert!(p.groups.iter().all(|g| !g.name.starts_with("store_") && !g.name.starts_with("render_")), "{}", p.to_markdown());
+        assert!(p.to_markdown().contains("## Sans lien dans le fichier"), "{}", p.to_markdown());
     }
 
     #[test]
