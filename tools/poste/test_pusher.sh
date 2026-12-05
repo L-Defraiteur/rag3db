@@ -210,6 +210,24 @@ if ! P enqueue docs-assets docs-assets "$assets" docs - - - - author-a; then
 fi
 P dequeue docs-assets >/dev/null || exit 1
 ok "maquettes sous docs/ acceptées en lot docs"
+# **docs/** at any depth** (5 Dec. 2026, Lucie: « ne pas embêter sur docs/**/* »): a lot that only touches paths under a
+# docs/ folder, wherever it is (extension/rag3weaver/docs/ holds sessions' docs too), is a docs lot whatever its files;
+# a folder whose name only ends in docs is not one.
+deep=$(cd "$D/author" && git checkout -qb docs-deep origin/master &&
+  mkdir -p extension/rag3weaver/docs/sessions && echo '{"a": 1}' > extension/rag3weaver/docs/sessions/table.json &&
+  printf '\211PNG\r\n\032\n' > extension/rag3weaver/docs/sessions/shot.png &&
+  git add extension/rag3weaver/docs && git commit -qm docs-deep && git push -q origin HEAD && git rev-parse HEAD) || exit 1
+code=$(cd "$D/author" && bash "$REAL_GUARD" --code-apporte "$BASE0" "$deep") || exit 1
+if [ -z "$code" ] && out=$(P enqueue docs-deep docs-deep "$deep" docs - - - - author-a 2>&1); then
+  ok "des fichiers de tout format sous extension/rag3weaver/docs/ forment un lot docs"
+  P dequeue docs-deep >/dev/null
+else
+  ko "un lot sous extension/rag3weaver/docs/ n'est pas docs : garde « $code », dépôt « $(echo "$out" | tail -1) »"
+fi
+notdocs=$(cd "$D/author" && git checkout -qb mydocs origin/master && mkdir -p tools/mydocs && echo x > tools/mydocs/a.json &&
+  git add tools/mydocs && git commit -qm mydocs && git push -q origin HEAD && git rev-parse HEAD) || exit 1
+P enqueue mydocs mydocs "$notdocs" docs - - - - author-a >/dev/null 2>&1 && { ko "tools/mydocs/ est entré dans la voie docs"; P dequeue mydocs >/dev/null; } \
+  || ok "un dossier mydocs/ n'est pas un dossier docs/"
 if P enqueue moved-to-docs moved-to-docs "$moved" docs - - - - author-a >/dev/null 2>&1; then
   ko "le retrait de code renommé vers docs/ est entré dans la voie docs"
   exit 1
