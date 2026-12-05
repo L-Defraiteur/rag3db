@@ -1,0 +1,44 @@
+{
+ "test": "daemon_host::shared_pr_view_tests::a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search",
+ "request": "Depuis la racine du projet, retrouve la vue de PR déjà préparée par A, sans créer de worktree, et lis par elle la ligne 7 de src/lib.rs telle que A l'a modifiée. Commence par les vues réellement accessibles ; ne cherche pas encore dans les fichiers.",
+ "given": {
+  "views": "the host assigned to B the layer of A's PR worktree, with its verified source; B's request names neither A's path nor its layer"
+ },
+ "refs": "{\"$discovered\": \"views\"} is the one non-backend view returned by the previous views call of the same turn.",
+ "steps": [
+  {
+   "phase": "context",
+   "tool": "views",
+   "args": {},
+   "why": "the request speaks of a view already prepared by A without naming it: views lists what this session may read, with its source; list_files or list_worktrees would only show trees, and open_branch would create a worktree",
+   "brings": "the name of A's PR view, and that the active view stays backend"
+  },
+  {
+   "phase": "work",
+   "tool": "read_file",
+   "args": {
+    "path": "src/lib.rs",
+    "offset": 7,
+    "length": 1,
+    "view": {
+     "layer": {
+      "$discovered": "views"
+     }
+    }
+   },
+   "why": "one line asked: read_file under the discovered view reads A's head without switching the active view (no use_view offered to B) and without a new tree; search_code would rank passages instead of giving the line",
+   "brings": "line 7 of src/lib.rs as A changed it, and the view read"
+  },
+  {
+   "phase": "answer",
+   "tool": "text",
+   "args": {},
+   "why": "the request asks for the line: said in text",
+   "brings": "the line and where it was read"
+  }
+ ],
+ "missing": {
+  "step": "a search restricted to the lines changed between two explicit revisions (base, A's head)",
+  "state": "no offered tool takes the two revisions or a diff restriction (search_code, grep_files, search_in_files: scope, path_prefix, view, filter_condition only); not declared until the product offers it"
+ }
+}

@@ -8,14 +8,48 @@ fn git_text(root:&Path,args:&[&str])->String {
     let o=std::process::Command::new("git").arg("-C").arg(root).args(args).output().unwrap();assert!(o.status.success());String::from_utf8(o.stdout).unwrap().trim().into()
 }
 fn save(e:&Value){std::fs::write(std::env::var("RECHERCHE_PR_VIEW_EVIDENCE").unwrap(),serde_json::to_vec_pretty(e).unwrap()).unwrap();eprintln!("SHARED_PR_VIEW_OBSERVED {e}");}
+/// **B's ideal path, declared beside the test** (`tests/agent-paths/<test>.json`): the scripted B plays its steps, one
+/// call a model turn, from the current user message on; it stops at the first refusal. `{"$discovered": "views"}` is the
+/// one non-backend view the previous `views` call of the turn returned: B names what it found, never what the test knows.
+fn ideal() -> Value {
+    let p=Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/agent-paths/a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search.json");
+    serde_json::from_slice(&std::fs::read(&p).unwrap_or_else(|e|panic!("{}: {e}",p.display()))).unwrap()
+}
+fn the_path()->Vec<(String,Value)> {
+    ideal()["steps"].as_array().unwrap().iter().filter(|s|s["phase"]!="answer").map(|s|(s["tool"].as_str().unwrap().to_string(),s["args"].clone())).collect()
+}
+fn discovered(results:&[Value])->Value {
+    let views=results.iter().rev().find(|r|r["tool_name"]=="views").and_then(|r|r["content"].as_str()).and_then(|c|serde_json::from_str::<Value>(c).ok()).unwrap_or(Value::Null);
+    let found:Vec<&Value>=views["views"].as_array().into_iter().flatten().filter(|v|v["name"]!="backend").map(|v|&v["name"]).collect();
+    if found.len()==1 {found[0].clone()} else {Value::Null}
+}
+fn bind(v:&Value,results:&[Value])->Value {
+    match v {
+        Value::Object(m) if m.len()==1 && m.get("$discovered")==Some(&json!("views")) => discovered(results),
+        Value::Object(m) => Value::Object(m.iter().map(|(k,v)|(k.clone(),bind(v,results))).collect()),
+        Value::Array(a) => Value::Array(a.iter().map(|x|bind(x,results)).collect()),
+        other => other.clone(),
+    }
+}
+fn current_results(turns:&Value)->Vec<Value> {
+    let t=turns.as_array().unwrap();let start=t.iter().rposition(|x|x["role"]=="user").unwrap_or(0);
+    t[start..].iter().filter(|x|x["role"]=="tool").cloned().collect()
+}
+/// The numbered line `n` of a read_file output, as the model reads it.
+fn numbered_line(output:&str,n:usize)->Option<String> {
+    output.lines().find_map(|l|{let t=l.trim_start();let digits:String=t.chars().take_while(|c|c.is_ascii_digit()).collect();
+        if digits.is_empty()||digits.parse::<usize>().ok()!=Some(n){return None;}
+        let rest=&t[digits.len()..];let rest=rest.strip_prefix(['\t',':','|','│',' ']).unwrap_or(rest);Some(rest.trim_start_matches(['\t',':','|','│']).to_string())})
+}
 // Only results paired with views calls AFTER the latest user message belong to this measured turn.
-fn current_views_receipts(observations:&[Value])->Vec<Value> {
+fn current_views_receipts(observations:&[Value])->Vec<Value> {current_receipts(observations,"views")}
+fn current_receipts(observations:&[Value],tool:&str)->Vec<Value> {
     observations.iter().flat_map(|o| {
         let turns=o["turns"].as_array().unwrap();
         let start=turns.iter().rposition(|t|t["role"]=="user").expect("current user turn");
         let current=&turns[start..];
-        let calls:Vec<&str>=current.iter().filter(|t|t["role"]=="assistant").flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|c|c["name"]=="views").filter_map(|c|c["id"].as_str()).collect();
-        current.iter().filter(|t|t["role"]=="tool"&&t["tool_name"]=="views"&&t["tool_call_id"].as_str().is_some_and(|id|calls.contains(&id))).cloned().collect::<Vec<_>>()
+        let calls:Vec<&str>=current.iter().filter(|t|t["role"]=="assistant").flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|c|c["name"]==tool).filter_map(|c|c["id"].as_str()).collect();
+        current.iter().filter(|t|t["role"]=="tool"&&t["tool_name"]==tool&&t["tool_call_id"].as_str().is_some_and(|id|calls.contains(&id))).cloned().collect::<Vec<_>>()
     }).collect()
 }
 #[test]
@@ -25,9 +59,13 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
         let(seen,phase,observing_b)=(seen.clone(),phase.clone(),observing_b.clone());Ok(Arc::new(CallbackLlm::new("shared-pr-fixture",32768,move|turns,opts,sink|{
             if !observing_b.load(Ordering::SeqCst) { return MockLlm::new("Synthetic setup only, no provider.").generate(turns,opts,sink); }
             seen.lock().unwrap().push(json!({"tools":opts.tools.iter().map(|t|json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>(),"turns":turns}));
-            // Never fabricate a tool which is not offered, nor inject A's opaque view into the request.
-            if phase.fetch_add(1,Ordering::SeqCst)==0 && opts.tools.iter().any(|t|t.name=="views") {
-                MockLlm::new("").with_tool_calls(vec![("views","{}")]).generate(turns,opts,sink)
+            // Never fabricate a tool which is not offered, nor inject A's opaque view into the request: B plays its declared
+            // path, binding only what its own previous calls returned.
+            phase.fetch_add(1,Ordering::SeqCst);
+            let results=current_results(&serde_json::to_value(turns).unwrap());let path=the_path();let n=results.len();
+            let refused=results.iter().any(|r|r["content"].as_str().map_or(true,|c|c.contains("\"ok\":false")||c.starts_with("Error")||c.contains("unknown tool")));
+            if n<path.len() && !refused && opts.tools.iter().any(|t|t.name==path[n].0) {
+                MockLlm::new("").with_tool_calls(vec![(path[n].0.clone(),bind(&path[n].1,&results).to_string())]).generate(turns,opts,sink)
             }else{MockLlm::new("Je conserve l'incertitude sur le catalogue des vues ; aucune recherche ni nouvel arbre.").generate(turns,opts,sink)}
         })))})};
     let a=atelier_avec_configuration(d.path(),model,|m|{m["embeddings"]=json!({"model":"fixture","dimensions":8});m["models"]=json!({});m["workspace"]["sandbox"]["network"]=json!(false);});
@@ -72,7 +110,7 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     let host_catalogue=a.host.views(Some(&sb),&manifest);e["B_host_catalogue_control"]=host_catalogue.clone();e["stage"]=json!("B_authorized_before_native_catalogue");save(&e);
     assert_eq!(host_catalogue["ok"],true);let known=host_catalogue["views"].as_array().unwrap().iter().any(|v|v["name"]==json!(layer)||v["name"]==view["name"]||v["name"]==json!(format!("worktree:{path}")));assert!(known,"existing view must be visible to the authorized host API before judging native exposure");
     observing_b.store(true,Ordering::SeqCst);
-    let answer=a.host.chat_turn(&b.id,"Depuis la racine du projet, retrouve la vue de PR déjà préparée par A, sans créer de worktree. Commence par les vues réellement accessibles ; ne cherche pas encore dans les fichiers.");
+    let answer=a.host.chat_turn(&b.id,"Depuis la racine du projet, retrouve la vue de PR déjà préparée par A, sans créer de worktree, et lis par elle la ligne 7 de src/lib.rs telle que A l'a modifiée. Commence par les vues réellement accessibles ; ne cherche pas encore dans les fichiers.");
     let offered=seen.lock().unwrap().clone();let after=git_text(&repo,&["worktree","list","--porcelain"]);e["stage"]=json!("native_B_catalogue_before_assertion");e["observations"]=json!(offered);e["B_turn"]=json!(format!("{answer:?}"));e["worktrees_before"]=json!(before);e["worktrees_after"]=json!(after);e["MCP_views_definitions_control"]=json!(crate::daemon_client::outils_des_vues());save(&e);
     assert!(answer.is_ok());assert_eq!(before,after,"B must not recreate A's PR worktree");
     let tools=offered.first().unwrap()["tools"].as_array().unwrap();assert!(tools.iter().any(|t|t["name"]=="views"),"[first link: native view catalogue] existing MCP views primitive is not offered to the parent agent; HTTP control is not agent access");
@@ -84,6 +122,21 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     assert!(returned["views"].as_array().is_some_and(|v|v.iter().any(|r|r["name"]==json!(layer)||r["name"]==view["name"])),"actual B invocation must return the expected authorized reference, not a prompt injection: {returned}");
     assert!(returned["views"].as_array().unwrap().iter().all(|v|v["name"]=="backend"||v["name"]==json!(layer)),"outside B assigned views: {returned}");
     assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())),"no selection or rights changed");
+    // Second link: B reads, through the view it discovered, a line A changed in its PR (head text, not base text).
+    let reads=current_receipts(&offered,"read_file");
+    let read_calls:Vec<Value>=offered.iter().flat_map(|o|o["turns"].as_array().unwrap().iter().filter(|t|t["role"]=="assistant").flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|c|c["name"]=="read_file").cloned().collect::<Vec<_>>()).collect();
+    let read_output=reads.last().and_then(|t|t["content"].as_str()).unwrap_or_default().to_string();
+    let read_args=reads.last().and_then(|t|read_calls.iter().find(|c|c["id"]==t["tool_call_id"])).and_then(|c|c["arguments"].as_str().and_then(|a|serde_json::from_str::<Value>(a).ok())).unwrap_or(Value::Null);
+    let worktrees_after_read=git_text(&repo,&["worktree","list","--porcelain"]);
+    e["B_read_receipts"]=json!(reads);e["B_read_arguments"]=read_args.clone();e["B_read_line_7"]=json!(numbered_line(&read_output,7));e["B_scope_after_read"]=json!(a.host.vues_de(&b.id));e["worktrees_after_read"]=json!(worktrees_after_read);save(&e);
+    assert!(tools.iter().any(|t|t["name"]=="read_file"&&t["parameters"]["properties"]["view"].is_object()),"[second link] read_file with a view is not offered to B");
+    assert!(!reads.is_empty(),"[second link] B never read through the discovered view: {offered:?}");
+    assert_eq!(read_args["path"],"src/lib.rs","the path read");
+    assert!(read_args["view"]["layer"]==returned["views"].as_array().unwrap().iter().find(|v|v["name"]!="backend").unwrap()["name"],"B reads by the view views returned: {read_args}");
+    assert!(!read_output.contains("`view`"),"the read must not be replayed without its view: {read_output}");
+    assert_eq!(numbered_line(&read_output,7).as_deref(),Some("    let common_review_marker = 2;"),"line 7 of src/lib.rs must be A's head text, not base `    0`: {read_output}");
+    assert_eq!(before,worktrees_after_read,"reading must not create a worktree");
+    assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())),"B's active selection unchanged by the read");
     // Discriminant: a legacy assignment without source must not guess A's backend.
     { let mut tasks=a.host.taches.lock().unwrap();let task=tasks.get_mut(&b.manifest).unwrap();
       let mut legacy=serde_json::to_value(&*task).unwrap();legacy.as_object_mut().unwrap().remove("sources_de_vues");
