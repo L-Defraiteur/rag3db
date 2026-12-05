@@ -123,7 +123,8 @@ impl DaemonHost {
             bus: bus.clone(),
             run: run_id.to_string(),
         };
-        let tour = Tour { prepared, mode, dans_une_tache: true, bus, boite: &etanche, output_search, ecrivent: &ecrivent, repli: Some(&etanche.repli) };
+        let task_reads = super::task_read_tools::TaskReadTools::new(self, &step.files, &etanche)?;
+        let tour = Tour { prepared, mode, dans_une_tache: true, bus, boite: &task_reads, output_search, ecrivent: &ecrivent, repli: Some(&etanche.repli) };
         self.run_chat_turn(tour, backend_id, &hosted.manifest, run_id, session, message, annule, arrete_par, Some(step))
     }
 }
