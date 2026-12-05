@@ -102,3 +102,37 @@ fn behind_the_tunnel_the_rate_holds_per_visitor_not_per_tunnel() {
     assert_eq!(ask("203.0.113.7"), 429, "the second, within the minute, is refused");
     assert_eq!(ask("198.51.100.1"), 404, "another visitor through the same tunnel is not held");
 }
+
+/// **The bound on public requests in flight holds under a burst** (ticket « garder la place d'une requête publique entre
+/// réception et fin du traitement », 2 December 2026): with two places, of eight requests arriving at once on a route
+/// that holds its place a moment (`/public/__hold`, compiled for the tests only), exactly six are refused with 503 at
+/// once — the place taken at reception is the one the handler keeps, and no handler serves without one.
+#[test]
+fn a_burst_of_public_requests_gets_no_more_places_than_declared() {
+    let entry: PublicTable =
+        serde_json::from_value(json!({ "cors_origins": [], "rate_per_minute": 1000, "max_in_flight": 2 })).unwrap();
+    let address = host_with(Some(PublicEntry::new(entry)), |_| {});
+    let start = Arc::new(std::sync::Barrier::new(8));
+    let asks: Vec<_> = (0..8)
+        .map(|_| {
+            let (address, start) = (address.clone(), start.clone());
+            std::thread::spawn(move || {
+                let mut s = std::net::TcpStream::connect(&address).unwrap();
+                s.set_read_timeout(Some(std::time::Duration::from_millis(800))).unwrap();
+                start.wait();
+                s.write_all(b"GET /public/__hold HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Length: 0\r\n\r\n").unwrap();
+                let mut first = [0u8; 12];
+                // Refused at once (503), or still held by its handler when the 800 ms are over.
+                matches!(s.read(&mut first), Ok(n) if n > 0 && String::from_utf8_lossy(&first[..n]).contains("503"))
+            })
+        })
+        .collect();
+    let refused = asks.into_iter().map(|t| t.join().unwrap()).filter(|r| *r).count();
+    assert_eq!(refused, 6, "of 8 requests at once with 2 places, 6 are refused at once; {refused} were");
+    // The places come back when their requests are answered: once the two held ones are done, two more get through.
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    for _ in 0..2 {
+        let (status, _) = request(&address, "GET", "/public/nothing", &[]);
+        assert_eq!(status, 404, "a place freed by an answered request is taken again");
+    }
+}
