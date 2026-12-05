@@ -933,6 +933,18 @@ impl Node for IndexNode {
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
         let source = source_service(ctx).ok_or("IndexNode: 'file_source' service not found")?;
+        // **One index per git repository** (Lucie, 5 December 2026): a folder that holds several is refused before
+        // anything is written, with what it holds and how to index each (`crate::repos_under`). A root the walk cannot
+        // read is left to the estimate, which names it.
+        if let Some(root) = crate::workspace_path::worktree_root(&source.cursor()) {
+            let table = crate::repos_under::RepoTable::shipped();
+            let profile = table.profile("index")?;
+            if let Ok(found) = crate::repos_under::repos_under(std::path::Path::new(root), profile) {
+                if let Some(refusal) = crate::repos_under::mixed_index_refusal(&found, profile) {
+                    return Err(format!("index : {refusal}"));
+                }
+            }
+        }
         let catalog = ctx.service::<Arc<Mutex<Catalog>>>("catalog").cloned().ok_or("IndexNode: 'catalog' service not found")?;
         let generated = generated_policy(ctx);
         let estimate = estimate_of(source.as_ref(), Some(&catalog), true, &generated, declared_model(ctx).as_deref()).map_err(|e| format!("IndexNode: {e}"))?;

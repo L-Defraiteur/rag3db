@@ -1,0 +1,21 @@
+{
+  "about": "Les bornes du parcours des dépôts git sous un dossier (src/repos_under.rs). Profil index : le refus de l'outil index sur un dossier qui tient plusieurs dépôts, qui voit ce que l'indexeur voit (gitignore compris). Profil listing : la liste des index sous un dossier, qui voit aussi ce que le gitignore cache.",
+  "profiles": {
+    "index": {
+      "max_depth": 8,
+      "max_dirs": 20000,
+      "follow_symlinks": false,
+      "respect_gitignore": true,
+      "skip_dirs": ["target", "node_modules", ".git", "dist", "build", ".venv", "venv", "__pycache__"],
+      "submodules_are_repos": false
+    },
+    "listing": {
+      "max_depth": 4,
+      "max_dirs": 20000,
+      "follow_symlinks": false,
+      "respect_gitignore": false,
+      "skip_dirs": ["target", "node_modules", ".git", "dist", "build", ".venv", "venv", "__pycache__"],
+      "submodules_are_repos": false
+    }
+  }
+}

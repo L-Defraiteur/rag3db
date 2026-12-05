@@ -135,6 +135,9 @@ pub mod queries_via;
 /// `read` et `grep` sur une `FileSource`, annotés par le graphe.
 #[cfg(feature = "code")]
 pub mod code_tools;
+/// The git repositories under a folder, and the refusal of an index over several (5 December 2026).
+#[cfg(feature = "code")]
+pub mod repos_under;
 /// `glob` with a glob's sense, paged, its counts first (2 December 2026).
 #[cfg(feature = "code")]
 pub mod glob_listing;
