@@ -112,6 +112,19 @@ impl Node for LireFichierNode {
                 if self.path.trim().is_empty() {
                     return Err("read_file : donnez le chemin du fichier (`path`)".into());
                 }
+                // **Under a view** (5 December 2026): a worktree view already made the call's file source that
+                // worktree (`racine`), and `backend` is the default; a branch layer or a past rank is not on any disk
+                // this node reads, so it is refused by name rather than answered from the working tree.
+                if let Some(vue) = ctx.service::<crate::views::ViewRequest>(crate::views::REQUESTED_VIEW_SERVICE) {
+                    let lisible = vue.layer == "backend" || vue.layer.starts_with("worktree:");
+                    if !lisible || vue.rank.is_some() {
+                        let rang = vue.rank.map(|r| format!(", rang {r}")).unwrap_or_default();
+                        return Err(format!(
+                            "read_file lit le fichier tel qu'il est sur le disque : la vue « {}{rang} » n'y est pas ; lisez sous une vue `worktree:<chemin>` sans rang, ou sous `backend`",
+                            vue.layer
+                        ));
+                    }
+                }
                 let longueur = if self.length == 0 { LIGNES_MAX } else { self.length.min(LIGNES_MAX) };
                 hote.read(racine.as_deref(), self.path.trim(), self.offset.max(1), longueur)?
             }
@@ -145,6 +158,11 @@ impl Node for LireFichierNode {
 pub struct LireFichierNodeFactory;
 
 impl NodeFactory for LireFichierNodeFactory {
+    // L6: `read` only reads (a file, through the host or under the root), so it runs under a view; `ask`, `scope` and
+    // `glob` are not declared safe.
+    fn snapshot_safe(&self, config: &serde_json::Value) -> bool {
+        config.get("action").and_then(|v| v.as_str()) == Some("read")
+    }
     fn create(&self, name: &str, config: &serde_json::Value) -> Result<Box<dyn Node>, String> {
         let action = config.get("action").and_then(|v| v.as_str()).ok_or("LireFichierNode : 'action' est obligatoire (read, scope)")?;
         if !matches!(action, "read" | "scope" | "ask" | "glob") {
