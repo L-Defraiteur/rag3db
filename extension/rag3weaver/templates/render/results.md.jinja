@@ -50,6 +50,8 @@ _The engine did not search what you may think it did. Rephrase, or set an explic
 ### {{ r.rank }}. {{ r.title }}{% for l in r.labels %} ({{ l }}){% endfor %}{% if r.kind %} ({{ r.kind }}){% endif %} ★ {{ r.score }}{% if r.signal %} · {{ r.signal }}{% endif %}{% if r.relation %} · via {{ r.relation }}{% endif %}
 {% if r.location %}📍 `{{ r.location }}`
 {% endif -%}
+{%- if r.copies %}📄 also in `{{ r.copies | join("`, `") }}`
+{% endif -%}
 {%- if r.signature %}🔹 `{{ r.signature }}`
 {% endif -%}
 {%- if r.doc %}📝 {{ r.doc }}

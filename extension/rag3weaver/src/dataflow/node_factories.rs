@@ -1705,6 +1705,7 @@ pub fn register_builtins(registry: &mut NodeRegistry) {
     registry.register(Box::new(super::schema_nodes::SchemaNodeFactory));
     // Search nodes (generic)
     registry.register(Box::new(SearchSourceNodeFactory));
+    registry.register(Box::new(super::collapse_copies_node::CollapseCopiesNodeFactory));
     registry.register(Box::new(super::filter_results_node::FilterResultsNodeFactory));
     registry.register(Box::new(VectorSearchNodeFactory));
     registry.register(Box::new(BM25SearchNodeFactory));

@@ -641,7 +641,7 @@ impl Node for CohesionNode {
             if s <= 0.0 || !deja.insert(r.uuid.clone()) {
                 continue;
             }
-            sortie.push(UnifiedResult { sans_vecteur: false,
+            sortie.push(UnifiedResult { sans_vecteur: false, copies: Vec::new(),
                 uuid: r.uuid.clone(),
                 score: s,
                 entity: r.entity.clone(),
