@@ -2130,6 +2130,13 @@ impl PreparedBackend {
     }
 
     /// Pure preparation: read and validate descriptors before opening a database.
+    /// [`Self::load`], with the values of the template's declared parameters (`params`) given at the opening (not built
+    /// yet: the values are ignored).
+    pub fn load_with_params(path: &Path, params: &serde_json::Map<String, Value>) -> Result<Self, String> {
+        let _ = params;
+        Self::load(path)
+    }
+
     pub fn load(path: &Path) -> Result<Self, String> {
         Self::load_avec(path, &crate::lecteur::Disque)
     }
