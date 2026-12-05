@@ -12,7 +12,7 @@ const GRAPH:&str=r#"%% tool: at_turn_start
 %% param: turn json! -- faits de la tâche et enveloppe attestée du début de tour
 %% result: choice.project
 graph LR
-    project["AskNode(question='Cette racine appartient à deux projets. Lequel choisis-tu ?', choices=["Aurora fixture", "Borealis fixture"], timeout_s=1)"]
+    project["AskNode(question='Quel projet utiliser pour cette demande : $turn.request ?', choices=["Aurora fixture", "Borealis fixture"], timeout_s=1)"]
     choice["ListenNode(mode='all', timeout_s=2)"]
     project -->|run:channels| choice
 "#;
