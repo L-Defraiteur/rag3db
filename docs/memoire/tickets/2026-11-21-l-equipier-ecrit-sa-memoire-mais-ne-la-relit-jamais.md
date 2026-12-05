@@ -72,3 +72,14 @@ harnais vérifiée dans gabarits.rs107-117 ; créer ce répertoire synthétique
 avant montage. Aucun invariant message/mémoire exécuté, aucun défaut produit
 inféré. Portéevf1oha7_ ROUGE101/restes[]/nettoyé ; premier STOPtw7o8ak9
 ROUGE143/descendants stoppés/restes[]/nettoyé, conservé sans le repeindre.
+
+Composition6980627760 acquise :1/0/0 en3.93s, portéewctmtbus VERT0/restes[]/
+nettoyée. A écrit fiche/source et envoie un nom sans réponse via référence
+list_project_peers ; B lit get_fiche/select_sources avec ses imports. D tâche
+neuve sans historique retrouve ces deux résultats ; C sans import est refusé
+malgré le nom connu. Aucun ACL par présence inféré, pas de TTY rejoué.
+Rapport05-12-2026/01-message-puis-memoire-sourcee.md.24pièces PC manifest
+0e23a5a7920f1d12f79dacef377f71999d3a999831b17df4c5e441834e66e7c5.
+Montage incomplet nodes/previous_step : avertissement carry-over/repli Rust
+consigné, porteur mémoire si une suite doit qualifier le crochet ; aucun
+succès de ce crochet déclaré ici. Rappel automatique privé toujours ouvert.

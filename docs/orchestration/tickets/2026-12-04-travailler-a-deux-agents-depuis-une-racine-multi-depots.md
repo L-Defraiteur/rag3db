@@ -299,3 +299,10 @@ branche cx-memoire-message-compose-05dec-r1. Tâches synthétiques explicites,
 message sans réponse puis lecture mémoire B et nouvelle tâche D, contrôle C
 sans import. Aucun droit déduit de la présence, aucun rejeu TTY isolé.
 Suivi : ticket mémoire2026-11-21-l-equipier-ecrit-sa-memoire-mais-ne-la-relit-jamais.md.
+
+Composition mémoire6980627760 :1/0/0 en3.93s sur tâches explicitement
+associées, message A→B sans réponse puis get_fiche/select_sources par B ;
+tâche fraîche D sans historique lit, C sans import refusé. Présence/droits
+restent séparés ; pas de TTY isolé rejoué ni ACL projet inféré. Rapport mémoire
+05-12-2026/01-message-puis-memoire-sourcee.md, limites carry-over/Rust et
+nouvelle tâche vs redémarrage TTY explicites. Aucune intégration déduite.
