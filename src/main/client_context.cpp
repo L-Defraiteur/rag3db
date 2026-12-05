@@ -569,7 +569,7 @@ std::unique_ptr<QueryResult> ClientContext::executeNoLock(PreparedStatement* pre
                 const auto physicalPlan = mapper.getPhysicalPlan(cachedStatement->logicalPlan.get(),
                     cachedStatement->columns, queryConfig.resultType, queryConfig.arrowConfig);
                 if (isTransactionStatement) {
-                    result = localDatabase->queryProcessor->execute(physicalPlan.get(),
+                    result = localDatabase->getQueryProcessor()->execute(physicalPlan.get(),
                         executionContext.get());
                 } else {
                     if (preparedStatement->getStatementType() == StatementType::COPY_FROM &&
@@ -579,7 +579,7 @@ std::unique_ptr<QueryResult> ClientContext::executeNoLock(PreparedStatement* pre
                         // du COPY qui décide : il journalise ses lignes, ou force à son tour.
                         Transaction::Get(*this)->setForceCheckpoint();
                     }
-                    result = localDatabase->queryProcessor->execute(physicalPlan.get(),
+                    result = localDatabase->getQueryProcessor()->execute(physicalPlan.get(),
                         executionContext.get());
                 }
             },

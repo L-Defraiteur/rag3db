@@ -85,7 +85,7 @@ protected:
     }
 
     static storage::BufferManager* getBufferManager(const main::Database& database) {
-        return database.bufferManager.get();
+        return database.bufferManagerRef;
     }
 
     static storage::MemoryManager* getMemoryManager(const main::Database& database) {
