@@ -120,6 +120,22 @@ kind_of() { # <head>
   if [ -n "$code" ]; then echo rust; else echo scripts; fi
 }
 
+# **Applicative or heavy** (5 Dec. 2026, Lucie through c7): a Rust lot that touches a path of tools/poste/chemins-lourds.txt
+# (read from origin/master, git glob pathspecs) is heavy, the first such path its reason; any other Rust lot of the crate is
+# applicative. Without the table, every Rust lot is heavy, said so.
+weight_of() { # <head> → « applicatif », or « lourd : <reason> »
+  local mb table pattern hit
+  mb=$(g merge-base origin/master "$1") || return 1
+  table=$(g show origin/master:tools/poste/chemins-lourds.txt 2>/dev/null) || { echo "lourd : table chemins-lourds.txt absente de master"; return 0; }
+  while IFS= read -r pattern; do
+    pattern=${pattern%%#*}; pattern=$(echo "$pattern" | xargs)
+    [ -n "$pattern" ] || continue
+    hit=$(g diff --no-renames --name-only "$mb" "$1" -- ":(glob)$pattern" | head -1)
+    [ -n "$hit" ] && { echo "lourd : $hit"; return 0; }
+  done <<< "$table"
+  echo applicatif
+}
+
 # French identifiers (21 Nov. 2026, Lucie through c7: identifiers are in English): a warning at the deposit, never a
 # refusal. The function lives in the crate (extension/rag3weaver/scripts/french_identifiers.py, its word lists in
 # data/wordlists), read from master's tree at each deposit (PUSHER_FRENCH_ROOT: a crate folder instead, for the witness).
@@ -396,6 +412,10 @@ enqueue() {
   case "$kind" in docs|scripts|rust) ;; cpp) echo "refusé : un lot C++ passe par la voie transférable ou une fenêtre, pas par le pousseur" >&2; return 1 ;;
     *) echo "refusé : kind inconnu « $kind » (docs, scripts, rust)" >&2; return 1 ;; esac
   [ "$kind" = rust ] && [ "$5" = - ] && { echo "refusé : un lot rust nomme son témoin (le filtre de run_e2e.sh)" >&2; return 1; }
+  # Forced heavy (5 Dec. 2026): LOURD="<reason>", kept in the queue and the log; a bare 1 says nothing.
+  local forced=${LOURD:-} weight=-
+  forced=$(printf '%s' "$forced" | tr '\t\n' '  ')
+  [ "$forced" = 1 ] && { echo "refusé : LOURD=<raison> (par exemple LOURD=\"gros correctif du bus\"), pas 1 : la raison va au journal" >&2; return 1; }
   in_queue "$id" && { echo "refusé : l'id $id est déjà dans la file" >&2; return 1; }
   # What to tidy once the lot is on master (2 Dec. 2026, Lucie): checked against the declared roots before anything else.
   tidy_check "$9" ${RANGER:-} || return 1
@@ -429,6 +449,9 @@ enqueue() {
   fi
   erased_check "$remote" "$parent" || return 1
   [ "$computed" = "$kind" ] || { echo "refusé : le lot est $computed, pas $kind" >&2; return 1; }
+  if [ "$kind" = rust ]; then
+    if [ -n "$forced" ]; then weight="lourd : $forced"; else weight=$(weight_of "$remote") || { echo "refusé : le poids du lot ne se lit pas contre master" >&2; return 1; }; fi
+  fi
   # The check_features attestation of a Rust lot (20 Nov., c7: three lots red at check_features in one night, seen by
   # the pusher and never by their author): the journal of check_features.sh played on this very head, clean tree, last
   # line « CHECK_FEATURES VERT n/n ». CHECK_FEATURES_LOG=<path on this poste>, or « - » for standard input. Kept.
@@ -467,7 +490,7 @@ enqueue() {
     # The id checked again under the queue's lock, with the write (22 Nov. 2026, 01:32: two deposits of user-token-2
     # twelve seconds apart both passed the check above, made without the lock, and the queue held the lot twice).
     in_queue "$id" && { echo "refusé : l'id $id est déjà dans la file (déposé en même temps)" >&2; exit 3; }
-    line=$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$id" "$branch" "$full" "$kind" "$5" "$6" "$7" "$parent" "$9" "$vue")
+    line=$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$id" "$branch" "$full" "$kind" "$5" "$6" "$7" "$parent" "$9" "$vue" "$weight")
     if [ -n "$rang" ]; then
       awk -F'\t' -v rang="$rang" -v line="$line" -v parent="$parent" '
         { a[++n] = $0 }
@@ -517,13 +540,14 @@ enqueue() {
           }
         }' "$Q" > "$Q.new" && mv "$Q.new" "$Q"
     fi ) 9> "$D/queue.lock" || return 1
-  log "$id" déposé "$branch $(g rev-parse --short "$full") $kind par $9$again"
+  local said=$kind; [ "$weight" = - ] || said="$kind, $weight"
+  log "$id" déposé "$branch $(g rev-parse --short "$full") $said par $9$again"
   # The warnings first, « déposé » last: the scripts read it with tail -1 (21 Nov., c7).
   french_identifiers "$id" "$full" "$parent" "$9"
   judge_lot "$id" "$full" "$kind" "$9"
   # Said before the last line, « déposé : … », which the depositors read.
   tidy_declare "$id" ${RANGER:-}
-  echo "déposé : $id ($kind), $(queue_lines | grep -c .) lot(s) dans la file"
+  echo "déposé : $id ($said), $(queue_lines | grep -c .) lot(s) dans la file"
   return 0
 }
 
