@@ -510,6 +510,24 @@ fn development_loopback_endpoints_are_explicitly_configurable_but_remote_http_is
     assert!(c.validate().is_err());
 }
 
+/// **A product's local subdomain is a development loopback too** (the bridge, 5 December 2026): the three sites run side by
+/// side on `nect4r.localhost`, `t0w3r.localhost`… as in production on their own subdomains. Names under `.localhost` are
+/// reserved for the loopback (RFC 6761 § 6.3) and browsers resolve them themselves, so plain HTTP is accepted there as on
+/// `localhost`; a name that merely contains « localhost » stays remote.
+#[test]
+fn a_product_subdomain_of_localhost_is_a_development_loopback_but_a_lookalike_is_not() {
+    let mut c = config();
+    c.return_to_origins = vec!["http://nect4r.localhost:8766".into()];
+    c.cors_origins = vec!["http://nect4r.localhost:8766".into()];
+    c.providers.get_mut("google").unwrap().redirect_uri = "http://nect4r.localhost:7971/auth/google/callback".into();
+    assert_eq!(c.validate().err(), None, "a product's subdomain of localhost serves its sign-in in development");
+    for remote in ["http://nect4r.localhost.example:8766", "http://localhost.example", "http://nect4r-localhost:8766"] {
+        let mut c = config();
+        c.return_to_origins = vec![remote.into()];
+        assert!(c.validate().is_err(), "{remote} is not a loopback");
+    }
+}
+
 #[test]
 fn the_real_transport_exchanges_the_code_with_pkce_and_fetches_only_the_declared_keys() {
     use std::{io::Read, time::Duration};
