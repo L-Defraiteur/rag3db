@@ -159,7 +159,7 @@ h2{font-family:var(--display);font-weight:800;font-size:clamp(28px,3.6vw,44px);l
 .recap code{font:400 13px var(--mono);background:var(--sunk);padding:1px 6px;border-radius:5px}
 
 footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
-.top nav a.lang-link{color:var(--ink)}
+.top nav lr-lang-switch a{color:var(--ink)}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -171,7 +171,7 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
       <a class="hide-s" href="#board" data-i18n="navBoard">The board</a>
       <a class="hide-s" href="#team" data-i18n="navTeam">The team</a>
       <a class="hide-s" href="#night" data-i18n="navNight">A night</a>
-      <a class="lang-link" href="#" lang="fr" hreflang="fr">Français</a>
+      <lr-lang-switch lang="en"></lr-lang-switch>
       <span class="btn" aria-disabled="true" role="link"><span data-i18n="open">Open the hive</span> <span class="soon" data-i18n="soon">soon</span></span>
     </nav>
   </header>
@@ -250,6 +250,7 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
   </footer>
 </div>
 
+<script src="lang-switch.js"></script>
 <script>
 (function(){
   const $ = id => document.getElementById(id);
@@ -344,8 +345,9 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
       pool:["Ingérer le catalogue xlsx","La galerie photo d’un véhicule","Le plafond de dépenses par défaut","Filtres prix et carburant","Repli sur WebGL sans WebGPU","Exposer la graine du scatter","Exporter une facture en PDF","Raccourcis clavier de la galerie","Dédoublonner les véhicules par VIN","Limite de débit par clé client","État vide de la page de recherche","Sauvegarde nocturne du catalogue","Trier les résultats par distance","Importer les horaires des concessions","Thème sombre de la galerie","Relancer les webhooks échoués"]
     }
   };
-  let lang = "en";
-  try { if (localStorage.getItem("hive-lang") === "fr") lang = "fr"; } catch (e) { /* none */ }
+  // The language of all our sites (<lr-lang-switch>, ui/lang-switch.js of the LR site): the visitor's choice, else
+  // the browser's language, else English.
+  let lang = window.LrLang ? window.LrLang.get() : "en";
   const L = () => TEXTS[lang];
 
   // ── Chance: Math.random, or under #t-N a fixed seed, so that the instant N is always the same board. ──
@@ -463,17 +465,12 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
     document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = L()[e.dataset.i18n]; });
     document.querySelectorAll("[data-i18n-html]").forEach(e => { e.innerHTML = L()[e.dataset.i18nHtml]; });
     document.querySelectorAll("[data-i18n-aria]").forEach(e => { e.setAttribute("aria-label", L()[e.dataset.i18nAria]); });
-    document.querySelectorAll(".lang-link").forEach(a => { a.textContent = lang === "fr" ? "English" : "Français"; a.lang = a.hreflang = lang === "fr" ? "en" : "fr"; });
+    document.querySelectorAll("lr-lang-switch").forEach(s => s.setAttribute("lang", lang));
     btn.textContent = timer ? L().pause : L().play;
     roster(); tickets.forEach(t => { if (rows.has(t.id)) render(t); }); document.querySelectorAll("tr.arrive").forEach(tr => tr.classList.remove("arrive")); drawFeed(); counts();
   }
-  // The language link is the LR site's: it names the other language (Lucie, 5 December 2026: no more flags).
-  document.querySelectorAll(".lang-link").forEach(a => a.addEventListener("click", (e) => {
-    e.preventDefault();
-    lang = lang === "fr" ? "en" : "fr";
-    try { localStorage.setItem("hive-lang", lang); } catch (e) { /* none */ }
-    applyLang();
-  }));
+  // The switch keeps the choice for all our sites and tells the page (Lucie, 5 December 2026: no more flags).
+  document.addEventListener("lr-lang", (e) => { lang = e.detail.lang; applyLang(); });
 
   roster();
   for (let i=0;i<4;i++) render(add());
