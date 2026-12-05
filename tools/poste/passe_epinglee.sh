@@ -77,7 +77,12 @@ export RAG3WEAVER_TARGET_REPRENDRE=1
 # magasins, planchers tenus (3) ; verdict e2e_code 36/36, e2e_demon_hote 27/27, e2e_lectures 27/30 sur ses trois rouges
 # connus (ticket 2026-11-22-e2e-lectures-rougit-sur-master-quatre-cas) ; leur départage sous 2589c50f6b sur la même
 # tête (RAG3WEAVER_MOTEUR_ANCIEN=1) : à venir, épinglé sans l'attendre à la demande de c7 pour débloquer la file.
-export RAG3DB_LIB=rag3db-build-9cfa04514d504c5a1f82b6195c4d3c4ea267acae-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF
+# 5 décembre 2026, 14 h xx (G) : lib 8a1f2665a6, bâtie à master a40c05111d avec eviction-queue-untouched-3 (la file
+# d'éviction ne touche plus ses pages à l'ouverture, de hotfixs) par-dessus le rejeu de 9cfa04514d, posée aux deux
+# magasins, planchers tenus (3) ; verdict e2e_code 36/36, e2e_demon_hote 27/27, e2e_lectures 27/30 avec les trois mêmes
+# rouges sous 9cfa04514d sur la même tête (RAG3WEAVER_MOTEUR_ANCIEN=1), hors de la lib. Le départage de 9cfa04514d
+# sous 2589c50f6b, annoncé « à venir » plus haut, n'a pas été joué : cette lib est dépassée par celle-ci.
+export RAG3DB_LIB=rag3db-build-8a1f2665a64dd73c86032f74d4a61cd808c0c0aa-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF
 # Depuis le 20 novembre 2026 (fenêtre de G, train C++ train-20-11 : la quarantaine du dernier lecteur au point de
 # reprise de hotfixs et la course des groupes du cœur) : lib 4ad394f4d2 (le commit moteur de master du train, mêmes sources que 501d7ccc90, BUILD_ID seul différent) posée aux deux postes, hôtes source baccb2ea6e
 # (l'hôte répété de la bascule vers les versions) ; les passes de cette source ne demandent plus MOTEUR_ANCIEN.
