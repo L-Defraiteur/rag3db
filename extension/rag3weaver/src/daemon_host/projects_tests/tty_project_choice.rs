@@ -39,7 +39,7 @@ fn an_ordinary_tty_user_choice_selects_a_declared_project_before_resume() {
             }else{
                 "Ton choix est reçu. Je ne prétends pas l’avoir enregistré : aucun appel d’attribution n’a été exécuté.".into()
             };
-            MockLlm::new(text).with_context_len(32768).with_tool_calls(vec![("step_done".into(),
+            MockLlm::new(text).with_context_len(32768).with_tool_calls(vec![(String::from("step_done"),
                 json!({"item":"","succeeded":first,"done":if first{"Choix présentés"}else{"Réponse utilisateur reçue, attribution non exécutée"},"remaining":""}).to_string())])
                 .generate(turns,opts,sink)
         }))as Arc<dyn Llm>)
