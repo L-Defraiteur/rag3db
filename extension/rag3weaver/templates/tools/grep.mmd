@@ -8,6 +8,7 @@
 %% param: symbol_hierarchy_depth int = 0 -- 0 : inchangé ; 1..16 : scope contenant le premier match regex de chaque ligne, puis au plus ce nombre de parents de plages. Index absent/périmé/ambigu explicite, sans corps ni réindexation ; sortie globale96Kio/200nœuds/8fichiers.
 %% param: relation string = "" -- Relation du schéma à suivre depuis les scopes trouvés, pour voir à quoi ils mènent : CONSUMES (ce qu'ils utilisent), CONSUMED_BY (qui les utilise), PARENT_OF / HAS_PARENT, IMPLEMENTS, INHERITS_FROM, USES_LIBRARY. Vide = les lignes seules.
 %% param: relation_limit int = 5 -- Voisins rendus par scope (plafond 20).
+%% param: large bool = false -- true : chercher même une portée plus lourde que le seuil du gabarit (256 MiB), que l'outil refuse sinon en disant où est la masse.
 %% param: format string = "markdown" -- markdown (pour le modèle, le défaut) ou json (structuré : chemins, lignes, uuid — pour une interface).
 %% choices: format = markdown | json
 %% result: grep.result
@@ -24,4 +25,4 @@
 %% ce qui y est.
 
 graph LR
-    grep["GrepNode(pattern=$pattern, path_prefix=$path_prefix, extension=$extension, max_results=$max_results, context_lines=$context_lines, relation=$relation, relation_limit=$relation_limit, symbol_hierarchy_depth=$symbol_hierarchy_depth, format=$format)"]
+    grep["GrepNode(pattern=$pattern, path_prefix=$path_prefix, extension=$extension, max_results=$max_results, context_lines=$context_lines, relation=$relation, relation_limit=$relation_limit, symbol_hierarchy_depth=$symbol_hierarchy_depth, large=$large, refuse_bytes_above=268435456, format=$format)"]
