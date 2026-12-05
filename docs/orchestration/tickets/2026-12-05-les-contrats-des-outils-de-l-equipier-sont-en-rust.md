@@ -9,3 +9,9 @@
 - **Signalé par** : Lucie le 5 décembre 2026.
 
 Déplacer les définitions natives proposées au modèle (nom, description, paramètres) dans un gabarit commun. Garder la sélection effective, les opérations et les contrôles dans l’hôte. Vérifier sur le vrai catalogue du pas qu’une description personnelle arrive au modèle sans reconstruire et qu’un outil indisponible reste absent. Aucun appel fournisseur.
+
+## Résultat de la passe du 5 décembre
+
+Le changement produit `7d1eeea75b` place les douze définitions (descriptions de l’outil et des paramètres, schémas complets) dans `templates/teammate/prompts/tools.json` de rag3weaver. Le fichier personnel homonyme est relu à chaque pas. Une surcharge peut changer les descriptions en conservant la forme du contrat. Le choix des outils proposés, leurs opérations et les contrôles d’accès restent ceux de l’hôte. Le ticket reste ouvert jusqu’à intégration.
+
+Même témoin de conversation sur hôte jetable, avec modèle local scripté. Avant le changement, `report` arrivait au modèle avec le texte Rust malgré le gabarit personnel (0/1/0, validation-555_tvb_). Après le changement, le modèle reçoit le texte personnel et la description modifiée de `text`, voit toujours `edit_plan` et ne voit ni `browser_tabs` ni `send_to_session` (1/0/0, 0,98 s, validation-qyqogdbu, aucun reste). Aucun appel fournisseur. Sur luciepc, journaux dans `~/.cache/rag3weaver-build/orchestration-gabarits-outils-05dec/{red,green}.log`.
