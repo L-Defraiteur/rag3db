@@ -886,6 +886,26 @@ mod tests {
         }
     }
 
+    /// **`infra.hosts` dit quelles machines un nœud d'infra peut joindre** (5 décembre 2026) : un plan qui en ajoute
+    /// une n'est pas un changement silencieux, et il nomme ce qu'il ajoute ; un plan qui en retire ne fait que restreindre.
+    #[test]
+    fn widening_infra_hosts_is_not_a_silent_change_and_narrowing_passes() {
+        let b = edit(&fixture(), |v| v["infra"] = json!({"hosts": ["luciepc"]}));
+        plan(&[b.clone()], &b, &b, "backend.json").expect("le paquet de départ, avec un hôte déclaré, est valide");
+        let t = edit(&b, |v| v["infra"] = json!({"hosts": ["luciepc", "scaleway-1"]}));
+        let e = plan(&[b.clone()], &b, &t, "backend.json").expect_err("ajouter un hôte");
+        assert!(
+            e.iter().any(|r| r.kind == RefusalKind::Compatibility && r.path.ends_with("#/infra/hosts") && r.reason.contains("scaleway-1")),
+            "{e:?}"
+        );
+        let sans = edit(&fixture(), |_| {});
+        let e = plan(&[sans.clone()], &sans, &b, "backend.json").expect_err("déclarer infra là où il n'y en avait pas");
+        assert!(e.iter().any(|r| r.path.ends_with("#/infra/hosts") && r.reason.contains("luciepc")), "{e:?}");
+        let moins = edit(&b, |v| v["infra"] = json!({"hosts": []}));
+        plan(&[b.clone()], &b, &moins, "backend.json").expect("retirer un hôte ne fait que restreindre");
+        plan(&[b.clone()], &b, &sans, "backend.json").expect("retirer infra entier ne fait que restreindre");
+    }
+
     /// Le gabarit jinja d'un fichier miroir (`entities.*.files.template`) rend les fichiers
     /// sous `files_root` : son contenu changé seul n'est pas compatible.
     #[test]
