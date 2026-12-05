@@ -81,19 +81,33 @@ for x in bge_m3_reference burn_vs_candle minilm_reference burn_minilm_vs_candle 
   printf '#!/bin/bash\necho "%s HF=${HF_HUB_OFFLINE:-} $*" >> "%s"\nr=$(awk -v x=%s '"'"'$1 == x {print $2}'"'"' "%s" 2>/dev/null)\nexit ${r:-0}\n' "$x" "$D/oracle_calls" "$x" "$D/oracle_outcomes" > "$D/examples/$x"
   chmod +x "$D/examples/$x"
 done
-printf '#!/bin/bash\necho "cargo $*" >> "%s"\n' "$D/oracle_calls" > "$D/cargo"; chmod +x "$D/cargo"
+# The fake cargo: its calls, ARCHI_TTY_BIN, and for the ignored witness the line cargo writes (FAKE_IGNORED_OUT).
+cat > "$D/cargo" <<'CARGO'
+#!/bin/bash
+echo "cargo $* TTY=${ARCHI_TTY_BIN:-}" >> "$ORACLE_CALLS"
+case " $* " in *" --ignored "*) echo "${FAKE_IGNORED_OUT-test daemon_host::projects_tests::ordinary_sessions::ordinary_sessions_offer_the_declared_projects_before_implicit_assignment ... ok}" ;; esac
+exit 0
+CARGO
+chmod +x "$D/cargo"; export ORACLE_CALLS=$D/oracle_calls
 export NIGHT_CARGO=$D/cargo NIGHT_EXAMPLES=$D/examples
 land() { echo "lot $1" > "$D/author/extension/rag3weaver/l$1.txt"; git -C "$D/author" add -A; git -C "$D/author" commit -qm "lot $1"; git -C "$D/author" push -q origin HEAD:master; }
 : > "$D/outcomes"; land 6; : > "$D/oracle_calls"; : > "$D/oracle_outcomes"; : > "$D/enqueued"
 NIGHT_ORACLES=1 night
 tail -2 "$D/state/night.log" | grep -q "oracles verts" && grep -q "^cargo build --release --examples --features candle-embedder,bge-m3,burn-embedder" "$D/oracle_calls" \
   && [ "$(grep -c "_vs_candle HF=1 " "$D/oracle_calls")" = 6 ] && grep -q "^minilm_reference HF=1 $D/state/oracles-" "$D/oracle_calls" && grep -q "^cargo test --lib --features wasm-nodes script::" "$D/oracle_calls" \
+  && grep -q "^cargo build --manifest-path tty/Cargo.toml --bin rag3weaver-tty" "$D/oracle_calls" \
+  && grep -q "^cargo test --lib --features rag3db-native,code,daemon -- --ignored ordinary_sessions_offer_the_declared_projects_before_implicit_assignment TTY=.*/debug/rag3weaver-tty$" "$D/oracle_calls" \
   && ok "les oracles : les exemples bâtis, six comparaisons hors ligne, leurs JSON dans le dossier de la nuit, wasm-nodes ; verts, et dit" \
   || ko "oracles verts : $(tail -2 "$D/state/night.log" | tr '\n' '|') ; $(head -3 "$D/oracle_calls" | tr '\n' '|')"
 land 7; : > "$D/oracle_calls"; echo "burn_minilm_vs_candle 1" > "$D/oracle_outcomes"; : > "$D/enqueued"
 NIGHT_ORACLES=1 night
 grep -q "oracles rouges : burn_minilm_vs_candle" "$D/state/night.log" && grep -q "^enqueue night-oracles-" "$D/enqueued" \
   && ok "une parité rompue est dite, nommée, et son ticket déposé" || ko "oracle rouge : $(tail -2 "$D/state/night.log" | tr '\n' '|') ; dépôt « $(cat "$D/enqueued") »"
+# The ignored witness that needs a terminal binary of the same tree (5 Dec. 2026, archi): a « 0 passed » is a red, the
+# filter having found nothing.
+land 9; : > "$D/oracle_calls"; : > "$D/oracle_outcomes"; : > "$D/enqueued"
+FAKE_IGNORED_OUT="test result: ok. 0 passed; 0 failed; 1 ignored" NIGHT_ORACLES=1 night
+grep -q "oracles rouges : tty_projects" "$D/state/night.log" && ok "le témoin du terminal qui ne trouve rien (0 passed) est rouge" || ko "0 passed : $(tail -1 "$D/state/night.log")"
 land 8; : > "$D/oracle_calls"; : > "$D/oracle_outcomes"
 NIGHT_ORACLES=0 night
 [ ! -s "$D/oracle_calls" ] && ok "NIGHT_ORACLES=0 : aucun oracle" || ko "oracles joués malgré NIGHT_ORACLES=0 : $(head -2 "$D/oracle_calls")"
