@@ -2927,9 +2927,12 @@ impl DaemonHost {
             Some(pieces) if matches!(kind, "request" | "instruction") => {
                 let saved = save_pieces(&files.dir, &pieces)?;
                 if let Some(o) = extra.as_object_mut() {
-                    o.insert("pieces".into(), json!(saved));
+                    // The key archi's reception will join (its reading of a request's files, 5 December 2026): one door,
+                    // `attachments: [{name, path, bytes}]`, the path relative to the task's folder.
+                    o.insert("attachments".into(), json!(saved.iter().map(|(name, path, bytes)| json!({ "name": name, "path": path, "bytes": bytes })).collect::<Vec<_>>()));
+                    o.remove("pieces");
                 }
-                with_pieces = format!("{text}\n{}", saved.iter().map(|p| format!("[pièce jointe : {p}]")).collect::<Vec<_>>().join("\n"));
+                with_pieces = format!("{text}\n{}", saved.iter().map(|(_, p, _)| format!("[pièce jointe : {p}]")).collect::<Vec<_>>().join("\n"));
                 with_pieces.as_str()
             }
             _ => {
@@ -4453,7 +4456,7 @@ mod step_graph_tests;
 /// **A request's attached files, written in the task's folder** (2 December 2026): `[{name, data}]`, the data in base64;
 /// each under `pieces/<name>` (its name alone, no folder), within the size and number of the table
 /// `teammate/created_backends.json`. Gives their paths relative to the task's folder.
-fn save_pieces(task_dir: &Path, pieces: &Value) -> Result<Vec<String>, String> {
+fn save_pieces(task_dir: &Path, pieces: &Value) -> Result<Vec<(String, String, usize)>, String> {
     use base64::Engine;
     let list = pieces.as_array().cloned().unwrap_or_default();
     let bounds = DaemonHost::created_backends_table()["files"].clone();
@@ -4475,7 +4478,7 @@ fn save_pieces(task_dir: &Path, pieces: &Value) -> Result<Vec<String>, String> {
             return Err(format!("{name} weighs {} bytes, more than the {max_bytes} of the table teammate/created_backends.json", bytes.len()));
         }
         std::fs::write(dir.join(name), &bytes).map_err(|e| format!("{name}: {e}"))?;
-        saved.push(format!("pieces/{name}"));
+        saved.push((name.to_string(), format!("pieces/{name}"), bytes.len()));
     }
     Ok(saved)
 }
