@@ -22,6 +22,7 @@ use serde_json::{json, Value};
 use crate::dataflow::call_tool_node::{tool_caller_key, ToolCaller, TOOL_CALLER_SERVICE};
 use crate::dataflow::graph_tool::{execute_definition_as, GraphTool, NodeTypePolicy};
 mod observation;
+mod project_effect;
 use crate::dataflow::ServiceRegistry;
 
 use super::step_graphs::node_registry;
@@ -258,6 +259,14 @@ impl DaemonHost {
                 }),
             );
             services.register(crate::dataflow::background::BACKGROUND_SERVICE, self.background.clone());
+        }
+        if explicitly_declared {
+            services.register::<Arc<dyn ToolCaller>>(&tool_caller_key(Some("task")), Arc::new(project_effect::TaskCaller {
+                host: self.soi.get().cloned()?, parent: t.parent.clone(), task: t.nom.clone(),
+                target: json!({ "parent":t.parent,"task":t.nom,"backend":t.id,"key":files.key,"agent_key":t.agent_key }),
+                execution: observation.id().to_string(), until: std::time::Instant::now()+std::time::Duration::from_millis(settings.max_ms),
+                applied: std::sync::Mutex::new(None),
+            }));
         }
         // Keep the host-written envelope, not a reconstruction from prompt text.
         let mut facts = json!({ "request": request, "recent": recent, "recall": memory.is_some(), "scout": scout, "threshold": settings.knows_threshold,
