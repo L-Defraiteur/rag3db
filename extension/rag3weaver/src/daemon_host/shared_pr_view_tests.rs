@@ -28,8 +28,9 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     let patch=git_text(&repo,&["diff","--unified=0",&base,&head,"--","src/lib.rs"]);
     let templates=d.path().join("fixture-source/templates");std::fs::create_dir_all(templates.parent().unwrap()).unwrap();crate::code_tree::copy(&crate::builtin_templates::root().unwrap(),&templates,false).unwrap();
     let source=templates.join("backends/code/backend.json");let mut m:Value=serde_json::from_slice(&std::fs::read(&source).unwrap()).unwrap();m["embeddings"]=json!({"model":"fixture","dimensions":8});m["models"]=json!({});m["watches"]=json!({});std::fs::write(&source,serde_json::to_vec_pretty(&m).unwrap()).unwrap();
-    crate::backend::PreparedBackend::load(&source).expect("complete synthetic code manifest must validate before attach");
     let roots=a.host.racines_de_code().unwrap();let reg=crate::code_tree::add_files(&roots,&repo,source.to_str().unwrap(),None).unwrap();let manifest=reg.manifest;
+    let prepared=crate::backend::PreparedBackend::load(&manifest).expect("registered synthetic code manifest must validate before attach");
+    assert_eq!(prepared.workspace_root().unwrap().canonicalize().unwrap(),repo.canonicalize().unwrap(),"registered manifest must resolve the actual canonical repository");
     a.appeler("attach_worktree",json!({"path":repo})).unwrap();attendre_l_index(&a,&repo);
     let space=d.path().join("session-space");let owner_a=format!("pr-a-{}",std::process::id());let owner_b=format!("pr-b-{}",std::process::id());std::fs::create_dir_all(space.join(&owner_a)).unwrap();std::fs::create_dir_all(space.join(&owner_b)).unwrap();let table=d.path().join("session-table.json");
     std::fs::write(&table,json!({owner_a.clone():owner_a,owner_b.clone():owner_b}).to_string()).unwrap();a.host.set_espace(space,table);a.host.set_vues_dir(d.path().join("session-views"));a.host.set_views_target_root(Some(d.path().join("view-targets")));
