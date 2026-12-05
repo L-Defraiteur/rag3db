@@ -96,6 +96,7 @@ std::vector<uint32_t> ascending(uint32_t numWorkers) {
 } // namespace
 
 class ConcurrencyBench;
+class BenchGuardExit;
 
 // Un cas du banc : la préparation (sur la connexion du test, avant les écrivains), le
 // scénario d'un écrivain, et ce qu'on attend une fois les écrivains finis — évalué sur
@@ -262,6 +263,8 @@ public:
     }
 
 private:
+    // The bench's own witness drives runThenCrash directly (a writer left by its guard).
+    FRIEND_TEST(BenchGuardExit, AWriterLeftByItsGuardIsNotReadAsLostAnswers);
     const BenchCase* currentCase = nullptr;
     bool databaseLost = false;
 
