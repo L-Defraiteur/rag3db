@@ -439,6 +439,8 @@ pub mod schedules;
 pub mod bounded_results;
 /// An agent's too-large tool outputs, kept on disk under a handle read by `read_result`.
 pub mod tool_outputs;
+/// **The menus of a reference** (5 December 2026): `show_menu` and `act`, a genre's menu in a template.
+pub mod ref_menus;
 pub mod entity_evolution;
 pub mod storage_inspection;
 /// La surface de code du backend déclaratif : la clé `workspace` (source de
