@@ -282,6 +282,9 @@ pub struct ResultView {
     pub location: Option<String>,
     /// Le chemin seul, sans les lignes.
     pub path: Option<String>,
+    /// Where the same content is too (`port.rs:12-30`), folded under this result by `CollapseCopiesNode`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub copies: Vec<String>,
     pub signature: Option<String>,
     pub doc: Option<String>,
     /// Les colonnes restantes, `clé=valeur`, sans les internes ni les nulles.
@@ -558,6 +561,7 @@ pub fn build_view_with(
             relation: r.relation.clone(),
             location: block_location.remove(&i).unwrap_or_else(|| location(r.data.as_ref(), lens)),
             path: lens.path_of(r.data.as_ref()),
+            copies: r.copies.iter().filter_map(|c| location(Some(c), lens)).collect(),
             signature,
             doc: text_field(r.data.as_ref(), "docstring").map(|s| ellipsize(&s, max_chars)),
             snippets,
@@ -1419,7 +1423,7 @@ mod tests {
             ("start_line".to_string(), CypherValue::Int(101)),
             ("end_line".to_string(), CypherValue::Int(140)),
         ]);
-        let r = UnifiedResult { sans_vecteur: false,
+        let r = UnifiedResult { sans_vecteur: false, copies: Vec::new(),
             uuid: "u1".into(),
             entity: Some("Scope".into()),
             score: 1.0,
@@ -1476,7 +1480,7 @@ mod tests {
     }
 
     fn scope(name: &str, parent: &str, start: i64, end: i64, score: f64) -> UnifiedResult {
-        UnifiedResult { sans_vecteur: false,
+        UnifiedResult { sans_vecteur: false, copies: Vec::new(),
             uuid: format!("uuid-of-{name}"),
             score,
             entity: Some("Scope".into()),

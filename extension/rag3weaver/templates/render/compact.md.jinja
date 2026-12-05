@@ -27,7 +27,9 @@ _The engine did not search what you may think it did. Rephrase, or set an explic
 `{{ r.group.title }}` · {{ r.group.file }} — {{ r.group.count }} matches
 {% endif %}
 {{ r.rank }}. `{{ r.title }}`{% for l in r.labels %} ({{ l }}){% endfor %} — {{ r.entity }} · {{ r.score }}{% if r.location %} · {{ r.location }}{% endif %}{% if r.relation %} · via {{ r.relation }}{% endif %}{% if r.signal %} · {{ r.signal }}{% endif %}
-{% if r.fields %}   {{ r.fields | join(" · ") }}
+{% if r.copies %}   also in {{ r.copies | join(", ") }}
+{% endif -%}
+{%- if r.fields %}   {{ r.fields | join(" · ") }}
 {% endif -%}
 {%- for s in r.snippets %}   > {{ s }}
 {% endfor -%}

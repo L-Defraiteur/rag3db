@@ -67,6 +67,11 @@ pub struct UnifiedResult {
     /// se mesure, sur des prompts étiquetés.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub best_signal: Option<SignalScore>,
+    /// **The other occurrences of the same content** (ticket « les dix premiers de search_code rendent plusieurs
+    /// copies d'un même contenu », 14 November 2026): filled by `CollapseCopiesNode`, each with its `uuid` and the
+    /// fields it declares (its file and lines); empty elsewhere.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub copies: Vec<BTreeMap<String, CypherValue>>,
     /// **A row that cannot carry a vector by design** (its parent has no chunk: a short declaration of a value,
     /// 20 November 2026). The fusion judges it by the signals it can have, not by a zero for the dense one.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -85,11 +90,13 @@ pub struct Provenance {
     /// La provenance par une relation (`via call` d'un appelant posé par le saut d'appel) : elle traverse
     /// l'enrichissement comme le signal.
     pub relation: Option<String>,
+    /// The copies folded under the row (`CollapseCopiesNode`): they cross the enrichment as the signal does.
+    pub copies: Vec<BTreeMap<String, CypherValue>>,
 }
 
 impl Provenance {
     pub fn of(u: &UnifiedResult) -> Self {
-        Self { signal: u.signal.clone(), signals: u.signals.clone(), best_signal: u.best_signal.clone(), relation: u.relation.clone() }
+        Self { signal: u.signal.clone(), signals: u.signals.clone(), best_signal: u.best_signal.clone(), relation: u.relation.clone(), copies: u.copies.clone() }
     }
 
     /// La ligne `r` rendue avec cette provenance.
@@ -99,6 +106,7 @@ impl Provenance {
         u.signals = self.signals;
         u.best_signal = self.best_signal;
         u.relation = self.relation;
+        u.copies = self.copies;
         u
     }
 }
@@ -128,6 +136,7 @@ impl From<SearchResult> for UnifiedResult {
             signal: None,
             signals: Vec::new(),
             best_signal: None,
+            copies: Vec::new(),
             sans_vecteur: r.sans_vecteur,
         }
     }
@@ -207,7 +216,7 @@ mod tests {
 
     #[test]
     fn search_result_from_unified() {
-        let ur = UnifiedResult { sans_vecteur: false,
+        let ur = UnifiedResult { sans_vecteur: false, copies: Vec::new(),
             signal: None,
             uuid: "u1".into(),
             score: 0.8,
@@ -239,7 +248,7 @@ mod tests {
             "_source_uuid".into(),
             CypherValue::String("dir-uuid-123".into()),
         );
-        let ur = UnifiedResult { sans_vecteur: false,
+        let ur = UnifiedResult { sans_vecteur: false, copies: Vec::new(),
             signal: None,
             uuid: "index-entry-uuid".into(),
             score: 0.7,
@@ -261,7 +270,7 @@ mod tests {
 
     #[test]
     fn source_info_source_resolved() {
-        let ur = UnifiedResult { sans_vecteur: false,
+        let ur = UnifiedResult { sans_vecteur: false, copies: Vec::new(),
             signal: None,
             uuid: "dir-uuid-123".into(),
             score: 0.7,
@@ -284,7 +293,7 @@ mod tests {
     /// Sans donnée, l'entité du résultat est la source.
     #[test]
     fn source_info_no_data() {
-        let ur = UnifiedResult { sans_vecteur: false,
+        let ur = UnifiedResult { sans_vecteur: false, copies: Vec::new(),
             signal: None,
             uuid: "x".into(),
             score: 0.0,

@@ -55,6 +55,12 @@
 %% qui recoupent le mieux la requête et les pose juste après leur source,
 %% « via call ». `from=0` le fait passer, comme `RerankNode(candidates=0)`.
 %%
+%% **Une copie ne prend pas de place** (5 décembre 2026, ticket « les dix
+%% premiers de search_code rendent plusieurs copies d'un même contenu ») :
+%% `CollapseCopiesNode` replie, avant la page, les résultats de même
+%% `_content_hash` sous le premier, dans `copies` (fichier et lignes) ; la
+%% page compte des contenus distincts, et la réponse dit où sont les autres.
+%%
 %% Ce graphe demande la politique `read_files` : le balayage lit les
 %% fichiers de la source, comme `read` ou `grep`.
 
@@ -68,6 +74,7 @@ graph LR
     fuse["FuseResultsNode(default_weights='bm25:0.45,vector:0.55,sparse:0.4', dominant='bm25_exact', exact_name='name', exact_name_leaf='folds')"]
     rerank["RerankNode(keep_signal=true)"]
     hop["CallersHopNode(from=0, per_source=2, pivot=Symbol, key=name, defined_by=DEFINES, used_by=MENTIONS, qualifier_field=parent_name, direct='CONSUMES|INHERITS_FROM|IMPLEMENTS', group_by=usage, usages_field=usages, line=line, title=name, kind_field=scope_type, path_fields='repo_path|file_path', line_field=start_line, edge_field=resolution, edge_guessed='nom|dossier', edge_doubtful=ambigu, scope=$scope, language=$language)"]
+    collapse["CollapseCopiesNode(field='_content_hash', copy_fields='repo_path|file_path|start_line|end_line')"]
     paginate["PaginateNode"]
     highlight["HighlightNode"]
     resolve["ResolveParentNode"]
@@ -80,6 +87,7 @@ graph LR
     source -->|query| fuse
     source -->|query| rerank
     source -->|query| hop
+    source -->|query| collapse
     source -->|query| paginate
     source -->|query| highlight
     source -->|query| resolve
@@ -101,7 +109,8 @@ graph LR
     sparse -->|status| fuse
     fuse -->|results| rerank
     rerank -->|results| hop
-    hop -->|results| paginate
+    hop -->|results| collapse
+    collapse -->|results| paginate
     paginate -->|results| highlight
     highlight -->|results| resolve
     resolve -->|results| render
