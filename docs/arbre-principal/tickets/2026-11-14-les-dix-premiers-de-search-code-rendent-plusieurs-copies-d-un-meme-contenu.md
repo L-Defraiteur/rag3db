@@ -1,6 +1,8 @@
 # Les dix premiers de search_code rendent plusieurs copies d'un même contenu
 
-- **État** : ouvert (14 novembre 2026, banc, à la demande de l'orchestration), pour arbre principal.
+- **État** : ouvert (14 novembre 2026, banc, à la demande de l'orchestration), pour arbre principal. Forme choisie et
+  témoin vert le 5 décembre 2026 (lot `arbre-search-code-dedup`) ; reste le relevé du juge de parité avant et après,
+  pour banc.
 - **Gravité** : coût. La réponse n'est pas fausse, mais une recherche qui rend plusieurs fois le
   même script perd autant de places parmi ses dix premiers.
 - **Atteignable en service** : oui. Le dépôt rag3db garde de nombreux scripts recopiés d'un dossier
@@ -48,3 +50,19 @@ parité, au régime « migration », dit ce que le changement fait à l'ensemble
 ## Pour le fermer
 
 La forme choisie par arbre principal, le témoin vert, et le relevé du juge de parité avant et après.
+
+## La forme choisie (5 décembre 2026, arbre principal)
+
+`CollapseCopiesNode(field='_content_hash', copy_fields='repo_path|file_path|start_line|end_line')`, dans
+`templates/tools/search_workspace.mmd`, entre le saut d'appel et la page. Les résultats de même `_content_hash` se
+replient sous le premier par le rang. Les autres vont dans `copies` (leur uuid, leur fichier et leurs lignes). Le
+markdown dit « also in », et la page compte des contenus distincts. Le champ est lu en base, par le même enrichissement
+que `ResolveParentNode`. Un résultat sans le champ ne se replie jamais. Le nœud est générique : `field=''` laisse passer
+la liste.
+
+Ce n'est pas la projection version → occurrences de 1b : le gabarit de code ne déclare pas de `search_index`. Les
+doublons vivants sont des `Scope` distincts de même contenu, comme sur la base R du relevé.
+
+Témoin : `backend::tests::a_copied_content_takes_one_place_in_search_code_with_its_other_files_under_it`, rouge puis
+vert. Le même fichier copié deux fois ne prend qu'une place, `copies` nomme l'autre fichier et sa ligne, et une fonction
+voisine garde sa place.
