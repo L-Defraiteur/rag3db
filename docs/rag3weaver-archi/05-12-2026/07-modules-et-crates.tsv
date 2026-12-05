@@ -1,0 +1,186 @@
+# La carte module → crate du découpage de rag3weaver, avec les décisions de Lucie du 5 décembre 2026 (étude 02 de la session).
+# Une ligne par module de premier niveau de src/ (master 4e0e6c017c). lignes : .rs du fichier et de son dossier, tests compris ; les *_onnx viennent de generated/.
+module	lignes	lignes_tests	blocs_cfg_test	feature	crate_proposee	note
+acces	185	0	1	all(feature = "rag3db-native", feature = "daemon")	host	
+agent	3938	97	3		agent	boucle d agent
+agent_ports	864	711	1		agent	agent
+allocateur	105	0	1		core	systeme
+anthropic_llm	1427	0	1	feature = "anthropic-llm"	agent	LLM
+arbre	60	0	1		core	
+atelier	456	0	0	feature = "daemon"	ide	
+backend	18972	4273	11		backend	declaratif: pas de crate dans l hypothese (backend/agent?)
+backend_code	1466	0	1		codeindex	
+backend_nodes	1297	0	1		dataflow	
+backend_tools	186	0	1		backend	declaratif/agent
+bge_m3_embedder	640	0	0	feature = "bge-m3"	gpu	
+bge_m3_onnx	9217	0	0	feature = "burn-embedder"	gpu	
+bge_reranker_v2_m3_onnx	8144	0	0	feature = "burn-embedder"	gpu	
+bounded_results	197	0	0		agent	agent
+buffered_blob_store	440	0	1		core	
+build_check	302	88	1		host	outillage
+builtin_templates	896	0	4		backend	gabarits
+burn_bge_m3_embedder	504	0	1	feature = "burn-embedder"	gpu	
+burn_device	632	0	1	any(feature = "burn-embedder", feature = "burn-ocr")	gpu	
+burn_granite_embedder	229	0	0	feature = "burn-embedder"	gpu	
+burn_minilm_embedder	208	0	0	feature = "burn-embedder"	gpu	
+burn_multilingual_minilm_embedder	291	0	0	feature = "burn-embedder"	gpu	
+burn_ppocr	992	0	1	feature = "burn-ocr"	gpu	
+burn_reranker	193	0	0	feature = "burn-embedder"	gpu	
+burn_xlmr_reranker	280	0	0	feature = "burn-embedder"	gpu	
+burst	644	0	1		gpu	affichage?
+canal	314	0	1	feature = "daemon"	host	
+candle_embedder	473	0	1	feature = "candle-embedder"	gpu	
+catalog	20011	788	7		core	
+catalog_threads	90	0	0		core	
+change_checks	534	194	4		agent	code/agent
+chat	892	141	1		terminal	
+chunker	954	0	1		core	
+claude_code_hook	3242	23	2	all(feature = "daemon", feature = "rag3db-native")	host	
+claude_code_transcript	299	0	1		host	
+code	7012	0	8	feature = "code"	codeindex	
+code_gabarits	300	0	1	feature = "code"	codeindex	
+code_sync	3096	395	3	feature = "code"	codeindex	
+code_tools	2613	45	4	feature = "code"	codeindex	
+code_tree	897	0	2		codeindex	
+codex_threads	349	0	1	feature = "daemon"	host	
+commande	3143	0	6		backend	execution de commandes
+components	2198	725	2		ide	
+config	2410	0	4		core	
+connection	851	0	4		core	
+couches	755	0	1		core	
+cypher_blob_store	619	0	1		core	
+daemon	4159	0	3	feature = "daemon"	host	
+daemon_client	1665	36	1	all(feature = "daemon", feature = "rag3db-native")	host	
+daemon_host	59808	22858	64	all(feature = "daemon", feature = "rag3db-native")	host	
+daemon_lifecycle	980	0	1	feature = "daemon"	host	
+dataflow	79115	9714	108		dataflow	
+decider	536	0	1		agent	agent
+declarations_not_project_tests	25	25	0		tests	
+declare	614	0	0		backend	declaratif
+derived_kb	219	0	1		core	
+dialect	5481	0	1		core	Lucie, 5 déc. : dialect reste dans core
+directory	677	425	1		agent	agent
+disponibilite	340	0	1		core	
+document_views	575	142	1	all(feature = "documents", feature = "code")	ingester	
+documents	323	29	2	feature = "documents"	ingester	
+ecritures	123	0	0		core	
+embedder	1433	0	2		core	
+embedder_check	353	0	1		core	
+embedding_choice	291	0	1		core	
+embedding_storage	239	0	1		core	
+empreinte_de_l_analyse	144	0	0	all(test, feature = "code")	codeindex	
+en_tete	464	0	1		core	
+entity_evolution	177	0	1		core	
+estimate	658	0	1		ingester	cout
+events	1421	0	2		core	
+exclusion	221	0	1		codeindex	
+fautes_de_test	56	56	0		core	
+fichiers_entite	972	0	1		core	
+filter	1661	0	3		core	
+fts_directory	565	0	5		core	
+fts_handle	1040	0	3		core	
+fts_maintenance	443	0	1		core	
+fts_tampon	125	0	1		core	
+fusion	188	0	1		core	
+gabarits	254	0	3		backend	gabarits
+gcp_auth	456	0	1	feature = "openai-llm"	agent	LLM
+generated	189	0	1		codeindex	
+generations	490	0	0		core	
+glob_listing	211	0	0	feature = "code"	codeindex	
+granite_107m_onnx	2420	0	0	feature = "burn-embedder"	gpu	
+granite_278m_onnx	4408	0	0	feature = "burn-embedder"	gpu	
+harness	191	0	1		backend	script
+hash	42	0	1		core	
+history_layers	1089	0	0	feature = "code"	codeindex	
+host_log	478	0	1		host	
+host_stacks	56	0	0	all(test, feature = "daemon", feature = "rag3db-native")	host	
+http_embedder	226	0	1	feature = "daemon"	host	
+ide	2414	0	6	all(feature = "daemon", feature = "rag3db-native")	ide	
+infra	1059	163	2		backend	infra declaree
+ingest_profile	147	0	0		ingester	
+jaro	262	0	1		core	
+json_schema	684	0	1		core	
+lecteur	475	0	2		backend	declaratif
+listing	214	0	0		codeindex	
+llm	2231	0	3		agent	LLM trait
+login_path	111	44	1		host	
+lot_judge_rules_tests	53	53	0	test	tests	
+lot_judge_tests	96	96	0	test	tests	
+lot_memory	179	0	1		core	Lucie, 5 déc. : remis dans core pour que gpu soit une feuille
+mail	700	0	1	feature = "daemon"	host	
+manifestes	968	0	1		codeindex	
+marque_d_ecrivain	188	0	1	feature = "rag3db-native"	core	
+mcp	550	0	1		backend	serveur MCP
+memory_image	497	0	1		core	
+meter	314	0	1		agent	agent/usage
+migration_des_versions	408	0	0	feature = "code"	codeindex	
+minilm_onnx	2464	0	0	feature = "burn-embedder"	gpu	
+mmarco_mminilm_onnx	4766	0	0	feature = "burn-embedder"	gpu	
+model_source	3945	0	2		agent	modeles
+money	481	118	1		agent	cout
+msmarco_minilm_onnx	2484	0	0	feature = "burn-embedder"	gpu	
+multilingual_minilm_onnx	4630	0	0	feature = "burn-embedder"	gpu	
+node_id_cache	196	0	1		core	
+ocr	280	0	1		ingester	
+openai_llm	3942	493	6	feature = "openai-llm"	agent	LLM
+opening_clock	39	0	0		host	
+origin	526	0	1		core	
+pdf	483	262	3	feature = "pdf"	ingester	
+plan	877	256	1	all(test, feature = "rag3db-native")	core	
+pont_navigateur	1401	0	2		host	
+postgres_blob_store	175	0	0	feature = "postgres"	postgres	
+postgres_connection	603	0	1	feature = "postgres"	postgres	
+postgres_search_backend	573	0	0	feature = "postgres"	postgres	
+postures	258	0	1		agent	agent
+ppocrv6_tiny_det_onnx	1401	0	0	feature = "burn-ocr"	gpu	
+ppocrv6_tiny_rec_onnx	1548	0	0	feature = "burn-ocr"	gpu	
+propositions	335	0	0		backend	declaratif
+public_entry	537	150	1	all(feature = "daemon", feature = "rag3db-native")	host	
+queries_via	220	0	1	feature = "code"	codeindex	
+rag3db_connection	1794	0	12	feature = "rag3db-native"	core	
+rag3db_search_backend	481	0	0		core	
+rappel_du_prompt	347	0	1		host	
+read_pool	663	0	10		core	
+read_view	1010	0	0		core	
+readers	248	0	1	all(feature = "documents", feature = "code")	ingester	
+records	941	0	1		core	
+refs	603	0	1		core	
+regime	838	0	2		gpu	agent
+relation_directions	82	0	0		core	
+reranker	128	0	1		core	trait reranker (core ?) ; le trait Reranker va avec Embedder et Ocr (crate d'interfaces, puis core)
+routes	367	0	0		backend	declaratif/serve
+schedules	660	0	1		backend	declaratif
+schema	1242	0	2		core	
+scope	128	0	1		core	
+script	2477	586	5		backend	script (rhai/js/ts)
+search	4134	201	8		core	
+search_backend	310	0	1		core	
+search_in_files	714	0	1	feature = "code"	codeindex	
+search_strategy	83	0	1		core	
+serve	292	0	1	feature = "daemon"	host	
+serveur	966	0	1		host	
+session	533	0	1		agent	agent
+shared_text	218	0	0		core	
+source_docs	48	0	0	all(test, feature = "code")	codeindex	
+sparse_index	64	0	1		core	
+spreadsheet	596	161	1	feature = "documents"	ingester	
+storage_inspection	670	225	3		core	
+suivies	1941	0	1		core	
+symbol_navigation	1191	0	1	feature = "code"	codeindex	
+template	897	0	1		backend	gabarits
+template_plan	914	0	1		backend	gabarits (core ?)
+tests_hygiene	125	125	0	test	tests	
+theme_derivation	150	64	1		backend	gabarits/ide?
+theme_labels_tests	40	40	0	test	tests	
+tickets	184	53	1		host	?
+tokens	169	0	1		core	
+tool_outputs	181	0	0		agent	agent
+tools	339	0	1		agent	agent
+usage_ledger	1980	748	7		agent	usage
+uuid	143	0	1		core	
+validator	508	0	1		core	
+views	806	0	0		core	
+watch	1258	430	4		codeindex	
+work_domain	574	46	2		agent	agent
+workspace_path	184	0	1		core	
+workspace_snapshot	395	177	4		agent	code/agent
