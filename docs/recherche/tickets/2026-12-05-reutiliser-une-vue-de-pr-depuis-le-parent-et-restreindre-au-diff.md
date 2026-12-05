@@ -116,3 +116,16 @@ PC `pr-view-sharing-20261205-15/reprise-registered/`, anciens rouges gardés.
 ## Relais Archi — catalogue atteint, référence absente — 5 décembre
 
 Sourceccc77fc01f/codex/archi-native-views-05dec sur a2 uniquement, oracle751f prépublié. Une passe0/1/0,5.24s/validation-cth4wmn0 ROUGE/nettoyé : views maintenant offert et réellement appelé parB, session acceptée, retour backend seul. Contrôle host.views(sb,manifestA) et ensemble attribuéB contiennentA ; natifb.view_names est lié au Backend de tâche/atelier B, autre cible que le dépôtA. Premier manque=référence attendue absente, pas preuve perte de vue/droit/recherche. Worktreesavant/aprèsidentiques, ensemble/activeB observés inchangés. Arrêt avant reuse/recherche/masquediff ; aucun inventaire prompt, droits/sélection/masque/worktreeB modifiés. ErreursFTS4index/Drop/relanceaprèsaccordmanifesttempdisparu ànouveau aprèspanic, conservées séparément sans causalitéattribuée. Voir [rapportArchi20](../../rag3weaver-archi/05-12-2026/20-catalogue-natif-des-vues-et-cible.md). Prochaine liaison=contexte explicite du dépôt source canonique de la référence autorisée, pas premier backend ni droit inventé.
+
+## Liaison de source recoupée après Archi20, lecture seule
+
+**Bloquant** : la paire manifest/layer existe au reçu A, mais l'attribution
+`donner_les_vues` à B ne transporte que session/chaînes/active. B appartient à
+sb et non sa ; son parent_manifest est atelier. Projet=collection de sources,
+pas liaison par vue. Pas d'association exacte utilisable trouvée sur ccc77,
+sans inventaire global ni déduction du chemin/nom. Aucun patch ni rejeu.
+Rapport Recherche05dec03 `03-source-canonique-de-la-vue-autorisee.md` ;
+propriétaires Recherche identité/source, Archi attribution/persistance/façade.
+Suite : convenir d'une référence qualifiée et vérifiée à l'attribution, sans
+nouveau droit ni source devinée pour les anciens ensembles. Le rouge Archi et
+ses fermetures restent intacts ; contenu et diff non qualifiés.
