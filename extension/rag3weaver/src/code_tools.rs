@@ -1083,6 +1083,11 @@ pub struct GrepOptions {
     /// Refuse, returning no line, when more than this many lines match; `0` never refuses (the library
     /// default). The grep node sets [`DEFAULT_GREP_REFUSAL`].
     pub refuse_above: usize,
+    /// **The mass of the scope** (5 December 2026, Lucie): refuse before searching when the files to read weigh more than
+    /// this many bytes, saying where the mass is; `0` never refuses (the library default). The tool's template declares it.
+    pub refuse_bytes_above: u64,
+    /// Search a scope above `refuse_bytes_above` anyway.
+    pub large: bool,
     /// **Suivre le graphe depuis les scopes trouvés.**
     ///
     /// Une relation déclarée dans le schéma (`CONSUMES`, `CONSUMED_BY`…).
@@ -1121,6 +1126,9 @@ pub struct GrepResult {
     pub pattern: String,
     pub cursor: String,
     pub files_searched: usize,
+    /// The bytes of the files searched (5 December 2026), said in the first line.
+    #[serde(default)]
+    pub bytes_read: u64,
     pub files_skipped: usize,
     pub total_found: usize,
     pub returned: usize,
@@ -1359,6 +1367,7 @@ pub fn grep_files(
         pattern: pattern.to_string(),
         cursor: source.cursor(),
         files_searched,
+        bytes_read: 0,
         files_skipped,
         total_found,
         returned: matches.len(),
@@ -2140,6 +2149,40 @@ mod tests {
         let bounded = list_files(&s, None, None, ListPage::all(1), false).unwrap();
         assert_eq!((bounded.total, bounded.returned, bounded.next_offset), (3, 1, Some(1)));
         assert!(bounded.to_markdown().starts_with("3 files in 1 folder in the workspace · depth all: 3 files · showing 1–1 of 3 · truncated — next: offset=1\n"), "{}", bounded.to_markdown());
+    }
+
+    /// **What grep read, and a scope too heavy refused before the search** (5 December 2026, Lucie: two minutes lost on a
+    /// large search): the first line says the bytes read; above `refuse_bytes_above`, the refusal says the mass, the
+    /// heaviest folders, and how to narrow; `large: true` or a narrower prefix searches.
+    #[test]
+    fn grep_says_what_it_read_and_refuses_a_scope_above_its_mass() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("big")).unwrap();
+        std::fs::create_dir_all(dir.path().join("small")).unwrap();
+        for i in 0..3 {
+            std::fs::write(dir.path().join(format!("big/f{i}.txt")), format!("needle {}\n", "x".repeat(2040))).unwrap();
+        }
+        std::fs::write(dir.path().join("small/s.txt"), "needle\n").unwrap();
+        let tree = WorkingTree::new(dir.path());
+        let narrow = grep_files(&tree, None, "needle", &GrepOptions { path_prefix: Some("small/".into()), refuse_bytes_above: 1024, ..Default::default() }).unwrap();
+        assert_eq!(narrow.bytes_read, 7);
+        assert!(narrow.to_markdown().lines().next().unwrap().contains("**Files:** 1 searched, 7 B read |"), "{}", narrow.to_markdown());
+        let err = grep_files(&tree, None, "needle", &GrepOptions { refuse_bytes_above: 1024, ..Default::default() }).expect_err("6 KiB above 1 KiB");
+        assert!(err.contains("4 files, 6.0 KiB") && err.contains("`big/` 6.0 KiB") && err.contains("path_prefix") && err.contains("large: true"), "{err}");
+        let large = grep_files(&tree, None, "needle", &GrepOptions { refuse_bytes_above: 1024, large: true, ..Default::default() }).unwrap();
+        assert_eq!((large.files_searched, large.total_found), (4, 4));
+    }
+
+    /// The tool's template declares the threshold and `large` (Lucie's rule: what may change its mind lives in a template).
+    #[test]
+    fn the_grep_template_declares_its_mass_threshold_and_large() {
+        let mmd = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/tools/grep.mmd")).unwrap();
+        assert!(mmd.contains("%% param: large bool = false"), "{mmd}");
+        assert!(mmd.contains("refuse_bytes_above=268435456") && mmd.contains("large=$large"), "{mmd}");
+        use crate::dataflow::node_registry::NodeFactory;
+        let node = crate::dataflow::code_nodes::GrepNodeFactory.create("g", &serde_json::json!({"pattern": "x", "refuse_bytes_above": 268435456, "large": true}));
+        assert!(node.is_ok());
+        assert_eq!(crate::dataflow::code_nodes::grep_options_of(&serde_json::json!({"pattern": "x", "refuse_bytes_above": 268435456, "large": true})).map(|o| (o.refuse_bytes_above, o.large)), Ok((268435456, true)));
     }
 
     /// The size of each folder, from the working tree's metadata without reading the files (5 December 2026).
