@@ -47,3 +47,28 @@ préservé séparément et référencé dans `prior-elf-preserved.json`.
 Première action utile : correction du seul typage du harnais, puis nouveau
 passage explicitement autorisé ; aucun vert antérieur transféré. Aucun accès
 GitHub, Sairen, fournisseur, déploiement ou file. Aucun correctif produit.
+
+## Reprise autorisée : premier résultat natif, arrêt avant la vue de A
+
+Correction de harnais publiée et exécutée exactement sur
+`cd5b5b667ed994047a235fbdba7019ba6ddc5d62` : seuls les deux `.into()`
+de l'appel `with_tool_calls` sont supprimés. Aucun changement de critère ni
+produit. Compilation réussie, puis une seule invocation du même témoin :
+**0 vert / 1 rouge / 0 ignoré, 0,54 s**, retour 101.
+
+**Bloquant pour qualification : second défaut de préparation du harnais.**
+Ligne29, la copie des gabarits vers `fixture-source/templates` échoue car le
+répertoire parent `fixture-source` n'existe pas. Le message brut de `cp` est
+conservé. Le backend atelier synthétique s'est ouvert ; l'attache du dépôt et
+la vue de A ne sont pas atteintes. Aucun `observed.json` n'a été produit,
+aucun tour de B ni catalogue offert observé. Ni réutilisation ni recherche ni
+filtre diff exécutés. Ce résultat ne démontre aucun défaut produit des vues.
+
+Arrêt sans créer le parent ni rejouer. Prochaine correction minimale à
+examiner : créer le dossier de préparation dans la fixture, sans changer
+l'oracle. Le premier refus de compilation et son manifeste restent intacts ;
+les nouvelles traces sont dans le sous-dossier privé `reprise/`, ELF copié
+et haché compris. Aucun raccord commun manquant n'étant observé, rien n'est
+attribué à Archi ; le point d'exposition MCP/natif reste une hypothèse source
+à mesurer après préparation effective de A. Commande sous poste terminée,
+aucun nouveau lancement.
