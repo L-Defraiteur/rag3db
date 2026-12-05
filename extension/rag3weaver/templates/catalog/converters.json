@@ -1,0 +1,15 @@
+{
+  "about": "The converters of a field into another (Catalog::convert_field, 5 December 2026): a bounded vocabulary, each with the field types it reads (from) and the one it writes (to). A converter not named here is refused, and so is a field of another type. A new converter is an entry here and its conversion in src/field_conversion.rs.",
+  "converters": {
+    "money_from_number": {
+      "from": ["double", "number", "int64", "integer"],
+      "to": "money",
+      "description": "A number as written in its shortest decimal form, read exactly into the target's currency and scale; a value with more decimals than the scale is a fault unless a rounding is named. Never a float in the result."
+    },
+    "money_from_json": {
+      "from": ["json"],
+      "to": "money",
+      "description": "A JSON amount {minor, currency} at the target's scale, or {minor, currency, scale} brought to it (exactly, or by a named rounding when it is finer). Another currency is a fault, never converted."
+    }
+  }
+}
