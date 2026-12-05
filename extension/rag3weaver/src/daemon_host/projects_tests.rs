@@ -111,3 +111,6 @@ fn a_tasks_backend_never_stands_for_its_repository() {
 }
 
 mod human_choice { include!("projects_tests/human_choice.rs"); }
+
+#[path = "projects_tests/project_choice_graph.rs"]
+mod project_choice_graph;
