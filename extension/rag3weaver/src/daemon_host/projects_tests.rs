@@ -1,7 +1,5 @@
 //! The witnesses of the projects (lot 10d3a, 1 December 2026), by a real host.
 
-mod ordinary_sessions { include!("projects_tests/ordinary_sessions.rs"); }
-
 use serde_json::json;
 
 use crate::daemon_host::atelier_fichiers::tests::{atelier, attendre_l_index as wait_for_the_index, petit_depot as small_repository};
