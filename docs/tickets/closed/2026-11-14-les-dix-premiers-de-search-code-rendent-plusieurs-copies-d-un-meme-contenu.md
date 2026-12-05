@@ -1,8 +1,7 @@
 # Les dix premiers de search_code rendent plusieurs copies d'un même contenu
 
-- **État** : ouvert (14 novembre 2026, banc, à la demande de l'orchestration), pour arbre principal. Forme choisie et
-  témoin vert le 5 décembre 2026 (lot `arbre-search-code-dedup`) ; reste le relevé du juge de parité avant et après,
-  pour banc.
+- **État** : corrigé (5 décembre 2026, arbre principal), lot `arbre-search-code-dedup` (PR 1298, master
+  68533a88e1) ; relevé du juge de parité par banc, le même jour : de 35 copies à 0.
 - **Gravité** : coût. La réponse n'est pas fausse, mais une recherche qui rend plusieurs fois le
   même script perd autant de places parmi ses dix premiers.
 - **Atteignable en service** : oui. Le dépôt rag3db garde de nombreux scripts recopiés d'un dossier
@@ -66,3 +65,24 @@ doublons vivants sont des `Scope` distincts de même contenu, comme sur la base 
 Témoin : `backend::tests::a_copied_content_takes_one_place_in_search_code_with_its_other_files_under_it`, rouge puis
 vert. Le même fichier copié deux fois ne prend qu'une place, `copies` nomme l'autre fichier et sa ligne, et une fonction
 voisine garde sa place.
+
+## Le relevé avant et après (5 décembre 2026, banc)
+
+Mesuré sur la base migrée, la même aux deux têtes : une copie reflink neuve de `1b-copie/migree-20261114-1641`, effacée
+ensuite, et passée aux générations à l'ouverture. Le jeu commun est `tests/donnees/jeu-recherche-2a2.json` (10 requêtes,
+3 formes, k = 10), joué en lexical seul (`RAG3WEAVER_PARITE_NO_EMBEDDER=1`) avec le manifeste du gabarit `code` de
+chaque tête. Une place compte comme copie quand son `content_hash` est déjà apparu plus haut dans la même liste.
+
+| tête | places | copies d'un contenu déjà rendu | cas touchés |
+|---|---|---|---|
+| avant : `e87582fa60`, parent de `3e521e9cd3` qui introduit `CollapseCopiesNode` | 289 | 35 | 9 sur 30 |
+| après : `68533a88e1` | 289 | 0 | 0 sur 30 |
+
+Les places restent à 289 : le repli ne vide pas les pages, il les remplit avec les résultats suivants.
+
+Deux réserves. R n'est plus mesurable : sa source et son manifeste (`ed-mesure-2a2`) n'existent plus à luciepc. L'avant
+compte 35 copies, et non les 29 du 14 novembre, parce que le moteur et le manifeste ont changé depuis. La comparaison qui
+tranche est l'avant et l'après mesurés le même jour, dans les mêmes conditions.
+
+Relevés à luciepc : `~/.cache/rag3weaver-build/banc-parite/sorties/copies-20261205/{avant,apres}.json` et leurs
+journaux, script `parite-copies.sh`, décompte `copies-dans-les-dix.py`.
