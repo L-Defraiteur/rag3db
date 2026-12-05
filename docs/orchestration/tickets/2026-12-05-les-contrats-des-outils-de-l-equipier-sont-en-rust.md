@@ -9,3 +9,7 @@
 - **Signalé par** : Lucie le 5 décembre 2026.
 
 Déplacer les définitions natives proposées au modèle (nom, description, paramètres) dans un gabarit commun. Garder la sélection effective, les opérations et les contrôles dans l’hôte. Vérifier sur le vrai catalogue du pas qu’une description personnelle arrive au modèle sans reconstruire et qu’un outil indisponible reste absent. Aucun appel fournisseur.
+
+## Banc — juge de contenu, prise du 5 décembre
+
+Porteur Banc sur `codex/banc-content-decision-05dec`, WT PC `/home/lucied/git_workspaces/banc/05-12-2026-content-decision`, base f6c9460d7c. Périmètre réservé : bloc judge_the_content/CONTENT_QUESTION, module de décision neuf, graphe et prompt content_judge ; aucun tool_defs/projet/prompt système. Composer GraphTool/RhaiNode et user_prompt existants, pas de moteur supplémentaire. Même éligibilité livrée (pas de texte, request sans expects, rapports présents et chacun <300 caractères). Modèle, sélection, limites, coût et parsing du verdict restent runtime. Témoin local discriminant : modifier question puis éligibilité dans le même hôte/binaire ; invalidité refuse avant appel. Aucun fournisseur, matrice ou dépôt.

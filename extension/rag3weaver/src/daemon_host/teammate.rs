@@ -3966,7 +3966,7 @@ impl DaemonHost {
         textes.join("\n\n")
     }
 
-    fn judge_the_content(&self, t: &super::taches::Tache, run: &str, boite: &[Value], avant: usize, texte_du_pas: &str) -> ContentVerdict {
+    pub(crate) fn judge_the_content(&self, t: &super::taches::Tache, run: &str, boite: &[Value], avant: usize, texte_du_pas: &str) -> ContentVerdict {
         if !texte_du_pas.trim().is_empty() {
             return ContentVerdict::NotAsked;
         }

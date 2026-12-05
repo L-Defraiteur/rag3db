@@ -46,6 +46,8 @@ mod context_rewrite;
 mod conversation_memory;
 #[cfg(all(feature = "code", feature = "rag3db-native"))]
 mod contracts_from_template;
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+mod content_decision_template;
 mod copy_lands;
 mod end_text;
 mod facts_across_steps;
