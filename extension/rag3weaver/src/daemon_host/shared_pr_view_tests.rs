@@ -39,7 +39,9 @@ fn current_results(turns:&Value)->Vec<Value> {
 fn numbered_line(output:&str,n:usize)->Option<String> {
     output.lines().find_map(|l|{let t=l.trim_start();let digits:String=t.chars().take_while(|c|c.is_ascii_digit()).collect();
         if digits.is_empty()||digits.parse::<usize>().ok()!=Some(n){return None;}
-        let rest=&t[digits.len()..];let rest=rest.strip_prefix(['\t',':','|','│',' ']).unwrap_or(rest);Some(rest.trim_start_matches(['\t',':','|','│']).to_string())})
+        // The separator after the number: a tab, or `|`, `│`, `:` with the one space that follows it (`00007| text`).
+        let rest=&t[digits.len()..];let rest=rest.trim_start_matches(' ');
+        let rest=rest.strip_prefix('\t').or_else(||rest.strip_prefix(['|','│',':']).map(|r|r.strip_prefix(' ').unwrap_or(r))).unwrap_or(rest);Some(rest.to_string())})
 }
 // Only results paired with views calls AFTER the latest user message belong to this measured turn.
 fn current_views_receipts(observations:&[Value])->Vec<Value> {current_receipts(observations,"views")}
