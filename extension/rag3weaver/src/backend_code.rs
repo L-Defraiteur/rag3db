@@ -492,6 +492,8 @@ const BASE_NODES: &[&str] = &[
     "RerankNode",
     // Le saut d'appel : une lecture des usages et des lignes des appelants, rien n'est écrit.
     "CallersHopNode",
+    // Le repli des copies : une lecture du champ déclaré des résultats, rien n'est écrit.
+    "CollapseCopiesNode",
     // Le surlignage à l'affichage : il lit la page, le service creux est hors de la base.
     "HighlightNode",
     "PaginateNode",

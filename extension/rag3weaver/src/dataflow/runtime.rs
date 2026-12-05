@@ -2048,7 +2048,7 @@ mod tests {
     }
 
     fn test_result(uuid: &str) -> UnifiedResult {
-        UnifiedResult { sans_vecteur: false,
+        UnifiedResult { sans_vecteur: false, copies: Vec::new(),
             signal: None,
             uuid: uuid.into(),
             score: 1.0,

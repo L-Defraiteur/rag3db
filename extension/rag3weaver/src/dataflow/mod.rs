@@ -100,6 +100,7 @@ pub mod fichier_nodes;
 pub mod invocation_nodes;
 /// **La carte du graphe**, en Mermaid, pour qu'un agent cesse d'inventer des relations.
 pub mod schema_nodes;
+pub mod collapse_copies_node;
 pub mod filter_results_node;
 pub mod generic_search_nodes;
 pub mod highlight_nodes;
@@ -150,6 +151,7 @@ pub use observe::{TapEvent, TapSpec};
 pub use port::{merge_port_values, BatchPayload, PortDef, PortType, PortValue, QueryPayload};
 pub use resultat::{source_info, ChildSummary, SignalScore, UnifiedResult};
 pub use field_weight::FieldWeightNode;
+pub use collapse_copies_node::CollapseCopiesNode;
 pub use filter_results_node::FilterResultsNode;
 pub use record::{DataflowRecorder, RecordRetention, RecordSink};
 pub use report::{ExecutionReport, ExecutionStatus, NodeReport, EdgeReport, NodeStatus};

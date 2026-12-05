@@ -3991,7 +3991,7 @@ mod tests {
     // ── Functional tests ─────────────────────────────────────────────────
 
     fn make_unified_result(uuid: &str, score: f64) -> UnifiedResult {
-        UnifiedResult { sans_vecteur: false,
+        UnifiedResult { sans_vecteur: false, copies: Vec::new(),
             signal: None,
             uuid: uuid.into(),
             score,
