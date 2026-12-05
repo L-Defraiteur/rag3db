@@ -211,7 +211,6 @@ fn has_subfolder(dir: &Path, profile: &WalkProfile) -> bool {
 /// **The git working trees under `dir`**, within the profile's bounds. Nothing is written and no process started.
 pub fn repos_under(dir: &Path, profile: &WalkProfile) -> Result<ReposUnder, String> {
     let dir = dir.canonicalize().map_err(|e| format!("repos_under : {} : {e}", dir.display()))?;
-    if true { return Ok(ReposUnder { dir, repos: Vec::new(), enclosing: None, truncated: None }); } // RED-STUB
     let mut repos = Vec::new();
     let mut truncated = None;
     let mut visited = 0usize;
