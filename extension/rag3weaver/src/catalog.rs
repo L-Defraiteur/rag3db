@@ -2026,8 +2026,10 @@ fn read_threads() -> u64 {
                     crate::fts_handle::DEFAULT_SHARDS,
                     positions,
                 ) {
-                    Ok(c) => {
-                        let _ = self.fts_lookup_cache; // RED-STUB
+                    // The bounds of lucivy's lookup cache, fixed at the creation (`fts.lookup_cache`); absent, lucivy's.
+                    Ok(mut c) => {
+                        c.lookup_cache_min_slots = self.fts_lookup_cache.min_slots;
+                        c.lookup_cache_max_slots = self.fts_lookup_cache.max_slots;
                         c
                     }
                     Err(e) => return Err(Some(format!("schéma du plein texte invalide pour {table} : {e}"))),
