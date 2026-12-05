@@ -92,6 +92,7 @@ mod prompt_roots;
 mod prompt_templates;
 mod read_image;
 mod recall_at_turn_start;
+mod ref_menus;
 mod relaunched_step_keeps_its_first_pass;
 mod reopen;
 mod repeated_error_said;
