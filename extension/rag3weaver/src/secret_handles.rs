@@ -8,7 +8,9 @@
 //! - **Sources** ([`SecretSource`]): today the host's local store, served as `vault` ([`LocalVault`]): one file per
 //!   secret under `<config>/secrets/<source>/<path…>.secret`, the folders `0700`, each file `0600`, written beside then
 //!   renamed, one version (`local`). The encrypted vault replaces it behind the same [`Resolver`], nothing else
-//!   changing. `fields` (rag3weaver's encrypted fields) is not served by this host yet, and is refused saying so.
+//!   changing. `fields` (rag3weaver's encrypted fields) and `env` (the host's own variables, on its allow-list: t0w3r's
+//!   AuthNode, which plugs it in with [`Resolver::with_source`]) are not served by this resolver yet, and are refused
+//!   saying so.
 //! - **Never shown**: a [`Secret`] prints as `Secret(••••)`; its value is read by [`Secret::expose`] alone, at the one
 //!   place that sends it.
 //! - **Who writes**: the person, by a command of hers (`rag3weaver-backend secret set <handle>`, the value read from
@@ -20,7 +22,7 @@ use std::path::{Path, PathBuf};
 /// A handle's scheme.
 pub const PREFIX: &str = "secret://";
 /// The sources a handle may name.
-pub const KNOWN_SOURCES: [&str; 2] = ["vault", "fields"];
+pub const KNOWN_SOURCES: [&str; 3] = ["vault", "fields", "env"];
 /// The version the local store gives: it keeps one.
 pub const LOCAL_VERSION: &str = "local";
 
@@ -229,9 +231,6 @@ impl Resolver {
 
     /// **Resolves `handle`**: the value at its version, through its pointer when it has one; `None` when unset.
     pub fn resolve(&self, handle: &Handle) -> Result<Option<Resolved>, String> {
-        if !handle.path().is_empty() || handle.path().is_empty() {
-            return Ok(None); // red: not resolved yet
-        }
         let Some(found) = self.source(handle)?.get(&handle.base(), handle.version())? else { return Ok(None) };
         let Some(pointer) = handle.pointer() else { return Ok(Some(found)) };
         let json: serde_json::Value =
@@ -243,9 +242,6 @@ impl Resolver {
 
     /// Writes `value` under `handle` (without version or pointer); the version written.
     pub fn put(&self, handle: &Handle, value: &Secret) -> Result<String, String> {
-        if !value.0.is_empty() || value.0.is_empty() {
-            return Err(format!("red: {handle} is not written yet"));
-        }
         if handle.version().is_some() || handle.pointer().is_some() {
             return Err(format!("{handle}: a secret is written under its handle without @version or #pointer"));
         }
