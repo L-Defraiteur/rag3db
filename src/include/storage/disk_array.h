@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <cstdint>
 #include <cstring>
 #include <mutex>
@@ -69,7 +70,9 @@ struct PIPWrapper {
 struct PIPUpdates {
     // Since PIPs are only appended to, the only existing PIP which may be modified is the last one
     // This gets tracked separately to make indexing into newPIPs simpler.
-    std::optional<PIPWrapper> updatedLastPIP;
+    // On the heap, only once the last PIP is updated: 512 disk arrays per primary key index each
+    // held a PIP page in line, 2 MiB per empty node table.
+    std::unique_ptr<PIPWrapper> updatedLastPIP;
     std::vector<PIPWrapper> newPIPs;
 
     void clear() {
