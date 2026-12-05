@@ -57,6 +57,9 @@ pub struct PublicTable {
     /// What `/public/search` serves; absent, the route answers 404.
     #[serde(default)]
     pub search: Option<SearchDecl>,
+    /// Public requests served at once; absent, [`MAX_IN_FLIGHT`].
+    #[serde(default)]
+    pub max_in_flight: Option<usize>,
 }
 
 /// The backend and the tool `/public/search` calls.
@@ -85,12 +88,12 @@ pub struct PublicEntry {
     in_flight: std::sync::atomic::AtomicUsize,
 }
 
-/// A public request in flight; its drop frees the place.
-pub struct InFlight<'a>(&'a std::sync::atomic::AtomicUsize);
+/// A place in the public entry, owned (see [`PublicEntry::reserve`]); its drop frees it.
+pub struct Place(Arc<PublicEntry>);
 
-impl Drop for InFlight<'_> {
+impl Drop for Place {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+        self.0.in_flight.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
     }
 }
 
@@ -118,12 +121,16 @@ impl PublicEntry {
         Self { table, windows: Mutex::new(HashMap::new()), session: std::sync::OnceLock::new(), in_flight: Default::default() }
     }
 
-    /// One more public request in flight, or `None` past [`MAX_IN_FLIGHT`].
-    pub fn try_enter(&self) -> Option<InFlight<'_>> {
+    /// **A place for one public request, taken once at reception** and owned: moved into the request's thread, it is
+    /// freed when the request is done (its drop). `None` past the declared bound ([`MAX_IN_FLIGHT`] by default): the
+    /// request is refused at once, without a thread.
+    pub fn reserve(self: &Arc<Self>) -> Option<Place> {
+        let bound = self.table.max_in_flight.unwrap_or(MAX_IN_FLIGHT);
         let before = self.in_flight.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let guard = InFlight(&self.in_flight);
-        (before < MAX_IN_FLIGHT).then_some(guard)
+        let place = Place(self.clone());
+        (before < bound).then_some(place)
     }
+
 
     /// The host session of the public calls, opened once (as the IDE's own).
     fn session(&self, host: &DaemonHost) -> String {
@@ -343,6 +350,12 @@ pub fn serve(entry: Option<&PublicEntry>, host: &Arc<DaemonHost>, mut request: t
         request.headers().iter().find(|h| h.field.as_str().as_str().eq_ignore_ascii_case(name)).map(|h| h.value.as_str().to_string())
     };
     let origin = header("Origin");
+    // A route for the witnesses only: it holds its place a moment, as a slow search would (the burst witness of the
+    // public places, `daemon_host/public_entry_tests.rs`). Not compiled outside the tests.
+    #[cfg(test)]
+    if url.starts_with("/public/__hold") {
+        std::thread::sleep(Duration::from_millis(1200));
+    }
     let answer = match entry {
         None => {
             let (status, body) = not_found(url.split('?').next().unwrap_or(""));
