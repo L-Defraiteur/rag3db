@@ -2,6 +2,7 @@
 //! an accord, and keep the way back. Generic on purpose: the hive and any product built on rag3weaver use the same
 //! pieces. This first piece reads systemd `--user` units (`systemd_read`).
 
+pub mod declaration;
 pub mod systemd_read;
 
 #[cfg(feature = "code")]
