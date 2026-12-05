@@ -432,7 +432,12 @@ private:
         }
         int status = 0;
         waitpid(pid, &status, 0);
-        EXPECT_TRUE(WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL)
+        // Writers blocked past the guard: the child left by std::_Exit before its snapshot and its
+        // SIGKILL. The guard is the finding ([check: guard], by runCase); there is no snapshot to
+        // compare with, and no kill to expect.
+        const bool leftByGuard = WIFEXITED(status) && WEXITSTATUS(status) == GUARD_EXIT_CODE &&
+                                 area.guardExpired.load() != 0;
+        EXPECT_TRUE(leftByGuard || (WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL))
             << "[check: killed] " << "the writer process was expected to die by SIGKILL" << " — "
             << (WIFSIGNALED(status)  ? "signal " + std::to_string(WTERMSIG(status)) :
                    WIFEXITED(status) ? "exit code " + std::to_string(WEXITSTATUS(status)) :
@@ -455,13 +460,20 @@ private:
         const auto walSize =
             std::filesystem::exists(walPath) ? std::filesystem::file_size(walPath) : 0;
         std::cerr << "  -- journal to replay: " << walSize << " bytes\n";
-        EXPECT_GT(walSize, 0u) << "[check: journal-to-replay] the writer process closed its "
-                                  "database before dying: nothing is replayed";
+        if (!leftByGuard) {
+            EXPECT_GT(walSize, 0u) << "[check: journal-to-replay] the writer process closed its "
+                                      "database before dying: nothing is replayed";
+        }
         if (!reopen()) {
             return {};
         }
         reportSetAsideJournals();
         auto violations = verify("after kill and replay");
+        if (leftByGuard) {
+            std::cerr << "  -- answers before / after: not compared, the writer process left by its "
+                         "guard before writing its snapshot\n";
+            return violations;
+        }
         const auto sameAnswers = integrity::compareDumps(before, integrity::canonicalDump(*conn),
             "before the kill", "after the replay");
         std::cerr << "  -- answers before / after:\n" << integrity::describe(sameAnswers);
