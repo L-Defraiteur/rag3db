@@ -36,6 +36,10 @@ export POSTE_MEMINFO="$ICI/meminfo" POSTE_MEM_SPACING=0
 echo '0::/user.slice/user-1000.slice/user@1000.service/app.slice/rag3weaver-pusher.service' > "$ICI/cgroup-pousseur"
 echo '0::/user.slice/user-1000.slice/user@1000.service/session.slice/plasma-konsole.scope' > "$ICI/cgroup-session"
 export POSTE_CGROUP_FILE="$ICI/cgroup-pousseur"
+# **Le serveur sccache partagé n'est jamais touché par ce témoin** (5 décembre 2026) : poste gère le serveur (ses base
+# dirs) quand POSTE_SCCACHE_BASEDIRS n'est pas 0 ; ici, coupé pour tous les cas, même ceux qui posent un PATH avec le
+# vrai sccache. Le cas 65 l'active, avec un faux sccache et des dossiers à lui.
+export POSTE_SCCACHE_BASEDIRS=0
 echec=0
 cas() { if [ "$1" = 0 ]; then echo "OK     $2"; else echo "ÉCHEC  $2"; echec=1; fi; }
 J="$ICI/journal"
@@ -644,4 +648,44 @@ mal_forme=$(mktemp); printf 'case "$x" in\n  a) echo "(non fermé ;;\n' > "$mal_
 "$interprete" -n "$POSTE" 2>/dev/null && ! "$interprete" -n "$mal_forme" 2>/dev/null
 cas $? "poste se lit par $interprete -n, l'interpréteur de son shebang, qui refuse un script mal formé"
 rm -f "$mal_forme"
+# 65. **poste démarre le serveur sccache avec les base dirs de chaque target** (5 décembre 2026, accord de Lucie : la
+# clé de sccache contient le chemin du target, et d'un target à l'autre rien ne se réutilisait ; mesure : 846/852 au même
+# chemin). La liste : chaque dossier target-* bâti (un debug/ ou un release/), sinon ses sous-dossiers bâtis, et le
+# dossier des worktrees ; 40G. Même liste : rien ; un target neuf : arrêt et relance, seulement si rien ne compile.
+F=$ICI/sccache-faux; mkdir -p "$F/bin" "$F/build/target-a/debug" "$F/build/target-b/release" "$F/build/target-nest/x/debug" "$F/build/target-vide" "$F/ws"
+cat > "$F/bin/sccache" <<'FAUX'
+#!/bin/sh
+echo "$1 BASEDIRS=${SCCACHE_BASEDIRS:-} SIZE=${SCCACHE_CACHE_SIZE:-}" >> "$FAUX_SCCACHE/calls"
+case "$1" in
+  --start-server) echo "${SCCACHE_BASEDIRS:-}" > "$FAUX_SCCACHE/running" ;;
+  --stop-server) rm -f "$FAUX_SCCACHE/running" ;;
+  --show-stats) [ -f "$FAUX_SCCACHE/running" ] || exit 2
+    printf 'Compile requests 0\nBase directories                %s\n' "$(sed 's#:#/, #g; s#$#/#' "$FAUX_SCCACHE/running")" ;;
+esac
+FAUX
+chmod +x "$F/bin/sccache"
+sc() { env POSTE_SCCACHE_BASEDIRS=1 POSTE_SCCACHE_ROOT="$F/build" POSTE_SCCACHE_WORKSPACES="$F/ws" FAUX_SCCACHE="$F" PATH="$F/bin:$PATH" "$@" "$POSTE" cpu true > /dev/null 2>&1; }
+starts() { grep -c '^--start-server' "$F/calls" 2>/dev/null || echo 0; }
+sc POSTE_SCCACHE_BUSY=false
+l=$(cat "$F/running" 2>/dev/null)
+case ":$l:" in *":$F/build/target-a:"*) a=1 ;; *) a=0 ;; esac
+case ":$l:" in *":$F/build/target-b:"*":$F/build/target-nest/x:"*|*":$F/build/target-nest/x:"*":$F/build/target-b:"*) b=1 ;; *) b=0 ;; esac
+case ":$l:" in *":$F/ws:"*) w=1 ;; *) w=0 ;; esac
+case ":$l:" in *":$F/build/target-vide:"*|*":$F/build/target-nest:"*) v=1 ;; *) v=0 ;; esac
+[ "$a$b$w$v" = 1110 ] && grep -q '^--start-server .* SIZE=40G$' "$F/calls"
+cas $? "sans serveur, poste le démarre avec chaque target bâti (imbriqués compris), le dossier des worktrees, et 40G : « $l »"
+sc POSTE_SCCACHE_BUSY=false
+[ "$(starts)" = 1 ] && ! grep -q '^--stop-server' "$F/calls"
+cas $? "la même liste : le serveur n'est pas redémarré ($(starts) démarrage(s))"
+mkdir -p "$F/build/target-c/debug"
+sc POSTE_SCCACHE_BUSY=true
+[ "$(starts)" = 1 ]
+cas $? "un target neuf pendant qu'on compile : le serveur n'est pas touché"
+sc POSTE_SCCACHE_BUSY=false
+[ "$(starts)" = 2 ] && grep -q '^--stop-server' "$F/calls" && grep -q "$F/build/target-c" "$F/running"
+cas $? "le target neuf, rien ne compile : arrêt puis relance avec la nouvelle liste"
+: > "$F/calls"; mkdir -p "$F/build/target-d/debug"
+env POSTE_SCCACHE_BASEDIRS=0 POSTE_SCCACHE_ROOT="$F/build" POSTE_SCCACHE_WORKSPACES="$F/ws" FAUX_SCCACHE="$F" POSTE_SCCACHE_BUSY=false PATH="$F/bin:$PATH" "$POSTE" cpu true > /dev/null 2>&1
+[ ! -s "$F/calls" ]
+cas $? "POSTE_SCCACHE_BASEDIRS=0, le retour à l'ancien service : poste ne touche pas au serveur"
 exit $echec
