@@ -6,11 +6,21 @@
       "properties": {
         "path": {
           "title": "Path",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "title": "Chemin"
+            }
+          }
         },
         "sha256": {
           "title": "SHA-256",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "title": "SHA-256"
+            }
+          }
         }
       },
       "required": [
@@ -18,6 +28,11 @@
         "sha256"
       ],
       "type": "object",
+      "x-i18n": {
+        "fr": {
+          "description": "Un fichier, par son chemin et son empreinte."
+        }
+      },
       "x-order": [
         "path",
         "sha256"
@@ -32,18 +47,35 @@
             "$ref": "#/$defs/Artifact"
           },
           "title": "Native libraries",
-          "type": "array"
+          "type": "array",
+          "x-i18n": {
+            "fr": {
+              "description": "Les bibliothèques natives qu'il charge, par empreinte.",
+              "title": "Bibliothèques natives"
+            }
+          }
         },
         "path": {
           "description": "The binary's absolute path.",
           "pattern": "^/",
           "title": "Binary path",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Le chemin absolu du binaire.",
+              "title": "Chemin du binaire"
+            }
+          }
         },
         "sha256": {
           "pattern": "^[0-9a-f]{64}$",
           "title": "SHA-256",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "title": "SHA-256"
+            }
+          }
         }
       },
       "required": [
@@ -65,18 +97,34 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-i18n": {
+            "fr": {
+              "title": "Commande de construction"
+            }
+          }
         },
         "dockerfile_path": {
           "default": "Dockerfile",
           "description": "The Dockerfile's path, from the service's root.",
           "title": "Dockerfile",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Le chemin du Dockerfile, depuis la racine du service.",
+              "title": "Dockerfile"
+            }
+          }
         },
         "mode": {
           "$ref": "#/$defs/BuildMode",
           "default": "dockerfile",
           "title": "Build mode",
+          "x-i18n": {
+            "fr": {
+              "title": "Mode de construction"
+            }
+          },
           "x-widget": "segmented"
         },
         "start_command": {
@@ -84,7 +132,12 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-i18n": {
+            "fr": {
+              "title": "Commande de démarrage"
+            }
+          }
         }
       },
       "type": "object",
@@ -100,12 +153,22 @@
         {
           "const": "dockerfile",
           "description": "Build from a Dockerfile.",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Construire depuis un Dockerfile."
+            }
+          }
         },
         {
           "const": "auto",
           "description": "Let the host detect the language.",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Laisser l'hébergeur détecter le langage."
+            }
+          }
         }
       ]
     },
@@ -119,6 +182,12 @@
           "description": "Vault handles of this project and environment: secret://vault/<project>/<env>/<NAME>[@v].",
           "title": "Secrets",
           "type": "object",
+          "x-i18n": {
+            "fr": {
+              "description": "Des poignées du coffre, de ce projet et de cet environnement : secret://vault/<projet>/<env>/<NOM>[@v].",
+              "title": "Secrets"
+            }
+          },
           "x-value-pattern": "^secret://vault/",
           "x-widget": "pairs"
         },
@@ -129,6 +198,12 @@
           "description": "Plain values (PORT, RUST_LOG); one that looks like a secret is refused.",
           "title": "Variables",
           "type": "object",
+          "x-i18n": {
+            "fr": {
+              "description": "Des valeurs en clair (PORT, RUST_LOG) ; une valeur qui ressemble à un secret est refusée.",
+              "title": "Variables"
+            }
+          },
           "x-widget": "pairs"
         }
       },
@@ -143,12 +218,22 @@
         {
           "const": "public",
           "description": "Reachable from the Internet.",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Joignable depuis Internet."
+            }
+          }
         },
         {
           "const": "internal",
           "description": "Reachable from the project's services only.",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Joignable seulement par les services du projet."
+            }
+          }
         }
       ]
     },
@@ -159,18 +244,36 @@
           "default": "main",
           "description": "The branch to deploy.",
           "title": "Branch",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "La branche à déployer.",
+              "title": "Branche"
+            }
+          }
         },
         "repository": {
           "description": "The repository's address.",
           "title": "Repository",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "L'adresse du dépôt.",
+              "title": "Dépôt"
+            }
+          }
         },
         "root": {
           "default": ".",
           "description": "The folder of the service in the repository.",
           "title": "Root folder",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Le dossier du service dans le dépôt.",
+              "title": "Dossier racine"
+            }
+          }
         }
       },
       "required": [
@@ -193,14 +296,26 @@
           "maximum": 3600,
           "minimum": 1,
           "title": "Health check interval (s)",
-          "type": "integer"
+          "type": "integer",
+          "x-i18n": {
+            "fr": {
+              "description": "Secondes entre deux sondes.",
+              "title": "Intervalle de la sonde de santé (s)"
+            }
+          }
         },
         "path": {
           "default": "/health",
           "description": "The path that answers when the service is well.",
           "pattern": "^/",
           "title": "Health check path",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Le chemin qui répond quand le service va bien.",
+              "title": "Chemin de la sonde de santé"
+            }
+          }
         },
         "port": {
           "format": "uint16",
@@ -210,7 +325,12 @@
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "x-i18n": {
+            "fr": {
+              "title": "Port de la sonde de santé"
+            }
+          }
         }
       },
       "type": "object",
@@ -230,12 +350,24 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-i18n": {
+            "fr": {
+              "description": "L'empreinte qui épingle l'image (sha256:…) ; un plan en résout toujours une.",
+              "title": "Empreinte"
+            }
+          }
         },
         "reference": {
           "description": "registry/name:tag",
           "title": "Image",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "registre/nom:étiquette",
+              "title": "Image"
+            }
+          }
         }
       },
       "required": [
@@ -255,14 +387,24 @@
           "maximum": 1000,
           "minimum": 1,
           "title": "Maximum instances",
-          "type": "integer"
+          "type": "integer",
+          "x-i18n": {
+            "fr": {
+              "title": "Instances au plus"
+            }
+          }
         },
         "min": {
           "format": "uint32",
           "maximum": 1000,
           "minimum": 0,
           "title": "Minimum instances",
-          "type": "integer"
+          "type": "integer",
+          "x-i18n": {
+            "fr": {
+              "title": "Instances au moins"
+            }
+          }
         }
       },
       "required": [
@@ -285,7 +427,13 @@
             "string",
             "null"
           ],
-          "x-default-from": "{service}-{environment}.{project}.{zone}"
+          "x-default-from": "{service}-{environment}.{project}.{zone}",
+          "x-i18n": {
+            "fr": {
+              "description": "L'adresse, proposée d'après le service, l'environnement et le projet.",
+              "title": "Domaine"
+            }
+          }
         },
         "health": {
           "anyOf": [
@@ -296,14 +444,24 @@
               "type": "null"
             }
           ],
-          "title": "Health check"
+          "title": "Health check",
+          "x-i18n": {
+            "fr": {
+              "title": "Sonde de santé"
+            }
+          }
         },
         "ports": {
           "items": {
             "$ref": "#/$defs/Port"
           },
           "title": "Ports",
-          "type": "array"
+          "type": "array",
+          "x-i18n": {
+            "fr": {
+              "title": "Ports"
+            }
+          }
         }
       },
       "type": "object",
@@ -320,6 +478,11 @@
           "$ref": "#/$defs/Exposure",
           "default": "internal",
           "title": "Exposure",
+          "x-i18n": {
+            "fr": {
+              "title": "Exposition"
+            }
+          },
           "x-widget": "segmented"
         },
         "port": {
@@ -327,12 +490,22 @@
           "maximum": 65535,
           "minimum": 1,
           "title": "Port",
-          "type": "integer"
+          "type": "integer",
+          "x-i18n": {
+            "fr": {
+              "title": "Port"
+            }
+          }
         },
         "protocol": {
           "$ref": "#/$defs/Protocol",
           "default": "http",
           "title": "Protocol",
+          "x-i18n": {
+            "fr": {
+              "title": "Protocole"
+            }
+          },
           "x-widget": "segmented"
         }
       },
@@ -364,6 +537,12 @@
           "minimum": 100,
           "title": "CPU",
           "type": "integer",
+          "x-i18n": {
+            "fr": {
+              "description": "En millièmes de processeur : 1000 vaut un vCPU.",
+              "title": "Processeur"
+            }
+          },
           "x-unit": "m"
         },
         "instances": {
@@ -375,7 +554,12 @@
               "type": "null"
             }
           ],
-          "title": "Instances"
+          "title": "Instances",
+          "x-i18n": {
+            "fr": {
+              "title": "Instances"
+            }
+          }
         },
         "memory_mib": {
           "default": 512,
@@ -384,6 +568,11 @@
           "minimum": 128,
           "title": "Memory",
           "type": "integer",
+          "x-i18n": {
+            "fr": {
+              "title": "Mémoire"
+            }
+          },
           "x-unit": "MiB"
         }
       },
@@ -400,24 +589,49 @@
         {
           "const": "web",
           "description": "Answers requests.",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Répond à des requêtes."
+            }
+          }
         },
         {
           "const": "worker",
           "description": "Works in the background.",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Travaille en arrière-plan."
+            }
+          }
         },
         {
           "const": "cron",
           "description": "Runs on a schedule.",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Tourne selon un horaire."
+            }
+          }
         },
         {
           "const": "database",
           "description": "A managed database.",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "Une base de données gérée."
+            }
+          }
         }
-      ]
+      ],
+      "x-i18n": {
+        "fr": {
+          "description": "Ce qu'est le service ; où il tourne, c'est l'affaire de l'adaptateur."
+        }
+      }
     },
     "Service": {
       "additionalProperties": false,
@@ -434,6 +648,12 @@
           ],
           "description": "How it is built, for a source in git.",
           "title": "Build",
+          "x-i18n": {
+            "fr": {
+              "description": "Comment il se construit, pour une source dans git.",
+              "title": "Construction"
+            }
+          },
           "x-step": "build"
         },
         "environment": {
@@ -441,19 +661,37 @@
           "default": {},
           "description": "Its variables, and its secrets as vault handles.",
           "title": "Environment",
+          "x-i18n": {
+            "fr": {
+              "description": "Ses variables, et ses secrets en poignées du coffre.",
+              "title": "Environnement"
+            }
+          },
           "x-step": "environment"
         },
         "extras": {
           "additionalProperties": true,
           "description": "What only one adapter understands, under its name (`systemd`: units, drop-ins, environment files).",
           "title": "Adapter extras",
-          "type": "object"
+          "type": "object",
+          "x-i18n": {
+            "fr": {
+              "description": "Ce qu'un seul adaptateur comprend, sous son nom (`systemd` : unités, drop-ins, fichiers d'environnement).",
+              "title": "Réglages propres à l'adaptateur"
+            }
+          }
         },
         "network": {
           "$ref": "#/$defs/Network",
           "default": {},
           "description": "Its ports, its address and its health.",
           "title": "Network",
+          "x-i18n": {
+            "fr": {
+              "description": "Ses ports, son adresse et sa santé.",
+              "title": "Réseau"
+            }
+          },
           "x-step": "network"
         },
         "resources": {
@@ -467,6 +705,12 @@
           ],
           "description": "Its processor, memory and instances.",
           "title": "Resources",
+          "x-i18n": {
+            "fr": {
+              "description": "Son processeur, sa mémoire et ses instances.",
+              "title": "Ressources"
+            }
+          },
           "x-step": "resources"
         },
         "role": {
@@ -474,6 +718,12 @@
           "default": "web",
           "description": "What the service is: web, worker, cron or database.",
           "title": "Role",
+          "x-i18n": {
+            "fr": {
+              "description": "Ce qu'est le service : web, worker, cron ou base de données.",
+              "title": "Rôle"
+            }
+          },
           "x-widget": "segmented"
         },
         "schedule": {
@@ -483,6 +733,12 @@
             "string",
             "null"
           ],
+          "x-i18n": {
+            "fr": {
+              "description": "L'horaire d'un cron (syntaxe OnCalendar de systemd, ou cron).",
+              "title": "Horaire"
+            }
+          },
           "x-step": "build"
         },
         "source": {
@@ -496,11 +752,23 @@
           ],
           "description": "Where its code comes from. Required on every adapter but `systemd`, where the unit's extras say what runs.",
           "title": "Source",
+          "x-i18n": {
+            "fr": {
+              "description": "D'où vient son code. Obligatoire sur tout adaptateur sauf `systemd`, où les réglages de l'unité disent ce qui tourne.",
+              "title": "Source"
+            }
+          },
           "x-step": "source"
         }
       },
       "title": "Service",
       "type": "object",
+      "x-i18n": {
+        "fr": {
+          "description": "Un service, le même pour tous les hébergeurs.",
+          "title": "Service"
+        }
+      },
       "x-order": [
         "role",
         "source",
@@ -527,7 +795,13 @@
             "git"
           ],
           "title": "Git repository",
-          "type": "object"
+          "type": "object",
+          "x-i18n": {
+            "fr": {
+              "description": "Un dépôt, construit par l'hébergeur.",
+              "title": "Dépôt git"
+            }
+          }
         },
         {
           "additionalProperties": false,
@@ -541,7 +815,13 @@
             "image"
           ],
           "title": "Container image",
-          "type": "object"
+          "type": "object",
+          "x-i18n": {
+            "fr": {
+              "description": "Une image tirée d'un registre.",
+              "title": "Image de conteneur"
+            }
+          }
         },
         {
           "additionalProperties": false,
@@ -555,9 +835,20 @@
             "binary"
           ],
           "title": "Binary",
-          "type": "object"
+          "type": "object",
+          "x-i18n": {
+            "fr": {
+              "description": "Un binaire sur une machine, par son empreinte.",
+              "title": "Binaire"
+            }
+          }
         }
-      ]
+      ],
+      "x-i18n": {
+        "fr": {
+          "description": "D'où vient le code : un dépôt git, une image ou un binaire."
+        }
+      }
     },
     "Target": {
       "additionalProperties": false,
@@ -567,13 +858,24 @@
           "description": "The adapter: cloud-run, scaleway, hetzner, systemd.",
           "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
           "title": "Adapter",
-          "type": "string"
+          "type": "string",
+          "x-i18n": {
+            "fr": {
+              "description": "L'adaptateur : cloud-run, scaleway, hetzner, systemd.",
+              "title": "Adaptateur"
+            }
+          }
         }
       },
       "required": [
         "adapter"
       ],
       "type": "object",
+      "x-i18n": {
+        "fr": {
+          "description": "Où tournent les services."
+        }
+      },
       "x-order": [
         "adapter"
       ]
@@ -587,20 +889,38 @@
       "description": "The environment: prod, staging, demo, preview-<branch>…",
       "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
       "title": "Environment",
-      "type": "string"
+      "type": "string",
+      "x-i18n": {
+        "fr": {
+          "description": "L'environnement : prod, staging, demo, preview-<branche>…",
+          "title": "Environnement"
+        }
+      }
     },
     "project": {
       "description": "The project, as the vault and the console name it.",
       "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
       "title": "Project",
-      "type": "string"
+      "type": "string",
+      "x-i18n": {
+        "fr": {
+          "description": "Le projet, tel que le coffre et la console le nomment.",
+          "title": "Projet"
+        }
+      }
     },
     "provider": {
       "additionalProperties": true,
       "default": {},
       "description": "What an adapter needs beyond the common trunk, under its name (`cloud-run`: its GCP project, its region).",
       "title": "Adapter settings",
-      "type": "object"
+      "type": "object",
+      "x-i18n": {
+        "fr": {
+          "description": "Ce dont un adaptateur a besoin en plus du tronc commun, sous son nom (`cloud-run` : son projet GCP, sa région).",
+          "title": "Réglages de l'adaptateur"
+        }
+      }
     },
     "services": {
       "additionalProperties": {
@@ -611,11 +931,21 @@
         "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
       },
       "title": "Services",
-      "type": "object"
+      "type": "object",
+      "x-i18n": {
+        "fr": {
+          "title": "Services"
+        }
+      }
     },
     "target": {
       "$ref": "#/$defs/Target",
-      "title": "Target"
+      "title": "Target",
+      "x-i18n": {
+        "fr": {
+          "title": "Cible"
+        }
+      }
     },
     "version": {
       "description": "The format's version: 2.",
@@ -623,7 +953,13 @@
       "maximum": 2,
       "minimum": 2,
       "title": "Format version",
-      "type": "integer"
+      "type": "integer",
+      "x-i18n": {
+        "fr": {
+          "description": "La version du format : 2.",
+          "title": "Version du format"
+        }
+      }
     }
   },
   "required": [
@@ -634,6 +970,12 @@
   ],
   "title": "Infrastructure declaration",
   "type": "object",
+  "x-i18n": {
+    "fr": {
+      "description": "Un projet dans un environnement, sur un adaptateur.",
+      "title": "Déclaration d'infrastructure"
+    }
+  },
   "x-order": [
     "version",
     "project",
@@ -646,27 +988,57 @@
     {
       "help": "Where the service's code comes from: a repository, an image or a binary.",
       "id": "source",
-      "title": "Source"
+      "title": "Source",
+      "x-i18n": {
+        "fr": {
+          "help": "D'où vient le code du service : un dépôt, une image ou un binaire.",
+          "title": "Source"
+        }
+      }
     },
     {
       "help": "How a repository becomes something that runs, and a cron's schedule.",
       "id": "build",
-      "title": "Build"
+      "title": "Build",
+      "x-i18n": {
+        "fr": {
+          "help": "Comment un dépôt devient quelque chose qui tourne, et l'horaire d'un cron.",
+          "title": "Construction"
+        }
+      }
     },
     {
       "help": "Ports, address and health check.",
       "id": "network",
-      "title": "Network"
+      "title": "Network",
+      "x-i18n": {
+        "fr": {
+          "help": "Ports, adresse et sonde de santé.",
+          "title": "Réseau"
+        }
+      }
     },
     {
       "help": "Processor, memory and instances.",
       "id": "resources",
-      "title": "Resources"
+      "title": "Resources",
+      "x-i18n": {
+        "fr": {
+          "help": "Processeur, mémoire et instances.",
+          "title": "Ressources"
+        }
+      }
     },
     {
       "help": "Variables in clear, and secrets as vault handles only.",
       "id": "environment",
-      "title": "Environment"
+      "title": "Environment",
+      "x-i18n": {
+        "fr": {
+          "help": "Des variables en clair, et des secrets en poignées du coffre seulement.",
+          "title": "Environnement"
+        }
+      }
     }
   ]
 }
