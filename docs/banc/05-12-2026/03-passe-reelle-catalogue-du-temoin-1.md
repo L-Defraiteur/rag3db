@@ -48,7 +48,7 @@ Deux avis à la personne par `notify_user`, un plan ouvert et clos. 300 s en tou
 | un site statique plutôt que `create_backend` du gabarit `donnees` | **(a)** | La description de `create_backend` dit « Create a backend from a shipped template (notebook, memory, code…) ». Rien n'y dit qu'un gabarit sert à bâtir un catalogue de données interrogeable, ni qu'un backend peut servir une page à des clients. L'agent ne pouvait pas savoir que c'était le chemin prévu. |
 | le XLSX lu par `run_command` (zip et XML), deux fois | **(a)** | Comme dans la passe 02 : rien ne lit une feuille d'une pièce de la tâche. C'est le lot de tty, sous la forme des poignées. |
 | `edit_plan` refusé (« plan.items : missing field `status` »), réussi au second essai | **(a)** | Le schéma offert ne dit pas que `status` est obligatoire, alors que le refus l'exige. Il faudrait le rendre obligatoire dans le schéma, ou lui donner `todo` par défaut. |
-| le premier test sous Node n'a pas démarré (« l'exécutable Node configuré »), puis `/usr/bin/node` a marché | **(a)**, à vérifier | Une commande déclarée qui pointe vers un Node absent du bac. À confirmer dans la trace avant tout correctif. |
+| le premier test sous Node n'a pas démarré, puis `/usr/bin/node` a marché | **(a)**, notre configuration | Lu dans la trace : `node` se résout par le PATH vers le shim fnm de la machine (`~/.local/state/fnm_multishells/…/bin/node`), et le bac en refuse l'exécution (code 126, « Permission non accordée »). Le message ne dit pas que c'est le bac qui refuse. |
 | `read_file README.md` relu une seconde fois | (b) | L'information était là. Pas de correctif. |
 | plan, deux avis, vérification de la page | (c) pour le chemin idéal | Un agent qui livre à une personne vérifie et prévient. Le chemin idéal du catalogue devra garder ces pas. |
 
@@ -58,7 +58,10 @@ Deux avis à la personne par `notify_user`, un plan ouvert et clos. 300 s en tou
    sert un backend de données, un agent capable fait un site statique, qui est un livrable juste et vérifié. Si nous
    voulons qu'il prenne notre chemin, c'est à la description de `create_backend`, et au catalogue des gabarits qu'elle
    cite, de le dire : par exemple, « `donnees` : un catalogue de données nettoyé, déclaré et interrogeable par
-   d'autres ». Sinon, on accepte le site statique comme une issue (c) et l'on écrit un chemin idéal à deux branches.
+   d'autres ». **Tranché par l'orchestration le 5 décembre : verdict (a).** Le cap de Lucie est que nos agents bâtissent
+   avec nos backends ; le site statique reste une réponse juste, mais pas notre chemin. Tickets :
+   `docs/everything-declarative/tickets/2026-12-05-create-backend-ne-dit-pas-ce-que-batit-chaque-gabarit.md` et
+   `docs/rag3weaver-archi/tickets/2026-12-05-edit-plan-exige-status-sans-le-declarer-obligatoire.md`.
 2. **Le coût double les tokens pour un livrable vérifié** : 476 000 tokens, soit 5 fois la question seule. L'essentiel
    vient du contexte qui grossit à chaque pas (20 appels), pas de la sortie, et le forfait n'a pas de coût par appel.
 3. Les deux défauts (a) qui reviennent, la lecture d'un XLSX et le schéma d'`edit_plan`, coûtent chacun un ou deux pas
