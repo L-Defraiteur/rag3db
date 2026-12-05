@@ -7337,18 +7337,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "postgres-derive"
-version = "0.4.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "56df96f5394370d1b20e49de146f9e6c25aa9ae750f449c9d665eafecb3ccae6"
-dependencies = [
- "heck",
- "proc-macro2",
- "quote",
- "syn 2.0.115",
-]
-
-[[package]]
 name = "postgres-protocol"
 version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7374,7 +7362,6 @@ checksum = "54b858f82211e84682fecd373f68e1ceae642d8d751a1ebd13f33de6257b3e20"
 dependencies = [
  "bytes",
  "fallible-iterator 0.2.0",
- "postgres-derive",
  "postgres-protocol",
  "serde_core",
  "serde_json",
@@ -7702,12 +7689,10 @@ version = "0.1.0"
 dependencies = [
  "async-broadcast",
  "async-openai",
- "async-trait",
  "base64 0.22.1",
  "blake3",
  "burn",
  "burn-store",
- "bytes",
  "candle-core",
  "candle-nn",
  "candle-transformers",
@@ -7726,12 +7711,10 @@ dependencies = [
  "landlock",
  "ld-lucivy",
  "libc",
- "log",
  "lopdf",
  "lucivy-core",
  "minijinja",
  "notify",
- "postgres-types",
  "rag3db",
  "rag3weaver-ir",
  "rag3weaver-tty",
