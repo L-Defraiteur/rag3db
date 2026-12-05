@@ -1161,8 +1161,13 @@ lib_late() {
 # tree (« <source> <name in the cache> <witness> »). The old copy is kept as <name>.avant-<label>, the new one
 # installed, its witness played against the copy; a red witness puts the old copy back and pauses the queue. The other
 # postes get the same bytes, proved by their sha256. Returns 3 when pusher.sh itself was recopied (run re-executes).
-recopy() { # <label>
+recopy() { # <label> [pushed head]
   local label=$1 src name witness sum peer rc=0 table lib run
+  # **What was pushed** (5 Dec. 2026, 16:39: the deduction had checked out the whole red train to rerun its failing test,
+  # and this recopy installed the pusher.sh of the lot still in the queue): the worktree back on the pushed head first.
+  if [ -n "${2:-}" ] && [ "$(g rev-parse HEAD)" != "$(g rev-parse "$2")" ]; then
+    g checkout -q --detach "$2" || { log "$label" "recopie refusée" "le worktree ne revient pas sur la tête poussée $2"; echo "recopie impossible : le worktree ne revient pas sur la tête poussée (lot $label) ; appeler c7" > "$D/paused"; return 1; }
+  fi
   table=$(g show HEAD:tools/poste/cache_copies.txt 2>/dev/null | grep -vE '^[[:space:]]*(#|$)') || return 0
   while read -r src name witness; do
     g diff --quiet "$BASE" HEAD -- "$src" && continue
@@ -1292,7 +1297,8 @@ replay_and_push_a() {
   fi
   case $rc in
     4) log "$TRAIN_LABEL" "la garde n'a pas poussé : un lot a quitté la file pendant la garde" ;;
-    0) for line in "${part[@]}"; do pushed "$(f_ "$line" 1)" "$(f_ "$line" 9)" "$(f_ "$line" 2)"; done
+    0) pushed_head=$(g rev-parse HEAD)
+       for line in "${part[@]}"; do pushed "$(f_ "$line" 1)" "$(f_ "$line" 9)" "$(f_ "$line" 2)"; done
        [ ${#part[@]} = "$whole" ] && A_FULL_PUSHED=1
        # **The culprit by deduction** (24 Nov. 2026, c7: ed-lot-judge, the second of a red train of two whose first
        # landed green alone, was taken again at the same head and cost a pass): the train was red in code, its green
@@ -1317,7 +1323,7 @@ replay_and_push_a() {
          fi
        fi
        # A refused recopy has paused the queue already; 3 means pusher.sh itself was recopied.
-       recopy "$TRAIN_LABEL"; [ $? = 3 ] && return 3 ;;
+       recopy "$TRAIN_LABEL" "$pushed_head"; [ $? = 3 ] && return 3 ;;
     1) log "$TRAIN_LABEL" "master a bougé : reposé au pas suivant" ;;
     # A rebase that meets a conflict: only the lots in conflict alone are returned (guard_conflicts above).
     *) if grep -q 'rebase.*bute' "$SD/last-red.txt" 2>/dev/null && guard_conflicts "${part[@]}"; then :
