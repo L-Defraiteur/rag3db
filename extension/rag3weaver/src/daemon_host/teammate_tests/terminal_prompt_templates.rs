@@ -18,7 +18,12 @@ fn a_user_can_clarify_terminal_failure_and_task_instructions_without_rebuilding(
         let seen=seen.clone();
         Ok(Arc::new(CallbackLlm::new("prompt-only-script",32768,move |turns,opts,sink| {
             seen.lock().unwrap().push(json!({"pid":std::process::id(),"exe":std::env::current_exe().unwrap(),"system":turns.iter().filter(|t|t.role=="system").map(|t|t.content.clone()).collect::<Vec<_>>().join("\n")}));
-            answer(turns,opts,sink,"Je relève seulement les instructions de ce tour ; aucune opération métier n'a été exécutée.",calls(&[("step_done",json!({"item":"","succeeded":false,"done":"capture synthétique de consigne uniquement","remaining":""}))]))
+            let text = if seen.lock().unwrap().len() == 1 {
+                "J'ai relevé la consigne livrée ; aucune opération métier n'a été exécutée."
+            } else {
+                "J'ai relevé la consigne personnelle modifiée, sur le même hôte ; aucune opération métier n'a été exécutée."
+            };
+            answer(turns,opts,sink,text,calls(&[("step_done",json!({"item":"","succeeded":false,"done":"capture synthétique de consigne uniquement","remaining":""}))]))
         })) as Arc<dyn Llm>)
     });
     let host=Arc::new(hote(d.path(),model).with_runs_root(d.path().join("runs")).with_gate_dir(d.path().join("gate"))
@@ -44,7 +49,7 @@ fn a_user_can_clarify_terminal_failure_and_task_instructions_without_rebuilding(
     std::fs::write(prompts.join("system.md"),format!("{shipped}\nPERSONAL_SYSTEM_NEXT_TURN\n")).unwrap();
     std::fs::write(prompts.join("task_code.md"),"PERSONAL_TASK_NEXT_TURN: inspect before editing; no broader permission.").unwrap();
     request("Relève la consigne personnelle modifiée, sur le même hôte, sans commande.",2);
-    let all=captures.lock().unwrap().clone();proof(d.path(),"personal-before-assert.json",&json!({"captures":all}));
+    let all=captures.lock().unwrap().clone();proof(d.path(),"personal-before-assert.json",&json!({"captures":all,"mailbox":host.teammate_files(&h.id,"prompt-templates").unwrap().mailbox()}));
     assert_eq!(all.len(),2,"one generation per user request, no matrix");
     assert_eq!(all[0]["pid"],all[1]["pid"]);assert_eq!(all[0]["exe"],all[1]["exe"]);
     let changed=all[1]["system"].as_str().unwrap();
