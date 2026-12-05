@@ -93,13 +93,21 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 #[derive(Default)]
-struct Memory {
+pub struct Memory {
     people: BTreeMap<String, Account>,
     identities: BTreeMap<(String, String), String>,
     sessions: BTreeMap<String, Session>,
 }
-struct MemoryRepository(Arc<Mutex<Memory>>);
-impl AccountRepository for MemoryRepository {
+/// Accounts, identities and sessions in memory: a store for a host's witnesses. Clones share the same memory.
+#[derive(Clone, Default)]
+pub struct MemoryStore(Arc<Mutex<Memory>>);
+impl MemoryStore {
+    /// The accounts kept so far.
+    pub fn accounts(&self) -> Vec<Account> {
+        self.0.lock().unwrap().people.values().cloned().collect()
+    }
+}
+impl AccountRepository for MemoryStore {
     fn login(&mut self, provider: &str, identity: &Value, session: &mut Session, now: u64) -> Result<Account, &'static str> {
         let mut db = self.0.lock().unwrap();
         let key = (provider.to_string(), identity["sub"].as_str().unwrap().into());
@@ -173,6 +181,94 @@ impl AccountRepository for MemoryRepository {
         }
         Ok(())
     }
+    fn open_session(&mut self, session: &Session, _now: u64) -> Result<Account, &'static str> {
+        let mut db = self.0.lock().unwrap();
+        let account = db.people.get(&session.account_id).cloned().ok_or("unknown_account")?;
+        if account.state != "active" {
+            return Err("account_disabled");
+        }
+        db.sessions.insert(session.id.clone(), session.clone());
+        Ok(account)
+    }
+}
+
+/// A fake OpenID provider for a host's witnesses: the code a callback carries is the request's nonce (as
+/// [`sign_in`] plays it), and the provider answers with an ID token for the person last named by [`FakeOidc::person`],
+/// signed by the provider's declared algorithm (ES256 by a key made here, RS256 by a synthetic key of this crate's)
+/// for its issuer and client, valid from 1970 to 2100. Clones share the same person and keys.
+#[derive(Clone, Default)]
+pub struct FakeOidc(Arc<Mutex<(Option<(String, String)>, Value)>>);
+impl FakeOidc {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// The person the next exchange signs in: the provider's subject and an email (verified).
+    pub fn person(&self, subject: &str, email: &str) {
+        self.0.lock().unwrap().0 = Some((subject.into(), email.into()));
+    }
+}
+impl OidcTransport for FakeOidc {
+    fn exchange(&self, p: &Provider, code: &str, verifier: &str, secret: &[u8]) -> Result<String, &'static str> {
+        if verifier.len() < 43 || secret.is_empty() {
+            return Err("invalid_exchange");
+        }
+        let mut state = self.0.lock().unwrap();
+        let (subject, email) = state.0.clone().ok_or("no_person")?;
+        let claims = json!({"iss": p.issuer, "aud": p.client_id, "sub": subject, "email": email, "email_verified": true,
+            "name": subject, "nonce": code, "iat": 0, "exp": 4_102_444_800u64});
+        let (token, keys) = match p.algorithm.as_str() {
+            "RS256" => signed_rs256(claims),
+            _ => signed(claims),
+        };
+        state.1 = keys;
+        Ok(token)
+    }
+    fn keys(&self, _p: &Provider) -> Result<Value, &'static str> {
+        Ok(self.0.lock().unwrap().1.clone())
+    }
+}
+
+fn signed_rs256(claims: Value) -> (String, Value) {
+    use ring::signature::{RsaKeyPair, RSA_PKCS1_SHA256};
+    let rng = ring::rand::SystemRandom::new();
+    // Synthetic: made for this crate's witnesses, it signs only the fake provider's tokens.
+    let key = RsaKeyPair::from_pkcs8(include_bytes!("fake_provider_rsa.pk8")).unwrap();
+    let public = key.public();
+    let parts = ring::rsa::PublicKeyComponents::<Vec<u8>>::from(public);
+    let keys = json!({"keys": [{"kty": "RSA", "use": "sig", "alg": "RS256", "kid": "fake-rsa",
+        "n": B64.encode(&parts.n), "e": B64.encode(&parts.e)}]});
+    let message = format!(
+        "{}.{}",
+        B64.encode(serde_json::to_vec(&json!({"alg": "RS256", "kid": "fake-rsa"})).unwrap()),
+        B64.encode(serde_json::to_vec(&claims).unwrap())
+    );
+    let mut signature = vec![0; public.modulus_len()];
+    key.sign(&RSA_PKCS1_SHA256, &rng, message.as_bytes(), &mut signature).unwrap();
+    (format!("{message}.{}", B64.encode(signature)), keys)
+}
+
+/// Play a whole sign-in on `entry` as a browser would: start, then the provider's return with the request's nonce as
+/// its code (see [`FakeOidc`]). Returns the callback's answer: 302 with the session's Set-Cookie when it signs in.
+pub fn sign_in(entry: &AuthEntry, provider: &str, return_to: &str, user_agent: &str, now_ms: u64) -> Answer {
+    let mut start = url::Url::parse("https://host.invalid/").unwrap();
+    start.set_path(&format!("/auth/{provider}/start"));
+    start.query_pairs_mut().append_pair("return_to", return_to);
+    let a = entry.answer("GET", &format!("{}?{}", start.path(), start.query().unwrap()), None, None, user_agent, now_ms);
+    if a.status != 302 {
+        return a;
+    }
+    let location = a.headers.iter().find(|(k, _)| k == "Location").map(|(_, v)| v.clone()).unwrap_or_default();
+    let params: BTreeMap<String, String> = url::Url::parse(&location).unwrap().query_pairs().into_owned().collect();
+    let transient = a
+        .headers
+        .iter()
+        .find(|(k, v)| k == "Set-Cookie" && v.starts_with(&format!("{}_oidc=", entry.config.cookie)))
+        .map(|(_, v)| v.split(';').next().unwrap().to_string())
+        .unwrap_or_default();
+    let mut back = url::Url::parse("https://host.invalid/").unwrap();
+    back.set_path(&format!("/auth/{provider}/callback"));
+    back.query_pairs_mut().append_pair("state", &params["state"]).append_pair("code", &params["nonce"]);
+    entry.answer("GET", &format!("{}?{}", back.path(), back.query().unwrap()), Some(&transient), None, user_agent, now_ms + 1)
 }
 struct TestSecrets;
 impl SecretSource for TestSecrets {
@@ -184,8 +280,8 @@ impl SecretSource for TestSecrets {
         }
     }
 }
-struct FakeOidc;
-impl OidcTransport for FakeOidc {
+struct StaticOidc;
+impl OidcTransport for StaticOidc {
     fn exchange(&self, _p: &Provider, code: &str, verifier: &str, secret: &[u8]) -> Result<String, &'static str> {
         assert_eq!(secret, b"synthetic-client-secret");
         assert!(verifier.len() >= 43);
@@ -198,7 +294,7 @@ impl OidcTransport for FakeOidc {
 struct SignedOidc(Value);
 impl OidcTransport for SignedOidc {
     fn exchange(&self, p: &Provider, code: &str, v: &str, s: &[u8]) -> Result<String, &'static str> {
-        FakeOidc.exchange(p, code, v, s)
+        StaticOidc.exchange(p, code, v, s)
     }
     fn keys(&self, _p: &Provider) -> Result<Value, &'static str> {
         Ok(self.0.clone())
@@ -216,7 +312,7 @@ fn fixture(keys: Value) -> (AuthEntry, Arc<Mutex<Memory>>) {
     let db = Arc::new(Mutex::new(Memory::default()));
     let entry = AuthEntry::new(
         config(),
-        Box::new(MemoryRepository(db.clone())),
+        Box::new(MemoryStore(db.clone())),
         Box::new(SignedOidc(keys)),
         Box::new(TestSecrets),
     )
