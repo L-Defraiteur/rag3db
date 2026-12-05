@@ -507,6 +507,7 @@ mod imported_tools;
 mod opening_tests;
 mod prompts;
 mod tool_contracts;
+mod content_judge;
 /// The teammate's decisions as declared graphs: at each step_done, and after the step (23 Nov 2026).
 pub(crate) mod step_graphs;
 /// The models a template names by role (28 Nov 2026).

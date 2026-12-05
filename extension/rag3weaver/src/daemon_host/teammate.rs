@@ -3843,9 +3843,6 @@ pub(crate) enum ContentVerdict {
     Failed(String),
 }
 
-/// The closed question to the judge, in English (a host text for the model).
-pub(crate) const CONTENT_QUESTION: &str = "Does the request ask for a text, and is that text in the step's report or answer? Answer with one word: delivered, missing or action.";
-
 impl DaemonHost {
     /// **The judge of the content**, only in the narrow case (layer 1, read from what the step noted):
     /// no text from the model, reports of fewer than 300 characters, a request without `expects`.
@@ -3867,28 +3864,27 @@ impl DaemonHost {
     }
 
     pub(crate) fn judge_the_content(&self, t: &super::taches::Tache, run: &str, boite: &[Value], avant: usize, texte_du_pas: &str) -> ContentVerdict {
-        if !texte_du_pas.trim().is_empty() {
-            return ContentVerdict::NotAsked;
+        let request = boite.iter().rposition(|l| l["kind"] == "request" && l["from"] != "teammate" && l["from"] != "host");
+        let after = request.map_or(avant, |n| avant.max(n + 1));
+        let reports: Vec<&str> = boite.iter().skip(after).filter(|l| l["from"] == "teammate" && l["kind"] == "report").filter_map(|l| l["text"].as_str()).collect();
+        let facts = json!({
+            "has_text": !texte_du_pas.trim().is_empty(),
+            "has_request": request.is_some(),
+            "expects_declared": request.is_some_and(|n| !boite[n]["expects"].is_null()),
+            "report_lengths": reports.iter().map(|r| r.chars().count()).collect::<Vec<_>>(),
+        });
+        match self.content_judge_eligible(&facts) {
+            Ok(false) => return ContentVerdict::NotAsked,
+            Err(e) => return ContentVerdict::Failed(e),
+            Ok(true) => {}
         }
-        let Some(n) = boite.iter().rposition(|l| l["kind"] == "request" && l["from"] != "teammate" && l["from"] != "host") else {
-            return ContentVerdict::NotAsked;
-        };
-        if !boite[n]["expects"].is_null() {
-            return ContentVerdict::NotAsked;
-        }
-        let reports: Vec<&str> = boite.iter().skip(avant.max(n + 1)).filter(|l| l["from"] == "teammate" && l["kind"] == "report").filter_map(|l| l["text"].as_str()).collect();
-        if reports.is_empty() || reports.iter().any(|r| r.chars().count() >= 300) {
-            return ContentVerdict::NotAsked;
-        }
+        // A declared policy cannot fabricate the request needed by the runtime call.
+        let Some(n) = request else { return ContentVerdict::Failed("content judge requested without a request".into()) };
         let llm = match self.with_backend_id(&t.id, |b| self.llm_du_chat(&t.manifest, &b.prepared())) {
             Ok(Ok(llm)) => llm,
             Ok(Err(e)) | Err(e) => return ContentVerdict::Failed(e),
         };
-        let question = format!(
-            "The request:\n{}\n\nThe step's reports:\n{}\n\nThe step's answer: none.\n\n{CONTENT_QUESTION}",
-            boite[n]["text"].as_str().unwrap_or_default(),
-            reports.join("\n---\n")
-        );
+        let question = self.content_judge_question(boite[n]["text"].as_str().unwrap_or_default(), &reports.join("\n---\n"));
         let opts = crate::llm::GenOptions { max_tokens: 512, temperature: 0.0, reasoning: Some(crate::llm::ReasoningEffort::Minimal), ..Default::default() };
         let mut sink = crate::llm::StringSink::default();
         match llm.generate(&[crate::llm::Turn::user(question)], &opts, &mut sink) {
