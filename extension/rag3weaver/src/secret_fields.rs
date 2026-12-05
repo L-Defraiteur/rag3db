@@ -649,4 +649,40 @@ mod tests {
             "no plaintext legacy read"
         );
     }
+
+    /// **The handle names its source and its address, readable, pinned to its generation** (agreed with the vault, 5
+    /// December 2026): `secret://fields/<org>/<project>/<entity>/<uuid>/<field>@<generation>`. Every segment is
+    /// percent-encoded, so a name with `/` or `@` stays one segment and reads back the same.
+    #[test]
+    fn the_handle_names_its_source_and_address_and_encodes_each_segment() {
+        use crate::connection::CypherValue as V;
+        let stored = StoredSecret {
+            v: 1,
+            key_id: "synthetic".into(),
+            nonce: [0; 24],
+            dek_wrapped: vec![0; 72],
+            ciphertext: vec![0; 32],
+            address: vec!["org".into(), "a/b@c".into(), "Credential".into(), "u-1".into(), "value".into()],
+            generation: [0xab; 16],
+            last4: "abcd".into(),
+        };
+        let V::Map(h) = stored.handle() else { panic!("a handle is a map") };
+        let handle = h["handle"].as_str().expect("a handle string").to_string();
+        assert_eq!(
+            handle,
+            format!("secret://fields/org/a%2Fb%40c/Credential/u-1/value@{}", "ab".repeat(16)),
+            "readable, one segment per name, pinned to its generation"
+        );
+        // The projection accepts the handle it writes (idempotent reads), and a handle cut in two by a bare `/` is refused.
+        let config: crate::config::EntityConfig = serde_json::from_value(serde_json::json!({
+            "fields":{"name":{"type":"string"},"value":{"type":"secret"}},"hashsafe":["name"]
+        }))
+        .unwrap();
+        let mut row = std::collections::BTreeMap::from([("n.value".to_string(), V::Map(h.clone()))]);
+        assert!(project_row(&config, "Credential", &mut row).is_ok(), "{handle}");
+        let mut cut = h.clone();
+        cut.insert("handle".into(), V::String(handle.replace("a%2Fb%40c", "a/b@c")));
+        let mut row = std::collections::BTreeMap::from([("n.value".to_string(), V::Map(cut))]);
+        assert!(project_row(&config, "Credential", &mut row).is_err(), "a bare `/` or `@` is not a segment");
+    }
 }
