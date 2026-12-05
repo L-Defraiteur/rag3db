@@ -1,6 +1,6 @@
 %% tool: grep_files
 %% description: Motif littéral ou regex sur les fichiers du workspace. À prendre pour une chaîne exacte (un message d'erreur, un nom précis) ; pour une question de sens, search_code fait mieux.
-%% param: context json! -- Contexte explicite : target {kind: backend, id: identifiant du dépôt attaché}. Une vue indisponible est refusée.
+%% param: context json! -- Contexte explicite : target {kind: index, id: identifiant du dépôt attaché}. Une vue indisponible est refusée.
 %% param: pattern string! -- Expression régulière (syntaxe Rust regex).
 %% param: path_prefix string = "" -- Ne chercher que sous ce préfixe de chemin (ex. 'src/').
 %% param: extension string = "" -- Ne chercher que cette extension, sans le point (ex. 'rs').

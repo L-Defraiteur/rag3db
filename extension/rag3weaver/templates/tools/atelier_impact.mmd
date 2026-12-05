@@ -1,6 +1,6 @@
 %% tool: impact
 %% description: Ce que toucher ce nom impacterait : le code qui en dépend par niveau, et les tests qui le traversent — nommés, avec fichier et certitude, prêts à rejouer. À prendre AVANT d'éditer un symbole partagé ; usages dit qui s'en sert, impact dit quoi rejouer.
-%% param: context json! -- Contexte explicite : target {kind: backend, id: identifiant du dépôt attaché}. Une vue indisponible est refusée.
+%% param: context json! -- Contexte explicite : target {kind: index, id: identifiant du dépôt attaché}. Une vue indisponible est refusée.
 %% param: name string! -- Le nom de la fonction, du type ou de la méthode qu'on va modifier.
 %% param: path string = "" -- Ne partir que des définitions sous ce chemin (préfixe de fichier).
 %% param: scope string = "" -- Borner la réponse à ces chemins relatifs à la racine, séparés par | (src/|test/) ; vide : tout l'index. Ce qui est hors portée est compté, pas montré.

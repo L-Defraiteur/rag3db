@@ -79,7 +79,7 @@ pub(super) fn target_identity(manifest: &Path, root: &Path, id: &str) -> Result<
             "commit": git(root, &["rev-parse", "--verify", "HEAD"]).ok().map(|s| s.trim().to_owned())
         })
     } else { Value::Null };
-    Ok(json!({"label":m["name"],"root":root,"context":{"target":{"kind":"backend","id":id}},"git":git_facts}))
+    Ok(json!({"label":m["name"],"root":root,"context":{"target":{"kind":"index","id":id}},"git":git_facts}))
 }
 
 /// The current full receipt retains its mutable index state and the same canonical identity fields.
@@ -896,7 +896,7 @@ impl WorktreeHost for HoteDesWorktrees {
                 branche.as_deref().unwrap_or("détachée"),
                 etat_de_l_index(&etat, &m),
                 target_receipt(&hote, &m, racine.as_deref().ok_or("racine inscrite absente")?, &cible.id)?,
-                json!({"target":{"kind":"backend","id":cible.id}})
+                json!({"target":{"kind":"index","id":cible.id}})
             ));
             ui.extend(carte);
         }
@@ -955,7 +955,7 @@ impl WorktreeHost for HoteDesWorktrees {
                 branche.as_deref().unwrap_or("détachée"),
                 etat_de_l_index(&etat, &m),
                 target_receipt(&hote, &m, racine.as_deref().ok_or("racine inscrite absente")?, &cible.id)?,
-                json!({"target":{"kind":"backend","id":cible.id}})
+                json!({"target":{"kind":"index","id":cible.id}})
             ));
         }
         Ok(WorktreeAnswer { text: lignes.join("\n"), ui })
@@ -2642,7 +2642,7 @@ mod identity_receipt_tests {
         assert_eq!(keys, ["context", "git", "label", "root"], "[identity-only-contract] mutable index must not enter index_origin.target");
         assert_eq!(target["label"], "server (1)");
         assert_eq!(target["root"], repo.to_str().unwrap());
-        assert_eq!(target["context"], json!({"target":{"kind":"backend","id":"exact-source-id"}}));
+        assert_eq!(target["context"], json!({"target":{"kind":"index","id":"exact-source-id"}}));
         assert_eq!(target["git"]["branch"], "fixture");
         assert_eq!(target["git"]["remote"], "git.example/org/server");
         assert!(!target.to_string().contains("fixture-secret"));

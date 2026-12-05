@@ -41,10 +41,10 @@ impl InvocationHost for HostedInvocations {
             let args = arguments.as_object_mut().ok_or("arguments cibles : objet attendu")?;
             args.entry("view").or_insert(view);
         }
-        if context.target.kind != "backend" || context.target.id.trim().is_empty() {
-            return Err(
-                "référence cible non disponible : une cible backend explicite est requise".into(),
-            );
+        // **The word is « index »** (Lucie: git's vocabulary, never « backend » before the agent); « backend » is still
+        // accepted from an older caller, never shown.
+        if !matches!(context.target.kind.as_str(), "index" | "backend") || context.target.id.trim().is_empty() {
+            return Err("référence cible non disponible : une cible explicite est requise, target {kind: index, id: <dépôt attaché>}".into());
         }
         let host: Arc<super::DaemonHost> = self.host.upgrade().ok_or("l'hôte s'arrête")?;
         let targets: Vec<_> = host
@@ -75,7 +75,7 @@ impl InvocationHost for HostedInvocations {
             return Err("invocation annulée".into());
         }
         let child_run = receipt["run"].clone();
-        receipt["metadata"]["invocation"] = json!({"target":{"kind":"backend","id":target.id,"label":label},"parent_run":parent_run,"run":child_run});
+        receipt["metadata"]["invocation"] = json!({"target":{"kind":"index","id":target.id,"label":label},"parent_run":parent_run,"run":child_run});
         Ok(receipt)
     }
 }

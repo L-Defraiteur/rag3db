@@ -1,6 +1,6 @@
 %% tool: navigate_symbols
 %% description: Navigation bornée dans les symboles d'un dépôt attaché : arbre, plages parentes/enfants et membres partiels, avec UUID et fraîcheur. Même contrat que l'outil du dépôt ; aucun parent inventé ni réindexation implicite.
-%% param: context json! -- Contexte explicite target {kind: backend, id: identifiant du dépôt attaché}. Vue indisponible refusée.
+%% param: context json! -- Contexte explicite target {kind: index, id: identifiant du dépôt attaché}. Vue indisponible refusée.
 %% param: path string! -- Chemin relatif exact du fichier indexé.
 %% param: source string = "" -- Source de l'index ; vide refuse les sources ambiguës.
 %% param: mode string = "file" -- file : racine fichier ; parents/children : plages depuis symbole ; members : faits partiels déclarés, pas héritage.

@@ -140,7 +140,7 @@ fn modele(cibles: Cibles, exposes: Arc<Mutex<Vec<Value>>>, retours: Retours, tro
                 }
                 retours.lock().unwrap().insert((lettre.to_string(), nom), provenance);
             }
-            let contexte = json!({ "target": { "kind": "backend", "id": cible } });
+            let contexte = json!({ "target": { "kind": "index", "id": cible } });
             let prochain = if !faits.iter().any(|t| t.tool_name.as_deref() == Some("search_code")) {
                 Some((
                     "search_code",
@@ -227,7 +227,7 @@ fn parcours(tronque: bool) {
                 .get(&(lettre.to_string(), outil.to_string()))
                 .cloned()
                 .expect("un véritable reçu d'exécution");
-            assert_eq!(provenance["target"]["kind"], "backend");
+            assert_eq!(provenance["target"]["kind"], "index");
             assert_eq!(provenance["target"]["id"], id.as_str());
             assert!(provenance["target"]["label"].as_str().is_some_and(|s| !s.is_empty()));
             assert!(provenance["parent_run"].as_str().is_some_and(|s| !s.is_empty()));
