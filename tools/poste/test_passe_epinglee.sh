@@ -54,12 +54,14 @@ echo "test result: ok. ${FAUX_PASSES:-1} passed; 0 failed"
 F
 cat > $W/scripts/check_features.sh <<'F'
 #!/bin/bash
+echo "check_features SETS=${CHECK_FEATURES_SETS:-}" >> "$FAUX_TRACE.steps"
 echo "VERT  sans-feature"; [ "${FAUX_CHECK:-}" = rouge ] && { echo "ROUGE daemon"; exit 1; }; echo "CHECK_FEATURES VERT 8/8"
 F
 # FAUX_BUNDLE=rouge : le bundle de l'IDE commité n'est pas celui du code (la sortie de build.mjs --check) ;
 # FAUX_BUNDLE=absent : le contrôle n'a pas pu se jouer (npm absent).
 cat > $W/scripts/ide_bundle.sh <<'F'
 #!/bin/bash
+echo bundle >> "$FAUX_TRACE.steps"
 case "${FAUX_BUNDLE:-vert}" in
   rouge) echo "ROUGE : le bundle servi n'est pas celui du code (app.js) : relancer scripts/ide_bundle.sh"; exit 1 ;;
   absent) echo "scripts/ide_bundle.sh: ligne 14: npm: commande introuvable"; exit 127 ;;
@@ -79,6 +81,7 @@ printf '#!/bin/sh\necho "${FAUX_HOTE:-lucie-tablette}"\n' > $D/bin/hostname
 # L'étape des témoins navigateur : FAUX_NAV_OK=<nom>,… dit « ok » pour ces tests (sinon un seul test, « autre »).
 cat > $W/scripts/temoins_navigateur.sh <<'F'
 #!/bin/bash
+echo navigateur >> "$FAUX_TRACE.steps"
 for c in $(echo "${FAUX_NAV_OK:-autre}" | tr , ' '); do echo "test daemon_host::chat::tests::$c${FAUX_SP:+ - should panic} ... ok"; done
 echo "test result: ok. 1 passed; 0 failed"
 F
@@ -86,7 +89,7 @@ chmod +x $W/run_e2e.sh $W/scripts/*.sh $D/bin/hostname
 rouge=0
 passe() { # passe <attendu: VERT|ROUGE …|TEMOINS…> <description> [variables…] : joue la passe, juge la dernière ligne
   local attendu=$1 desc=$2; shift 2
-  : > $D/trace; rm -rf $H/.cache/rag3weaver-build/j
+  : > $D/trace; : > $D/trace.steps; rm -rf $H/.cache/rag3weaver-build/j
   env "$@" HOME=$H PATH=$D/bin:$PATH FAUX_TRACE=$D/trace bash "$X" wt j filtre > /dev/null 2>&1
   local fin; fin=$(tail -1 $H/.cache/rag3weaver-build/j/resume.log 2>/dev/null)
   case "$fin" in "$attendu"*) echo "vert   $desc ($fin)" ;; *) echo "ROUGE  $desc : attendu « $attendu », lu « $fin »"; rouge=1 ;; esac
@@ -321,4 +324,18 @@ head -1 $R | grep -q '^NON JUGÉS : 1 — e2e_x : SAUTÉ e2e_x : pas de modèle'
   && echo "vert   un SAUTÉ compté une fois, dit en première ligne, la ligne du commit juste dessous" \
   || { echo "ROUGE  SAUTÉ au résumé : première ligne « $(head -1 $R) », compteur « $(grep '^tests non jugés' $R) »"; rouge=1; }
 passe "ROUGE témoin : 1 test non jugé" "un SAUTÉ dans le témoin rend la passe rouge" FAUX_SAUTE=e2e_lectures:1 FAUX_PASSES=3
+# **La passe applicative** (5 décembre 2026, règle de Lucie) : APPLICATIVE_PASS=1, posé par le pousseur pour un train de lots
+# applicatifs seulement, joue le témoin, les suites déclarées (SUITES_EN_PLUS, la table des exigées), la preuve et la lib
+# entière ; check_features sur deux jeux (CHECK_FEATURES_SETS) ; ni e2e_lectures ni e2e_code ; le bundle et les témoins
+# navigateur seulement sous PASS_IDE=1 (le lot touche ce que la page lit). Le résumé le dit.
+passe VERT "la passe applicative" APPLICATIVE_PASS=1
+[ "$(cut -d' ' -f1 $D/trace | tr '\n' ' ')" = "e2e_lectures " ] && echo "vert   la passe applicative ne joue que le témoin comme suite" || { echo "ROUGE  suites de la passe applicative : $(cut -d' ' -f1 $D/trace | tr '\n' ' ')"; rouge=1; }
+[ "$(cat $D/trace.steps | tr '\n' '|')" = "check_features SETS=rag3db-native;rag3db-native,code|" ] && echo "vert   check_features sur deux jeux, ni bundle ni navigateur" || { echo "ROUGE  étapes de la passe applicative : $(cat $D/trace.steps | tr '\n' '|')"; rouge=1; }
+grep -q '^passe applicative' $R && echo "vert   le résumé dit la passe applicative" || { echo "ROUGE  le résumé ne dit pas la passe applicative"; rouge=1; }
+passe VERT "la passe applicative d'un lot de l'IDE" APPLICATIVE_PASS=1 PASS_IDE=1
+[ "$(cat $D/trace.steps | tr '\n' '|')" = "check_features SETS=rag3db-native;rag3db-native,code|bundle|navigateur|" ] && echo "vert   sous PASS_IDE=1, le bundle et les témoins navigateur" || { echo "ROUGE  étapes de la passe de l'IDE : $(cat $D/trace.steps | tr '\n' '|')"; rouge=1; }
+passe VERT "la passe applicative garde les suites déclarées" APPLICATIVE_PASS=1 SUITES_EN_PLUS=e2e_x
+[ "$(cut -d' ' -f1 $D/trace | tr '\n' ' ')" = "e2e_lectures e2e_x " ] && echo "vert   une suite déclarée est jouée en passe applicative" || { echo "ROUGE  suite déclarée : $(cut -d' ' -f1 $D/trace | tr '\n' ' ')"; rouge=1; }
+passe VERT "la passe complète, toutes ses étapes"
+[ "$(cat $D/trace.steps | tr '\n' '|')" = "check_features SETS=|bundle|navigateur|" ] && echo "vert   la passe complète joue la matrice, le bundle et le navigateur" || { echo "ROUGE  étapes de la passe complète : $(cat $D/trace.steps | tr '\n' '|')"; rouge=1; }
 exit $rouge

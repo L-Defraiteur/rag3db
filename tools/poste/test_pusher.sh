@@ -77,6 +77,8 @@ git -C "$D/ws/wt" worktree add -q --detach "$D/ws/wt2" 2>/dev/null; git -C "$D/w
 cat > "$D/pass.sh" <<'P'
 #!/bin/bash
 echo "$*" >> "$PASS_CALLS"
+# What the pusher told the pass about the train's weight (5 Dec. 2026): an applicative pass, and the IDE's steps.
+echo "$2 APPLICATIVE=${APPLICATIVE_PASS:-} IDE=${PASS_IDE:-}" >> "${PASS_WEIGHT:-/dev/null}"
 # A hook run once during the pass (21 Nov.: a lot dequeued while its pass runs).
 [ -f "${PASS_HOOK:-/nonexistent}" ] && { bash "$PASS_HOOK"; rm -f "$PASS_HOOK"; }
 echo "${SUITES_EN_PLUS:-}" >> "$PASS_ENV"
@@ -164,7 +166,7 @@ Q
 chmod +x "$D/poste.sh"
 export ORIGIN=$D/origin.git PUSHER_PIN_SCRIPT=pin.sh PUSHER_FETCH_LOCK=$D/fetch.lock PUSHER_CACHE=$D/cache PUSHER_PEERS= PUSHER_DIR=$D/pusher PUSHER_WORKSPACES=$D/ws PUSHER_WT_NAME=wt PUSHER_WT_DOCS_NAME=wt-docs PUSHER_JOURNALS_ROOT=$D/journals \
   PUSHER_PASS=$D/pass.sh PUSHER_GUARD=$D/guard.sh PUSHER_POSTE=$D/poste.sh PUSHER_MASTER_HELD=$D/master-tenu \
-  REAL_GUARD=$HERE/push_garde.sh OUTCOMES=$D/outcomes PASS_CALLS=$D/pass_calls GUARD_CALLS=$D/guard_calls PASS_ENV=$D/pass_env OUTCOMES_DIR=$D/outcomes.d RERUN_OUTCOMES=$D/rerun_outcomes RERUN_CALLS=$D/rerun_calls PASS_TIMES=$D/pass_times POSTE_VOIES=$D/poste_voies PASS_SUB=$D/pass_sub PASS_HOOK=$D/pass-hook GUARD_HOOK=$D/guard-hook
+  REAL_GUARD=$HERE/push_garde.sh OUTCOMES=$D/outcomes PASS_CALLS=$D/pass_calls GUARD_CALLS=$D/guard_calls PASS_ENV=$D/pass_env OUTCOMES_DIR=$D/outcomes.d RERUN_OUTCOMES=$D/rerun_outcomes RERUN_CALLS=$D/rerun_calls PASS_TIMES=$D/pass_times POSTE_VOIES=$D/poste_voies PASS_SUB=$D/pass_sub PASS_WEIGHT=$D/pass_weight PASS_HOOK=$D/pass-hook GUARD_HOOK=$D/guard-hook
 : > "$D/outcomes"; : > "$D/pass_calls"; : > "$D/guard_calls"
 : > "$D/rerun_outcomes"; : > "$D/rerun_calls"
 # The gh double (one pull request per lot, 19 Nov.): notes each call, and each --body apart; $GH_DOWN existing makes
@@ -1680,6 +1682,49 @@ out=$(LOURD=1 P enqueue wa-bare wa-bare "$(lot wa-bare extension/rag3weaver/src/
 ! grep -qP '^wa-bare\t' "$D/pusher/queue.tsv" && echo "$out" | grep -q 'raison' \
   && ok "LOURD=1 sans raison est refusé" || ko "LOURD=1 nu : « $(echo "$out" | tail -1) »"
 for i in wa-node wa-cat wa-lock wa-toml wa-force wa-bare; do P dequeue $i > /dev/null 2>&1; done
+# 78. The applicative pass (5 Dec. 2026, Lucie through c7): a train of applicative lots only is played with
+# APPLICATIVE_PASS=1 (its witness, its declared suites, the whole lib, check_features on two sets), and PASS_IDE=1 when it
+# touches what the page reads (ui/, templates/, src/daemon_host); a heavy lot, a queue line written before the weight, or
+# a train that mixes both, keeps the full pass. A reduced attestation (« SETS reduced ») serves an applicative lot only.
+: > "$D/pass_weight"
+told() { grep -E "^pusher-[0-9-]+-$1(\+[0-9]+)?(-2)? " "$D/pass_weight" | tail -1 | sed 's/^[^ ]* //'; }
+ap=$(lot ap-node extension/rag3weaver/src/dataflow/ap_node.rs 'pub fn n() {}')
+P enqueue ap-node ap-node "$ap" rust some_witness e2e_code - - author-q > /dev/null 2>&1
+echo VERT > "$D/outcomes.d/ap-node"; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+on_master ap-node && [ "$(told ap-node)" = "APPLICATIVE=1 IDE=" ] \
+  && ok "un lot applicatif est joué en passe applicative, sans l'IDE" || ko "lot applicatif : $(told ap-node) ; $(grep -P '\tap-node\t' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+ai=$(lot ap-ide extension/rag3weaver/ui/ide/lib/ap.ts 'export const a = 1;')
+P enqueue ap-ide ap-ide "$ai" rust some_witness e2e_code - - author-q > /dev/null 2>&1
+echo VERT > "$D/outcomes.d/ap-ide"; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+[ "$(told ap-ide)" = "APPLICATIVE=1 IDE=1" ] && ok "un lot applicatif qui touche l'IDE joue ses étapes" || ko "lot de l'IDE : $(told ap-ide)"
+hv=$(lot ap-heavy extension/rag3weaver/src/catalog.rs 'pub fn c2() {}')
+P enqueue ap-heavy ap-heavy "$hv" rust some_witness e2e_code - - author-q > /dev/null 2>&1
+echo VERT > "$D/outcomes.d/ap-heavy"; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+[ "$(told ap-heavy)" = "APPLICATIVE= IDE=" ] && ok "un lot lourd garde la passe complète" || ko "lot lourd : $(told ap-heavy)"
+# A queue line written before the weight (ten fields): heavy.
+old=$(lot ap-old extension/rag3weaver/src/ap_old.rs 'pub fn o() {}')
+P enqueue ap-old ap-old "$old" rust some_witness e2e_code - - author-q > /dev/null 2>&1
+sed -i -E 's/^(ap-old(\t[^\t]*){9})\t.*$/\1/' "$D/pusher/queue.tsv"
+echo VERT > "$D/outcomes.d/ap-old"; PUSHER_TRAIN_MAX=1 P step > /dev/null 2>&1
+[ "$(told ap-old)" = "APPLICATIVE= IDE=" ] && ok "une ligne de file d'avant le poids garde la passe complète" || ko "ligne d'avant le poids : $(told ap-old)"
+m1=$(lot ap-mix-a extension/rag3weaver/src/ap_mix.rs 'pub fn m() {}')
+P enqueue ap-mix-a ap-mix-a "$m1" rust some_witness e2e_code - - author-q > /dev/null 2>&1
+m2=$(lot ap-mix-b extension/rag3weaver/src/chunker.rs 'pub fn k() {}')
+P enqueue ap-mix-b ap-mix-b "$m2" rust some_witness e2e_code - - author-q > /dev/null 2>&1
+echo VERT > "$D/outcomes"; P step > /dev/null 2>&1
+grep -E "^pusher-[0-9-]+-ap-mix-a(\+1)? " "$D/pass_weight" | tail -1 | grep -q "APPLICATIVE= IDE=" \
+  && ok "un train qui mêle un applicatif et un lourd garde la passe complète" || ko "train mêlé : $(tail -1 "$D/pass_weight")"
+: > "$D/outcomes"
+for i in ap-mix-a ap-mix-b; do P dequeue $i > /dev/null 2>&1; done
+ra=$(lot ap-att-a extension/rag3weaver/src/dataflow/ap_att.rs 'pub fn r() {}')
+reduced() { printf 'TÊTE %s\nARBRE propre\nSETS reduced: rag3db-native;rag3db-native,code\nVERT  rag3db-native\nCHECK_FEATURES VERT 2/2\n' "$1"; }
+out=$(reduced "$ra" | PUSHER_EXIGER_ATTESTATION=1 CHECK_FEATURES_LOG=- P enqueue ap-att-a ap-att-a "$ra" rust some_witness e2e_code - - author-q 2>&1)
+grep -qP '^ap-att-a\t' "$D/pusher/queue.tsv" && ok "une attestation réduite sert un lot applicatif" || ko "attestation réduite d'un applicatif : $(echo "$out" | tail -1)"
+rh=$(lot ap-att-h extension/rag3weaver/src/sparse_index.rs 'pub fn s() {}')
+out=$(reduced "$rh" | PUSHER_EXIGER_ATTESTATION=1 CHECK_FEATURES_LOG=- P enqueue ap-att-h ap-att-h "$rh" rust some_witness e2e_code - - author-q 2>&1)
+! grep -qP '^ap-att-h\t' "$D/pusher/queue.tsv" && echo "$out" | grep -q 'réduite' \
+  && ok "une attestation réduite est refusée à un lot lourd" || ko "attestation réduite d'un lourd : $(echo "$out" | tail -1)"
+for i in ap-att-a ap-att-h; do P dequeue $i > /dev/null 2>&1; done
 # 79. A browser witness whose cfg_attr spans several lines (5 Dec. 2026, card-ack refused while green): the upward reading
 # of the attributes keeps the inner lines of an open attribute, up to its « #[ », and reaches the #[test].
 ml=$(lot ml-nav extension/rag3weaver/src/ml_nav.rs '#[cfg_attr(

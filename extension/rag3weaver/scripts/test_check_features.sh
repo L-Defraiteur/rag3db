@@ -14,4 +14,10 @@ printf '%s\n' "$liste" | grep -qxP 'sans-feature\t' || echc "le jeu sans feature
 [ "$(printf '%s\n' "$liste" | wc -l)" -ge 9 ] || echc "moins de neuf jeux : $liste"
 doubles=$(printf '%s\n' "$liste" | cut -f1 | sort | uniq -d)
 [ -z "$doubles" ] || echc "noms en double : $doubles"
+# **Les jeux réduits** (5 décembre 2026) : CHECK_FEATURES_SETS=<jeu>;<jeu> remplace la matrice par ces jeux, ceux que la lib
+# ne compile pas (la passe d'un lot applicatif) ; un jeu inconnu de la matrice est refusé, pour qu'une faute de frappe
+# n'atteste rien.
+reduits=$(CHECK_FEATURES_SETS="rag3db-native;rag3db-native,code" timeout 20 bash "$ICI/scripts/check_features.sh" --jeux 2>/dev/null < /dev/null)
+[ "$reduits" = "$(printf 'rag3db-native\trag3db-native\nrag3db-native,code\trag3db-native,code')" ] || echc "jeux réduits : $reduits"
+CHECK_FEATURES_SETS="rag3db-natif" timeout 20 bash "$ICI/scripts/check_features.sh" --jeux > /dev/null 2>&1 && echc "un jeu inconnu de la matrice est accepté"
 echo "VERT  test_check_features ($(printf '%s\n' "$liste" | wc -l) jeux)"
