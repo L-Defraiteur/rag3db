@@ -8,6 +8,13 @@
 //! needs offered. The real mode (DeepSeek, the expected model guarded, a cap per attempt) comes when the demo host's cap
 //! is decided. Played by hand, never in a pass: `#[ignore]`, `--features navigateur`; its proofs in
 //! `RAG3WEAVER_PASSE_PREUVES` (a folder kept), else a temporary one.
+//!
+//! **The real model is a private declaration** (Lucie, 5 December 2026: the internal trials of real agents go through her
+//! personal plan, by a relay of her machine): `RAG3WEAVER_PASSE_MODELES` names a copy, outside the repository, of the
+//! relay's `models.example.json` — `models.llm`, its address, its model and the environment variable of its local key,
+//! which the relay's client gives to the command. Nothing of the relay is in the repository, nor any key. Before any
+//! recurring use, one real turn with one tool checks the model, the result and the usage
+//! (`a_real_turn_with_one_tool_reaches_the_declared_model`).
 #![cfg(all(feature = "rag3db-native", feature = "code", target_os = "linux"))]
 
 use std::path::{Path, PathBuf};
@@ -160,4 +167,59 @@ fn a_real_pass_of_the_shop_is_ready_up_to_the_button() {
     let (status, _) = crate::daemon_host::tests::demander("POST", &format!("{base}/arret"), Some("j"));
     assert_eq!(status, 200);
     thread.join().unwrap();
+}
+
+/// The private declaration of the real model (`RAG3WEAVER_PASSE_MODELES`), its `models.llm`.
+#[cfg(feature = "openai-llm")]
+fn private_llm() -> crate::model_source::ModelSource {
+    let path = std::env::var_os("RAG3WEAVER_PASSE_MODELES").unwrap_or_else(|| panic!("RAG3WEAVER_PASSE_MODELES: the private copy of the relay's models.example.json"));
+    let v: Value = serde_json::from_slice(&std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", Path::new(&path).display()))).unwrap();
+    serde_json::from_value(v["models"]["llm"].clone()).unwrap_or_else(|e| panic!("models.llm: {e}"))
+}
+
+/// **One real turn with one tool reaches the declared model** (the relay's own rule, before any recurring use): the
+/// model asks the one tool offered, with the argument the question gives; given its result, it answers with it; each
+/// call says its usage. Its receipt in `RAG3WEAVER_PASSE_PREUVES`.
+#[cfg(feature = "openai-llm")]
+#[test]
+#[ignore = "un tour réel sur le relais privé, joué à la main : -- --ignored a_real_turn_with_one_tool"]
+fn a_real_turn_with_one_tool_reaches_the_declared_model() {
+    use crate::llm::{GenOptions, StringSink, Turn};
+    let source = private_llm();
+    let (llm, origin) = crate::model_source::connect_llm(&source).unwrap_or_else(|e| panic!("the declared model connects: {e}"));
+    let tool = crate::tools::ToolDef {
+        name: "count_rows".into(),
+        description: "Counts the data rows of one sheet of the shop's export, its title, empty lines and TOTAL line left out.".into(),
+        parameters: json!({"type": "object", "properties": {"sheet": {"type": "string", "description": "The sheet's name"}}, "required": ["sheet"], "additionalProperties": false}),
+    };
+    let opts = GenOptions { tools: vec![tool], max_tokens: 1024, ..Default::default() };
+    let mut turns = vec![
+        Turn::system("You answer by using the tools offered when they give the answer."),
+        Turn::user("How many data rows does the sheet « Rayons Magasin Centre » of the shop's export have?"),
+    ];
+    let mut sink = StringSink { text: String::new() };
+    let (first, first_usage) = llm.generate(&turns, &opts, &mut sink).unwrap_or_else(|e| panic!("the first call: {e}"));
+    assert_eq!(first.tool_calls.len(), 1, "one call of the one tool: {first:?} {}", sink.text);
+    let call = first.tool_calls[0].clone();
+    let args: Value = serde_json::from_str(&call.arguments).unwrap_or_else(|e| panic!("its arguments as JSON ({e}): {}", call.arguments));
+    assert_eq!((call.name.as_str(), args["sheet"].as_str()), ("count_rows", Some("Rayons Magasin Centre")), "the tool and its argument: {call:?}");
+    turns.push(Turn::assistant_with_calls(sink.text.clone(), vec![call.clone()]));
+    turns.push(Turn::tool_result(&call.id, &call.name, "17"));
+    let mut sink2 = StringSink { text: String::new() };
+    let (second, second_usage) = llm.generate(&turns, &opts, &mut sink2).unwrap_or_else(|e| panic!("the second call: {e}"));
+    assert!(second.tool_calls.is_empty() && sink2.text.contains("17"), "the answer given with the tool's result: {second:?} « {} »", sink2.text);
+    for (n, u) in [(1, &first_usage), (2, &second_usage)] {
+        assert!(u.prompt_tokens > 0 && u.completion_tokens > 0, "call {n} says its usage: {u:?}");
+    }
+    let receipt = json!({
+        "declared_model": source.model, "llm_name": llm.name(), "origin": format!("{origin:?}"),
+        "call": {"name": call.name, "arguments": args}, "answer": sink2.text,
+        "usage": [{"prompt": first_usage.prompt_tokens, "completion": first_usage.completion_tokens, "reasoning": first_usage.reasoning_tokens, "finish": first_usage.provider_finish},
+                  {"prompt": second_usage.prompt_tokens, "completion": second_usage.completion_tokens, "reasoning": second_usage.reasoning_tokens, "finish": second_usage.provider_finish}],
+    });
+    eprintln!("[tour-reel] {}", serde_json::to_string_pretty(&receipt).unwrap());
+    if let Some(dir) = std::env::var_os("RAG3WEAVER_PASSE_PREUVES") {
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(Path::new(&dir).join("real-turn-one-tool.json"), serde_json::to_vec_pretty(&receipt).unwrap()).unwrap();
+    }
 }
