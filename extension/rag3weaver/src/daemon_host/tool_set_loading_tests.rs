@@ -130,9 +130,81 @@ fn a_set_of_the_table_hides_its_tools_until_it_is_loaded() {
 
     let unknown = result(&tools.call_with(&ToolCall::new("x", LOAD_TOOLS, json!({"set": "slack"}).to_string()), "run", &invocation()));
     assert!(unknown["error"].as_str().unwrap().contains("no tool set « slack »") && unknown["error"].as_str().unwrap().contains("questions"), "{unknown}");
-    // One name, one set: a server of the same name is refused.
+}
+
+/// The person's copy of the table: a set `questions` holding answer_question, and `more` when asked.
+fn questions_table(d: &std::path::Path, shared: bool) {
+    let mut sets = json!({ "questions": { "description": "answering a graph's questions", "tools": [ANSWER_QUESTION] } });
+    if shared {
+        sets["more"] = json!({ "description": "the same tool, in a second set", "tools": [ANSWER_QUESTION] });
+    }
+    copy(d, "teammate/tool_sets.json", json!({ "sets": sets }));
+}
+
+fn host_lines(files: &TeammateFiles) -> String {
+    files.mailbox().iter().filter(|l| l["from"] == "host").map(|l| l["text"].as_str().unwrap_or_default().to_string()).collect::<Vec<_>>().join("\n")
+}
+
+#[test]
+fn a_tool_in_two_sets_is_offered_once_either_is_loaded() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let _close = CloseHost(a.host.clone());
+    questions_table(d.path(), true);
+    let files = TeammateFiles::new(d.path().join("task"), "parent/task");
+    assert!(!defs_of(&a.host, &files, vec![answer_question_tool_def()]).contains(&ANSWER_QUESTION.to_string()));
+    let tools = etanche(&a.host, a.h.clone(), files.clone(), Vec::new());
+    tools.call_with(&ToolCall::new("l", LOAD_TOOLS, json!({"set": "questions"}).to_string()), "run", &invocation());
+    assert!(defs_of(&a.host, &files, vec![answer_question_tool_def()]).contains(&ANSWER_QUESTION.to_string()), "loaded by one of its sets");
+    let call = ToolCall::new("q", ANSWER_QUESTION, json!({"handle": "h", "answer": "x"}).to_string());
+    assert!(a.host.call_tool_set(&files, &call).is_none(), "its call goes on to its one implementation");
+}
+
+#[test]
+fn a_servers_table_in_error_leaves_the_tables_sets_closed_and_says_it() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let _close = CloseHost(a.host.clone());
+    questions_table(d.path(), false);
+    copy(d.path(), "mcp/servers.json", json!({ "servers": { "slack": { "transport": "http", "command": "x" } } }));
+    let files = TeammateFiles::new(d.path().join("task"), "parent/task");
+    let offered = defs_of(&a.host, &files, vec![answer_question_tool_def()]);
+    assert_eq!(offered, [LOAD_TOOLS], "the table's set stays closed: {offered:?}");
+    assert!(host_lines(&files).contains("« slack »"), "the servers' error is said: {}", host_lines(&files));
+    let tools = etanche(&a.host, a.h.clone(), files.clone(), Vec::new());
+    let refused = result(&tools.call_with(&ToolCall::new("q", ANSWER_QUESTION, json!({"handle": "h", "answer": "x"}).to_string()), "run", &invocation()));
+    assert!(refused["error"].as_str().unwrap().contains("« questions »"), "{refused}");
+    let loaded = result(&tools.call_with(&ToolCall::new("l", LOAD_TOOLS, json!({"set": "questions"}).to_string()), "run", &invocation()));
+    assert_eq!(loaded["ok"], json!(true), "the table's sets still load: {loaded}");
+}
+
+#[test]
+fn a_server_named_as_a_set_never_opens_that_set() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let _close = CloseHost(a.host.clone());
+    questions_table(d.path(), false);
     let mut clash = servers_table(&[], 30);
     clash["servers"]["questions"] = clash["servers"]["fake"].clone();
     copy(d.path(), "mcp/servers.json", clash);
-    assert!(a.host.tool_sets().err().unwrap().contains("« questions » is both"));
+    let files = TeammateFiles::new(d.path().join("task"), "parent/task");
+    let offered = defs_of(&a.host, &files, vec![answer_question_tool_def()]);
+    assert!(!offered.contains(&ANSWER_QUESTION.to_string()), "one name, one set: the clash closes, never opens: {offered:?}");
+    assert!(host_lines(&files).contains("« questions » is both"), "{}", host_lines(&files));
+    let refused = a.host.call_tool_set(&files, &ToolCall::new("q", ANSWER_QUESTION, "{}")).expect("refused, not let through");
+    assert_eq!(result(&refused)["ok"], json!(false));
+}
+
+#[test]
+fn an_unreadable_table_of_sets_is_said_and_loads_nothing() {
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let _close = CloseHost(a.host.clone());
+    copy(d.path(), "teammate/tool_sets.json", json!({ "sets": 3 }));
+    let files = TeammateFiles::new(d.path().join("task"), "parent/task");
+    defs_of(&a.host, &files, Vec::new());
+    assert!(host_lines(&files).contains("`sets` is not an object"), "{}", host_lines(&files));
+    let refused = a.host.call_tool_set(&files, &ToolCall::new("l", LOAD_TOOLS, json!({"set": "questions"}).to_string()));
+    let refused = result(&refused.expect("load_tools is the host's"));
+    assert!(refused["ok"] == json!(false) && refused["error"].as_str().unwrap().contains("`sets` is not an object"), "{refused}");
 }
