@@ -294,14 +294,14 @@ fn compatibility(
             .map(|a| a.iter().filter_map(|h| h.as_str().map(str::to_string)).collect())
             .unwrap_or_default()
     };
-    let ajoutes: Vec<String> = hosts(candidate).difference(&hosts(local)).cloned().collect();
-    if !ajoutes.is_empty() {
+    let added: Vec<String> = hosts(candidate).difference(&hosts(local)).cloned().collect();
+    if !added.is_empty() {
         errors.push(refusal(
             RefusalKind::Compatibility,
             format!("{manifest_name}#/infra/hosts"),
             format!(
                 "change les machines qu'un nœud d'infra peut joindre ({}) : à qualifier hors de ce plan",
-                ajoutes.join(", ")
+                added.join(", ")
             ),
         ));
     }
@@ -909,7 +909,7 @@ mod tests {
     /// **`infra.hosts` dit quelles machines un nœud d'infra peut joindre** (5 décembre 2026) : un plan qui en ajoute
     /// une n'est pas un changement silencieux, et il nomme ce qu'il ajoute ; un plan qui en retire ne fait que restreindre.
     #[test]
-    fn widening_infra_hosts_is_not_a_silent_change_and_narrowing_passes() {
+    fn widening_infra_hosts_is_not_a_silent_change_and_narrowing_is_allowed() {
         let b = edit(&fixture(), |v| v["infra"] = json!({"hosts": ["luciepc"]}));
         plan(&[b.clone()], &b, &b, "backend.json").expect("le paquet de départ, avec un hôte déclaré, est valide");
         let t = edit(&b, |v| v["infra"] = json!({"hosts": ["luciepc", "scaleway-1"]}));
@@ -918,12 +918,12 @@ mod tests {
             e.iter().any(|r| r.kind == RefusalKind::Compatibility && r.path.ends_with("#/infra/hosts") && r.reason.contains("scaleway-1")),
             "{e:?}"
         );
-        let sans = edit(&fixture(), |_| {});
-        let e = plan(&[sans.clone()], &sans, &b, "backend.json").expect_err("déclarer infra là où il n'y en avait pas");
+        let without = edit(&fixture(), |_| {});
+        let e = plan(&[without.clone()], &without, &b, "backend.json").expect_err("déclarer infra là où il n'y en avait pas");
         assert!(e.iter().any(|r| r.path.ends_with("#/infra/hosts") && r.reason.contains("luciepc")), "{e:?}");
-        let moins = edit(&b, |v| v["infra"] = json!({"hosts": []}));
-        plan(&[b.clone()], &b, &moins, "backend.json").expect("retirer un hôte ne fait que restreindre");
-        plan(&[b.clone()], &b, &sans, "backend.json").expect("retirer infra entier ne fait que restreindre");
+        let fewer = edit(&b, |v| v["infra"] = json!({"hosts": []}));
+        plan(&[b.clone()], &b, &fewer, "backend.json").expect("retirer un hôte ne fait que restreindre");
+        plan(&[b.clone()], &b, &without, "backend.json").expect("retirer infra entier ne fait que restreindre");
     }
 
     /// Le gabarit jinja d'un fichier miroir (`entities.*.files.template`) rend les fichiers
