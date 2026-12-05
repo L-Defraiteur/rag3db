@@ -192,4 +192,24 @@ fn a_dirty_shop_export_answers_a_customer_and_foils_its_traps() {
     for (trap, kind) in expected["traps"].as_object().unwrap() {
         assert!(!eans.contains(trap), "the {kind} {trap} foiled: {found}");
     }
+
+    // 4. The same request in one selection (5 December 2026): a dotted filter crosses the relation, by the related
+    // entity's name (`Produit.labels`) or by the relation's (`releve_de.labels`), through the catalogue's relations; a
+    // path whose relation does not exist is refused, naming it.
+    let one = "%% tool: probe\n%% description: one selection\n%% param: filter json! -- The filter\n%% result: s.results\ngraph LR\n    s[\"SelectRecordsNode(entity='Releve', filter=$filter, limit=0)\"]\n";
+    for related in ["Produit", "releve_de"] {
+        let filter = json!({"must": [
+            {"field": {"key": "prix_ttc", "value": [{"op": "lt", "value": 3}]}},
+            {"field": {"key": format!("{related}.categories"), "value": [{"op": "has_any", "value": ["en:breakfast-cereals"]}]}},
+            {"field": {"key": format!("{related}.labels"), "value": [{"op": "has_any", "value": ["en:no-gluten"]}]}}
+        ]});
+        let found = play(&backend, one, json!({"filter": filter}));
+        let (_, hits) = records(&backend, &found);
+        let mut got: Vec<String> = hits.iter().map(|r| r["ean"].as_str().unwrap_or_default().to_string()).collect();
+        got.sort();
+        assert_eq!(got, answers, "{related}.…: the same five answers in one selection: {found}");
+    }
+    let nowhere = json!({"field": {"key": "Fournisseur.nom", "value": "x"}});
+    let refused = backend.call("run_graph", json!({"mermaid": one, "arguments": {"filter": nowhere}, "dry_run": false})).map(|r| r.to_string()).unwrap_or_else(|e| e);
+    assert!(refused.contains("Fournisseur"), "a path to no relation is refused, naming it: {refused}");
 }
