@@ -1,0 +1,52 @@
+# Réutiliser une vue de PR depuis le parent, puis chercher dans son diff
+
+- **État** : ouvert
+- **Famille** : produit
+- **Gravité** : bloquant pour relire une branche déjà préparée par un autre agent depuis le projet.
+- **Atteignable en service** : oui, deux sessions distinctes autorisées d'un même projet.
+- **Touche rag3weaver** : oui (catalogue des vues, contexte de lecture, recherche et diff).
+- **Pour** : recherche ; architecture pour l'exposition au modèle/catalogue commun.
+- **Signalé par** : Lucie, reprise du 5 décembre relayée par C7.
+
+## Sources et frontières avant témoin
+
+Parent existant : arbre-principal/tickets/2026-11-16-les-vues-des-worktrees-des-sessions.md.
+Cadrages : recherche/16-11-2026/01-la-vue-des-outils.md ; arbre-principal/
+20-11-2026/02-les-outils-des-vues.md ; rag3weaver-archi/20-11-2026/
+01-le-sous-agent-a-vues.md. Défauts historiques distincts : TTY21nov sur
+open/use/read et Recherche21nov sur la montre de couche. Ne pas les rejouer
+ni les dire corrigés à partir de cette reprise.
+
+Les primitives vues/read view, host.views/use_view/open_view et diff de vue
+existent. Les quatre outils de vues sont ajoutés par le CLIENT MCP dans
+daemon_client::outils_des_vues, pas déclarés automatiquement au modèle natif.
+Le diff de vue existant vise le non-poussé ; ce n'est pas automatiquement le
+diff d'une PR aux deux SHAs choisis. Une vue donne l'état complet visible,
+pas seulement les lignes modifiées. Toute restriction doit se composer avec
+l'autorisation et la visibilité, sans filtre post-top-k qui masquerait des
+résultats pertinents ; une occurrence du même terme hors diff est le contrôle.
+
+## Un seul témoin, arrêt au premier maillon
+
+Fixture locale sans GitHub/service/fournisseur : deux commits base/tête,
+marqueur commun sur ligne inchangée et nouvelle ligne de PR. A a une vraie
+vue/worktree déjà créée et publiée par les primitives. B est une tâche
+native distincte issue du parent sans index de code ; appartenance projet,
+ensemble de vues et droits lecture donnés par le propriétaire comme PRÉREQUIS,
+pas comme preuve de découverte. Le modèle scripté ne reçoit ni layer ni chemin
+A dans sa demande. Contrôle hôte views de B capturé séparément, sans injection
+de son résultat dans le tour du modèle. Capturer les vrais outils offerts.
+Premier juge : primitive de découverte de vue réutilisable depuis le catalogue
+natif (views existant) ; si absente, STOP, aucune lecture/recherche ou création
+supplémentaire de worktree PR. Aucun faux outil ajouté au catalogue.
+
+Suite NON qualifiée si premier juge rouge : retrouver la référence, la réutiliser
+après droits effectifs, recherche indexed sous cette vue, restriction explicite
+base/tête aux lignes modifiées, occurrence hors diff exclue. Pas d'API ou
+schéma de masque inventé pour faire passer le témoin. GET/views du contrôleur
+et catalogue du modèle sont deux chemins distincts. Absence d'un outil natif
+ne prouve pas l'absence des API HTTP/MCP ni l'impossibilité de tout contournement.
+
+Pour relais C7/Archi : Recherche garde ce témoin et l'oracle vue/diff ; Archi
+est à coordonner pour le catalogue natif commun et l'ensemble des vues de
+l'enfant. Aucun patch de catalogue, autorisation, couche ou runtime ici.

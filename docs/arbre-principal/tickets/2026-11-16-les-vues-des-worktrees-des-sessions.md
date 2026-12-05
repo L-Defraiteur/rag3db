@@ -24,3 +24,13 @@
 Témoins rouges d'abord, dans `src/backend.rs` (module de tests) : une recherche sous `view: {worktree: <test>}` voit
 le fichier non commité de ce worktree et pas celui du backend ; une invocation avec `context.view` lit cette vue
 sans `view` dans les arguments. Bloqué par 2a′-3 (aucune couche de worktree n'a de génération avant lui).
+
+## Extension de recette PR partagée, 5 décembre
+
+Fils Recherche : docs/recherche/tickets/2026-12-05-reutiliser-une-vue-de-pr-depuis-le-parent-et-restreindre-au-diff.md.
+Deux sessions autorisées, A a déjà sa vue/worktree ; B la découvre depuis le
+parent et la réutilise sans second arbre, puis recherche restreinte base/tête
+aux lignes modifiées avec contrôle hors diff. Découverte, droits et masque
+restent distincts. Un témoin ciblé, arrêt au premier maillon manquant ; pas
+une relance des anciens témoins de montre/fraîcheur. Catalogue natif à
+coordonner avec Archi via relais C7 ; aucun nouveau registre proposé.
