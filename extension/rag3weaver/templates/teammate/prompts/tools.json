@@ -1,0 +1,386 @@
+{
+  "edit_plan": {
+    "description": "Tes mini-plans. `plan` en ouvre un (request, proposal, items) quand aucun n'est actif ; `item` change ou ajoute un élément du plan actif ; `remove` en retire un ; `continue` dit qu'une demande nouvelle rejoint le plan actif ; `pause` {reason} le met en pause ; `resume` <number> en reprend un ; `close` {outcome accomplished|obsolete, reason, number?, concepts?} le clôt. Une question posée part dans la boîte du superviseur.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "object",
+          "description": "ouvre un plan, quand aucun n'est actif",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "la demande telle que tu la comprends"
+            },
+            "proposal": {
+              "type": "string",
+              "description": "ce que tu proposes"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "l'identifiant court de l'élément, stable dans le plan (exemple : « lire-la-porte »)"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "ce que l'élément fait, en une phrase"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "doing",
+                      "done",
+                      "blocked",
+                      "dropped"
+                    ],
+                    "description": "l'état de l'élément ; todo à sa création"
+                  },
+                  "alone": {
+                    "type": "boolean",
+                    "description": "true si tu peux le faire sans validation du superviseur"
+                  },
+                  "question": {
+                    "type": "string",
+                    "description": "la question posée au superviseur, si l'élément demande une validation"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "pourquoi l'élément est bloqué ou abandonné ; vide sinon"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              },
+              "description": "les éléments du plan, dans l'ordre où tu les feras"
+            }
+          },
+          "required": [
+            "request",
+            "proposal",
+            "items"
+          ]
+        },
+        "item": {
+          "description": "change ou ajoute un élément du plan actif, par son id",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "l'identifiant court de l'élément, stable dans le plan (exemple : « lire-la-porte »)"
+            },
+            "text": {
+              "type": "string",
+              "description": "ce que l'élément fait, en une phrase"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "todo",
+                "doing",
+                "done",
+                "blocked",
+                "dropped"
+              ],
+              "description": "l'état de l'élément ; todo à sa création"
+            },
+            "alone": {
+              "type": "boolean",
+              "description": "true si tu peux le faire sans validation du superviseur"
+            },
+            "question": {
+              "type": "string",
+              "description": "la question posée au superviseur, si l'élément demande une validation"
+            },
+            "reason": {
+              "type": "string",
+              "description": "pourquoi l'élément est bloqué ou abandonné ; vide sinon"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "remove": {
+          "type": "string",
+          "description": "l'id d'un élément à retirer"
+        },
+        "continue": {
+          "type": "boolean",
+          "description": "true : la demande nouvelle rejoint le plan actif, ou attend qu'il finisse"
+        },
+        "pause": {
+          "type": "object",
+          "description": "met le plan actif en pause, pour une demande nouvelle",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "pourquoi le plan s'interrompt"
+            }
+          },
+          "required": [
+            "reason"
+          ]
+        },
+        "resume": {
+          "type": "integer",
+          "description": "le numéro d'un plan en pause"
+        },
+        "close": {
+          "type": "object",
+          "description": "clôt un plan, accompli ou obsolète",
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "accomplished",
+                "obsolete"
+              ],
+              "description": "accomplished quand il est fait, obsolete quand il n'a plus lieu d'être"
+            },
+            "reason": {
+              "type": "string",
+              "description": "pourquoi il se clôt, en une phrase"
+            },
+            "number": {
+              "type": "integer",
+              "description": "le plan à clore ; sans lui, l'actif"
+            },
+            "concepts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "les notions que ce plan a touchées, en mots (une indication pour la mémoire)"
+            }
+          },
+          "required": [
+            "outcome",
+            "reason"
+          ]
+        }
+      }
+    }
+  },
+  "step_done": {
+    "description": "Finit le pas : l'élément travaillé (vide sans plan), s'il a réussi, ce qui est fait, ce qui reste. Réussi, l'élément passe à done. Le pas s'arrête ici ; le suivant commence par la boîte et les plans.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string",
+          "description": "l'id de l'élément travaillé ; vide (\"\") sans plan"
+        },
+        "succeeded": {
+          "type": "boolean",
+          "description": "true si le pas a fait ce qu'il visait ; l'élément passe alors à done"
+        },
+        "done": {
+          "type": "string",
+          "description": "ce que le pas a fait, en une phrase (exemple : « le test rouge passe, la porte refuse sccache »)"
+        },
+        "remaining": {
+          "type": "string",
+          "description": "ce qui reste ; vide (\"\") quand rien ne reste, sinon un pas suivant part"
+        }
+      },
+      "required": [
+        "item",
+        "succeeded",
+        "done",
+        "remaining"
+      ]
+    }
+  },
+  "suggest": {
+    "description": "Propose au superviseur une direction hors du plan (« voudrais-tu qu'on pousse dans ce sens ? »), avec l'id de l'élément qu'elle ouvrirait. Tu continues le plan courant sans attendre ; tu n'ouvres pas cette direction sans sa réponse.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "la direction proposée, en une ou deux phrases"
+        },
+        "item": {
+          "type": "string",
+          "description": "l'id de l'élément que la proposition ouvrirait"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  "notify_user": {
+    "description": "Send a brief update directly to the user during work. Use it when an important discovery, an obstacle or your next action is worth sharing. Include the address, path or result when something the user is waiting for is ready. Routine tool calls may stay silent.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "what is done, in one short sentence, in her language"
+        },
+        "link": {
+          "type": "string",
+          "description": "the address or the path that serves her (example: http://localhost:5173/)"
+        }
+      },
+      "required": [
+        "message"
+      ]
+    }
+  },
+  "report": {
+    "description": "Écrit au superviseur, dans sa boîte. À une demande de texte (une présentation, une explication, un résumé), c'est le texte lui-même, tel qu'il est à lire, jamais une phrase qui le décrit ; après un travail d'outils, ce qui a été fait, ce qui attend, ce que tu as décidé.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "le texte à lire par le superviseur, tel quel : titres, listes et gras gardés"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  "fetch": {
+    "description": "Read a web page: its readable text (no script, no style, no markup), its HTTP status, its type, its final address and the redirects followed. The text is cut at max_bytes, and the cut is said. A local address (this machine, the local network) is refused unless teammate.fetch.allow_local says otherwise; an HTTP error is said with the page's own text.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "the address to read, with its scheme (example: « https://docs.rs/ureq/latest/ureq/ »)"
+        },
+        "max_bytes": {
+          "type": "integer",
+          "description": "the most text bytes to bring back; default and ceiling: teammate.fetch.max_bytes (100 000)"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  },
+  "web_search": {
+    "description": "Search the web: Gemini answers the query with Google Search grounding, on Vertex, and gives the queries it ran and its sources — each with its title, its address, the passages of the answer it supports and its provenance. The sources are bounded (teammate.web_search.max_sources), and the cut is said. Read a source in full with fetch. Refused, with the reason, when the search model is not Gemini on Vertex.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "the question or the words to search for, as you would type them (example: « what did Rust 1.98 stabilise? »)"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  "read_image": {
+    "description": "Read an image: a model that sees describes it for you (the role vision of templates/models/roles.json). Give the path of an image of your tree (png, jpg, webp, gif), or the path a request's image attached gives; by default it describes what is visible, the text read as written, the layout, what looks broken or missing. Give `prompt` to ask something precise instead (example: « is the 3D scene shown on the right? »). It says which model described it.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "the image's path, relative to your tree, or absolute in your tree or among the request's images"
+        },
+        "prompt": {
+          "type": "string",
+          "description": "what to ask the model about the image, in the place of the default description"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  },
+  "send_to_session": {
+    "description": "Write to another agent session (Claude Code or a peer) in the sessions registry. `to` is its name, or the address a received line carries (reply_to_address, « uds:… »). A request whose text is a <cross-session-message from-name=… > came from such a session: answer it with this tool, to that session, not with report. The message is kept in your mailbox.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "string",
+          "description": "the session's name, or a uds: address"
+        },
+        "text": {
+          "type": "string",
+          "description": "the message itself, as the session will read it"
+        }
+      },
+      "required": [
+        "to",
+        "text"
+      ]
+    }
+  },
+  "browser_tabs": {
+    "description": "List the browser tabs you may take, or take one (claim). A tab whose page is outside the declared domains (teammate.browser.domains) is listed as such and cannot be taken.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "claim": {
+          "type": "string",
+          "description": "the id of the tab to take (as browser_tabs lists it); absent, the tabs are only listed"
+        }
+      }
+    }
+  },
+  "browser_read": {
+    "description": "Read a taken tab's page: its accessibility tree (aria, each element with its [ref=…], which the writing tools will take), its visible text, or only its address and title. Bounded at max_chars, and the cut is said. Secret fields (passwords, codes, tokens, cards) are never read: their value is masked, and the masked count is given.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "tab_id": {
+          "type": "string",
+          "description": "the id of a tab you took with browser_tabs"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "aria",
+            "text",
+            "url"
+          ],
+          "description": "aria: the accessibility tree with its refs; text: the visible text; url: only the address and the title"
+        },
+        "max_chars": {
+          "type": "integer",
+          "description": "the most characters to bring back; default and ceiling: teammate.browser.max_chars (20 000)"
+        }
+      },
+      "required": [
+        "tab_id",
+        "mode"
+      ]
+    }
+  },
+  "browser_console": {
+    "description": "Read a taken tab's console: its messages and uncaught errors, each with its time, its level and its text, from the sequence `since` on.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "tab_id": {
+          "type": "string",
+          "description": "the id of a tab you took with browser_tabs"
+        },
+        "since": {
+          "type": "integer",
+          "description": "the sequence after which to read (the `next` a previous read gave); absent, from the start"
+        }
+      },
+      "required": [
+        "tab_id"
+      ]
+    }
+  }
+}

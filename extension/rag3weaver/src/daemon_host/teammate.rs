@@ -556,6 +556,7 @@ pub fn mailbox_topic(task: &str) -> String {
 /// **Ce qu'un pas sait de lui-même** : les outils de l'équipier s'en servent,
 /// la boucle le lit après le tour.
 pub struct Step {
+    tool_wording: super::tool_contracts::Overrides,
     /// The model of the role `vision`, resolved at the call of `read_image`; `None` without a host (24 Nov 2026).
     pub vision: Option<VisionModel>,
     /// The prompt of a description: the user's `describe_image.md`, else the delivered one.
@@ -835,6 +836,7 @@ impl Step {
 
     pub fn new(files: TeammateFiles, task: &str, request: &str, bus: Option<crate::events::EventBus>, number: usize) -> Self {
         Self {
+            tool_wording: Default::default(),
             vision: None,
             describe_prompt: String::new(),
             image_root: None,
@@ -1578,35 +1580,17 @@ impl Step {
 
     /// send_to_session, given to a paired task's teammate only (mode pair, lot 3).
     pub fn send_to_session_def() -> ToolDef {
-        ToolDef {
-            name: SEND_TO_SESSION.into(),
-            description: "Write to another agent session (Claude Code or a peer) in the sessions registry. `to` is its name, or the address a received line carries (reply_to_address, « uds:… »). A request whose text is a <cross-session-message from-name=… > came from such a session: answer it with this tool, to that session, not with report. The message is kept in your mailbox.".into(),
-            parameters: json!({ "type": "object", "properties": { "to": { "type": "string", "description": "the session's name, or a uds: address" }, "text": { "type": "string", "description": "the message itself, as the session will read it" } }, "required": ["to", "text"] }),
-        }
+        super::tool_contracts::shipped(SEND_TO_SESSION)
     }
 
     /// fetch, the teammate's page reader (the teammate's base, 20 November 2026).
     pub fn fetch_def() -> ToolDef {
-        ToolDef {
-            name: FETCH.into(),
-            description: "Read a web page: its readable text (no script, no style, no markup), its HTTP status, its type, its final address and the redirects followed. The text is cut at max_bytes, and the cut is said. A local address (this machine, the local network) is refused unless teammate.fetch.allow_local says otherwise; an HTTP error is said with the page's own text.".into(),
-            parameters: json!({ "type": "object", "properties": {
-                "url": { "type": "string", "description": "the address to read, with its scheme (example: « https://docs.rs/ureq/latest/ureq/ »)" },
-                "max_bytes": { "type": "integer", "description": "the most text bytes to bring back; default and ceiling: teammate.fetch.max_bytes (100 000)" }
-            }, "required": ["url"] }),
-        }
+        super::tool_contracts::shipped(FETCH)
     }
 
     /// **read_image**: an image of the task described by the model of the role `vision` (Lucie, 24 November 2026).
     pub fn read_image_def() -> ToolDef {
-        ToolDef {
-            name: READ_IMAGE.into(),
-            description: "Read an image: a model that sees describes it for you (the role vision of templates/models/roles.json). Give the path of an image of your tree (png, jpg, webp, gif), or the path a request's image attached gives; by default it describes what is visible, the text read as written, the layout, what looks broken or missing. Give `prompt` to ask something precise instead (example: « is the 3D scene shown on the right? »). It says which model described it.".into(),
-            parameters: json!({ "type": "object", "properties": {
-                "path": { "type": "string", "description": "the image's path, relative to your tree, or absolute in your tree or among the request's images" },
-                "prompt": { "type": "string", "description": "what to ask the model about the image, in the place of the default description" }
-            }, "required": ["path"] }),
-        }
+        super::tool_contracts::shipped(READ_IMAGE)
     }
 
     /// **Reads an image for the agent** (24 Nov 2026): the file found in the task's tree or among its images, given to
@@ -1633,97 +1617,11 @@ impl Step {
 
     /// web_search, the teammate's search by Gemini's grounding on Vertex (the teammate's base, 20 November 2026).
     pub fn web_search_def() -> ToolDef {
-        ToolDef {
-            name: WEB_SEARCH.into(),
-            description: "Search the web: Gemini answers the query with Google Search grounding, on Vertex, and gives the queries it ran and its sources — each with its title, its address, the passages of the answer it supports and its provenance. The sources are bounded (teammate.web_search.max_sources), and the cut is said. Read a source in full with fetch. Refused, with the reason, when the search model is not Gemini on Vertex.".into(),
-            parameters: json!({ "type": "object", "properties": {
-                "query": { "type": "string", "description": "the question or the words to search for, as you would type them (example: « what did Rust 1.98 stabilise? »)" }
-            }, "required": ["query"] }),
-        }
+        super::tool_contracts::shipped(WEB_SEARCH)
     }
 
     pub fn tool_defs() -> Vec<ToolDef> {
-        let item = json!({
-            "type": "object",
-            "properties": {
-                "id": { "type": "string", "description": "l'identifiant court de l'élément, stable dans le plan (exemple : « lire-la-porte »)" },
-                "text": { "type": "string", "description": "ce que l'élément fait, en une phrase" },
-                "status": { "type": "string", "enum": ["todo", "doing", "done", "blocked", "dropped"], "description": "l'état de l'élément ; todo à sa création" },
-                "alone": { "type": "boolean", "description": "true si tu peux le faire sans validation du superviseur" },
-                "question": { "type": "string", "description": "la question posée au superviseur, si l'élément demande une validation" },
-                "reason": { "type": "string", "description": "pourquoi l'élément est bloqué ou abandonné ; vide sinon" }
-            },
-            "required": ["id"]
-        });
-        vec![
-            ToolDef {
-                name: EDIT_PLAN.into(),
-                description: "Tes mini-plans. `plan` en ouvre un (request, proposal, items) quand aucun n'est actif ; `item` change ou ajoute un élément du plan actif ; `remove` en retire un ; `continue` dit qu'une demande nouvelle rejoint le plan actif ; `pause` {reason} le met en pause ; `resume` <number> en reprend un ; `close` {outcome accomplished|obsolete, reason, number?, concepts?} le clôt. Une question posée part dans la boîte du superviseur.".into(),
-                parameters: json!({
-                    "type": "object",
-                    "properties": {
-                        "plan": {
-                            "type": "object",
-                            "description": "ouvre un plan, quand aucun n'est actif",
-                            "properties": {
-                                "request": { "type": "string", "description": "la demande telle que tu la comprends" },
-                                "proposal": { "type": "string", "description": "ce que tu proposes" },
-                                "items": { "type": "array", "items": item.clone(), "description": "les éléments du plan, dans l'ordre où tu les feras" }
-                            },
-                            "required": ["request", "proposal", "items"]
-                        },
-                        "item": { "description": "change ou ajoute un élément du plan actif, par son id", "type": "object", "properties": item["properties"].clone(), "required": item["required"].clone() },
-                        "remove": { "type": "string", "description": "l'id d'un élément à retirer" },
-                        "continue": { "type": "boolean", "description": "true : la demande nouvelle rejoint le plan actif, ou attend qu'il finisse" },
-                        "pause": { "type": "object", "description": "met le plan actif en pause, pour une demande nouvelle", "properties": { "reason": { "type": "string", "description": "pourquoi le plan s'interrompt" } }, "required": ["reason"] },
-                        "resume": { "type": "integer", "description": "le numéro d'un plan en pause" },
-                        "close": {
-                            "type": "object",
-                            "description": "clôt un plan, accompli ou obsolète",
-                            "properties": {
-                                "outcome": { "type": "string", "enum": ["accomplished", "obsolete"], "description": "accomplished quand il est fait, obsolete quand il n'a plus lieu d'être" },
-                                "reason": { "type": "string", "description": "pourquoi il se clôt, en une phrase" },
-                                "number": { "type": "integer", "description": "le plan à clore ; sans lui, l'actif" },
-                                "concepts": { "type": "array", "items": { "type": "string" }, "description": "les notions que ce plan a touchées, en mots (une indication pour la mémoire)" }
-                            },
-                            "required": ["outcome", "reason"]
-                        }
-                    }
-                }),
-            },
-            ToolDef {
-                name: STEP_DONE.into(),
-                description: "Finit le pas : l'élément travaillé (vide sans plan), s'il a réussi, ce qui est fait, ce qui reste. Réussi, l'élément passe à done. Le pas s'arrête ici ; le suivant commence par la boîte et les plans.".into(),
-                parameters: json!({
-                    "type": "object",
-                    "properties": {
-                        "item": { "type": "string", "description": "l'id de l'élément travaillé ; vide (\"\") sans plan" },
-                        "succeeded": { "type": "boolean", "description": "true si le pas a fait ce qu'il visait ; l'élément passe alors à done" },
-                        "done": { "type": "string", "description": "ce que le pas a fait, en une phrase (exemple : « le test rouge passe, la porte refuse sccache »)" },
-                        "remaining": { "type": "string", "description": "ce qui reste ; vide (\"\") quand rien ne reste, sinon un pas suivant part" }
-                    },
-                    "required": ["item", "succeeded", "done", "remaining"]
-                }),
-            },
-            ToolDef {
-                name: SUGGEST.into(),
-                description: "Propose au superviseur une direction hors du plan (« voudrais-tu qu'on pousse dans ce sens ? »), avec l'id de l'élément qu'elle ouvrirait. Tu continues le plan courant sans attendre ; tu n'ouvres pas cette direction sans sa réponse.".into(),
-                parameters: json!({ "type": "object", "properties": { "text": { "type": "string", "description": "la direction proposée, en une ou deux phrases" }, "item": { "type": "string", "description": "l'id de l'élément que la proposition ouvrirait" } }, "required": ["text"] }),
-            },
-            ToolDef {
-                name: NOTIFY_USER.into(),
-                description: "Send a brief update directly to the user during work. Use it when an important discovery, an obstacle or your next action is worth sharing. Include the address, path or result when something the user is waiting for is ready. Routine tool calls may stay silent.".into(),
-                parameters: json!({ "type": "object", "properties": {
-                    "message": { "type": "string", "description": "what is done, in one short sentence, in her language" },
-                    "link": { "type": "string", "description": "the address or the path that serves her (example: http://localhost:5173/)" }
-                }, "required": ["message"] }),
-            },
-            ToolDef {
-                name: REPORT.into(),
-                description: "Écrit au superviseur, dans sa boîte. À une demande de texte (une présentation, une explication, un résumé), c'est le texte lui-même, tel qu'il est à lire, jamais une phrase qui le décrit ; après un travail d'outils, ce qui a été fait, ce qui attend, ce que tu as décidé.".into(),
-                parameters: json!({ "type": "object", "properties": { "text": { "type": "string", "description": "le texte à lire par le superviseur, tel quel : titres, listes et gras gardés" } }, "required": ["text"] }),
-            },
-        ]
+        [EDIT_PLAN, STEP_DONE, SUGGEST, NOTIFY_USER, REPORT].into_iter().map(super::tool_contracts::shipped).collect()
     }
 }
 
@@ -2115,6 +2013,7 @@ impl crate::agent::ToolBox for StepTools<'_> {
         if self.step.pair.is_some() {
             ours.push(Step::send_to_session_def());
         }
+        self.step.tool_wording.apply(&mut ours);
         let mut defs: Vec<ToolDef> = self.inner.tool_defs().into_iter().filter(|d| !ours.iter().any(|o| o.name == d.name)).collect();
         // **With the net, a command may announce its edit** (D4, 30 Nov 2026).
         #[cfg(feature = "code")]
@@ -3462,6 +3361,7 @@ impl DaemonHost {
             }
             step.woke_by = st.woke_by.take();
             // The refusal of a silent step_done, from the user's own template file, read at each step.
+            step.tool_wording = self.tool_wording();
             step = step.with_delivery(st.read, textes.clone()).with_at_step_done(self.at_step_done_graph()).with_markup_markers(self.tool_args_markup()).with_impasse(impasse.clone()).with_thinking(thinking.clone()).with_previous_block(&st.previous_step);
             // **Un pas qui n'aboutit pas ne termine pas l'équipier** : l'échec va
             // dans la boîte et le pas suivant repart de la frontière ; seuls
