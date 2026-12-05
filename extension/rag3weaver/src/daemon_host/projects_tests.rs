@@ -121,3 +121,6 @@ mod recorded_answer;
 
 #[cfg(all(feature="code",feature="rag3db-native",target_os="linux"))]
 mod tty_project_choice;
+
+#[path="projects_tests/presence.rs"]
+mod presence;
