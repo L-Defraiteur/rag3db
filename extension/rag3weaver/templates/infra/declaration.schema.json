@@ -650,7 +650,7 @@
           "title": "Build",
           "x-i18n": {
             "fr": {
-              "description": "Comment il se construit, pour une source dans git.",
+              "description": "Comment il se construit, pour une source dans Git.",
               "title": "Construction"
             }
           },
@@ -799,7 +799,7 @@
           "x-i18n": {
             "fr": {
               "description": "Un dépôt, construit par l'hébergeur.",
-              "title": "Dépôt git"
+              "title": "Dépôt Git"
             }
           }
         },
@@ -846,7 +846,7 @@
       ],
       "x-i18n": {
         "fr": {
-          "description": "D'où vient le code : un dépôt git, une image ou un binaire."
+          "description": "D'où vient le code : un dépôt Git, une image ou un binaire."
         }
       }
     },
