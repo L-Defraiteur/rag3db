@@ -114,3 +114,7 @@ mod human_choice { include!("projects_tests/human_choice.rs"); }
 
 #[path = "projects_tests/project_choice_graph.rs"]
 mod project_choice_graph;
+
+#[cfg(unix)]
+#[path="projects_tests/recorded_answer.rs"]
+mod recorded_answer;
