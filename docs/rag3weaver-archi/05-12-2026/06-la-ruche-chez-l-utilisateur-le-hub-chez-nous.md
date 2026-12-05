@@ -123,14 +123,22 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
   - **Trois emplacements de modèles** par organisation, chacun « fournisseur + modèle + poignée de clé du coffre » :
     1. **le grand modèle** des agents ;
     2. **le modèle d'embarquement**, à trois valeurs (correction de Lucie, 5 décembre 2026) :
-       - **le nôtre, par défaut** : notre nect4r, facturé à l'usage et mesuré par lui. Derrière lui tourne notre
-         service d'embarquement, celui de luciepc par tunnel sécurisé, avec une borne de taille par requête et un
-         service séparé ;
+       - **le nôtre, par défaut, compris dans le forfait avec un quota** (simplification de Lucie, 5 décembre 2026) :
+         un quota par siège et par mois, mis en commun dans l'organisation, plus une franchise d'indexation initiale par
+         machine ; pas de prix à l'usage. Le quota et la franchise sont des **valeurs déclarées du plan**, portées dans
+         la licence. Notre nect4r les mesure. Derrière lui tourne notre service d'embarquement, celui de luciepc par
+         tunnel sécurisé, avec une borne de taille par requête, un service séparé et une **file équitable par
+         organisation**, nos propres passes passant en priorité. Sa capacité, 5 à 6 clients avant tout GPU loué, est ce
+         que la mesure d'embarquement chiffrera pour fixer le quota.
+         **Au quota**, l'indexation du neuf se met en pause, la recherche continue sur ce qui est indexé, et rien n'est
+         perdu. L'IDE le dit et donne les trois sorties : attendre le mois suivant, la clé de l'organisation, ou un
+         modèle local ;
        - **la clé de l'organisation**, si elle en a mis une au mini-coffre ;
        - **un modèle local à la machine**, en option déclarée (le service d'embarquement existe).
        
-       Dans les deux premiers cas, **le texte du code transite chez nous**. L'IDE le dit clairement **avant la première
-       indexation**, avec `estimate` (le volume et le coût prévus), et rien ne part sans l'accord ;
+       Avec le nôtre, **le texte du code transite chez nous** ; avec la clé de l'organisation, chez son fournisseur.
+       L'IDE le dit clairement **avant la première indexation**, avec `estimate` (le volume prévu et sa part du
+       quota), et rien ne part sans l'accord ;
     3. **le petit modèle rapide** : le classifieur du mode automatique, les titres et les résumés, avec un repli
        déclaré sur le grand modèle s'il est vide.
     
@@ -173,7 +181,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 | T1 | l'application : sidecar, icône de barre, notifications, lien `rag3weaver://`, mises à jour signées ; Linux | T0, H2 |
 | S1 | Stripe en mode test, comme connecteur ; webhooks → droits → licence | H3, connecteurs K1-K3 |
 | R1 | le relais, interrupteur à `lucie` ; puis l'étude du chiffrement de bout en bout | H2 |
-| I1 | le mini-coffre de l'organisation (le trousseau commun de t0w3r), la passerelle, les trois emplacements et leur préréglage, l'embarquement par notre nect4r par défaut (facturé, mesuré, rien gardé) ; puis « Mes connexions » dans l'application | H2, T1 |
+| I1 | le mini-coffre de l'organisation (le trousseau commun de t0w3r), la passerelle, les trois emplacements et leur préréglage, l'embarquement par notre nect4r par défaut (compris dans le forfait, quota par siège mis en commun et franchise initiale, valeurs du plan portées dans la licence ; pause de l'indexation au quota ; rien gardé) ; puis « Mes connexions » dans l'application | H2, H3, T1 |
 | H4 | le hub sur Cloud Run et PostgreSQL, avant d'inviter quelqu'un | H1-H3 |
 
 **Ce qui est réutilisé** : les backends déclarés et leurs routes, `public_entry` (l'entrée publique du hub), la crate de
