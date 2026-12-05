@@ -88,3 +88,20 @@ fn a_diff_runs_in_a_graph_and_is_played_dry() {
     let p = out["plan"].downcast::<Value>().unwrap();
     assert_eq!(p["changes"].as_array().unwrap().len(), 2);
 }
+
+/// **An identity may reach inside an item** (`/recurring/interval`), and **a declared object is compared as a subset**
+/// of the read one: a Stripe price declared by its product, amount, currency and interval is « unchanged » against the
+/// price Stripe returns with many more fields; a new amount is a new price, the old one planned away.
+#[test]
+fn an_identity_may_reach_inside_an_item_and_a_declared_object_is_a_subset() {
+    let identity: Vec<String> = ["product", "unit_amount", "currency", "/recurring/interval"].iter().map(|s| s.to_string()).collect();
+    let want = |amount: i64| json!({"product": "prod_V", "unit_amount": amount, "currency": "eur", "recurring": {"interval": "month"}, "active": true});
+    let read = vec![json!({"id": "price_1", "object": "price", "product": "prod_V", "unit_amount": 2000, "currency": "eur",
+                           "recurring": {"interval": "month", "interval_count": 1, "usage_type": "licensed"}, "active": true, "livemode": false})];
+    let same = plan(&[want(2000)], &read, &identity, &["id".into()], true).unwrap();
+    assert_eq!(same["nothing_to_do"], true, "{same}");
+    let more = plan(&[want(2500)], &read, &identity, &["id".into()], true).unwrap();
+    let kinds: Vec<&str> = more["changes"].as_array().unwrap().iter().map(|c| c["kind"].as_str().unwrap()).collect();
+    assert_eq!(kinds.iter().filter(|k| **k == "added").count(), 1, "{more}");
+    assert_eq!(kinds.iter().filter(|k| **k == "removed").count(), 1, "{more}");
+}

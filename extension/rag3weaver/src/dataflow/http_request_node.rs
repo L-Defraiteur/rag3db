@@ -34,6 +34,8 @@ pub struct HttpRequest {
     pub url: String,
     pub headers: Vec<(String, String)>,
     pub body: Option<Value>,
+    /// A form body (`body_encoding: form`): its pairs, in place of `body`.
+    pub form: Vec<(String, String)>,
     pub timeout: Duration,
 }
 
@@ -62,7 +64,13 @@ struct Pagination {
     /// The query parameter that carries the cursor.
     param: String,
     /// A JSON pointer to the next cursor in a response; absent, null or empty: the last page.
-    next: String,
+    #[serde(default)]
+    next: Option<String>,
+    /// Or: the cursor is this pointer in the last item (`/id`), asked while `more` is true (Stripe).
+    #[serde(default)]
+    after_last: Option<String>,
+    #[serde(default)]
+    more: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -78,6 +86,9 @@ struct Config {
     headers: Map<String, Value>,
     #[serde(default)]
     body: Option<Value>,
+    /// `json` (the default) or `form`.
+    #[serde(default = "json_encoding")]
+    body_encoding: String,
     /// A JSON pointer to the list in a response; with it, the node's `items` gathers every page's.
     #[serde(default)]
     items: Option<String>,
@@ -89,6 +100,9 @@ struct Config {
     timeout_s: u64,
 }
 
+fn json_encoding() -> String {
+    "json".into()
+}
 fn get() -> String {
     "GET".into()
 }
@@ -219,6 +233,7 @@ impl Node for HttpRequestNode {
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
         let c = Config::parse(&self.config)?;
+        let _ = (&c.body_encoding, c.pagination.as_ref().map(|p| (&p.after_last, &p.more))); // the red
         let transport = ctx
             .service::<Arc<dyn HttpTransport>>(HTTP_TRANSPORT_SERVICE)
             .cloned()
@@ -250,7 +265,7 @@ impl Node for HttpRequestNode {
             if !credential.query.is_empty() {
                 url.query_pairs_mut().extend_pairs(credential.query.iter());
             }
-            let request = HttpRequest { method: c.method.clone(), url: url.to_string(), headers: headers.clone(), body: c.body.clone(), timeout: Duration::from_secs(c.timeout_s) };
+            let request = HttpRequest { method: c.method.clone(), url: url.to_string(), headers: headers.clone(), body: c.body.clone(), form: vec![], timeout: Duration::from_secs(c.timeout_s) };
             let response = transport
                 .send(&request)
                 .map_err(|e| credential.mask(&format!("HttpRequestNode: {} {}: {e}", c.method, url.host_str().unwrap_or(""))))?;
@@ -265,7 +280,7 @@ impl Node for HttpRequestNode {
                     Some(_) => return Err(format!("HttpRequestNode: {pointer} is not a list in the response")),
                 }
             }
-            let next = c.pagination.as_ref().and_then(|p| response.body.pointer(&p.next)).and_then(|v| match v {
+            let next = c.pagination.as_ref().and_then(|p| p.next.as_deref()).and_then(|n| response.body.pointer(n)).and_then(|v| match v {
                 Value::String(s) if !s.is_empty() => Some(s.clone()),
                 Value::Number(n) => Some(n.to_string()),
                 _ => None,

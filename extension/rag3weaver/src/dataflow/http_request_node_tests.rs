@@ -126,3 +126,59 @@ fn the_network_capability_opens_the_node_to_a_tool_and_nothing_else_does() {
     assert!(allowed_nodes(&ToolPolicy { network: true, ..ToolPolicy::default() }).contains(&"HttpRequestNode"));
     assert_eq!(capacite_pour("HttpRequestNode"), Some("network"));
 }
+
+fn run(config: Value, answers: Vec<(String, Value)>) -> (Result<std::collections::HashMap<String, crate::dataflow::port::PortValue>, String>, Vec<HttpRequest>) {
+    let fake = Arc::new(Fake { answers, asked: Mutex::new(vec![]) });
+    let mut services = crate::dataflow::ServiceRegistry::new();
+    services.register::<Arc<dyn HttpTransport>>(HTTP_TRANSPORT_SERVICE, fake.clone());
+    let mut node = registry().create("HttpRequestNode", "call", &config).unwrap();
+    let mut ctx = crate::dataflow::node::NodeContext::with_services(Arc::new(services));
+    let done = node.execute(&mut ctx).map(|_| ctx.drain_outputs());
+    let asked = fake.asked.lock().unwrap().clone();
+    (done, asked)
+}
+
+/// **A form body** (5 December 2026, Stripe writes only forms): objects nest with brackets, lists of values repeat
+/// `key[]`, booleans and numbers as their text; no JSON body is sent beside it.
+#[test]
+fn a_form_body_nests_objects_and_lists_with_brackets() {
+    let url = "https://api.toy-host.example/v1/prices";
+    let (done, asked) = run(
+        json!({"method": "POST", "url": url, "hosts": ["api.toy-host.example"], "body_encoding": "form",
+               "body": {"product": "prod_1", "unit_amount": 2000, "currency": "eur", "recurring": {"interval": "month"},
+                        "enabled_events": ["a", "b"], "metadata": {"k": "v"}, "active": false}}),
+        vec![(url.into(), json!({"id": "price_2"}))],
+    );
+    done.expect("answered");
+    let mut form = asked[0].form.clone();
+    form.sort();
+    let expected: Vec<(String, String)> = [
+        ("active", "false"), ("currency", "eur"), ("enabled_events[]", "a"), ("enabled_events[]", "b"),
+        ("metadata[k]", "v"), ("product", "prod_1"), ("recurring[interval]", "month"), ("unit_amount", "2000"),
+    ]
+    .iter()
+    .map(|(k, v)| (k.to_string(), v.to_string()))
+    .collect();
+    assert_eq!(form, expected);
+    assert_eq!(asked[0].body, None, "a form is not sent as JSON too");
+    let e = registry().create("HttpRequestNode", "call", &json!({"url": url, "hosts": ["api.toy-host.example"], "body_encoding": "xml"})).err().unwrap();
+    assert!(e.contains("xml"), "an unknown encoding is refused: {e}");
+}
+
+/// **A list that resumes after its last item** (Stripe's `has_more` and `starting_after`): the cursor is the last
+/// item's id, asked again while the response says there is more.
+#[test]
+fn a_list_follows_the_last_items_id_while_there_is_more() {
+    let url = "https://api.toy-host.example/v1/prices?limit=2";
+    let (done, asked) = run(
+        json!({"url": url, "hosts": ["api.toy-host.example"], "items": "/data",
+               "pagination": {"param": "starting_after", "after_last": "/id", "more": "/has_more"}}),
+        vec![
+            (url.into(), json!({"data": [{"id": "p1"}, {"id": "p2"}], "has_more": true})),
+            (format!("{url}&starting_after=p2"), json!({"data": [{"id": "p3"}], "has_more": false})),
+        ],
+    );
+    let out = done.expect("every page");
+    assert_eq!(out["items"].downcast::<Value>().unwrap(), &json!([{"id": "p1"}, {"id": "p2"}, {"id": "p3"}]));
+    assert_eq!(asked.len(), 2);
+}
