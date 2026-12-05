@@ -1,6 +1,6 @@
 # La file d'éviction écrit 8 octets par page du tampon maximal dès l'ouverture d'une base
 
-- **État** : ouvert (2 décembre 2026)
+- **État** : corrigé (5 décembre 2026, branche `eviction-queue-untouched-2`)
 - **Famille** : moteur
 - **Gravité** : mémoire ; une base vide prend 1/512 de son tampon maximal en mémoire résidente, soit 150 Mio par base au défaut du moteur sur un poste de 96 Go
 - **Atteignable en service** : oui. Chaque base ouverte, surtout au défaut du moteur (80 % de la mémoire), ce que rag3weaver garde pour les bases en mémoire (`in_memory_choice`)
@@ -142,3 +142,17 @@ non acquise : arbitrage propriétaire/résolution de ce rouge et périmètre des
 315cas encore non jugés nécessaires avant suite. Pas d'exception historique
 appliquée, pas de passe identique relancée. Libfc64installée conservée ; aucun
 build/test/archive/transferttablette/nettoyage à cette reprise. Ticket ouvert.
+
+## Le correctif
+
+Un candidat range ses deux indices complémentés : la case vide `{UINT32_MAX, INVALID_PAGE_IDX}` vaut zéro bit à
+bit. Le tableau vient de `calloc`, n'est jamais écrit à la construction, et se libère par `free`. Ses candidats sont
+des objets ordinaires (implicit-lifetime), et chaque accès concurrent passe par `std::atomic_ref`. Des static_assert
+vérifient 8 octets, l'alignement, un accès sans verrou, et EMPTY nul. Les pages de la file restent ainsi des pages
+zéro du noyau jusqu'à ce qu'un candidat y soit écrit. Rien d'autre ne change : capacité, insertion, parcours,
+éviction, et `usedMemory`.
+
+**Le témoin** : `EvictionQueueResidentTest.AnEmptyDatabaseDoesNotTouchItsEvictionQueue` ouvre une base vide à 32 Gio
+de tampon, sous un plafond de 16 Mio de mémoire résidente ajoutée. Il est rouge sur efc017258f (65 752 kio ajoutés,
+3 fois sur 3), et vert avec le correctif (3 fois sur 3 sur 1757540d64, puis sur a57fe60a6b, la source reposée
+telle quelle sur master). La passe complète de la source reposée est dans le rapport du lot.
