@@ -40,10 +40,11 @@ fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
     let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
     let model: ChatModel = {
         let seen = seen.clone();
-        Arc::new(move |_| -> Result<Arc<dyn Llm>, String> {
+        Arc::new(move |prepared| -> Result<Arc<dyn Llm>, String> {
+            let observed_manifest = prepared.manifest_path().to_path_buf();
             let seen = seen.clone();
             Ok(Arc::new(CallbackLlm::new("local-project-observer", 32768, move |turns, opts, sink| {
-                seen.lock().unwrap().push(json!({"turns":turns,"tools":opts.tools.iter().map(|t| json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>()}));
+                seen.lock().unwrap().push(json!({"manifest":observed_manifest,"turns":turns,"tools":opts.tools.iter().map(|t| json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>()}));
                 MockLlm::new("Je conserve l'incertitude sur le projet ; aucun pair contacté, aucun message envoyé.")
                     .with_context_len(32768).generate(turns, opts, sink)
             })))
@@ -89,7 +90,7 @@ fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
     let observations=seen.lock().unwrap().clone();
     let ordinary:Vec<_>=host.taches.lock().unwrap().values().filter(|t|t.nom=="ordinary-a"||t.nom=="ordinary-b").cloned().collect();
     let task_contexts:Vec<Value>=ordinary.iter().map(|t|json!({"task":t.nom,"parent":t.parent,"backend":t.id,"agent_key":t.agent_key,
-        "selected_project":t.project,"resolved_project":host.project_of_task(t)})).collect();
+        "manifest":t.manifest,"selected_project":t.project,"resolved_project":host.project_of_task(t)})).collect();
     let mut evidence=json!({"stage":"two_ordinary_clients_finished","binary":binary,"root":root,"declared_projects":declared,
         "projects_before":projects_before,"projects_after":host.projects().unwrap(),"statuses":statuses,"client_outputs":outputs,
         "model_observations":observations,"tasks":task_contexts});
@@ -106,7 +107,9 @@ fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
     println!("ORDINARY_PROJECT_EVIDENCE={evidence}");
     for output in &outputs {
         let session = output["session"].as_str().unwrap();
-        let observed: Vec<_> = observations.iter().filter(|o| o["turns"].to_string().contains(session)).collect();
+        let task = ordinary.iter().find(|t|t.nom==session).expect("the real task for this client");
+        let observed: Vec<_> = observations.iter().filter(|o| o["manifest"] == json!(task.manifest)).collect();
+        assert!(!observed.is_empty(), "actual task backend observations must be present for {session}: {evidence}");
         let exposure = output.to_string() + serde_json::to_string(&observed.iter().map(|o| &o["turns"]).collect::<Vec<_>>()).unwrap().as_str();
         assert!(exposure.contains(project_a)&&exposure.contains(project_b),
             "[first invariant: project resolution or choice] {session} never receives the declared choices for the shared root; implicit association is not a selection: {evidence}");
