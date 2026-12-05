@@ -3,6 +3,12 @@
 Ce qui est en vigueur le 25 octobre 2026, rassemblé par c7 depuis le fil et les mémoires des
 sessions. Court, parce que chaque ligne a coûté un rouge ou un push perdu.
 
+## Pendant le développement applicatif
+
+Consigne de Lucie, 5 décembre 2026. Pour l’applicatif courant de rag3weaver, choisir le plus petit test qui vérifie le résultat demandé. Pour un correctif, observer le défaut puis faire passer ce même test. Si un parcours existant couvre déjà le changement, le réutiliser. Une fois le résultat obtenu, avancer. Ne répéter une passe ou ajouter un cas que pour répondre à une question distincte.
+
+Une erreur de préparation comprise (compilation du témoin, cache, chemin de build) se corrige dans la même session, en conservant le premier diagnostic. Un verdict et son lien dans le ticket suffisent pour la reprise. La passe officielle reste au moment du dépôt. Les changements d’indexation, moteur C++, lucivy ou fork de Burn gardent leurs validations spécialisées. Une modification applicative qui touche la concurrence, les droits ou l’intégrité des données mérite un contrôle ciblé sur ce risque.
+
 ## Avant la passe
 
 - **Tout nouveau travail a un ticket**, y compris une suite de lot, une mesure, une conception
