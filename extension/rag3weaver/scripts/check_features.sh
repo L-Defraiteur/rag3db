@@ -39,6 +39,19 @@ JEUX=(
   # de modèle ; un lot qui casserait nect4r rougit ici, pas au prochain déplacement de son `rev`.
   "nect4r:openai-llm,anthropic-llm"
 )
+# **Reduced sets** (5 Dec. 2026, Lucie's rule for applicative lots): CHECK_FEATURES_SETS="<set>;<set>" plays only these sets
+# of the matrix, the ones the whole lib does not compile; a set the matrix does not hold is refused, so that a typo attests
+# nothing. The journal says it under its head (« SETS reduced: … »), and the pusher refuses such an attestation to a heavy lot.
+if [ -n "${CHECK_FEATURES_SETS:-}" ]; then
+  reduced=()
+  IFS=';' read -ra requested <<< "$CHECK_FEATURES_SETS"
+  for wanted in "${requested[@]}"; do
+    found=""; for jeu in "${JEUX[@]}"; do [ "$jeu" = "$wanted" ] && found=1; done
+    [ -n "$found" ] || { echo "ROUGE  CHECK_FEATURES_SETS : « $wanted » n'est pas un jeu de la matrice" >&2; exit 2; }
+    reduced+=("$wanted")
+  done
+  JEUX=("${reduced[@]}")
+fi
 # Un jeu s'écrit `features` ou `nom:features` ; son nom, sinon ses features, sinon « sans-feature ».
 nom_du_jeu() { case "$1" in *:*) echo "${1%%:*}" ;; "") echo sans-feature ;; *) echo "$1" ;; esac; }
 features_du_jeu() { case "$1" in *:*) echo "${1#*:}" ;; *) echo "$1" ;; esac; }
@@ -51,6 +64,7 @@ ICI="$(cd "$(dirname "$0")/.." && pwd)"
 # La tête jouée et l'état de l'arbre, en tête du journal (20 novembre 2026) : le pousseur exige ce journal, joué sur la
 # tête déposée, arbre propre, comme attestation d'un lot rust.
 echo "TÊTE $(git -C "$ICI" rev-parse HEAD 2>/dev/null)"
+[ -n "${CHECK_FEATURES_SETS:-}" ] && echo "SETS reduced: $CHECK_FEATURES_SETS"
 if [ -z "$(git -C "$ICI/../.." status --porcelain --untracked-files=no -- . ':!extension/rag3weaver/codeparsers' 2>/dev/null)" ]; then echo "ARBRE propre"; else echo "ARBRE modifié"; fi
 . "$ICI/scripts/garde_target.sh"
 garder_le_target "${CARGO_TARGET_DIR:-$ICI/target}" "$ICI" || exit 2

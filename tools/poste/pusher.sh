@@ -472,6 +472,9 @@ enqueue() {
     fi
     if ! grep -qx "ARBRE propre" "$att"; then rm -f "$att"; echo "refusé : l'attestation check_features a été jouée sur un arbre modifié : la rejouer sur la tête déposée, arbre propre" >&2; return 1; fi
     if ! tail -1 "$att" | grep -qE '^CHECK_FEATURES VERT ([0-9]+)/\1$'; then rm -f "$att"; echo "refusé : l'attestation check_features ne finit pas sur « CHECK_FEATURES VERT n/n » ($(tail -1 "$att"))" >&2; return 1; fi
+    # A reduced attestation (« SETS reduced », check_features on two sets) serves an applicative lot only.
+    local sets; sets=$(grep -m1 '^SETS reduced' "$att")
+    if [ -n "$sets" ] && [ "$weight" != applicatif ]; then rm -f "$att"; echo "refusé : attestation réduite ($sets) pour un lot $weight : jouer check_features.sh entier, sans CHECK_FEATURES_SETS" >&2; return 1; fi
     mkdir -p "$D/attestations"; mv "$att" "$D/attestations/$id-$(date +%Y%m%d-%H%M%S).log"
   fi
   # A lot deposited again under the same id takes the rank of its first deposit: behind every lot of the queue first
@@ -733,7 +736,7 @@ replay_rust() { # <id> <journals> <witness> <witness_suite> <extra_suites> → 0
   [ "$extra" = - ] && extra=
   # A timeout at the head of the command (20 Nov., c7): a measure reads the end of a heavy from it, and refuses behind one
   # whose end is unknown. An expiry (124) is an environment red, replayed once.
-  poste_lourd timeout "${PUSHER_PASSE_MAX:-60m}" env CIBLE="$TARGET" SUITE_DU_TEMOIN="$suite" SUITES_EN_PLUS="${extra//,/ }" POSTE_MEM_MAX=32G \
+  poste_lourd timeout "${PUSHER_PASSE_MAX:-60m}" env CIBLE="$TARGET" APPLICATIVE_PASS="${TRAIN_APPLICATIVE:-}" PASS_IDE="${TRAIN_IDE:-}" SUITE_DU_TEMOIN="$suite" SUITES_EN_PLUS="${extra//,/ }" POSTE_MEM_MAX=32G \
     PEAK_FILE="$JR/$J.peak" bash -c '"$@"; rc=$?; cat "/sys/fs/cgroup$(sed -n "s/^0:://p" /proc/self/cgroup)/memory.peak" > "$PEAK_FILE" 2>/dev/null; exit $rc' \
     _ bash "$PASS" "$WTN" "$J" "$witness" - > "$JR/$J.out" 2>&1
   rc=$?
@@ -1084,6 +1087,14 @@ replay_train() { # <line>…
     [ "$x" = - ] || extra="$extra,$x"
   done
   extra=$(echo "${extra#,}" | tr ',' '\n' | awk 'NF && !seen[$0]++' | paste -sd,)
+  # **The applicative pass** (5 Dec. 2026, Lucie's rule): a train whose Rust lots are all applicative (the queue's
+  # eleventh field, see weight_of) plays APPLICATIVE_PASS=1 — its witness, declared suites, the whole lib, check_features
+  # on two sets; PASS_IDE=1 adds the IDE's steps when the train touches what the page reads. A heavy lot, a line written
+  # before the weight, or a mixed train, keeps the full pass; the night's pass of master catches what this one skips.
+  TRAIN_APPLICATIVE=1; TRAIN_IDE=""
+  for line in "$@"; do [ "$(f_ "$line" 4)" = rust ] || continue; [ "$(f_ "$line" 11)" = applicatif ] || TRAIN_APPLICATIVE=""; done
+  if [ -n "$TRAIN_APPLICATIVE" ] && ! g diff --quiet origin/master HEAD -- extension/rag3weaver/ui extension/rag3weaver/templates 'extension/rag3weaver/src/daemon_host*'; then TRAIN_IDE=1; fi
+  [ -n "$TRAIN_APPLICATIVE" ] && log "$TRAIN_LABEL" "passe applicative" "${TRAIN_IDE:+avec le bundle et le navigateur}"
   # A code red carries the folder of its pass's journals to the author (19 Nov., c7: recherche could not find its red).
   JNAME=pusher-$STAMP-$TRAIN_LABEL
   replay_rust "$TRAIN_LABEL" "$JNAME" "$first" "$suite" "${extra:--}"

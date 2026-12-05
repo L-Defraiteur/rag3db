@@ -195,6 +195,17 @@ if [ "$SEUL" = relance ]; then
   [ $c = 0 ] && ! grep -qE "^test (.*::)?${FILTRE##*::}( - should panic)? \.\.\. ok$" $J/relance.log && c=3
   echo "RELANCE code=$c" >> $R; exit $c
 fi
+# **La passe applicative** (5 décembre 2026, règle de Lucie) : le pousseur pose APPLICATIVE_PASS=1 pour un train de lots
+# applicatifs seulement (tools/poste/heavy-paths.txt). Elle joue le témoin, les suites déclarées et exigées, la preuve et la
+# lib entière ; check_features sur les deux jeux que la lib ne compile pas ; ni e2e_lectures ni e2e_code ; le bundle et les
+# témoins navigateur sous PASS_IDE=1 seulement (le train touche ui/, templates/ ou src/daemon_host), ou pour un témoin
+# navigateur. La passe complète de master, la nuit, rattrape ce qu'elle ne joue pas.
+APPLICATIVE=${APPLICATIVE_PASS:-}
+IDE_STEPS=1
+if [ "$APPLICATIVE" = 1 ]; then
+  [ "${PASS_IDE:-}" = 1 ] || [ "${SUITE_DU_TEMOIN:-}" = navigateur ] || IDE_STEPS=""
+  echo "passe applicative : témoin, suites déclarées, lib entière, check_features sur deux jeux${IDE_STEPS:+, bundle et témoins navigateur}" >> $R
+fi
 echo "== témoin" >> $R
 # SUITE_DU_TEMOIN=lib (15 novembre 2026, ticket d'hotfixs) : le témoin est un test de la lib, joué par `run_e2e.sh --lib`.
 # SUITE_DU_TEMOIN=navigateur (19 novembre 2026, c7) : le témoin est un test sous la feature `navigateur`. Dans la lib, il
@@ -252,7 +263,8 @@ if [ -n "${SUITES:-}" ]; then
   LISTE_DES_SUITES="$LISTE_DES_SUITES $EXIGEES_NOMS"
 else
   # La lib n'est pas une suite e2e : elle se rejoue entière à l'étape « lib ».
-  LISTE_DES_SUITES="$EXIGEES_NOMS e2e_lectures e2e_code $(case "${SUITE_DU_TEMOIN:-}" in lib|navigateur|tty) ;; *) echo "${SUITE_DU_TEMOIN:-}" ;; esac) ${SUITES_EN_PLUS:-}"
+  SOCLE_E2E="e2e_lectures e2e_code"; [ "$APPLICATIVE" = 1 ] && SOCLE_E2E=""
+  LISTE_DES_SUITES="$EXIGEES_NOMS $SOCLE_E2E $(case "${SUITE_DU_TEMOIN:-}" in lib|navigateur|tty) ;; *) echo "${SUITE_DU_TEMOIN:-}" ;; esac) ${SUITES_EN_PLUS:-}"
 fi
 JOUEES=""
 # **Le crate du terminal** (19 novembre 2026, trou relevé par tty) : un lot qui touche extension/rag3weaver/tty/ (la suite
@@ -307,7 +319,11 @@ for suite in $(echo $LISTE_DES_SUITES | tr " " "\n" | awk 'NF && !vu[$0]++'); do
 done
 
 echo "== check_features" >> $R
-scripts/check_features.sh > $J/check_features.log 2>&1; c=$?
+if [ "$APPLICATIVE" = 1 ]; then
+  CHECK_FEATURES_SETS="rag3db-native;rag3db-native,code" scripts/check_features.sh > $J/check_features.log 2>&1; c=$?
+else
+  scripts/check_features.sh > $J/check_features.log 2>&1; c=$?
+fi
 tail -7 $J/check_features.log >> $R
 if [ $c -ne 0 ] || grep -q '^ROUGE' $J/check_features.log || ! tail -1 $J/check_features.log | grep -q '^CHECK_FEATURES VERT'; then rouge "check_features"; fi
 
@@ -316,7 +332,7 @@ if [ $c -ne 0 ] || grep -q '^ROUGE' $J/check_features.log || ! tail -1 $J/check_
 # commité laissait master servir un IDE qui n'est pas celui du code, et personne ne le voyait. `--check` rebâtit à part
 # et compare octet pour octet (node 22 et npm, quelques dizaines de secondes). Un contrôle qui n'a pas pu se jouer est
 # rouge : un contrôle non joué n'est pas vert.
-if [ -x scripts/ide_bundle.sh ]; then
+if [ -x scripts/ide_bundle.sh ] && [ -n "$IDE_STEPS" ]; then
   echo "== bundle de l'IDE" >> $R
   timeout 900 scripts/ide_bundle.sh --check > $J/ide_bundle.log 2>&1; c=$?
   tail -2 $J/ide_bundle.log >> $R
@@ -340,7 +356,7 @@ extrait $J/lib.log '^test result|FAILED|panicked' | head -20 >> $R
 
 # Les témoins navigateur (depuis 3ec37ef1e, ignorés dans la lib sans la feature `navigateur`) :
 # une étape à part, après la lib, navigateur exigé (un SAUTÉ y est rouge).
-if [ -x scripts/temoins_navigateur.sh ]; then
+if [ -x scripts/temoins_navigateur.sh ] && [ -n "$IDE_STEPS" ]; then
   echo "== témoins navigateur" >> $R
   FEATURES=$FEAT timeout 1800 scripts/temoins_navigateur.sh > $J/navigateur.log 2>&1; c=$?
   extrait $J/navigateur.log '^test result|panicked at|SAUTÉ|ROUGE' | head -10 >> $R
