@@ -695,6 +695,14 @@ weight and age with pinned runs. Since then:
   (`at_turn_start*.mmd`, and `at_turn_start.json` for the mode, `blocking` or
   `off`, the threshold, the wait bound and the models of the two calls); the
   user's copy of any of these files takes its place without a rebuild.
+- The descriptions and parameter schemas of the twelve native teammate tools
+  are declared in `templates/teammate/prompts/tools.json`. To change how an
+  agent sees a tool, copy its entry into the same relative path under the
+  host's configuration directory and edit the descriptions. For example, the
+  `report` entry documents both the tool and its `text` argument. The host
+  rereads this file at each step. An override must retain the parameter names,
+  types and required fields. Only tools already offered for that step can
+  appear in the model's request.
 - **A long step stops reading its old tool results again.** The agent writes,
   before each tool call, what the previous result taught it (« Appris : …
   Ensuite : … »). When a step's tool outputs pass 20 000 estimated tokens, the
