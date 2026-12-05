@@ -89,6 +89,22 @@ oracles() {
     done
   fi
   step wasm_nodes cpu "$cargo" test --lib --features wasm-nodes script::
+  # **A witness ignored because it needs a terminal binary of the same tree** (5 Dec. 2026, archi: until it becomes an e2e
+  # of e2e_tty with its capability guard, ticket docs/rag3weaver-archi/tickets/2026-12-05-un-temoin-exige-un-binaire-du-terminal-de-fixture.md):
+  # the binary built from the night's tree, then the witness under the pinned lib; its « ... ok » line is the verdict,
+  # a « 0 passed » a red (the filter found nothing).
+  local tty_test=ordinary_sessions_offer_the_declared_projects_before_implicit_assignment
+  step tty_build cpu "$cargo" build --manifest-path tty/Cargo.toml --bin rag3weaver-tty
+  case " $red " in
+    *" tty_build "*) ;;
+    *)
+      export ARCHI_TTY_BIN=$T/debug/rag3weaver-tty
+      step tty_projects cpu bash -c '[ -f scripts/lib_du_magasin.sh ] && { RAG3DB_LIB=$(cat "$HOME/.cache/rag3weaver-build/lib-des-passes" 2>/dev/null); export RAG3DB_LIB RAG3WEAVER_MOTEUR_ANCIEN=1; . scripts/lib_du_magasin.sh; exporter_la_lib > /dev/null; }; exec "$@"' _ \
+        "$cargo" test --lib --features rag3db-native,code,daemon -- --ignored "$tty_test"
+      unset ARCHI_TTY_BIN
+      grep -qE "^test ([^ ]*::)?$tty_test \.\.\. ok$" "$O/tty_projects.log" || case " $red " in *" tty_projects "*) ;; *) red="$red tty_projects" ;; esac
+      ;;
+  esac
   if [ -z "$red" ]; then say "oracles verts : $n étapes ($O)"; return 0; fi
   say "oracles rouges :$red ($O)"
   local day f
@@ -102,7 +118,7 @@ oracles() {
     echo "- **Gravité** : réponse fausse possible ; un embarqueur burn qui ne rend plus ce que rend sa référence candle"
     echo "- **Atteignable en service** : à établir par le porteur"
     echo "- **Touche rag3weaver** : oui (les embarqueurs et leurs exemples de parité)"
-    echo "- **Pour** : embarquement"
+    echo "- **Pour** : embarquement pour les oracles de parité, archi pour tty_build et tty_projects"
     echo "- **Signalé par** : la passe de nuit de luciepc (tools/poste/night_pass.sh), le $day"
     echo
     echo "## Ce que c'est"
