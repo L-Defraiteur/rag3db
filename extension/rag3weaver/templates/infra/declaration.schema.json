@@ -5,9 +5,11 @@
       "description": "A file by path and digest.",
       "properties": {
         "path": {
+          "title": "Path",
           "type": "string"
         },
         "sha256": {
+          "title": "SHA-256",
           "type": "string"
         }
       },
@@ -15,7 +17,11 @@
         "path",
         "sha256"
       ],
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "path",
+        "sha256"
+      ]
     },
     "BinarySource": {
       "additionalProperties": false,
@@ -25,15 +31,18 @@
           "items": {
             "$ref": "#/$defs/Artifact"
           },
+          "title": "Native libraries",
           "type": "array"
         },
         "path": {
           "description": "The binary's absolute path.",
           "pattern": "^/",
+          "title": "Binary path",
           "type": "string"
         },
         "sha256": {
           "pattern": "^[0-9a-f]{64}$",
+          "title": "SHA-256",
           "type": "string"
         }
       },
@@ -41,12 +50,18 @@
         "path",
         "sha256"
       ],
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "path",
+        "sha256",
+        "libraries"
+      ]
     },
     "Build": {
       "additionalProperties": false,
       "properties": {
         "build_command": {
+          "title": "Build command",
           "type": [
             "string",
             "null"
@@ -55,21 +70,30 @@
         "dockerfile_path": {
           "default": "Dockerfile",
           "description": "The Dockerfile's path, from the service's root.",
+          "title": "Dockerfile",
           "type": "string"
         },
         "mode": {
           "$ref": "#/$defs/BuildMode",
           "default": "dockerfile",
+          "title": "Build mode",
           "x-widget": "segmented"
         },
         "start_command": {
+          "title": "Start command",
           "type": [
             "string",
             "null"
           ]
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "mode",
+        "dockerfile_path",
+        "build_command",
+        "start_command"
+      ]
     },
     "BuildMode": {
       "oneOf": [
@@ -93,6 +117,7 @@
             "type": "string"
           },
           "description": "Vault handles of this project and environment: secret://vault/<project>/<env>/<NAME>[@v].",
+          "title": "Secrets",
           "type": "object",
           "x-value-pattern": "^secret://vault/",
           "x-widget": "pairs"
@@ -102,11 +127,16 @@
             "type": "string"
           },
           "description": "Plain values (PORT, RUST_LOG); one that looks like a secret is refused.",
+          "title": "Variables",
           "type": "object",
           "x-widget": "pairs"
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "variables",
+        "secrets"
+      ]
     },
     "Exposure": {
       "oneOf": [
@@ -128,22 +158,30 @@
         "branch": {
           "default": "main",
           "description": "The branch to deploy.",
+          "title": "Branch",
           "type": "string"
         },
         "repository": {
           "description": "The repository's address.",
+          "title": "Repository",
           "type": "string"
         },
         "root": {
           "default": ".",
           "description": "The folder of the service in the repository.",
+          "title": "Root folder",
           "type": "string"
         }
       },
       "required": [
         "repository"
       ],
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "repository",
+        "branch",
+        "root"
+      ]
     },
     "Health": {
       "additionalProperties": false,
@@ -154,25 +192,33 @@
           "format": "uint32",
           "maximum": 3600,
           "minimum": 1,
+          "title": "Health check interval (s)",
           "type": "integer"
         },
         "path": {
           "default": "/health",
           "description": "The path that answers when the service is well.",
           "pattern": "^/",
+          "title": "Health check path",
           "type": "string"
         },
         "port": {
           "format": "uint16",
           "maximum": 65535,
           "minimum": 1,
+          "title": "Health check port",
           "type": [
             "integer",
             "null"
           ]
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "path",
+        "port",
+        "interval_s"
+      ]
     },
     "ImageSource": {
       "additionalProperties": false,
@@ -180,6 +226,7 @@
         "digest": {
           "description": "The digest that pins the image (sha256:…); a plan always resolves one.",
           "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
           "type": [
             "string",
             "null"
@@ -187,13 +234,18 @@
         },
         "reference": {
           "description": "registry/name:tag",
+          "title": "Image",
           "type": "string"
         }
       },
       "required": [
         "reference"
       ],
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "reference",
+        "digest"
+      ]
     },
     "Instances": {
       "additionalProperties": false,
@@ -202,12 +254,14 @@
           "format": "uint32",
           "maximum": 1000,
           "minimum": 1,
+          "title": "Maximum instances",
           "type": "integer"
         },
         "min": {
           "format": "uint32",
           "maximum": 1000,
           "minimum": 0,
+          "title": "Minimum instances",
           "type": "integer"
         }
       },
@@ -215,13 +269,18 @@
         "min",
         "max"
       ],
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "min",
+        "max"
+      ]
     },
     "Network": {
       "additionalProperties": false,
       "properties": {
         "domain": {
           "description": "The address; proposed from the service, the environment and the project.",
+          "title": "Domain",
           "type": [
             "string",
             "null"
@@ -236,16 +295,23 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "title": "Health check"
         },
         "ports": {
           "items": {
             "$ref": "#/$defs/Port"
           },
+          "title": "Ports",
           "type": "array"
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "ports",
+        "domain",
+        "health"
+      ]
     },
     "Port": {
       "additionalProperties": false,
@@ -253,24 +319,32 @@
         "exposure": {
           "$ref": "#/$defs/Exposure",
           "default": "internal",
+          "title": "Exposure",
           "x-widget": "segmented"
         },
         "port": {
           "format": "uint16",
           "maximum": 65535,
           "minimum": 1,
+          "title": "Port",
           "type": "integer"
         },
         "protocol": {
           "$ref": "#/$defs/Protocol",
           "default": "http",
+          "title": "Protocol",
           "x-widget": "segmented"
         }
       },
       "required": [
         "port"
       ],
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "port",
+        "protocol",
+        "exposure"
+      ]
     },
     "Protocol": {
       "enum": [
@@ -288,6 +362,7 @@
           "format": "uint32",
           "maximum": 64000,
           "minimum": 100,
+          "title": "CPU",
           "type": "integer",
           "x-unit": "m"
         },
@@ -299,18 +374,25 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "title": "Instances"
         },
         "memory_mib": {
           "default": 512,
           "format": "uint32",
           "maximum": 262144,
           "minimum": 128,
+          "title": "Memory",
           "type": "integer",
           "x-unit": "MiB"
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "cpu_millis",
+        "memory_mib",
+        "instances"
+      ]
     },
     "Role": {
       "description": "What the service is; where it runs is the adapter's business.",
@@ -351,23 +433,27 @@
             }
           ],
           "description": "How it is built, for a source in git.",
+          "title": "Build",
           "x-step": "build"
         },
         "environment": {
           "$ref": "#/$defs/Environment",
           "default": {},
           "description": "Its variables, and its secrets as vault handles.",
+          "title": "Environment",
           "x-step": "environment"
         },
         "extras": {
           "additionalProperties": true,
           "description": "What only one adapter understands, under its name (`systemd`: units, drop-ins, environment files).",
+          "title": "Adapter extras",
           "type": "object"
         },
         "network": {
           "$ref": "#/$defs/Network",
           "default": {},
           "description": "Its ports, its address and its health.",
+          "title": "Network",
           "x-step": "network"
         },
         "resources": {
@@ -380,16 +466,19 @@
             }
           ],
           "description": "Its processor, memory and instances.",
+          "title": "Resources",
           "x-step": "resources"
         },
         "role": {
           "$ref": "#/$defs/Role",
           "default": "web",
           "description": "What the service is: web, worker, cron or database.",
+          "title": "Role",
           "x-widget": "segmented"
         },
         "schedule": {
           "description": "A cron's schedule (systemd OnCalendar or cron syntax).",
+          "title": "Schedule",
           "type": [
             "string",
             "null"
@@ -406,11 +495,22 @@
             }
           ],
           "description": "Where its code comes from. Required on every adapter but `systemd`, where the unit's extras say what runs.",
+          "title": "Source",
           "x-step": "source"
         }
       },
       "title": "Service",
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "role",
+        "source",
+        "build",
+        "network",
+        "resources",
+        "environment",
+        "schedule",
+        "extras"
+      ]
     },
     "Source": {
       "description": "Where the code comes from: one of git, an image, a binary.",
@@ -466,13 +566,17 @@
         "adapter": {
           "description": "The adapter: cloud-run, scaleway, hetzner, systemd.",
           "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+          "title": "Adapter",
           "type": "string"
         }
       },
       "required": [
         "adapter"
       ],
-      "type": "object"
+      "type": "object",
+      "x-order": [
+        "adapter"
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -482,17 +586,20 @@
     "environment": {
       "description": "The environment: prod, staging, demo, preview-<branch>…",
       "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Environment",
       "type": "string"
     },
     "project": {
       "description": "The project, as the vault and the console name it.",
       "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Project",
       "type": "string"
     },
     "provider": {
       "additionalProperties": true,
       "default": {},
       "description": "What an adapter needs beyond the common trunk, under its name (`cloud-run`: its GCP project, its region).",
+      "title": "Adapter settings",
       "type": "object"
     },
     "services": {
@@ -500,16 +607,22 @@
         "$ref": "#/$defs/Service"
       },
       "default": {},
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+      },
+      "title": "Services",
       "type": "object"
     },
     "target": {
-      "$ref": "#/$defs/Target"
+      "$ref": "#/$defs/Target",
+      "title": "Target"
     },
     "version": {
       "description": "The format's version: 2.",
       "format": "uint32",
       "maximum": 2,
       "minimum": 2,
+      "title": "Format version",
       "type": "integer"
     }
   },
@@ -521,6 +634,14 @@
   ],
   "title": "Infrastructure declaration",
   "type": "object",
+  "x-order": [
+    "version",
+    "project",
+    "environment",
+    "target",
+    "services",
+    "provider"
+  ],
   "x-steps": [
     {
       "help": "Where the service's code comes from: a repository, an image or a binary.",
