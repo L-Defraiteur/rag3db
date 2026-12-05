@@ -14,3 +14,8 @@ serde_json = "1"
 tauri-build = { version = "2", features = [] }
 
 [workspace]
+
+# The MPL-2.0 `option-ext` would end up in the binary (dirs-sys ← dirs ← tauri, wry): a MIT rewrite from its signatures
+# only (Lucie's rule, 5 December 2026: MPL at build only, never in what we ship).
+[patch.crates-io]
+option-ext = { path = "patches/option-ext" }
