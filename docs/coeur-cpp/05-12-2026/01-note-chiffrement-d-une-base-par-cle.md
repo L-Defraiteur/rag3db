@@ -1,5 +1,10 @@
 # Note de conception : chiffrer chaque base rag3db avec sa clé (5 décembre 2026)
 
+**Statut (5 décembre, décision de Lucie par c7) : pas de chiffrement pour l'instant.** Une base par client, isolée au
+niveau applicatif. Cette note reste la référence pour plus tard (l'index hébergé de la ruche) ; **aucun des lots C1 à
+C5 ne part maintenant**. Le fichier de débordement en clair a son ticket :
+`docs/coeur-cpp/tickets/2026-12-05-le-fichier-de-debordement-garde-des-donnees-de-colonnes-en-clair.md`.
+
 Demande de Lucie, relayée par c7 : chaque base chiffrée avec une clé par client (tenant), pas seulement le disque. La
 trace de nect4r, puis l'index hébergé de la ruche, contiennent des requêtes et du code de clients. Cette note couvre
 la partie du moteur (rag3db) ; lucivy (les segments du plein texte) et la brique de clé (mémoire) ont leurs parties,
