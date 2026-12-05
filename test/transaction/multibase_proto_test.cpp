@@ -16,6 +16,7 @@
 #include "main/connection.h"
 #include "main/database.h"
 #include "main/engine.h"
+#include "processor/result/flat_tuple.h"
 
 namespace rag3db::testing {
 namespace {
