@@ -291,6 +291,7 @@ impl DaemonHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+    mod interaction_witness { include!("turn_start/interaction_witness.rs"); }
 
     /// The shipped table reads; a mode the host does not know, or a threshold out of 0..1, is refused by its name.
     #[test]
