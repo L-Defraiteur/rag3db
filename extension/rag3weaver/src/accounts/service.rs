@@ -347,7 +347,8 @@ pub(crate) fn identifier(prefix: &str, now_ms: u64) -> Result<String, &'static s
 fn origin_of(raw: &str) -> Option<String> {
     let u = Url::parse(raw).ok()?;
     let loopback = match u.host() {
-        Some(url::Host::Domain("localhost")) => true,
+        // `localhost` and the names under it are the loopback (RFC 6761 § 6.3): a product's local subdomain too.
+        Some(url::Host::Domain(d)) => d == "localhost" || d.ends_with(".localhost"),
         Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
         Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
         _ => false,
