@@ -8,7 +8,6 @@
 #include "common/exception/runtime.h"
 #include "common/string_format.h"
 #include "common/system_config.h"
-#include "common/test_hooks.h"
 #include "storage/table/rel_table.h"
 #include "storage/wal/local_wal.h"
 #include "transaction/transaction.h"
