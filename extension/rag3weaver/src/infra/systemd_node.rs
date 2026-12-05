@@ -252,6 +252,18 @@ impl Node for SystemdReadNode {
         Some(Box::new(self.config.clone()))
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
+        // The declared hosts come first: an undeclared machine is refused before the guard and before any SSH.
+        let c = Config::parse(&self.config)?;
+        let hosts = ctx
+            .service::<Arc<crate::infra::InfraDeclared>>(crate::infra::INFRA_HOSTS_SERVICE)
+            .cloned()
+            .ok_or("SystemdReadNode: no infra hosts declared; the backend's manifest declares infra.hosts")?;
+        if !hosts.allows(&c.host) {
+            return Err(format!(
+                "SystemdReadNode: host {} is not among the declared infra.hosts",
+                c.host
+            ));
+        }
         let guard = ctx
             .service::<Arc<Garde>>(crate::dataflow::run_nodes::GARDE_SERVICE)
             .cloned()
@@ -264,7 +276,6 @@ impl Node for SystemdReadNode {
         let root = crate::workspace_path::worktree_root(&source.cursor())
             .map(std::path::PathBuf::from)
             .ok_or("SystemdReadNode: workspace root unavailable")?;
-        let c = Config::parse(&self.config)?;
         let token = ctx.cancellation();
         let mut atelier = Atelier::dans(&root).avec_max_sortie(1_048_576);
         atelier.annulation = Some(Annulation(Arc::new(move || token.is_cancelled())));
