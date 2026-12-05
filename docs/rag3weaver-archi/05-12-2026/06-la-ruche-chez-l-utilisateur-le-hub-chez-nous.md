@@ -169,7 +169,44 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
   `Entitlement` ; le hub émet la licence suivante. L'interrupteur `payments` choisit l'instance du connecteur (test ou
   réel).
 
-## 7. Les lots
+## 8. Le partage des index d'une organisation
+
+*Demande de Lucie, 5 décembre 2026, relayée par c7 : ne pas réembarquer dix fois le même code, ni consommer dix fois le
+quota, quand dix personnes d'une organisation travaillent sur le même dépôt. C'est un lot à part (P1), **conception
+d'abord**, avec recherche : l'index par dépôt et les vues par worktree existent déjà.*
+
+- **L'identité d'un dépôt**, stable d'une machine à l'autre : l'URL distante normalisée (schéma, hôte, chemin, sans
+  `.git` ni identifiants) **et** le hash du commit racine. L'une sans l'autre ne suffit pas : un dépôt peut n'avoir
+  pas de distante, et deux forks partagent leur racine. Le hub tient un **registre des dépôts de l'organisation** (« ce
+  dépôt est déjà connu de votre équipe »). Déclarer un dépôt n'est pas une preuve qu'on le possède : les droits (plus
+  bas) n'en reçoivent que des vecteurs de morceaux dont la machine a déjà le texte.
+- **Le partage, voie (a) d'abord : un cache d'embarquement adressé par le contenu**, par organisation, derrière notre
+  nect4r.
+  - **Sa clé** : l'empreinte du texte du morceau, **plus** le modèle (fournisseur, nom, version, dimensions) **et** les
+    réglages de la découpe. Sans eux, deux machines qui découpent autrement recevraient les vecteurs l'une de l'autre.
+    Le module `shared_text` fait déjà cet adressage par empreinte de texte, sur une seule base : la clé du cache le
+    prolonge.
+  - **Son chemin** : avant d'embarquer un lot, la machine envoie les empreintes et reçoit les vecteurs connus ; elle
+    n'envoie le texte que des morceaux neufs, et **seul le neuf compte au quota**. Le même chemin sert d'un worktree à
+    l'autre, et d'une branche à l'autre.
+  - **Ce qu'il ne couvre pas** : les vecteurs d'un modèle local à la machine (ils dépendent de son matériel, voir
+    `embedder_check`), et le plein texte, qui se bâtit sur la machine et ne coûte rien au quota.
+- **La voie (b)**, le partage de l'index bâti lui-même (un instantané à un commit, puis des deltas), est plus lourde :
+  le format de la base, les versions du moteur, les générations. Elle vient après la mesure de (a), si (a) ne suffit
+  pas.
+- **La promesse change, et la note le dit.** « nect4r ne garde que la mesure » (§ 6) ne vaut plus pour une organisation
+  qui active le cache : il garde des **vecteurs dérivés de son code**. **Un vecteur n'est pas anonyme** : des attaques
+  par inversion en retrouvent une partie du texte. Le cache est donc :
+  - un **réglage déclaré de l'organisation**, dit clairement à l'admin (activé par défaut ou non : question posée à
+    Lucie) ;
+  - **chiffré** par une clé propre à l'organisation (le chiffrement par enveloppe du coffre) ;
+  - **jamais partagé entre organisations**, et effacé avec l'organisation, ou quand l'admin le vide ;
+  - mesuré comme le reste.
+- **Les droits** : une entrée du cache porte le dépôt qui l'a créée. Seuls les membres de l'organisation qui ont déclaré
+  ce dépôt reçoivent ses vecteurs, et seulement pour les empreintes qu'ils envoient, c'est-à-dire pour du texte qu'ils
+  ont déjà. Le cache ne répond jamais « ce morceau existe » à une autre organisation.
+
+## 9. Les lots
 
 | Lot | Ce qu'il livre | Dépend de |
 |---|---|---|
@@ -183,6 +220,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 | R1 | le relais, interrupteur à `lucie` ; puis l'étude du chiffrement de bout en bout | H2 |
 | I1 | le mini-coffre de l'organisation (le trousseau commun de t0w3r), la passerelle, les trois emplacements et leur préréglage, l'embarquement par notre nect4r par défaut (compris dans le forfait, quota par siège mis en commun et franchise initiale, valeurs du plan portées dans la licence ; pause de l'indexation au quota ; rien gardé) ; puis « Mes connexions » dans l'application | H2, H3, T1 |
 | H4 | le hub sur Cloud Run et PostgreSQL, avant d'inviter quelqu'un | H1-H3 |
+| P1 | **conception d'abord** avec recherche : l'identité d'un dépôt et le registre de l'organisation, le cache d'embarquement adressé par le contenu (voie a), ses droits et son réglage ; la voie (b) seulement si (a) ne suffit pas | I1 |
 
 **Ce qui est réutilisé** : les backends déclarés et leurs routes, `public_entry` (l'entrée publique du hub), la crate de
 comptes, la feature `postgres`, `ring`, le filtre des secrets, `model_source` et le registre d'usage, le format de
