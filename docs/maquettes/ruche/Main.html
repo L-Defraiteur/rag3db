@@ -54,6 +54,7 @@ a{color:inherit}
 .top nav a{text-decoration:none;color:var(--muted)}
 .top nav a:hover{color:var(--ink)}
 @media (max-width:719px){.top nav a.hide-s{display:none}}
+.brand{white-space:nowrap}@media (max-width:519px){.top nav > .btn{display:none}}
 
 .btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:11px 18px;font:600 15px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -99,7 +100,7 @@ tbody.rows tr.arrive td{animation:arrive .9s ease-out}
 .ttl{font-weight:500}
 tbody.rows td:first-child{white-space:nowrap}
 .tag{font:400 11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:8px;white-space:nowrap}
-td.status{padding:0!important;width:118px}
+td.status{padding:0!important;width:118px;min-width:118px}
 .pill{display:flex;align-items:center;justify-content:center;height:46px;color:var(--on-status);font-weight:600;font-size:13px;background:var(--s);transition:background .5s}
 .who{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:13px}
 .av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:600 10px var(--mono);color:#fff;background:hsl(var(--h) 62% 46%);flex:none}
@@ -109,7 +110,8 @@ td.status{padding:0!important;width:118px}
 .pct{white-space:nowrap;font:400 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;margin-left:8px}
 .prog{display:flex;align-items:center}
 .step{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
-@media (max-width:1239px){.col-step{display:none}}
+/* « Last step »: the page is at most 1180 px and the feed takes 300 of them, so the table never has its room; each step is in the feed. */
+.col-step{display:none}
 @media (max-width:719px){.col-pr{display:none}table{min-width:560px}}
 
 .feed{border-top:1px solid var(--line);padding:14px 18px;min-width:0}
@@ -321,7 +323,7 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
       pause:"Pause", play:"Lecture", unassigned:"sans agent", idle:"au repos, surveille la file",
       tickets: n => n + (n<=1?" ticket":" tickets"), since: n => n + " depuis 22:00",
       status:{todo:"En file",working:"En cours",review:"En revue",merged:"Fusionné",blocked:"Bloqué"},
-      step:{wait:"attend un agent", missing:"il manque un modèle 3D", read:"lit le code", write:"écrit le code et les tests", clean:"tests verts, range", pr:"pull request ouverte", found:"fichier trouvé, reprend", fix:"un correctif demandé par le relecteur", merged:"fusionné · CI verte", ticket:"lit le ticket"},
+      step:{wait:"attend un agent", missing:"modèle 3D manquant", read:"lit le code", write:"code et tests", clean:"tests verts, range", pr:"PR ouverte", found:"fichier trouvé", fix:"correctif demandé", merged:"fusionné · CI verte", ticket:"lit le ticket"},
       roles:{orch:"découpe le travail",c1:"backend",c2:"backend",fr:"front",da:"données",rv:"lit chaque PR",mg:"fait atterrir ce qui est vert"},
       names:{orch:"orchestrateur",c1:"codeur-1",c2:"codeur-2",fr:"interface",da:"ingestion",rv:"relecteur-1",mg:"agent de merge",hive:"la ruche"},
       say:{
