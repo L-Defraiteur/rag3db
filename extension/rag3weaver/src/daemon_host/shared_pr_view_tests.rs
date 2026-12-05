@@ -26,7 +26,7 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     std::fs::write(repo.join("src/lib.rs"),base_text).unwrap();git(&repo,&["add","src/lib.rs"]);git(&repo,&["commit","-q","-m","fixture base"]);let base=git_text(&repo,&["rev-parse","HEAD"]);
     git(&repo,&["checkout","-q","-b","fixture-pr"]);std::fs::write(repo.join("src/lib.rs"),base_text.replace("    0\n","    let common_review_marker = 2;\n    common_review_marker\n")).unwrap();git(&repo,&["add","src/lib.rs"]);git(&repo,&["commit","-q","-m","fixture PR"]);let head=git_text(&repo,&["rev-parse","HEAD"]);
     let patch=git_text(&repo,&["diff","--unified=0",&base,&head,"--","src/lib.rs"]);
-    let templates=d.path().join("fixture-source/templates");crate::code_tree::copy(&crate::builtin_templates::root().unwrap(),&templates,false).unwrap();
+    let templates=d.path().join("fixture-source/templates");std::fs::create_dir_all(templates.parent().unwrap()).unwrap();crate::code_tree::copy(&crate::builtin_templates::root().unwrap(),&templates,false).unwrap();
     let source=templates.join("backends/code/backend.json");let mut m:Value=serde_json::from_slice(&std::fs::read(&source).unwrap()).unwrap();m["embeddings"]=json!({"model":"fixture","dimensions":8});m["models"]=json!({});m["watches"]=json!([]);std::fs::write(&source,serde_json::to_vec_pretty(&m).unwrap()).unwrap();
     let roots=a.host.racines_de_code().unwrap();let reg=crate::code_tree::add_files(&roots,&repo,source.to_str().unwrap(),None).unwrap();let manifest=reg.manifest;
     a.appeler("attach_worktree",json!({"path":repo})).unwrap();attendre_l_index(&a,&repo);
