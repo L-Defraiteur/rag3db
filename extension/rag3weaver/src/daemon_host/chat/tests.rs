@@ -3297,3 +3297,6 @@ mod imported_tools;
 mod resolved_links;
 
 mod project_memory_exchange;
+
+#[cfg(all(feature="code",feature="rag3db-native",target_os="linux"))]
+mod tty_project_memory;

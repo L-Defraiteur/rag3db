@@ -306,3 +306,13 @@ tâche fraîche D sans historique lit, C sans import refusé. Présence/droits
 restent séparés ; pas de TTY isolé rejoué ni ACL projet inféré. Rapport mémoire
 05-12-2026/01-message-puis-memoire-sourcee.md, limites carry-over/Rust et
 nouvelle tâche vs redémarrage TTY explicites. Aucune intégration déduite.
+
+
+## 5 décembre — raccord TTY ordinaire vers mémoire sourcée, avant jeu
+
+Basefc6abb7bb9/6980627760, branchecodex/tty-project-memory-05dec.
+Témoin unique dans chat/tests/tty_project_memory.rs : préparation A via vrais
+put_fiche/source, helper banc_avec et4imports qualifiés réemployés ; aucun projet
+préassigné. Nouvelle D du TTY dans racine synthétique, choix par question/corrélation
+et effet graphe, puis vrais get_fiche/select_sources. Juge sans attribution/histoireA,
+projet n’accordant aucun import. Mémoire coordonnée, aucun runtime partagé.
