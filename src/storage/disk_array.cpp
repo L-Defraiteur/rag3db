@@ -145,8 +145,8 @@ void DiskArrayInternal::setNextPIPPageIDxOfPIPNoLock(uint64_t pipIdxOfPreviousPI
     } else if (pips.empty()) {
         pipUpdates.newPIPs[pipIdxOfPreviousPIP].pipContents.nextPipPageIdx = nextPIPPageIdx;
     } else {
-        if (!pipUpdates.updatedLastPIP.has_value()) {
-            pipUpdates.updatedLastPIP = std::make_optional(pips[pipIdxOfPreviousPIP]);
+        if (!(pipUpdates.updatedLastPIP != nullptr)) {
+            pipUpdates.updatedLastPIP = std::make_unique<PIPWrapper>(pips[pipIdxOfPreviousPIP]);
         }
         if (pipIdxOfPreviousPIP == pips.size() - 1) {
             pipUpdates.updatedLastPIP->pipContents.nextPipPageIdx = nextPIPPageIdx;
@@ -187,7 +187,7 @@ void DiskArrayInternal::checkpointOrRollbackInMemoryIfNecessaryNoLock(bool isChe
     if (!hasTransactionalUpdates) {
         return;
     }
-    if (pipUpdates.updatedLastPIP.has_value()) {
+    if ((pipUpdates.updatedLastPIP != nullptr)) {
         // Note: This should not cause a memory leak because PIPWrapper is a struct. So we
         // should overwrite the previous PIPWrapper's memory.
         if (isCheckpoint) {
@@ -208,7 +208,7 @@ void DiskArrayInternal::checkpointOrRollbackInMemoryIfNecessaryNoLock(bool isChe
 }
 
 void DiskArrayInternal::checkpoint() {
-    if (pipUpdates.updatedLastPIP.has_value()) {
+    if ((pipUpdates.updatedLastPIP != nullptr)) {
         ShadowUtils::updatePage(fileHandle, pipUpdates.updatedLastPIP->pipPageIdx, true,
             *shadowFile, [&](auto* frame) {
                 memcpy(frame, &pipUpdates.updatedLastPIP->pipContents, sizeof(PIP));
@@ -240,7 +240,7 @@ bool DiskArrayInternal::hasPIPUpdatesNoLock(uint64_t pipIdx) const {
     if (pipIdx >= pips.size()) {
         return true;
     }
-    return (pipIdx == pips.size() - 1) && pipUpdates.updatedLastPIP;
+    return (pipIdx == pips.size() - 1) && pipUpdates.updatedLastPIP != nullptr;
 }
 
 std::pair<page_idx_t, bool>
@@ -269,8 +269,8 @@ DiskArrayInternal::getAPPageIdxAndAddAPToPIPIfNecessaryForWriteTrxNoLock(
             KU_ASSERT(pipIdx == pips.size() - 1);
             // We do not need to insert a new pip and we need to add newAPPageIdx to a PIP that
             // existed before this transaction started.
-            if (!pipUpdates.updatedLastPIP.has_value()) {
-                pipUpdates.updatedLastPIP = std::make_optional(pips[pipIdx]);
+            if (!(pipUpdates.updatedLastPIP != nullptr)) {
+                pipUpdates.updatedLastPIP = std::make_unique<PIPWrapper>(pips[pipIdx]);
             }
             pipUpdates.updatedLastPIP->pipContents.pageIdxs[offsetOfNewAPInPIP] = newAPPageIdx;
         } else if ((pipIdx - pips.size()) < pipUpdates.newPIPs.size()) {

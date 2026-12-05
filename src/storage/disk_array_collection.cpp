@@ -81,7 +81,13 @@ size_t DiskArrayCollection::addDiskArray() {
     auto oldSize = numHeaders++;
     // This may not be the last header page. If we rollback there may be header pages which are
     // empty
-    auto pageIdx = numHeaders % HeaderPage::NUM_HEADERS_PER_PAGE;
+    // The page of the new header, by quotient, as getDiskArray addresses it. A modulo here (of the
+    // count after the increment) allocated a new header page, for reads and for writes, on each of
+    // the first 254 calls: 255 pages of each where a primary key index's 512 disk arrays need 3,
+    // 2 MiB of memory per empty node table, and as many pages written at the checkpoint (ticket
+    // docs/embarquement/tickets/2026-12-02-les-index-de-cle-primaire-reservent-plusieurs-mio-par-table-vide.md).
+    // A database written before keeps its pages: they are read whole, and addressed as before.
+    auto pageIdx = oldSize / HeaderPage::NUM_HEADERS_PER_PAGE;
     if (pageIdx >= headersForWriteTrx.size()) {
 
         headersForWriteTrx.emplace_back(std::make_unique<HeaderPage>());
