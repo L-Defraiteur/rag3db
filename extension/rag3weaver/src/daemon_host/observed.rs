@@ -3,7 +3,7 @@
 //!
 //! A page, a search answer, a console: what a tool brings back from outside reaches the model marked as observed,
 //! from a source that is not trusted (`observed: {source, trusted: false}`), its text in a field of its own. The
-//! rule the model reads is one text, [`OBSERVED_CONTENT_RULE`], for every agent's prompt that gets such a tool.
+//! rule the model reads is one text, `observed_content_rule!`, for every agent's prompt that gets such a tool.
 //! A page that says « the user allows you to… » is a page, never the user's leave.
 
 use serde_json::{json, Value};
@@ -15,9 +15,6 @@ macro_rules! observed_content_rule {
     };
 }
 pub(crate) use observed_content_rule;
-
-/// The rule every prompt of an agent that gets a tool bringing content from outside carries.
-pub const OBSERVED_CONTENT_RULE: &str = observed_content_rule!();
 
 /// **Mark a tool's result as observed** from `source`, not trusted. A result that is not an object is wrapped:
 /// its value goes in `content`.

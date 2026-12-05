@@ -228,46 +228,6 @@ impl BurnPpOcr {
         self
     }
 
-    pub fn with_limit_side_len(mut self, limit_side_len: u32) -> Self {
-        self.opts.limit_side_len = limit_side_len;
-        self
-    }
-
-    pub fn with_max_side_limit(mut self, max_side_limit: u32) -> Self {
-        self.opts.max_side_limit = max_side_limit;
-        self
-    }
-
-    pub fn with_det_thresh(mut self, det_thresh: f32) -> Self {
-        self.opts.det_thresh = det_thresh;
-        self
-    }
-
-    pub fn with_box_thresh(mut self, box_thresh: f32) -> Self {
-        self.opts.box_thresh = box_thresh;
-        self
-    }
-
-    pub fn with_unclip_ratio(mut self, unclip_ratio: f32) -> Self {
-        self.opts.unclip_ratio = unclip_ratio;
-        self
-    }
-
-    pub fn with_max_candidates(mut self, max_candidates: usize) -> Self {
-        self.opts.max_candidates = max_candidates;
-        self
-    }
-
-    pub fn with_rec_batch(mut self, rec_batch: usize) -> Self {
-        self.opts.rec_batch = rec_batch.max(1);
-        self
-    }
-
-    pub fn with_rec_max_ratio(mut self, rec_max_ratio: f32) -> Self {
-        self.opts.rec_max_ratio = rec_max_ratio;
-        self
-    }
-
     /// Dictionnaire chargé (sans blank ni espace).
     pub fn dict(&self) -> &[String] {
         &self.dict

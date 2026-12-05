@@ -745,39 +745,6 @@ impl MigrationRunner {
             dry_run_plan: None,
         })
     }
-
-    // ─── Check reversibility ────────────────────────────────────────────
-
-    /// Check which pending migrations are fully reversible.
-    pub fn check_reversible(
-        &self,
-        catalog: &Catalog,
-        vars: &HashMap<String, String>,
-    ) -> Result<Vec<(MigrationFile, bool)>, MigrationError> {
-        let pending = self.pending(catalog)?;
-        let mut results = Vec::new();
-
-        for file in pending {
-            let def = parse_mermaid_template(&file.content, vars)
-                .map_err(|e| MigrationError::ParseError {
-                    version: file.version,
-                    name: file.name.clone(),
-                    detail: e.to_string(),
-                })?;
-
-            let graph = DataflowGraph::from_definition(&def, &self.registry)
-                .map_err(|e| MigrationError::GraphError {
-                    version: file.version,
-                    name: file.name.clone(),
-                    detail: e,
-                })?;
-
-            let reversible = graph.nodes.iter().all(|n| n.can_undo());
-            results.push((file, reversible));
-        }
-
-        Ok(results)
-    }
 }
 
 // ─── Internal types ─────────────────────────────────────────────────────────

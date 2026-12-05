@@ -486,38 +486,6 @@ mod tests {
         }
     }
 
-    #[allow(dead_code)] // conservé : utilitaire de test/diagnostic
-    fn make_aggregated_result(
-        uuid: &str,
-        source_entity: &str,
-        source_uuid: &str,
-    ) -> UnifiedResult {
-        let mut data = BTreeMap::new();
-        data.insert(
-            "_source_entity".into(),
-            CypherValue::String(source_entity.into()),
-        );
-        data.insert(
-            "_source_uuid".into(),
-            CypherValue::String(source_uuid.into()),
-        );
-        UnifiedResult { sans_vecteur: false, copies: Vec::new(),
-            signal: None,
-            uuid: uuid.into(),
-            score: 0.8,
-            entity: Some("TestKB_Index".into()),
-            data: Some(data),
-            chunk: None,
-            chunks: None,
-            relation: None,
-            matched_children: None,
-            other_children: None,
-            graph: None,
-            signals: Vec::new(),
-            best_signal: None,
-        }
-    }
-
     #[test]
     fn query_source_node_ports() {
         let node = KBQuerySourceNode::new("kb", "q", &SearchOptions::default());

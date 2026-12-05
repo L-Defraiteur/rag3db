@@ -24,9 +24,6 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-/// The default currency and cap (Lucie, 21 November 2026: 200 USD a month).
-pub const DEFAULT_CURRENCY: &str = "USD";
-pub const DEFAULT_MONTHLY_CAP: f64 = 200.0;
 /// A line stays under `PIPE_BUF` (4 096 bytes on Linux): one `write` in `O_APPEND`, never mixed with another writer's.
 const LINE_MAX: usize = 3_800;
 /// The prices shipped with the crate.

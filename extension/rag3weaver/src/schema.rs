@@ -283,18 +283,6 @@ pub fn generate_node_table_ddl_with_dialect(
     Ok(dialect.create_table(entity_name, &columns))
 }
 
-/// Generate CREATE NODE TABLE for a KB Index (document-level, for BM25).
-///
-/// One entry per instance of the title entity. Contains `_title`, `_content`,
-/// and per-KB embedding columns.
-pub fn generate_simple_chunk_table_ddl(
-    entity_name: &str,
-    entity_config: &crate::config::EntityConfig,
-    embedding_dim: usize,
-) -> Result<String, SchemaError> {
-    generate_simple_chunk_table_ddl_with_dialect(entity_name, entity_config, embedding_dim, &crate::dialect::Rag3dbDialect)
-}
-
 pub fn generate_simple_chunk_table_ddl_with_dialect(
     entity_name: &str,
     entity_config: &crate::config::EntityConfig,
@@ -359,11 +347,6 @@ pub fn generate_simple_chunk_table_ddl_with_dialect(
     Ok(dialect.create_table(&table_name, &columns))
 }
 
-/// Generate CREATE REL TABLE for entity → chunk (CHUNKED_FROM).
-pub fn generate_simple_chunk_rel_ddl(entity_name: &str) -> Result<String, SchemaError> {
-    generate_simple_chunk_rel_ddl_with_dialect(entity_name, &crate::dialect::Rag3dbDialect)
-}
-
 pub fn generate_simple_chunk_rel_ddl_with_dialect(
     entity_name: &str,
     dialect: &dyn crate::dialect::SchemaDialect,
@@ -403,14 +386,6 @@ pub fn generate_content_derived_rel_ddl_with_dialect(
     Ok(dialect.create_rel_table(&derived_rel_name(entity_name), entity_name, from_entity, &[
         crate::dialect::ColumnDef { name: crate::config::DerivedConfig::RENDER_HASH.into(), col_type: crate::dialect::ColumnType::Text }
     ]))
-}
-
-pub fn generate_rel_table_ddl(
-    rel_name: &str,
-    rel_def: &RelationDef,
-    config: &CatalogConfig,
-) -> Result<String, SchemaError> {
-    generate_rel_table_ddl_with_dialect(rel_name, rel_def, config, &crate::dialect::Rag3dbDialect)
 }
 
 pub fn generate_rel_table_ddl_with_dialect(
@@ -520,11 +495,6 @@ pub fn generate_insert_cypher(table: &str, columns: &[&str]) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!("CREATE (:{table} {{{props}}})")
-}
-
-/// Returns true if the entity has at least one field that is content for a KB (i.e. chunked).
-pub fn entity_has_chunks(entity_def: &EntityDef) -> bool {
-    entity_def.fields.values().any(|f| f.is_chunked())
 }
 
 /// Generate all DDL statements for a complete catalog schema.

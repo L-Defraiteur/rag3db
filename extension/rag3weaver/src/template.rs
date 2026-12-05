@@ -322,23 +322,6 @@ fn header_of(path: &Path, contenu: &str) -> Header {
     }
 }
 
-/// **Poser un gabarit d'entité** : le JSON devient un `register_entity`.
-///
-/// Le contenu porte `template` (la fiche) et `entity` (la configuration) : on
-/// lit la seconde. Poser sous un autre nom est le cas courant — c'est la
-/// même règle que pour les outils, le nom appartient à qui adopte.
-pub fn place_entity(
-    catalog: &mut crate::Catalog,
-    contenu: &str,
-    alias: &str,
-) -> Result<(), String> {
-    let v: serde_json::Value = serde_json::from_str(contenu).map_err(|e| format!("gabarit illisible : {e}"))?;
-    let config = v.get("entity").ok_or("gabarit d'entité sans clé 'entity'")?;
-    let config: EntityConfig = serde_json::from_value(config.clone())
-        .map_err(|e| format!("configuration d'entité illisible : {e}"))?;
-    catalog.register_entity(alias, config).map_err(|e| e.to_string())
-}
-
 /// **Un motif** : ce qu'il ajoute à une entité, et comment il en change
 /// l'identité.
 ///

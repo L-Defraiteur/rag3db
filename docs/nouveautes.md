@@ -1,5 +1,6 @@
 # Nouveautés
 
+- 5 décembre 2026 — **31 morceaux de code remplacés retirés, trois dépendances en moins.** Des relais vers une variante plus complète, des réglages devenus configuration et des constantes recopiées des gabarits : 246 lignes, chacune avec son remplaçant nommé (`docs/rag3weaver-archi/05-12-2026/04-code-remplace-et-idees-dormantes.md`). `async-trait`, `log`, `bytes` et `postgres-types` ne sont plus compilés. Les vingt idées qu'aucun autre code ne porte, dont l'image mémoire des outils de référence, restent en place.
 - 3 décembre 2026 — **Un rendez-vous se décline par compte.** `per: "account"` avec `accounts` (`entity`, `id_field`,
   `timezone_field`, `filter`, `day_of_month_field`) : à chaque tick, une seule lecture des comptes que le `filter`
   admet, puis chaque compte a sa déclinaison, dans son fuseau (à défaut, l'ordre général, et le journal le dit) et à
