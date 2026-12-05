@@ -2,6 +2,6 @@
 %% description: Discover other known agents with open tasks in your explicitly selected project, on this host. No peer name is required. References identify agents; visibility gives no sending permission or delivery guarantee. An unknown project is refused rather than replaced by the global inventory.
 %% result: peers.result
 graph LR
-    args["RhaiNode(script='#{ }')"]
+    args["RhaiNode(script='#{ }', value={})"]
     peers["CallTool(tool='project_peers', on='task_read')"]
     args -->|result:args| peers
