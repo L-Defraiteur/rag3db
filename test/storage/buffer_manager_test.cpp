@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "common/constants.h"
@@ -66,6 +67,48 @@ public:
         return TestHelper::appendRag3dbRootPath("dataset/empty-db/");
     }
 };
+
+// Each checkpoint that writes shadow pages registers a new shadow file in the buffer manager
+// (ShadowFile::getOrCreateShadowingFH). The buffer manager kept every one of them, with the frame
+// groups of its pages, for the life of the process: a long-lived process, or one that opens and
+// closes many databases in a shared buffer manager, grew with each checkpoint. Once its first
+// checkpoints are done, a database that keeps updating the same rows holds the same files and the
+// same frame groups from one checkpoint to the next.
+TEST_F(EmptyBufferManagerTest, ACheckpointLeavesNoFileOrFrameGroupInTheBufferManager) {
+    if (inMemMode) {
+        GTEST_SKIP() << "on-disk database needed";
+    }
+    auto ok = [&](const std::string& query) {
+        const auto result = conn->query(query);
+        ASSERT_TRUE(result->isSuccess()) << query << "\n" << result->getErrorMessage();
+    };
+    ok("CALL auto_checkpoint=false;");
+    ok("CREATE NODE TABLE T(id INT64 PRIMARY KEY, v INT64);");
+    ok("UNWIND range(0, 1999) AS i CREATE (:T {id: i, v: 0});");
+    ok("CHECKPOINT;");
+    auto updateAndCheckpoint = [&](int round) {
+        ok("MATCH (t:T) SET t.v = " + std::to_string(round) + ";");
+        ok("CHECKPOINT;");
+    };
+    updateAndCheckpoint(1);
+    updateAndCheckpoint(2);
+    auto* bm = getBufferManager(*database);
+    const auto numFiles = bm->getNumFileHandles();
+    const auto numFrameGroups = bm->getNumFrameGroupsInUse();
+    for (auto round = 3; round < 23; round++) {
+        updateAndCheckpoint(round);
+    }
+    EXPECT_EQ(bm->getNumFileHandles(), numFiles)
+        << "[check: no-file-left-by-a-checkpoint] " << bm->getNumFileHandles()
+        << " files in the buffer manager after 20 more checkpoints, " << numFiles << " before";
+    EXPECT_EQ(bm->getNumFrameGroupsInUse(), numFrameGroups)
+        << "[check: no-frame-group-left-by-a-checkpoint] " << bm->getNumFrameGroupsInUse()
+        << " frame groups in use after 20 more checkpoints, " << numFrameGroups << " before";
+    const auto result = conn->query("MATCH (t:T) WHERE t.v = 22 RETURN count(*);");
+    ASSERT_TRUE(result->isSuccess()) << result->getErrorMessage();
+    EXPECT_EQ(result->getNext()->getValue(0)->getValue<int64_t>(), 2000)
+        << "[check: the-rows-keep-their-last-update]";
+}
 
 TEST_F(EmptyBufferManagerTest, TestSpillToDiskMemoryUsage) {
     if (inMemMode) {

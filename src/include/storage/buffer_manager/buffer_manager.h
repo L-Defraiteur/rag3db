@@ -237,6 +237,10 @@ public:
     }
 
     uint64_t getMemoryLimit() const { return bufferPoolSize; }
+    // The files the buffer manager holds, and the frame groups its regions gave out and did not
+    // take back: counted for the witness of a checkpoint that left its shadow file behind.
+    uint64_t getNumFileHandles() const;
+    uint64_t getNumFrameGroupsInUse() const;
     uint64_t getUsedMemory() const { return usedMemory; }
 
     void getSpillerOrSkip(std::function<void(Spiller&)> func) {

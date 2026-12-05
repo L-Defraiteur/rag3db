@@ -123,6 +123,11 @@ void VMRegion::releaseFrame(frame_idx_t frameIdx) const {
 #endif
 }
 
+uint64_t VMRegion::getNumFrameGroupsInUse() {
+    std::unique_lock xLck{mtx};
+    return numFrameGroups;
+}
+
 frame_group_idx_t VMRegion::addNewFrameGroup() {
     std::unique_lock xLck{mtx};
     if (numFrameGroups >= maxNumFrameGroups) {
