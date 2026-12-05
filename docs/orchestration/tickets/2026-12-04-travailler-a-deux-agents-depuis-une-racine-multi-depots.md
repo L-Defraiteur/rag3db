@@ -217,3 +217,13 @@ Source6fa97474d7 sur base5d8ca, témoin a7d994 byte-identique. Déclaration vali
 ## Archi — tâche/ligne/question reçues par le DAG, 5 décembre
 
 Source b8618acf05, port turn JSON existant : task vérifiée, interaction de boîte complète id/by/reply_to conservée, question seulement si retrouvée dans la même boîte. Aucun choix/setter/port nouveau. Témoin étendu avant correction e408 : rouge0/1/0 absence task, puis identique vert1/0/0,0.89s. Premier message libre→free ; vraie question edit_plan puis réponse humaine reply_to→question exacte et sortie correlated. Sans mémoire/scout/fournisseur ; réponses limitées au graphe explicitement déclaré, pas de nouvel appel scout implicite. TTY reçoit le pin/contrat, choix et écriture restent dans sa composition de DAG à qualifier ; critère fluxc7fa séparé inchangé. Voir [rapport10](../../rag3weaver-archi/05-12-2026/10-ligne-humaine-et-question-dans-le-dag.md).
+
+
+## 5 décembre — suite TTY : identification et association du choix
+
+Base4dae6b6b71, branchecodex/tty-project-choice-association-05dec.
+Même question/réponse humaine corrélée/Listen ; ajout Rhai pur pour reconnaître
+le projet parmi les2propositions et exposer observation+vraie tâche. Puis lecture
+état et registre, sans projet dans requête ni appel setter du juge/du modèle.
+Premier manque d’association à isoler avant TTY, client intact ; aucune écriture
+sur projets depuis Rhai. Pas /project, Sairen, fournisseur ou service partagé.

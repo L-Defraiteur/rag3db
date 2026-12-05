@@ -10,11 +10,13 @@ use std::time::{Duration,Instant};
 const GRAPH:&str=r#"%% tool: at_turn_start
 %% description: Demander un choix humain avant toute attribution de projet
 %% param: turn json! -- faits de la tâche et enveloppe attestée du début de tour
-%% result: choice.project
+%% result: identify.result
 graph LR
     project["AskNode(question='Quel projet utiliser pour cette demande : $turn.request ?', choices=["Aurora fixture", "Borealis fixture"], timeout_s=1)"]
     choice["ListenNode(mode='all', timeout_s=2)"]
     project -->|run:channels| choice
+    identify["RhaiNode(script='let options = [#{name: "Aurora fixture", id: "aurora-fixture"}, #{name: "Borealis fixture", id: "borealis-fixture"}]; let found = []; for p in options { if p.name == input.value { found.push(p); } } if found.len() != 1 { throw "Choice is not among offered projects"; } #{recall: input.value, trace: #{decision: "project_identified", project_id: found[0].id, project_name: found[0].name, task: input.task, answer: input.value}}', inputs='task', task=$turn.task)"]
+    choice -->|project:value| identify
 "#;
 
 #[test]
@@ -54,7 +56,7 @@ fn the_declared_project_graph_puts_a_real_question_before_a_human_choice(){
     assert_eq!(configured,GRAPH,"fichier de remplacement effectivement configuré");
     let graph=crate::dataflow::graph_tool::GraphTool::from_mermaid(&configured).unwrap()
         .bind(crate::daemon_host::step_graphs::node_registry()).unwrap();
-    assert_eq!(graph.result(),("choice","project"),"ports du graphe déclaré liés statiquement");
+    assert_eq!(graph.result(),("identify","result"),"ports du graphe déclaré liés statiquement");
     graph.instantiate(&json!({"turn":{"request":"ambiguous","task":{},"interaction":{},"recall":false,"scout":false,"threshold":0.5,"recent":""}})).expect("liaison statique du vrai graphe");
     assert!(host.memoire_declaree(&parent).unwrap().is_none());
     assert_eq!(host.scout_settings().mode,"off");
@@ -108,5 +110,21 @@ fn the_declared_project_graph_puts_a_real_question_before_a_human_choice(){
     assert!(result_seen,"ListenNode result returned to the calling turn: {proof}");
     assert!(other.mailbox().is_empty(),"no foreign task mailbox opened by the bridge");
     assert_eq!(after.iter().filter(|l|l["kind"]=="question"&&l["from"]=="graph").count(),1,"no repeated question after the answer was consumed: {proof}");
+    let kept=host.tache(&parent.id,"project-graph").unwrap();
+    let identified=after.iter().find(|l|l["decision"]=="project_identified").cloned().unwrap_or(Value::Null);
+    let registry:Value=serde_json::from_slice(&std::fs::read(dir.join("taches/registre.json")).unwrap()).unwrap();
+    let disk_task=registry["ouvertes"].as_array().unwrap().iter().find(|t|t["nom"]=="project-graph").cloned().unwrap();
+    let association=json!({"question_cycle":proof,"identified_by_graph":identified,
+        "task_project":kept.project,"registry_task":disk_task,"graph_is_observation_only":true,
+        "setter_called_by_judge":false,"project_injected_into_request":false,"client_changed":false,
+        "persisted_association_expected":"borealis-fixture"});
+    std::fs::write(dir.join("association-proof.json"),serde_json::to_vec_pretty(&association).unwrap()).unwrap();
+    assert_eq!(identified["project_id"],"borealis-fixture","graph identifies a proposed ID from the real Listen result: {association}");
+    assert_eq!(identified["project_name"],"Borealis fixture");
+    assert_eq!(identified["answer"],"Borealis fixture");
+    assert_eq!(identified["task"]["backend"],kept.id,"actual calling task facts, not a judge assignment");
+    assert_eq!(association["task_project"],"borealis-fixture",
+        "first missing association: graph identified the choice but the host task has no persisted association; no setter injected");
+    assert_eq!(association["registry_task"]["project"],"borealis-fixture","read back the effective task registry");
 
 }
