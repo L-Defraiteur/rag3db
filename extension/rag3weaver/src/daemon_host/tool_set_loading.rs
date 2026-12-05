@@ -3,7 +3,10 @@
 //! from the task's next turn — never in the middle of a turn, never to another task. The mailbox says it, from the host.
 //!
 //! - A set of the table `teammate/tool_sets.json` hides its tools from the starting catalogue until it is loaded; a call
-//!   to one of them before is refused, naming the set.
+//!   to one of them before is refused, naming the set. A tool in several sets is offered once any of them is loaded.
+//! - **Closed on an error, never opened** (archi's review, 5 December 2026): the table and the servers are two sources;
+//!   an error in one leaves the other as it is, and is said once in the mailbox. A table that cannot be read hides at
+//!   least the shipped sets' tools and refuses their calls saying why; a server named like a set is set aside.
 //! - A set that is an MCP server ([`crate::mcp_client`]) offers the server's tools as `<server>__<tool>`; the server is
 //!   started on the first turn that needs it, kept for the next ones, and started again if it died. A tool that writes
 //!   (neither `readOnlyHint` nor declared `read_only`) is not offered: it needs a person's confirmation, which the host
@@ -31,6 +34,59 @@ const LOADED_FILE: &str = "loaded_sets.json";
 pub(crate) enum ToolSet {
     Table(SetDecl),
     Mcp(ServerDecl),
+}
+
+/// **The sets in force, from their two sources**: the table (or why it cannot be read), the servers that could be
+/// read and do not clash with a set, and what is to be said about the rest.
+pub(crate) struct SetsInForce {
+    pub table: Result<BTreeMap<String, SetDecl>, String>,
+    pub servers: BTreeMap<String, ServerDecl>,
+    pub problems: Vec<String>,
+}
+
+impl SetsInForce {
+    /// Every set that can be loaded, by name.
+    pub(crate) fn all(&self) -> BTreeMap<String, ToolSet> {
+        let mut all: BTreeMap<String, ToolSet> =
+            self.table.iter().flatten().map(|(n, d)| (n.clone(), ToolSet::Table(d.clone()))).collect();
+        all.extend(self.servers.iter().map(|(n, d)| (n.clone(), ToolSet::Mcp(d.clone()))));
+        all
+    }
+
+    /// The tools kept out of the catalogue for a task that loaded `loaded`, and why one of them is: those of the
+    /// table's sets none of which is loaded; when the table cannot be read, at least the shipped sets' tools.
+    fn hidden(&self, loaded: &[String]) -> BTreeMap<String, String> {
+        let mut hidden = BTreeMap::new();
+        match &self.table {
+            Ok(sets) => {
+                let open: HashSet<&str> =
+                    sets.iter().filter(|(n, _)| loaded.contains(n)).flat_map(|(_, d)| d.tools.iter().map(String::as_str)).collect();
+                for (name, d) in sets.iter().filter(|(n, _)| !loaded.contains(n)) {
+                    for t in d.tools.iter().filter(|t| !open.contains(t.as_str())) {
+                        hidden.entry(t.clone()).or_insert_with(|| {
+                            format!("« {t} » belongs to the set « {name} »: load_tools {{\"set\": \"{name}\"}} offers it from your next turn")
+                        });
+                    }
+                }
+            }
+            Err(e) => {
+                for d in tool_sets::table_sets(None).unwrap_or_default().values() {
+                    for t in &d.tools {
+                        hidden.insert(t.clone(), format!("« {t} » is not offered: the tool sets cannot be read ({e})"));
+                    }
+                }
+            }
+        }
+        hidden
+    }
+}
+
+/// A line of the host in the task's mailbox, once: the same text already said is not said again.
+fn say_once(files: &TeammateFiles, text: &str) {
+    let said = files.mailbox().iter().any(|l| l["from"] == "host" && l["text"] == text);
+    if !said {
+        let _ = files.append("host", "report", None, text);
+    }
 }
 
 /// The running MCP servers, by configuration folder and name, shared by the tasks of the process.
@@ -89,22 +145,37 @@ impl DaemonHost {
         self.racines_de_code().ok().map(|r| r.config)
     }
 
-    /// **The sets in force**: the table's, then one per MCP server; a name that is both is refused.
-    pub(crate) fn tool_sets(&self) -> Result<BTreeMap<String, ToolSet>, String> {
+    /// **The sets in force**: the table's and the servers', each source on its own; a server named like a set of the
+    /// table is set aside, and said.
+    pub(crate) fn tool_sets(&self) -> SetsInForce {
         let config = self.tool_sets_config();
-        let mut all: BTreeMap<String, ToolSet> =
-            tool_sets::table_sets(config.as_deref())?.into_iter().map(|(n, d)| (n, ToolSet::Table(d))).collect();
-        for (name, decl) in mcp_client::servers(config.as_deref())? {
-            if all.contains_key(&name) {
-                return Err(format!(
-                    "« {name} » is both a set of {} and a server of {}: one name, one set",
-                    tool_sets::TOOL_SETS_TABLE,
-                    mcp_client::SERVERS_TABLE
-                ));
-            }
-            all.insert(name, ToolSet::Mcp(decl));
+        let table = tool_sets::table_sets(config.as_deref());
+        let mut problems = Vec::new();
+        if let Err(e) = &table {
+            problems.push(format!("The tool sets cannot be read: {e}"));
         }
-        Ok(all)
+        let servers = match mcp_client::servers(config.as_deref()) {
+            Ok(servers) => servers,
+            Err(e) => {
+                problems.push(format!("No MCP server is offered: {e}"));
+                BTreeMap::new()
+            }
+        };
+        let servers = servers
+            .into_iter()
+            .filter(|(name, _)| {
+                let clash = table.as_ref().is_ok_and(|sets| sets.contains_key(name));
+                if clash {
+                    problems.push(format!(
+                        "« {name} » is both a set of {} and a server of {}: one name, one set; the server is set aside",
+                        tool_sets::TOOL_SETS_TABLE,
+                        mcp_client::SERVERS_TABLE
+                    ));
+                }
+                !clash
+            })
+            .collect();
+        SetsInForce { table, servers, problems }
     }
 
     /// Plays `f` on the server `name`, started if it is not running or died.
@@ -123,17 +194,17 @@ impl DaemonHost {
         f(&mut server)
     }
 
-    /// The server's tools, and those it lists that are not offered, with why.
-    fn mcp_tools(&self, name: &str, decl: &ServerDecl) -> Result<(Vec<(String, McpTool)>, Vec<String>), String> {
+    /// The server's tools offered, by their full name, and those left out: `(tool, why)`.
+    fn mcp_tools(&self, name: &str, decl: &ServerDecl) -> Result<(Vec<(String, McpTool)>, Vec<(String, String)>), String> {
         let tools = self.with_mcp_server(name, decl, |s| s.list_tools())?;
         let mut offered = Vec::new();
         let mut left_out = Vec::new();
         for t in tools {
             match mcp_client::prefixed(name, &t.name) {
-                Err(why) => left_out.push(why),
-                Ok(_) if !t.read_only => left_out.push(format!(
-                    "« {} » of server « {name} » is not offered: it may write, and needs a person's confirmation the host does not give a task yet",
-                    t.name
+                Err(why) => left_out.push((t.name.clone(), why)),
+                Ok(_) if !t.read_only => left_out.push((
+                    t.name.clone(),
+                    format!("« {} » of server « {name} » is not offered: it may write, and needs a person's confirmation the host does not give a task yet", t.name),
                 )),
                 Ok(full) => offered.push((full, t)),
             }
@@ -141,35 +212,25 @@ impl DaemonHost {
         Ok((offered, left_out))
     }
 
-    /// **The tools a step sees, with its loaded sets**: `load_tools` when sets exist; the table's sets not loaded hidden;
-    /// the loaded MCP servers' tools added. A server that does not answer is said in the mailbox, and offers nothing.
+    /// **The tools a step sees, with its loaded sets**: `load_tools` when sets exist; the table's tools of no loaded set
+    /// hidden; the loaded MCP servers' tools added. What cannot be read or does not answer is said once in the mailbox.
     pub(crate) fn defs_with_tool_sets(&self, files: &TeammateFiles, defs: &mut Vec<ToolDef>) {
-        let sets = match self.tool_sets() {
-            Ok(s) => s,
-            Err(e) => {
-                let _ = files.append("host", "report", None, &format!("No tool set is offered: {e}"));
-                return;
-            }
-        };
+        let in_force = self.tool_sets();
+        for p in &in_force.problems {
+            say_once(files, p);
+        }
+        let loaded = loaded_sets(files);
+        let hidden = in_force.hidden(&loaded);
+        defs.retain(|d| !hidden.contains_key(&d.name));
+        let sets = in_force.all();
         if sets.is_empty() {
             return;
         }
-        let loaded = loaded_sets(files);
-        let hidden: HashSet<&str> = sets
-            .iter()
-            .filter(|(n, _)| !loaded.contains(n))
-            .filter_map(|(_, s)| match s {
-                ToolSet::Table(d) => Some(d.tools.iter().map(String::as_str)),
-                ToolSet::Mcp(_) => None,
-            })
-            .flatten()
-            .collect();
-        defs.retain(|d| !hidden.contains(d.name.as_str()));
         if !defs.iter().any(|d| d.name == LOAD_TOOLS) {
             defs.push(load_tools_tool_def(&sets));
         }
         for name in &loaded {
-            let Some(ToolSet::Mcp(decl)) = sets.get(name) else { continue };
+            let Some(decl) = in_force.servers.get(name) else { continue };
             match self.mcp_tools(name, decl) {
                 Ok((offered, _)) => {
                     for (full, t) in offered {
@@ -178,37 +239,38 @@ impl DaemonHost {
                         }
                     }
                 }
-                Err(e) => {
-                    let _ = files.append("host", "report", None, &format!("The tools of « {name} » are not offered this turn: {e}"));
-                }
+                Err(e) => say_once(files, &format!("The tools of « {name} » are not offered: {e}")),
             }
         }
     }
 
-    /// **A call of a set**: `load_tools`, a tool of a table set not loaded (refused), or `<server>__<tool>` of a loaded
-    /// MCP server (played there). `None` for any other call.
+    /// **A call of a set**: `load_tools`, a hidden tool (refused, saying why), or `<server>__<tool>` of a loaded MCP
+    /// server (played there). `None` for any other call.
     pub(crate) fn call_tool_set(&self, files: &TeammateFiles, call: &ToolCall) -> Option<Turn> {
         if call.name == LOAD_TOOLS {
             return Some(self.load_tools(files, call));
         }
-        let sets = self.tool_sets().ok()?;
+        let in_force = self.tool_sets();
         let loaded = loaded_sets(files);
-        for (name, set) in &sets {
-            if let ToolSet::Table(d) = set {
-                if !loaded.contains(name) && d.tools.iter().any(|t| *t == call.name) {
-                    return Some(refusal(call, format!("« {} » belongs to the set « {name} »: load_tools {{\"set\": \"{name}\"}} offers it from your next turn", call.name)));
-                }
-            }
+        if let Some(why) = in_force.hidden(&loaded).remove(&call.name) {
+            return Some(refusal(call, why));
         }
         let (server, tool) = mcp_client::split(&call.name)?;
-        let Some(ToolSet::Mcp(decl)) = sets.get(server) else { return None };
+        let Some(decl) = in_force.servers.get(server) else {
+            // A server this task loaded that is no longer served: refused with what is wrong, never passed on.
+            if loaded.iter().any(|l| l == server) {
+                let why = if in_force.problems.is_empty() { format!("the server « {server} » is no longer declared") } else { in_force.problems.join("; ") };
+                return Some(refusal(call, why));
+            }
+            return None;
+        };
         if !loaded.iter().any(|l| l == server) {
             return Some(refusal(call, format!("the server « {server} » is not loaded for this task: load_tools {{\"set\": \"{server}\"}} offers its tools from your next turn")));
         }
         let offered = match self.mcp_tools(server, decl) {
             Ok((offered, left_out)) => {
-                if let Some(why) = left_out.iter().find(|w| w.starts_with(&format!("« {tool} »"))) {
-                    return Some(refusal(call, why.clone()));
+                if let Some((_, why)) = left_out.into_iter().find(|(t, _)| t == tool) {
+                    return Some(refusal(call, why));
                 }
                 offered
             }
@@ -231,18 +293,23 @@ impl DaemonHost {
         let Some(set) = args["set"].as_str().filter(|s| !s.is_empty()) else {
             return refusal(call, "load_tools: « set » is expected");
         };
-        let sets = match self.tool_sets() {
-            Ok(s) => s,
-            Err(e) => return refusal(call, e),
-        };
+        let in_force = self.tool_sets();
+        let sets = in_force.all();
         let Some(found) = sets.get(set) else {
+            if let Err(e) = &in_force.table {
+                return refusal(call, format!("no tool set « {set} » can be loaded: the tool sets cannot be read ({e})"));
+            }
             let names: Vec<&str> = sets.keys().map(String::as_str).collect();
-            return refusal(call, format!("no tool set « {set} »; the sets: {}", if names.is_empty() { "none".into() } else { names.join(", ") }));
+            let mut why = format!("no tool set « {set} »; the sets: {}", if names.is_empty() { "none".into() } else { names.join(", ") });
+            if !in_force.problems.is_empty() {
+                why.push_str(&format!(" ({})", in_force.problems.join("; ")));
+            }
+            return refusal(call, why);
         };
         let (tools, left_out) = match found {
             ToolSet::Table(d) => (d.tools.clone(), Vec::new()),
             ToolSet::Mcp(decl) => match self.mcp_tools(set, decl) {
-                Ok((offered, left_out)) => (offered.into_iter().map(|(n, _)| n).collect(), left_out),
+                Ok((offered, left_out)) => (offered.into_iter().map(|(n, _)| n).collect(), left_out.into_iter().map(|(_, why)| why).collect()),
                 Err(e) => return refusal(call, e),
             },
         };
@@ -256,6 +323,7 @@ impl DaemonHost {
             let _ = files.append("host", "report", None, &format!("Tool set loaded: {set}. Its tools are offered from the next turn."));
         }
         let mut r = json!({ "ok": true, "set": set, "from_next_turn": true, "already_loaded": already, "tools": tools });
+        let left_out: Vec<String> = left_out;
         if !left_out.is_empty() {
             r["not_offered"] = json!(left_out);
         }
