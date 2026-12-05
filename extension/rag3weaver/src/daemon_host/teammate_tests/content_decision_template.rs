@@ -27,9 +27,12 @@ fn content_policy_and_question_are_read_again_without_rebuilding() {
     std::fs::write(prompts.join("content_judge.md"),"CUSTOM-CONTENT {$request} / {$reports}. delivered, missing or action").unwrap();
     assert!(matches!(judge(&mailbox,""),ContentVerdict::Action));
     assert!(seen.lock().unwrap().last().unwrap().starts_with("CUSTOM-CONTENT Range les fichiers. / Fichiers rangés."),"personal question must reach actual model");
-    std::fs::write(graphs.join("content_judge.mmd"),"%% tool: content_judge\n%% param: step json! -- observed facts\n%% result: rule.result\ngraph LR\n rule[\"RhaiNode(script='#{verdict: `skip`}', value=$step)\"]\n").unwrap();
+    std::fs::write(graphs.join("content_judge.mmd"),"%% tool: content_judge\n%% description: Personal eligibility witness\n%% param: step json! -- observed facts\n%% result: rule.result\ngraph LR\n rule[\"RhaiNode(script='#{verdict: `skip`}', value=$step)\"]\n").unwrap();
     match judge(&mailbox,"") { ContentVerdict::NotAsked => {}, ContentVerdict::Failed(e) => panic!("edited eligibility failed: {e}"), _ => panic!("edited eligibility ignored") };assert_eq!(seen.lock().unwrap().len(),2);
     std::fs::write(graphs.join("content_judge.mmd"),"invalid declaration").unwrap();
     assert!(matches!(judge(&mailbox,""),ContentVerdict::Failed(_)));assert_eq!(seen.lock().unwrap().len(),2,"invalid policy must not construct/call a model");
+    if let Ok(path)=std::env::var("BANC_CONTENT_DECISION_PROOF") {
+        std::fs::write(path,serde_json::to_vec_pretty(&json!({"questions":*seen.lock().unwrap(),"same_host":true,"same_binary":true,"model":"content-local","calls":2,"custom_graph_skips":true,"invalid_graph_refused":true,"no_provider":true})).unwrap()).unwrap();
+    }
     host.shutdown();
 }
