@@ -50,3 +50,16 @@ ne prouve pas l'absence des API HTTP/MCP ni l'impossibilité de tout contourneme
 Pour relais C7/Archi : Recherche garde ce témoin et l'oracle vue/diff ; Archi
 est à coordonner pour le catalogue natif commun et l'ensemble des vues de
 l'enfant. Aucun patch de catalogue, autorisation, couche ou runtime ici.
+
+## Premier passage du 5 décembre : arrêt compilation
+
+Source `5ac1c30c03176d94b55b39923bc4f12c15e02e9d` : Cargo101,
+E0283 dans le harnais ligne20 (`with_tool_calls`, conversions `.into()`
+ambiguës). **Bloquant pour qualification**, aucun défaut produit établi.
+Aucun test/runtime de fixture exécuté ; tous les maillons fonctionnels restent
+non observés. Pas de correction ni rejeu après ce premier rouge.
+Rapport : `docs/recherche/05-12-2026/02-vue-pr-partagee-premier-maillon.md`.
+Preuves privées PC :
+`/home/lucied/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15`.
+C7 peut relayer à Archi le point de catalogue commun décrit au rapport ;
+aucune exposition native effective n'est encore attestée par ce passage.
