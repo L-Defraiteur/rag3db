@@ -54,7 +54,9 @@ pub struct ServiceDeclared {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Artifact {
+    #[schemars(title = "Path")]
     pub path: String,
+    #[schemars(title = "SHA-256")]
     pub sha256: String,
 }
 
