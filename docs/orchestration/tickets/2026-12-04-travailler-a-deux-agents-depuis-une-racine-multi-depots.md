@@ -259,3 +259,19 @@ Reprise autorisée du vrai PTY : graphe effet qualifié, libellés proposés dan
 question de gabarit, demande et réponse au clavier seulement, aucune attribution
 juge. Vérifier boîte reply_to humaine, tâche/registre et relecture hôte ; premier
 nouveau rouge conservé. Pas /project, Sairen ou modèle réel.
+
+
+## 5 décembre — choix par question corrélée depuis le vrai TTY : qualifié
+
+Source94cbaf03d2f0b911a76c4cb7b23be3224e3e191a/base506f, branchecodex/tty-project-graph-client-05dec.
+Rapport docs/tty/05-12-2026/07-choix-correle-depuis-le-tty.md.
+Correctif Boite fromgraph/question seulement : rouge db304 puis même ciblé
+vertf5c1, négatifs approvals/proposals graph inchangés. PTY riche1/0/0,6.38s :
+demande et libellé de réponse au clavier, question réelle, reply_to+byhuman/tty,
+effet du graphe enregistreborealis-fixture en tâche/registre ; nouvel hôte relitB,
+registre inchangé. Aucun setter juge, /project ou modèle autorisé à écrire.
+RougePTY1s conservé ; fenêtre de fixture déclarée5s, rendu mesuré1795ms/réponse1796ms.
+Runtime/plafonds ressources inchangés ; client sorti0, gardesnettoyées.
+Ce vert est réponse corrélée exacte, pas phrase libre9f0 ni nouvelle session
+TTY--continue ou question durable en attente. Autres suites du ticket ouvertes ;
+aucun Sairen/SSHréel/fetch/déploiement et aucun enqueue. Preuves/manifest au rapport.
