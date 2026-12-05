@@ -9,7 +9,7 @@ import re
 import shutil
 import subprocess
 
-SOURCE = '2589c50f6bcdb556a13d8eb9eb88e19e19235098'
+SOURCE = '961c13338495515ae2efa3dd9d7442791d01a4e7'
 BUILD = f'rag3db-build-{SOURCE}-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF'
 FILES = ('BUILD_ID', 'librag3db.so', 'rag3db.hpp', 'include/common/build_id.h',
          'libvector.rag3db_extension', 'LICENSE', 'NOTICE')
