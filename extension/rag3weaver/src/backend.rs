@@ -10223,23 +10223,23 @@ mod tests {
     #[cfg(all(feature = "code", feature = "rag3db-native"))]
     #[test]
     fn a_copied_content_takes_one_place_in_search_code_with_its_other_files_under_it() {
-        let copie = "pub fn somme_des_valeurs(values: &[u32]) -> u32 {\n    values.iter().sum()\n}\n";
+        let copied = "pub fn somme_des_valeurs(values: &[u32]) -> u32 {\n    values.iter().sum()\n}\n";
         let files: [(&str, &str); 3] = [
-            ("copie_a.rs", copie),
-            ("copie_b.rs", copie),
+            ("copie_a.rs", copied),
+            ("copie_b.rs", copied),
             ("autre.rs", "pub fn moyenne_des_valeurs(values: &[u32]) -> u32 {\n    values.iter().sum::<u32>() / values.len() as u32\n}\n"),
         ];
         let (_dir, backend) = indexed_code_backend(&files, &|_| {});
         let r = backend.call("search_code", json!({"query": "values", "options": {}})).expect("search_code");
         let results = r["result"].as_array().unwrap_or_else(|| panic!("a list: {r}"));
         let name = |x: &Value| x.to_string();
-        let sommes: Vec<&Value> = results.iter().filter(|x| name(x).contains("somme_des_valeurs")).collect();
-        assert_eq!(sommes.len(), 1, "the copied function takes one place: {}", Value::Array(results.clone()));
-        let kept = sommes[0]["data"]["file_path"].as_str().unwrap_or_else(|| panic!("a file_path: {}", sommes[0]));
+        let sums: Vec<&Value> = results.iter().filter(|x| name(x).contains("somme_des_valeurs")).collect();
+        assert_eq!(sums.len(), 1, "the copied function takes one place: {}", Value::Array(results.clone()));
+        let kept = sums[0]["data"]["file_path"].as_str().unwrap_or_else(|| panic!("a file_path: {}", sums[0]));
         let other = if kept.ends_with("copie_a.rs") { "copie_b.rs" } else { "copie_a.rs" };
-        let copies = sommes[0]["copies"].as_array().unwrap_or_else(|| panic!("its copies: {}", sommes[0]));
-        assert_eq!(copies.len(), 1, "{}", sommes[0]);
-        assert!(copies[0]["file_path"].as_str().is_some_and(|p| p.ends_with(other)) && copies[0]["start_line"].as_u64() == Some(1), "the copy names its file and line: {}", sommes[0]);
+        let copies = sums[0]["copies"].as_array().unwrap_or_else(|| panic!("its copies: {}", sums[0]));
+        assert_eq!(copies.len(), 1, "{}", sums[0]);
+        assert!(copies[0]["file_path"].as_str().is_some_and(|p| p.ends_with(other)) && copies[0]["start_line"].as_u64() == Some(1), "the copy names its file and line: {}", sums[0]);
         assert!(results.iter().any(|x| name(x).contains("moyenne_des_valeurs")), "a resembling function keeps its place: {r}");
         let md = r["presentation"].as_str().unwrap_or_default();
         assert!(md.contains(other), "the markdown names the other file: {md}");

@@ -36,8 +36,8 @@ impl CollapseCopiesNode {
 pub fn collapse_copies(results: Vec<UnifiedResult>, read: &[SearchResult], field: &str, copy_fields: &[String]) -> Vec<UnifiedResult> {
     let mut first: HashMap<String, usize> = HashMap::new();
     let mut kept: Vec<UnifiedResult> = Vec::with_capacity(results.len());
-    for (r, lu) in results.into_iter().zip(read) {
-        let key = lu.data.as_ref().and_then(|d| d.get(field)).and_then(|v| match v {
+    for (r, row) in results.into_iter().zip(read) {
+        let key = row.data.as_ref().and_then(|d| d.get(field)).and_then(|v| match v {
             CypherValue::String(s) if !s.is_empty() => Some(s.clone()),
             _ => None,
         });
@@ -46,7 +46,7 @@ pub fn collapse_copies(results: Vec<UnifiedResult>, read: &[SearchResult], field
                 let mut copy = BTreeMap::new();
                 copy.insert("uuid".to_string(), CypherValue::String(r.uuid.clone()));
                 for f in copy_fields {
-                    if let Some(v) = lu.data.as_ref().and_then(|d| d.get(f)) {
+                    if let Some(v) = row.data.as_ref().and_then(|d| d.get(f)) {
                         copy.insert(f.clone(), v.clone());
                     }
                 }
@@ -187,7 +187,7 @@ mod tests {
         UnifiedResult::from(bare(uuid, score))
     }
 
-    fn lu(uuid: &str, hash: Option<&str>, path: &str) -> SearchResult {
+    fn row(uuid: &str, hash: Option<&str>, path: &str) -> SearchResult {
         let mut s = bare(uuid, 0.0);
         let mut d = BTreeMap::new();
         if let Some(h) = hash {
@@ -204,12 +204,12 @@ mod tests {
     fn the_first_of_a_content_keeps_its_place_and_its_copies_go_under_it() {
         let results = vec![r("a", 0.9), r("x", 0.8), r("b", 0.7), r("n1", 0.6), r("n2", 0.5), r("c", 0.4)];
         let read = vec![
-            lu("a", Some("h1"), "a.rs"),
-            lu("x", Some("h2"), "x.rs"),
-            lu("b", Some("h1"), "b.rs"),
-            lu("n1", None, "n1.rs"),
-            lu("n2", Some(""), "n2.rs"),
-            lu("c", Some("h1"), "c.rs"),
+            row("a", Some("h1"), "a.rs"),
+            row("x", Some("h2"), "x.rs"),
+            row("b", Some("h1"), "b.rs"),
+            row("n1", None, "n1.rs"),
+            row("n2", Some(""), "n2.rs"),
+            row("c", Some("h1"), "c.rs"),
         ];
         let kept = collapse_copies(results, &read, "_content_hash", &["file_path".to_string()]);
         let uuids: Vec<&str> = kept.iter().map(|k| k.uuid.as_str()).collect();
