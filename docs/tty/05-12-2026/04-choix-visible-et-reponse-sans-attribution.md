@@ -122,3 +122,29 @@ clé personnelle, modèle réel, paiement ou déploiement.
 Ticket existant multi-dépôts actualisé. Première suite utile : contrat du raccord
 de sélection humaine avec Archi/C7, puis même test jusqu’à choix enregistré.
 Reprise seulement après ce maillon ; aucun autre essai lancé ici.
+
+
+## Recoupement client/hôte du 5 décembre, avant diff
+
+Archi porte le raccord de sélection explicite sur base proposée df0c24cf48.
+TTY n’a aucune réservation sur projects.rs, teammate.rs, ide.rs ou les gabarits.
+Surface client minimale proposée : commandes.rs (commande structurée /project ID
+et aide), tui.rs (envoi avec client::post_typed existant). Aucun nouveau client
+HTTP, parser libre de «je choisis», choix automatique ou API d’attribution du juge.
+Cette surface n’est pas encore modifiée.
+
+Le parcours structuré est DISTINCT du texte ordinaire9f0a : conserver son rouge,
+créer le ciblé explicite à côté, puis vérifier persistance et reprise si sélection
+acquise. La migration déclarative df0c garde la proposition dans les gabarits ;
+le préfixe Rust utilisé par l’ancien double n’est pas un contrat à préserver.
+
+Point de cohérence source : endpoint mailbox pose aujourd’hui le projet APRÈS
+post_to_teammate, qui peut démarrer une génération. Contrat hôte à figer avant
+raccord client : valider titre utilisateur/ID puis persister AVANT génération,
+retour explicite succès/refus et absence de mutation au refus. Le client ne
+s’auto-attribue pas un projet sur une simple réponse textuelle ou un HTTP200.
+Authenticité by, refus sans titre/ID inconnu et ordre persistance/génération
+restent des contrôles ciblés du porteur hôte, pas des ACL ajoutées par TTY.
+La commande minimale vise d’abord la conversation déjà ouverte du témoin.
+
+Aucun nouvel essai/build ou diff runtime/client dans ce recoupement.
