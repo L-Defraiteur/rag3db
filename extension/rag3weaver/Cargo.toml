@@ -157,9 +157,14 @@ hf-hub = { version = "0.4", optional = true, default-features = false, features 
 # n'écrit plus rien), `.managed.json` durable une fois par commit, `tagged_generations_at` (la génération commise d'un
 # dossier sans l'ouvrir), `discard_uncommitted`, et l'écrivain recréé qui hérite du verrou. Aller simple : un index
 # touché par la 4.6 ne se rouvre plus en 4.5.
-lucivy-core = "4.6.0"
+# La 4.6.1 (5 décembre 2026) : le ramasse-miettes ne s'interbloque plus avec un lecteur qui recharge, sur peu de
+# cœurs (présent en 4.6.0, il a gelé une CI six heures) ; `lazy_writer`, `writer_threads`, `writer_heap`, et
+# `dictionary_wait` relu depuis la config. La 4.6.2 (5 décembre 2026) : une petite base ne garde plus ~24 Mio par
+# fragment écrit à sa première écriture ; `lookup_cache_min_slots` et `lookup_cache_max_slots`, facultatifs, fixés
+# à la création du schéma (sans eux, le cache naît à 64 Ko et grandit jusqu'à 64 Mo). Format des générations inchangé.
+lucivy-core = "4.6.2"
 # Moteur : nécessaire pour construire les LucivyDocument à l'indexation.
-ld-lucivy = { version = "4.6.0", default-features = false, features = ["stopwords", "lz4-compression"] }
+ld-lucivy = { version = "4.6.2", default-features = false, features = ["stopwords", "lz4-compression"] }
 
 
 # sparse_vector — crate ami de lucivy (Apache-2.0, dérivé en partie de Qdrant,
