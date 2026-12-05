@@ -210,4 +210,41 @@ sortie="$(garder_le_target "$H" "$ICI/second/gab" 2>&1)"
 cas $? "son propre dossier git n'est pas un autre arbre : la garde ne dit rien"
 export CARGO_TARGET_DIR="$T"
 
+# **Une passe à la fois par target** (5 décembre 2026, c7 : deux passes de worktrees différents sur un même target, la
+# garde reprenant le target sous un bâti en cours ; des rouges faux chez t0w3r et chez la recherche). La passe tient un
+# verrou exclusif sur le target pour toute sa durée ; une seconde attend en disant qui le tient, ou refuse sur demande ;
+# la passe qui le tient le garde à nouveau sans s'interbloquer ; deux cargo gardés sur un même target se suivent.
+L="$ICI/target-verrou"; O="$ICI/ordre"; : > "$O"
+( unset RAG3WEAVER_TARGET_TENU; . "$GARDE"; tenir_le_target "$L" passe-A > /dev/null 2>&1; echo debut-A >> "$O"; sleep 2; echo fin-A >> "$O" ) &
+sleep 0.5
+sortie="$( ( unset RAG3WEAVER_TARGET_TENU; . "$GARDE"; RAG3WEAVER_TARGET_REPRENDRE=1 garder_le_target "$L" "$ICI/neuf" && echo reprise-B >> "$O" ) 2>&1 )"
+wait
+[ "$(tr '\n' ' ' < "$O")" = "debut-A fin-A reprise-B " ] && echo "$sortie" | grep -q "tenu par la passe passe-A"
+cas $? "une seconde passe attend que la première relâche le target, et dit qui le tient : « $(echo "$sortie" | head -1) » ; ordre $(tr '\n' ' ' < "$O")"
+( unset RAG3WEAVER_TARGET_TENU; . "$GARDE"; tenir_le_target "$L" passe-C > /dev/null 2>&1; sleep 2 ) &
+sleep 0.5
+debut=$(date +%s%3N)
+sortie="$( ( unset RAG3WEAVER_TARGET_TENU; . "$GARDE"; RAG3WEAVER_TARGET_ATTENDRE=0 garder_le_target "$L" "$ICI/neuf" ) 2>&1 )"; code=$?
+duree=$(( $(date +%s%3N) - debut ))
+wait
+[ "$code" != 0 ] && [ "$duree" -lt 1000 ] && echo "$sortie" | grep -q "tenu par la passe passe-C"
+cas $? "RAG3WEAVER_TARGET_ATTENDRE=0 : refus immédiat et dit ($duree ms, code $code)"
+( unset RAG3WEAVER_TARGET_TENU; . "$GARDE"; tenir_le_target "$L" passe-D > /dev/null 2>&1 && timeout 5 bash -c '. "$1"; garder_le_target "$2" "$3"' _ "$GARDE" "$L" "$ICI/neuf" > /dev/null 2>&1 )
+cas $? "la passe qui tient le target le garde à nouveau, dans un processus enfant, sans s'interbloquer"
+# cargo_garde.py tient le verrou à travers son exec de cargo : deux cargo gardés sur un même target se suivent.
+mkdir -p "$ICI/faux-cargo"
+cat > "$ICI/faux-cargo/cargo" <<'FAUX'
+#!/bin/bash
+if [ "$1" = metadata ]; then printf '{"workspace_root": "%s", "target_directory": "%s"}\n' "$PWD" "$CARGO_TARGET_DIR"; exit 0; fi
+echo "debut-$1" >> "$ORDRE"; sleep 2; echo "fin-$1" >> "$ORDRE"
+FAUX
+chmod +x "$ICI/faux-cargo/cargo"
+: > "$O"; L2="$ICI/target-cargo"
+( cd "$ICI/neuf" && unset RAG3WEAVER_TARGET_TENU && ORDRE="$O" CARGO_TARGET_DIR="$L2" PATH="$ICI/faux-cargo:$PATH" python3 -B "$(dirname "$GARDE")/cargo_garde.py" premier > /dev/null 2>&1 ) &
+sleep 0.5
+( cd "$ICI/neuf" && unset RAG3WEAVER_TARGET_TENU && ORDRE="$O" CARGO_TARGET_DIR="$L2" PATH="$ICI/faux-cargo:$PATH" python3 -B "$(dirname "$GARDE")/cargo_garde.py" second > /dev/null 2>&1 )
+wait
+[ "$(tr '\n' ' ' < "$O")" = "debut-premier fin-premier debut-second fin-second " ]
+cas $? "deux cargo gardés sur un même target se suivent : $(tr '\n' ' ' < "$O")"
+
 exit $echec
