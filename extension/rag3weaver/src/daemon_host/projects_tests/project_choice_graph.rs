@@ -19,7 +19,7 @@ graph LR
     choice -->|project:value| identify
     associate["CallTool(tool='associate_project', on='task')"]
     identify -->|result:args| associate
-    receipt["RhaiNode(script='#{recall: input.value.answer, trace: #{decision: "project_identified", project_id: input.value.project, project_name: input.value.project_name, task: input.value.task, answer: input.value.answer}}')"]
+    receipt["RhaiNode(script='#{recall: input.answer, trace: #{decision: "project_identified", project_id: input.project, project_name: input.project_name, task: input.task, answer: input.answer}}')"]
     associate -->|result:value| receipt
 "#;
 
