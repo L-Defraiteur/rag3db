@@ -1,0 +1,9 @@
+{
+  "about": "The menu of a graph's value kept whole when it was bounded (result:…), read by show_menu and played by act (5 December 2026). Your own file of this name under your configuration (templates/teammate/menus/result.json) takes an action's place by its name, null taking it out.",
+  "resolver": "bounded_result",
+  "states": ["kept"],
+  "probable": ["read_result"],
+  "actions": {
+    "read_result": { "label": "Read it by its own unit", "tool": "read_result", "bind": { "handle": "$ref" } }
+  }
+}

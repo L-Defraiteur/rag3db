@@ -217,6 +217,9 @@ pub struct ChatRunOptions<'a> {
     /// **What the message's turn says of itself** (D3b, 30 November 2026): `{"origin": "host_instruction"}` when the
     /// host wrote it (a teammate's step), so that a reader never shows it as a person's message.
     pub user_metadata: Option<serde_json::Value>,
+    /// **The menus of references** ([`crate::ref_menus`], 5 December 2026): `show_menu` and `act` over the turn's
+    /// tools; absent, neither is offered.
+    pub ref_menus: Option<&'a crate::ref_menus::Menus>,
 }
 
 impl ChatSession {
@@ -278,8 +281,13 @@ impl ChatSession {
             spill: options.tool_output_spill,
             keep: options.tool_output_keep,
         };
+        // The menus over the bounded tools: `act` plays an action's tool by them, the way a direct call goes.
+        let menus = options.ref_menus.map(|m| crate::ref_menus::RefMenus { inner: &bounded, menus: m, keep: options.tool_output_keep });
         let observed = ObservedTools {
-            inner: &bounded,
+            inner: match &menus {
+                Some(m) => m as &(dyn ToolBox + Sync),
+                None => &bounded as &(dyn ToolBox + Sync),
+            },
             events: events.clone(),
             cancelled: cancelled.clone(),
         };
