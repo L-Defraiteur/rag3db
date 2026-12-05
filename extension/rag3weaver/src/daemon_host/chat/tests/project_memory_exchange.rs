@@ -73,6 +73,10 @@ fn a_message_leads_to_sourced_memory_and_a_fresh_authorized_task_reads_it() {
     drop(c_host);
     let roots=crate::code_tree::Roots{config:fixture.path().join("config"),data:fixture.path().join("data")};
     std::fs::create_dir_all(roots.config.join("teammate")).unwrap();
+    let hooks=roots.config.join("templates/teammate/graphs");
+    std::fs::create_dir_all(&hooks).unwrap();
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/teammate/graphs/at_turn_start.mmd"),hooks.join("at_turn_start.mmd")).unwrap();
+    std::fs::write(hooks.join("at_turn_start.json"),json!({"scout":{"mode":"off","knows_threshold":0.5,"max_ms":5000,"models":[]}}).to_string()).unwrap();
     std::fs::write(roots.config.join("projects.json"),json!({"projects":[{"id":"shared","name":"Shared synthetic","repos":[repo],"backends":[memory]},{"id":"other","name":"Other synthetic","repos":[],"backends":[]}]}).to_string()).unwrap();
     std::fs::write(roots.config.join("teammate/task_exchanges.json"),json!({"version":1,"exchanges":[{"root":repo,"project":"shared","participants":["memory-a","memory-b"]}]}).to_string()).unwrap();
     let host=Arc::new(crate::daemon_host::chat_qui_code::hote(fixture.path(),model).with_racines_de_code(roots).with_runs_root(fixture.path().join("runs")));

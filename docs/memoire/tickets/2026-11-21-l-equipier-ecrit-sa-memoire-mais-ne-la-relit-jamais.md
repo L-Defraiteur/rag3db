@@ -57,3 +57,11 @@ Aucun Sairen, mémoire personnelle, fournisseur ou service partagé/tablette.
 Relecture statique avant compilation53cef : le reçu de présence du message
 est conservé comme booléen, pour ne pas déplacer la mailbox JSON encore
 empruntée. Correction de harnais seulement, aucun essai encore exécuté.
+
+c9c836d500 : inventaire1test compilé ; jeu interrompu AVANT Running unittests.
+Relecture de l'admission : le graphe builtin at_turn_start.json déclare un
+scout small blocking. Sans surcharge privée off, le contrat zéro fournisseur
+n'est pas garanti. STOP du seul driver racine, nettoyage confineur attendu ;
+journaux conservés. Correction de fixture avant tout nouveau jeu : recopier
+le graphe de début de tour dans la config temporaire et déclarer scout off,
+comme le montage Archi qualifié. Aucun graphe produit ou droit global changé.
