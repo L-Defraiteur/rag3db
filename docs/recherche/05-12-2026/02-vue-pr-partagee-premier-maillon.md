@@ -95,3 +95,32 @@ aucun filtre diff observé. Pas de sollicitation Archi faute de raccord commun
 manquant effectivement atteint. Arrêt sans rejeu. Bruts et copie ELF sous
 `pr-view-sharing-20261205-15/reprise-parent/` sur PC ; deux premiers journaux
 et leurs manifestes conservés séparément. Commande sous poste terminée.
+
+## Reprise du manifeste complet : validation placée trop tôt
+
+Source exacte `03c75792919ec334c389a7c7a47c12f757882201`. Correction
+`watches={}` et ajout de `PreparedBackend::load(&source)` avant `add_files`.
+Recoupement groupé des surcharges : `EmbeddingService` attend model String et
+dimensions usize (fixture/8), `Modeles` accepte l'objet vide, `watches` est
+`BTreeMap<String, WatchConfig>` donc objet vide, `SandboxConfig.network` est
+booléen. La fixture conserve le reste du gabarit et ne lance pas de surveillance.
+Le chargeur existant prépare et valide les descripteurs sans ouvrir de DB.
+
+Compilation réussie ; **une invocation 0/1/0, 0,26 s, rc101**. Son premier
+refus est précisément ce nouveau contrôle : la racine workspace relative du
+gabarit source n'existe pas sous `fixture-source/templates/backends/code`.
+**Bloquant harnais**, pas défaut produit démontré. Erreur de placement de la
+validation : `code_tree::add_files_with_label` réécrit ensuite
+`workspace.root` avec le dépôt canonique. Le source est un gabarit de départ,
+pas encore le manifeste enregistré prêt à ouvrir. Le type watches a été
+corrigé mais aucune réussite complète du chargeur n'est revendiquée.
+
+Arrêt sans modification/rejeu. Première action utile : valider le manifeste
+réel enregistré APRÈS `add_files`, AVANT `attach_worktree`, plutôt que créer
+une racine artificielle pour faire passer le gabarit. L'oracle de catalogue
+reste inchangé. Vue A, catalogue B, réutilisation et restriction diff non
+atteints ; aucun manque commun observé à attribuer à Archi.
+
+Traces privées PC et ELF copié : `pr-view-sharing-20261205-15/reprise-manifest/`.
+Les trois journaux précédents sont conservés avec leurs anciens manifestes.
+Commande terminée, aucun processus de témoin encore lancé ni nouveau run.

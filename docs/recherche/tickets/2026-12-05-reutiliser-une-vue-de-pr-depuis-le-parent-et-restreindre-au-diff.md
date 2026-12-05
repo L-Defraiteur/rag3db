@@ -83,3 +83,14 @@ correspond pas à l'objet livré. **Bloquant harnais**, avant vue A ; catalogue
 B/réutilisation/diff non observés. Arrêt sans correction/rejeu ni sollicitation
 Archi. Bruts/ELF PC `pr-view-sharing-20261205-15/reprise-parent/`, anciens rouges
 gardés. Rapport02 complété.
+
+## Validation complète, source 03c7579291 : arrêt avant attache
+
+`watches={}` ; surcharges embeddings/models/watches/network recoupées avec les
+types. Ajout du chargeur `PreparedBackend::load` avant parcours. Une invocation
+**0/1/0, 0,26 s** : racine relative `workspace` absente dans le gabarit source.
+**Bloquant harnais** : contrôle placé avant la réécriture légitime de racine par
+`add_files`. Pas de correction/rejeu. Action utile : charger le manifeste
+ENREGISTRÉ après add_files, avant attach, sans racine artificielle ni mutation
+produit. A/B/réutilisation/diff non atteints ; aucun raccord Archi constaté.
+Traces/ELF PC `pr-view-sharing-20261205-15/reprise-manifest/`, anciens rouges gardés.
