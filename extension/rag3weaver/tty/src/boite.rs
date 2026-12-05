@@ -181,7 +181,7 @@ impl Boite {
         if let Some(r) = l["reply_to"].as_str() {
             self.attentes.retain(|a| a.id != r);
         }
-        if l["from"] == "teammate" && matches!(kind, "question" | "approval" | "proposal") {
+        if (l["from"] == "teammate" || (l["from"] == "graph" && kind == "question")) && matches!(kind, "question" | "approval" | "proposal") {
             if let Some(id) = l["id"].as_str() {
                 if !self.attentes.iter().any(|a| a.id == id) {
                     self.attentes.push(Attente {
