@@ -227,3 +227,16 @@ le projet parmi les2propositions et exposer observation+vraie tâche. Puis lectu
 état et registre, sans projet dans requête ni appel setter du juge/du modèle.
 Premier manque d’association à isoler avant TTY, client intact ; aucune écriture
 sur projets depuis Rhai. Pas /project, Sairen, fournisseur ou service partagé.
+
+
+## 5 décembre — projet identifié mais association non raccordée
+
+Source9ac95c3bf65f0a0b81ddb8f113b5c59d30798c0f/base4dae, branchecodex/tty-project-choice-association-05dec.
+Rapport docs/tty/05-12-2026/06-projet-identifie-association-non-raccordee.md.
+UNE passe0/1/0,1.65s : question réelle, réponse humaine corrélée, Listen puis
+Rhai pur identifient borealis-fixture et vraie tâche. Project en mémoireNone,
+champ absent au registre relu. Assertion d’association rouge, pas de TTY après.
+Aucun setter appelé : manque d’arête d’effet/capacité, pas un refus d’écriture
+exercée. PropriétaireArchi/intégration hôte, contrat à recouper C7 ; trace n’est
+pas commande, Entity/LinkRecord n’est pas Tache.project. Pas d’injection juge,
+/project, modèle autorisé à écrire ou client modifié. Preuves/manifest au rapport.
