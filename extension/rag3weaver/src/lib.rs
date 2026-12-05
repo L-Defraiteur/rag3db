@@ -24,6 +24,9 @@ mod theme_labels_tests;
 pub mod couches;
 /// Communities of a weighted graph (Louvain), for the pre-tidying of large files.
 pub mod community;
+/// The pre-tidying of a large file: its elements grouped into proposed sub-modules.
+#[cfg(feature = "code")]
+pub mod split_proposal;
 pub mod suivies;
 pub mod views;
 pub mod memory_image;
