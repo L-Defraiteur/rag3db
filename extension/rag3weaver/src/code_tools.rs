@@ -331,6 +331,9 @@ impl WorkingTree {
 }
 
 impl FileSource for WorkingTree {
+    fn size(&self, path: &str) -> Option<u64> {
+        full_path_within(&self.root, path).ok().and_then(|p| std::fs::metadata(p).ok()).filter(|m| m.is_file()).map(|m| m.len())
+    }
     fn modified(&self, path: &str) -> Option<std::time::SystemTime> {
         full_path_within(&self.root, path).ok().and_then(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
     }
@@ -471,6 +474,9 @@ impl FileSource for Snapshot {
     }
     fn read(&self, path: &str) -> Result<Option<String>, String> {
         Ok(self.files.read().unwrap().get(path).cloned())
+    }
+    fn size(&self, path: &str) -> Option<u64> {
+        self.files.read().unwrap().get(path).map(|t| t.len() as u64)
     }
     /// Un instantané s'édite en mémoire — c'est ce qu'un dépôt distant
     /// modifié localement avant d'être poussé est.
@@ -1473,7 +1479,9 @@ pub fn list_files(
     page: ListPage,
     with_state: bool,
 ) -> Result<ListResult, String> {
-    let mut r = list_page_of(source.list()?, path_prefix, page, source.cursor());
+    let paths = source.list()?;
+    let mut r = list_page_of(paths.clone(), path_prefix, page, source.cursor());
+    crate::listing::fill_dir_bytes(&mut r, &paths, &|p: &str| source.size(p), crate::listing::LIST_SIZES_BUDGET);
     if with_state {
         for e in &mut r.entries {
             let content = source.read(&e.path)?.unwrap_or_default();

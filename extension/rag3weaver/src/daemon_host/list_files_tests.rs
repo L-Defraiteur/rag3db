@@ -48,7 +48,8 @@ fn list_files_lists_like_ls_says_its_counts_first_and_pages() {
     let docs = text(json!({"path_prefix": "docs/"}));
     let summary = "30 files in 15 folders under `docs/` · depth 1: 15 folders and 0 files · showing 1–15 of 15";
     assert_eq!(first(&docs), summary, "{docs}");
-    assert!(docs.contains("- `docs/d01/` — 2 files") && docs.contains("- `docs/d15/` — 2 files"), "{docs}");
+    // Each folder with its size (5 December 2026): two files of 4 bytes.
+    assert!(docs.contains("- `docs/d01/` — 2 files, 8 B\n") && docs.contains("- `docs/d15/` — 2 files, 8 B\n"), "{docs}");
     assert!(!docs.contains("a.md"), "depth 1 does not descend: {docs}");
 
     // Every level, paged: rows 11 to 20 of 30, and the next offset.
@@ -67,7 +68,7 @@ fn list_files_lists_like_ls_says_its_counts_first_and_pages() {
     assert_eq!(j["about"], json!(summary), "{j}");
     assert_eq!(j.as_object().and_then(|o| o.keys().next().cloned()), Some("about".to_string()), "the summary first: {j}");
     assert_eq!((j["total"].clone(), j["total_dirs"].clone(), j["dirs"].as_array().map(Vec::len)), (json!(30), json!(15), Some(15)), "{j}");
-    assert_eq!(j["dirs"][0], json!({"path": "docs/d01/", "files": 2}), "{j}");
+    assert_eq!(j["dirs"][0], json!({"path": "docs/d01/", "files": 2, "bytes": 8}), "{j}");
 
     // The workspace's root: `docs/` and `src/` as folders, with their files counted at every depth.
     // `depth: 0` reads as « no depth »: refused, the message says to write `all`.
