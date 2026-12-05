@@ -1,5 +1,7 @@
 # Nouveautés
 
+- 5 décembre 2026 — **rag3weaver passe à lucivy 4.6.1.** Le ramasse-miettes de lucivy ne s'interbloque plus avec un lecteur
+  qui recharge, sur une machine à peu de cœurs (la 4.6.0 a gelé une CI six heures). Le format des index ne change pas.
 - 3 décembre 2026 — **Un rendez-vous se décline par compte.** `per: "account"` avec `accounts` (`entity`, `id_field`,
   `timezone_field`, `filter`, `day_of_month_field`) : à chaque tick, une seule lecture des comptes que le `filter`
   admet, puis chaque compte a sa déclinaison, dans son fuseau (à défaut, l'ordre général, et le journal le dit) et à
