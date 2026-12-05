@@ -48,6 +48,7 @@ défaut, français en second ; sélecteur de langue dans la maquette). Aussi dan
 
 | Page | Ce qu'elle montre |
 |---|---|
+| `Overview` | l'accueil de la console (ajouté le 5 déc., depuis `design/console/` du dépôt nect4r, désormais la référence) : les deux compteurs jamais additionnés, ce qui demande une action (clients en pause ou bas, clés qui expirent sous 7 jours, services à plus de 80 %), trois chiffres |
 | `Main` | la page d'accueil du produit : « A nectar for you to retrieve », inférence simple avec des bonus jamais imposés, chaque appel d'outil chronométré, les prix |
 | `Access` | les clés : trois sortes (**Admin**, **Service**, **Customer**), la politique d'une clé, qui peut faire quoi, créer une clé |
 | `Usage` | l'usage et la facturation : **deux compteurs jamais additionnés** (« Your usage » et « Your customers' usage »), par groupe, le coût de chaque tâche, les factures |
