@@ -153,3 +153,23 @@ Réservation à coordonner avec Archi : Tache/attribution dans taches.rs,
 accès au reçu dans daemon_host.rs, résolution native dans native_views.rs.
 La messagerie exige l'autorisation humaine explicite ; demande envoyée à Lucie,
 aucun message interfil ni diff produit en attendant. Aucun test/build lancé.
+
+## Raccord source publié, premier nouveau rouge arrêté
+
+Réservation confirmée par C7/Archi ; témoin prépublié74aaa5, source exécutée
+`2f2c9c698b5d03bea1e5ff4f59d4247fbfedd39c`. Map source optionnelle dans
+Tache, attribution hôte depuis reçu propriétaire vérifié et couche déjà
+accordée, relecture native sur source déjà ouverte. Anciennes vues locales
+préservées, étrangères sans source refusées, pas de nouveau droit/active/masque.
+API Rust hôte seulement, pas de raccord universel des callers revendiqué.
+
+Compilation verte ; une invocation **0/1/0, 5,15 s**. **Bloquant qualification** :
+chat_turn B refuse un tour déjà actif avant génération (observations=[]).
+Préparation A et attribution source ont passé, mais views natif/discriminant
+non atteints, contenu/diff non joués. Les cartes de lecture B déclenchent des
+relances réelles ; leur synchronisation dans le harnais reste à corriger,
+sans neutraliser le produit. Le discriminant doit aussi corréler son résultat
+au NOUVEL appel, pas au premier views de l'historique. Aucun correctif/rejeu.
+Rapport Recherche05dec04 ; preuves PC `recherche/view-source-20261205-16`,
+manifested17cf96962ba35e6ae2fec485248efe67e36ea4f8c4655214ea1c27167622cfb.
+Erreurs secondaires de fermeture conservées séparément. Lot reste Recherche.
