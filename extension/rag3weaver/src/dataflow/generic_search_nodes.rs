@@ -506,10 +506,15 @@ impl Node for SearchSourceNode {
         let projected = resolved.as_ref().is_some_and(|target| target.occurrence_projection.is_some());
         // A declared precondition, even for an explicit mode. Read the committed
         // target's metadata through the pinned view when the writer holds the catalog.
+        // A short hold is waited for, bounded at READ_WAIT, as in mode auto: a bare `try_lock` refused a search as soon
+        // as a state read held the catalog an instant. Held longer (an indexing run), the state is read through the
+        // pinned view, nothing is scanned, and the answer says why it is partial (Lucie, 5 December 2026).
+        let mut held_by_indexing = false;
         let required = if self.require_index {
-            let state = match catalog.try_lock() {
-                Ok(cat) => cat.index_state_for(&self.target_name).map_err(|e| format!("Index status unavailable: {e}"))?,
-                Err(_) => {
+            let state = match crate::dataflow::catalog_read::lock_for_read(&catalog) {
+                Some(cat) => cat.index_state_for(&self.target_name).map_err(|e| format!("Index status unavailable: {e}"))?,
+                None => {
+                    held_by_indexing = true;
                     use crate::read_view::ReadCatalog;
                     let busy = "Index status unavailable while the catalog is busy. Use standard tools for now.";
                     let view = vue.as_ref().ok_or(busy)?;
@@ -519,7 +524,7 @@ impl Node for SearchSourceNode {
                 }
             };
             if state.text == crate::catalog::Level::Never {
-                return Err("Nothing indexed yet. Use standard tools for now: list_files, grep_files or read_file.".into());
+                return Err("aucun index pour ce dépôt : lance l'indexation par `index` (`estimate` en donne le coût d'abord), ou lis en attendant par `grep_files` / `read_file` — rien n'a été balayé".into());
             }
             Some(state)
         } else {
@@ -528,7 +533,17 @@ impl Node for SearchSourceNode {
         if projected && self.mode == SearchMode::Scan {
             return Err("SearchSourceNode: mode scan indisponible pour une projection d'occurrences sans masque de fichiers déclaré".into());
         }
+        let held_line = |state: &crate::catalog::IndexState| {
+            let done = state.text_percent.map(|p| format!(", {p} % fait")).unwrap_or_default();
+            format!(
+                "{}catalogue tenu plus de {} s par une indexation en cours{done} — résultats partiels, tirés de ce qui est déjà \
+                 indexé ; relancez la recherche quand elle aura fini",
+                crate::search::INDEX_STATUS_PREFIX,
+                crate::dataflow::catalog_read::READ_WAIT.as_secs()
+            )
+        };
         let (scan_mode, ligne_etat) = match self.mode {
+            SearchMode::Auto if held_by_indexing => (false, required.as_ref().map(held_line)),
             SearchMode::Auto if required.is_some() => adaptive_search_decision(required, false),
             SearchMode::Indexed => (false, None),
             SearchMode::Scan if has_source => (true, None),
