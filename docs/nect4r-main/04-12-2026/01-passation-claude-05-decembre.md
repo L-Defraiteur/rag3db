@@ -123,3 +123,25 @@ avec ED la disposition du lecteur/L1. Si le blocage reste identique, conserver
 Usage rendu sans rejeu et ne pas annoncer un déblocage fictif. La console étroite
 est livrée : aucune relance de ses tests n'est nécessaire sans delta nouveau.
 Les décisions commerciales, clés réelles et déploiement restent à Lucie.
+
+## Addendum du 5 décembre — arrêt pour reprise Claude à 11 h
+
+Observation postérieure à la sauvegarde5603cf37, issue de la dernière reprise
+strictement en lecture : hostname LuciePC, origin/master fraîchement fetché,
+Usage toujours rendu après le rouge du3décembre09:00:44. Présent returned.tsv,
+absent queue.tsv et landed.tsv. Les commits edab01db21 (carte) et66efd990ed
+(ancre) ne sont pas ancêtres de master ; seul ancienb1c4105c80 l'est. Aucun
+nouveau déblocage prouvé pour la traduction, le lecteur ou L1. Aucun rejeu,
+redépôt, build, test ou déploiement n'a suivi ce constat. Ne pas confondre
+les trois témoins Usage verts avec un verdict global d'intégration.
+
+Cette vérification est le seul résultat postérieur à l'index du4décembre de
+cette session. Le5décembre, seule cette mise à jour documentaire est autorisée
+pour l'arrêt ; aucun nouveau diagnostic produit. Les bruts privés et leurs
+chemins restent ceux de la section Preuves privées à conserver sur PC. Rien
+n'a été transféré à la tablette, supprimé ou publié hors des documents Git.
+Les worktrees et les preuves restent en place. Aucune commande de projet
+persistante ni verrou propre actif identifié lors du contrôle de pause.
+Passation sur branche personnelle uniquement, aucune fusion ni mise en file.
+Pause maintenue après push et vérification du HEAD distant ; reprise par Claude
+sur consigne de Lucie ce samedi5décembre à11h (Europe/Paris).
