@@ -189,3 +189,14 @@ Pas de signature secondaire FTS/Drop/relance dans ce brut ; pas de qualification
 moteur/durabilité/quiescence. **Bloquant pour clôture globale** : contenu,
 réutilisation en recherche et restriction aux lignes diff NON JOUÉS. API hôte
 explicite seulement ; aucun vert universel ni intégration/dépôt déduit.
+
+## Lecture par la vue et diff joués, source 2f7187773e
+
+Rapport06 `06-lecture-par-la-vue-et-recherche-limitee-au-diff.md`. Porte des
+vues d'un enfant corrigée pour la forme objet de `view` (`3e8c80d858`, témoin
+unitaire vert). **Bloquant lecture** : le `read_file` de l'atelier offert à B
+porte `view` dans son schéma mais le refuse (nœud non sûr sous instantané).
+**Bloquant diff** : aucun outil ne restreint une recherche aux lignes changées
+entre deux révisions ; témoin rouge sur son assertion (terme en lignes 7-8
+changées et 2-3 hors diff). Les deux suites sont des choix de conception, non
+inventés. Preuves PC `recherche/pr-view-read-*-20261205-*`.
