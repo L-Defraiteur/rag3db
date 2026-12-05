@@ -94,3 +94,44 @@ Pas de dépôt pousseur/master/retrait déduit. Suite utile : raccorder ce
 contrat à la résolution de racine/TTY avec Archi, sans relancer ces isolés ;
 le rappel privé automatique et l'autorisation mémoire restent des contrats
 séparés. Références : ticket mémoire21novembre et ticket multi-dépôts4décembre.
+
+## Arrêt du5décembre — reprise Claude à11h
+
+Ordre d'arrêt de Lucie reçu après les transmissions TTY ; aucun nouveau test,
+travail produit, relance ni dépôt en file. Depuis la passation du4décembre :
+diagnostic des imports puis qualification native1/0/0 (033686b424, rapport
+04-12-2026/03-memoire-partagee-par-imports-fixture.md), enfin composition
+message→mémoire6980627760, verdict et limites ci-dessus. Les premiers refus
+de recette/harnais et le STOP d'admission restent conservés ; aucun rouge
+historique M1 n'est effacé ou requalifié. M1 produit7c36 demeure gelé dans
+son autre WT ; aucune décision d'intégration ou de redépôt déduite ici.
+
+Dernier jalon reçu de TTY, NON REJOUÉ ni réaudité par mémoire : source
+13d9aafbe6f789b7a00356dce917b064e2f687cd, docs0fb989c2a4, branche
+codex/tty-project-memory-05dec, rapport
+`docs/tty/05-12-2026/08-tty-projet-et-memoire-sourcee.md` selon la transmission.
+TTY annonce1/0/0 en7.98s, portéej66czlrt VERT/restes[]/nettoyée, tâche D
+neuve depuis TTY ordinaire, projet choisi au clavier, puis fiche/source
+avec ses imports. A/D distincts, pas de réponse/historique A dans premier D.
+Client/runtime inchangés ; imports incluent écriture, pas d'ACL par projet.
+Fallback Previous step conservé et non qualifié. Preuves annoncées par TTY :
+/home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-05-project-memory.
+Ce résultat du propriétaire ne vaut pas une seconde qualification mémoire.
+
+Première suite utile après reprise : relire ce rapport TTY et ses preuves,
+les deux tickets (mémoire21novembre et orchestration multi-dépôts4décembre),
+puis décider avec orchestration de la suite/intégration sans rejouer les isolés.
+Le rappel privé automatique, la politique d'autorisation mémoire et le
+carry-over déclaratif restent distincts et non clos par ces fixtures.
+
+WT PC et branche de reprise :
+/home/lucied/git_workspaces/memoire/05-12-2026-message-memoire-compose,
+cx-memoire-message-compose-05dec-r1. Source qualifiée6980627760 ; rapport
+précédentfc6abb7bb9 ; tête de sauvegarde avec cette section fournie dans le fil.
+Preuves mémoire PC et manifeste inchangés : chemins ci-dessus. Aucun nouveau
+transfert ou copie tablette. Worktree propre avant ajout de cette section,
+aucun WIP privé connu ; aucun équipier lancé par cette session. Les commandes
+mémoire ciblées sont terminées, aucune commande de qualification trouvée par
+le contrôle ps ciblé, aucun verrou détenu connu. Aucun worktree/target ou
+fichier personnel supprimé. Pause active après sauvegarde et vérification
+du SHA distant ; aucun travail supplémentaire autorisé par cette passation.
