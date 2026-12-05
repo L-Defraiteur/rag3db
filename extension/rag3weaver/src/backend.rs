@@ -11508,7 +11508,7 @@ mod tests {
 
     /// **Without any index, `search_code` answers at once and says what to do** (Lucie, 5 December 2026: in her trial no
     /// index existed yet, the agent called `search_code` first, and the scan took about two minutes for nothing). Nothing
-    /// is scanned; the answer says there is no index, how to start one and what it costs, and which tools read meanwhile.
+    /// is scanned; the answer says there is no index, how to start one, and which tools read meanwhile.
     #[test]
     fn without_any_index_search_code_answers_at_once_and_says_what_to_do() {
         let gabarits = Path::new(env!("CARGO_MANIFEST_DIR")).join("templates");
@@ -11525,7 +11525,8 @@ mod tests {
         let said = backend.call("search_code", json!({ "query": "depart", "options": {} })).map(|v| v.to_string()).unwrap_or_else(|e| e);
         assert!(start.elapsed() < std::time::Duration::from_secs(2), "at once, not after a scan: {:?}", start.elapsed());
         assert!(!said.contains("main.rs") && !said.contains("balayage"), "nothing scanned: {said}");
-        for words in ["aucun index", "`index`", "`estimate`", "`grep_files`", "`read_file`"] {
+        // `estimate` is not named: it is in the index's menu, not in the starting catalog (the node knows no offer).
+        for words in ["aucun index", "`index`", "`grep_files`", "`read_file`"] {
             assert!(said.contains(words), "the answer says « {words} »: {said}");
         }
     }

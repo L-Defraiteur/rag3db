@@ -524,7 +524,7 @@ impl Node for SearchSourceNode {
                 }
             };
             if state.text == crate::catalog::Level::Never {
-                return Err("aucun index pour ce dépôt : lance l'indexation par `index` (`estimate` en donne le coût d'abord), ou lis en attendant par `grep_files` / `read_file` — rien n'a été balayé".into());
+                return Err("aucun index pour ce dépôt : lance l'indexation par `index`, ou lis en attendant par `grep_files` / `read_file` — rien n'a été balayé".into());
             }
             Some(state)
         } else {
