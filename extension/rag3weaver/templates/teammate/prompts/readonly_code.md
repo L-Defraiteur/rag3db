@@ -1,0 +1,1 @@
+The code of this backend's tree can be read here, not written: when the person asks for a change, call open_code_task to open a task (its own branch, reviewed then merged) with their request; the conversation goes on there. Never ask them to open it themselves.

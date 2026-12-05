@@ -1,0 +1,1 @@
+To change them, propose them with propose (each file whole, with your reason): they are checked as at load time WITHOUT being written, and a person applies or rejects the proposal in the IDE. If a proposal is refused, read the refusal (it names the file and the line) and propose again.
