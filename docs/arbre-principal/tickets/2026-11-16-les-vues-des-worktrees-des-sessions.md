@@ -27,7 +27,7 @@ sans `view` dans les arguments. Bloqué par 2a′-3 (aucune couche de worktree n
 
 ## Extension de recette PR partagée, 5 décembre
 
-Fils Recherche : docs/recherche/tickets/2026-12-05-reutiliser-une-vue-de-pr-depuis-le-parent-et-restreindre-au-diff.md.
+Fils Recherche : docs/tickets/closed/2026-12-05-reutiliser-une-vue-de-pr-depuis-le-parent-et-restreindre-au-diff.md (fermé ; le diff suit dans docs/recherche/tickets/2026-12-05-la-recherche-limitee-au-diff-n-existe-pas.md).
 Deux sessions autorisées, A a déjà sa vue/worktree ; B la découvre depuis le
 parent et la réutilise sans second arbre, puis recherche restreinte base/tête
 aux lignes modifiées avec contrôle hors diff. Découverte, droits et masque

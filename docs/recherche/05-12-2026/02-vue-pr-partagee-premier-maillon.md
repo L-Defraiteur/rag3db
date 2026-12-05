@@ -36,7 +36,7 @@ prévu dans la fixture mais son exclusion n'a pas été jouée.
 ## Reprendre
 
 PC : `/home/lucied/git_workspaces/recherche/05-12-2026-pr-view-sharing`.
-Ticket : `docs/recherche/tickets/2026-12-05-reutiliser-une-vue-de-pr-depuis-le-parent-et-restreindre-au-diff.md`.
+Ticket : `docs/tickets/closed/2026-12-05-reutiliser-une-vue-de-pr-depuis-le-parent-et-restreindre-au-diff.md (fermé ; le diff suit dans docs/recherche/tickets/2026-12-05-la-recherche-limitee-au-diff-n-existe-pas.md)`.
 Preuves privées PC :
 `/home/lucied/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15`.
 Conserver `run/cargo.jsonl`, `compile.stderr`, `qualification.log`,
