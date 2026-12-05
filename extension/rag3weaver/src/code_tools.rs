@@ -123,6 +123,11 @@ pub trait FileSource: Send + Sync {
     }
     /// When the file was last modified, for a source on disk (`glob`'s `sort: mtime`, 2 December 2026); `None` for a
     /// source that has no such time (a snapshot, a commit).
+    /// The size of a file in bytes, without reading it (5 December 2026: the masses of `list_files` and `grep_files`).
+    /// `None`: unknown to this source.
+    fn size(&self, _path: &str) -> Option<u64> {
+        None
+    }
     fn modified(&self, _path: &str) -> Option<std::time::SystemTime> {
         None
     }
@@ -2127,6 +2132,21 @@ mod tests {
         let bounded = list_files(&s, None, None, ListPage::all(1), false).unwrap();
         assert_eq!((bounded.total, bounded.returned, bounded.next_offset), (3, 1, Some(1)));
         assert!(bounded.to_markdown().starts_with("3 files in 1 folder in the workspace · depth all: 3 files · showing 1–1 of 3 · truncated — next: offset=1\n"), "{}", bounded.to_markdown());
+    }
+
+    /// The size of each folder, from the working tree's metadata without reading the files (5 December 2026).
+    #[test]
+    fn list_files_says_each_folder_size_from_the_working_tree() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("docs/big")).unwrap();
+        std::fs::write(dir.path().join("docs/big/a.md"), vec![b'x'; 2048]).unwrap();
+        std::fs::write(dir.path().join("docs/big/b.md"), vec![b'y'; 1024]).unwrap();
+        std::fs::write(dir.path().join("notes.md"), "n").unwrap();
+        let tree = WorkingTree::new(dir.path());
+        assert_eq!(tree.size("docs/big/a.md"), Some(2048));
+        let r = list_files(&tree, None, None, ListPage::default(), false).unwrap();
+        assert_eq!(r.dirs.iter().map(|d| (d.path.as_str(), d.bytes)).collect::<Vec<_>>(), vec![("docs/", Some(3072))]);
+        assert!(r.to_markdown().contains("- `docs/` — 2 files, 3.0 KiB\n"), "{}", r.to_markdown());
     }
 
     #[test]
