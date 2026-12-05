@@ -417,6 +417,10 @@ pub struct ToolPolicy {
     /// power — what the next ingestions do changes without a model —, declared tool by tool.
     #[serde(default)]
     pub declare_tables: bool,
+    /// **Reach the network** (`HttpRequestNode`, 5 December 2026): a connector's operation calls a declared host. A
+    /// request leaves the machine, with credentials and against a quota: declared tool by tool, never in the base.
+    #[serde(default)]
+    pub network: bool,
     /// **Appelable d'un écran** (un `Effet` d'un graphe de clic, par `/ide/call`) : `"lecture"`
     /// ou `"ecriture"` (alors derrière un `Confirmer`). Sans lui, aucun écran ne l'appelle —
     /// tranché par l'orchestration le 18 octobre 2026, à relire par Lucie : les droits d'écran
@@ -1413,7 +1417,7 @@ mod tests {
     /// soit la politique déclarée.
     #[test]
     fn un_crochet_n_ecrit_pas_ne_bloque_pas_ne_lance_pas() {
-        let tout = ToolPolicy { read_files: true, write_files: true, run_commands: true, call_models: true, attach_worktrees: true, declare_tables: true, ecran: None };
+        let tout = ToolPolicy { read_files: true, write_files: true, run_commands: true, call_models: true, attach_worktrees: true, declare_tables: true, network: true, ecran: None };
         let nodes = hook_nodes(&tout);
         for interdit in ["EntityRecordNode", "SnapshotFinishNode", "IndexNode", "WaitOutputNode", "RunCommandNode", "EditFileNode"] {
             assert!(!nodes.contains(&interdit), "{interdit} permis dans un crochet");
@@ -1455,6 +1459,7 @@ mod tests {
                 call_models: false,
                 attach_worktrees: false,
                 declare_tables: false,
+                network: false,
                 ecran: None,
             };
             assert!(
