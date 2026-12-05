@@ -1,5 +1,6 @@
 # Nouveautés
 
+- 5 décembre 2026 — **Un équipier ouvre le menu d'une référence, et agit dessus.** Deux outils, `show_menu {ref}` et `act {ref, action, args}`, servent toute référence qu'un résultat lui donne : une commande lancée en fond (`#run_command-3`), une sortie gardée (`output:…`), une valeur de graphe (`result:…`). Le menu dit ce qu'est l'objet, son état, et les actions possibles maintenant, chacune avec le schéma de ses arguments ; `act` joue l'outil existant que l'action nomme, avec ses contrôles et ses confirmations. Les menus sont des gabarits, `templates/teammate/menus/<genre>.json`, que votre copie change action par action.
 - 5 décembre 2026 — **`tail` est offert d'office à côté de `run_command`**, pour voir où en est une commande de fond
   sans bloquer ; et `wait_output` avec `timeout_s=0` lit le journal sans attendre, comme il le dit.
 - 5 décembre 2026 — **Une base vide ouverte ne réserve plus en mémoire la file d'éviction de tout son tampon.** Elle prenait 1/512 de son tampon maximal dès l'ouverture : 150 Mio par base au défaut du moteur sur un poste de 96 Go, 16 Mio sous la règle de rag3weaver. Ces pages ne sont plus touchées avant d'être utilisées.

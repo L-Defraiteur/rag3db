@@ -1402,6 +1402,15 @@ impl DaemonHost {
         if let Some(s) = step {
             session.pending_images = s.images.iter().filter_map(|p| super::request_images::turn_image(p)).collect();
         }
+        // A teammate's step opens the menus of its references (`show_menu`, `act`; 5 December 2026); a menu that does
+        // not load is said, and the step goes on without them.
+        let menus = step.and_then(|s| match crate::ref_menus::Menus::load(self.racines_de_code().ok().map(|r| r.config).as_deref()) {
+            Ok(m) => Some(m),
+            Err(e) => {
+                let _ = s.files.append("host", "report", None, &format!("The menus of references are not offered: {e}"));
+                None
+            }
+        });
         let avant = session.turns.len();
         let fait = session.run_with(
             message,
@@ -1424,6 +1433,7 @@ impl DaemonHost {
                 tool_output_search: output_search.as_deref(),
                 // A teammate's step: the message is the host's instruction, never a person's (D3b, 30 Nov 2026).
                 user_metadata: step.map(|_| serde_json::json!({ "origin": "host_instruction" })),
+                ref_menus: menus.as_ref(),
             },
         );
         let consomme: Vec<Value> = self

@@ -1,0 +1,10 @@
+{
+  "about": "The menu of a background command (#run_command-3, #cmd-2), read by show_menu and played by act (the catalogue's rule, 5 December 2026). An action names an existing tool; bind gives it the reference's own parameters ($ref is the reference, $ref.stdout its output's journal); when lists the states it is offered in. Your own file of this name under your configuration (templates/teammate/menus/command.json) takes an action's place by its name, null taking it out.",
+  "resolver": "background_command",
+  "states": ["running", "ended"],
+  "probable": ["tail"],
+  "actions": {
+    "tail": { "label": "See where it is: its last lines, or what was added since your last look", "tool": "tail", "bind": { "handle": "$ref" } },
+    "wait_output": { "label": "Wait for a line in its output", "tool": "wait_output", "bind": { "journal": "$ref.stdout" }, "when": ["running"] }
+  }
+}

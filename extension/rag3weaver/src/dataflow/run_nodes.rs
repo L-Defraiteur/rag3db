@@ -524,6 +524,25 @@ pub fn tuer_en_fond(poignee: &str, grace: std::time::Duration) -> bool {
     }
 }
 
+/// **A background command, as a menu reads it** (`show_menu`, 5 December 2026): its line, whether it ended, its
+/// journals.
+pub struct BackgroundCommand {
+    pub line: String,
+    pub ended: bool,
+    pub stdout: Option<std::path::PathBuf>,
+    pub stderr: Option<std::path::PathBuf>,
+}
+
+/// The background command of `reference` (`#run_command-3`, with or without its `#`), while this process knows it.
+pub fn background_command(reference: &str) -> Option<BackgroundCommand> {
+    suivie(reference.trim().trim_start_matches('#')).map(|s| BackgroundCommand {
+        line: s.ligne.clone(),
+        ended: s.en_fond.fin().is_some(),
+        stdout: s.en_fond.journal_stdout.clone(),
+        stderr: s.en_fond.journal_stderr.clone(),
+    })
+}
+
 /// La fin d'une commande en fond, si elle est finie.
 pub fn fin_en_fond(poignee: &str) -> Option<Fin> {
     suivie(poignee).and_then(|s| s.en_fond.fin())
