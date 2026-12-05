@@ -1,6 +1,6 @@
 # Sous une garde expirée, le cas Crash compare la base rejouée à un instantané vide
 
-- **État** : ouvert (2 décembre 2026)
+- **État** : corrigé (5 décembre 2026, branche `bench-guard-exit-not-lost-answers`)
 - **Famille** : moteur (son banc de concurrence)
 - **Gravité** : faux rouge d'intégrité ; il cache le vrai constat, une garde expirée sous la charge
 - **Atteignable en service** : non (le banc seul)
@@ -44,3 +44,19 @@ l'intégrité structurelle après le rejeu est intacte à chaque tour. Le seul c
   `[check: same-answers]` ne s'ajoute plus à tort.
 - **La garde** : rejouer le cas machine calme. S'il est vert, la garde expirée tenait à la charge. S'il rougit
   encore, départager sur master, puis chercher où l'écrivain est bloqué.
+
+## Le correctif (5 décembre 2026)
+
+**Le banc.** Dans `runThenCrash`, quand le fils sort par le code de la garde (`GUARD_EXIT_CODE`, nommé dans
+`bench_harness.h`) et que la garde a expiré, le père ne réclame plus sa mort par SIGKILL ni un journal à rejouer. Il
+ne compare plus non plus la base rejouée à un instantané que le fils n'a jamais écrit : il dit « not compared, the
+writer process left by its guard before writing its snapshot ». La vérification structurelle après le rejeu reste,
+et le rouge `[check: guard]` de `runCase` reste le constat.
+
+**Le témoin.** `BenchGuardExit.AWriterLeftByItsGuardIsNotReadAsLostAnswers` : un écrivain dort au-delà de la garde
+(200 ms) et du délai de grâce, sans toucher la base ; ses échecs gtest sont captés, et le témoin vérifie qu'aucun
+`[check: killed]` ni aucune violation `same-answers` n'est rapporté. Il est rouge sur db42859b5f
+(`[check: guard-exit-not-killed]`, `[check: guard-exit-not-lost-answers]`) et vert avec le correctif.
+
+**La garde.** Rejouée machine calme le 2 décembre (passe de 05 h 40), `C7_RandomMix/Thread_Crash` était verte : la
+garde expirée tenait à la charge (pression d'E/S à 15,7 %).
