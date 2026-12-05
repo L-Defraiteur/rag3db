@@ -53,3 +53,7 @@ sans historique aussi, C sans import reste refusé. Présence ne vaut pas droit.
 Témoin prépublié dans chat/tests/project_memory_exchange.rs avant jeu ;
 premier invariant manquant conservé sans correction produit ni contournement.
 Aucun Sairen, mémoire personnelle, fournisseur ou service partagé/tablette.
+
+Relecture statique avant compilation53cef : le reçu de présence du message
+est conservé comme booléen, pour ne pas déplacer la mailbox JSON encore
+empruntée. Correction de harnais seulement, aucun essai encore exécuté.

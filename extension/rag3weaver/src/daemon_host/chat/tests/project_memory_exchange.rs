@@ -90,11 +90,11 @@ fn a_message_leads_to_sourced_memory_and_a_fresh_authorized_task_reads_it() {
         assert!(Instant::now()<until,"first missing: bounded task completion");std::thread::sleep(Duration::from_millis(20));
     }
     let mailbox=host.teammate_files(&parent,"memory-b").unwrap().mailbox();
-    let delivered=mailbox.iter().find(|l|l["text"]==MESSAGE);
+    let delivered=mailbox.iter().any(|l|l["text"]==MESSAGE);
     let mut evidence=json!({"source":"composition fixture","revision":revision,"mailbox_b":mailbox,"observations":seen.lock().unwrap().clone(),"a":a.agent_key,"b":b.agent_key});
     let save=|v:&Value|{let path=std::env::var("MEMOIRE_COMPOSE_EVIDENCE").expect("private evidence path");std::fs::write(path,serde_json::to_vec_pretty(v).unwrap()).unwrap();};
     save(&evidence);
-    assert!(delivered.is_some(),"first missing: actual message delivery to B");
+    assert!(delivered,"first missing: actual message delivery to B");
     assert!(!MESSAGE.contains(ANSWER));assert_ne!(a.agent_key,b.agent_key);
     assert!(read_by_b.load(Ordering::SeqCst),"first missing: B reads the fiche via its own imported tool after message");
     let d=host.ouvrir_une_tache(&parent,"memory-d").unwrap();host.set_task_project(&parent,"memory-d","shared").unwrap();
