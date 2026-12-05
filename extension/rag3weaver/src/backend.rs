@@ -11490,8 +11490,8 @@ mod tests {
         let pendant = backend.call("search_code", json!({ "query": "depart", "options": {} })).map(|v| v.to_string()).unwrap_or_else(|e| e);
         tenu.join().unwrap();
         assert!(pendant.contains("main.rs") && !pendant.contains("illisible") && !pendant.contains("balayage"), "tenu 100 ms, la recherche dit l'état illisible ou balaye : {pendant}");
-        // Tenu plus que l'attente d'une lecture (une indexation entière) : le balayage reste,
-        // et la réponse dit pourquoi (c7, 14 novembre 2026).
+        // Tenu plus que l'attente d'une lecture (une indexation entière) : jamais de balayage (Lucie, 5 décembre 2026 :
+        // un balayage de deux minutes pour rien), des résultats partiels, et la réponse dit pourquoi.
         let catalog = backend.catalog.clone();
         let (pris, prends) = std::sync::mpsc::channel();
         let tenu = std::thread::spawn(move || {
@@ -11503,6 +11503,31 @@ mod tests {
         let long = backend.call("search_code", json!({ "query": "depart", "options": {} })).map(|v| v.to_string()).unwrap_or_else(|e| e);
         tenu.join().unwrap();
         assert!(long.contains("catalogue tenu plus de 1 s") && !long.contains("illisible"), "tenu longtemps, la réponse ne dit pas pourquoi : {long}");
+        assert!(long.contains("résultats partiels") && !long.contains("balayage"), "tenu longtemps : des résultats partiels, jamais un balayage : {long}");
+    }
+
+    /// **Without any index, `search_code` answers at once and says what to do** (Lucie, 5 December 2026: in her trial no
+    /// index existed yet, the agent called `search_code` first, and the scan took about two minutes for nothing). Nothing
+    /// is scanned; the answer says there is no index, how to start one and what it costs, and which tools read meanwhile.
+    #[test]
+    fn without_any_index_search_code_answers_at_once_and_says_what_to_do() {
+        let gabarits = Path::new(env!("CARGO_MANIFEST_DIR")).join("templates");
+        let (_dir, p) = fixture_code_avec("working_tree", false, json!({}), &|m| {
+            m["tools"]["search_code"] = json!({
+                "graph": gabarits.join("tools/search_workspace.mmd").to_string_lossy(),
+                "bindings": { "target": "Scope" },
+                "metadata": [{ "node": "render", "port": "meta" }],
+                "policy": { "read_files": true },
+            });
+        });
+        let backend = backend_de_code(_dir.path(), p.expect("le manifeste avec search_code se charge"));
+        let start = std::time::Instant::now();
+        let said = backend.call("search_code", json!({ "query": "depart", "options": {} })).map(|v| v.to_string()).unwrap_or_else(|e| e);
+        assert!(start.elapsed() < std::time::Duration::from_secs(2), "at once, not after a scan: {:?}", start.elapsed());
+        assert!(!said.contains("main.rs") && !said.contains("balayage"), "nothing scanned: {said}");
+        for words in ["aucun index", "`index`", "`estimate`", "`grep_files`", "`read_file`"] {
+            assert!(said.contains(words), "the answer says « {words} »: {said}");
+        }
     }
 
     /// **Le reçu « occupé » dit encore ce qui se lit sans le catalogue** : une
