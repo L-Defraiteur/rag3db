@@ -27,6 +27,9 @@ pub struct SplitGroup {
     /// The weight of the links inside the group, and towards the other groups.
     pub inside: f64,
     pub outside: f64,
+    /// Its uses outside the file, by module of the project (`dataflow`, `daemon_host`…): what it depends on.
+    #[serde(default)]
+    pub outside_modules: std::collections::BTreeMap<String, usize>,
 }
 
 /// An element used by another group: it must be visible to it (`pub(super)` in Rust).
@@ -60,6 +63,15 @@ pub const LARGE_ELEMENT_LINES: usize = 800;
 /// The proposal for `content`, the text of `path`.
 pub fn propose_split(path: &str, content: &str) -> SplitProposal {
     propose_split_with(path, content, LARGE_ELEMENT_LINES)
+}
+
+/// **The proposal within its project** (5 December 2026, archi: `catalog` is the knot of the `core`↔`dataflow` cycle):
+/// `path` among `project` (relative paths and texts); the uses of each element towards the other files, by module, weigh
+/// in the grouping (the elements that use the same module go together, one sub-module carries the dependency) and are
+/// said per group.
+pub fn propose_split_in(path: &str, project: Vec<(String, String)>, large: usize) -> SplitProposal {
+    let content = project.iter().find(|(p, _)| p == path).map(|(_, c)| c.clone()).unwrap_or_default();
+    propose_split_with(path, &content, large)
 }
 
 /// [`propose_split`], an element above `large` lines decomposed into its members (`Type::method`), the type's own
@@ -185,6 +197,7 @@ pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitPropo
             elements: members.iter().map(|&e| elements[e].clone()).collect(),
             inside,
             outside,
+            outside_modules: Default::default(),
         });
     }
     // Two groups of the same proposed name: the second takes its rank.
@@ -410,6 +423,24 @@ mod tests {
         assert!(p.groups.iter().all(|g| g.elements.iter().all(|e| e.name != "lonely")), "{}", p.to_markdown());
         assert!(p.groups.iter().all(|g| !g.name.starts_with("store_") && !g.name.starts_with("render_")), "{}", p.to_markdown());
         assert!(p.to_markdown().contains("## Sans lien dans le fichier"), "{}", p.to_markdown());
+    }
+
+    /// Two elements with no link inside the file, both using the same module elsewhere, go together, and their group says
+    /// the module it depends on; another module's user stays apart.
+    #[test]
+    fn the_users_of_a_module_outside_the_file_go_together_and_the_group_says_it() {
+        let project = vec![
+            ("src/lib.rs".to_string(), "use crate::dataflow::run;\nuse crate::host::serve;\n\npub fn p() -> u32 {\n    run(1)\n}\n\npub fn q() -> u32 {\n    run(2)\n}\n\npub fn r() -> u32 {\n    serve(3)\n}\n".to_string()),
+            ("src/dataflow/mod.rs".to_string(), "pub fn run(x: u32) -> u32 {\n    x + 1\n}\n".to_string()),
+            ("src/host.rs".to_string(), "pub fn serve(x: u32) -> u32 {\n    x * 2\n}\n".to_string()),
+        ];
+        let p = propose_split_in("src/lib.rs", project, LARGE_ELEMENT_LINES);
+        let group_of = |n: &str| p.groups.iter().position(|g| g.elements.iter().any(|e| e.name == n));
+        assert!(group_of("p").is_some() && group_of("p") == group_of("q"), "{}", p.to_markdown());
+        assert_ne!(group_of("p"), group_of("r"), "{}", p.to_markdown());
+        let g = &p.groups[group_of("p").unwrap()];
+        assert_eq!(g.outside_modules.get("dataflow"), Some(&2), "{}", p.to_markdown());
+        assert!(p.to_markdown().contains("hors du fichier : dataflow 2"), "{}", p.to_markdown());
     }
 
     #[test]
