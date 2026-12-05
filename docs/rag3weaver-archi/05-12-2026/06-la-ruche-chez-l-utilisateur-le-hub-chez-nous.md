@@ -122,7 +122,12 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
     par ticket est un compte, pas une preuve.
   - **Trois emplacements de modèles** par organisation, chacun « fournisseur + modèle + poignée de clé du coffre » :
     1. **le grand modèle** des agents ;
-    2. **le modèle d'embarquement**, à trois valeurs (correction de Lucie, 5 décembre 2026) :
+    2. **le modèle d'embarquement**. **Pour l'instant, tout l'embarquement passe par nous** (Lucie, 5 décembre 2026,
+       pour ne pas compliquer) : seule la première valeur ci-dessous est offerte ; les deux autres restent dans le
+       format, non offertes. *Idée dormante, sans lot* : se servir du GPU des machines des développeurs (ce qui y
+       passe ne compterait pas au quota), avec l'accord de l'admin de l'organisation (la machine est à l'employeur),
+       pour le seul code de cette organisation, et la preuve que les vecteurs restent compatibles avec ceux de l'index
+       hébergé. Les trois valeurs du format :
        - **le nôtre, par défaut, compris dans le forfait avec un quota** (simplification de Lucie, 5 décembre 2026) :
          un quota par siège et par mois, mis en commun dans l'organisation, plus une franchise d'indexation initiale par
          machine ; pas de prix à l'usage. Le quota et la franchise sont des **valeurs déclarées du plan**, portées dans
