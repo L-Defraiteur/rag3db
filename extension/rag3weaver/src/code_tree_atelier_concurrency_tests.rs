@@ -60,7 +60,8 @@ fn virgin_atelier_is_published_complete_once_for_two_concurrent_callers() {
     let final_snapshot=snapshot(&manifest,&roots,&launch,&expected);
     let observed=json!({"initially_pristine":pristine,"final_visible_while_held":final_visible_while_held,"early_second":early,
         "first":first,"second":second,"final_snapshot":final_snapshot,"expected_template_entries":expected.len()});
-    std::fs::write(std::env::var("RECHERCHE_ATELIER_EVIDENCE").unwrap(),serde_json::to_vec_pretty(&observed).unwrap()).unwrap();
+    // The private evidence is kept only where its destination is given (5 Dec 2026: a witness of the lib needs none).
+    if let Ok(path)=std::env::var("RECHERCHE_ATELIER_EVIDENCE"){std::fs::write(path,serde_json::to_vec_pretty(&observed).unwrap()).unwrap();}
     eprintln!("ATELIER_BOOTSTRAP_OBSERVED {observed}");
     assert!(!final_visible_while_held,"[atelier-publication] copied template is not yet a configured, complete atelier");
     assert!(observed["first"]["ok"]==true&&observed["second"]["ok"]==true);

@@ -129,7 +129,8 @@ fn project_context_policy_is_reloaded_between_two_native_turns() {
     host.post_to_teammate(&parent.id,"template-project","user","instruction",None,"Observe encore le même contexte.",&Value::Null).unwrap();wait(2);
     let captured=seen.lock().unwrap().clone();let task=host.tache(&parent.id,"template-project").unwrap();
     let evidence=json!({"first_turn_observation_count":boundary,"messages":captured,"mailbox":host.teammate_files(&parent.id,"template-project").unwrap().mailbox(),"selected_project":task.project,"host_restarted":false,"template_path":override_file});
-    let evidence_path=std::env::var("ARCHI_PROJECT_EVIDENCE").unwrap();std::fs::write(evidence_path,serde_json::to_vec_pretty(&evidence).unwrap()).unwrap();
+    // The private evidence is kept only where its destination is given (5 Dec 2026: a witness of the lib needs none).
+    if let Ok(evidence_path)=std::env::var("ARCHI_PROJECT_EVIDENCE"){std::fs::write(evidence_path,serde_json::to_vec_pretty(&evidence).unwrap()).unwrap();}
     assert!(boundary>0 && captured.len()>boundary,"both native turns reached the same local observer: {evidence}");
     assert!(captured[0].contains("POLITIQUE-A") && captured[boundary].contains("POLITIQUE-B"),"project formulation follows the live template override: {evidence}");
     for message in [&captured[0],&captured[boundary]] {

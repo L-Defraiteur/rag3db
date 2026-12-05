@@ -1046,7 +1046,8 @@ mod tests {
         host.chat_turn(&h.id, &format!("Ouvre le worktree {}", depot.display())).expect("le tour");
         let vu = vus.lock().unwrap().first().cloned().unwrap_or_default();
         assert!(vu.contains("Worktree attaché") && vu.contains("dépôt rag3db-essai, branche essai") && vu.contains("son index est lancé en fond"), "{vu}");
-        assert!(!vu.contains("backend"), "le vocabulaire de l'utilisatrice : {vu}");
+        // The person's sentence says no backend; the receipt that follows is for the agent (`target_receipt`, 5 Dec 2026).
+        assert!(!vu.lines().next().unwrap_or_default().contains("backend"), "le vocabulaire de l'utilisatrice : {vu}");
         // 1. Le manifeste posé.
         let manifeste = racines.manifest("code-rag3db-essai");
         assert!(manifeste.is_file(), "{}", manifeste.display());
@@ -1384,7 +1385,8 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&tete.stdout).trim(), "lot/neuve");
         assert!(dit.contains("Branche lot/neuve ouverte dans le worktree") && dit.contains("worktree add -b lot/neuve") && dit.contains("(commande : `git -C "), "la commande est dite : {dit}");
         assert!(dit.contains("Worktree attaché") && racines.manifest("code-rag3db-essai-lot-neuve").is_file(), "le worktree est attaché : {dit}");
-        assert!(!dit.contains("backend"), "le vocabulaire de l'utilisatrice : {dit}");
+        // The person's sentence says no backend; the receipt that follows is for the agent (`target_receipt`, 5 Dec 2026).
+        assert!(!dit.lines().next().unwrap_or_default().contains("backend"), "le vocabulaire de l'utilisatrice : {dit}");
 
         let encore = appel(json!({ "path": depot, "branch": "lot/neuve" })).expect("rouvrir");
         assert!(encore.contains("déjà ouverte") && encore.contains("aucune commande git"), "{encore}");

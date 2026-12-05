@@ -79,7 +79,7 @@ fn concurrent_no_index_attachment_resolves_one_canonical_target_twice() {
     let observed=json!({"phase":"after_two_attempts_before_assertions","root":root,"config":config.config,
         "prepublication":held,"second_returned_before_release":early.is_some(),"early_second":early,
         "first":first,"second":second,"final_targets":final_targets,"database_files":db_files,"indexings_running":indexings});
-    std::fs::write(std::env::var("RECHERCHE_CONCURRENT_ATTACH_EVIDENCE").expect("private evidence destination"),serde_json::to_vec_pretty(&observed).unwrap()).unwrap();
+    if let Ok(path)=std::env::var("RECHERCHE_CONCURRENT_ATTACH_EVIDENCE"){std::fs::write(path,serde_json::to_vec_pretty(&observed).unwrap()).unwrap()};
     eprintln!("CONCURRENT_ATTACHMENT_OBSERVED {observed}");
     assert_eq!(observed["prepublication"],json!({"directory_exists":true,"manifest_exists":false,"matching_registrations":0}));
     assert!(observed["first"]["ok"]==true && observed["second"]["ok"]==true,"[same-root: two accepted resolutions] {observed}");
