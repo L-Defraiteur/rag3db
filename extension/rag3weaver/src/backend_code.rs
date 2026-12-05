@@ -555,6 +555,8 @@ const BASE_NODES: &[&str] = &[
 const READ_NODES: &[&str] = &["ReadFileNode", "GrepNode", "ListFilesNode", "GlobNode", "ChunkTextNode", "SparseRankNode", "ScanFilesNode", "LireFichierNode", "SymbolNavigationNode"];
 const WRITE_NODES: &[&str] = &["EditFileNode", "EcrireFichierNode"];
 const RUN_NODES: &[&str] = &["RunCommandNode"];
+/// The nodes that reach the network (a connector's operations), under `network` alone.
+const NETWORK_NODES: &[&str] = &["HttpRequestNode"];
 /// `AgentTurnNode` (30 Nov 2026): one turn of an agent calls its model; the tools it is offered keep their own policy.
 const MODEL_NODES: &[&str] = &["Decide", "AgentTurnNode"];
 const WORKTREE_NODES: &[&str] = &["WorktreeNode"];
@@ -832,6 +834,9 @@ pub fn allowed_nodes(policy: &ToolPolicy) -> Vec<&'static str> {
     if policy.declare_tables {
         nodes.extend_from_slice(TABLE_NODES);
     }
+    if policy.network {
+        nodes.extend_from_slice(NETWORK_NODES);
+    }
     nodes
 }
 
@@ -850,6 +855,8 @@ pub fn capacite_pour(node_type: &str) -> Option<&'static str> {
         Some("attach_worktrees")
     } else if TABLE_NODES.contains(&node_type) {
         Some("declare_tables")
+    } else if NETWORK_NODES.contains(&node_type) {
+        Some("network")
     } else {
         None
     }
