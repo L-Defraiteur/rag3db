@@ -208,8 +208,36 @@ sys.exit(0 if trouve else 1)
 PY
 }
 
+# **Une passe à la fois par target** (5 décembre 2026, c7 : deux passes de worktrees différents sur un même target,
+# depuis la règle « un target par session » ; la garde reprenait le target sous un bâti en cours, et les deux rendaient
+# des rouges faux). `tenir_le_target <target> <étiquette>` prend un verrou exclusif (flock) sur `<target>/.verrou-de-passe`
+# pour la vie du processus qui l'appelle, et le dit dans `.verrou-de-passe.qui` ; une passe qui arrive attend en disant
+# qui le tient, ou refuse si RAG3WEAVER_TARGET_ATTENDRE=0. RAG3WEAVER_TARGET_TENU, exporté, dit aux descendants que le
+# verrou est déjà tenu pour eux : ils ne le reprennent pas (ils s'interbloqueraient). Un processus mort le relâche.
+tenir_le_target() {
+  local target="$1" etiquette="${2:-passe}" verrou qui fd
+  mkdir -p "$target" || return 2
+  target="$(cd "$target" && pwd -P)" || return 2
+  [ "${RAG3WEAVER_TARGET_TENU:-}" = "$target" ] && return 0
+  verrou="$target/.verrou-de-passe"; qui="$target/.verrou-de-passe.qui"
+  exec {fd}>> "$verrou" || return 2
+  if ! flock -n "$fd"; then
+    echo "▸ target $target tenu par la passe $(cat "$qui" 2>/dev/null || echo inconnue)" >&2
+    if [ "${RAG3WEAVER_TARGET_ATTENDRE:-1}" = 0 ]; then
+      echo "✗ RAG3WEAVER_TARGET_ATTENDRE=0 : refus plutôt qu'attente" >&2
+      exec {fd}>&-
+      return 3
+    fi
+    echo "  attente de son verrou (une passe à la fois par target)" >&2
+    flock "$fd" || return 2
+  fi
+  printf '%s (pid %s) depuis %s\n' "$etiquette" "$BASHPID" "$(date +%T)" > "$qui"
+  export RAG3WEAVER_TARGET_TENU="$target"
+}
+
 garder_le_target() {
   local target="$1" arbre="$2" marque note paquets restes p
+  tenir_le_target "$target" "${RAG3WEAVER_TARGET_PASSE:-garde de $(basename "$arbre")}" || return $?
   shift 2
   local restrictions=("$@") option
   for option in "${restrictions[@]}"; do
@@ -228,7 +256,7 @@ garder_le_target() {
   fi
   if [ ! -f "$marque" ]; then
     local contenu
-    contenu="$(find "$target" -mindepth 1 -maxdepth 1 -print -quit)" || return 2
+    contenu="$(find "$target" -mindepth 1 -maxdepth 1 ! -name '.verrou-de-passe' ! -name '.verrou-de-passe.qui' -print -quit)" || return 2
     if [ -n "$contenu" ]; then
       echo "✗ target non vide sans provenance : $target ; conserver et diagnostiquer, ou choisir un target neuf" >&2
       return 2
