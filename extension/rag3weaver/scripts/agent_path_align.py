@@ -70,6 +70,8 @@ def load_trace(path):
         journals = [data]
     if journals is not None:
         calls, models = [], []
+        # The journals in the order they began: a run's file name is no time, and a list read from disk has no order.
+        journals = sorted(journals, key=lambda j: (j.get("debut") or 0, j.get("run") or ""))
         for j in journals:
             calls += calls_of_journal(j)
             models += models_of_journal(j)

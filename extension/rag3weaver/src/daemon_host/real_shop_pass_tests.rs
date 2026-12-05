@@ -297,7 +297,7 @@ fn the_journals(root: &Path) -> Vec<Value> {
 /// the teammate on the private declared model, guarded; the pass ends when the task's card reaches « À relire », or the
 /// guard stops it, or `RAG3WEAVER_PASSE_MINUTES` (25) pass. Kept in `RAG3WEAVER_PASSE_PREUVES`: the film, the run journals
 /// (`trace.json`, for `agent_path_align.py` against the ideal path), the conclusion as shown, and the verdict — the
-/// oracle's five true answers and its traps looked for in the conclusion, said, not asserted: the pass measures the
+/// oracle's five true answers and its traps looked for in the thread, by code or by product name, said, not asserted: the pass measures the
 /// model and our tools, it is not a witness of the product.
 #[cfg(feature = "openai-llm")]
 #[test]
@@ -394,7 +394,11 @@ fn a_real_pass_of_the_shop_on_the_declared_model() {
     std::fs::write(proofs.join("trace.json"), serde_json::to_vec_pretty(&journals).unwrap()).unwrap();
     std::fs::write(proofs.join("thread.txt"), &thread_text).unwrap();
     let expected_answers = serde_json::from_slice::<Value>(&std::fs::read(fixture().join("attendu.json")).unwrap()).unwrap();
-    let names = |codes: Vec<String>| -> Vec<String> { codes.into_iter().filter(|c| conclusion.contains(c.as_str())).collect() };
+    let names = |codes: Vec<String>| -> Vec<String> { codes.into_iter().filter(|c| named(c)).collect() };
+    // An answer is named by its code or by its product's name, as a person writes it.
+    let products: std::collections::HashMap<String, String> = serde_json::from_slice::<Value>(&std::fs::read(fixture().join(PRODUCTS)).unwrap()).unwrap()
+        .as_array().unwrap().iter().filter_map(|p| Some((p["code"].as_str()?.to_string(), p["nom"].as_str()?.to_string()))).collect();
+    let named = |code: &str| conclusion.contains(code) || thread_text.contains(code) || products.get(code).is_some_and(|n| thread_text.contains(n.as_str()));
     let true_codes: Vec<String> = expected_answers["answers"].as_array().unwrap().iter().filter_map(|a| a["code"].as_str().map(str::to_string)).collect();
     let trap_codes: Vec<String> = expected_answers["traps"].as_object().unwrap().keys().cloned().collect();
     let verdict = json!({
