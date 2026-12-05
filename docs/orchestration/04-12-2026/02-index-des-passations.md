@@ -1,5 +1,7 @@
 # Les 17 passations pour le 5 décembre
 
+**Mise à jour pour 11 h le 5 décembre.** Les [huit rapports actualisés](../05-12-2026/01-reprise-claude-11h.md#où-reprendre) complètent cet index. Utiliser leur SHA le plus récent pour ces chantiers.
+
 Les chemins locaux désignent luciepc. Chaque lien GitHub ouvre le rapport à son commit immuable dans le dépôt privé. Pour chaque ligne, le contenu local a été comparé au blob du commit et la tête observée auprès du distant à la tête locale. Cette vérification couvre les rapports ; la qualification des produits et les éventuels restes privés sont détaillés par les propriétaires.
 
 ### banc

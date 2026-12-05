@@ -1,5 +1,7 @@
 # Reprise de Claude — samedi 5 décembre 2026
 
+**Reprise du samedi 5 décembre à 11 h.** Lire en premier la [passation actualisée](../05-12-2026/01-reprise-claude-11h.md). Codex est arrêté à la demande de Lucie. Les états de reprise et les consignes de surveillance ci-dessous sont historiques.
+
 **Mise à jour du 4 décembre après la sauvegarde.** Lucie a demandé la reprise le jour même. L’état de pause décrit plus bas est historique. Le rappel de la tablette est de nouveau actif toutes les vingt minutes et le timer de luciepc est activé. ED reprend la composition XLSX 734b9ae120 et TTY le témoin des familles documentaires. Banc attend la preuve composée. Aucun budget Vertex, droit ou verdict de test n’a changé du fait du reset signalé par Lucie. Les dix-sept passations restent les points de départ vérifiés.
 
 Lucie a demandé la pause le vendredi 4 décembre. Les 17 sessions rag3db/rag3weaver ont reçu la demande de sauvegarde sur leurs branches et de passation. L’orchestration fournit la dix-huitième passation. Les projets sans rapport avec la Ruche ne sont pas concernés.
