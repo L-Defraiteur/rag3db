@@ -39,6 +39,87 @@ target=$(g rev-parse origin/master)
 last=$(cat "$S/green" 2>/dev/null)
 [ "$target" = "$last" ] && { say "master ${target:0:10} déjà vert la nuit passée : rien n'est joué"; exit 0; }
 PLAYED=0
+# deposit_ticket <lot id> <ticket path in the tree> <commit subject>: the ticket, already written in the worktree, committed
+# on a branch of its own from the night's head, pushed, and deposited to the pusher as a docs lot.
+deposit_ticket() {
+  local id=$1 f=$2 subject=$3 branch head out
+  branch=night/$(basename "$f" .md)
+  if g checkout -q -b "$branch" && g add "$f" && g -c user.email=luciedefraiteur@gmail.com -c user.name="Lucie Defraiteur" commit -qm "$subject" \
+    && timeout 120 git -C "$WT" push -q origin "HEAD:refs/heads/$branch"; then
+    head=$(g rev-parse HEAD)
+    out=$(bash "$PUSHER" enqueue "$id" "$branch" "$head" docs - - - - night 2>&1)
+    say "ticket $f : $(echo "$out" | tail -1)"
+  else
+    say "ticket $f : le commit ou le push a échoué ; le ticket reste dans $WT"
+  fi
+}
+# **The parity oracles of the embedders** (5 Dec. 2026, Lucie through c7 and archi: candle-embedder and bge-m3, which no
+# pass played): the examples built, then each candle reference (CPU) and its burn comparison (GPU), the models read offline
+# from their caches (HF_HUB_OFFLINE=1; ~/.cache/rag3weaver, ~/.cache/bge-m3-weights), the JSON in the night's folder; then
+# wasm-nodes' script tests. Each comparison exits in failure on a broken parity (cosine 0.9999, logits 1e-3, the ranking).
+# NIGHT_ORACLES=0 skips them; NIGHT_CARGO, NIGHT_EXAMPLES: the witness's doubles. A red: said, and its ticket deposited.
+oracles() {
+  [ "${NIGHT_ORACLES:-1}" = 0 ] && return 0
+  local O=$S/oracles-$STAMP T=${NIGHT_ORACLES_TARGET:-$CACHE/target-night-oracles} cargo=${NIGHT_CARGO:-cargo} B=$HOME/.cache/rag3weaver
+  local EX=${NIGHT_EXAMPLES:-$T/release/examples} red="" n=0 v
+  mkdir -p "$O"
+  step() { # <name> <cpu|gpu> <command…>
+    local name=$1 kind=$2 prefix
+    shift 2; n=$((n + 1))
+    case "$kind" in cpu) prefix="cpu --" ;; *) prefix="gpu ${NIGHT_ORACLES_GPU_GIB:-8} --" ;; esac
+    if [ -n "$POSTE" ]; then
+      (cd "$WT/extension/rag3weaver" && HF_HUB_OFFLINE=1 CARGO_TARGET_DIR=$T POSTE_MEM_MAX=32G "$POSTE" $prefix "$@") > "$O/$name.log" 2>&1
+    else
+      (cd "$WT/extension/rag3weaver" && HF_HUB_OFFLINE=1 CARGO_TARGET_DIR=$T "$@") > "$O/$name.log" 2>&1
+    fi || red="$red $name"
+  }
+  step build cpu "$cargo" build --release --examples --features candle-embedder,bge-m3,burn-embedder
+  if [ -z "$red" ]; then
+    step bge_m3_reference cpu "$EX/bge_m3_reference" "$HOME/.cache/bge-m3-weights" "$O/bge_m3.json"
+    step burn_vs_candle gpu "$EX/burn_vs_candle" "$B/bge-m3/model.bpk" "$B/bge-m3/tokenizer.json" "$O/bge_m3.json"
+    step minilm_reference cpu "$EX/minilm_reference" "$O/minilm.json"
+    step burn_minilm_vs_candle gpu "$EX/burn_minilm_vs_candle" "$B/minilm/model.bpk" "$B/minilm/tokenizer.json" "$O/minilm.json"
+    step multilingual_minilm_reference cpu "$EX/multilingual_minilm_reference" "$O/multilingual_minilm.json"
+    step burn_multilingual_minilm_vs_candle gpu "$EX/burn_multilingual_minilm_vs_candle" "$O/multilingual_minilm.json"
+    step reranker_reference cpu "$EX/reranker_reference" "$O/reranker.json"
+    step burn_reranker_vs_candle gpu "$EX/burn_reranker_vs_candle" "$O/reranker.json"
+    for v in mmarco bge; do
+      step "xlmr_reranker_reference_$v" cpu "$EX/xlmr_reranker_reference" "$O/xlmr_$v.json" "$v"
+      step "burn_xlmr_reranker_vs_candle_$v" gpu "$EX/burn_xlmr_reranker_vs_candle" "$O/xlmr_$v.json" "$v"
+    done
+  fi
+  step wasm_nodes cpu "$cargo" test --lib --features wasm-nodes script::
+  if [ -z "$red" ]; then say "oracles verts : $n étapes ($O)"; return 0; fi
+  say "oracles rouges :$red ($O)"
+  local day f
+  day=$(date +%Y-%m-%d); f=docs/tickets/$day-les-oracles-de-nuit-rougissent-${target:0:10}.md
+  g checkout -q --detach "$target"; mkdir -p "$WT/docs/tickets"
+  {
+    echo "# Les oracles de parité de nuit rougissent sur master ${target:0:10}"
+    echo
+    echo "- **État** : ouvert"
+    echo "- **Famille** : produit"
+    echo "- **Gravité** : réponse fausse possible ; un embarqueur burn qui ne rend plus ce que rend sa référence candle"
+    echo "- **Atteignable en service** : à établir par le porteur"
+    echo "- **Touche rag3weaver** : oui (les embarqueurs et leurs exemples de parité)"
+    echo "- **Pour** : embarquement"
+    echo "- **Signalé par** : la passe de nuit de luciepc (tools/poste/night_pass.sh), le $day"
+    echo
+    echo "## Ce que c'est"
+    echo
+    echo "Les étapes rouges :$red. Chaque comparaison sort en échec sur une parité rompue (cosinus 0,9999 ; logits 1e-3 ; le classement)."
+    echo
+    echo "## Les journaux"
+    echo
+    echo "À luciepc : \`$O/\` (un journal par étape, et les JSON de référence)."
+    echo
+    echo "## Pour le fermer"
+    echo
+    echo "La parité rendue, les oracles de la nuit suivante verts ; le ticket passé à « corrigé \`<commit>\` » et déplacé dans \`docs/tickets/closed/\`."
+  } > "$WT/$f"
+  deposit_ticket "night-oracles-$day-${target:0:10}" "$f" "Ticket : les oracles de parité de nuit rougissent sur master ${target:0:10}"
+  g checkout -q --detach "$target"
+}
 # play <commit> → 0 green, 1 red, 2 environment (no summary written)
 play() {
   local c=$1 j=night-$STAMP-${1:0:10} rc
@@ -57,6 +138,7 @@ play() {
   return 1
 }
 play "$target"; r=$?
+oracles
 case $r in
   0) echo "$target" > "$S/green"; say "vert : master ${target:0:10}, passe complète ($LAST_JOURNAL)"; exit 0 ;;
   2) say "rouge d'environnement sur master ${target:0:10} : la passe n'a pas écrit son résumé ($S/night-$STAMP-${target:0:10}.out) ; ni bissection ni ticket"; exit 1 ;;
@@ -128,15 +210,7 @@ mkdir -p "$WT/docs/tickets"
   echo
   echo "Le correctif atterri, la passe de nuit suivante verte ; le ticket passé à « corrigé \`<commit>\` » et déplacé dans \`docs/tickets/closed/\`."
 } > "$WT/$f"
-branch=night/$name
-if g checkout -q -b "$branch" && g add "$f" && g -c user.email=luciedefraiteur@gmail.com -c user.name="Lucie Defraiteur" commit -qm "Ticket : la passe complète de nuit rougit sur master ${target:0:10}" \
-  && timeout 120 git -C "$WT" push -q origin "HEAD:refs/heads/$branch"; then
-  head=$(g rev-parse HEAD)
-  out=$(bash "$PUSHER" enqueue "night-$day-${target:0:10}" "$branch" "$head" docs - - - - night 2>&1)
-  say "ticket $f : $(echo "$out" | tail -1)"
-else
-  say "ticket $f : le commit ou le push a échoué ; le ticket reste dans $WT"
-fi
+deposit_ticket "night-$day-${target:0:10}" "$f" "Ticket : la passe complète de nuit rougit sur master ${target:0:10}"
 g checkout -q --detach "$target"
 for a in $authors; do
   mkdir -p "$PD/inbox"
