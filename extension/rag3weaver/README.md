@@ -310,6 +310,8 @@ An entity field can declare `{"type":"money","currency":"EUR","scale":6}`.
 `currency` is one currency from the shipped ISO table; `scale` is an integer
 from 0 to 9 and defaults to that currency's exponent (EUR: 2, JPY: 0).
 The stored value is exactly `{"minor":123,"currency":"EUR"}`, or null.
+A money field holds **one currency**: a value in another currency is refused, and there is no
+multi-currency field. Amounts in several currencies take one field per currency.
 `minor` is a signed 64-bit integer, including values above 2^53; no float or
 decimal string is accepted. `scale` belongs to the field, never to the value.
 

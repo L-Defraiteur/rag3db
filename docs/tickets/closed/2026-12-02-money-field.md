@@ -1,6 +1,6 @@
 # Money : un type de champ exact
 
-- **État** : en cours — correctif réalisé, atterrissage par pousseur à confirmer
+- **État** : corrigé — PR 1218 intégrée le 3 décembre 2026 à 02:34:19 (lot `money-field-20261202`, master `7264d3abc8`)
 - **Famille** : produit
 - **Gravité** : planification — montants exacts déclarés dans le catalogue
 - **Atteignable en service** : non pour ce type, refusé à la déclaration avant ce lot
@@ -79,3 +79,11 @@ Premier enqueue refusé avant dépôt : `money` désigne aussi un module.
 La recette prend le nom exact du témoin natif et requiert une nouvelle
 attestation après correction des docs ; pas de modification produit ni rejeu
 aveugle. Le pousseur est en pause sur son lot de recopie, sans intervention G.
+
+## Fermeture (5 décembre 2026, G)
+
+Le lot a atterri par le pousseur (PR 1218). À la fermeture, le témoin `tests/money_field.rs` est remonté dans le
+binaire unique des e2e (`tests/e2e_money_field.rs`, monté par `tests/e2e/generer.py`), et sa cible `[[test]]` à part
+est retirée de `Cargo.toml` (règle du 11 octobre 2026 : une suite neuve n'ajoute pas de binaire). Le README dit
+qu'un champ `Money` porte une seule devise : il n'existe pas de champ multidevise. La lecture des textes localisés
+(`money-reader`) et les conversions d'un champ peuplé (`money-evolution`) restent les lots suivants.
