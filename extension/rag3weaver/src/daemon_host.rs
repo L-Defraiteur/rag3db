@@ -4978,6 +4978,8 @@ mod ide_ouvrir_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod create_backend_tests;
 #[cfg(all(test, unix, feature = "code"))]
+mod document_reader_tests;
+#[cfg(all(test, unix, feature = "code"))]
 mod call_questions_tests;
 #[cfg(all(test, unix, feature = "code"))]
 mod list_files_tests;
