@@ -18,3 +18,11 @@ Même témoin de conversation sur hôte jetable, avec modèle local scripté. Av
 ## Banc — juge de contenu, prise du 5 décembre
 
 Porteur Banc sur `codex/banc-content-decision-05dec`, WT PC `/home/lucied/git_workspaces/banc/05-12-2026-content-decision`, base f6c9460d7c. Périmètre réservé : bloc judge_the_content/CONTENT_QUESTION, module de décision neuf, graphe et prompt content_judge ; aucun tool_defs/projet/prompt système. Composer GraphTool/RhaiNode et user_prompt existants, pas de moteur supplémentaire. Même éligibilité livrée (pas de texte, request sans expects, rapports présents et chacun <300 caractères). Modèle, sélection, limites, coût et parsing du verdict restent runtime. Témoin local discriminant : modifier question puis éligibilité dans le même hôte/binaire ; invalidité refuse avant appel. Aucun fournisseur, matrice ou dépôt.
+
+## Composition sur luciepc
+
+Branche `codex/composition-gabarits-equipier-05dec`, source testée `19e96d23d18db12afc4e83f4d6eb60d250159cd0`. Base Archi `3110240f4f` (projet, racines et livrable dans `texts.json`), contrats des douze outils `7d1eeea75b`, juge de contenu Banc `d5e2f67da0`, variantes et fin de tour ED `1d1eedf0d8`. La composition conserve la progression facultative et le conseil de vérifier la disponibilité de l’index. Elle ne modifie ni le client installé ni la file du pousseur.
+
+Quatre scénarios locaux sur le même binaire. Les quatre passent en 7,79 s, sans échec ni scénario ignoré. Ils observent les outils réellement proposés, la politique projet réécrite entre deux tours, le prompt personnel du tour suivant, la règle de contenu non fiable et la question du juge. Un graphe personnel peut choisir de ne pas consulter le juge. Un graphe invalide est refusé avant tout nouvel appel au modèle. Aucun fournisseur utilisé.
+
+Sur luciepc, journaux dans `~/.cache/rag3weaver-build/orchestration-gabarits-outils-05dec`, notamment `composed-corrected.log` et les quatre captures de `trace-composition/`. Verdict du confinement `validation-qnfhvtuu`. Refus de préparation du target puis de deux chemins de preuve personnels conservés. Les tests utilisent désormais leur dossier jetable par défaut. Les deux relances du double de fin de tour sont distinguées dans le ticket TTY. Aucune suite complète ni intégration sur master revendiquée.
