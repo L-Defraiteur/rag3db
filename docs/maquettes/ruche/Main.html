@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>rag3weaver — the hive</title>
+<style>
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+
+:root{
+  --bg:#0e0c17; --band:#141121; --surface:#1b1729; --card:#231e36; --card-hi:#2b2542; --line:#332d4c;
+  --ink:#f1eefb; --soft:#cfc8ea; --muted:#9d94c2;
+  --accent:#b763bd; --accent-hi:#e0a6e4;
+  --todo:#7c8cff; --doing:#ffb020; --review:#22c3e6; --merged:#2fd38a; --urgent:#ff5d73; --high:#ff8a3d;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif}
+a{color:var(--soft)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
+.wrap{max-width:1440px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:22px}
+.brand .logo{width:36px;height:36px;border-radius:9px;object-fit:cover}
+.right{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.flags{display:flex;gap:2px}
+.flags button{border:0;background:transparent;font-size:17px;line-height:1;padding:3px 6px;border-radius:6px;cursor:pointer;opacity:.55}
+.flags button[aria-pressed="true"]{background:var(--line);opacity:1}
+.soon{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:#6f6690;font:inherit;font-weight:600;cursor:not-allowed}
+.soon small{font-family:'JetBrains Mono',monospace;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid #4a4466;color:#8a80ad}
+
+/* board */
+.board{border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden;box-shadow:0 30px 80px -40px rgba(183,99,189,.45)}
+.bhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(183,99,189,.16),transparent 60%)}
+.bhead h2{margin:0;font-family:'Chakra Petch',sans-serif;font-size:20px;font-weight:700}
+.bhead .sub{font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:4px;font-size:13px}
+.tabs span{padding:6px 12px;border-radius:8px;color:var(--muted)}
+.tabs span.on{background:var(--card);color:var(--ink);font-weight:600}
+.counter{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(47,211,138,.12);border:1px solid rgba(47,211,138,.4);font-weight:600;font-size:14px;white-space:nowrap}
+.counter b{font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--merged)}
+.counter .live{width:8px;height:8px;border-radius:999px;background:var(--merged);box-shadow:0 0 0 0 rgba(47,211,138,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(47,211,138,0)}100%{box-shadow:0 0 0 0 rgba(47,211,138,0)}}
+.scroller{overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(250px,1fr)) minmax(270px,.95fr);gap:14px;padding:16px;min-width:1320px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.colhead{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;color:#0e0c17;font-weight:700;font-size:14px;background:var(--c)}
+.colhead .n{font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(14,12,23,.22);padding:1px 8px;border-radius:999px}
+.cards{display:flex;flex-direction:column;gap:10px;min-height:120px}
+
+.card{position:relative;display:flex;flex-direction:column;gap:9px;padding:13px 13px 12px 15px;border-radius:12px;background:var(--card);border:1px solid var(--line);will-change:transform}
+.card::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+.card.done{gap:6px;padding:9px 12px 9px 15px}
+.card.done .tags,.card.done .bar,.card.done .due{display:none}
+.card.done h3{font-size:13.5px;font-weight:500;color:var(--soft)}
+.card.done .foot{justify-content:flex-end}
+.card.hot{background:var(--card-hi);border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
+.card .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.id{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+.prio{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;color:#0e0c17}
+.card h3{margin:0;font-size:14.5px;font-weight:600;line-height:1.35}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--t);background:color-mix(in srgb,var(--t) 16%,transparent)}
+.bar{height:6px;border-radius:999px;background:#191527;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--c);transition:width .25s linear}
+.foot{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.foot .due{margin-right:auto}
+.status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;color:#0e0c17;background:var(--c);white-space:nowrap}
+.av{width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#0e0c17;background:var(--a);box-shadow:0 0 0 2px var(--card)}
+.av.empty{background:transparent;border:1.5px dashed #4a4466;box-shadow:none}
+.av.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+.feed{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:#15121f;border:1px solid var(--line);min-width:0}
+.feed h3{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.feed ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.feed li{display:grid;grid-template-columns:26px 1fr;gap:9px;align-items:start;font-size:13px;line-height:1.4}
+.feed li .when{display:block;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.feed li.new{animation:slide .5s ease-out}
+@keyframes slide{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+.feed .who{font-weight:600;color:var(--accent-hi)}
+
+/* team */
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;padding:16px;border-top:1px solid var(--line);background:#17142a}
+.mate{display:flex;gap:10px;align-items:center;min-width:0}
+.mate .av{width:38px;height:38px;font-size:13px;box-shadow:0 0 0 2px #17142a}
+.mate .name{font-weight:600;font-size:14px}
+.mate .role{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.mate .now{font-size:12.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mate .info{min-width:0}
+
+/* line under the board */
+.line{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 28px;padding-block:26px 40px}
+.line h1{margin:0;font-family:'Chakra Petch',sans-serif;font-size:clamp(26px,3.2vw,40px);font-weight:700;letter-spacing:-.01em}
+.line h1 span{color:var(--accent-hi)}
+.line p{margin:0;font-size:17px;color:var(--soft)}
+footer{border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-block:20px;font-size:13px;color:var(--muted)}
+.fade{animation:fade .6s ease}
+@keyframes fade{0%{opacity:1}40%{opacity:.25}100%{opacity:1}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <div class="brand"><img class="logo" src="logo.webp" alt="">rag3weaver</div>
+  <div class="right">
+    <div class="flags" role="group" data-i18n-aria="language">
+      <button type="button" lang="en" aria-label="English" data-lang="en">🇬🇧</button>
+      <button type="button" lang="fr" aria-label="Français" data-lang="fr">🇫🇷</button>
+    </div>
+    <button type="button" class="soon" aria-disabled="true"><span data-i18n="open"></span><small data-i18n="soon"></small></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="board" data-i18n-aria="boardLabel">
+    <div class="bhead">
+      <div>
+        <h2 data-i18n="boardTitle"></h2>
+        <div class="sub" data-i18n="boardSub"></div>
+      </div>
+      <div class="tabs" aria-hidden="true"><span class="on" data-i18n="tabBoard"></span><span data-i18n="tabTimeline"></span><span data-i18n="tabMorning"></span></div>
+      <div class="counter" aria-live="off"><span class="live"></span><b id="count">11</b><span data-i18n="counter"></span></div>
+    </div>
+    <div class="scroller">
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="team" id="team"></div>
+  </section>
+
+  <div class="line">
+    <h1>Become the hive mind. <span>Control entire swarms of agents.</span></h1>
+    <p data-i18n="morning"></p>
+  </div>
+</main>
+
+<footer><div class="wrap"><span data-i18n="footer"></span><span data-i18n="license"></span></div></footer>
+
+<script>
+const T = {
+  en: {
+    language: 'Language', open: 'Open the hive', soon: 'soon', boardLabel: 'The hive’s board, working on its own',
+    boardTitle: 'Quest: the vehicles site', boardSub: 'Night of 4 December · 9 tickets · 7 agents',
+    tabBoard: 'Board', tabTimeline: 'Timeline', tabMorning: 'Morning',
+    counter: 'tickets done tonight · 0 humans', feed: 'Live activity',
+    cols: { todo: 'To do', doing: 'In progress', review: 'In review', merged: 'Merged' },
+    status: { todo: 'To do', doing: 'Working', review: 'Reviewing', merged: 'Merged' },
+    prio: { urgent: 'Urgent', high: 'High', normal: 'Normal', low: 'Low' },
+    morning: 'Your agents work all night. In the morning, you know everything.',
+    footer: 'rag3weaver — a Luciform Research product. Sample board.', license: 'Source-available (LRSL).'
+  },
+  fr: {
+    language: 'Langue', open: 'Ouvrir la ruche', soon: 'bientôt', boardLabel: 'Le tableau de la ruche, qui travaille seul',
+    boardTitle: 'Quête : le site des véhicules', boardSub: 'Nuit du 4 décembre · 9 tickets · 7 agents',
+    tabBoard: 'Tableau', tabTimeline: 'Chronologie', tabMorning: 'Matin',
+    counter: 'tickets traités cette nuit · 0 humain', feed: 'En direct',
+    cols: { todo: 'À faire', doing: 'En cours', review: 'En revue', merged: 'Fusionné' },
+    status: { todo: 'À faire', doing: 'En cours', review: 'En revue', merged: 'Fusionné' },
+    prio: { urgent: 'Urgent', high: 'Haute', normal: 'Normale', low: 'Basse' },
+    morning: 'Vos agents travaillent toute la nuit. Le matin, vous savez tout.',
+    footer: 'rag3weaver — un produit de Luciform Research. Tableau d’exemple.', license: 'Source disponible (LRSL).'
+  }
+};
+const COLS = ['todo', 'doing', 'review', 'merged'];
+const COLOR = { todo: 'var(--todo)', doing: 'var(--doing)', review: 'var(--review)', merged: 'var(--merged)' };
+const PRIO = { urgent: 'var(--urgent)', high: 'var(--high)', normal: '#b9b2d9', low: '#7d75a3' };
+const TAG = { frontend: '#22c3e6', data: '#2fd38a', bug: '#ff5d73', backend: '#ffb020', docs: '#b9b2d9', seo: '#7c8cff', '3d': '#e0a6e4' };
+const AGENTS = {
+  orch:  { name: '@orchestrateur', ini: 'OR', color: '#b763bd', role: { en: 'Orchestrator', fr: 'Orchestrateur' }, idle: { en: 'planning the next tickets', fr: 'prépare les tickets suivants' } },
+  c2:    { name: '@codeur-2', ini: 'C2', color: '#ffb020', role: { en: 'Coder', fr: 'Codeur' }, idle: { en: 'picking the next ticket', fr: 'prend le ticket suivant' } },
+  c3:    { name: '@codeur-3', ini: 'C3', color: '#ff8a3d', role: { en: 'Coder', fr: 'Codeur' }, idle: { en: 'picking the next ticket', fr: 'prend le ticket suivant' } },
+  ui:    { name: '@interface', ini: 'IF', color: '#22c3e6', role: { en: 'Front-end', fr: 'Front' }, idle: { en: 'polishing the gallery', fr: 'peaufine la galerie' } },
+  data:  { name: '@ingestion', ini: 'IN', color: '#2fd38a', role: { en: 'Data', fr: 'Données' }, idle: { en: 'profiling the next file', fr: 'profile le fichier suivant' } },
+  rev:   { name: '@relecteur-2', ini: 'R2', color: '#7c8cff', role: { en: 'Reviewer', fr: 'Relecteur' }, idle: { en: 'reading the diffs', fr: 'lit les diffs' } },
+  merge: { name: '@merge', ini: 'MG', color: '#e0a6e4', role: { en: 'Merge', fr: 'Merge' }, idle: { en: 'watching the CI', fr: 'surveille la CI' } }
+};
+// Each ticket's keyframes: [second, column, agent, progress]; progress runs linearly to the next keyframe of the same column.
+const TICKETS = [
+  { id: 53, title: { en: 'Price and fuel filters', fr: 'Filtres prix et carburant' }, prio: 'high', tags: ['frontend'], due: 5,
+    k: [[0, 'todo', null, 0], [2, 'todo', 'c2', 0], [3.5, 'doing', 'c2', 0], [13, 'doing', 'c2', 100], [14, 'review', 'rev', 0], [21.5, 'review', 'rev', 40]] },
+  { id: 54, title: { en: 'The default spending cap', fr: 'Le plafond de dépenses par défaut' }, prio: 'normal', tags: ['backend'], due: 6,
+    k: [[0, 'todo', null, 0], [9, 'todo', 'c3', 0], [10, 'doing', 'c3', 0], [21.5, 'doing', 'c3', 76]] },
+  { id: 55, title: { en: 'A sitemap for the vehicle pages', fr: 'Un plan du site des véhicules' }, prio: 'low', tags: ['seo'], due: 8,
+    k: [[0, 'todo', null, 0], [17, 'todo', 'c2', 0], [18, 'doing', 'c2', 0], [21.5, 'doing', 'c2', 22]] },
+  { id: 51, title: { en: 'Expose the Scatter seed', fr: 'Exposer la graine du Scatter' }, prio: 'low', tags: ['3d'], due: 9,
+    k: [[0, 'todo', null, 0]] },
+  { id: 50, title: { en: 'A vehicle’s photo gallery', fr: 'La galerie photo d’un véhicule' }, prio: 'normal', tags: ['frontend'], due: 4,
+    k: [[0, 'doing', 'ui', 70], [2, 'doing', 'ui', 100], [3, 'review', 'rev', 0], [11, 'review', 'rev', 100], [12, 'merged', 'merge', 100]] },
+  { id: 52, title: { en: 'Ingest the xlsx catalogue', fr: 'Ingérer le catalogue xlsx' }, prio: 'high', tags: ['data'], due: 4,
+    k: [[0, 'doing', 'data', 40], [7, 'doing', 'data', 100], [8, 'review', 'rev', 0], [15, 'review', 'rev', 100], [16, 'merged', 'merge', 100]] },
+  { id: 47, title: { en: 'Blank screen without WebGPU', fr: 'L’écran blanc sans WebGPU' }, prio: 'urgent', tags: ['bug'], due: 4,
+    k: [[0, 'review', 'rev', 30], [5, 'review', 'rev', 100], [6, 'merged', 'merge', 100]] },
+  { id: 45, title: { en: 'The tutorial’s first step', fr: 'Le premier pas du tutoriel' }, prio: 'normal', tags: ['docs'], due: 3,
+    k: [[0, 'merged', 'merge', 100]] },
+  { id: 42, title: { en: 'The Scatter node', fr: 'Le nœud Scatter' }, prio: 'normal', tags: ['3d'], due: 3,
+    k: [[0, 'merged', 'merge', 100]] }
+];
+// The activity: [second, agent, en, fr]; negative seconds are already there when the loop starts.
+const LOG = [
+  [-2, 'merge', 'merged PR #45', 'a fusionné la PR #45'],
+  [-1, 'orch', 'split the quest into 9 tickets', 'a découpé la quête en 9 tickets'],
+  [2, 'ui', 'opened PR #50', 'a ouvert la PR #50'],
+  [2.1, 'orch', 'gave #53 to @codeur-2', 'a confié #53 à @codeur-2'],
+  [5, 'rev', 'finished reviewing #47', 'a fini de relire #47'],
+  [6, 'merge', 'merged PR #47', 'a fusionné la PR #47'],
+  [7, 'data', 'opened PR #52', 'a ouvert la PR #52'],
+  [9, 'orch', 'gave #54 to @codeur-3', 'a confié #54 à @codeur-3'],
+  [11, 'rev', 'finished reviewing #50', 'a fini de relire #50'],
+  [12, 'merge', 'merged PR #50', 'a fusionné la PR #50'],
+  [13, 'c2', 'opened PR #53', 'a ouvert la PR #53'],
+  [15, 'rev', 'finished reviewing #52', 'a fini de relire #52'],
+  [16, 'merge', 'merged PR #52', 'a fusionné la PR #52'],
+  [17, 'orch', 'gave #55 to @codeur-2', 'a confié #55 à @codeur-2']
+];
+const END = 20, LOOP = 22;
+const clock = (s) => { const m = 100 + Math.round(s * 6); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+
+let lang = 'en';
+try { if (localStorage.getItem('hive-lang') === 'fr') lang = 'fr'; } catch (e) { /* none */ }
+
+function stateAt(t) {
+  return TICKETS.map((tk) => {
+    let i = 0;
+    while (i + 1 < tk.k.length && tk.k[i + 1][0] <= t) i++;
+    const [t0, col, agent, p0] = tk.k[i];
+    const next = tk.k[i + 1];
+    let p = p0;
+    if (next && next[1] === col) p = p0 + (next[3] - p0) * Math.min(1, (t - t0) / (next[0] - t0));
+    const hot = (col === 'doing' || col === 'review') && !!next;
+    return { tk, col, agent, p, hot };
+  });
+}
+
+// ── the DOM ──────────────────────────────────────────────────────────
+const grid = document.getElementById('grid');
+const colEls = {};
+for (const c of COLS) {
+  const col = document.createElement('div');
+  col.className = 'col';
+  col.style.setProperty('--c', COLOR[c]);
+  col.innerHTML = '<div class="colhead"><span class="t"></span><span class="n"></span></div><div class="cards"></div>';
+  grid.appendChild(col);
+  colEls[c] = col;
+}
+const feed = document.createElement('aside');
+feed.className = 'feed';
+feed.innerHTML = '<h3></h3><ol></ol>';
+grid.appendChild(feed);
+
+const cardEls = new Map();
+function cardEl(tk) {
+  let el = cardEls.get(tk.id);
+  if (el) return el;
+  el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = '<div class="row"><span class="id">#' + tk.id + '</span><span class="prio"></span></div><h3></h3><div class="tags"></div><div class="bar"><i></i></div><div class="foot"><span class="due"></span><span class="status"></span><span class="av"></span></div>';
+  el.querySelector('.tags').innerHTML = tk.tags.map((g) => '<span class="tag" style="--t:' + TAG[g] + '">' + g + '</span>').join('');
+  cardEls.set(tk.id, el);
+  return el;
+}
+
+let lastAgents = new Map(), lastLogCount = -1, lastT = -1;
+function render(t, animate) {
+  const s = stateAt(t);
+  const L = T[lang];
+  // FLIP: where each card was, then where it goes.
+  const before = new Map();
+  if (animate) for (const [id, el] of cardEls) if (el.isConnected) before.set(id, el.getBoundingClientRect());
+  for (const c of COLS) {
+    const list = s.filter((x) => x.col === c);
+    const holder = colEls[c].querySelector('.cards');
+    colEls[c].querySelector('.t').textContent = L.cols[c];
+    colEls[c].querySelector('.n').textContent = list.length;
+    list.forEach((x, i) => {
+      const el = cardEl(x.tk);
+      if (holder.children[i] !== el) holder.insertBefore(el, holder.children[i] ?? null);
+      el.style.setProperty('--c', COLOR[x.col]);
+      el.classList.toggle('hot', x.hot);
+      el.classList.toggle('done', x.col === 'merged');
+      el.querySelector('h3').textContent = x.tk.title[lang];
+      const pr = el.querySelector('.prio');
+      pr.textContent = L.prio[x.tk.prio];
+      pr.style.background = PRIO[x.tk.prio];
+      el.querySelector('.bar i').style.width = Math.round(x.p) + '%';
+      el.querySelector('.due').textContent = (lang === 'fr' ? x.tk.due + ' déc.' : 'Dec ' + x.tk.due);
+      el.querySelector('.status').textContent = L.status[x.col] + (x.col === 'doing' || x.col === 'review' ? ' · ' + Math.round(x.p) + '%' : '');
+      const av = el.querySelector('.av');
+      const a = x.agent ? AGENTS[x.agent] : null;
+      av.className = 'av' + (a ? '' : ' empty');
+      av.textContent = a ? a.ini : '';
+      av.title = a ? a.name : '';
+      if (a) av.style.setProperty('--a', a.color);
+      if (animate && a && lastAgents.has(x.tk.id) && lastAgents.get(x.tk.id) !== x.agent) { void av.offsetWidth; av.classList.add('pop'); }
+      lastAgents.set(x.tk.id, x.agent);
+    });
+  }
+  if (animate) for (const [id, el] of cardEls) {
+    const a = before.get(id); if (!a) continue;
+    const b = el.getBoundingClientRect();
+    const dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) + Math.abs(dy) < 1) continue;
+    el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  // the counter
+  const merges = LOG.filter((l) => l[0] >= 0 && l[0] <= t && l[2].startsWith('merged')).length;
+  document.getElementById('count').textContent = String(11 + merges);
+  // the feed
+  feed.querySelector('h3').textContent = L.feed;
+  const shown = LOG.filter((l) => l[0] <= t).slice(-7).reverse();
+  if (shown.length !== lastLogCount || !animate) {
+    const ol = feed.querySelector('ol');
+    ol.innerHTML = shown.map((l, i) => {
+      const a = AGENTS[l[1]];
+      return '<li class="' + (animate && i === 0 && lastLogCount >= 0 ? 'new' : '') + '"><span class="av" style="--a:' + a.color + ';box-shadow:none">' + a.ini + '</span><span><span class="when">' + clock(l[0]) + '</span><span class="who">' + a.name + '</span> ' + (lang === 'fr' ? l[3] : l[2]) + '</span></li>';
+    }).join('');
+    lastLogCount = shown.length;
+  }
+  // the team
+  const team = document.getElementById('team');
+  team.innerHTML = Object.entries(AGENTS).map(([key, a]) => {
+    let now = a.idle[lang];
+    const mine = s.find((x) => x.agent === key && (x.col === 'doing' || x.col === 'review') && x.hot);
+    if (mine) now = (mine.col === 'review' ? (lang === 'fr' ? 'relit #' : 'reviewing #') : (lang === 'fr' ? 'code #' : 'coding #')) + mine.tk.id + ' · ' + Math.round(mine.p) + '%';
+    const recent = LOG.filter((l) => l[1] === key && l[0] <= t && t - l[0] < 2.5).pop();
+    if (recent && (key === 'orch' || key === 'merge')) now = lang === 'fr' ? recent[3] : recent[2];
+    return '<div class="mate"><span class="av" style="--a:' + a.color + '">' + a.ini + '</span><span class="info"><span class="name">' + a.name + '</span> <span class="role">' + a.role[lang] + '</span><div class="now">' + now + '</div></span></div>';
+  }).join('');
+  lastT = t;
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  const L = T[lang];
+  document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = L[e.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-aria]').forEach((e) => { e.setAttribute('aria-label', L[e.dataset.i18nAria]); });
+  document.querySelectorAll('.flags button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+}
+document.querySelectorAll('.flags button').forEach((b) => b.addEventListener('click', () => {
+  lang = b.dataset.lang;
+  try { localStorage.setItem('hive-lang', lang); } catch (e) { /* none */ }
+  applyLang();
+  render(current(), false);
+}));
+
+// ── time: a frozen instant (#t-12), the final state when motion is reduced, else a slow loop ──
+const frozen = (location.hash.match(/^#t-(\d+(?:\.\d+)?)$/) || [])[1];
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const start = performance.now();
+function current() {
+  if (frozen !== undefined) return Number(frozen);
+  if (reduce) return END;
+  return Math.min(END, ((performance.now() - start) / 1000) % LOOP);
+}
+applyLang();
+render(current(), false);
+if (frozen === undefined && !reduce) {
+  let prev = 0;
+  setInterval(() => {
+    const t = current();
+    if (t < prev) {
+      document.querySelector('.board').classList.remove('fade');
+      void document.body.offsetWidth;
+      document.querySelector('.board').classList.add('fade');
+      lastAgents = new Map(); lastLogCount = -1;
+      render(t, false);
+    } else render(t, true);
+    prev = t;
+  }, 200);
+}
+</script>
+</body>
+</html>

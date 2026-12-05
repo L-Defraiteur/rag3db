@@ -8,9 +8,16 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
 <style>
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/chakra-petch-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
 body{margin:0;background:#110f1b}
 a{color:#cac5ec}a:hover{color:#8fc9a8}
 button:focus-visible,a:focus-visible{outline:2px solid #cac5ec;outline-offset:2px}
@@ -86,7 +93,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #cac5ec;outline-offset:2p
     <div style="display: flex; gap: 10px; font-size: 14px;"><span style="color: #8fc9a8;">fiche</span><span>Un nœud de géométrie fige ses normales dans l'attribut N du maillage</span></div>
     <div style="display: flex; gap: 10px; font-size: 14px;"><span style="color: #8fc9a8;">fiche</span><span>Le Scatter lit sa densité dans un attribut de sommet, pas dans une texture</span></div>
   </section>
-<p style="margin: 0; position: absolute; left: 590px; top: 680px">https://cocoindex.io/</p><p style="margin: 0; position: absolute; left: 731px; top: 665px">https://cocoindex.io/</p></div>
+</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
 class Component extends DCLogic {
