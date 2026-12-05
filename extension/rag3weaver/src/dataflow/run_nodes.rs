@@ -675,8 +675,9 @@ impl WaitOutputNode {
     pub fn new(name: &str, journal: impl Into<String>, motif: impl Into<String>) -> Self {
         Self { node_name: name.to_string(), journal: journal.into(), motif: motif.into(), delai_s: 60 }
     }
+    /// `0` reads the journal once, without waiting (as the tool says).
     pub fn with_delai(mut self, s: u64) -> Self {
-        self.delai_s = s.clamp(1, DELAI_MAX_S);
+        self.delai_s = s.min(DELAI_MAX_S);
         self
     }
 }

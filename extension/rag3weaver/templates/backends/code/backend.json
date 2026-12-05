@@ -151,6 +151,10 @@
         "run_commands": true
       }
     },
+    "tail": {
+      "graph": "../../tools/tail.mmd",
+      "description": "See where a command run in the background is: the last lines of its log, or only what was added since your last look, and whether it ended (with its code). Give the handle `run_command` returned (`#cmd-N`)."
+    },
     "wait_output": {
       "graph": "../../tools/wait.mmd",
       "description": "Attendre qu'une ligne apparaisse dans un journal (commande de fond ou indexation) ; timeout_s=0 : lire l'état sans attendre. Pour l'indexation : pattern='indexation terminée|indexation échouée'."
