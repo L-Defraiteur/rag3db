@@ -311,20 +311,33 @@ impl Registry {
 
     /// **The answer to the question of `handle`** (`AskNode`), kept as its end: a listening node reads it.
     pub fn answer(&self, handle: &str, answer: Value) -> Result<(), String> {
-        // Its own question only: a handle that names its question's number is given to that question or refused.
+        self.answer_after_recording(handle, answer, || Ok(()))
+    }
+
+    /// Host-only bridge: a validated question remains locked until its actual receipt is recorded.
+    /// Failed persistence publishes no end; an expiry or concurrent answer cannot win during recording.
+    /// The callback must not re-enter this registry. It returns the existing mailbox receipt, not a new protocol.
+    pub(crate) fn answer_after_recording<T>(&self, handle: &str, answer: Value, record: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
         let token = numbered(handle);
-        if self.close_question_if(handle, token, json!({ "statut": "terminé", "résultat": answer })) {
-            return Ok(());
-        }
-        if token.is_some() && self.question_token(handle).is_some() {
-            return Err(format!(
-                "{handle}: this question is no longer open — a later question took its handle, and your answer was not given to it"
-            ));
-        }
-        Err(match self.end_of(handle) {
-            Some(_) => format!("{handle}: this question has already been answered, or its delay has passed"),
-            None => format!("{handle}: no question is open under this handle"),
-        })
+        let mut entries = self.lock();
+        let parent = match entries.get(bare(handle)) {
+            Some(e) if e.kind == Kind::Question && token.is_none_or(|t| e.id == t) => e.parent.clone(),
+            _ => {
+                drop(entries);
+                return Err(if token.is_some() && self.question_token(handle).is_some() {
+                    format!("{handle}: this question is no longer open — a later question took its handle, and your answer was not given to it")
+                } else {
+                    match self.end_of(handle) {
+                        Some(_) => format!("{handle}: this question has already been answered, or its delay has passed"),
+                        None => format!("{handle}: no question is open under this handle"),
+                    }
+                });
+            }
+        };
+        let receipt = record()?;
+        self.keep_end(handle, parent, json!({ "handle": format!("#{}", bare(handle)), "statut": "terminé", "résultat": answer }));
+        entries.remove(bare(handle));
+        Ok(receipt)
     }
 
     /// Past its delay, the question of `handle` takes `default`, said as such; without one, it ends unanswered.

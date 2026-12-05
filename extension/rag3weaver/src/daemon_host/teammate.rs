@@ -2779,6 +2779,7 @@ impl DaemonHost {
         }
         // **An answer to a graph's question returns to the graph** (29 November 2026): checked against its choices, kept
         // as the end of its handle for the listening node; a yes to it is no approval anywhere.
+        let mut graph_answer = None;
         if kind == "answer" {
             let asked = extra["reply_to"].as_str().and_then(|r| files.mailbox().into_iter().find(|l| l["id"] == r)).filter(|l| l["from"] == "graph" && l["kind"] == "question");
             if let Some(q) = asked {
@@ -2789,7 +2790,7 @@ impl DaemonHost {
                     return Err(format!("réponse hors des choix de la question du graphe : {value} ; choix permis : {}", allowed.join(", ")));
                 }
                 let handle = q["handle"].as_str().unwrap_or_default();
-                self.background.answer(handle, value)?;
+                graph_answer = Some((handle.to_string(), value));
                 if let Some(o) = extra.as_object_mut() {
                     o.remove("approved");
                 }
@@ -2919,7 +2920,12 @@ impl DaemonHost {
                 text
             }
         };
-        let line = files.append_with(from, kind, item, text, &extra)?;
+        // A graph listener may confirm this answer only after its task receipt (including host provenance)
+        // exists. Validation and recording share the question lock, also excluding expiry and duplicate answers.
+        let line = match graph_answer {
+            Some((handle, value)) => self.background.answer_after_recording(&handle, value, || files.append_with(from, kind, item, text, &extra))?,
+            None => files.append_with(from, kind, item, text, &extra)?,
+        };
         if let Some(note) = refus {
             let _ = files.append("host", "report", None, &note);
         }
