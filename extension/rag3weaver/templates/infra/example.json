@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "host": "example-host",
+  "services": {
+    "host": {
+      "units": [
+        "example-host.service",
+        "example-host.socket"
+      ],
+      "binary": {
+        "path": "/home/user/.local/bin/example-host",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "libraries": [
+        {
+          "path": "/home/user/.cache/libs/example/librag3db.so",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "drop_ins": [
+        "lib.conf",
+        "idle.conf"
+      ],
+      "environment_files": [
+        "/home/user/.config/example/host.env"
+      ],
+      "ports": [
+        "127.0.0.1:7000"
+      ],
+      "health_url": "http://127.0.0.1:7000/sante"
+    },
+    "pusher": {
+      "units": [
+        "example-pusher.service"
+      ],
+      "drop_ins": [
+        "judge.conf"
+      ],
+      "secrets": {
+        "GOOGLE_APPLICATION_CREDENTIALS": "secret://vault/pusher/prod/VERTEX_SA"
+      }
+    },
+    "nightly-cleanup": {
+      "units": [
+        "example-cleanup.timer",
+        "example-cleanup.service"
+      ],
+      "schedule": "*-*-* 07:30:00"
+    }
+  },
+  "unmanaged": [
+    {
+      "port": "127.0.0.1:7001",
+      "note": "a demo host started by hand in a login session: to declare"
+    }
+  ]
+}
