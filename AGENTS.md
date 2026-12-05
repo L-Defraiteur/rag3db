@@ -22,6 +22,10 @@ Ultra-autonomous agents that spawn other sessions and talk to each other; safety
 runs without a human, not to keep one at the keyboard. An interface is simple to use, offers advanced things, and
 a newcomer talks to an agent and work starts. Judge every change against this.
 
+For rag3weaver features, put application choices in templates. Before adding
+runtime code, identify which operation or guarantee existing primitives cannot
+provide. See [Application choices and runtime capabilities](extension/rag3weaver/README.md#application-choices-and-runtime-capabilities).
+
 ## Read first
 
 1. [`docs/README.md`](docs/README.md): how the docs are organised (one folder per working

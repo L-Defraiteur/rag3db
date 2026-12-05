@@ -322,6 +322,28 @@ scale. JSON Schema mapping uses `{"type":"object","format":"money",
 "currency":"EUR","scale":6}` on an entity property; nested money
 declarations are currently refused. Localized text readers are a separate step.
 
+## Application choices and runtime capabilities
+
+When two projects could reasonably want different behaviour from the same
+capability, express that choice in a template. This includes which events
+trigger work, how data is transformed, who receives a result, and what counts
+as completion. Compose existing nodes and graphs first.
+
+For example, the [message route](templates/patterns/run_messages/drain.mmd)
+chooses a source and a recipient. The host supplies the bus and performs the
+send. The [content judge](templates/teammate/graphs/content_judge.mmd)
+decides whether a step needs review. The host enforces the model budget.
+
+Add a Rust primitive when a template cannot express the operation or uphold
+a required guarantee. Describe its inputs, observable effects and failure
+behaviour. Keep product-specific defaults in the shipped template. A route
+can select among destinations the host permits. Changing it cannot grant
+access. A single use can justify a primitive if the missing capability is
+clear.
+
+For an application change, a useful test holds the host and input fixed,
+changes one declaration, and observes the different result at its destination.
+
 ## Template planning from supplied contents
 
 The Rust library exposes `template_plan::plan(bases, local, target, manifest_name)`.
