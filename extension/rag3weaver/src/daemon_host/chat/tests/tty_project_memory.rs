@@ -33,7 +33,8 @@ fn an_ordinary_tty_resolves_its_project_then_reads_authorized_sourced_memory() {
     const NOTE:&str="memoire-note-fixture";
     const SOURCE:&str="sources/route-fixture.md";
     const ANSWER:&str="ROUTE_SYNTHETIQUE_6831";
-    std::fs::write(root.join("route.txt"),format!("{ANSWER}\n")).unwrap();
+    std::fs::write(root.join("route.txt"),format!("{ANSWER}
+")).unwrap();
     for args in [&["init","-q"][..], &["config","user.name","Synthetic"], &["config","user.email","synthetic@example.org"], &["add","route.txt"], &["commit","-q","-m","synthetic source"]] {
         assert!(std::process::Command::new("git").arg("-C").arg(&root).args(args).status().unwrap().success());
     }
@@ -44,7 +45,7 @@ fn an_ordinary_tty_resolves_its_project_then_reads_authorized_sourced_memory() {
     std::fs::create_dir_all(&roots.config).unwrap();
     let declared=json!({"projects":[
         {"id":"aurora-fixture","name":"Aurora fixture","repos":[root],"backends":[]},
-        {"id":"borealis-fixture","name":"Borealis fixture","repos":[root],"backends":[]}
+        {"id":"borealis-fixture","name":"Borealis fixture","repos":[root],"backends":[memory]}
     ]});
     std::fs::write(roots.config.join("projects.json"),declared.to_string()).unwrap();
     let graphs=roots.config.join("templates/teammate/graphs");
@@ -65,7 +66,8 @@ fn an_ordinary_tty_resolves_its_project_then_reads_authorized_sourced_memory() {
             let n={let mut stages=stages.lock().unwrap();let n=stages.entry(role.into()).or_default();let old=*n;*n+=1;old};
             let action=match(role,n){
                 ("a",0)=>Some(("put_fiche",json!({"record":{"name":NOTE,"about":format!("{ANSWER}; cible=synthetic-repo revision={revision} route.txt:1 source={SOURCE}"),"state":"current"}}))),
-                ("a",1)=>Some(("put_source",json!({"record":{"chemin":SOURCE,"titre":"route synthetique","contenu":format!("cible=synthetic-repo revision={revision} route.txt:1\n{ANSWER}"),"origine":"envoi"}}))),
+                ("a",1)=>Some(("put_source",json!({"record":{"chemin":SOURCE,"titre":"route synthetique","contenu":format!("cible=synthetic-repo revision={revision} route.txt:1
+{ANSWER}"),"origine":"envoi"}}))),
                 ("d",0)=>Some(("get_fiche",json!({"record":{"name":NOTE}}))),
                 ("d",1) if turns.iter().any(|t|t.role=="tool"&&t.tool_name.as_deref()==Some("get_fiche")&&t.content.contains(ANSWER))=>Some(("select_sources",json!({"filter":{"field":{"key":"chemin","value":SOURCE}}}))),
                 _=>None,
