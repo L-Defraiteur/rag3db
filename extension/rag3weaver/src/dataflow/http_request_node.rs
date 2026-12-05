@@ -208,6 +208,9 @@ impl Node for HttpRequestNode {
     fn name(&self) -> &str {
         &self.name
     }
+    fn inputs(&self) -> Vec<PortDef> {
+        HttpRequestNodeFactory.schema().inputs
+    }
     fn outputs(&self) -> Vec<PortDef> {
         HttpRequestNodeFactory.schema().outputs
     }
@@ -225,7 +228,11 @@ impl Node for HttpRequestNode {
             .map(|p| p.deny_hosts.clone())
             .unwrap_or_default();
         let first = check_destination(&render(&c.url, &c.vars)?, &c.hosts, &deny)?;
-        let headers: Vec<(String, String)> = c.headers.iter().map(|(k, v)| (k.clone(), header_value(v))).collect();
+        // AuthNode's credential, if wired: its headers and query parameters, laid on at the last moment; its values are
+        // masked in any error.
+        let credential = ctx.input("credential").and_then(|v| v.downcast::<super::auth_node::Credential>()).cloned().unwrap_or_default();
+        let mut headers: Vec<(String, String)> = c.headers.iter().map(|(k, v)| (k.clone(), header_value(v))).collect();
+        headers.extend(credential.headers.iter().cloned());
         let mut items = Vec::new();
         let mut cursor: Option<String> = None;
         let mut last = Value::Null;
@@ -239,9 +246,14 @@ impl Node for HttpRequestNode {
                 let kept: Vec<(String, String)> = url.query_pairs().filter(|(k, _)| k != &p.param).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
                 url.query_pairs_mut().clear().extend_pairs(kept).append_pair(&p.param, cur);
             }
-            let url = check_destination(url.as_str(), &c.hosts, &deny)?;
+            let mut url = check_destination(url.as_str(), &c.hosts, &deny)?;
+            if !credential.query.is_empty() {
+                url.query_pairs_mut().extend_pairs(credential.query.iter());
+            }
             let request = HttpRequest { method: c.method.clone(), url: url.to_string(), headers: headers.clone(), body: c.body.clone(), timeout: Duration::from_secs(c.timeout_s) };
-            let response = transport.send(&request).map_err(|e| format!("HttpRequestNode: {} {}: {e}", c.method, url.host_str().unwrap_or("")))?;
+            let response = transport
+                .send(&request)
+                .map_err(|e| credential.mask(&format!("HttpRequestNode: {} {}: {e}", c.method, url.host_str().unwrap_or(""))))?;
             if !(200..300).contains(&response.status) {
                 return Err(format!("HttpRequestNode: {} {} answered {}", c.method, url.path(), response.status));
             }
@@ -302,7 +314,7 @@ impl NodeFactory for HttpRequestNodeFactory {
         NodeSchema {
             node_type: "HttpRequestNode".into(),
             description: "One declared HTTPS call to a declared host, JSON in and out; the brick of the connectors.".into(),
-            inputs: vec![],
+            inputs: vec![PortDef::value("credential", PortType::Any, false)],
             outputs: vec![PortDef::value("response", PortType::Map, false), PortDef::value("items", PortType::Any, false)],
             config_params: vec![
                 param("method", ConfigParamType::String, false, "GET, HEAD, POST, PUT, PATCH or DELETE (GET)."),

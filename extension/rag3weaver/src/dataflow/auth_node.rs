@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 
 use super::node::{Node, NodeContext};
 use super::node_registry::{ConfigParam, ConfigParamType, DryRun, NodeFactory, NodeSchema};
-use super::port::{PortDef, PortType};
+use super::port::{PortDef, PortType, PortValue};
 
 /// The service under which the host hands its source of credentials: an `Arc<dyn CredentialSource>`.
 pub const CREDENTIAL_SOURCE_SERVICE: &str = "credential_source";
@@ -41,7 +41,9 @@ impl CredentialSource for EnvCredentialSource {
         let name = handle
             .strip_prefix("secret://env/")
             .ok_or_else(|| format!("{handle}: this host resolves secret://env/<NAME> only, until the vault"))?;
-        let _ = &self.allowed;
+        if !self.allowed.iter().any(|a| a == name) {
+            return Err(format!("{handle}: {name} is not among the names this host allows"));
+        }
         match std::env::var(name) {
             Ok(v) if !v.is_empty() => Ok(v),
             _ => Err(format!("{handle}: {name} is not set on this host")),
@@ -50,7 +52,6 @@ impl CredentialSource for EnvCredentialSource {
 }
 
 /// What `HttpRequestNode` lays on its request. Never printed, never JSON.
-#[allow(dead_code)] // the red
 #[derive(Clone, Default)]
 pub struct Credential {
     pub headers: Vec<(String, String)>,
@@ -67,13 +68,16 @@ impl std::fmt::Debug for Credential {
 impl Credential {
     /// `text` with every value of this credential masked, for an error that would have repeated it.
     pub fn mask(&self, text: &str) -> String {
-        let _ = &self.secrets;
-        text.to_string()
+        let mut out = text.to_string();
+        for s in self.secrets.iter().filter(|s| s.len() >= 4) {
+            out = out.replace(s.as_str(), "••••");
+        }
+        out
     }
 }
 
+const SCHEMES: &[&str] = &["none", "bearer", "api_key", "basic", "headers"];
 
-#[allow(dead_code)] // the red
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ApiKey {
@@ -87,7 +91,6 @@ fn header() -> String {
     "header".into()
 }
 
-#[allow(dead_code)] // the red
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Basic {
@@ -95,7 +98,6 @@ struct Basic {
     password: String,
 }
 
-#[allow(dead_code)] // the red
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
@@ -110,12 +112,47 @@ struct Config {
     headers: Map<String, Value>,
 }
 
+fn handle_ok(h: &str) -> bool {
+    h.strip_prefix("secret://").is_some_and(|rest| rest.split('/').filter(|s| !s.is_empty()).count() >= 2)
+}
+
 impl Config {
     fn parse(value: &Value) -> Result<Self, String> {
-        serde_json::from_value(value.clone()).map_err(|e| format!("AuthNode configuration: {e}"))
+        let c: Self = serde_json::from_value(value.clone()).map_err(|e| format!("AuthNode configuration: {e}"))?;
+        if !SCHEMES.contains(&c.scheme.as_str()) {
+            return Err(format!("AuthNode: scheme {} is not one of {}", c.scheme, SCHEMES.join(", ")));
+        }
+        let need = |ok: bool, what: &str| if ok { Ok(()) } else { Err(format!("AuthNode: scheme {} needs {what}", c.scheme)) };
+        match c.scheme.as_str() {
+            "bearer" => need(c.token.as_deref().is_some_and(handle_ok), "token, a secret:// handle")?,
+            "api_key" => need(
+                c.api_key.as_ref().is_some_and(|k| handle_ok(&k.key) && ["header", "query"].contains(&k.location.as_str()) && !k.name.is_empty()),
+                "api_key {key: a secret:// handle, in: header | query, name}",
+            )?,
+            "basic" => need(c.basic.as_ref().is_some_and(|b| handle_ok(&b.password) && !b.username.is_empty()), "basic {username, password: a secret:// handle}")?,
+            "headers" => need(!c.headers.is_empty() && c.headers.values().all(|v| v.as_str().is_some_and(handle_ok)), "headers whose values are secret:// handles")?,
+            _ => {}
+        }
+        Ok(c)
     }
 }
 
+fn base64(bytes: &[u8]) -> String {
+    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
+        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(A[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
 
 pub struct AuthNode {
     name: String,
@@ -136,8 +173,50 @@ impl Node for AuthNode {
         Some(Box::new(self.config.clone()))
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
-        let _ = ctx;
-        Err("AuthNode: not written yet".into())
+        let c = Config::parse(&self.config)?;
+        let mut credential = Credential::default();
+        if c.scheme != "none" {
+            let source = ctx
+                .service::<std::sync::Arc<dyn CredentialSource>>(CREDENTIAL_SOURCE_SERVICE)
+                .cloned()
+                .ok_or("AuthNode: no credential source on this host; no secret is resolved")?;
+            let mut resolve = |h: &str| -> Result<String, String> {
+                let v = source.resolve(h)?;
+                credential.secrets.push(v.clone());
+                Ok(v)
+            };
+            match c.scheme.as_str() {
+                "bearer" => {
+                    let t = resolve(c.token.as_deref().unwrap_or_default())?;
+                    credential.headers.push(("Authorization".into(), format!("Bearer {t}")));
+                }
+                "api_key" => {
+                    let k = c.api_key.as_ref().ok_or("AuthNode: api_key missing")?;
+                    let v = resolve(&k.key)?;
+                    if k.location == "query" {
+                        credential.query.push((k.name.clone(), v));
+                    } else {
+                        credential.headers.push((k.name.clone(), v));
+                    }
+                }
+                "basic" => {
+                    let b = c.basic.as_ref().ok_or("AuthNode: basic missing")?;
+                    let p = resolve(&b.password)?;
+                    let encoded = base64(format!("{}:{p}", b.username).as_bytes());
+                    credential.secrets.push(encoded.clone());
+                    credential.headers.push(("Authorization".into(), format!("Basic {encoded}")));
+                }
+                "headers" => {
+                    for (name, handle) in &c.headers {
+                        let v = resolve(handle.as_str().unwrap_or_default())?;
+                        credential.headers.push((name.clone(), v));
+                    }
+                }
+                _ => {}
+            }
+        }
+        ctx.set_output("credential", PortValue::new(credential));
+        Ok(())
     }
 }
 
@@ -149,7 +228,7 @@ impl NodeFactory for AuthNodeFactory {
     }
     /// No secret is resolved in a dry run.
     fn dry_run(&self, _: &Value) -> DryRun {
-        DryRun::Play
+        DryRun::Effect("credential")
     }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         Config::parse(config)?;
