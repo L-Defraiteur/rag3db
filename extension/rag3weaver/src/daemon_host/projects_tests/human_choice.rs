@@ -44,6 +44,10 @@ fn a_human_selects_the_existing_tasks_project_before_its_next_turn(){
     evidence["forged_agent"]=forged.clone();evidence["unknown"]=unknown.clone();evidence["absent_task"]=absent.clone();save(&evidence);
     assert_eq!(forged["status"],"403","body cannot forge a human: {evidence}");assert_eq!(unknown["body"]["ok"],false,"unknown project refused: {evidence}");assert_eq!(absent["body"]["ok"],false,"no implicit task created: {evidence}");assert!(host.tache(&parent.id,"absent").is_none());
     assert_eq!(host.tache(&parent.id,"choice").unwrap().project.as_deref(),Some("borealis-fixture"));assert_eq!(seen.lock().unwrap().len(),calls_after);
+    let legacy_agent=post(address,"/ide/teammate/mailbox",&json!({"backend":parent.id,"task":"choice","kind":"instruction","text":"Réaffectation non humaine interdite.","project":"aurora-fixture","by":{"kind":"human"}}),false);
+    evidence["legacy_agent_project"]=legacy_agent.clone();evidence["project_after_legacy_agent"]=json!(host.tache(&parent.id,"choice").unwrap().project);save(&evidence);
+    assert_eq!(legacy_agent["body"]["ok"],false,"legacy project field must not bypass the human choice validation: {evidence}");
+    assert_eq!(host.tache(&parent.id,"choice").unwrap().project.as_deref(),Some("borealis-fixture"));assert_eq!(seen.lock().unwrap().len(),calls_after);
     let resume=post(address,"/ide/teammate/mailbox",&json!({"backend":parent.id,"task":"choice","kind":"instruction","text":"Relis le contexte retenu."}),true);wait(2);
     let after=seen.lock().unwrap().clone();let disk=std::fs::read(d.path().join("taches/registre.json")).unwrap();drop(served);drop(host);
     let inert:ChatModel=Arc::new(|_|->Result<Arc<dyn Llm>,String>{Ok(Arc::new(MockLlm::new("no generation on reopen")))});let reopened=hote(d.path(),inert).with_racines_de_code(roots);let messages=reopened.relire_les_taches();let choice=reopened.tache(&parent.id,"choice").unwrap();
