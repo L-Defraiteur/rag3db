@@ -537,7 +537,44 @@ pub fn declaration_schema() -> Result<Value, String> {
         at.insert("x-order".into(), json!(fields));
     }
     schema["x-steps"] = serde_json::from_str(STEPS).map_err(|e| e.to_string())?;
+    for (language, dictionary) in LANGUAGES {
+        let dictionary: BTreeMap<String, String> =
+            serde_json::from_str(dictionary).map_err(|e| format!("schema i18n {language}: {e}"))?;
+        translate(&mut schema, language, &dictionary)?;
+    }
     Ok(schema)
+}
+
+/// **The schema's other languages** (5 December 2026: Lucie wants every product in French): a dictionary from each
+/// English title, description and help to its translation, laid on as `x-i18n.<language>`. A text without its
+/// translation is an error, never left in English.
+pub const LANGUAGES: &[(&str, &str)] = &[("fr", include_str!("../../templates/infra/i18n/fr.json"))];
+
+fn translate(v: &mut Value, language: &str, dictionary: &BTreeMap<String, String>) -> Result<(), String> {
+    match v {
+        Value::Object(o) => {
+            let mut said = serde_json::Map::new();
+            for key in ["title", "description", "help"] {
+                if let Some(text) = o.get(key).and_then(Value::as_str) {
+                    let t = dictionary
+                        .get(text)
+                        .ok_or_else(|| format!("schema i18n {language}: « {text} » has no translation"))?;
+                    said.insert(key.into(), json!(t));
+                }
+            }
+            for (k, child) in o.iter_mut() {
+                if k != "x-i18n" {
+                    translate(child, language, dictionary)?;
+                }
+            }
+            if !said.is_empty() {
+                o.entry("x-i18n").or_insert_with(|| json!({}))[language] = Value::Object(said);
+            }
+            Ok(())
+        }
+        Value::Array(a) => a.iter_mut().try_for_each(|child| translate(child, language, dictionary)),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]
