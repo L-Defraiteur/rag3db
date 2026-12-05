@@ -102,6 +102,7 @@ finally:
  try: child.wait(timeout=3)
  except subprocess.TimeoutExpired: child.terminate();child.wait(timeout=3)
  os.close(master)
+sys.exit(child.returncode)
 "#).unwrap();
     let binary=std::env::var("TTY_PROJECT_CHOICE_BINARY").expect("binaire épinglé");
     let mut child=std::process::Command::new("python3").arg(&controller).arg(&binary)
