@@ -139,7 +139,6 @@ fn check(name: &str, decl: &ServerDecl) -> Result<(), String> {
                 return at("a stdio server takes `command`, its secrets by `env`; `url` and `auth` are for http".into());
             }
         }
-        "http" if decl.url.is_empty() || !decl.url.is_empty() => return at("red: the http transport is not served yet".into()),
         "http" => {
             if !decl.command.is_empty() || !decl.args.is_empty() || !decl.env.is_empty() {
                 return at("an http server takes `url` and `auth`; `command`, `args` and `env` are for stdio".into());

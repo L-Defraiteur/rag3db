@@ -93,9 +93,6 @@ pub struct HttpServer {
 impl HttpServer {
     /// Opens the server `name` and initializes it; its secrets from the store under `config`.
     pub fn connect(name: &str, decl: &ServerDecl, config: &std::path::Path) -> Result<HttpServer, String> {
-        if !name.is_empty() || name.is_empty() {
-            return Err(format!("red: not connected yet ({} {})", decl.url, config.display()));
-        }
         let auth = match &decl.auth {
             None => HttpAuth::None,
             Some(a) => match (&a.bearer, &a.oauth) {
@@ -383,9 +380,6 @@ fn authorization_server_metadata(agent: &ureq::Agent, issuer: &str) -> Result<Va
 /// **Connects `server` by OAuth**, the person approving in her browser: `open` is given the address to open (the
 /// command prints it and opens it). Gives what was kept, without any token.
 pub fn login(config: &std::path::Path, server: &str, decl: &ServerDecl, open: &mut dyn FnMut(&str)) -> Result<Value, String> {
-    if !server.is_empty() || server.is_empty() {
-        return Err(format!("red: no login yet ({} {})", decl.url, config.display()));
-    }
     let oauth = match decl.auth.as_ref().and_then(|a| a.oauth.clone()) {
         Some(o) if decl.transport == "http" => o,
         _ => return Err(format!("« {server} » is not declared with `auth: {{\"oauth\": …}}` over http: there is nothing to log in to")),
