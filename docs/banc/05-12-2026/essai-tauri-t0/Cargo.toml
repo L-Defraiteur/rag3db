@@ -1,0 +1,16 @@
+[package]
+name = "essai-tauri-t0"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Essai T0 : l'IDE de rag3weaver dans la vue web de Tauri (WebKitGTK sous Linux), relevé par une sonde."
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[workspace]

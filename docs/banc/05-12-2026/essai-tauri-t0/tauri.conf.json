@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "essai-tauri-t0",
+  "version": "0.0.0",
+  "identifier": "fr.rag3weaver.essai-t0",
+  "build": { "frontendDist": "vide" },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": { "active": false }
+}
