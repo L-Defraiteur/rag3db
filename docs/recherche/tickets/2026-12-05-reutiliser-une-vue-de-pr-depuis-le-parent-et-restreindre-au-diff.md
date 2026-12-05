@@ -129,3 +129,27 @@ propriétaires Recherche identité/source, Archi attribution/persistance/façade
 Suite : convenir d'une référence qualifiée et vérifiée à l'attribution, sans
 nouveau droit ni source devinée pour les anciens ensembles. Le rouge Archi et
 ses fermetures restent intacts ; contenu et diff non qualifiés.
+
+## Préparation du raccord attribué, avant diff commun
+
+Recherche garde le lot jusqu'au verdict. Proposition bornée, NON implémentée :
+réutiliser le reçu enregistré de la session propriétaire (manifest/layer),
+le vérifier lors de l'attribution hôte à une tâche déjà autorisée pour cette
+couche, puis conserver cette source qualifiée avec la tâche. Aucune référence
+libre du modèle, aucun parcours des sessions/projets ou choix du premier backend.
+À l'appel views, relire la tâche et vérifier la source exacte et la couche
+vivante via le catalogue existant, sans réouverture d'un backend fermé.
+Refus en absence de source ou ambiguïté ; ni sélection ni droits supplémentaires.
+Les anciens ensembles restent lisibles comme données anciennes, sans source
+devinée ; les vues locales réellement résolues gardent leur fonctionnement.
+
+Oracle prévu : témoin existant d'appel B, référence A rendue, scope/active/WT
+inchangés ; contrôle discriminant retirant seulement l'association source puis
+répétant un appel réel, refus sans référence étrangère ni acquisition de droit.
+Lecture de contenu/recherche et filtre diff restent séparés. Pas de nouvelle
+exécution avant publication du diff et coordination des blocs communs.
+
+Réservation à coordonner avec Archi : Tache/attribution dans taches.rs,
+accès au reçu dans daemon_host.rs, résolution native dans native_views.rs.
+La messagerie exige l'autorisation humaine explicite ; demande envoyée à Lucie,
+aucun message interfil ni diff produit en attendant. Aucun test/build lancé.
