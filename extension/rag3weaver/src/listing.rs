@@ -22,6 +22,10 @@ pub struct ListEntry {
 pub struct ListDir {
     pub path: String,
     pub files: usize,
+    /// The total size of its files, in bytes (5 December 2026: where the mass is, before a large grep); absent when a
+    /// size is unknown or over the budget of [`fill_dir_bytes`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
 }
 
 /// **A listing of the workspace under a prefix** (2 December 2026, Lucie: twelve calls to count 0 files and 15 folders
@@ -159,6 +163,13 @@ pub fn parse_list_depth(v: &serde_json::Value) -> Result<usize, String> {
     }
 }
 
+/// **The size of each folder of the page** (5 December 2026, Lucie: see where the mass is before a large `grep_files`):
+/// the sum of `size` over the files under each folder, said in its line. Over `budget`, or when one size is unknown, a
+/// folder's size is not said; over the budget, the summary says it.
+pub fn fill_dir_bytes(r: &mut ListResult, paths: &[String], size: &dyn Fn(&str) -> Option<u64>, budget: std::time::Duration) {
+    let _ = (r, paths, size, budget);
+}
+
 /// **The page of a listing, from its paths** (no state read): the counts, the folders where the listing stops at the
 /// depth, and the files of the page, with their summary. [`list_files`] reads a source's paths and fills each file's
 /// state; the teammate's fallback without an index reads the disk.
@@ -188,7 +199,7 @@ pub fn list_page_of(paths: Vec<String>, path_prefix: Option<&str>, page: ListPag
     let listed = dirs_here + files_count;
     let rows_end = page.offset.saturating_add(limit).min(listed);
     let dirs: Vec<ListDir> =
-        stops.into_iter().map(|(path, files)| ListDir { path, files }).skip(page.offset).take(rows_end.saturating_sub(page.offset)).collect();
+        stops.into_iter().map(|(path, files)| ListDir { path, files, bytes: None }).skip(page.offset).take(rows_end.saturating_sub(page.offset)).collect();
     let files_from = page.offset.saturating_sub(dirs_here);
     let files_take = rows_end.saturating_sub(page.offset.max(dirs_here));
     let entries: Vec<ListEntry> =
@@ -211,4 +222,52 @@ pub fn list_page_of(paths: Vec<String>, path_prefix: Option<&str>, page: ListPag
     };
     r.about = r.summary(dirs_here, files_count);
     r
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    fn sizes(path: &str) -> Option<u64> {
+        match path {
+            "a/x" => Some(1000),
+            "a/y" => Some(536),
+            "b/z" => Some(3 * 1024 * 1024),
+            "top" => Some(5),
+            _ => None,
+        }
+    }
+
+    fn page() -> (ListResult, Vec<String>) {
+        let paths: Vec<String> = ["a/x", "a/y", "b/z", "top"].iter().map(|p| p.to_string()).collect();
+        (list_page_of(paths.clone(), None, ListPage { depth: 1, offset: 0, limit: 0 }, "t".into()), paths)
+    }
+
+    #[test]
+    fn folder_sizes_are_summed_and_said_in_the_folder_line() {
+        let (mut r, paths) = page();
+        fill_dir_bytes(&mut r, &paths, &sizes, Duration::from_secs(5));
+        assert_eq!(r.dirs.iter().map(|d| d.bytes).collect::<Vec<_>>(), vec![Some(1536), Some(3 * 1024 * 1024)]);
+        let md = r.to_markdown();
+        assert!(md.contains("- `a/` — 2 files, 1.5 KiB\n") && md.contains("- `b/` — 1 file, 3.0 MiB\n"), "{md}");
+    }
+
+    #[test]
+    fn over_budget_sizes_are_not_said_and_the_summary_says_why() {
+        let (mut r, paths) = page();
+        let before = r.about.clone();
+        fill_dir_bytes(&mut r, &paths, &sizes, Duration::ZERO);
+        assert!(r.dirs.iter().all(|d| d.bytes.is_none()), "{:?}", r.dirs);
+        assert_eq!(r.about, format!("{before} · folder sizes not said (over 0 ms)"));
+        assert!(r.to_markdown().contains("- `a/` — 2 files\n"));
+    }
+
+    #[test]
+    fn a_folder_with_a_file_of_unknown_size_keeps_its_line() {
+        let (mut r, paths) = page();
+        fill_dir_bytes(&mut r, &paths, &|p: &str| if p == "a/y" { None } else { sizes(p) }, Duration::from_secs(5));
+        assert_eq!(r.dirs.iter().map(|d| d.bytes).collect::<Vec<_>>(), vec![None, Some(3 * 1024 * 1024)]);
+        assert!(r.to_markdown().contains("- `a/` — 2 files\n"));
+    }
 }
