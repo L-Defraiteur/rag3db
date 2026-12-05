@@ -8,6 +8,16 @@ fn git_text(root:&Path,args:&[&str])->String {
     let o=std::process::Command::new("git").arg("-C").arg(root).args(args).output().unwrap();assert!(o.status.success());String::from_utf8(o.stdout).unwrap().trim().into()
 }
 fn save(e:&Value){std::fs::write(std::env::var("RECHERCHE_PR_VIEW_EVIDENCE").unwrap(),serde_json::to_vec_pretty(e).unwrap()).unwrap();eprintln!("SHARED_PR_VIEW_OBSERVED {e}");}
+// Only results paired with views calls AFTER the latest user message belong to this measured turn.
+fn current_views_receipts(observations:&[Value])->Vec<Value> {
+    observations.iter().flat_map(|o| {
+        let turns=o["turns"].as_array().unwrap();
+        let start=turns.iter().rposition(|t|t["role"]=="user").expect("current user turn");
+        let current=&turns[start..];
+        let calls:Vec<&str>=current.iter().filter(|t|t["role"]=="assistant").flat_map(|t|t["tool_calls"].as_array().into_iter().flatten()).filter(|c|c["name"]=="views").filter_map(|c|c["id"].as_str()).collect();
+        current.iter().filter(|t|t["role"]=="tool"&&t["tool_name"]=="views"&&t["tool_call_id"].as_str().is_some_and(|id|calls.contains(&id))).cloned().collect::<Vec<_>>()
+    }).collect()
+}
 #[test]
 fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() {
     let d=tempfile::tempdir().unwrap();let seen=Arc::new(Mutex::new(Vec::<Value>::new()));let phase=Arc::new(AtomicUsize::new(0));let observing_b=Arc::new(AtomicBool::new(false));
@@ -43,7 +53,22 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     std::fs::write(roots.config.join("projects.json"),json!({"projects":[{"id":"shared-pr-fixture","name":"Synthetic review project","repos":[a.racine,repo],"backends":[manifest]}]}).to_string()).unwrap();
     let b=a.host.ouvrir_une_tache(&a.h.id,"review-b").unwrap();a.host.set_task_project(&a.h.id,"review-b","shared-pr-fixture").unwrap();a.host.donner_les_vues(&a.h.id,"review-b",&sb,vec!["backend".into(),layer.clone()],Some("backend".into())).unwrap();
     a.host.attribuer_source_de_vue(&a.h.id,"review-b",&sa,view["name"].as_str().unwrap()).unwrap();
-    for root in [repo.as_path(),Path::new(&path)] {let requested=a.host.atelier_demander(None,root.to_str().unwrap(),"read","owner-authorized synthetic PR review",Some(&b.id)).unwrap();a.host.decider_accord(requested.ui[0]["id"].as_str().unwrap(),true,"synthetic owner").unwrap();}
+    let mut preparation_states=Vec::new();
+    for root in [repo.as_path(),Path::new(&path)] {
+        let requested=a.host.atelier_demander(None,root.to_str().unwrap(),"read","owner-authorized synthetic PR review",Some(&b.id)).unwrap();
+        let granted=a.host.decider_accord(requested.ui[0]["id"].as_str().unwrap(),true,"synthetic owner").unwrap();
+        assert_eq!(granted["relance"],true,"fixture must await the actual automatic preparation turn");
+        let expected=format!("(carte d'accord) L'accès en lecture à `{}` est accordé : réessaie.",root.display());
+        let start=std::time::Instant::now();
+        loop {
+            let state=a.host.chat_state(&b.id).unwrap();
+            let delivered=state["turns"].as_array().unwrap().iter().any(|t|t["role"]=="user"&&t["content"]==expected);
+            if delivered && state["run"].is_null() {preparation_states.push(state);break;}
+            assert!(start.elapsed()<Duration::from_secs(30),"preparation turn not finished for {expected}: {state}");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    e["B_completed_preparation_turns"]=json!(preparation_states);save(&e);
     let host_catalogue=a.host.views(Some(&sb),&manifest);e["B_host_catalogue_control"]=host_catalogue.clone();e["stage"]=json!("B_authorized_before_native_catalogue");save(&e);
     assert_eq!(host_catalogue["ok"],true);let known=host_catalogue["views"].as_array().unwrap().iter().any(|v|v["name"]==json!(layer)||v["name"]==view["name"]||v["name"]==json!(format!("worktree:{path}")));assert!(known,"existing view must be visible to the authorized host API before judging native exposure");
     observing_b.store(true,Ordering::SeqCst);
@@ -51,7 +76,7 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     let offered=seen.lock().unwrap().clone();let after=git_text(&repo,&["worktree","list","--porcelain"]);e["stage"]=json!("native_B_catalogue_before_assertion");e["observations"]=json!(offered);e["B_turn"]=json!(format!("{answer:?}"));e["worktrees_before"]=json!(before);e["worktrees_after"]=json!(after);e["MCP_views_definitions_control"]=json!(crate::daemon_client::outils_des_vues());save(&e);
     assert!(answer.is_ok());assert_eq!(before,after,"B must not recreate A's PR worktree");
     let tools=offered.first().unwrap()["tools"].as_array().unwrap();assert!(tools.iter().any(|t|t["name"]=="views"),"[first link: native view catalogue] existing MCP views primitive is not offered to the parent agent; HTTP control is not agent access");
-    let received:Vec<_>=offered.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).filter(|t|t["role"]=="tool"&&t["tool_name"]=="views").cloned().collect();
+    let received=current_views_receipts(&offered);
     let returned=received.iter().find_map(|t|t["content"].as_str().and_then(|text|serde_json::from_str::<Value>(text).ok())).unwrap_or(Value::Null);
     e["B_actual_views_receipts"]=json!(received);e["B_actual_views_result"]=returned.clone();e["B_scope_after"]=json!(a.host.vues_de(&b.id));save(&e);
     assert!(!received.is_empty(),"catalogue alone is not model invocation");
@@ -66,7 +91,9 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     phase.store(0,Ordering::SeqCst);seen.lock().unwrap().clear();
     let denied=a.host.chat_turn(&b.id,"Liste uniquement les vues accessibles, sans ouvrir de cible ni chercher dans les fichiers.");
     let denied_observations=seen.lock().unwrap().clone();
-    let denied_result=denied_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).filter(|t|t["role"]=="tool"&&t["tool_name"]=="views").find_map(|t|t["content"].as_str().and_then(|s|serde_json::from_str::<Value>(s).ok())).unwrap_or(Value::Null);
+    let denied_receipts=current_views_receipts(&denied_observations);
+    let denied_result=denied_receipts.iter().find_map(|t|t["content"].as_str().and_then(|s|serde_json::from_str::<Value>(s).ok())).unwrap_or(Value::Null);
+    e["B_without_source_receipts"]=json!(denied_receipts);
     e["B_without_source_turn"]=json!(format!("{denied:?}"));e["B_without_source_observations"]=json!(denied_observations);e["B_without_source_result"]=denied_result.clone();save(&e);
     assert!(denied.is_ok());assert_eq!(denied_result["ok"],false,"missing source must not become a guessed catalogue");
     assert!(denied_result["error"].as_str().is_some_and(|s|s.contains("source")),"explicit source refusal required: {denied_result}");
