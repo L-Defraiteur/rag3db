@@ -1,6 +1,6 @@
 # Les index de clé primaire réservent plusieurs Mio par table vide
 
-- **État** : ouvert (2 décembre 2026, reprise embarquement, profil Massif)
+- **État** : corrigé (5 décembre 2026, branche `pk-index-empty-table-memory`)
 - **Pour** : cœur C++ / hotfixs pour départager et corriger les réserves des index ; embarquement porte le profil backend et les témoins d'intégration
 - **Famille** : produit
 - **Gravité** : moyenne ; coût par table et par base, même sans données, incompatible avec de nombreuses petites bases ouvertes
@@ -70,3 +70,34 @@ ensuite le budget d'intégration. Aucun seuil arbitraire ni faux vert de sonde.
 Coordination avec hotfixs avant édition du moteur, lib nouvelle validée par
 sa procédure, puis témoin backend et suites requises au pousseur. Ce ticket
 ne clôt ni le parent~87Mio ni le chantier moteur multibases.
+
+## Le correctif, côté moteur (5 décembre 2026)
+
+**La mesure native** (API C seule, lib 2589c50f6b, tampon de 256 Mio) : **5,25 Mio de mémoire résidente par table de
+nœuds vide**, que la clé soit INT64 ou STRING, plus environ 12 Mio à la première table. Les ~25 Mio par table de
+Massif étaient gonflés par l'outil. Un backend vide de deux entités crée 11 tables de nœuds : 11 × 5,25 Mio,
+plus environ 19 Mio pour le moteur seul, font les ~79 Mio mesurés par base.
+
+**Les trois réserves**, par index (256 sous-index de hachage), et ce qui les corrige :
+
+- **~2 Mio, des pages d'en-têtes en double.** `DiskArrayCollection::addDiskArray` calculait la page d'un nouvel
+  en-tête par un modulo du compte après l'incrément, quand `getDiskArray` l'adresse par quotient et reste. Chacun des
+  254 premiers appels allouait une page d'en-têtes de lecture et une d'écriture : 255 pages de chaque sorte, là où les
+  512 tableaux d'un index en demandent 3. Le point de reprise les écrivait aussi sur disque (~1 Mio par table).
+  `addDiskArray` adresse maintenant par quotient. Une base écrite avant garde ses pages : elles sont lues entières, et
+  adressées comme avant.
+- **~2,1 Mio, une page de PIP en ligne.** Chaque tableau sur disque (`DiskArrayInternal`, 512 par index) gardait un
+  `std::optional<PIPWrapper>` d'une page. C'est maintenant un `std::unique_ptr`, alloué à la première mise à jour du
+  dernier PIP.
+- **~1 Mio, une page de stockage local.** Chaque sous-index allouait et initialisait une page de cases
+  (`InMemHashIndex`) à sa construction. `HashIndexLocalStorage` ne crée plus son `InMemHashIndex` qu'à la première
+  insertion, sous le verrou exclusif ; les lectures, sous le verrou partagé, prennent un index absent pour un index
+  vide, et `clear()` le libère.
+
+**Le témoin** : `PkIndexResidentTest.AnEmptyNodeTableCostsLessThanOneMiB` ouvre une base, crée une table, puis
+vingt tables vides, et borne la pente à 1 Mio par table. Il est rouge sur 2c51fc884e (5 374 Kio par table, 3 fois
+sur 3), et vert avec le correctif (3 fois sur 3).
+
+**Ce qui reste hors de ce lot** : le budget mémoire d'une base de rag3weaver (le témoin d'embarquement), et les tables
+de morceaux d'une entité sans plein texte (ticket de rag3weaver). À la réouverture, `NodeTable` construit encore un
+index neuf avant de charger celui du disque ; c'est un pic passager, sans surcoût résident.
