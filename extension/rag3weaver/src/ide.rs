@@ -181,12 +181,18 @@ pub struct Flux {
     /// **The host's epoch** (24 Nov 2026): drawn once, new at each start, so that a client resuming by `Last-Event-ID`
     /// sees that the numbers belong to another series.
     epoch: String,
+    /// **The windows dropped, by reason** (banc's ticket of 5 December 2026): a full queue (the window stopped reading)
+    /// or a writer gone (the window left). Silent before; counted for [`Self::releve`].
+    abandons_file_pleine: AtomicU64,
+    abandons_partie: AtomicU64,
+    /// The last number published under each subject.
+    par_sujet: Mutex<std::collections::BTreeMap<String, u64>>,
 }
 
 impl Flux {
     /// Un flux vide, et son battement (un fil qui s'arrête avec lui).
     pub fn new() -> Arc<Self> {
-        let flux = Arc::new(Self { prochain: AtomicU64::new(1), periode_ms: AtomicU64::new(BATTEMENT.as_millis() as u64), tampon: Mutex::new(VecDeque::new()), abonnes: Mutex::new(Vec::new()), ecouteur: std::sync::OnceLock::new(), epoch: draw_epoch() });
+        let flux = Arc::new(Self { prochain: AtomicU64::new(1), periode_ms: AtomicU64::new(BATTEMENT.as_millis() as u64), tampon: Mutex::new(VecDeque::new()), abonnes: Mutex::new(Vec::new()), ecouteur: std::sync::OnceLock::new(), epoch: draw_epoch(), abandons_file_pleine: AtomicU64::new(0), abandons_partie: AtomicU64::new(0), par_sujet: Mutex::new(Default::default()) });
         let faible: Weak<Self> = Arc::downgrade(&flux);
         let _ = std::thread::Builder::new().name("ide-battement".into()).spawn(move || loop {
             // By slices of 100 ms against the current period: a period shortened meanwhile is taken at once.
@@ -206,8 +212,37 @@ impl Flux {
 
     /// **The stream's reading** (banc's ticket of 5 December 2026: under load, a page's stream opened late or lost
     /// events, and nothing said which side lost them).
+    /// What it says: its epoch, the last number published (by subject too), what its buffer keeps, each window listening
+    /// (the last number sent to it, alive, silenced) and the windows dropped, by reason. Read at `GET /ide/flux/releve`.
     pub fn releve(&self) -> Value {
-        json!({})
+        let abonnes = self.abonnes.lock().unwrap_or_else(|p| p.into_inner());
+        let fenetres: Vec<Value> = abonnes
+            .iter()
+            .map(|a| {
+                let sujets = a.sujets.as_ref().map(|s| s.iter().cloned().collect::<std::collections::BTreeSet<_>>());
+                json!({ "navigateur": a.navigateur, "vivant": a.vivant.load(Ordering::SeqCst), "muet": a.muet.load(Ordering::SeqCst), "dernier": a.dernier, "sujets": sujets })
+            })
+            .collect();
+        let par_sujet = self.par_sujet.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        let tampon = self.tampon.lock().unwrap_or_else(|p| p.into_inner());
+        json!({
+            "epoch": self.epoch,
+            "dernier_publie": self.prochain.load(Ordering::SeqCst).saturating_sub(1),
+            "par_sujet": par_sujet,
+            "tampon": { "premier": tampon.front().map(|e| e.id), "longueur": tampon.len() },
+            "periode_ms": self.periode_ms.load(Ordering::SeqCst),
+            "fenetres": fenetres,
+            "abandons": { "file_pleine": self.abandons_file_pleine.load(Ordering::SeqCst), "partie": self.abandons_partie.load(Ordering::SeqCst) },
+        })
+    }
+
+    /// `garde` as given; a window dropped (`false`) is counted by its reason: alive, its queue was full; else it left.
+    fn compter(&self, a: &Abonne, garde: bool) -> bool {
+        if !garde {
+            let compteur = if a.vivant.load(Ordering::SeqCst) { &self.abandons_file_pleine } else { &self.abandons_partie };
+            compteur.fetch_add(1, Ordering::SeqCst);
+        }
+        garde
     }
 
     /// **The host's epoch**, drawn when its stream is made.
@@ -256,7 +291,11 @@ impl Flux {
                 t.pop_front();
             }
         }
-        abonnes.retain_mut(|a| a.envoyer(&entree));
+        self.par_sujet.lock().unwrap_or_else(|p| p.into_inner()).insert(sujet.to_string(), id);
+        abonnes.retain_mut(|a| {
+            let garde = a.envoyer(&entree);
+            self.compter(a, garde)
+        });
     }
 
     /// **Abonne une fenêtre** : l'en-tête SSE, puis ce qu'elle a manqué depuis
@@ -312,11 +351,13 @@ impl Flux {
                     json!({ "depuis": depuis, "premier": premier, "raison": "le tampon du flux ne garde plus ces événements : relire l'état" })
                 );
                 if !abonne.pousser(&trame) {
+                    self.compter(&abonne, false);
                     return;
                 }
             }
             for e in tampon.iter().filter(|e| e.id > depuis) {
                 if !abonne.envoyer(e) {
+                    self.compter(&abonne, false);
                     return;
                 }
             }
@@ -337,7 +378,10 @@ impl Flux {
         self.abonnes
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .retain_mut(|a| a.pousser(if a.navigateur { &trame } else { ": battement\n\n" }));
+            .retain_mut(|a| {
+                let garde = a.pousser(if a.navigateur { &trame } else { ": battement\n\n" });
+                self.compter(a, garde)
+            });
     }
 
     /// **The host's frame** (`event: host`, no `id:`): its epoch, its pid and the heartbeat's period in ms. It opens a
@@ -861,6 +905,11 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
         }
         // **Le flux partagé** (13 novembre 2026) : le `SharedWorker` qui tient un seul flux
         // pour tous les onglets d'un navigateur (`ui/ide/lib/flux-worker.ts`).
+        // **The stream's reading** (banc's ticket of 5 December 2026): what the host published and to whom, beside what
+        // a page received (`window.__ide.fluxReleve()`), for a red that says which side lost an event.
+        ("GET", "/ide/flux/releve") => {
+            let _ = request.respond(json_(200, &host.ide_flux().releve()));
+        }
         ("GET", "/ide/flux-worker.js") => {
             let _ = request.respond(reponse_octets(200, "text/javascript; charset=utf-8", bundle("flux-worker.js")));
         }

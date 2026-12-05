@@ -46,6 +46,18 @@ let statut: Statut = "fermé";
 let dernierSigne = Date.now();
 let periodeMs = 15_000;
 
+/// **The worker's reading of the stream** (banc's ticket of 5 December 2026: under load a page's stream opened late
+/// or lost events, and nothing said where): its openings, errors and reopenings after a silence, the events it received
+/// (the last `RELEVE_MAX`, with their numbers), how many, and the last number. A page asks for it (`releve`).
+const RELEVE_MAX = 100;
+const releve = {
+  ouvertures: 0,
+  erreurs: 0,
+  relances_muet: 0,
+  recus_total: 0,
+  recus: [] as { id: number; sujet?: string; backend?: string; kind?: string; at_ms?: number; recu_ms: number }[],
+};
+
 function diffuser(message: unknown) {
   for (const p of pages) p.port.postMessage(message);
 }
@@ -59,9 +71,13 @@ function brancher() {
   const s = new EventSource(dernier ? `${ADRESSE}&depuis=${encodeURIComponent(dernier)}` : ADRESSE);
   s.onopen = () => {
     dernierSigne = Date.now();
+    releve.ouvertures++;
     direLeStatut("ouvert");
   };
-  s.onerror = () => direLeStatut("coupé, reprise…");
+  s.onerror = () => {
+    releve.erreurs++;
+    direLeStatut("coupé, reprise…");
+  };
   // The host's frame, at the opening and at each heartbeat: its period.
   s.addEventListener("host", (e) => {
     dernierSigne = Date.now();
@@ -77,13 +93,20 @@ function brancher() {
     if (e.lastEventId) dernier = e.lastEventId;
     let sujet: string | undefined;
     let ev: { kind?: string; run?: string; text?: string; seq?: number } | undefined;
+    let backend: string | undefined;
+    let atMs: number | undefined;
     try {
       const j = JSON.parse(e.data);
       sujet = j?.sujet;
       ev = j?.evenement;
+      backend = j?.backend;
+      atMs = j?.at_ms;
     } catch {
       /* une ligne illisible va à tous : la page la jettera */
     }
+    releve.recus_total++;
+    releve.recus.push({ id: Number(e.lastEventId), sujet, backend, kind: ev?.kind, at_ms: atMs, recu_ms: Date.now() });
+    if (releve.recus.length > RELEVE_MAX) releve.recus.shift();
 
     if (ev?.run && ev.kind === "Token") {
       let t = tours.get(ev.run);
@@ -169,6 +192,9 @@ function oublier(p: Page) {
         page.focus = Date.now();
         if (page.role) publierLesFenetres();
         break;
+      case "releve":
+        port.postMessage({ type: "releve", releve: { ...releve, recus: [...releve.recus], statut, dernier, pages: pages.size, periode_ms: periodeMs } });
+        break;
       case "tour-max":
         // The witnesses only: a low bound, to prove what is said past it.
         if (typeof d.max === "number" && d.max > 0) tourMax = d.max;
@@ -196,6 +222,7 @@ setInterval(() => {
   if (!source || statut !== "ouvert" || Date.now() - dernierSigne <= 2 * periodeMs) return;
   source.close();
   source = null;
+  releve.relances_muet++;
   direLeStatut("coupé, reprise…");
   brancher();
   diffuser({ type: "reconnecte" });

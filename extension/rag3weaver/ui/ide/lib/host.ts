@@ -137,10 +137,44 @@ export type FluxStatus = "ouvert" | "coupé, reprise…" | "fermé";
 ///
 /// `window.__ide.flux` garde la forme d'un `EventSource` (`readyState`, `onmessage`) : les
 /// témoins y lisent l'état du flux et y rejouent un événement.
+/// **The page's reading of the stream** (banc's ticket of 5 December 2026: under load a page's stream opened late or
+/// lost events, and nothing said which side lost them): the way it comes (`worker` or the page's own `page`), its
+/// statuses dated, its reopenings after a silence, and the events it received (the last `RELEVE_MAX`, with their
+/// numbers). `window.__ide.fluxReleve()` gives it with the shared worker's own (`worker`, null without one); the host's
+/// is at `GET /ide/flux/releve`.
+const RELEVE_MAX = 100;
+const releveDeLaPage = {
+  voie: "page" as "worker" | "page",
+  statuts: [] as { statut: FluxStatus; at_ms: number }[],
+  reconnexions: 0,
+  recus_total: 0,
+  recus: [] as { id: number; sujet?: string; backend?: string; kind?: string; at_ms?: number; recu_ms: number }[],
+};
+let releveDuWorker: () => Promise<unknown> = async () => null;
+
+function noterRecu(data: string) {
+  releveDeLaPage.recus_total++;
+  try {
+    const j = JSON.parse(data);
+    releveDeLaPage.recus.push({ id: Number(j?.id), sujet: j?.sujet, backend: j?.backend, kind: j?.evenement?.kind, at_ms: j?.at_ms, recu_ms: Date.now() });
+  } catch {
+    releveDeLaPage.recus.push({ id: NaN, recu_ms: Date.now() });
+  }
+  if (releveDeLaPage.recus.length > RELEVE_MAX) releveDeLaPage.recus.shift();
+}
+
+async function fluxReleve() {
+  return {
+    page: { ...releveDeLaPage, statuts: [...releveDeLaPage.statuts], recus: [...releveDeLaPage.recus] },
+    worker: await releveDuWorker(),
+  };
+}
+
 export function openFlux(onEvent: (e: FluxEvent) => void, onStatus: (s: FluxStatus) => void): () => void {
   let ferme = false;
   const recevoir = (data: string) => {
     if (ferme) return;
+    noterRecu(data);
     try {
       onEvent(JSON.parse(data));
     } catch {
@@ -149,6 +183,8 @@ export function openFlux(onEvent: (e: FluxEvent) => void, onStatus: (s: FluxStat
   };
   const w = window as unknown as { __ide?: Record<string, unknown>; SharedWorker?: typeof SharedWorker };
   const statut = (s: FluxStatus) => {
+    releveDeLaPage.statuts.push({ statut: s, at_ms: Date.now() });
+    if (releveDeLaPage.statuts.length > RELEVE_MAX) releveDeLaPage.statuts.shift();
     vue.readyState = s === "ouvert" ? 1 : s === "fermé" ? 2 : 0;
     onStatus(s);
   };
@@ -163,8 +199,10 @@ export function openFlux(onEvent: (e: FluxEvent) => void, onStatus: (s: FluxStat
       fermer();
     },
   };
-  w.__ide = { ...(w.__ide ?? {}), flux: vue };
-  const fermer = (w.SharedWorker ? partager(vue, statut) : null) ?? fluxDeLaPage(vue, statut);
+  w.__ide = { ...(w.__ide ?? {}), flux: vue, fluxReleve };
+  const parLeWorker = w.SharedWorker ? partager(vue, statut) : null;
+  releveDeLaPage.voie = parLeWorker ? "worker" : "page";
+  const fermer = parLeWorker ?? fluxDeLaPage(vue, statut);
   return () => {
     ferme = true;
     fermer();
@@ -187,12 +225,24 @@ function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s:
     else if (d.type === "etat") etatRecu(d.cle, d.valeur);
     else if (d.type === "etat-complet") for (const [cle, valeur] of Object.entries(d.etat ?? {})) etatRecu(cle, valeur);
     else if (d.type === "moi") moi = Number(d.id);
+    else if (d.type === "releve") {
+      for (const f of attentesDeReleve) f(d.releve ?? null);
+      attentesDeReleve.length = 0;
+    }
     else if (d.type === "tour") {
       for (const f of attentesDeTour.get(String(d.run)) ?? []) f((d.tour as TourEnVol | null) ?? null);
       attentesDeTour.delete(String(d.run));
     }
   };
   const attentesDeTour = new Map<string, ((t: TourEnVol | null) => void)[]>();
+  // The worker's reading, asked for and answered within a second (null past it: a worker that does not answer says so).
+  const attentesDeReleve: ((r: unknown) => void)[] = [];
+  releveDuWorker = () =>
+    new Promise((resolve) => {
+      attentesDeReleve.push(resolve);
+      port.postMessage({ type: "releve" });
+      setTimeout(() => resolve(null), 1000);
+    });
   demanderTour = (run: string) =>
     new Promise((resolve) => {
       attentesDeTour.set(run, [...(attentesDeTour.get(run) ?? []), resolve]);
@@ -232,6 +282,7 @@ function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s:
     port.close();
     ecrireEtat = ecrireLocalement;
     demanderTour = sansWorker;
+    releveDuWorker = async () => null;
     statut("fermé");
   };
 }
@@ -241,6 +292,7 @@ function partager(vue: { onmessage: (e: { data: string }) => void }, statut: (s:
 /// them again (`onReconnecte`).
 const reconnectes = new Set<() => void>();
 function direReconnecte() {
+  releveDeLaPage.reconnexions++;
   for (const f of reconnectes) f();
 }
 /// Called each time the stream is opened again after a silence; gives back the unsubscription.
