@@ -618,9 +618,11 @@ impl Navigateur {
         loop {
             // A page that navigates meanwhile is « not yet »: the condition is read again on the
             // next document.
+            // A condition that gives a promise is awaited (5 December 2026: `!!(promise)` is always true, and a wait on
+            // an `async` condition passed at once).
             let r = self.commande_ou_navigation(
                 "Runtime.evaluate",
-                json!({ "expression": format!("(() => {{ try {{ return !!({condition}); }} catch (e) {{ return false; }} }})()"), "returnByValue": true }),
+                json!({ "expression": format!("(async () => {{ try {{ return !!(await ({condition})); }} catch (e) {{ return false; }} }})()"), "returnByValue": true, "awaitPromise": true }),
             );
             if r.as_ref().is_ok_and(|r| r["result"]["value"] == true) {
                 return;
