@@ -14102,6 +14102,9 @@ mod tests {
     /// The witnesses of `search_in_files` (2 December 2026), in a file of their own.
     #[cfg(all(feature = "code", feature = "rag3db-native"))]
     mod search_in_files;
+    /// The witnesses of the read_file refusal of a verified XLSX (5 December 2026), in a file of their own.
+    #[cfg(all(feature = "code", feature = "rag3db-native", feature = "documents"))]
+    mod read_file_refusal;
 
     /// The witness of the lot `token-count-only-for-chunking` without the feature, in a file of its own.
     #[cfg(all(feature = "code", feature = "rag3db-native", not(feature = "token-count")))]
