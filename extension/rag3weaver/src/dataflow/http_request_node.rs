@@ -13,14 +13,15 @@
 //! - No secret enters here: authentication is `AuthNode`'s, and a `secret://` handle in this node's configuration is
 //!   refused.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 use super::node::{Node, NodeContext};
 use super::node_registry::{ConfigParam, ConfigParamType, DryRun, NodeFactory, NodeSchema};
-use super::port::{PortDef, PortType};
+use super::port::{PortDef, PortType, PortValue};
 
 /// The service under which a host hands its transport to the graphs: an `Arc<dyn HttpTransport>`.
 pub const HTTP_TRANSPORT_SERVICE: &str = "http_transport";
@@ -55,7 +56,6 @@ pub struct NetworkPolicy {
     pub deny_hosts: Vec<String>,
 }
 
-#[allow(dead_code)] // the red: read once the node is written
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Pagination {
@@ -65,7 +65,6 @@ struct Pagination {
     next: String,
 }
 
-#[allow(dead_code)] // the red: read once the node is written
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
@@ -100,22 +99,101 @@ fn thirty() -> u64 {
     30
 }
 
+const METHODS: &[&str] = &["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"];
 
 impl Config {
     fn parse(value: &Value) -> Result<Self, String> {
+        if value.to_string().contains("secret://") {
+            return Err("HttpRequestNode: a secret handle has no place here; authentication is AuthNode's".into());
+        }
         let c: Self = serde_json::from_value(value.clone()).map_err(|e| format!("HttpRequestNode configuration: {e}"))?;
+        if !METHODS.contains(&c.method.as_str()) {
+            return Err(format!("HttpRequestNode: method {} is not one of {}", c.method, METHODS.join(", ")));
+        }
+        if c.hosts.is_empty() {
+            return Err("HttpRequestNode: declare the hosts it may reach".into());
+        }
+        if let Some(h) = c.hosts.iter().find(|h| !host_pattern_ok(h)) {
+            return Err(format!("HttpRequestNode: « {h} » is not a host name or *.suffix"));
+        }
+        if !(1..=1000).contains(&c.max_pages) || !(1..=600).contains(&c.timeout_s) {
+            return Err("HttpRequestNode: max_pages is 1 to 1000, timeout_s 1 to 600".into());
+        }
         Ok(c)
     }
 }
 
+fn host_pattern_ok(h: &str) -> bool {
+    let name = h.strip_prefix("*.").unwrap_or(h);
+    !name.is_empty() && name.contains('.') && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+}
 
+fn matches(pattern: &str, host: &str) -> bool {
+    match pattern.strip_prefix("*.") {
+        Some(suffix) => host.len() > suffix.len() + 1 && host.ends_with(suffix) && host.as_bytes()[host.len() - suffix.len() - 1] == b'.',
+        None => host.eq_ignore_ascii_case(pattern),
+    }
+}
 
+/// `{name}` replaced by `vars[name]`, percent-encoded (a string as is, any other value as its JSON text).
+fn render(template: &str, vars: &Map<String, Value>) -> Result<String, String> {
+    let mut out = String::new();
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let end = rest[start..].find('}').ok_or("HttpRequestNode: an unclosed { in the url")? + start;
+        let name = &rest[start + 1..end];
+        let value = vars.get(name).ok_or_else(|| format!("HttpRequestNode: the url names {{{name}}}, which vars does not give"))?;
+        let text = match value {
+            Value::String(s) => s.clone(),
+            v => v.to_string(),
+        };
+        out.push_str(&url::form_urlencoded::byte_serialize(text.as_bytes()).collect::<String>().replace('+', "%20"));
+        rest = &rest[end + 1..];
+    }
+    out.push_str(rest);
+    Ok(out)
+}
 
+fn is_local(host: &url::Host<&str>) -> bool {
+    match host {
+        url::Host::Domain(d) => {
+            let d = d.to_ascii_lowercase();
+            d == "localhost" || d.ends_with(".localhost") || d.ends_with(".local") || d.ends_with(".internal")
+        }
+        url::Host::Ipv4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified() || ip.is_broadcast() || ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1]),
+        url::Host::Ipv6(ip) => ip.is_loopback() || ip.is_unspecified() || (ip.segments()[0] & 0xfe00) == 0xfc00 || (ip.segments()[0] & 0xffc0) == 0xfe80,
+    }
+}
 
 /// **The destination guard**, on a URL already templated: every layer can only narrow.
 pub fn check_destination(raw: &str, hosts: &[String], deny: &[String]) -> Result<url::Url, String> {
-    let _ = (hosts, deny);
-    url::Url::parse(raw).map_err(|e| e.to_string())
+    let url = url::Url::parse(raw).map_err(|e| format!("HttpRequestNode: « {raw} » is not a URL: {e}"))?;
+    if url.scheme() != "https" {
+        return Err(format!("HttpRequestNode: {} is refused, https only", url.scheme()));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("HttpRequestNode: credentials in a URL are refused".into());
+    }
+    let host = url.host().ok_or("HttpRequestNode: a URL without a host")?;
+    if is_local(&host) {
+        return Err(format!("HttpRequestNode: {host} is a local or private address, refused"));
+    }
+    let name = url.host_str().unwrap_or_default();
+    if !hosts.iter().any(|p| matches(p, name)) {
+        return Err(format!("HttpRequestNode: {name} is not among the declared hosts ({})", hosts.join(", ")));
+    }
+    if deny.iter().any(|p| matches(p, name)) {
+        return Err(format!("HttpRequestNode: {name} is refused by the network policy"));
+    }
+    Ok(url)
+}
+
+fn header_value(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        v => v.to_string(),
+    }
 }
 
 pub struct HttpRequestNode {
@@ -137,8 +215,63 @@ impl Node for HttpRequestNode {
         Some(Box::new(self.config.clone()))
     }
     fn execute(&mut self, ctx: &mut NodeContext) -> Result<(), String> {
-        let _ = ctx;
-        Err("HttpRequestNode: not written yet".into())
+        let c = Config::parse(&self.config)?;
+        let transport = ctx
+            .service::<Arc<dyn HttpTransport>>(HTTP_TRANSPORT_SERVICE)
+            .cloned()
+            .ok_or("HttpRequestNode: no network transport here; nothing reaches the network")?;
+        let deny = ctx
+            .service::<Arc<NetworkPolicy>>(NETWORK_POLICY_SERVICE)
+            .map(|p| p.deny_hosts.clone())
+            .unwrap_or_default();
+        let first = check_destination(&render(&c.url, &c.vars)?, &c.hosts, &deny)?;
+        let headers: Vec<(String, String)> = c.headers.iter().map(|(k, v)| (k.clone(), header_value(v))).collect();
+        let mut items = Vec::new();
+        let mut cursor: Option<String> = None;
+        let mut last = Value::Null;
+        let mut status = 0;
+        for page in 0..c.max_pages {
+            if ctx.cancellation().is_cancelled() {
+                return Err("HttpRequestNode: cancelled".into());
+            }
+            let mut url = first.clone();
+            if let (Some(p), Some(cur)) = (&c.pagination, &cursor) {
+                let kept: Vec<(String, String)> = url.query_pairs().filter(|(k, _)| k != &p.param).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+                url.query_pairs_mut().clear().extend_pairs(kept).append_pair(&p.param, cur);
+            }
+            let url = check_destination(url.as_str(), &c.hosts, &deny)?;
+            let request = HttpRequest { method: c.method.clone(), url: url.to_string(), headers: headers.clone(), body: c.body.clone(), timeout: Duration::from_secs(c.timeout_s) };
+            let response = transport.send(&request).map_err(|e| format!("HttpRequestNode: {} {}: {e}", c.method, url.host_str().unwrap_or("")))?;
+            if !(200..300).contains(&response.status) {
+                return Err(format!("HttpRequestNode: {} {} answered {}", c.method, url.path(), response.status));
+            }
+            status = response.status;
+            if let Some(pointer) = &c.items {
+                match response.body.pointer(pointer) {
+                    Some(Value::Array(a)) => items.extend(a.iter().cloned()),
+                    Some(Value::Null) | None => {}
+                    Some(_) => return Err(format!("HttpRequestNode: {pointer} is not a list in the response")),
+                }
+            }
+            let next = c.pagination.as_ref().and_then(|p| response.body.pointer(&p.next)).and_then(|v| match v {
+                Value::String(s) if !s.is_empty() => Some(s.clone()),
+                Value::Number(n) => Some(n.to_string()),
+                _ => None,
+            });
+            last = response.body;
+            match next {
+                Some(n) if c.pagination.is_some() => {
+                    if page + 1 == c.max_pages {
+                        return Err(format!("HttpRequestNode: more than {} pages; raise max_pages or narrow the request", c.max_pages));
+                    }
+                    cursor = Some(n);
+                }
+                _ => break,
+            }
+        }
+        ctx.set_output("response", PortValue::new(json!({"status": status, "body": last})));
+        ctx.set_output("items", PortValue::new(Value::Array(items)));
+        Ok(())
     }
 }
 
@@ -150,7 +283,7 @@ impl NodeFactory for HttpRequestNodeFactory {
     }
     /// A read too: a dry run never reaches the network, carries no credential, spends no quota.
     fn dry_run(&self, _: &Value) -> DryRun {
-        DryRun::Play
+        DryRun::Effect("network")
     }
     fn create(&self, name: &str, config: &Value) -> Result<Box<dyn Node>, String> {
         Config::parse(config)?;
