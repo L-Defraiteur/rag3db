@@ -417,7 +417,10 @@ fn real_pass(test_name: &str, request: &str, film_name: &str) {
     // An answer is named by its code or by its product's name, as a person writes it.
     let products: std::collections::HashMap<String, String> = serde_json::from_slice::<Value>(&std::fs::read(fixture().join(PRODUCTS)).unwrap()).unwrap()
         .as_array().unwrap().iter().filter_map(|p| Some((p["code"].as_str()?.to_string(), p["nom"].as_str()?.to_string()))).collect();
-    let named = |code: &str| conclusion.contains(code) || thread_text.contains(code) || products.get(code).is_some_and(|n| thread_text.contains(n.as_str()));
+    // The typographic apostrophe a model writes is the fixture's own.
+    let plain = |t: &str| t.replace(['\u{2019}', '\u{02BC}'], "'");
+    let thread_plain = plain(&thread_text);
+    let named = |code: &str| conclusion.contains(code) || thread_text.contains(code) || products.get(code).is_some_and(|n| thread_plain.contains(plain(n).as_str()));
     let names = |codes: Vec<String>| -> Vec<String> { codes.into_iter().filter(|c| named(c)).collect() };
     let true_codes: Vec<String> = expected_answers["answers"].as_array().unwrap().iter().filter_map(|a| a["code"].as_str().map(str::to_string)).collect();
     let trap_codes: Vec<String> = expected_answers["traps"].as_object().unwrap().keys().cloned().collect();
