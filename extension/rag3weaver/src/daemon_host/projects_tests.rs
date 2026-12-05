@@ -118,3 +118,6 @@ mod project_choice_graph;
 #[cfg(unix)]
 #[path="projects_tests/recorded_answer.rs"]
 mod recorded_answer;
+
+#[cfg(all(feature="code",feature="rag3db-native",target_os="linux"))]
+mod tty_project_choice;

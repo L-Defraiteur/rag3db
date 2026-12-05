@@ -248,3 +248,14 @@ Relecture du rouge9ac/f1f8 sur branche distincte, sans répétition : le contrat
 ## Archi — confirmation après enregistrement de réponse, 5 décembre
 
 Source350042b472 : capacité interne Registry.answer_after_recording, utilisée au point d’append existant de post_to_teammate. Validation de question/token → append réel de la ligne avec provenance → fin consommable, sous verrou de fermeture existant. Échec de persistance ne publie pas la réponse. Provenance/corrélation restent celles de boîte (id/by/reply_to/handle) et launcher_of du registre ; aucun champ/convention public ni droit d’effet ajouté. Témoin natif HTTP770f/c182 : rouge d’oracleHTTP conservé puis rouge produit0/1/0,3.67s (Permission denied mais fin publiée), identique après fix1/0/0,11.56s/validation-63ns9vab VERT/nettoyé. Humain persisté distinct de défaut même valeur, échec sans fin, autre tâche vide. Voir [rapport14](../../rag3weaver-archi/05-12-2026/14-reponse-enregistree-avant-consommation.md). Association9ac non rejouée, toujours absente ; effet séparé reste à construire, sans pouvoir déduit de trace.
+
+
+## 5 décembre — reprise client sur effet506f
+
+Branchecodex/tty-project-graph-client-05dec, base506f735d22.
+Question fromgraph ignorée par Boite : ciblé rouge db304 puis fix clientf5c1,
+même ciblé1/0/0 (corrélation et refus graph approval/proposal conservés).
+Reprise autorisée du vrai PTY : graphe effet qualifié, libellés proposés dans
+question de gabarit, demande et réponse au clavier seulement, aucune attribution
+juge. Vérifier boîte reply_to humaine, tâche/registre et relecture hôte ; premier
+nouveau rouge conservé. Pas /project, Sairen ou modèle réel.
