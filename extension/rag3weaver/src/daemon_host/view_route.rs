@@ -2,7 +2,8 @@
 //! backend that has no such layer (the workshop, whose `read_file` delegates to the worktree's own code backend) is
 //! served with that worktree as its root, read only, and the view is not passed to it: the backend would look for the
 //! layer's stack in its own base, where it is not. A backend that carries the layer receives the view as before. A view
-//! with a rank, or a layer that is not a worktree, always goes to the backend, which refuses what it cannot read.
+//! with a rank, a layer that is not a worktree, or a worktree no longer on disk (a closed view), always goes to the
+//! backend, which refuses what it cannot read (« couche finie »).
 
 use std::path::PathBuf;
 
@@ -27,6 +28,9 @@ pub(crate) fn route_the_view(
     let Some(path) = layer_name(&effective).filter(|_| !ranked).and_then(|n| n.strip_prefix("worktree:").map(PathBuf::from)) else {
         return (arguments, session_view, None);
     };
+    if !path.is_dir() {
+        return (arguments, session_view, None);
+    }
     let name = format!("worktree:{}", path.display());
     if carried().iter().any(|c| *c == name) {
         return (arguments, session_view, None);
@@ -48,11 +52,21 @@ mod tests {
 
     #[test]
     fn a_worktree_view_a_backend_does_not_carry_becomes_the_calls_root_and_leaves_the_arguments() {
-        let (a, s, root) = route_the_view(json!({"path": "src/lib.rs", "view": {"layer": "worktree:/w/pr"}}), None, Vec::new);
+        let d = tempfile::tempdir().unwrap();
+        let w = d.path().display().to_string();
+        let (a, s, root) = route_the_view(json!({"path": "src/lib.rs", "view": {"layer": format!("worktree:{w}")}}), None, Vec::new);
         assert_eq!(a, json!({"path": "src/lib.rs"}));
-        assert_eq!((s, root), (None, Some(PathBuf::from("/w/pr"))));
-        let (a, s, root) = route_the_view(json!({"path": "x"}), Some(json!({"worktree": "/w/pr"})), Vec::new);
-        assert_eq!((a, s, root), (json!({"path": "x"}), None, Some(PathBuf::from("/w/pr"))));
+        assert_eq!((s, root), (None, Some(d.path().to_path_buf())));
+        let (a, s, root) = route_the_view(json!({"path": "x"}), Some(json!({"worktree": w})), Vec::new);
+        assert_eq!((a, s, root), (json!({"path": "x"}), None, Some(d.path().to_path_buf())));
+    }
+
+    /// A closed view's worktree is gone: its view goes to the backend, which refuses its ended layer.
+    #[test]
+    fn a_worktree_no_longer_on_disk_goes_to_the_backend_unchanged() {
+        let args = json!({"name": "un", "view": {"layer": "worktree:/nowhere/closed-view"}});
+        let (a, s, root) = route_the_view(args.clone(), None, || panic!("the layers are only asked for an existing worktree"));
+        assert_eq!((a, s, root), (args, None, None));
     }
 
     #[test]
