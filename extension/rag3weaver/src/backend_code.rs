@@ -550,7 +550,9 @@ const BASE_NODES: &[&str] = &[
 // `read` et `grep` — c'est pour lui que `search_code` déclare `read_files`.
 const READ_NODES: &[&str] = &["ReadFileNode", "GrepNode", "ListFilesNode", "GlobNode", "ChunkTextNode", "SparseRankNode", "ScanFilesNode", "LireFichierNode", "SymbolNavigationNode"];
 const WRITE_NODES: &[&str] = &["EditFileNode", "EcrireFichierNode"];
-const RUN_NODES: &[&str] = &["RunCommandNode"];
+/// `TailNode` (5 December 2026): it looks at a command launched in the background, by its handle or a log bounded to
+/// the logs' folder like `wait`; it belongs with the door that launches commands, not with every tool.
+const RUN_NODES: &[&str] = &["RunCommandNode", "TailNode"];
 /// `AgentTurnNode` (30 Nov 2026): one turn of an agent calls its model; the tools it is offered keep their own policy.
 const MODEL_NODES: &[&str] = &["Decide", "AgentTurnNode"];
 const WORKTREE_NODES: &[&str] = &["WorktreeNode"];

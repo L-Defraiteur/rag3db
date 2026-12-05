@@ -153,7 +153,10 @@
     },
     "tail": {
       "graph": "../../tools/tail.mmd",
-      "description": "See where a command run in the background is: the last lines of its log, or only what was added since your last look, and whether it ended (with its code). Give the handle `run_command` returned (`#cmd-N`)."
+      "description": "See where a command run in the background is: the last lines of its log, or only what was added since your last look, and whether it ended (with its code). Give the handle `run_command` returned (`#cmd-N`).",
+      "policy": {
+        "run_commands": true
+      }
     },
     "wait_output": {
       "graph": "../../tools/wait.mmd",
