@@ -742,3 +742,47 @@ fn oidc_claim_times_are_checked_when_the_response_arrives_not_before_the_exchang
         }
     }
 }
+
+#[test]
+fn a_reauthentication_asks_the_provider_to_sign_in_again_and_is_proven_by_a_fresh_auth_time() {
+    let start_with = |entry: &AuthEntry, prompt: &str| {
+        entry.answer(
+            "GET",
+            &format!("/auth/google/start?return_to=https%3A%2F%2Fsite.example%2Fwelcome&prompt={prompt}"),
+            None,
+            None,
+            "test-browser",
+            1_000_000,
+        )
+    };
+    let (mut entry, _) = fixture(json!({}));
+    for refused in ["consent", "none", "select_account", "login%20consent", ""] {
+        assert_eq!(start_with(&entry, refused).status, 400, "prompt={refused} must be refused");
+    }
+    let play = |entry: &mut AuthEntry, auth_time: Option<u64>| {
+        let a = start_with(entry, "login");
+        assert_eq!(a.status, 302, "{}", a.body);
+        let url = url::Url::parse(header(&a, "Location")).unwrap();
+        let params: BTreeMap<String, String> = url.query_pairs().into_owned().collect();
+        assert_eq!(params["prompt"], "login");
+        assert_eq!(params["max_age"], "0");
+        let pending = header(&a, "Set-Cookie").split(';').next().unwrap().to_string();
+        let mut c = claims();
+        c["nonce"] = json!(params["nonce"]);
+        if let Some(t) = auth_time {
+            c["auth_time"] = json!(t);
+        }
+        let (token, keys) = signed(c);
+        entry.transport = Box::new(SignedOidc(keys));
+        callback(entry, &pending, &params["state"], &token)
+    };
+    // The provider says nothing of when the person signed in: the reauthentication is not proven.
+    let a = play(&mut entry, None);
+    assert_eq!((a.status, a.body["error"].as_str()), (401, Some("reauthentication_not_proven")));
+    // A sign-in older than the request (a provider that ignored prompt=login) is not one either.
+    let a = play(&mut entry, Some(500));
+    assert_eq!((a.status, a.body["error"].as_str()), (401, Some("reauthentication_not_proven")));
+    // A sign-in made for this request is.
+    let a = play(&mut entry, Some(1000));
+    assert_eq!(a.status, 302, "{}", a.body);
+}
