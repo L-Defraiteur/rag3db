@@ -4898,6 +4898,9 @@ mod hive_mute_stream_tests;
 /// A page and its host say what each saw of the stream (banc's ticket of 5 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod flux_reading_tests;
+/// A wait of the browser witnesses that expires says the stream on both sides (5 December 2026), its witness in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod wait_flux_diagnosis_tests;
 /// Les images du README : un générateur `#[ignore]`, pas un témoin.
 #[cfg(all(test, unix, feature = "code", feature = "daemon"))]
 mod captures_du_readme;
