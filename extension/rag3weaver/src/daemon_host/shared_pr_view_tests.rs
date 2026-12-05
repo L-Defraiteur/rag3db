@@ -7,7 +7,8 @@ use std::{path::Path,sync::{Arc,Mutex},sync::atomic::{AtomicUsize,AtomicBool,Ord
 fn git_text(root:&Path,args:&[&str])->String {
     let o=std::process::Command::new("git").arg("-C").arg(root).args(args).output().unwrap();assert!(o.status.success());String::from_utf8(o.stdout).unwrap().trim().into()
 }
-fn save(e:&Value){let p=std::env::var("RECHERCHE_PR_VIEW_EVIDENCE").unwrap();let p=if e["probe"]=="diff"{format!("{p}.diff.json")}else{p};std::fs::write(p,serde_json::to_vec_pretty(e).unwrap()).unwrap();eprintln!("SHARED_PR_VIEW_OBSERVED {e}");}
+/// The observed evidence, said on stderr, and written only when its private destination is given.
+fn save(e:&Value){if let Ok(p)=std::env::var("RECHERCHE_PR_VIEW_EVIDENCE"){let p=if e["probe"]=="diff"{format!("{p}.diff.json")}else{p};std::fs::write(p,serde_json::to_vec_pretty(e).unwrap()).unwrap();}eprintln!("SHARED_PR_VIEW_OBSERVED {e}");}
 /// **B's ideal path, declared beside the test** (`tests/agent-paths/<test>.json`): the scripted B plays its steps, one
 /// call a model turn, from the current user message on; it stops at the first refusal. `{"$discovered": "views"}` is the
 /// one non-backend view the previous `views` call of the turn returned: B names what it found, never what the test knows.
