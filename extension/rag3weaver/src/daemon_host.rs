@@ -4883,6 +4883,9 @@ mod hive_projects_tests;
 /// The demo's path end to end, on a fake model by a real host (1 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_demo_path_tests;
+/// The real pass of the team's witness 1, up to the button and later for real (5 December 2026), in its file.
+#[cfg(all(test, unix, feature = "code"))]
+mod real_shop_pass_tests;
 /// A folded call says what it found (2 December 2026), its witness in its file.
 #[cfg(all(test, unix, feature = "code"))]
 mod hive_tool_summary_tests;
