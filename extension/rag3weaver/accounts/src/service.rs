@@ -53,6 +53,12 @@ pub trait AccountRepository: Send {
     fn authenticate(&mut self, token_hash: &str, now_ms: u64, idle_ms: u64) -> Result<Option<(Account, Session)>, &'static str>;
     fn sessions(&mut self, account: &str, now_ms: u64) -> Result<Vec<Session>, &'static str>;
     fn revoke(&mut self, account: &str, session: Option<&str>, now_ms: u64) -> Result<(), &'static str>;
+    /// Keeps a session the host opens itself for an existing, active account (an Admin key's entry, say), refusing
+    /// with `unknown_account` or `account_disabled`. A repository that does not offer it keeps this refusal.
+    fn open_session(&mut self, session: &Session, now_ms: u64) -> Result<Account, &'static str> {
+        let _ = (session, now_ms);
+        Err("open_session_unsupported")
+    }
 }
 
 /// Providers return only an ID token; access/refresh tokens never enter the product's session storage.
@@ -225,18 +231,7 @@ impl AuthEntry {
                         let identity = super::verify_id_token(&token, &keys, provider, &attempt.nonce, now / 1000).map_err(|e| (401, e))?;
                         let mut repository = self.repository.lock().map_err(|_| (503, "accounts_unavailable"))?;
                         let now = clock();
-                        let raw_token = random_token().map_err(|e| (503, e))?;
-                        let mut session = Session {
-                            id: identifier("ses", now).map_err(|e| (503, e))?,
-                            token_hash: digest(&raw_token),
-                            account_id: String::new(),
-                            created_at: now,
-                            last_seen_at: now,
-                            expires_at: now.saturating_add(self.config.absolute_seconds * 1000),
-                            idle_expires_at: now.saturating_add(self.config.idle_seconds * 1000),
-                            user_agent: user_agent.chars().take(512).collect(),
-                            revoked_at: None,
-                        };
+                        let (raw_token, mut session) = self.new_session(String::new(), user_agent, now).map_err(|e| (503, e))?;
                         repository
                             .login(name, &identity, &mut session, now)
                             .map_err(|e| (if e == "account_disabled" { 403 } else { 503 }, e))?;
@@ -417,6 +412,55 @@ struct Attempt {
     return_to: String,
     expires_at: u64,
 }
+impl AuthEntry {
+    fn new_session(&self, account_id: String, user_agent: &str, now: u64) -> Result<(String, Session), &'static str> {
+        let raw_token = random_token()?;
+        let session = Session {
+            id: identifier("ses", now)?,
+            token_hash: digest(&raw_token),
+            account_id,
+            created_at: now,
+            last_seen_at: now,
+            expires_at: now.saturating_add(self.config.absolute_seconds * 1000),
+            idle_expires_at: now.saturating_add(self.config.idle_seconds * 1000),
+            user_agent: user_agent.chars().take(512).collect(),
+            revoked_at: None,
+        };
+        Ok((raw_token, session))
+    }
+
+    /// Open a session for an existing account by the host's own decision (an Admin key's entry): the same token, the
+    /// same cookie and the same bounds as a sign-in's. 200 {"session": {id, created_at, expires_at}} with its
+    /// Set-Cookie; 404 `unknown_account`, 403 `account_disabled`, 503 otherwise.
+    pub fn open_session(&self, account_id: &str, user_agent: &str, now_ms: u64) -> Answer {
+        let refused = |status: u16, error: &str| Answer {
+            status,
+            body: serde_json::json!({ "error": error }),
+            headers: vec![("Cache-Control".into(), "no-store".into())],
+        };
+        let (raw_token, session) = match self.new_session(account_id.to_string(), user_agent, now_ms) {
+            Ok(x) => x,
+            Err(e) => return refused(503, e),
+        };
+        let Ok(mut repository) = self.repository.lock() else {
+            return refused(503, "accounts_unavailable");
+        };
+        match repository.open_session(&session, now_ms) {
+            Ok(_) => Answer {
+                status: 200,
+                body: serde_json::json!({"session": {"id": session.id, "created_at": session.created_at, "expires_at": session.expires_at}}),
+                headers: vec![
+                    ("Cache-Control".into(), "no-store".into()),
+                    self.set_cookie(&self.config.cookie, &raw_token, self.config.absolute_seconds, false),
+                ],
+            },
+            Err(e @ "unknown_account") => refused(404, e),
+            Err(e @ "account_disabled") => refused(403, e),
+            Err(e) => refused(503, e),
+        }
+    }
+}
+
 fn cookie_value<'a>(cookies: Option<&'a str>, name: &str) -> Option<&'a str> {
     let matches: Vec<_> = cookies
         .unwrap_or("")

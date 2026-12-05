@@ -33,3 +33,7 @@ warnings = "deny"
 tempfile = "3"
 # A local fake provider for HttpsOidc's witness.
 tiny_http = "0.12"
+
+[[test]]
+name = "host_kit"
+required-features = ["test-support"]

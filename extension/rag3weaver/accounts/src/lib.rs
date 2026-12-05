@@ -111,4 +111,4 @@ mod transport;
 #[cfg(feature = "https")]
 pub use transport::HttpsOidc;
 mod secrets;
-pub use secrets::{FileSecrets, SECRET_FILE_ENV};
+pub use secrets::{FileSecrets, MemorySecrets, SECRET_FILE_ENV};

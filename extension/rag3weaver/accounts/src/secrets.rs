@@ -50,3 +50,16 @@ impl SecretSource for FileSecrets {
             .ok_or("auth_secret_reference_unavailable")
     }
 }
+
+/// Secrets held in memory, given by the host (an embedded host that has its own vault, or a witness).
+pub struct MemorySecrets(BTreeMap<String, Vec<u8>>);
+impl MemorySecrets {
+    pub fn new<K: Into<String>>(values: impl IntoIterator<Item = (K, Vec<u8>)>) -> Self {
+        Self(values.into_iter().map(|(k, v)| (k.into(), v)).collect())
+    }
+}
+impl SecretSource for MemorySecrets {
+    fn resolve(&self, reference: &str) -> Result<Vec<u8>, &'static str> {
+        self.0.get(reference).cloned().ok_or("secret_unavailable")
+    }
+}

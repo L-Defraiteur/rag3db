@@ -226,6 +226,21 @@ impl AccountRepository for BackendAccounts {
             Ok(())
         })
     }
+    fn open_session(&mut self, session: &Session, now: u64) -> Result<Account, &'static str> {
+        self.transaction(|catalog| {
+            let mut account: Account = find(catalog, "Account", "id", &session.account_id)?.ok_or("unknown_account")?;
+            if account.state != "active" {
+                return Err("account_disabled");
+            }
+            if find::<Session>(catalog, "Session", "token_hash", &session.token_hash)?.is_some() {
+                return Err("duplicate_session_credential");
+            }
+            account.last_seen_at = now;
+            save(catalog, "Account", &account)?;
+            save(catalog, "Session", session)?;
+            Ok(account)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -296,5 +311,32 @@ mod tests {
         repo.revoke(&account.id, None, 1200).unwrap();
         assert!(repo.authenticate(&s.token_hash, 1201, 1000).unwrap().is_none());
         assert!(repo.authenticate(&third.token_hash, 1201, 1000).unwrap().is_some());
+    }
+
+    #[test]
+    fn a_session_the_host_opens_is_kept_for_a_known_active_account_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/accounts");
+        let manifest = crate::gabarits::jouable::manifeste_jouable(&template, dir.path()).unwrap();
+        let mut repo = BackendAccounts::open(&manifest).unwrap();
+        let session = |id: u64, account: &str, token: &str| Session {
+            id: identifier("ses", id).unwrap(),
+            token_hash: digest(token),
+            account_id: account.into(),
+            created_at: id,
+            last_seen_at: id,
+            expires_at: 10_000,
+            idle_expires_at: 5000,
+            user_agent: "admin key".into(),
+            revoked_at: None,
+        };
+        let mut first = session(1000, "", "signed-in-browser");
+        let identity = json!({"sub":"subject-1","email":"person@example.test","email_verified":true});
+        let account = repo.login("google", &identity, &mut first, 1000).unwrap();
+        let opened = session(1001, &account.id, "admin-key-browser");
+        assert_eq!(repo.open_session(&opened, 1001).unwrap().id, account.id);
+        assert_eq!(repo.authenticate(&opened.token_hash, 1002, 1000).unwrap().unwrap().0.id, account.id);
+        assert_eq!(repo.open_session(&session(1003, "acc_nobody", "nobody"), 1003).err(), Some("unknown_account"));
+        assert_eq!(repo.open_session(&session(1004, &account.id, "admin-key-browser"), 1004).err(), Some("duplicate_session_credential"));
     }
 }
