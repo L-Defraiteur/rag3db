@@ -1,5 +1,6 @@
 # Nouveautés
 
+- 5 décembre 2026 — **Une base vide ouverte ne réserve plus en mémoire la file d'éviction de tout son tampon.** Elle prenait 1/512 de son tampon maximal dès l'ouverture : 150 Mio par base au défaut du moteur sur un poste de 96 Go, 16 Mio sous la règle de rag3weaver. Ces pages ne sont plus touchées avant d'être utilisées.
 - 3 décembre 2026 — **Retrouver un passage dans une sortie tronquée.** `search_in_files` cherche les poignées `output:` du chat ou de la tâche ; les passages gardent leurs lignes pour `read_result`. L’option `search` des autres outils cherche leur réponse entière avant la coupe, avec BM25 et le signal sparse configuré sous échéance/cache. Scope étranger et expiration restent des refus explicites.
 
 - 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
