@@ -1,0 +1,6 @@
+%% tool: content_judge
+%% description: Whether the step's observed facts need a content verdict. The runtime alone selects and calls the model.
+%% param: step json! -- has_text, has_request, expects_declared and report_lengths in Unicode characters
+%% result: rule.result
+graph LR
+    rule["RhaiNode(script='let ask = !input.has_text && input.has_request && !input.expects_declared && input.report_lengths.len() > 0; for n in input.report_lengths { if n >= 300 { ask = false; } } #{verdict: if ask { `ask` } else { `skip` }}', value=$step)"]
