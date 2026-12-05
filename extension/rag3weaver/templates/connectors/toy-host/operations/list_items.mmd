@@ -1,0 +1,7 @@
+%% tool: toy_list_items
+%% description: Lists the items of a project on the toy host, every page.
+%% param: project string! -- The project whose items are listed.
+%% result: list.items
+
+graph LR
+    list["HttpRequestNode(method='GET', url='https://api.toy-host.example/v1/projects/{project}/items', hosts=["api.toy-host.example"], vars={"project":"$project"}, items='/items', pagination={"param":"cursor","next":"/next"})"]
