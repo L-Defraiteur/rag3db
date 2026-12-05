@@ -275,3 +275,7 @@ Runtime/plafonds ressources inchangés ; client sorti0, gardesnettoyées.
 Ce vert est réponse corrélée exacte, pas phrase libre9f0 ni nouvelle session
 TTY--continue ou question durable en attente. Autres suites du ticket ouvertes ;
 aucun Sairen/SSHréel/fetch/déploiement et aucun enqueue. Preuves/manifest au rapport.
+
+## Archi — présence depuis sessions ordinaires, 5 décembre
+
+Source029b8d6b94 sur compositionTTY94cb/b848 figée. Une passe0/1/0,6.93s/validation-ry0jwbbf ROUGE/restes[]/nettoyé : trois clients réels même racine sortent0, deux tâchesBorealis et contrôleAurora effectivement associés par question/réponse humaine synthétique/effet, sans setter du juge. Catalogue41capturé dans les vrais callbacks : pas d’opération de découverte de pairs, list_worktrees également absent ; aucun appel d’outil absent forcé. Premier invariant manquant=A découvre identitéB ; B→A/exclusionautreprojet/adresse/livraison NON ATTEINTS. Projection hôte agents.rs existe pour vue humaine, pas offerte scoped au modèle. Propriétaire du raccord=hôte/capacités/catalogue Archi à coordonner ED, pas clientTTY. Aucun runtime/protocole parallèle ajouté. Voir [rapport16](../../rag3weaver-archi/05-12-2026/16-presence-non-offerte-aux-sessions-ordinaires.md).
