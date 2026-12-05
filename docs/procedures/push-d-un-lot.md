@@ -19,8 +19,13 @@ sessions. Court, parce que chaque ligne a coûté un rouge ou un push perdu.
   **Pourquoi** (mesure du 5 décembre 2026, `cargo test --no-run --lib` de la passe, `-j8`) : un
   target neuf coûte un bâti de dix minutes, et sccache ne le rattrape pas, car le chemin du target
   entre dans sa clé (zéro réutilisation d'un target à l'autre ; 846 sur 852 au même chemin, trois
-  minutes). Deux bâtis d'une session sur le même target s'attendent (le verrou de cargo) : c'est
-  voulu.
+  minutes).
+  **Une passe à la fois par target** (5 décembre 2026) : la garde du target (`scripts/garde_target.sh`,
+  `tenir_le_target`), `cargo_garde.py` et la passe épinglée tiennent un verrou exclusif du target pour
+  toute leur durée ; une seconde passe sur ce target attend en disant laquelle le tient, ou refuse
+  sous `RAG3WEAVER_TARGET_ATTENDRE=0`. Jamais de reprise sous un bâti en cours. **Pour attendre une
+  passe, attendre son verrou** (`flock <target>/.verrou-de-passe true`), **pas un `pgrep`**, qui peut
+  se trouver lui-même.
   **Son plafond est de 32 Go** (`run_e2e.sh`, `RAG3WEAVER_TARGET_MAX_GO`, 7 novembre 2026) : une
   passe complète sous le jeu large (check_features, la lib entière, l'étape navigateur, les e2e)
   pèse 19 à 26 Go, une rlib et un binaire de tests par jeu de features. Un target sous 32 Go

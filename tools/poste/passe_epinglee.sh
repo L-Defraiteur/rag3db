@@ -121,6 +121,13 @@ fi
 # première ligne qui ne commence pas par « NON JUG ».
 say_unjudged() { [ "${NJ_SUITES:-0}" -gt 0 ] && sed -i "1i NON JUGÉS : $NON_JUGES — $PREMIER_NJ" $R; return 0; }
 rouge() { say_unjudged; echo "ROUGE $1" >> $R; exit 1; }
+# **Une passe à la fois par target** (5 décembre 2026, c7) : la passe tient le verrou de son target pour toute sa durée
+# (scripts/garde_target.sh) ; ses étapes, qui le voient tenu (RAG3WEAVER_TARGET_TENU), ne le reprennent pas. Une autre
+# passe sur ce target la fait attendre, dit au résumé ; sous RAG3WEAVER_TARGET_ATTENDRE=0, la passe rougit.
+if [ -f scripts/garde_target.sh ]; then
+  . scripts/garde_target.sh
+  tenir_le_target "$CARGO_TARGET_DIR" "passe $2 ($1)" 2>> $R || rouge "target $CARGO_TARGET_DIR tenu par une autre passe (RAG3WEAVER_TARGET_ATTENDRE=0)"
+fi
 # **A witness the reposed tree does not hold is said so** (2 Dec. 2026, 13:58: a lot whose commits never reached the train
 # was returned on « pas vu ok »): its function, searched in the tree the pass plays.
 witness_in_tree() { grep -rqE "fn[[:space:]]+${1##*::}[[:space:]]*[(<]" src tests tty 2>/dev/null; }
