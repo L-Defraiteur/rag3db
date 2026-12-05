@@ -512,6 +512,7 @@ mod command_impasse;
 mod keep_thinking;
 /// The start of a turn, declared (24 Nov 2026): the recall of the long-term memory.
 mod turn_start;
+mod native_views;
 /// The step's context, rewritten by batches before a model call (24 Nov 2026).
 mod context_rewrite;
 
@@ -1933,9 +1934,14 @@ impl DaemonHost {
     /// **`views`**: the views a session can read on a backend (`backend`, then the live layers by their name), and the
     /// active one with its source (« session », or « défaut »).
     pub fn views(&self, session: Option<&str>, manifest: &Path) -> Value {
+        self.views_from_names(session, || self.noms_des_vues(manifest))
+    }
+
+    /// Canonical session check and naming, also usable while a native turn already holds its backend.
+    fn views_from_names(&self, session: Option<&str>, names: impl FnOnce() -> Result<Vec<String>, String>) -> Value {
         let r = self.check_session(session).and_then(|s| {
             let ouvertes = self.vues_ouvertes_de(s.claude_session.as_deref());
-            let noms: Vec<String> = self.noms_des_vues(manifest)?.iter().map(|n| Self::nom_pour_la_session(&ouvertes, n)).collect();
+            let noms: Vec<String> = names()?.iter().map(|n| Self::nom_pour_la_session(&ouvertes, n)).collect();
             let active = match &s.default_view {
                 Some(v) => json!({ "name": Self::nom_pour_la_session(&ouvertes, &Self::nom_de_vue(v)), "source": "session" }),
                 None => json!({ "name": crate::generations::COUCHE_DU_BACKEND, "source": "défaut" }),
