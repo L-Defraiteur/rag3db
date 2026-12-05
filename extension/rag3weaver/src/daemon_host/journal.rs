@@ -67,10 +67,16 @@ pub(crate) fn session_spending(ledger: &crate::usage_ledger::Ledger, session: &s
 /// a call to a private address, free for the user (`free_private_hosts`), counted all the same at its tariff when the
 /// table gives it one — what the instance spends, not what the user pays.
 pub(crate) fn spent_since(ledger: &crate::usage_ledger::Ledger, prices: &crate::usage_ledger::Prices, session: Option<&str>, since: u64, priced_when_free: bool) -> f64 {
+    spent_where(ledger, prices, since, priced_when_free, |l| session.is_none_or(|s| l.caller.session == s))
+}
+
+/// **What the calls `keep` admits spent since `since` (ms)**, at `prices` (5 Dec 2026): the one sum of the trial's cap,
+/// a task's spending and a delegated turn's `max_usd` — by its session, its run, or the whole instance.
+pub(crate) fn spent_where(ledger: &crate::usage_ledger::Ledger, prices: &crate::usage_ledger::Prices, since: u64, priced_when_free: bool, keep: impl Fn(&crate::usage_ledger::Line) -> bool) -> f64 {
     months(since, now_ms())
         .iter()
         .flat_map(|m| ledger.calls(prices, m).0)
-        .filter(|c| !c.stale && !c.open && session.is_none_or(|s| c.line.caller.session == s))
+        .filter(|c| !c.stale && !c.open && keep(&c.line))
         .filter(|c| crate::usage_ledger::iso_secs(&c.line.t).is_some_and(|s| s as u64 * 1000 + 999 >= since))
         .map(|c| match (&c.tokens, prices.tariff(&c.line.slug, &c.line.day)) {
             (Some(k), Some(t)) if c.line.free && priced_when_free => k.cost(t, c.line.batch),

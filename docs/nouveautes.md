@@ -1,5 +1,9 @@
 # Nouveautés
 
+- 5 décembre 2026 — **Un membre de l'équipe a ses bornes, appliquées.** Un agent qui ne délègue pas (`delegates`)
+  se voit refuser un sous-tour, et le lit ; un tour au-delà de son `max_usd` (la somme des appels de son run, la même
+  mécanique que le plafond d'essai) ou de son `timeout_s` s'arrête à l'appel suivant, en disant ce qu'il a dépensé.
+  Deuxième lot (B2) de l'équipe.
 - 3 décembre 2026 — **Retrouver un passage dans une sortie tronquée.** `search_in_files` cherche les poignées `output:` du chat ou de la tâche ; les passages gardent leurs lignes pour `read_result`. L’option `search` des autres outils cherche leur réponse entière avant la coupe, avec BM25 et le signal sparse configuré sous échéance/cache. Scope étranger et expiration restent des refus explicites.
 
 - 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
