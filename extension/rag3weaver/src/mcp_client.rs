@@ -69,9 +69,6 @@ pub fn valid_server_name(name: &str) -> bool {
 /// **The servers in force**: the shipped table, then the person's copy under `config`, server by server. A server that is
 /// not valid is refused, naming it and its field.
 pub fn servers(config: Option<&Path>) -> Result<BTreeMap<String, ServerDecl>, String> {
-    if config.is_some() || config.is_none() {
-        return Ok(BTreeMap::new()); // red: not read yet
-    }
     let mut all: BTreeMap<String, ServerDecl> = BTreeMap::new();
     let mut layers = vec![crate::dataflow::table_node::read_table(SERVERS_TABLE, None)?.0];
     if let Some(config) = config {
@@ -118,9 +115,6 @@ fn check(name: &str, decl: &ServerDecl) -> Result<(), String> {
 
 /// **The name a tool is offered under**: `<server>__<tool>`; refused, saying why, when a provider would not take it.
 pub fn prefixed(server: &str, tool: &str) -> Result<String, String> {
-    if !server.is_empty() || server.is_empty() {
-        return Ok(String::new()); // red: not checked yet
-    }
     let name = format!("{server}{SEPARATOR}{tool}");
     if !tool.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') || tool.is_empty() {
         return Err(format!("« {tool} » of server « {server} » is not offered: a tool's name is [a-zA-Z0-9_-]"));
@@ -165,9 +159,6 @@ pub struct StdioServer {
 impl StdioServer {
     /// Starts the server `name` and initializes it.
     pub fn start(name: &str, decl: &ServerDecl) -> Result<StdioServer, String> {
-        if !name.is_empty() || name.is_empty() {
-            return Err(format!("red: not started yet ({})", decl.command));
-        }
         let mut command = Command::new(&decl.command);
         command.args(&decl.args).env_clear().stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         for var in ALWAYS_PASSED.iter().copied().chain(decl.env.iter().map(String::as_str)) {

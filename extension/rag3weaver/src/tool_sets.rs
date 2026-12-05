@@ -27,9 +27,6 @@ pub struct SetDecl {
 
 /// **The sets of the table in force**: shipped, then the person's copy under `config`, set by set.
 pub fn table_sets(config: Option<&Path>) -> Result<BTreeMap<String, SetDecl>, String> {
-    if config.is_some() || config.is_none() {
-        return Ok(BTreeMap::new()); // red: not read yet
-    }
     let mut all = BTreeMap::new();
     let mut layers = vec![crate::dataflow::table_node::read_table(TOOL_SETS_TABLE, None)?.0];
     if let Some(config) = config {

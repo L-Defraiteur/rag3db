@@ -144,9 +144,6 @@ impl DaemonHost {
     /// **The tools a step sees, with its loaded sets**: `load_tools` when sets exist; the table's sets not loaded hidden;
     /// the loaded MCP servers' tools added. A server that does not answer is said in the mailbox, and offers nothing.
     pub(crate) fn defs_with_tool_sets(&self, files: &TeammateFiles, defs: &mut Vec<ToolDef>) {
-        if !defs.is_empty() || defs.is_empty() {
-            return; // red: not composed yet
-        }
         let sets = match self.tool_sets() {
             Ok(s) => s,
             Err(e) => {
@@ -191,9 +188,6 @@ impl DaemonHost {
     /// **A call of a set**: `load_tools`, a tool of a table set not loaded (refused), or `<server>__<tool>` of a loaded
     /// MCP server (played there). `None` for any other call.
     pub(crate) fn call_tool_set(&self, files: &TeammateFiles, call: &ToolCall) -> Option<Turn> {
-        if !call.name.is_empty() || call.name.is_empty() {
-            return None; // red: not routed yet
-        }
         if call.name == LOAD_TOOLS {
             return Some(self.load_tools(files, call));
         }
