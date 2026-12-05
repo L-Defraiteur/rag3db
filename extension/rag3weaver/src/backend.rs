@@ -10195,6 +10195,35 @@ mod tests {
         }
     }
 
+    /// **A content copied in several files takes one place in `search_code`'s answer, its other files listed under
+    /// it** (ticket « les dix premiers de search_code rendent plusieurs copies d'un même contenu », 14 November 2026):
+    /// the same function in two files is one result, whose `copies` name the other file and line; the markdown says
+    /// it too; a function that only resembles it keeps its own place.
+    #[cfg(all(feature = "code", feature = "rag3db-native"))]
+    #[test]
+    fn a_copied_content_takes_one_place_in_search_code_with_its_other_files_under_it() {
+        let copie = "pub fn somme_des_valeurs(values: &[u32]) -> u32 {\n    values.iter().sum()\n}\n";
+        let files: [(&str, &str); 3] = [
+            ("copie_a.rs", copie),
+            ("copie_b.rs", copie),
+            ("autre.rs", "pub fn moyenne_des_valeurs(values: &[u32]) -> u32 {\n    values.iter().sum::<u32>() / values.len() as u32\n}\n"),
+        ];
+        let (_dir, backend) = indexed_code_backend(&files, &|_| {});
+        let r = backend.call("search_code", json!({"query": "values", "options": {}})).expect("search_code");
+        let results = r["result"].as_array().unwrap_or_else(|| panic!("a list: {r}"));
+        let name = |x: &Value| x.to_string();
+        let sommes: Vec<&Value> = results.iter().filter(|x| name(x).contains("somme_des_valeurs")).collect();
+        assert_eq!(sommes.len(), 1, "the copied function takes one place: {}", Value::Array(results.clone()));
+        let kept = sommes[0]["data"]["file_path"].as_str().unwrap_or_else(|| panic!("a file_path: {}", sommes[0]));
+        let other = if kept.ends_with("copie_a.rs") { "copie_b.rs" } else { "copie_a.rs" };
+        let copies = sommes[0]["copies"].as_array().unwrap_or_else(|| panic!("its copies: {}", sommes[0]));
+        assert_eq!(copies.len(), 1, "{}", sommes[0]);
+        assert!(copies[0]["file_path"].as_str().is_some_and(|p| p.ends_with(other)) && copies[0]["start_line"].as_u64() == Some(1), "the copy names its file and line: {}", sommes[0]);
+        assert!(results.iter().any(|x| name(x).contains("moyenne_des_valeurs")), "a resembling function keeps its place: {r}");
+        let md = r["presentation"].as_str().unwrap_or_default();
+        assert!(md.contains(other), "the markdown names the other file: {md}");
+    }
+
     /// La base des témoins de la vue (2a′-2) : une base à générations, un fichier de 150 fonctions
     /// distinctes (150 versions), indexé, et l'outil `search_code`.
     #[cfg(all(feature = "code", feature = "rag3db-native"))]
