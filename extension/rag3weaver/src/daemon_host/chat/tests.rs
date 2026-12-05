@@ -2643,7 +2643,8 @@ fn le_navigateur_inventorie_les_outils_effectifs_atelier_depot_et_tache() {
         ("atelier", aid, vec!["read_file", "read_scope", "replace_text", "run_command", "open_branch", "ask_permission",
             "search_code", "grep_files", "list_files", "outline", "usages", "impact", "callees", "schema", "wait_output"], vec![]),
         ("depot", did, vec!["read_file", "search_code", "grep_files", "list_files", "outline", "wait_output"], vec!["edit_file", "run_command"]),
-        ("tache", tid, vec!["read_file", "search_code", "edit_file", "run_command", "wait_output"], vec![]),
+        // `tail` is offered at the start beside `run_command` (the catalog's rule, 5 Dec 2026).
+        ("tache", tid, vec!["read_file", "search_code", "edit_file", "run_command", "tail", "wait_output"], vec![]),
     ] {
         n.aller(&format!("{racine}/ide/code/{id}/chat"),
             "document.querySelector('#send') && !document.querySelector('#send').disabled && document.getElementById('lien')?.textContent === 'flux : ouvert'");

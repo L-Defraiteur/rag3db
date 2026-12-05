@@ -1347,6 +1347,26 @@ mod tests {
         let _ = std::fs::remove_dir_all(&repaire);
     }
 
+    /// **`timeout_s=0` reads without waiting** (5 Dec 2026: the tool's description says so, and the node clamped it to
+    /// 1 s): the journal is read once, and « pas encore » comes at once.
+    #[test]
+    fn une_attente_a_zero_lit_sans_attendre() {
+        let dossier = tempfile::tempdir().expect("tempdir");
+        let mut ctx = contexte(Mode::Auto, dossier.path());
+        let journal = dossier_journaux().join("essai").join("zero.out");
+        std::fs::create_dir_all(journal.parent().unwrap()).unwrap();
+        std::fs::write(&journal, "une ligne sans rapport\n").unwrap();
+        let debut = std::time::Instant::now();
+        WaitOutputNode::new("wait", journal.to_string_lossy(), "introuvable")
+            .with_delai(0)
+            .execute(&mut ctx)
+            .expect("une lecture sans attente n'est pas une erreur");
+        let duree = debut.elapsed();
+        let t = texte(&mut ctx);
+        assert!(t.contains("Pas encore") && duree < std::time::Duration::from_millis(500), "lu sans attendre ({duree:?}) : {t}");
+        let _ = std::fs::remove_file(&journal);
+    }
+
     /// **« Pas encore » n'est pas « non ».** C'est ce qui distingue une attente
     /// d'une recherche : la commande tourne peut-être toujours.
     #[test]
