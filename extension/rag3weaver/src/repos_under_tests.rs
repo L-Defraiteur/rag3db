@@ -72,10 +72,15 @@ fn the_bounds_of_the_table_hold_depth_skipped_folders_and_symbolic_links() {
     let found = repos_under(t.path(), &p).unwrap();
     let base = t.path().canonicalize().unwrap();
     assert_eq!(roots(&found), vec![base.join("elsewhere/linked")], "depth 3 is beyond max_depth 2, and node_modules is never entered");
+    assert_eq!(
+        found.truncated,
+        Some(Truncation { bound: Bound::MaxDepth, limit: 2, at: base.join("x/y") }),
+        "the walk says which bound cut it and where"
+    );
     p.max_depth = 8;
     p.max_dirs = 2;
     let found = repos_under(t.path(), &p).unwrap();
-    assert!(found.truncated.as_deref().is_some_and(|m| m.contains("max_dirs")), "a walk stopped at its bound says so: {found:?}");
+    assert!(found.truncated.as_ref().is_some_and(|t| t.bound == Bound::MaxDirs && t.limit == 2), "a walk stopped at its bound says so: {found:?}");
 }
 
 #[test]
@@ -117,7 +122,7 @@ fn an_index_over_several_repositories_is_refused_and_one_over_a_single_one_is_no
 
 #[test]
 fn the_index_tool_refuses_a_folder_of_several_repositories_before_writing_anything() {
-    use crate::dataflow::node::{Node, NodeContext};
+    use crate::dataflow::node::NodeContext;
     use crate::dataflow::node_registry::NodeFactory;
     let t = tempfile::tempdir().unwrap();
     repo(&t.path().join("a"));
