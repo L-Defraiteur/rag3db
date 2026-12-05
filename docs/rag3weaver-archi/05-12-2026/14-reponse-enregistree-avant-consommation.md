@@ -1,0 +1,25 @@
+# Réponse enregistrée avant consommation — 5 décembre
+
+## Résultat
+
+Source qualifiée 350042b472, branche codex/archi-recorded-graph-answer-05dec, base14fa4f1ee3 (contrat association, parent TTYf1f8/4dae). Nouveau WT /home/lucied/git_workspaces/archi/05-12-2026-recorded-graph-answer. TTY coordonné sur les blocs de réponse/fermeture ; ED confirme aucun verrou ni diff concurrent. Son client, son graphe et le rouge d’association9ac restent inchangés.
+
+Un seul témoin natif, via la vraie route HTTP /ide/teammate/mailbox et titre humain de fixture, sans génération : réponse humaine enregistrée dans la boîte de answer-task, question corrélée par reply_to/handle et registre par execution-human ; fin par défaut avec même valeur Borealis mais défaut=true et aucune réponse humaine ; boîte lisible rendue non inscriptible par permissions de fixture, erreur réelle Permission denied et aucune fin de réponse publiée. L’autre tâche reste vide. Les questions sont ouvertes par la primitive Registry et distribuées par le vrai BusQuestionBox de tâche ; ce témoin n’exécute pas de DAG Listen, il observe la fin conservée que Listen consomme. Ask→Listen complet conserve sa preuve indépendante4dae.
+
+Témoin prépublié770f5335bf : premier rouge0/1/0,3.47s, validation-katfj2nw. Oracle incorrect sur statutHTTP : la route existante rend HTTP200 avec un JSON error. Preuve conservée ; correction de cet oracle seulement c182e3ffa2, aucune assertion produit assouplie. Même témoin0/1/0,3.67s, validation-fr0fu8vo : premier invariant produit manquant confirmé, refus de persistance MAIS end_of(failed) déjà terminé/Borealis. Après correction350042b472, même témoin1/0/0,11.56s, validation-63ns9vab VERT/code0/restes=[]/nettoye=true. Recettes sous poste CPU/32G/j8/confineur, aucune autre suite ni F9.
+
+## Mécanisme et accès à la provenance
+
+Registry.answer_after_recording est une capacité interne crate, générique sur le reçu retourné par le callback d’enregistrement. Sous le même verrou que fermeture/expiration, elle vérifie question ouverte et token, appelle l’enregistrement réel, puis seulement conserve la fin et retire le vivant. Une erreur laisse la fin non publiée. Registry.answer existant réemploie cette fermeture avec callback vide ; les autres appelants conservent leur protocole. Le callback ne doit pas réentrer dans ce registre ; celui du pont hôte est uniquement append_with de la boîte existante et son relais de flux.
+
+post_to_teammate conserve ses vérifications de question/choix ; il diffère la résolution du handle jusqu’au point normal d’append. La ligne retournée est le reçu de boîte existant : id, at, by fourni par l’hôte, reply_to, texte/valeur d’origine. Cette ligne existe avant que end_of/end_and_living puisse exposer une réponse confirmée à Listen. Aucun second magasin, nouveau champ public, convention de sortie Rhai ou service de mutation fourni au graphe.
+
+Lecture de corrélation réutilisable côté hôte : dans la boîte vérifiée de la tâche, retrouver la question par handle, la réponse par reply_to ; relire son by réel et sa valeur. Registry.launcher_of(handle) relie le même handle à l’exécution qui l’a ouvert, et end_of porte sa fin avec défaut distinct. Ne jamais fabriquer une provenance humaine depuis la valeur de sortie : les autres types de répondant restent eux-mêmes, cette brique ne les baptise pas humains et ne confère aucune permission. Une fin par défaut ne devient pas une réponse acceptée malgré une valeur identique.
+
+La corrélation ne crée pas de nouveau droit d’écriture : l’association projet reste absente. La lecture future devra vérifier tâche/exécution/option et humain depuis ces sources hôte, pas croire trace. Une réponse de graphe demeure distincte d’une approbation. Aucun effet de projet, setter, /project, client, politique gabarit ou parsing de choix ajouté.
+
+## Limites et reprise
+
+Le verrou exclut structurellement expiration/réponse concurrente pendant l’enregistrement ; la course timer/doublon n’est PAS une qualification de concurrence séparée dans ce ciblé. Le reçu suit la persistance append existante (pas de nouvelle garantie fsync/coupure machine). L’échec exercé est un refus d’ouverture en écriture, pas une écriture partielle. Les handles/fins conservent leur rétention existante ; après perte du registre ou rétention expirée, la corrélation d’exécution peut être inconnue, aucune reconstruction implicite. Aucune reprise durable de question humaine ou transaction globale disque/registre affirmée.
+
+Les trois preuves restent sur PC : /home/lucied/.cache/rag3weaver-build/archi-recorded-answer-20261205/{rouge,rouge-produit,vert}, chacune run.sh/run.log/proof.json. Manifeste global SHA256 30e7144a68aab4603a36aaece4326236645d7b7f1e55689c55ba8b845ca2e3d5. Les premiers journaux ne sont ni remplacés ni repeints. Aucun job de ce lot actif ; tête produit qualifiée350042b472, documentation et ticket poussés séparément. Prochaine étape : contrat d’effet du rapport13, puis qualification d’association/refus ; pas de reprise du rouge9ac tant que cet effet manque. Aucun fournisseur, PTY, Sairen, droits nouveaux, file, intégration ou déploiement.
