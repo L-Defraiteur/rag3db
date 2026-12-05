@@ -24,8 +24,11 @@ a newcomer talks to an agent and work starts. Judge every change against this.
 
 Across products, aim to ship application behaviour as DAGs. Start with the
 product's own example, including what its entities mean and how they relate.
-Compose existing declarations and nodes. Add a low-level capability when a
-specific missing operation or guarantee prevents that composition. See
+Try to express the whole use case as a DAG. At the first blocked edge, name
+the value or event the upstream node produces and what the downstream node
+needs. Check whether an existing port, binding or graph can connect them.
+If a piece is missing, give it the smallest useful contract. Choose its
+implementation only then. A gap in a workflow alone does not justify Rust. See
 [Application choices and runtime capabilities](extension/rag3weaver/README.md#application-choices-and-runtime-capabilities).
 
 ## Read first

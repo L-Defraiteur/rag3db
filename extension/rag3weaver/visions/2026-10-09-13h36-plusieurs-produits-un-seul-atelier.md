@@ -160,8 +160,11 @@ ces relations et le parcours qui s’en sert.
 
 Exemple de conception pour le choix de projet : la déclaration trouve les
 projets associés au dossier ouvert, présente les candidats, puis enregistre
-le lien correspondant au choix de la personne. Le moteur doit pouvoir attester
-de quelle interaction vient la réponse et garantir l’écriture du lien. On
+le lien correspondant au choix de la personne. Examiner d’abord l’événement
+que le terminal livre déjà. S’il contient la réponse, sa provenance et la
+référence de la question, le DAG peut exploiter ces données et employer la
+capacité d’écriture existante. Si une valeur manque au graphe, identifier
+laquelle et à quel port elle devrait arriver avant de choisir une implémentation. On
 commence par chercher comment composer ces opérations. Si l’une manque, on
 l’ajoute avec des entrées, un résultat et un effet précis. On n’a pas besoin
 de définir à l’avance tout ce qu’un « projet » pourrait être.
