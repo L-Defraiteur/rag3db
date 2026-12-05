@@ -96,8 +96,8 @@ mod e2e_checkpoint;
 mod e2e_chemin_de_masse;
 #[path = "../e2e_cited_by.rs"]
 mod e2e_cited_by;
-#[path = "../e2e_definition_signal.rs"]
-mod e2e_definition_signal;
+#[path = "../e2e_class_users.rs"]
+mod e2e_class_users;
 #[path = "../e2e_cloud_code_agent.rs"]
 mod e2e_cloud_code_agent;
 #[path = "../e2e_cloud_schema_probe.rs"]
@@ -106,20 +106,6 @@ mod e2e_cloud_schema_probe;
 mod e2e_code;
 #[path = "../e2e_code_sync.rs"]
 mod e2e_code_sync;
-#[path = "../e2e_new_name_mentions.rs"]
-mod e2e_new_name_mentions;
-#[path = "../e2e_dangling_links.rs"]
-mod e2e_dangling_links;
-#[path = "../e2e_drain_order.rs"]
-mod e2e_drain_order;
-#[path = "../e2e_class_users.rs"]
-mod e2e_class_users;
-#[path = "../e2e_include_members.rs"]
-mod e2e_include_members;
-#[path = "../e2e_occurrences.rs"]
-mod e2e_occurrences;
-#[path = "../e2e_type_sites.rs"]
-mod e2e_type_sites;
 #[path = "../e2e_compose_restart.rs"]
 mod e2e_compose_restart;
 #[path = "../e2e_contrat_transactions.rs"]
@@ -130,12 +116,18 @@ mod e2e_conversation_a_plusieurs;
 mod e2e_copy_liens;
 #[path = "../e2e_copy_refuse_rouvre.rs"]
 mod e2e_copy_refuse_rouvre;
+#[path = "../e2e_dangling_links.rs"]
+mod e2e_dangling_links;
 #[path = "../e2e_dataflow_observe.rs"]
 mod e2e_dataflow_observe;
+#[path = "../e2e_definition_signal.rs"]
+mod e2e_definition_signal;
 #[path = "../e2e_demon_embeddings.rs"]
 mod e2e_demon_embeddings;
 #[path = "../e2e_demon_hote.rs"]
 mod e2e_demon_hote;
+#[path = "../e2e_drain_order.rs"]
+mod e2e_drain_order;
 #[path = "../e2e_drain_unified.rs"]
 mod e2e_drain_unified;
 #[path = "../e2e_embarqueur_a_la_demande.rs"]
@@ -190,6 +182,8 @@ mod e2e_idempotent_registration;
 mod e2e_impact;
 #[path = "../e2e_impact_fichier.rs"]
 mod e2e_impact_fichier;
+#[path = "../e2e_include_members.rs"]
+mod e2e_include_members;
 #[path = "../e2e_invariant_des_vecteurs.rs"]
 mod e2e_invariant_des_vecteurs;
 #[path = "../e2e_journal_de_conversation.rs"]
@@ -234,10 +228,16 @@ mod e2e_mesure_sync_source;
 mod e2e_migration_des_versions;
 #[path = "../e2e_migration_preflight.rs"]
 mod e2e_migration_preflight;
+#[path = "../e2e_money_field.rs"]
+mod e2e_money_field;
 #[path = "../e2e_native.rs"]
 mod e2e_native;
+#[path = "../e2e_new_name_mentions.rs"]
+mod e2e_new_name_mentions;
 #[path = "../e2e_nom_reserve.rs"]
 mod e2e_nom_reserve;
+#[path = "../e2e_occurrences.rs"]
+mod e2e_occurrences;
 #[path = "../e2e_outils_disent_ce_qui_reste.rs"]
 mod e2e_outils_disent_ce_qui_reste;
 #[path = "../e2e_phase0b.rs"]
@@ -326,6 +326,8 @@ mod e2e_tx_merge_puis_copy;
 mod e2e_tx_par_paquet_arret;
 #[path = "../e2e_tx_vecteurs_apres_rollback.rs"]
 mod e2e_tx_vecteurs_apres_rollback;
+#[path = "../e2e_type_sites.rs"]
+mod e2e_type_sites;
 #[path = "../e2e_types_differes.rs"]
 mod e2e_types_differes;
 #[path = "../e2e_undo.rs"]

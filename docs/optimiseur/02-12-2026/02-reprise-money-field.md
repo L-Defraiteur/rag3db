@@ -5,7 +5,7 @@
 Passation origin/master `docs/orchestration/02-12-2026/03-passation-a-codex.md`
 et rapport `01-rapport-de-la-session.md`, sections « Reprendre » et « Ce qui
 n'est pas commencé », lus. Money-core intégré par PR 1159, a021b3b0, débloque
-le premier lot Money-field. Ticket : `../tickets/2026-12-02-money-field.md`.
+le premier lot Money-field. Ticket : `../../tickets/closed/2026-12-02-money-field.md`.
 
 Check-features-nect4r a terminé vert et a été intégré par PR 1169,
 ab3d343133 ; le lot a fusionné master pour reprendre les neuf jeux de features.
