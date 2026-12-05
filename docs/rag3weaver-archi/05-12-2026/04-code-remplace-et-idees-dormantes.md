@@ -86,3 +86,8 @@ Règle appliquée : on ne retire que ce qui est remplacé à 100 % par un rempla
 - Les éléments « simple relais » ne portent aucune idée propre : leur retrait ne perd rien tant que la fonction appelée reste.
 - `is_in`, `contains_str`, `est_bon`, `gate_state`, `input_*`, `with_n_probs`, `with_scope` sont des idées de faible valeur, gardées par la règle du doute ; la décision de les retirer relève de Lucie.
 - Non vérifié : l'état exact des branches `memory-connection` (hors de cet arbre) ; le numéro de ligne de `graph_tool.rs` pour l'analyse de `%% async:`/`%% on:` (lu à ~1316-1319).
+- **Le `Cargo.lock`** du lot `dead-code-1` ne perd que `postgres-derive` : `async-trait` et `postgres-types` restent
+  tirés en transitif par d'autres crates, seule leur déclaration directe part. Le message du commit `98bb1c24af`
+  (« Cargo.lock without async-trait and postgres-types ») le dit à tort.
+- **Le remplaçant de `check_reversible`**, `DryRunPlan.all_reversible`, n'avait aucun test : le lot ajoute son témoin,
+  `dataflow::migrations::dry_run_reversible_tests`, vu rouge en inversant le calcul (`any` au lieu de `all`).
