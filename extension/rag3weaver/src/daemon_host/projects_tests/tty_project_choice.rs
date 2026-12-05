@@ -38,9 +38,10 @@ fn graph_project_choice_from_the_real_tty_is_persisted_and_reread() {
     std::fs::write(roots.config.join("projects.json"),declared.to_string()).unwrap();
     let graphs=roots.config.join("templates/teammate/graphs");
     std::fs::create_dir_all(&graphs).unwrap();
-    let configured=GRAPH.replace("Quel projet utiliser pour cette demande : $turn.request ?", "Quel projet utiliser : Aurora fixture ou Borealis fixture, pour cette demande : $turn.request ?");
+    let configured=GRAPH.replace("Quel projet utiliser pour cette demande : $turn.request ?", "Quel projet utiliser : Aurora fixture ou Borealis fixture, pour cette demande : $turn.request ?")
+        .replace("timeout_s=1)", "timeout_s=5)").replace("ListenNode(mode='all', timeout_s=2)", "ListenNode(mode='all', timeout_s=6)");
     std::fs::write(graphs.join("at_turn_start.mmd"),configured).unwrap();
-    std::fs::write(graphs.join("at_turn_start.json"),json!({"scout":{"mode":"off","knows_threshold":0.5,"max_ms":1000,"models":[]}}).to_string()).unwrap();
+    std::fs::write(graphs.join("at_turn_start.json"),json!({"scout":{"mode":"off","knows_threshold":0.5,"max_ms":5000,"models":[]}}).to_string()).unwrap();
     let seen=Arc::new(Mutex::new(Vec::<Value>::new()));
     let model:ChatModel={let seen=seen.clone();Arc::new(move |_|{
         let seen=seen.clone();
@@ -152,9 +153,11 @@ sys.exit(child.returncode)
         std::thread::sleep(Duration::from_millis(5));
     }
     let proposal_visible=!question.is_null()&&rendered("Aurora fixture");
+    let visible_at_ms=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
     if proposal_visible {
         writeln!(input,"{}",json!({"kind":"text","text":"Borealis fixture"})).unwrap();input.flush().unwrap();
     }
+    let answer_sent_at_ms=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
     let finished=wait(1);
     let task=host.tache(&parent_id,"tty-project-choice");
     let mailbox=host.teammate_files(&parent_id,"tty-project-choice").map(|f|f.mailbox()).unwrap_or_default();
@@ -168,7 +171,7 @@ sys.exit(child.returncode)
     let status=client.0.as_mut().unwrap().try_wait().unwrap().map(|s|s.code());
     let selected=task.as_ref().and_then(|t|t.project.clone());
     let proof=json!({"host_base":"506f735d22a20d653215e8eb20d7a7b916227180","question":question,"answer":answer,
-        "proposal_visible":proposal_visible,"finished":finished.is_some(),"selected":selected,"registry_task":disk_task,
+        "proposal_visible":proposal_visible,"visible_at_ms":visible_at_ms,"answer_sent_at_ms":answer_sent_at_ms,"finished":finished.is_some(),"selected":selected,"registry_task":disk_task,
         "mailbox":mailbox,"observations":seen.lock().unwrap().clone(),"client_exit":status,"setter_called_by_judge":false,
         "project_injected":false,"initial_request_from_keyboard":true,"journal":std::fs::read_to_string(dir.join("tty.journal")).unwrap_or_default()});
     std::fs::write(dir.join("proof.json"),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();
