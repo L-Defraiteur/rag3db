@@ -247,8 +247,17 @@ impl Node for ReadFileNode {
                 (None, Some(g)) => Some(&**g),
                 (None, None) => None,
             };
-            crate::code_tools::read_file_with(source.as_ref(), lecteur, &access, &self.path, self.offset, self.limit)
+            crate::code_tools::read_file_checked(source.as_ref(), lecteur, &access, &self.path, self.offset, self.limit)
                 .map_err(|e| format!("ReadFileNode: {e}"))?
+        };
+        // A verified structured format is the read's answer, not a failure of the graph: the refusal itself, with
+        // its format, as the result (the teammate's tool turn shows it at its first level, see `model_text`).
+        let result = match result {
+            Ok(result) => result,
+            Err(refusal) => {
+                ctx.set_output("result", PortValue::new(serde_json::json!({"ok": false, "error": refusal.error, "format": refusal.format})));
+                return Ok(());
+            }
         };
         ctx.metric("lines_read", result.lines_read as f64);
         ctx.metric("total_lines", result.total_lines as f64);
