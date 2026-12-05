@@ -2,7 +2,9 @@
 
 > **Mise à jour du 5 décembre 2026 (G)** : décision de Lucie, transmise par c7 le 5 décembre. Le plafond des démos
 > est de **10 USD par jour et 100 USD par mois** ; le registre de campagne de l'hôte de démo portait 0,10 USD par mois.
-> Banc pose ce plafond dans le registre et garde seul sa mise à jour. Ce document reste l'inventaire du 3 décembre :
+> Ce plafond se pose dans le registre de campagne (`~/.local/state/rag3weaver/demo-campaign/prices.json` à luciepc)
+> sur le « oui » de Lucie, jamais par un agent : **au 5 décembre, il n'est pas posé** (`monthly_cap 0.1`,
+> `daily_cap 10`). Banc garde seul le registre et donnera son SHA une fois le plafond posé. Ce document reste l'inventaire du 3 décembre :
 > son certificat `UNKNOWN` porte sur ce jour-là et ne devient pas un crédit. Avant un appel réel, le budget du jour
 > se relit dans le registre de Banc, dépenses et réserves comprises.
 
