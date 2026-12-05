@@ -223,3 +223,19 @@ demande humaine ambiguë ; aucune boîte QuestionBox factice/default/setter ni
 client modifié. Première assertion : question graph réellement publiée. Si elle
 manque, arrêt avant réponse humaine corrélée/écriture et propriétaire hôte nommé.
 Archi informé ; son diagnostic flux turn_start reste séparé, aucun diff partagé.
+
+
+## 5 décembre — graphe de choix : AskNode sans destinataire dans le hook
+
+Source65ac68f43aaf4662d152d539d284b24d869e861a/baseb8618acf05,
+branchecodex/tty-project-template-choice-05dec. Rapport
+ docs/tty/05-12-2026/05-choix-par-graphe-question-non-reliee.md.
+Deux nœuds existants AskNode→ListenNode, vraie demande HTTP humaine ambiguë,
+projets synthétiques2 ; gabarit lié puis effectivement exécuté. Natif0/1/0,0.91s :
+AskNode «project»: no one to ask, absence QUESTION_SERVICE dans at_turn_start.
+Aucune question en boîte. Propriétaire du maillon : Archi/intégration hôte.
+Aucun QuestionBox factice/default/mémoire/scout ajouté, client inchangé,
+pas /project ni setter. Arrêt avant choix humain corrélé/Listen/écriture/reprise.
+Rouges de montage E0624 et paramètre inutilisé conservés/réparés sans runtime.
+Raccord à vraie boîte à recouper avec Archi, puis même invariant ; pas de vert
+transféré depuis le témoin enveloppe b861 ou l’ancienne question Step.
