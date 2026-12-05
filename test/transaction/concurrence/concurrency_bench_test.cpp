@@ -34,10 +34,12 @@
 #include <memory>
 #include <random>
 #include <set>
+#include <thread>
 
 #include "bench_harness.h"
 #include "common/string_format.h"
 #include "graph_test/private_graph_test.h"
+#include "gtest/gtest-spi.h"
 #include "integrity/integrity_checker.h"
 #include "storage/storage_utils.h"
 
@@ -488,6 +490,57 @@ private:
 // C0 — témoin. Clés disjointes : chaque écrivain crée ses propres nœuds, chacun dans
 // sa transaction, puis des relations entre ses nœuds déjà validés. Doit être vert :
 // il prouve que le banc et le vérificateur ne crient pas sans raison.
+// Le banc lui-même, quand un écrivain du cas Crash reste bloqué au-delà de sa garde (ticket
+// docs/coeur-cpp-hotfixs-tickets/tickets/2026-12-02-sous-une-garde-expiree-le-cas-crash-compare-a-un-instantane-vide.md).
+// Le fils sort alors par la garde (std::_Exit) avant d'écrire l'instantané de ses réponses ; le père
+// réclamait quand même sa mort par SIGKILL, et comparait la base rejouée à un instantané vide : chaque
+// ligne paraissait « only after the replay », un faux rouge d'intégrité. Le témoin : un écrivain qui
+// dort au-delà de la garde et du délai de grâce, sans toucher la base ; la garde expire, et le banc ne
+// rapporte ni [check: killed] ni same-answers. Le rouge [check: guard] de runCase reste, lui, le vrai
+// constat ; ce témoin n'appelle pas runCase.
+class BenchGuardExit : public ConcurrencyBench {};
+
+TEST_F(BenchGuardExit, AWriterLeftByItsGuardIsNotReadAsLostAnswers) {
+    BenchCase benchCase{.numWorkers = 1,
+        .setup =
+            [](ConcurrencyBench& bench) {
+                bench.mustRun("CREATE NODE TABLE Item(id INT64 PRIMARY KEY, writer INT64);");
+                bench.mustRun("CREATE (:Item {id: 1, writer: 0});");
+            },
+        .scenario =
+            [](Worker&) {
+                std::this_thread::sleep_for(GUARD_GRACE + std::chrono::milliseconds{2'000});
+            },
+        .expect = [](ConcurrencyBench&, const SharedArea&) {},
+        .guard = std::chrono::milliseconds{200}};
+    benchCase.setup(*this);
+    if (HasFatalFailure()) {
+        return;
+    }
+    SharedMapping mapping(benchCase.numWorkers);
+    auto& area = mapping.get();
+    std::vector<integrity::Violation> violations;
+    ::testing::TestPartResultArray failures;
+    {
+        ::testing::ScopedFakeTestPartResultReporter reporter(
+            ::testing::ScopedFakeTestPartResultReporter::INTERCEPT_ONLY_CURRENT_THREAD, &failures);
+        violations = runThenCrash(benchCase, area);
+    }
+    ASSERT_EQ(area.guardExpired.load(), 1u) << "[check: setup] the guard did not expire";
+    for (const auto& violation : violations) {
+        EXPECT_NE(violation.invariant, "same-answers")
+            << "[check: guard-exit-not-lost-answers] the replayed database was compared with the "
+               "snapshot of a writer process that left by its guard before writing it";
+    }
+    for (auto i = 0; i < failures.size(); ++i) {
+        const std::string message = failures.GetTestPartResult(i).message();
+        EXPECT_EQ(message.find("[check: killed]"), std::string::npos)
+            << "[check: guard-exit-not-killed] a writer process left by its guard was expected to "
+               "die by SIGKILL: "
+            << message;
+    }
+}
+
 TEST_P(ConcurrencyBench, C0_DisjointKeysWitness) {
     static constexpr uint32_t numWorkers = 4;
     static constexpr int64_t numNodes = 50;
