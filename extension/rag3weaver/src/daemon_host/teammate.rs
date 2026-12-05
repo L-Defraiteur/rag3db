@@ -1495,6 +1495,27 @@ impl Step {
                 let link = args["link"].as_str().map(str::trim).filter(|l| !l.is_empty());
                 reply(self.notify_user(message, link).map(|_| json!({ "ok": true, "told": "the user sees it now; go on with the request" })))
             }
+            // **A reply to a Codex thread** (`codex:<name>`): never the pair registry — a mailbox line addressed to it,
+            // answering the last request or instruction it sent, which the Codex deliveries server relays
+            // (`livraison_codex`, `codex_threads::traiter`). Paired or not.
+            SEND_TO_SESSION if args["to"].as_str().is_some_and(|to| to.starts_with("codex:")) => {
+                let (to, text) = (args["to"].as_str().unwrap_or_default(), args["text"].as_str().unwrap_or_default());
+                if text.trim().is_empty() {
+                    return reply(Err("send_to_session: to and text are required".into()));
+                }
+                let answering = self
+                    .files
+                    .mailbox()
+                    .iter()
+                    .rev()
+                    .find(|l| l["from"] == to && matches!(l["kind"].as_str(), Some("request" | "instruction")))
+                    .map(|l| l["id"].clone())
+                    .unwrap_or(Value::Null);
+                reply(self.files.append_with("teammate", "message", None, text, &json!({ "direction": "out", "to": to, "reply_to": answering })).map(|line| {
+                    publish(self.bus.as_ref(), &self.task, &line);
+                    json!({ "ok": true, "to": to, "delivered_by": "codex deliveries" })
+                }))
+            }
             SEND_TO_SESSION => {
                 let Some((pair, cle)) = &self.pair else {
                     return reply(Err("send_to_session: this task is not paired (teammate.pair)".into()));
