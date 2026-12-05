@@ -37,11 +37,18 @@ fn a_page_and_its_host_say_what_each_saw_of_the_stream() {
         })
         .collect();
     let attendus = serde_json::to_string(&ids).unwrap();
-    n.attendre(
-        &format!("(async () => {{ const r = await window.__ide.fluxReleve(); const vus = (r?.page?.recus ?? []).map((e) => Number(e.id)); return {attendus}.every((i) => vus.includes(i)); }})()"),
-        "the page's reading has the three events",
-    );
-    let page: Value = n.evaluer("window.__ide.fluxReleve()");
+    // The reading is a promise (the worker answers by its port): `attendre` takes a promise for true, so the wait is
+    // a bounded loop on `evaluer`, which awaits it (banc's pass of 5 December 2026 read the page between two of them).
+    let fin = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    let page: Value = loop {
+        let r = n.evaluer("window.__ide.fluxReleve()");
+        let vus: Vec<u64> = r["page"]["recus"].as_array().map(|a| a.iter().filter_map(|e| e["id"].as_u64()).collect()).unwrap_or_default();
+        if ids.iter().all(|i| vus.contains(i)) {
+            break r;
+        }
+        assert!(std::time::Instant::now() < fin, "the page's reading never had the three events {attendus}: {r}");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
     assert_eq!(page["page"]["voie"], "worker", "the shared worker carries the stream: {page}");
     assert!(page["page"]["statuts"].as_array().is_some_and(|s| s.iter().any(|x| x["statut"] == "ouvert" && x["at_ms"].is_u64())), "the page's statuses, dated: {page}");
     let recu = page["page"]["recus"].as_array().and_then(|a| a.iter().find(|e| e["id"] == ids[2])).cloned().unwrap_or(Value::Null);
