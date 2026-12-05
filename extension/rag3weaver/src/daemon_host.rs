@@ -585,6 +585,8 @@ mod teammate_tools;
 mod projects;
 mod preferences;
 mod call_questions;
+/// A task loads a tool set: the table's sets and the MCP servers' (5 December 2026).
+mod tool_set_loading;
 mod created_backend_tools;
 #[cfg(all(test, unix, feature = "code"))]
 mod created_backend_tools_tests;

@@ -109,6 +109,8 @@ impl DaemonHost {
         }
         // The tools of the backends this task created, by name (the data demo's lot A).
         self.defs_with_created_backends(&step.files, &mut defs);
+        // The sets the task loaded, from this turn on; load_tools when sets exist (lot M1 of the MCP client).
+        self.defs_with_tool_sets(&step.files, &mut defs);
         let notice = prepared.manifest.teammate.clone().unwrap_or_default().tool_wait_notice_s;
         let etanche = Etanche {
             host: self,
@@ -270,6 +272,9 @@ impl Etanche<'_> {
 
 impl ToolBox for Etanche<'_> {
     fn call(&self, call: &ToolCall) -> Turn {
+        if let Some(t) = self.host.call_tool_set(&self.boite, call) {
+            return t;
+        }
         if let Some(t) = self.host.call_on_created_backend(&self.boite, call) {
             return t;
         }
@@ -279,6 +284,9 @@ impl ToolBox for Etanche<'_> {
         self.par_le_backend(call, |o| o.call(call))
     }
     fn call_in(&self, call: &ToolCall, run: &str) -> Turn {
+        if let Some(t) = self.host.call_tool_set(&self.boite, call) {
+            return t;
+        }
         if let Some(t) = self.host.call_on_created_backend(&self.boite, call) {
             return t;
         }
@@ -288,6 +296,9 @@ impl ToolBox for Etanche<'_> {
         self.par_le_backend(call, |o| o.call_in(call, run))
     }
     fn call_with(&self, call: &ToolCall, run: &str, inv: &ToolInvocation) -> Turn {
+        if let Some(t) = self.host.call_tool_set(&self.boite, call) {
+            return t;
+        }
         if let Some(t) = self.host.call_on_created_backend(&self.boite, call) {
             return t;
         }
@@ -587,3 +598,7 @@ mod list_files_fallback_tests {
 #[cfg(all(test, unix, feature = "code"))]
 #[path = "created_backend_call_tests.rs"]
 mod created_backend_call_tests;
+
+#[cfg(all(test, unix, feature = "code"))]
+#[path = "tool_set_loading_tests.rs"]
+mod tool_set_loading_tests;
