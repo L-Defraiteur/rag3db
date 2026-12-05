@@ -3149,7 +3149,7 @@ mod tests {
         std::env::set_var("RAG3WEAVER_CLAUDE_JSON", &claude_json);
         let t = serveurs_mcp(Some(&cwd));
         std::env::remove_var("RAG3WEAVER_CLAUDE_JSON");
-        assert_eq!(t, serde_json::from_value(json!({ "memoire-longue": "/m/backend.json", "racine": "/r/backend.json", "code-rag3db": "/c/rag3db.json" })).unwrap(), "{t:?}");
+        assert_eq!(t, serde_json::from_value::<serde_json::Map<String, Value>>(json!({ "memoire-longue": "/m/backend.json", "racine": "/r/backend.json", "code-rag3db": "/c/rag3db.json" })).unwrap(), "{t:?}");
         assert!(serveurs_mcp(Some(Path::new("/nulle/part"))).is_empty() || true);
         let _ = std::fs::remove_dir_all(&dossier);
     }
