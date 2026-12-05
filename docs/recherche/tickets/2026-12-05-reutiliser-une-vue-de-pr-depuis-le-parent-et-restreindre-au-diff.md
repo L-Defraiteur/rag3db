@@ -63,3 +63,13 @@ Preuves privées PC :
 `/home/lucied/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15`.
 C7 peut relayer à Archi le point de catalogue commun décrit au rapport ;
 aucune exposition native effective n'est encore attestée par ce passage.
+
+## Reprise ciblée autorisée, source cd5b5b667e
+
+Les seules conversions ambiguës ont été retirées. Compilation réussie ;
+une invocation : **0/1/0, 0,54 s**. **Bloquant harnais** avant vue A :
+`code_tree::copy` refuse `fixture-source/templates` faute de répertoire parent.
+Aucun catalogue B observé, aucune qualification de partage/diff, aucune
+attribution produit ou Archi. Arrêt sans correction/rejeu. Traces et ELF
+copié dans `pr-view-sharing-20261205-15/reprise/` sur PC, premier rouge gardé.
+Détails au rapport `02-vue-pr-partagee-premier-maillon.md`.
