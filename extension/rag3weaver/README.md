@@ -922,7 +922,7 @@ The CPU-only tooling checks are `python3 scripts/test_confiner_validation.py`.
 
 ```bash
 cargo test --lib --features "rag3db-native"        # unit tests
-./run_e2e.sh                                        # end-to-end suites (131 e2e_*.rs files under tests/)
+./run_e2e.sh                                        # end-to-end suites (158 e2e_*.rs files under tests/)
 ./run_e2e.sh --test e2e_code                        # one suite
 ```
 
@@ -951,6 +951,8 @@ codeparsers/                    submodule
 docs/                           design notes and session reports (French), dated folders
 visions/                        where this is going (French)
 ```
+
+The full map of `src/`, one sentence per module and where the tests are: [src/README.md](src/README.md).
 
 ## License
 
