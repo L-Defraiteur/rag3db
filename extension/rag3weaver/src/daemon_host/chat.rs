@@ -1036,7 +1036,7 @@ impl DaemonHost {
                         .avec_empreinte(empreintes.clone(), numero_du_tour, b.prepared().workspace_root())
                         .avec_la_veille_de_l_index(move |index, vue| self.veiller_l_index(&veille, index, vue))
                         .avec_les_vues(self.vues_de(&hosted.id))
-                        .with_imports(self.imported_tools(b, &hosted.id));
+                        .with_imports(self.imported_tools(b, &hosted.id).and(self.native_view_tools(b, &hosted.id)));
                     // Hors d'une tâche, une commande en attente se décide sur la carte
                     // d'accord (lot 7) ; dans une tâche, la boîte du superviseur la tient.
                     #[cfg(feature = "code")]
@@ -1587,6 +1587,12 @@ impl<'a> OutilsDuChat<'a> {
 }
 
 impl<'a> ImportedTools<'a> {
+    /// Compose host capabilities without changing an explicitly imported homonym.
+    pub(crate) fn and(self, other: ImportedTools<'a>) -> Self {
+        let mut defs=self.defs.clone();
+        defs.extend(other.defs.iter().filter(|d|!self.defs.iter().any(|old|old.name==d.name)).cloned());
+        Self::new(defs, move |call| if self.defs.iter().any(|d|d.name==call.name){(self.call)(call)}else{(other.call)(call)})
+    }
     pub(crate) fn new(defs: Vec<crate::tools::ToolDef>, call: impl Fn(&crate::llm::ToolCall) -> Option<crate::llm::Turn> + Send + Sync + 'a) -> Self {
         Self { defs, call: Box::new(call) }
     }
