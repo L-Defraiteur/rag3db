@@ -13,8 +13,20 @@
 # La lib du moteur se choisit comme pour la lib (RAG3DB_LIB, scripts/cargo_magasin.sh).
 set -u
 # The witnesses' names alone, read in `TEMOINS_NAVIGATEUR_SRC` (default: src/): `TEMOINS_NAVIGATEUR_LISTER=1`.
+# An attribute is read whole, from its `#[cfg_attr(` to its `)]`, on one line or over several (rustfmt's form); the
+# first `fn` after a marked one is the witness. A `#[cfg(not(feature = "navigateur"))]` is no mark.
 temoins() {
-  grep -rh -A4 'feature = "navigateur"), ignore' "$1" | grep -oE 'fn [a-z0-9_]+\(' | sed 's/^fn //; s/($//' | sort -u
+  find "$1" -name '*.rs' -print0 | xargs -0 awk '
+    FNR == 1 { attr = ""; inside = 0; marked = 0 }
+    /^[[:space:]]*#\[cfg_attr\(/ { attr = $0; inside = 1 }
+    inside && !/^[[:space:]]*#\[cfg_attr\(/ { attr = attr " " $0 }
+    inside && /\)\][[:space:]]*$/ {
+      inside = 0
+      if (attr ~ /not\(feature *= *"navigateur"\)/ && attr ~ /ignore/) marked = 1
+      next
+    }
+    marked && /fn [a-z0-9_]+\(/ { match($0, /fn [a-z0-9_]+\(/); print substr($0, RSTART + 3, RLENGTH - 4); marked = 0 }
+  ' | sort -u
 }
 if [ "${TEMOINS_NAVIGATEUR_LISTER:-0}" = 1 ]; then
   temoins "${TEMOINS_NAVIGATEUR_SRC:-$(cd "$(dirname "$0")/.." && pwd)/src}"

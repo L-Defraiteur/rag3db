@@ -1,5 +1,6 @@
 # Nouveautés
 
+- 5 décembre 2026 — **Un témoin navigateur écrit sur plusieurs lignes est joué.** L'étape des témoins navigateur ne listait que les témoins dont la marque `#[cfg_attr(not(feature = "navigateur"), ignore = …)]` tenait sur une ligne : un témoin mis en forme par rustfmt n'était jamais joué, et le pousseur rendait rouge un lot dont la passe était verte. La marque se lit désormais entière.
 - 3 décembre 2026 — **Un rendez-vous se décline par compte.** `per: "account"` avec `accounts` (`entity`, `id_field`,
   `timezone_field`, `filter`, `day_of_month_field`) : à chaque tick, une seule lecture des comptes que le `filter`
   admet, puis chaque compte a sa déclinaison, dans son fuseau (à défaut, l'ordre général, et le journal le dit) et à
