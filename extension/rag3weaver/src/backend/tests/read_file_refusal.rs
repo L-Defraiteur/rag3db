@@ -6,7 +6,11 @@
 use super::*;
 
 fn backend_with(file: &str, bytes: &[u8]) -> (tempfile::TempDir, Backend) {
-    let (dir, p) = fixture_code_avec("working_tree", false, json!({}), &|m| {
+    backend_of(file, bytes, false)
+}
+
+fn backend_of(file: &str, bytes: &[u8], read_only: bool) -> (tempfile::TempDir, Backend) {
+    let (dir, p) = fixture_code_avec("working_tree", read_only, json!({}), &|m| {
         m["tools"]["read_file"] = json!({"graph": "read.mmd", "policy": {"read_files": true}});
     });
     drop(p);
@@ -40,6 +44,16 @@ fn a_verified_xlsx_answers_with_its_format_and_a_reference_at_the_first_level_of
     assert!(!reference.is_empty() && !reference.contains(char::is_whitespace), "{reference}");
     assert_eq!(turn.as_object().unwrap().len(), 4, "ok, summary, format, ref, nothing else: {turn}");
     assert_eq!(agent_turn(&backend, "stock.xlsx")["ref"], reference, "the same reference while the bytes are the same");
+}
+
+/// A read-only workspace answers the same (5 December 2026): its source wraps the working tree, and must hand over the
+/// authorized bytes, or a verified XLSX would be read as lossy text again.
+#[test]
+fn a_read_only_workspace_answers_a_verified_xlsx_the_same() {
+    let (_d, backend) = backend_of("stock.xlsx", STOCK, true);
+    let turn = agent_turn(&backend, "stock.xlsx");
+    assert_eq!((turn["ok"].clone(), turn["format"].clone()), (json!(true), json!("xlsx")), "{turn}");
+    assert!(turn["ref"].as_str().is_some_and(|r| r.starts_with("file:")), "{turn}");
 }
 
 #[test]
