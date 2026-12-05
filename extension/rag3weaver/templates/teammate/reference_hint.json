@@ -1,0 +1,7 @@
+{
+  "about": "The one-line hint the step's façade adds to a tool result that gives a reference (the catalog's rule, 5 December 2026: a result that gives a reference already proposes its one or two probable actions). {ref} is the reference, {actions} the probable actions of the declared menu of its kind (teammate/menus/<genre>.json: the actions offered in the object's state whose tool is in the task's catalog), each written by `action` and joined by `separator`; {show_menu} and {act} are the names of the two generic reference tools. Your own copy under <config>/templates/teammate/reference_hint.json replaces this one.",
+  "tools": { "show_menu": "show_menu", "act": "act" },
+  "line": "{ref}: {actions}; for the rest, open its menu with {show_menu}({\"ref\": \"{ref}\"})",
+  "action": "{label} with {act}({\"ref\": \"{ref}\", \"action\": \"{name}\", \"args\": {args}})",
+  "separator": ", or "
+}

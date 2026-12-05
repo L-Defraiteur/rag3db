@@ -220,7 +220,15 @@ impl Etanche<'_> {
             },
         );
         match r {
-            Ok(turn) => turn,
+            // A result that gives a reference proposes its probable actions (the catalog's rule, 5 December 2026).
+            Ok(mut turn) => {
+                let config = self.host.racines_de_code().ok().map(|r| r.config);
+                let tools: Vec<(String, Value)> = self.defs.iter().map(|d| (d.name.clone(), d.parameters.clone())).collect();
+                if let Some(completed) = super::reference_hint::complete(&turn.content, config.as_deref(), &tools) {
+                    turn.content = completed;
+                }
+                turn
+            }
             Err(cause) => self.repli_sur_fichiers(call, &cause),
         }
     }
