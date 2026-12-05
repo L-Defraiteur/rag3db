@@ -321,4 +321,16 @@ head -1 $R | grep -q '^NON JUGÉS : 1 — e2e_x : SAUTÉ e2e_x : pas de modèle'
   && echo "vert   un SAUTÉ compté une fois, dit en première ligne, la ligne du commit juste dessous" \
   || { echo "ROUGE  SAUTÉ au résumé : première ligne « $(head -1 $R) », compteur « $(grep '^tests non jugés' $R) »"; rouge=1; }
 passe "ROUGE témoin : 1 test non jugé" "un SAUTÉ dans le témoin rend la passe rouge" FAUX_SAUTE=e2e_lectures:1 FAUX_PASSES=3
+# **Une passe à la fois par target** (5 décembre 2026, c7) : la passe tient le verrou de son target pour toute sa durée
+# (scripts/garde_target.sh, tenir_le_target) ; une autre qui le tient la fait attendre, ou, sous
+# RAG3WEAVER_TARGET_ATTENDRE=0, rougir en le disant.
+cp "$(dirname "$X")/../../extension/rag3weaver/scripts/garde_target.sh" "$W/scripts/garde_target.sh" 2>/dev/null \
+  || cp "$(git -C "$(dirname "$X")" rev-parse --show-toplevel)/extension/rag3weaver/scripts/garde_target.sh" "$W/scripts/garde_target.sh"
+( unset RAG3WEAVER_TARGET_TENU; . "$W/scripts/garde_target.sh"; tenir_le_target "$H/.cache/rag3weaver-build/target-97" autre-passe > /dev/null 2>&1; sleep 3 ) &
+sleep 0.5
+passe "ROUGE target" "un target tenu par une autre passe : sous RAG3WEAVER_TARGET_ATTENDRE=0, la passe rougit en le disant" RAG3WEAVER_TARGET_ATTENDRE=0
+wait
+grep -q "tenu par la passe autre-passe" $R && echo "vert   le résumé dit quelle passe tient le target" || { echo "ROUGE  le résumé ne dit pas qui tient le target"; rouge=1; }
+passe VERT "le target libre, la passe le tient et se joue"
+rm -f "$W/scripts/garde_target.sh"
 exit $rouge
