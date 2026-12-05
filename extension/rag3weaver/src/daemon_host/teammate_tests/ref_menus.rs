@@ -126,7 +126,7 @@ fn a_teammate_opens_its_commands_menu_and_acts_on_it() {
     assert_eq!(wait["arguments"]["required"], json!(["pattern"]), "{wait}");
 
     let missing = s.missing_pattern.clone().unwrap_or_default();
-    assert!(missing.contains("wait_output") && missing.contains("'pattern'"), "the tool's own error, naming the action: {missing}");
+    assert!(missing.contains("\"action\":\"wait_output\"") && missing.contains("pattern") && missing.contains("required"), "the tool's own error, naming the action: {missing}");
     let waited = s.waited.clone().unwrap_or_default();
     assert!(waited.contains("pret-a-servir"), "act played wait_output on the command's journal: {waited}");
 
