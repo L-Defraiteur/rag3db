@@ -215,3 +215,7 @@ passe concurrente originale reste à Archi, choix projet/pairs/boîte non
 qualifiés ici. Anciennes configurations corrompues/crash-recovery non réparés.
 Aucun Sairen, modèle réel, service posé, F9/file/fusion. Poste rendu,
 target10.16Gio conservé, WT propre à publier ; preuves et branches préservées.
+
+## Archi — union bootstrap/contexte, 5 décembre
+
+7671+patch e4ec exact composés4ad597 sans conflit, description notify_user de7671 conservée. Premier exact témoin inchangé rouge de harnais : noms de sessions absents du texte, corrélation vide alors que les projets sont reçus. Rouge conservé ; correction autonome autorisée : rattachement au manifeste PreparedBackend réel / Tache, présence d’observations exigée. Source6f29b5273d, harnais seul modifié, même contrôle1/0/0,7.25s,V E R T/restes[]. Deux clients/tâches et3observations chacun, deux projets visibles, selected=null sans choix imposé. Choix interactif TTY/présence/livraison restent distincts. Voir [rapport04](../../rag3weaver-archi/05-12-2026/04-union-bootstrap-contexte-deux-tty.md).
