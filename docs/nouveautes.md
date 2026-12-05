@@ -1,6 +1,7 @@
 # Nouveautés
 
 - 5 décembre 2026 — **Une carte du code de rag3weaver.** `extension/rag3weaver/src/README.md` range les modules de `src/` par grande partie (le cœur, les flots, les backends déclarés, l'agent, l'hôte, l'IDE, l'ingestion, l'index du code, PostgreSQL, le GPU), dit en une phrase ce que fait chacun, et où vivent les tests et comment on les joue.
+- 5 décembre 2026 — **Une table vide ne réserve plus 5 Mio de mémoire pour son index de clé primaire.** Chaque table de nœuds prenait 5,25 Mio dès sa création, et un backend vide de rag3weaver en crée onze ; son fichier gardait aussi environ 1 Mio de pages d'en-têtes inutiles par table. Une base de rag3weaver vide passe d'environ 79 Mio à quelques Mio pour ses index.
 - 5 décembre 2026 — **Une base vide ouverte ne réserve plus en mémoire la file d'éviction de tout son tampon.** Elle prenait 1/512 de son tampon maximal dès l'ouverture : 150 Mio par base au défaut du moteur sur un poste de 96 Go, 16 Mio sous la règle de rag3weaver. Ces pages ne sont plus touchées avant d'être utilisées.
 - 3 décembre 2026 — **Retrouver un passage dans une sortie tronquée.** `search_in_files` cherche les poignées `output:` du chat ou de la tâche ; les passages gardent leurs lignes pour `read_result`. L’option `search` des autres outils cherche leur réponse entière avant la coupe, avec BM25 et le signal sparse configuré sous échéance/cache. Scope étranger et expiration restent des refus explicites.
 
