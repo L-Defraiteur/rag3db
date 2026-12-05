@@ -2139,7 +2139,7 @@ impl PreparedBackend {
     /// [`Self::load`], with the values of the template's declared parameters (`params`) given at the opening
     /// ([`crate::backend_params`]): a base born of a shared template with its own values, the manifest unchanged.
     pub fn load_with_params(path: &Path, params: &serde_json::Map<String, Value>) -> Result<Self, String> {
-        Self::load_avec_socle_et_parametres(path, &crate::lecteur::Disque, None, params)
+        Self::load_with_base_and_params(path, &crate::lecteur::Disque, None, params)
     }
 
     pub fn load(path: &Path) -> Result<Self, String> {
@@ -2162,10 +2162,10 @@ impl PreparedBackend {
     }
 
     fn load_avec_socle(path: &Path, lecteur: &dyn crate::lecteur::Lecteur, socle: Option<bool>) -> Result<Self, String> {
-        Self::load_avec_socle_et_parametres(path, lecteur, socle, &serde_json::Map::new())
+        Self::load_with_base_and_params(path, lecteur, socle, &serde_json::Map::new())
     }
 
-    fn load_avec_socle_et_parametres(
+    fn load_with_base_and_params(
         path: &Path,
         lecteur: &dyn crate::lecteur::Lecteur,
         socle: Option<bool>,
