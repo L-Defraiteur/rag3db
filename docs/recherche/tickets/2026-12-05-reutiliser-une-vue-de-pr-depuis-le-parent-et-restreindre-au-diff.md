@@ -173,3 +173,19 @@ au NOUVEL appel, pas au premier views de l'historique. Aucun correctif/rejeu.
 Rapport Recherche05dec04 ; preuves PC `recherche/view-source-20261205-16`,
 manifested17cf96962ba35e6ae2fec485248efe67e36ea4f8c4655214ea1c27167622cfb.
 Erreurs secondaires de fermeture conservées séparément. Lot reste Recherche.
+
+## Découverte et discriminant qualifiés, source d8dacab0fe
+
+Harnais seul corrigé : attendre messages réels d'accord ET run=null, puis
+apparier tool_call_id dans le tour courant. Produit2f2 inchangé. Une passe
+**1/0/0, 5,41 s**, rc0. B appelle réellement views{} ; référence A et backend
+rendus, aucun nom hors ensemble, active/portée/WT inchangés. Sans le champ
+source qualifiée, le nouvel appel refuse explicitement la vue étrangère,
+sans élargir les droits ni inventer un backend. Journaux antérieurs conservés.
+Rapport05 `05-decouverte-de-vue-partagee-source-qualifiee.md`, preuvesPC
+`recherche/view-source-synchronized-20261205-17`, manifeste
+fab44255b8c0a5e7b943a999cffce1b43eeecb63392e583c3cb54823dde07c57.
+Pas de signature secondaire FTS/Drop/relance dans ce brut ; pas de qualification
+moteur/durabilité/quiescence. **Bloquant pour clôture globale** : contenu,
+réutilisation en recherche et restriction aux lignes diff NON JOUÉS. API hôte
+explicite seulement ; aucun vert universel ni intégration/dépôt déduit.
