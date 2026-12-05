@@ -127,3 +127,41 @@ fn every_field_has_a_title_every_object_its_order_and_service_names_their_rule()
     assert_eq!(schema["$defs"]["GitSource"]["x-order"], json!(["repository", "branch", "root"]), "the order of declaration");
     assert_eq!(schema["properties"]["services"]["propertyNames"]["pattern"], "^[a-z0-9][a-z0-9-]{0,62}$");
 }
+
+/// **The schema speaks French too** (5 December 2026, Lucie wants every product in French): each object with a title, a
+/// description or a help carries the same keys under `x-i18n.fr`, so a form in French has nothing left in English.
+#[test]
+fn every_text_of_the_schema_has_its_french() {
+    let schema = declaration_schema().unwrap();
+    let mut missing = Vec::new();
+    fn walk(v: &Value, at: String, missing: &mut Vec<String>) {
+        match v {
+            Value::Object(o) => {
+                for key in ["title", "description", "help"] {
+                    if o.get(key).and_then(Value::as_str).is_some() {
+                        let fr = o.get("x-i18n").and_then(|i| i["fr"][key].as_str()).unwrap_or("");
+                        if fr.is_empty() {
+                            missing.push(format!("{at}/{key}"));
+                        }
+                    }
+                }
+                for (k, child) in o {
+                    if k != "x-i18n" {
+                        walk(child, format!("{at}/{k}"), missing);
+                    }
+                }
+            }
+            Value::Array(a) => {
+                for (i, child) in a.iter().enumerate() {
+                    walk(child, format!("{at}/{i}"), missing);
+                }
+            }
+            _ => {}
+        }
+    }
+    walk(&schema, String::new(), &mut missing);
+    assert!(missing.is_empty(), "texts without their French: {missing:?}");
+    assert_eq!(schema["$defs"]["Health"]["properties"]["interval_s"]["x-i18n"]["fr"]["title"], "Intervalle de la sonde de santé (s)");
+    assert_eq!(schema["x-steps"][0]["x-i18n"]["fr"]["help"], "D'où vient le code du service : un dépôt, une image ou un binaire.");
+    assert_eq!(schema["$defs"]["Role"]["oneOf"][0]["x-i18n"]["fr"]["description"], "Répond à des requêtes.");
+}
