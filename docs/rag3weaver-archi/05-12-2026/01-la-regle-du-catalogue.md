@@ -9,7 +9,8 @@ et seulement :
 
 1. **`search_code`** ;
 2. **l'indexation et les cartes de l'index en cours** (sa progression) ;
-3. **les outils de code de base** : `run_command`, `read_file`, `list_files`, `glob`, `grep_files`, `edit_file` ;
+3. **les outils de code de base** : `run_command` et son compagnon `wait_output`, `read_file`, `list_files`, `glob`,
+   `grep_files`, et `edit_file` seul pour l'édition ;
 4. **deux outils génériques de poignées**, toujours là, valables pour toute référence de tout genre :
    - **ouvrir le menu** d'une référence (lecture, sans effet) ;
    - **agir** sur une référence (une action de son menu, revalidée et contrôlée par l'hôte au moment d'agir).
@@ -71,12 +72,13 @@ gabarit change bien l'offre.
 | Outil | Où il irait |
 |---|---|
 | `callees`, `usages`, `impact`, `outline`, `navigate_symbols`, `read_scope` | le menu d'un symbole ou d'un fichier rendu par `search_code` (ou un jeu « navigation ») |
-| `schema` | le menu de l'index |
-| `search_in_files` | redondant avec `grep_files` et `search_code` : à départager |
-| `replace_lines`, `insert_lines` | variantes d'édition : à décider (base, ou jeu « édition fine ») |
+| `schema`, `estimate` | le menu de l'index (décidé par Lucie pour `estimate`, 5 déc.) |
+| `search_in_files` | la recherche par le sens hors index (BM25 puis creux, validée par Lucie) : une action « chercher ici » du menu d'une référence de fichier et d'une poignée de sortie, et l'option `search` sur les sorties ; ni au départ, ni supprimée |
+| `replace_lines`, `insert_lines` | le menu d'une référence de fichier (décidé par Lucie, 5 déc. : seul `edit_file` d'office) |
 | `create_backend`, `open_code_task` | un jeu « projet » chargé quand la tâche crée ou ouvre |
 | `fetch`, `web_search`, `read_image` | un jeu « web » et le menu d'une image jointe |
 | `send_to_session`, `suggest`, `answer_question` | le menu d'une session, d'un ticket ou d'une question |
 
-**À trancher par Lucie** : `estimate` et `wait_output` (l'index et les commandes de fond : base ou cartes ?), et les
-variantes d'édition. Rien n'est retiré avant la preuve de faisabilité de banc (condition 4).
+**Tranché par Lucie le 5 décembre** : `wait_output` au départ, compagnon de `run_command` ; seul `edit_file` d'office,
+ses variantes au menu d'une référence de fichier ; `estimate` au menu de l'index. Rien n'est retiré avant la preuve de
+faisabilité de banc sur DeepSeek (condition 4).
