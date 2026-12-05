@@ -457,8 +457,10 @@ mod tests {
                 &json!({"host":"fixture", "units":["demo.service"]}),
             )
             .unwrap();
+        let mut services = crate::dataflow::services::ServiceRegistry::new();
+        services.register(crate::infra::INFRA_HOSTS_SERVICE, declared(&["fixture"]));
         assert!(node
-            .execute(&mut crate::dataflow::node::NodeContext::new())
+            .execute(&mut NodeContext::with_services(Arc::new(services)))
             .unwrap_err()
             .contains("garde"));
     }
@@ -483,10 +485,76 @@ mod tests {
             assert!(observe(&config, &mut |_| panic!("invalid configuration executed")).is_err());
         }
     }
+    /// The manifest's `infra.hosts`, as a backend registers it for its graphs.
+    fn declared(hosts: &[&str]) -> Arc<crate::infra::InfraDeclared> {
+        Arc::new(crate::infra::InfraDeclared { hosts: hosts.iter().map(|h| h.to_string()).collect() })
+    }
+
+    /// A context with a guard that would let `ssh` run (auto mode), a working tree, and the given declared hosts:
+    /// a refusal that names the hosts proves the node stopped before the guard and before any SSH.
+    fn context_with(hosts: Option<&[&str]>, root: &std::path::Path) -> NodeContext {
+        let mut services = crate::dataflow::services::ServiceRegistry::new();
+        services.register(
+            crate::dataflow::run_nodes::GARDE_SERVICE,
+            Arc::new(Garde::new(crate::commande::Mode::Auto)),
+        );
+        let source: Arc<dyn crate::code_tools::FileSource> = Arc::new(crate::code_tools::WorkingTree::new(root));
+        services.register(crate::code_tools::FILE_SOURCE_SERVICE, source);
+        if let Some(hosts) = hosts {
+            services.register(crate::infra::INFRA_HOSTS_SERVICE, declared(hosts));
+        }
+        NodeContext::with_services(Arc::new(services))
+    }
+
+    #[test]
+    fn an_undeclared_host_is_refused_before_the_guard_and_any_ssh() {
+        let root = tempfile::tempdir().unwrap();
+        let mut node = SystemdReadNodeFactory
+            .create("observe", &json!({"host":"fixture.invalid", "units":["demo.service"]}))
+            .unwrap();
+        let error = node.execute(&mut context_with(Some(&["luciepc"]), root.path())).unwrap_err();
+        assert!(error.contains("not among the declared infra.hosts"), "{error}");
+        assert!(error.contains("fixture.invalid"), "the refusal names the host: {error}");
+        // The same user and machine under another spelling is another host: nothing is implied.
+        let mut node = SystemdReadNodeFactory
+            .create("observe", &json!({"host":"lucied@luciepc", "units":["demo.service"]}))
+            .unwrap();
+        let error = node.execute(&mut context_with(Some(&["luciepc"]), root.path())).unwrap_err();
+        assert!(error.contains("not among the declared infra.hosts"), "{error}");
+    }
+
+    #[test]
+    fn without_declared_hosts_every_read_is_refused_before_any_ssh() {
+        let root = tempfile::tempdir().unwrap();
+        let mut node = SystemdReadNodeFactory
+            .create("observe", &json!({"host":"fixture.invalid", "units":["demo.service"]}))
+            .unwrap();
+        let error = node.execute(&mut context_with(None, root.path())).unwrap_err();
+        assert!(error.contains("no infra hosts declared"), "{error}");
+    }
+
+    #[test]
+    fn a_manifest_declares_its_infra_hosts_and_refuses_anything_else_there() {
+        let chemin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/code/backend.json");
+        let base: Value = serde_json::from_slice(&std::fs::read(&chemin).unwrap()).unwrap();
+        let mut avec = base.clone();
+        avec["infra"] = json!({"hosts": ["luciepc", "lucied@luciepc"]});
+        let manifeste: crate::backend::BackendManifest =
+            serde_json::from_value(avec).expect("a manifest may declare infra.hosts");
+        let relu = serde_json::to_value(&manifeste).unwrap();
+        let infra: crate::infra::InfraDeclared =
+            serde_json::from_value(relu["infra"].clone()).expect("infra.hosts is kept by the manifest");
+        assert!(infra.allows("luciepc") && infra.allows("lucied@luciepc") && !infra.allows("luciepc.lan"));
+        let mut autre = base;
+        autre["infra"] = json!({"hosts": ["luciepc"], "commands": ["rm -rf /"]});
+        assert!(serde_json::from_value::<crate::backend::BackendManifest>(autre).is_err());
+    }
+
     #[test]
     fn a_guard_refusal_stops_systemd_observation_before_ssh() {
         let root = tempfile::tempdir().unwrap();
         let mut services = crate::dataflow::services::ServiceRegistry::new();
+        services.register(crate::infra::INFRA_HOSTS_SERVICE, declared(&["fixture.invalid"]));
         services.register(
             crate::dataflow::run_nodes::GARDE_SERVICE,
             Arc::new(Garde::new(crate::commande::Mode::Standard)),
@@ -605,11 +673,9 @@ mod tests {
         ).and_then(|t| t.bind(&nodes)).unwrap();
         let mut tools = crate::dataflow::GraphToolRegistry::new();
         tools.register(tool).unwrap();
-        let toolbox = crate::agent::GraphToolBox::new(
-            &tools,
-            &nodes,
-            Arc::new(crate::dataflow::ServiceRegistry::new()),
-        );
+        let mut services = crate::dataflow::ServiceRegistry::new();
+        services.register(crate::infra::INFRA_HOSTS_SERVICE, declared(&["fixture.invalid"]));
+        let toolbox = crate::agent::GraphToolBox::new(&tools, &nodes, Arc::new(services));
         assert_eq!(toolbox.tool_defs()[0].name, "observe_fixture");
         let call = crate::llm::ToolCall::new(
             "fixture-call",
