@@ -87,3 +87,55 @@ fn a_text_of_the_step_message_is_overridden_by_the_user_key_by_key() {
     assert!(f.first().is_some_and(|m| m.contains("MARK-THREE: answer the user.")), "the user's key is in the step's message, filled: {f:#?}");
     assert!(f.first().is_some_and(|m| m.contains("Boîte aux lettres, depuis le pas précédent")), "the other keys stay as shipped: {f:#?}");
 }
+
+
+#[cfg(all(feature = "code", feature = "rag3db-native", target_os = "linux"))]
+#[test]
+fn project_context_policy_is_reloaded_between_two_native_turns() {
+    let d=tempfile::tempdir().unwrap();
+    let (repo,manifest)=depot_inscrit(d.path(),true);
+    crate::daemon_host::chat_qui_code::en_copie(&manifest);
+    let seen=Arc::new(Mutex::new(Vec::<String>::new()));
+    let model:ChatModel={let seen=seen.clone();Arc::new(move |_| -> Result<Arc<dyn Llm>,String>{
+        let seen=seen.clone();Ok(Arc::new(CallbackLlm::new("local-project-template",32768,move |turns,opts,sink|{
+            seen.lock().unwrap().push(last_user(turns));
+            answer(turns,opts,sink,"Observation du contexte terminée.",calls(&[("step_done",json!({"item":"","succeeded":true,"done":"contexte observé","remaining":""}))]))
+        })))
+    })};
+    let roots=crate::code_tree::Roots{config:d.path().join("config"),data:d.path().join("data")};
+    std::fs::write(roots.config.join("projects.json"),json!({"projects":[
+        {"id":"aurora-fixture","name":"Aurora fixture","repos":[repo],"backends":[]},
+        {"id":"borealis-fixture","name":"Borealis fixture","repos":[repo],"backends":[]}
+    ]}).to_string()).unwrap();
+    let prompts=roots.config.join("templates/teammate/prompts");std::fs::create_dir_all(&prompts).unwrap();
+    let override_file=prompts.join("texts.json");
+    let write_policy=|mark:&str|std::fs::write(&override_file,json!({
+        "context.project":format!("{mark}: propose les candidats et attends le choix explicite. Données projet: {{$project}}"),
+        "context.workspace":"RACINES-SURCHARGEES arbre={$tree} dossier={$folder}"
+    }).to_string()).unwrap();
+    write_policy("POLITIQUE-A");
+    let host=Arc::new(hote(d.path(),model).with_racines_de_code(roots).with_runs_root(d.path().join("runs")).with_gate_dir(d.path().join("gate")));
+    host.se_connaitre();let parent=host.hosted(&manifest).unwrap();host.with_backend(&parent,|_|()).unwrap();
+    let wait=|n:usize|{
+        let until=Instant::now()+Duration::from_secs(30);
+        while host.teammate_files(&parent.id,"template-project").unwrap().mailbox().iter().filter(|l|l["kind"]=="ended").count()<n && Instant::now()<until {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        while host.teammates.lock().unwrap().contains(&format!("{}/template-project",parent.id)) && Instant::now()<until {std::thread::sleep(Duration::from_millis(20));}
+    };
+    host.post_to_teammate(&parent.id,"template-project","user","request",None,"Observe le contexte.",&json!({"gate":"bac"})).unwrap();wait(1);
+    let boundary=seen.lock().unwrap().len();
+    write_policy("POLITIQUE-B");
+    host.post_to_teammate(&parent.id,"template-project","user","instruction",None,"Observe encore le même contexte.",&Value::Null).unwrap();wait(2);
+    let captured=seen.lock().unwrap().clone();let task=host.tache(&parent.id,"template-project").unwrap();
+    let evidence=json!({"first_turn_observation_count":boundary,"messages":captured,"mailbox":host.teammate_files(&parent.id,"template-project").unwrap().mailbox(),"selected_project":task.project,"host_restarted":false,"template_path":override_file});
+    let evidence_path=std::env::var("ARCHI_PROJECT_EVIDENCE").unwrap();std::fs::write(evidence_path,serde_json::to_vec_pretty(&evidence).unwrap()).unwrap();
+    assert!(boundary>0 && captured.len()>boundary,"both native turns reached the same local observer: {evidence}");
+    assert!(captured[0].contains("POLITIQUE-A") && captured[boundary].contains("POLITIQUE-B"),"project formulation follows the live template override: {evidence}");
+    for message in [&captured[0],&captured[boundary]] {
+        assert!(message.contains("aurora-fixture")&&message.contains("borealis-fixture")&&message.contains("\"selected\":null"),"same structured facts, no automatic choice: {message}");
+        assert!(message.contains("RACINES-SURCHARGEES")&&!message.contains("{$tree}")&&!message.contains("{$folder}"),"neighbor workspace text follows the same mechanism: {message}");
+        assert!(!message.contains("Project context (host data")&&!message.contains("Do not select a project automatically from candidates.")&&!message.contains("You work in your own tree ("),"no competing hardcoded context instruction: {message}");
+    }
+    assert!(task.project.is_none(),"template changes never select a project");
+}
