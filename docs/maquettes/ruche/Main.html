@@ -1,381 +1,377 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>rag3weaver — the hive</title>
+<title>The Hive Homepage</title>
 <style>
-@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage-grotesque-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Plex";src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex";src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Plex";src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"PlexMono";src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"PlexMono";src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 
 :root{
-  --bg:#0e0c17; --band:#141121; --surface:#1b1729; --card:#231e36; --card-hi:#2b2542; --line:#332d4c;
-  --ink:#f1eefb; --soft:#cfc8ea; --muted:#9d94c2;
-  --accent:#b763bd; --accent-hi:#e0a6e4;
-  --todo:#7c8cff; --doing:#ffb020; --review:#22c3e6; --merged:#2fd38a; --urgent:#ff5d73; --high:#ff8a3d;
-  color-scheme:dark;
+  --bg:#f4f1fb; --surface:#ffffff; --sunk:#ece7f8; --ink:#17122c; --muted:#655e82; --line:#ddd6ef;
+  --accent:#7433dc; --accent-ink:#ffffff; --accent-soft:#ebe0ff;
+  --queued:#aaa3c6; --working:#f29d12; --review:#3f84f7; --merged:#10a960; --blocked:#e8476a;
+  --on-status:#ffffff; --shadow:0 18px 50px -24px rgba(60,30,130,.45);
+  --display:"Bricolage","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"Plex","Segoe UI",system-ui,sans-serif;
+  --mono:"PlexMono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#110f1b; --surface:#1a1729; --sunk:#221e35; --ink:#f0ebff; --muted:#a49dc2; --line:#2e2947;
+    --accent:#c184ff; --accent-ink:#1a0f33; --accent-soft:#2b2146;
+    --queued:#5d567d; --working:#e39114; --review:#3b7be8; --merged:#0f9d59; --blocked:#dc4165;
+    --shadow:0 24px 60px -28px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#110f1b; --surface:#1a1729; --sunk:#221e35; --ink:#f0ebff; --muted:#a49dc2; --line:#2e2947;
+  --accent:#c184ff; --accent-ink:#1a0f33; --accent-soft:#2b2146;
+  --queued:#5d567d; --working:#e39114; --review:#3b7be8; --merged:#0f9d59; --blocked:#dc4165;
+  --shadow:0 24px 60px -28px rgba(0,0,0,.8);
+}
+
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif}
-a{color:var(--soft)}
-button:focus-visible,a:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
-.wrap{max-width:1440px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+@media (min-width:720px){.wrap{padding:0 32px}}
 
 /* header */
-header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
-.brand{display:flex;align-items:center;gap:10px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:22px}
-.brand .logo{width:36px;height:36px;border-radius:9px;object-fit:cover}
-.right{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.flags{display:flex;gap:2px}
-.flags button{border:0;background:transparent;font-size:17px;line-height:1;padding:3px 6px;border-radius:6px;cursor:pointer;opacity:.55}
-.flags button[aria-pressed="true"]{background:var(--line);opacity:1}
-.soon{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:#6f6690;font:inherit;font-weight:600;cursor:not-allowed}
-.soon small{font-family:'JetBrains Mono',monospace;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid #4a4466;color:#8a80ad}
+.top{display:flex;align-items:center;gap:20px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.brand img{width:34px;height:auto}
+.brand small{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.top nav{margin-left:auto;display:flex;gap:22px;align-items:center;font-weight:500;font-size:15px}
+.top nav a{text-decoration:none;color:var(--muted)}
+.top nav a:hover{color:var(--ink)}
+@media (max-width:719px){.top nav a.hide-s{display:none}}
 
-/* board */
-.board{border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden;box-shadow:0 30px 80px -40px rgba(183,99,189,.45)}
-.bhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(183,99,189,.16),transparent 60%)}
-.bhead h2{margin:0;font-family:'Chakra Petch',sans-serif;font-size:20px;font-weight:700}
-.bhead .sub{font-size:13px;color:var(--muted)}
-.tabs{display:flex;gap:4px;font-size:13px}
-.tabs span{padding:6px 12px;border-radius:8px;color:var(--muted)}
-.tabs span.on{background:var(--card);color:var(--ink);font-weight:600}
-.counter{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(47,211,138,.12);border:1px solid rgba(47,211,138,.4);font-weight:600;font-size:14px;white-space:nowrap}
-.counter b{font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--merged)}
-.counter .live{width:8px;height:8px;border-radius:999px;background:var(--merged);box-shadow:0 0 0 0 rgba(47,211,138,.6);animation:pulse 1.8s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(47,211,138,0)}100%{box-shadow:0 0 0 0 rgba(47,211,138,0)}}
-.scroller{overflow-x:auto}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(250px,1fr)) minmax(270px,.95fr);gap:14px;padding:16px;min-width:1320px}
-.col{display:flex;flex-direction:column;gap:10px;min-width:0}
-.colhead{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;color:#0e0c17;font-weight:700;font-size:14px;background:var(--c)}
-.colhead .n{font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(14,12,23,.22);padding:1px 8px;border-radius:999px}
-.cards{display:flex;flex-direction:column;gap:10px;min-height:120px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:11px 18px;font:600 15px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn[aria-disabled="true"]{opacity:.62;cursor:not-allowed}
+.soon{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;border-radius:99px;padding:1px 7px}
 
-.card{position:relative;display:flex;flex-direction:column;gap:9px;padding:13px 13px 12px 15px;border-radius:12px;background:var(--card);border:1px solid var(--line);will-change:transform}
-.card::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
-.card.done{gap:6px;padding:9px 12px 9px 15px}
-.card.done .tags,.card.done .bar,.card.done .due{display:none}
-.card.done h3{font-size:13.5px;font-weight:500;color:var(--soft)}
-.card.done .foot{justify-content:flex-end}
-.card.hot{background:var(--card-hi);border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
-.card .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.id{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
-.prio{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;color:#0e0c17}
-.card h3{margin:0;font-size:14.5px;font-weight:600;line-height:1.35}
-.tags{display:flex;flex-wrap:wrap;gap:5px}
-.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--t);background:color-mix(in srgb,var(--t) 16%,transparent)}
-.bar{height:6px;border-radius:999px;background:#191527;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:999px;background:var(--c);transition:width .25s linear}
-.foot{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
-.foot .due{margin-right:auto}
-.status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;color:#0e0c17;background:var(--c);white-space:nowrap}
-.av{width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#0e0c17;background:var(--a);box-shadow:0 0 0 2px var(--card)}
-.av.empty{background:transparent;border:1.5px dashed #4a4466;box-shadow:none}
-.av.pop{animation:pop .5s ease-out}
-@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+/* hero */
+.hero{padding:40px 0 26px;display:grid;gap:22px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(40px,7.2vw,84px);line-height:.98;letter-spacing:-.035em;margin:0;text-wrap:balance;max-width:14ch}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:58ch;margin:0}
+.lede b{color:var(--ink);font-weight:600}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
 
-.feed{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:#15121f;border:1px solid var(--line);min-width:0}
-.feed h3{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.feed ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
-.feed li{display:grid;grid-template-columns:26px 1fr;gap:9px;align-items:start;font-size:13px;line-height:1.4}
-.feed li .when{display:block;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
-.feed li.new{animation:slide .5s ease-out}
-@keyframes slide{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
-.feed .who{font-weight:600;color:var(--accent-hi)}
+/* live board */
+.live{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin:14px 0 0}
+.live-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.night{display:flex;align-items:baseline;gap:10px}
+.clock{font:500 26px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.night span{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stat{display:flex;align-items:baseline;gap:7px;font-size:14px;color:var(--muted)}
+.stat b{font:700 22px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.stat.zero b{color:var(--merged)}
+.live-bar .ctl{margin-left:auto}
+.ctl button{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 10px;cursor:pointer}
+.ctl button:hover{color:var(--ink);border-color:var(--muted)}
 
-/* team */
-.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;padding:16px;border-top:1px solid var(--line);background:#17142a}
-.mate{display:flex;gap:10px;align-items:center;min-width:0}
-.mate .av{width:38px;height:38px;font-size:13px;box-shadow:0 0 0 2px #17142a}
-.mate .name{font-weight:600;font-size:14px}
-.mate .role{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.mate .now{font-size:12.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mate .info{min-width:0}
+.live-body{display:grid;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1000px){.live-body{grid-template-columns:minmax(0,1fr) 300px}}
+.board-scroll{overflow-x:auto;min-width:0}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:700px;font-size:14px}
+thead th{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody.group-head td{padding:14px 12px 6px;font:700 15px var(--display);border:0}
+tbody.group-head .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;background:var(--g)}
+tbody.group-head .count{font:400 12px var(--mono);color:var(--muted);margin-left:6px}
+tbody.rows tr{animation:none}
+tbody.rows td{padding:0 12px;height:46px;border-bottom:1px solid var(--line);vertical-align:middle;background:var(--surface)}
+tbody.rows td:first-child{border-left:4px solid var(--g)}
+tbody.rows tr.arrive td{animation:arrive .9s ease-out}
+@keyframes arrive{0%{background:var(--accent-soft);transform:translateY(-8px);opacity:.2}60%{background:var(--accent-soft)}100%{transform:none;opacity:1}}
+.tid{font:500 12px var(--mono);color:var(--muted);margin-right:8px}
+.ttl{font-weight:500}
+tbody.rows td:first-child{white-space:nowrap}
+.tag{font:400 11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:8px;white-space:nowrap}
+td.status{padding:0!important;width:118px}
+.pill{display:flex;align-items:center;justify-content:center;height:46px;color:var(--on-status);font-weight:600;font-size:13px;background:var(--s);transition:background .5s}
+.who{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:13px}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:600 10px var(--mono);color:#fff;background:hsl(var(--h) 62% 46%);flex:none}
+.av + .av{margin-left:-10px;box-shadow:0 0 0 2px var(--surface)}
+.bar{width:92px;height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--s);transition:width 1.1s cubic-bezier(.3,.7,.2,1),background .5s}
+.pct{white-space:nowrap;font:400 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;margin-left:8px}
+.prog{display:flex;align-items:center}
+.step{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+@media (max-width:1239px){.col-step{display:none}}
+@media (max-width:719px){.col-pr{display:none}table{min-width:560px}}
 
-/* line under the board */
-.line{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 28px;padding-block:26px 40px}
-.line h1{margin:0;font-family:'Chakra Petch',sans-serif;font-size:clamp(26px,3.2vw,40px);font-weight:700;letter-spacing:-.01em}
-.line h1 span{color:var(--accent-hi)}
-.line p{margin:0;font-size:17px;color:var(--soft)}
-footer{border-top:1px solid var(--line)}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-block:20px;font-size:13px;color:var(--muted)}
-.fade{animation:fade .6s ease}
-@keyframes fade{0%{opacity:1}40%{opacity:.25}100%{opacity:1}}
+.feed{border-top:1px solid var(--line);padding:14px 18px;min-width:0}
+@media (min-width:1000px){.feed{border-top:0;border-left:1px solid var(--line)}}
+.feed h3{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--merged);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.feed ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.feed li{font-size:13.5px;line-height:1.4;display:grid;grid-template-columns:44px 1fr;gap:8px;animation:arrive .7s ease-out}
+.feed time{font:400 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.feed b{font-weight:600;color:var(--accent)}
+.under{font-size:15px;color:var(--muted);margin:16px 2px 0}
+.under b{color:var(--ink);font-weight:600}
+
+/* sections */
+section{padding:72px 0 0}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(28px,3.6vw,44px);line-height:1.05;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance;max-width:20ch}
+.sub{color:var(--muted);max-width:60ch;margin:0 0 28px;font-size:17px}
+.team{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.mate{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center}
+.mate .av{width:40px;height:40px;font-size:13px}
+.mate strong{display:block;font-weight:600}
+.mate em{font-style:normal;font:400 12px var(--mono);color:var(--muted);display:block}
+.mate .now{grid-column:1/-1;font-size:13.5px;border-top:1px dashed var(--line);padding-top:10px;color:var(--muted);min-height:2.6em}
+.mate .now b{color:var(--ink);font-weight:500}
+
+.night-line{display:grid;gap:14px}
+@media (min-width:860px){.night-line{grid-template-columns:repeat(3,1fr)}}
+.moment{border-radius:16px;padding:22px;border:1px solid var(--line);background:var(--surface)}
+.moment .hr{font:500 12px var(--mono);letter-spacing:.1em;color:var(--accent)}
+.moment h3{font:700 22px var(--display);letter-spacing:-.015em;margin:8px 0 8px}
+.moment p{margin:0;color:var(--muted)}
+.moment.dark{background:#17122c;border-color:#17122c;color:#f0ebff}
+.moment.dark p{color:#b3acd0}.moment.dark .hr{color:#c9a2ff}
+
+.recap{margin-top:14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);padding:22px;display:grid;gap:18px}
+@media (min-width:860px){.recap{grid-template-columns:260px 1fr;align-items:start}}
+.recap h3{font:700 22px var(--display);margin:0 0 6px}
+.recap .big{display:flex;gap:22px;flex-wrap:wrap}
+.recap .big div{font-size:13px;color:var(--muted)}
+.recap .big b{display:block;font:800 34px var(--display);color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+.recap ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+.recap li{display:grid;grid-template-columns:18px 1fr;gap:10px}
+.recap li i{width:10px;height:10px;border-radius:3px;margin-top:7px;background:var(--c)}
+.recap code{font:400 13px var(--mono);background:var(--sunk);padding:1px 6px;border-radius:5px}
+
+footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header class="wrap top">
-  <div class="brand"><img class="logo" src="logo.webp" alt="">rag3weaver</div>
-  <div class="right">
-    <div class="flags" role="group" data-i18n-aria="language">
-      <button type="button" lang="en" aria-label="English" data-lang="en">🇬🇧</button>
-      <button type="button" lang="fr" aria-label="Français" data-lang="fr">🇫🇷</button>
-    </div>
-    <button type="button" class="soon" aria-disabled="true"><span data-i18n="open"></span><small data-i18n="soon"></small></button>
-  </div>
-</header>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><img src="logo.webp" alt=""> the hive <small>rag3weaver</small></a>
+    <nav>
+      <a class="hide-s" href="#board">The board</a>
+      <a class="hide-s" href="#team">The team</a>
+      <a class="hide-s" href="#night">A night</a>
+      <span class="btn" aria-disabled="true" role="link">Open the hive <span class="soon">soon</span></span>
+    </nav>
+  </header>
 
-<main class="wrap">
-  <section class="board" data-i18n-aria="boardLabel">
-    <div class="bhead">
-      <div>
-        <h2 data-i18n="boardTitle"></h2>
-        <div class="sub" data-i18n="boardSub"></div>
+  <main id="top">
+    <div class="hero">
+      <div class="eyebrow">A work board whose tickets have agents on them</div>
+      <h1>Tickets that <em>close themselves.</em></h1>
+      <p class="lede">Write what you want. A swarm of agents takes the tickets, codes them, reviews each other and merges, all night if it has to. <b>You become the hive mind.</b></p>
+      <div class="cta">
+        <span class="btn primary" aria-disabled="true" role="link">Open the hive <span class="soon">soon</span></span>
+        <a class="btn" href="#board">Watch a night go by ↓</a>
       </div>
-      <div class="tabs" aria-hidden="true"><span class="on" data-i18n="tabBoard"></span><span data-i18n="tabTimeline"></span><span data-i18n="tabMorning"></span></div>
-      <div class="counter" aria-live="off"><span class="live"></span><b id="count">11</b><span data-i18n="counter"></span></div>
     </div>
-    <div class="scroller">
-      <div class="grid" id="grid"></div>
+
+    <div class="live" id="board">
+      <div class="live-bar">
+        <div class="night"><div class="clock" id="clock">22:04</div><span id="phase">tonight</span></div>
+        <div class="stat"><b id="closed">0</b> tickets closed</div>
+        <div class="stat"><b id="busy">0</b> agents working</div>
+        <div class="stat zero"><b>0</b> humans awake</div>
+        <div class="ctl"><button id="toggle" type="button">Pause</button></div>
+      </div>
+      <div class="live-body">
+        <div class="board-scroll">
+          <table>
+            <thead><tr><th>Ticket</th><th>Agents</th><th>Status</th><th>Progress</th><th class="col-pr">PR</th><th class="col-step">Last step</th></tr></thead>
+            <tbody class="group-head" style="--g:var(--working)"><tr><td colspan="6"><span class="dot"></span>In flight<span class="count" id="n-flight"></span></td></tr></tbody>
+            <tbody class="rows" id="g-flight" style="--g:var(--working)"></tbody>
+            <tbody class="group-head" style="--g:var(--queued)"><tr><td colspan="6"><span class="dot"></span>Queue<span class="count" id="n-queue"></span></td></tr></tbody>
+            <tbody class="rows" id="g-queue" style="--g:var(--queued)"></tbody>
+            <tbody class="group-head" style="--g:var(--merged)"><tr><td colspan="6"><span class="dot"></span>Closed tonight<span class="count" id="n-closed"></span></td></tr></tbody>
+            <tbody class="rows" id="g-closed" style="--g:var(--merged)"></tbody>
+          </table>
+        </div>
+        <aside class="feed" aria-live="off">
+          <h3><span class="pulse"></span>Live from the hive</h3>
+          <ul id="feed"></ul>
+        </aside>
+      </div>
     </div>
-    <div class="team" id="team"></div>
-  </section>
+    <p class="under"><b>Nobody is driving this board.</b> It is a simulation of one night in the hive, with sample tickets: the same board your swarms keep while you sleep.</p>
 
-  <div class="line">
-    <h1>Become the hive mind. <span>Control entire swarms of agents.</span></h1>
-    <p data-i18n="morning"></p>
-  </div>
-</main>
+    <section id="team">
+      <h2>A team with roles, not a chatbot.</h2>
+      <p class="sub">An orchestrator splits the work. Coders take tickets. A reviewer reads every pull request. A merge agent lands what is green. Here is what each one is doing right now, on the board above.</p>
+      <div class="team" id="roster"></div>
+    </section>
 
-<footer><div class="wrap"><span data-i18n="footer"></span><span data-i18n="license"></span></div></footer>
+    <section id="night">
+      <h2>What a night in the hive looks like.</h2>
+      <p class="sub">Three moments. Only the first one needs you.</p>
+      <div class="night-line">
+        <div class="moment"><div class="hr">18:30 · YOU</div><h3>Say what you want</h3><p>A sentence, a spec, a customer email. The orchestrator turns it into tickets with their order and their dependencies.</p></div>
+        <div class="moment dark"><div class="hr">22:00 → 07:00 · THE SWARM</div><h3>They work it through</h3><p>Agents take tickets, write the code with its tests, open pull requests, review each other, fix, and merge. Several swarms, several projects, in parallel.</p></div>
+        <div class="moment"><div class="hr">07:30 · YOU AGAIN</div><h3>You know everything</h3><p>One page says what changed, why, and what the team learned on the way. The memory keeps it for the next night.</p></div>
+      </div>
+      <div class="recap">
+        <div>
+          <h3>This morning</h3>
+          <div class="big"><div><b>14</b>merged</div><div><b>1</b>blocked</div><div><b>7</b>things learned</div></div>
+        </div>
+        <ul>
+          <li style="--c:var(--merged)"><i></i><span>The xlsx catalogue is ingested: 18 columns profiled, 2 312 vehicles, price and fuel filters live.</span></li>
+          <li style="--c:var(--merged)"><i></i><span>The blank screen without WebGPU is fixed: the engine falls back to WebGL in <code>src/engine/Engine.ts</code>.</span></li>
+          <li style="--c:var(--blocked)"><i></i><span>#44 is blocked: a 3D model file is missing from the drop. Everything else went around it.</span></li>
+          <li style="--c:var(--accent)"><i></i><span>Learned, and kept: scatter density belongs in a vertex attribute, not in a texture.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>the hive · rag3weaver, a Luciform Research product. Sample data throughout.</span>
+    <span>Source-available (LRSL) · agent costs measured by nect4r</span>
+  </footer>
+</div>
 
 <script>
-const T = {
-  en: {
-    language: 'Language', open: 'Open the hive', soon: 'soon', boardLabel: 'The hive’s board, working on its own',
-    boardTitle: 'Quest: the vehicles site', boardSub: 'Night of 4 December · 9 tickets · 7 agents',
-    tabBoard: 'Board', tabTimeline: 'Timeline', tabMorning: 'Morning',
-    counter: 'tickets done tonight · 0 humans', feed: 'Live activity',
-    cols: { todo: 'To do', doing: 'In progress', review: 'In review', merged: 'Merged' },
-    status: { todo: 'To do', doing: 'Working', review: 'Reviewing', merged: 'Merged' },
-    prio: { urgent: 'Urgent', high: 'High', normal: 'Normal', low: 'Low' },
-    morning: 'Your agents work all night. In the morning, you know everything.',
-    footer: 'rag3weaver — a Luciform Research product. Sample board.', license: 'Source-available (LRSL).'
-  },
-  fr: {
-    language: 'Langue', open: 'Ouvrir la ruche', soon: 'bientôt', boardLabel: 'Le tableau de la ruche, qui travaille seul',
-    boardTitle: 'Quête : le site des véhicules', boardSub: 'Nuit du 4 décembre · 9 tickets · 7 agents',
-    tabBoard: 'Tableau', tabTimeline: 'Chronologie', tabMorning: 'Matin',
-    counter: 'tickets traités cette nuit · 0 humain', feed: 'En direct',
-    cols: { todo: 'À faire', doing: 'En cours', review: 'En revue', merged: 'Fusionné' },
-    status: { todo: 'À faire', doing: 'En cours', review: 'En revue', merged: 'Fusionné' },
-    prio: { urgent: 'Urgent', high: 'Haute', normal: 'Normale', low: 'Basse' },
-    morning: 'Vos agents travaillent toute la nuit. Le matin, vous savez tout.',
-    footer: 'rag3weaver — un produit de Luciform Research. Tableau d’exemple.', license: 'Source disponible (LRSL).'
+(function(){
+  const $ = id => document.getElementById(id);
+  const AGENTS = {
+    orch:{n:"orchestrator",r:"splits the work",i:"OR",h:275},
+    c1:{n:"coder-1",r:"backend",i:"C1",h:210},
+    c2:{n:"coder-2",r:"backend",i:"C2",h:190},
+    fr:{n:"interface",r:"front end",i:"UI",h:330},
+    da:{n:"ingestion",r:"data",i:"DA",h:28},
+    rv:{n:"reviewer-1",r:"reads every PR",i:"RV",h:150},
+    mg:{n:"merge agent",r:"lands what is green",i:"MG",h:120}
+  };
+  const WORKERS = ["c1","c2","fr","da"];
+  const POOL = [
+    ["Ingest the xlsx catalogue","data","da"],["A vehicle's photo gallery","front","fr"],["The default spending cap","billing","c1"],
+    ["Price and fuel filters","search","c2"],["Fall back to WebGL without WebGPU","engine","c1"],["Expose the scatter seed","engine","c2"],
+    ["Export an invoice as PDF","billing","c1"],["Keyboard shortcuts in the gallery","front","fr"],["Deduplicate vehicles by VIN","data","da"],
+    ["Rate limit per customer key","api","c2"],["Empty state of the search page","front","fr"],["Nightly backup of the catalogue","ops","c1"],
+    ["Sort results by distance","search","c2"],["Import dealer opening hours","data","da"],["Dark theme for the gallery","front","fr"],
+    ["Retry failed webhooks","api","c1"]
+  ];
+  const LABEL = {todo:"Queued",working:"Working",review:"In review",merged:"Merged",blocked:"Blocked"};
+  const VAR = {todo:"--queued",working:"--working",review:"--review",merged:"--merged",blocked:"--blocked"};
+  let nextId = 47, nextPr = 58, pool = 0, minutes = 22*60+4, closed = 0, timer = null;
+  const tickets = [], rows = new Map(), now = {};
+  const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+  const hhmm = () => { const m = ((minutes % 1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
+  const av = k => `<span class="av" style="--h:${AGENTS[k].h}" title="${AGENTS[k].n}">${AGENTS[k].i}</span>`;
+
+  function add(status){
+    const p = POOL[pool++ % POOL.length];
+    const t = {id:nextId++, title:p[0], tag:p[1], pref:p[2], status:status||"todo", agent:null, rev:false, progress:0, pr:null, step:"waiting for an agent", ticks:0, fixed:false, willBlock: p[0].indexOf("gallery")>=0 && Math.random()<.6};
+    tickets.push(t); return t;
   }
-};
-const COLS = ['todo', 'doing', 'review', 'merged'];
-const COLOR = { todo: 'var(--todo)', doing: 'var(--doing)', review: 'var(--review)', merged: 'var(--merged)' };
-const PRIO = { urgent: 'var(--urgent)', high: 'var(--high)', normal: '#b9b2d9', low: '#7d75a3' };
-const TAG = { frontend: '#22c3e6', data: '#2fd38a', bug: '#ff5d73', backend: '#ffb020', docs: '#b9b2d9', seo: '#7c8cff', '3d': '#e0a6e4' };
-const AGENTS = {
-  orch:  { name: '@orchestrateur', ini: 'OR', color: '#b763bd', role: { en: 'Orchestrator', fr: 'Orchestrateur' }, idle: { en: 'planning the next tickets', fr: 'prépare les tickets suivants' } },
-  c2:    { name: '@codeur-2', ini: 'C2', color: '#ffb020', role: { en: 'Coder', fr: 'Codeur' }, idle: { en: 'picking the next ticket', fr: 'prend le ticket suivant' } },
-  c3:    { name: '@codeur-3', ini: 'C3', color: '#ff8a3d', role: { en: 'Coder', fr: 'Codeur' }, idle: { en: 'picking the next ticket', fr: 'prend le ticket suivant' } },
-  ui:    { name: '@interface', ini: 'IF', color: '#22c3e6', role: { en: 'Front-end', fr: 'Front' }, idle: { en: 'polishing the gallery', fr: 'peaufine la galerie' } },
-  data:  { name: '@ingestion', ini: 'IN', color: '#2fd38a', role: { en: 'Data', fr: 'Données' }, idle: { en: 'profiling the next file', fr: 'profile le fichier suivant' } },
-  rev:   { name: '@relecteur-2', ini: 'R2', color: '#7c8cff', role: { en: 'Reviewer', fr: 'Relecteur' }, idle: { en: 'reading the diffs', fr: 'lit les diffs' } },
-  merge: { name: '@merge', ini: 'MG', color: '#e0a6e4', role: { en: 'Merge', fr: 'Merge' }, idle: { en: 'watching the CI', fr: 'surveille la CI' } }
-};
-// Each ticket's keyframes: [second, column, agent, progress]; progress runs linearly to the next keyframe of the same column.
-const TICKETS = [
-  { id: 53, title: { en: 'Price and fuel filters', fr: 'Filtres prix et carburant' }, prio: 'high', tags: ['frontend'], due: 5,
-    k: [[0, 'todo', null, 0], [2, 'todo', 'c2', 0], [3.5, 'doing', 'c2', 0], [13, 'doing', 'c2', 100], [14, 'review', 'rev', 0], [21.5, 'review', 'rev', 40]] },
-  { id: 54, title: { en: 'The default spending cap', fr: 'Le plafond de dépenses par défaut' }, prio: 'normal', tags: ['backend'], due: 6,
-    k: [[0, 'todo', null, 0], [9, 'todo', 'c3', 0], [10, 'doing', 'c3', 0], [21.5, 'doing', 'c3', 76]] },
-  { id: 55, title: { en: 'A sitemap for the vehicle pages', fr: 'Un plan du site des véhicules' }, prio: 'low', tags: ['seo'], due: 8,
-    k: [[0, 'todo', null, 0], [17, 'todo', 'c2', 0], [18, 'doing', 'c2', 0], [21.5, 'doing', 'c2', 22]] },
-  { id: 51, title: { en: 'Expose the Scatter seed', fr: 'Exposer la graine du Scatter' }, prio: 'low', tags: ['3d'], due: 9,
-    k: [[0, 'todo', null, 0]] },
-  { id: 50, title: { en: 'A vehicle’s photo gallery', fr: 'La galerie photo d’un véhicule' }, prio: 'normal', tags: ['frontend'], due: 4,
-    k: [[0, 'doing', 'ui', 70], [2, 'doing', 'ui', 100], [3, 'review', 'rev', 0], [11, 'review', 'rev', 100], [12, 'merged', 'merge', 100]] },
-  { id: 52, title: { en: 'Ingest the xlsx catalogue', fr: 'Ingérer le catalogue xlsx' }, prio: 'high', tags: ['data'], due: 4,
-    k: [[0, 'doing', 'data', 40], [7, 'doing', 'data', 100], [8, 'review', 'rev', 0], [15, 'review', 'rev', 100], [16, 'merged', 'merge', 100]] },
-  { id: 47, title: { en: 'Blank screen without WebGPU', fr: 'L’écran blanc sans WebGPU' }, prio: 'urgent', tags: ['bug'], due: 4,
-    k: [[0, 'review', 'rev', 30], [5, 'review', 'rev', 100], [6, 'merged', 'merge', 100]] },
-  { id: 45, title: { en: 'The tutorial’s first step', fr: 'Le premier pas du tutoriel' }, prio: 'normal', tags: ['docs'], due: 3,
-    k: [[0, 'merged', 'merge', 100]] },
-  { id: 42, title: { en: 'The Scatter node', fr: 'Le nœud Scatter' }, prio: 'normal', tags: ['3d'], due: 3,
-    k: [[0, 'merged', 'merge', 100]] }
-];
-// The activity: [second, agent, en, fr]; negative seconds are already there when the loop starts.
-const LOG = [
-  [-2, 'merge', 'merged PR #45', 'a fusionné la PR #45'],
-  [-1, 'orch', 'split the quest into 9 tickets', 'a découpé la quête en 9 tickets'],
-  [2, 'ui', 'opened PR #50', 'a ouvert la PR #50'],
-  [2.1, 'orch', 'gave #53 to @codeur-2', 'a confié #53 à @codeur-2'],
-  [5, 'rev', 'finished reviewing #47', 'a fini de relire #47'],
-  [6, 'merge', 'merged PR #47', 'a fusionné la PR #47'],
-  [7, 'data', 'opened PR #52', 'a ouvert la PR #52'],
-  [9, 'orch', 'gave #54 to @codeur-3', 'a confié #54 à @codeur-3'],
-  [11, 'rev', 'finished reviewing #50', 'a fini de relire #50'],
-  [12, 'merge', 'merged PR #50', 'a fusionné la PR #50'],
-  [13, 'c2', 'opened PR #53', 'a ouvert la PR #53'],
-  [15, 'rev', 'finished reviewing #52', 'a fini de relire #52'],
-  [16, 'merge', 'merged PR #52', 'a fusionné la PR #52'],
-  [17, 'orch', 'gave #55 to @codeur-2', 'a confié #55 à @codeur-2']
-];
-const END = 20, LOOP = 22;
-const clock = (s) => { const m = 100 + Math.round(s * 6); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-
-let lang = 'en';
-try { if (localStorage.getItem('hive-lang') === 'fr') lang = 'fr'; } catch (e) { /* none */ }
-
-function stateAt(t) {
-  return TICKETS.map((tk) => {
-    let i = 0;
-    while (i + 1 < tk.k.length && tk.k[i + 1][0] <= t) i++;
-    const [t0, col, agent, p0] = tk.k[i];
-    const next = tk.k[i + 1];
-    let p = p0;
-    if (next && next[1] === col) p = p0 + (next[3] - p0) * Math.min(1, (t - t0) / (next[0] - t0));
-    const hot = (col === 'doing' || col === 'review') && !!next;
-    return { tk, col, agent, p, hot };
-  });
-}
-
-// ── the DOM ──────────────────────────────────────────────────────────
-const grid = document.getElementById('grid');
-const colEls = {};
-for (const c of COLS) {
-  const col = document.createElement('div');
-  col.className = 'col';
-  col.style.setProperty('--c', COLOR[c]);
-  col.innerHTML = '<div class="colhead"><span class="t"></span><span class="n"></span></div><div class="cards"></div>';
-  grid.appendChild(col);
-  colEls[c] = col;
-}
-const feed = document.createElement('aside');
-feed.className = 'feed';
-feed.innerHTML = '<h3></h3><ol></ol>';
-grid.appendChild(feed);
-
-const cardEls = new Map();
-function cardEl(tk) {
-  let el = cardEls.get(tk.id);
-  if (el) return el;
-  el = document.createElement('article');
-  el.className = 'card';
-  el.innerHTML = '<div class="row"><span class="id">#' + tk.id + '</span><span class="prio"></span></div><h3></h3><div class="tags"></div><div class="bar"><i></i></div><div class="foot"><span class="due"></span><span class="status"></span><span class="av"></span></div>';
-  el.querySelector('.tags').innerHTML = tk.tags.map((g) => '<span class="tag" style="--t:' + TAG[g] + '">' + g + '</span>').join('');
-  cardEls.set(tk.id, el);
-  return el;
-}
-
-let lastAgents = new Map(), lastLogCount = -1, lastT = -1;
-function render(t, animate) {
-  const s = stateAt(t);
-  const L = T[lang];
-  // FLIP: where each card was, then where it goes.
-  const before = new Map();
-  if (animate) for (const [id, el] of cardEls) if (el.isConnected) before.set(id, el.getBoundingClientRect());
-  for (const c of COLS) {
-    const list = s.filter((x) => x.col === c);
-    const holder = colEls[c].querySelector('.cards');
-    colEls[c].querySelector('.t').textContent = L.cols[c];
-    colEls[c].querySelector('.n').textContent = list.length;
-    list.forEach((x, i) => {
-      const el = cardEl(x.tk);
-      if (holder.children[i] !== el) holder.insertBefore(el, holder.children[i] ?? null);
-      el.style.setProperty('--c', COLOR[x.col]);
-      el.classList.toggle('hot', x.hot);
-      el.classList.toggle('done', x.col === 'merged');
-      el.querySelector('h3').textContent = x.tk.title[lang];
-      const pr = el.querySelector('.prio');
-      pr.textContent = L.prio[x.tk.prio];
-      pr.style.background = PRIO[x.tk.prio];
-      el.querySelector('.bar i').style.width = Math.round(x.p) + '%';
-      el.querySelector('.due').textContent = (lang === 'fr' ? x.tk.due + ' déc.' : 'Dec ' + x.tk.due);
-      el.querySelector('.status').textContent = L.status[x.col] + (x.col === 'doing' || x.col === 'review' ? ' · ' + Math.round(x.p) + '%' : '');
-      const av = el.querySelector('.av');
-      const a = x.agent ? AGENTS[x.agent] : null;
-      av.className = 'av' + (a ? '' : ' empty');
-      av.textContent = a ? a.ini : '';
-      av.title = a ? a.name : '';
-      if (a) av.style.setProperty('--a', a.color);
-      if (animate && a && lastAgents.has(x.tk.id) && lastAgents.get(x.tk.id) !== x.agent) { void av.offsetWidth; av.classList.add('pop'); }
-      lastAgents.set(x.tk.id, x.agent);
+  function say(who, text){
+    const li = document.createElement("li");
+    li.innerHTML = `<time>${hhmm()}</time><span><b>${who}</b> ${text}</span>`;
+    $("feed").prepend(li);
+    while ($("feed").children.length > 8) $("feed").lastChild.remove();
+  }
+  function render(t, moved){
+    let tr = rows.get(t.id);
+    if (!tr){
+      tr = document.createElement("tr");
+      tr.innerHTML = `<td><span class="tid">#${t.id}</span><span class="ttl"></span><span class="tag"></span></td><td><span class="who"></span></td><td class="status"><span class="pill"></span></td><td><span class="prog"><span class="bar"><i></i></span><span class="pct"></span></span></td><td class="col-pr"><span class="step pr"></span></td><td class="col-step"><span class="step last"></span></td>`;
+      tr.querySelector(".ttl").textContent = t.title; tr.querySelector(".tag").textContent = t.tag;
+      rows.set(t.id, tr); moved = true;
+    }
+    const s = `var(${VAR[t.status]})`;
+    tr.style.setProperty("--s", s);
+    tr.querySelector(".pill").textContent = LABEL[t.status];
+    tr.querySelector(".who").innerHTML = (t.agent ? av(t.agent) : "") + (t.rev ? av("rv") : "") + (t.status==="merged" ? av("mg") : "") + (t.agent ? "" : "<span>unassigned</span>");
+    tr.querySelector(".bar i").style.width = t.progress + "%";
+    tr.querySelector(".pct").textContent = t.progress + " %";
+    tr.querySelector(".pr").textContent = t.pr ? "#" + t.pr : "—";
+    tr.querySelector(".last").textContent = t.step;
+    const g = t.status==="todo" ? "g-queue" : t.status==="merged" ? "g-closed" : "g-flight";
+    const body = $(g);
+    if (tr.parentNode !== body){ g==="g-closed" ? body.prepend(tr) : body.append(tr); moved = true; }
+    if (moved){ tr.classList.remove("arrive"); void tr.offsetWidth; tr.classList.add("arrive"); }
+  }
+  function counts(){
+    const q = $("g-queue").children.length, f = $("g-flight").children.length;
+    $("n-queue").textContent = q + (q===1?" ticket":" tickets");
+    $("n-flight").textContent = f + (f===1?" ticket":" tickets");
+    $("n-closed").textContent = closed + " since 22:00";
+    $("closed").textContent = closed;
+    $("clock").textContent = hhmm();
+    const busy = new Set();
+    tickets.forEach(t => { if (t.status==="working"||t.status==="blocked") busy.add(t.agent); if (t.status==="review") busy.add("rv"); });
+    $("busy").textContent = busy.size;
+    Object.keys(AGENTS).forEach(k => { const el = $("now-"+k); if (el) el.innerHTML = now[k] || "idle, watching the queue"; });
+  }
+  function tick(){
+    minutes += rnd(5,9);
+    if (minutes >= 24*60 + 7*60 + 30){ minutes = 22*60 + rnd(0,6); closed = 0; say("the hive","starts a new night"); }
+    Object.keys(now).forEach(k => delete now[k]);
+    tickets.slice().forEach(t => {
+      const a = t.agent && AGENTS[t.agent].n;
+      if (t.status==="working"){
+        if (t.willBlock && t.progress > 45){ t.status="blocked"; t.willBlock=false; t.ticks=0; t.step="a 3D model file is missing"; say("@"+a,`is blocked on <b>#${t.id}</b>: a file is missing`); now[t.agent]=`blocked on <b>#${t.id}</b>, asked ingestion`; render(t); return; }
+        t.progress = Math.min(100, t.progress + rnd(11,27));
+        t.step = t.progress < 40 ? "reading the code" : t.progress < 75 ? "writing code and tests" : "tests green, cleaning up";
+        now[t.agent] = `codes <b>#${t.id}</b> · ${t.progress} %`;
+        if (t.progress >= 100){ t.status="review"; t.rev=true; t.ticks=0; if(!t.pr) t.pr = nextPr++; t.step="pull request open"; say("@"+a,`opened PR #${t.pr} for <b>#${t.id}</b>`); now[t.agent]=`opened PR #${t.pr}`; }
+        render(t);
+      } else if (t.status==="blocked"){
+        t.ticks++; now[t.agent]=`blocked on <b>#${t.id}</b>`;
+        if (t.ticks>=2){ t.status="working"; t.step="file found, back to work"; say("@ingestion",`found the missing file for <b>#${t.id}</b>`); now.da = now.da || `unblocked <b>#${t.id}</b>`; render(t); }
+      } else if (t.status==="review"){
+        t.ticks++; now.rv = `reviews PR #${t.pr} (<b>#${t.id}</b>)`;
+        if (t.ticks>=2){
+          if (!t.fixed && Math.random()<.3){ t.fixed=true; t.status="working"; t.rev=false; t.progress=72; t.step="one fix asked by the reviewer"; say("@reviewer-1",`asked for one fix on <b>#${t.id}</b>; @${a} is on it`); render(t); }
+          else { t.status="merged"; t.rev=false; t.progress=100; t.step="merged · CI green"; closed++; say("merge agent",`merged <b>#${t.id}</b> · CI green`); now.mg=`merged <b>#${t.id}</b>`; render(t, true); }
+        }
+      }
     });
+    const taken = new Set(tickets.filter(t => t.status==="working"||t.status==="blocked"||t.status==="review").map(t => t.agent));
+    const todo = tickets.filter(t => t.status==="todo");
+    if (todo.length){
+      const t = todo[0];
+      const free = WORKERS.filter(w => !taken.has(w));
+      const who = free.indexOf(t.pref)>=0 ? t.pref : free[0];
+      if (who){ t.agent=who; t.status="working"; t.progress=rnd(4,9); t.step="reading the ticket"; say("@"+AGENTS[who].n,`took <b>#${t.id}</b> · ${t.title}`); now[who]=`took <b>#${t.id}</b>`; render(t); }
+    }
+    if (tickets.filter(t => t.status==="todo").length < 2){
+      const a = add(), b = add(); render(a); render(b);
+      say("orchestrator",`split the next request into <b>#${a.id}</b> and <b>#${b.id}</b>`); now.orch=`split a request into #${a.id} and #${b.id}`;
+    }
+    const done = $("g-closed");
+    while (done.children.length > 5){ const tr = done.lastChild; tr.remove(); rows.forEach((v,k) => { if (v===tr){ rows.delete(k); const i = tickets.findIndex(x => x.id===k); if (i>=0) tickets.splice(i,1); } }); }
+    counts();
   }
-  if (animate) for (const [id, el] of cardEls) {
-    const a = before.get(id); if (!a) continue;
-    const b = el.getBoundingClientRect();
-    const dx = a.left - b.left, dy = a.top - b.top;
-    if (Math.abs(dx) + Math.abs(dy) < 1) continue;
-    el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  }
-  // the counter
-  const merges = LOG.filter((l) => l[0] >= 0 && l[0] <= t && l[2].startsWith('merged')).length;
-  document.getElementById('count').textContent = String(11 + merges);
-  // the feed
-  feed.querySelector('h3').textContent = L.feed;
-  const shown = LOG.filter((l) => l[0] <= t).slice(-7).reverse();
-  if (shown.length !== lastLogCount || !animate) {
-    const ol = feed.querySelector('ol');
-    ol.innerHTML = shown.map((l, i) => {
-      const a = AGENTS[l[1]];
-      return '<li class="' + (animate && i === 0 && lastLogCount >= 0 ? 'new' : '') + '"><span class="av" style="--a:' + a.color + ';box-shadow:none">' + a.ini + '</span><span><span class="when">' + clock(l[0]) + '</span><span class="who">' + a.name + '</span> ' + (lang === 'fr' ? l[3] : l[2]) + '</span></li>';
-    }).join('');
-    lastLogCount = shown.length;
-  }
-  // the team
-  const team = document.getElementById('team');
-  team.innerHTML = Object.entries(AGENTS).map(([key, a]) => {
-    let now = a.idle[lang];
-    const mine = s.find((x) => x.agent === key && (x.col === 'doing' || x.col === 'review') && x.hot);
-    if (mine) now = (mine.col === 'review' ? (lang === 'fr' ? 'relit #' : 'reviewing #') : (lang === 'fr' ? 'code #' : 'coding #')) + mine.tk.id + ' · ' + Math.round(mine.p) + '%';
-    const recent = LOG.filter((l) => l[1] === key && l[0] <= t && t - l[0] < 2.5).pop();
-    if (recent && (key === 'orch' || key === 'merge')) now = lang === 'fr' ? recent[3] : recent[2];
-    return '<div class="mate"><span class="av" style="--a:' + a.color + '">' + a.ini + '</span><span class="info"><span class="name">' + a.name + '</span> <span class="role">' + a.role[lang] + '</span><div class="now">' + now + '</div></span></div>';
-  }).join('');
-  lastT = t;
-}
 
-function applyLang() {
-  document.documentElement.lang = lang;
-  const L = T[lang];
-  document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = L[e.dataset.i18n]; });
-  document.querySelectorAll('[data-i18n-aria]').forEach((e) => { e.setAttribute('aria-label', L[e.dataset.i18nAria]); });
-  document.querySelectorAll('.flags button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-}
-document.querySelectorAll('.flags button').forEach((b) => b.addEventListener('click', () => {
-  lang = b.dataset.lang;
-  try { localStorage.setItem('hive-lang', lang); } catch (e) { /* none */ }
-  applyLang();
-  render(current(), false);
-}));
+  $("roster").innerHTML = Object.keys(AGENTS).map(k => `<div class="mate"><span class="av" style="--h:${AGENTS[k].h}">${AGENTS[k].i}</span><div><strong>${AGENTS[k].n}</strong><em>${AGENTS[k].r}</em></div><div class="now" id="now-${k}"></div></div>`).join("");
+  for (let i=0;i<4;i++) render(add());
+  for (let i=0;i<9;i++) tick();
+  document.querySelectorAll("tr.arrive").forEach(tr => tr.classList.remove("arrive"));
 
-// ── time: a frozen instant (#t-12), the final state when motion is reduced, else a slow loop ──
-const frozen = (location.hash.match(/^#t-(\d+(?:\.\d+)?)$/) || [])[1];
-const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const start = performance.now();
-function current() {
-  if (frozen !== undefined) return Number(frozen);
-  if (reduce) return END;
-  return Math.min(END, ((performance.now() - start) / 1000) % LOOP);
-}
-applyLang();
-render(current(), false);
-if (frozen === undefined && !reduce) {
-  let prev = 0;
-  setInterval(() => {
-    const t = current();
-    if (t < prev) {
-      document.querySelector('.board').classList.remove('fade');
-      void document.body.offsetWidth;
-      document.querySelector('.board').classList.add('fade');
-      lastAgents = new Map(); lastLogCount = -1;
-      render(t, false);
-    } else render(t, true);
-    prev = t;
-  }, 200);
-}
+  const btn = $("toggle");
+  function play(on){ if (on && !timer){ timer = setInterval(tick, 1500); btn.textContent="Pause"; } else if (!on && timer){ clearInterval(timer); timer=null; btn.textContent="Play"; } }
+  btn.addEventListener("click", () => play(!timer));
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calm){ btn.textContent="Play"; } else { play(true); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { if (timer){ clearInterval(timer); timer=null; btn.dataset.auto="1"; } } else if (btn.dataset.auto){ delete btn.dataset.auto; play(true); } });
+})();
 </script>
 </body>
 </html>
