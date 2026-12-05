@@ -112,12 +112,32 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 
 ## 6. L'inférence et le paiement
 
-- **L'inférence se choisit par agent**, dans la déclaration des agents (`dataflow/agents.json`), par les déclarations de
-  modèle qui existent (`model_source`) :
-  - ses propres clés, au coffre local ;
-  - un modèle local (un `llama-server` ou un service d'embarquement local) ;
-  - des crédits nect4r : un point d'accès compatible OpenAI, appelé avec le jeton de la machine, et compté par le
-    registre d'usage de nect4r. Dans ce cas, nect4r voit les invites qu'on lui envoie, et l'IDE le dit à la personne.
+- **Par défaut, l'organisation règle l'inférence une fois** (précision de Lucie, 5 décembre 2026) ; « chacun son
+  inférence sur sa machine » n'est qu'un mode, que l'organisation permet ou non à ses membres (une valeur déclarée).
+  - **Un coffre minimal dans la ruche**, la brique du trousseau de t0w3r, sans passer par t0w3r : l'admin y entre les
+    clés d'API de l'organisation. Une clé n'est jamais montrée après sa saisie ; elle se remplace ou se retire.
+  - **Trois emplacements de modèles déclarés**, chacun « fournisseur + modèle + poignée de clé », sur les déclarations
+    de modèle qui existent (`model_source`) :
+    1. **le grand modèle** des agents ;
+    2. **le modèle d'embarquement**, pour que l'embarquement ne se paie pas chez nous ;
+    3. **le petit modèle rapide** : le classifieur du mode automatique et les tâches légères (titres, résumés), avec
+       un repli déclaré sur le grand modèle s'il est vide.
+  - **Un préréglage « une clé remplit les trois »**, pour qu'une organisation commence en un geste.
+  - **L'index est lié à son modèle d'embarquement** : en changer, c'est réindexer. L'IDE le dit **avant**, avec
+    l'estimation (`estimate` : fichiers, durée, coût), et rien ne change sans l'accord.
+  - **Comment les clés de l'organisation servent les machines des membres** : la question est posée à Lucie.
+    - **(a) Distribuées chiffrées aux machines.** Le hub ou le coffre les porte, chaque machine les reçoit pour sa
+      licence. C'est simple pour l'inférence, mais une clé vit alors sur chaque machine, et une révocation se court
+      après.
+    - **(b) Jamais sur les machines** (recommandation de c7). Les machines appellent nect4r en « Bring your keys » :
+      nect4r tient les clés de l'organisation, mesure par personne et par ticket, et applique les plafonds. Une clé ne
+      sort pas de chez nous, et elle se révoque en un point. **La conséquence à dire avant de choisir** : avec (b),
+      les invites passent par nect4r, et, si l'emplacement d'embarquement est servi ainsi, **le texte du code
+      embarqué aussi**. Cela contredit « le hub ne voit jamais le code » (§ 4) pour nect4r. Je proposerais donc (b)
+      pour le grand et le petit modèle, et pour l'embarquement le choix déclaré entre nect4r et **un modèle
+      d'embarquement local à la machine** (le service d'embarquement existe), la valeur par défaut étant à trancher.
+  - **Le mode « ses propres clés »**, s'il est permis : la clé au coffre local de la machine, comme avant.
+  - Dans tous les cas, quand nect4r voit les invites, l'IDE le dit à la personne.
 - **Stripe** est un **connecteur**, au format de t0w3r-main (`templates/connectors/stripe/`) : session de paiement,
   portail client, et les webhooks comme route déclarée du hub, à la signature vérifiée. Un webhook change un
   `Entitlement` ; le hub émet la licence suivante. L'interrupteur `payments` choisit l'instance du connecteur (test ou
@@ -135,7 +155,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 | T1 | l'application : sidecar, icône de barre, notifications, lien `rag3weaver://`, mises à jour signées ; Linux | T0, H2 |
 | S1 | Stripe en mode test, comme connecteur ; webhooks → droits → licence | H3, connecteurs K1-K3 |
 | R1 | le relais, interrupteur à `lucie` ; puis l'étude du chiffrement de bout en bout | H2 |
-| I1 | l'inférence par agent, crédits nect4r compris | H2 |
+| I1 | le coffre minimal de l'organisation, les trois emplacements de modèles et leur préréglage ; puis la variante que Lucie choisit pour servir les machines | H2 |
 | H4 | le hub sur Cloud Run et PostgreSQL, avant d'inviter quelqu'un | H1-H3 |
 
 **Ce qui est réutilisé** : les backends déclarés et leurs routes, `public_entry` (l'entrée publique du hub), la crate de
