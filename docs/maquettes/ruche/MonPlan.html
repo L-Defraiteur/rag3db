@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My Plan</title>
+<link rel="stylesheet" href="parcours.css">
+<style>
+.grid{display:grid;gap:20px;margin-top:20px}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}}
+.summary,.seats,.lic{padding:26px;display:flex;flex-direction:column;gap:12px}
+.name{display:flex;align-items:center;gap:12px;font:800 30px var(--display)}
+.amount{font-size:20px;font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.summary .note{margin:0}
+.seats h2,.lic h2{font:700 20px var(--display);margin:0}
+.seats ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.seats li{display:flex;align-items:center;gap:12px}
+.seats li > span:last-child{display:flex;flex-direction:column;font-size:14px;line-height:1.3}
+.seats li.pending{opacity:.7}
+.seats .btn{align-self:flex-start}
+.lic{margin-top:20px}
+.lic .note{margin:0}
+.lic table{width:100%;border-collapse:collapse;font-size:15px}
+.lic th{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}
+.lic td{padding:12px 0;border-bottom:1px solid var(--line)}
+.lic tr:last-child td{border-bottom:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="Main.html"><img src="logo.webp" alt=""> <span data-i18n="brand">the hive</span> <small>rag3weaver</small></a>
+    <nav><a class="hide-s" href="Machines.html" data-i18n="machines">My machines</a><a class="hide-s" href="MonPlan.html" data-i18n="plan" aria-current="page">My plan</a><a class="lang-link" href="#">Français</a><span class="me"><span class="av" style="--h:265">SP</span></span></nav>
+  </header>
+  <nav class="journey" data-i18n-aria="journeyLabel"><a href="Compte.html"><b>1</b><span data-i18n="j1"></span></a><a href="Plan.html"><b>2</b><span data-i18n="j2"></span></a><a href="AjouterMachine.html"><b>3</b><span data-i18n="j3"></span></a><a href="Machines.html"><b>4</b><span data-i18n="j4"></span></a><a href="PremiereOuverture.html"><b>5</b><span data-i18n="j5"></span></a><a href="MonPlan.html" aria-current="page"><b>6</b><span data-i18n="j6"></span></a></nav>
+  <main>
+    <div class="eyebrow" data-i18n="eyebrow"></div>
+    <h1 class="page-title" data-i18n="h"></h1>
+    <div class="grid">
+      <section class="card summary">
+        <div class="name"><span data-i18n="planName"></span><span class="pill" style="--c:var(--merged)"><i></i>Stripe</span></div>
+        <div class="amount"><span class="price">[PRICE]</span> <span class="muted" data-i18n="per"></span></div>
+        <p class="facts"><span data-i18n="seats"></span><span data-i18n="renew"></span></p>
+        <div class="acts"><a class="btn primary" href="#"><span data-i18n="billing"></span> ↗</a><a class="btn" href="#" data-i18n="addSeat"></a><a class="btn quiet" href="Plan.html" data-i18n="change"></a></div>
+        <p class="note" data-i18n="billingNote"></p>
+      </section>
+      <section class="card seats">
+        <h2 data-i18n="seatsT"></h2>
+        <ul>
+          <li><span class="av" style="--h:265">SP</span><span><b data-i18n="sample"></b><span class="muted" data-i18n="owner"></span></span></li>
+          <li><span class="av" style="--h:150">AM</span><span><b>a.martin@example.com</b><span class="muted" data-i18n="member"></span></span></li>
+          <li class="pending"><span class="av" style="--h:40">?</span><span><b>j.dupont@example.com</b><span class="muted" data-i18n="pending"></span></span></li>
+        </ul>
+        <a class="btn small" href="#" data-i18n="invite"></a>
+      </section>
+    </div>
+    <section class="card lic">
+      <h2 data-i18n="licT"></h2><p class="note" data-i18n="licS"></p>
+      <table>
+        <thead><tr><th data-i18n="thM"></th><th data-i18n="thUntil"></th><th data-i18n="thState"></th></tr></thead>
+        <tbody>
+          <tr><td><b>luciepc</b> <span class="muted">Linux</span></td><td data-i18n="d1"></td><td><span class="pill" style="--c:var(--merged)"><i></i><span data-i18n="valid"></span></span></td></tr>
+          <tr><td><b>tablette</b> <span class="muted">Linux</span></td><td data-i18n="d2"></td><td><span class="pill" style="--c:var(--merged)"><i></i><span data-i18n="valid"></span></span></td></tr>
+          <tr><td><b>mac-mini</b> <span class="muted">macOS</span></td><td data-i18n="d3"></td><td><span class="pill" style="--c:var(--working)"><i></i><span data-i18n="renewNext"></span></span></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <footer><span data-i18n="foot1"></span><span data-i18n="foot2"></span></footer>
+</div>
+<script>
+window.TEXTS = {
+ "en": {
+  "brand": "the hive",
+  "journeyLabel": "The newcomer’s journey",
+  "eyebrow": "Step 6 · your plan",
+  "h": "Your plan.",
+  "planName": "Team",
+  "seats": "3 seats · 2 taken",
+  "renew": "Renews on 5 January 2027",
+  "per": "per seat, per month",
+  "billing": "Manage billing",
+  "billingNote": "Invoices, card and cancellation are on Stripe’s customer portal.",
+  "addSeat": "Add a seat",
+  "change": "Change plan",
+  "seatsT": "Seats",
+  "owner": "owner",
+  "member": "member",
+  "pending": "invitation sent",
+  "invite": "Invite someone",
+  "licT": "Licences",
+  "licS": "Each machine holds a licence signed by the hive, renewed at each call. A machine offline keeps working until its licence ends.",
+  "thM": "Machine",
+  "thUntil": "Valid until",
+  "thState": "State",
+  "valid": "valid",
+  "renewNext": "renewed at its next call",
+  "d1": "12 December 2026",
+  "d2": "12 December 2026",
+  "d3": "8 December 2026"
+ },
+ "fr": {
+  "brand": "la ruche",
+  "journeyLabel": "Le parcours d’un nouveau venu",
+  "eyebrow": "Étape 6 · votre plan",
+  "h": "Votre plan.",
+  "planName": "Équipe",
+  "seats": "3 sièges · 2 pris",
+  "renew": "Se renouvelle le 5 janvier 2027",
+  "per": "par siège, par mois",
+  "billing": "Gérer la facturation",
+  "billingNote": "Factures, carte et résiliation sont sur le portail client de Stripe.",
+  "addSeat": "Ajouter un siège",
+  "change": "Changer de plan",
+  "seatsT": "Sièges",
+  "owner": "propriétaire",
+  "member": "membre",
+  "pending": "invitation envoyée",
+  "invite": "Inviter quelqu’un",
+  "licT": "Licences",
+  "licS": "Chaque machine tient une licence signée par la ruche, renouvelée à chaque appel. Une machine hors ligne continue de travailler jusqu’à la fin de sa licence.",
+  "thM": "Machine",
+  "thUntil": "Valable jusqu’au",
+  "thState": "État",
+  "valid": "valable",
+  "renewNext": "renouvelée à son prochain appel",
+  "d1": "12 décembre 2026",
+  "d2": "12 décembre 2026",
+  "d3": "8 décembre 2026"
+ }
+};
+
+</script>
+<script src="parcours.js"></script>
+</body>
+</html>

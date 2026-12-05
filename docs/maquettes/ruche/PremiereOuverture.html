@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>First Opening</title>
+<link rel="stylesheet" href="parcours.css">
+<style>
+.app{margin-top:28px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--sunk);font-size:12px;color:var(--muted)}
+.lights{display:inline-flex;gap:6px}.lights i{width:11px;height:11px;border-radius:99px;background:var(--line)}
+.inside{display:grid;grid-template-columns:1fr}
+@media (min-width:860px){.inside{grid-template-columns:200px minmax(0,1fr)}}
+.rail{display:flex;flex-direction:column;gap:2px;padding:14px;border-right:1px solid var(--line);font-weight:500;font-size:14px}
+.rail a{padding:8px 10px;border-radius:8px;color:var(--muted)}
+.rail a.on{background:var(--accent-soft);color:var(--ink)}
+.repo{margin-top:auto;padding:10px;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.repo .mono{font-size:11px;overflow-wrap:anywhere}
+.first{padding:34px clamp(18px,4vw,56px);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.hex{width:64px;height:64px;background:var(--accent-soft);clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.first h2{font:800 30px var(--display);margin:0}
+.composer{width:100%;max-width:720px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.composer label{font-weight:600}
+.composer .row{display:flex;gap:8px}
+.composer input{flex:1;min-width:0;font:15px var(--body);padding:12px 14px;border-radius:10px;border:1px solid var(--accent);background:var(--surface);color:var(--ink)}
+.inf{width:100%;max-width:720px;text-align:left;margin-top:10px}
+.inf h3{font:700 18px var(--display);margin:0}
+.inf .note{margin:2px 0 10px}
+.choices{display:grid;gap:10px}
+@media (min-width:760px){.choices{grid-template-columns:repeat(3,1fr)}}
+.choice{display:flex;gap:10px;align-items:flex-start;padding:14px;border-radius:12px;border:1px solid var(--line);cursor:pointer;background:var(--surface)}
+.choice:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.choice input{margin-top:4px;accent-color:var(--accent)}
+.choice > span{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.choice b{color:var(--ink);font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="Main.html"><img src="logo.webp" alt=""> <span data-i18n="brand">the hive</span> <small>rag3weaver</small></a>
+    <nav><a class="hide-s" href="Machines.html" data-i18n="machines">My machines</a><a class="hide-s" href="MonPlan.html" data-i18n="plan">My plan</a><a class="lang-link" href="#">Français</a><span class="me"><span class="av" style="--h:265">SP</span></span></nav>
+  </header>
+  <nav class="journey" data-i18n-aria="journeyLabel"><a href="Compte.html"><b>1</b><span data-i18n="j1"></span></a><a href="Plan.html"><b>2</b><span data-i18n="j2"></span></a><a href="AjouterMachine.html"><b>3</b><span data-i18n="j3"></span></a><a href="Machines.html"><b>4</b><span data-i18n="j4"></span></a><a href="PremiereOuverture.html" aria-current="page"><b>5</b><span data-i18n="j5"></span></a><a href="MonPlan.html"><b>6</b><span data-i18n="j6"></span></a></nav>
+  <main>
+    <div class="eyebrow" data-i18n="eyebrow"></div>
+    <h1 class="page-title" data-i18n="h"></h1>
+    <p class="lede" data-i18n="lede"></p>
+    <div class="app card">
+      <div class="bar"><span class="lights"><i></i><i></i><i></i></span><span class="mono" data-i18n="win"></span></div>
+      <div class="inside">
+        <aside class="rail"><a class="on" data-i18n="side1"></a><a data-i18n="side2"></a><a data-i18n="side3"></a><a data-i18n="side4"></a>
+          <div class="repo"><span class="muted" data-i18n="repo"></span><span class="mono" data-i18n="repoV"></span></div></aside>
+        <section class="first">
+          <div class="hex" aria-hidden="true"></div>
+          <h2 data-i18n="empty"></h2>
+          <form class="composer" onsubmit="return false"><label for="t" data-i18n="write"></label>
+            <div class="row"><input id="t" type="text" data-ph="ph"><button class="btn primary" type="submit" data-i18n="send"></button></div></form>
+          <div class="inf">
+            <h3 data-i18n="infT"></h3><p class="note" data-i18n="infS"></p>
+            <div class="choices" role="radiogroup">
+              <label class="choice"><input type="radio" name="inf" checked><span><b data-i18n="k1"></b><span data-i18n="k1d"></span></span></label>
+              <label class="choice"><input type="radio" name="inf"><span><b data-i18n="k2"></b><span data-i18n="k2d"></span></span></label>
+              <label class="choice"><input type="radio" name="inf"><span><b data-i18n="k3"></b><span data-i18n="k3d"></span></span></label>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer><span data-i18n="foot1"></span><span data-i18n="foot2"></span></footer>
+</div>
+<script>
+window.TEXTS = {
+ "en": {
+  "brand": "the hive",
+  "journeyLabel": "The newcomer’s journey",
+  "eyebrow": "Step 5 · the app opens",
+  "h": "Your hive, the first time.",
+  "lede": "The desktop app opens on an empty hive. One ticket is enough to start: the orchestrator turns it into work.",
+  "win": "rag3weaver — luciepc",
+  "side1": "Board",
+  "side2": "Machines",
+  "side3": "Memory",
+  "side4": "Settings",
+  "empty": "Your hive is empty.",
+  "write": "Write your first ticket",
+  "ph": "« Fix the blank screen without WebGPU », « a quest: the vehicles page »…",
+  "send": "Start",
+  "infT": "Who answers your agents?",
+  "infS": "Choose a default; each agent can change it later.",
+  "k1": "My keys",
+  "k1d": "OpenAI, Anthropic, Gemini… kept in this machine’s vault, never sent to us.",
+  "k2": "A local model",
+  "k2d": "A model running on this machine or your network. Nothing leaves it.",
+  "k3": "nect4r credits",
+  "k3d": "One account for every model, the exact cost of each task.",
+  "repo": "Code indexed",
+  "repoV": "~/code/site-vehicules · 2 repositories"
+ },
+ "fr": {
+  "brand": "la ruche",
+  "journeyLabel": "Le parcours d’un nouveau venu",
+  "eyebrow": "Étape 5 · l’application s’ouvre",
+  "h": "Votre ruche, la première fois.",
+  "lede": "L’application de bureau s’ouvre sur une ruche vide. Un ticket suffit pour commencer : l’orchestrateur en fait du travail.",
+  "win": "rag3weaver — luciepc",
+  "side1": "Tableau",
+  "side2": "Machines",
+  "side3": "Mémoire",
+  "side4": "Réglages",
+  "empty": "Votre ruche est vide.",
+  "write": "Écrivez votre premier ticket",
+  "ph": "« Corrige l’écran blanc sans WebGPU », « une quête : la page des véhicules »…",
+  "send": "Lancer",
+  "infT": "Qui répond à vos agents ?",
+  "infS": "Choisissez un défaut ; chaque agent pourra en changer.",
+  "k1": "Mes clés",
+  "k1d": "OpenAI, Anthropic, Gemini… gardées dans le coffre de cette machine, jamais envoyées chez nous.",
+  "k2": "Un modèle local",
+  "k2d": "Un modèle qui tourne sur cette machine ou votre réseau. Rien n’en sort.",
+  "k3": "Des crédits nect4r",
+  "k3d": "Un compte pour tous les modèles, le coût exact de chaque tâche.",
+  "repo": "Code indexé",
+  "repoV": "~/code/site-vehicules · 2 dépôts"
+ }
+};
+window.onLang = (lang, t) => { document.querySelectorAll("[data-ph]").forEach((e) => { e.placeholder = t(e.dataset.ph); }); };
+</script>
+<script src="parcours.js"></script>
+</body>
+</html>

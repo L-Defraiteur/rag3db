@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hive Sign-in</title>
+<link rel="stylesheet" href="parcours.css">
+<style>
+.signin{display:grid;gap:28px;align-items:start;margin-top:8px}
+@media (min-width:900px){.signin{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+.box{padding:36px;display:flex;flex-direction:column;gap:16px}
+.box .lede{margin-bottom:6px}
+.google{align-self:flex-start;padding:14px 22px;font-size:16px;gap:12px}
+.g{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:99px;background:var(--sunk);font:700 15px var(--display);color:var(--accent)}
+.invite{margin:6px 0 0;padding:12px 14px;border-radius:10px;background:var(--accent-soft);font-size:14px}
+.side{display:flex;flex-direction:column;gap:22px;padding:8px 4px}
+.side h2{font:700 20px var(--display);margin:0 0 6px}
+.side p{margin:0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="Main.html"><img src="logo.webp" alt=""> <span data-i18n="brand">the hive</span> <small>rag3weaver</small></a>
+    <nav><a class="lang-link" href="#">Français</a></nav>
+  </header>
+  <nav class="journey" data-i18n-aria="journeyLabel"><a href="Compte.html" aria-current="page"><b>1</b><span data-i18n="j1"></span></a><a href="Plan.html"><b>2</b><span data-i18n="j2"></span></a><a href="AjouterMachine.html"><b>3</b><span data-i18n="j3"></span></a><a href="Machines.html"><b>4</b><span data-i18n="j4"></span></a><a href="PremiereOuverture.html"><b>5</b><span data-i18n="j5"></span></a><a href="MonPlan.html"><b>6</b><span data-i18n="j6"></span></a></nav>
+  <main class="signin">
+    <section class="card box">
+      <div class="eyebrow" data-i18n="eyebrow"></div>
+      <h1 class="page-title" data-i18n="h"></h1>
+      <p class="lede" data-i18n="lede"></p>
+      <a class="btn google" href="Plan.html"><span class="g" aria-hidden="true">G</span><span data-i18n="google"></span></a>
+      <p class="note" data-i18n="again"></p>
+      <p class="invite" data-i18n="invite"></p>
+    </section>
+    <aside class="side">
+      <div><h2 data-i18n="keepT"></h2><p data-i18n="keep"></p></div>
+      <div><h2 data-i18n="codeT"></h2><p data-i18n="code"></p></div>
+      <p class="note" data-i18n="own"></p>
+    </aside>
+  </main>
+  <footer><span data-i18n="foot1"></span><span data-i18n="foot2"></span></footer>
+</div>
+<script>
+window.TEXTS = {
+ "en": {
+  "brand": "the hive",
+  "journeyLabel": "The newcomer’s journey",
+  "eyebrow": "Step 1 · your account",
+  "h": "Start your hive.",
+  "lede": "One way in: your Google account. The first sign-in creates the account; the next ones sign you in.",
+  "google": "Continue with Google",
+  "again": "Already have an account? The same button signs you in.",
+  "invite": "While the hive opens, sign-ups are by invitation: the link in your invitation brings you here.",
+  "keepT": "What the hive keeps",
+  "keep": "Your Google account identifier, your email address and your name. A session cookie that only the hive reads; we keep its fingerprint, never the cookie. No access to your Google data beyond that.",
+  "codeT": "What stays on your machines",
+  "code": "Your code, your keys and your agents’ work. The hive’s server runs on your machine; it calls us for your account and your plan, nothing enters it.",
+  "own": "Each product has its own accounts: an account on the hive is not an account on nect4r."
+ },
+ "fr": {
+  "brand": "la ruche",
+  "journeyLabel": "Le parcours d’un nouveau venu",
+  "eyebrow": "Étape 1 · votre compte",
+  "h": "Commencez votre ruche.",
+  "lede": "Une seule entrée : votre compte Google. La première connexion crée le compte ; les suivantes vous connectent.",
+  "google": "Continuer avec Google",
+  "again": "Déjà un compte ? Le même bouton vous connecte.",
+  "invite": "Pendant l’ouverture, les inscriptions se font sur invitation : le lien de votre invitation vous amène ici.",
+  "keepT": "Ce que la ruche garde",
+  "keep": "L’identifiant de votre compte Google, votre adresse e-mail et votre nom. Un cookie de session que seule la ruche lit ; nous en gardons l’empreinte, jamais le cookie. Aucun accès à vos données Google au-delà.",
+  "codeT": "Ce qui reste sur vos machines",
+  "code": "Votre code, vos clés et le travail de vos agents. Le serveur de la ruche tourne chez vous ; il nous appelle pour votre compte et votre plan, rien n’y entre.",
+  "own": "Chaque produit a ses comptes : un compte sur la ruche n’est pas un compte sur nect4r."
+ }
+};
+
+</script>
+<script src="parcours.js"></script>
+</body>
+</html>
