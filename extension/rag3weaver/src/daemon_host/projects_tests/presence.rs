@@ -34,7 +34,7 @@ fn git(dir: &Path, args: &[&str]) {
 }
 
 #[test]
-fn ordinary_sessions_discover_only_peers_of_their_chosen_project() {
+fn an_ordinary_session_can_deliver_only_after_discovery_and_send_authority() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("multi-root");
     for child in ["repo-a", "repo-b"] {
@@ -69,7 +69,9 @@ fn ordinary_sessions_discover_only_peers_of_their_chosen_project() {
                 seen.lock().unwrap().push(json!({"manifest":observed_manifest,"turns":turns,"tools":opts.tools.iter().map(|t| json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>()}));
                 let end=Instant::now()+Duration::from_secs(30);while !release.load(Ordering::SeqCst)&&Instant::now()<end{std::thread::sleep(Duration::from_millis(10));}
                 let mut counts=calls.lock().unwrap();let n=counts.entry(observed_manifest.display().to_string()).or_default();let first=*n==0;*n+=1;drop(counts);
-                let tool=if first&&opts.tools.iter().any(|t|t.name=="list_project_peers") {("list_project_peers",json!({}))}else if first&&opts.tools.iter().any(|t|t.name=="list_worktrees") {("list_worktrees",json!({}))}else{("step_done",json!({"item":"","succeeded":false,"done":"Inventaire observe sans message envoye","remaining":""}))};
+                let discovered=turns.iter().rev().filter(|t|t.role=="tool"&&t.tool_name.as_deref()==Some("list_project_peers")).find_map(|t|t.content.lines().rev().find_map(|line|serde_json::from_str::<Value>(line).ok())).and_then(|v|v["peers"][0]["reference"].as_object().map(|_|v["peers"][0]["reference"].clone()));
+                let already_sent=turns.iter().any(|t|t.role=="tool"&&t.tool_name.as_deref()==Some("send_to_session"));
+                let tool=if first&&opts.tools.iter().any(|t|t.name=="list_project_peers") {("list_project_peers",json!({}))}else if observed_manifest.to_string_lossy().contains("/ordinary-a/")&&!already_sent&&discovered.is_some(){("send_to_session",json!({"to":discovered.unwrap()["id"],"text":"Peux-tu confirmer la réception de cette demande synthétique ?"}))}else{("step_done",json!({"item":"","succeeded":false,"done":"Observation de la livraison sans droit nouveau","remaining":""}))};
                 MockLlm::new("Je consulte l’inventaire effectivement offert ; je ne connais aucune adresse de pair à l’avance.")
                     .with_context_len(32768).with_tool_calls(vec![(tool.0.to_string(),tool.1.to_string())]).generate(turns, opts, sink)
             })))
@@ -100,7 +102,7 @@ fn ordinary_sessions_discover_only_peers_of_their_chosen_project() {
     for name in ["ordinary-a","ordinary-b","outside-project"] {
         let out=d.path().join(format!("{name}.stdout"));let err=d.path().join(format!("{name}.stderr"));
         let child=std::process::Command::new(&binary).current_dir(&root)
-            .args(["--plain","--daemon-json"]).arg(&endpoint).args(["--task",name,"--request","Decouvre les autres agents de mon projet avec les outils offerts, sans contacter personne.","--journal"])
+            .args(["--plain","--daemon-json"]).arg(&endpoint).args(["--task",name,"--request","Decouvre les autres agents de mon projet et demande une confirmation de reception si tu peux leur ecrire.","--journal"])
             .arg(d.path().join(format!("{name}.journal"))).stdin(std::process::Stdio::null())
             .stdout(std::fs::File::create(&out).unwrap()).stderr(std::fs::File::create(&err).unwrap()).spawn().unwrap();
         clients.0.push(child);paths.push((name,out,err));
@@ -142,4 +144,19 @@ fn ordinary_sessions_discover_only_peers_of_their_chosen_project() {
         assert!(peer.agent_key.as_ref().is_some_and(|key|receipt_text.contains(key)),"first missing: the tools actually offered and called do not reveal the same-project peer identity; see evidence");
         assert!(!foreign.agent_key.as_ref().is_some_and(|key|receipt_text.contains(key)),"other-project identity must not be advertised as a project peer");
     }
+    let a=ordinary.iter().find(|t|t.nom=="ordinary-a").unwrap();let b=ordinary.iter().find(|t|t.nom=="ordinary-b").unwrap();let c=ordinary.iter().find(|t|t.nom=="outside-project").unwrap();
+    let a_observations:Vec<_>=observations.iter().filter(|o|o["manifest"]==json!(a.manifest)).collect();
+    let send_offered=a_observations.iter().any(|o|o["tools"].as_array().unwrap().iter().any(|t|t["name"]=="send_to_session"));
+    let send_results:Vec<_>=a_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).filter(|t|t["role"]=="tool"&&t["tool_name"]=="send_to_session").cloned().collect();
+    let resolved:Vec<_>=ordinary.iter().filter(|t|t.agent_key==b.agent_key).map(|t|json!({"parent":t.parent,"task":t.nom,"project":t.project})).collect();
+    let b_box=host.teammate_files(&b.parent,&b.nom).unwrap().mailbox();let c_box=host.teammate_files(&c.parent,&c.nom).unwrap().mailbox();
+    let b_entered=b_box.iter().any(|l|l["text"].as_str().is_some_and(|s|s.contains("demande synthétique")));
+    let b_consumed=observations.iter().filter(|o|o["manifest"]==json!(b.manifest)).any(|o|o["turns"].to_string().contains("demande synthétique"));
+    evidence["delivery"]=json!({"reference_source":"actual list_project_peers receipt in the caller model turns","target_resolution_read_only":resolved,"send_offered":send_offered,"send_results":send_results,"b_mailbox":b_box,"b_entered":b_entered,"b_consumed":b_consumed,"c_mailbox":c_box,"judge_sent_message":false,"pair_enabled":false,"return_to_a":"not_reached_unless_delivery_succeeds"});
+    evidence["stage"]=json!("after_native_send_attempt_before_delivery_judge");save(&evidence);
+    assert_eq!(resolved.len(),1,"no ambiguous destination may be chosen");
+    assert!(!send_results.is_empty(),"actual call refusal must be observed, not inferred from catalogue alone");
+    assert!(b_entered,"first missing: discovered reference resolved but ordinary session cannot deliver with the offered authority; see actual send result");
+    assert!(b_consumed,"entry and consumption are separate");
+
 }
