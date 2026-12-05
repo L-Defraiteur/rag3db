@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use super::declaration::InfraDeclaration;
 
@@ -281,25 +281,193 @@ pub struct Environment {
     pub secrets: BTreeMap<String, String>,
 }
 
+fn name_ok(n: &str) -> bool {
+    n.as_bytes().first().is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        && n.len() <= 63
+        && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+fn variable_ok(n: &str) -> bool {
+    n.as_bytes().first().is_some_and(|b| b.is_ascii_alphabetic() || *b == b'_')
+        && n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
 impl DeclarationV2 {
     /// Reads and checks a version 2 declaration; a refusal says what, where, and never repeats a value.
     pub fn parse(text: &str) -> Result<Self, String> {
-        let _ = text;
-        Err("infra declaration v2: reading not written yet".into())
+        let d: Self = serde_json::from_str(text).map_err(|e| format!("infra declaration: {e}"))?;
+        d.check()?;
+        Ok(d)
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.version != 2 {
+            return Err(format!("infra declaration: version {} is not 2", self.version));
+        }
+        if !name_ok(&self.project) || !name_ok(&self.environment) || !name_ok(&self.target.adapter) {
+            return Err("infra declaration: project, environment and adapter are lowercase names".into());
+        }
+        let handle_prefix = format!("secret://vault/{}/{}/", self.project, self.environment);
+        let patterns = crate::script::secrets::shipped_patterns();
+        for (name, s) in &self.services {
+            let at = |what: String| format!("infra declaration, service {name}: {what}");
+            if !name_ok(name) {
+                return Err(at("a service name is a lowercase name".into()));
+            }
+            if s.role == Role::Cron && s.schedule.is_none() {
+                return Err(at("a cron declares its schedule".into()));
+            }
+            if s.source.is_none() && self.target.adapter != "systemd" {
+                return Err(at("a service declares its source (git, image or binary)".into()));
+            }
+            if s.build.is_some() && !matches!(s.source, Some(Source::Git(_))) {
+                return Err(at("build applies to a source in git only".into()));
+            }
+            if let Some(i) = s.resources.as_ref().and_then(|r| r.instances.as_ref()) {
+                if i.min > i.max {
+                    return Err(at(format!("instances: min {} is above max {}", i.min, i.max)));
+                }
+            }
+            for (variable, value) in &s.environment.variables {
+                if !variable_ok(variable) {
+                    return Err(at(format!("« {variable} » is not a variable name")));
+                }
+                if crate::script::secrets::mask_secrets(value, patterns).1 > 0 {
+                    return Err(at(format!(
+                        "the variable {variable} looks like a secret: declare it under secrets as {handle_prefix}{variable}"
+                    )));
+                }
+            }
+            for (variable, handle) in &s.environment.secrets {
+                if !variable_ok(variable) {
+                    return Err(at(format!("« {variable} » is not a variable name")));
+                }
+                let rest = handle.strip_prefix(&handle_prefix).unwrap_or("");
+                if rest.is_empty() || rest.starts_with('/') || rest.starts_with('@') {
+                    return Err(at(format!(
+                        "the secret {variable} is not a handle of this project and environment ({handle_prefix}<NAME>)"
+                    )));
+                }
+            }
+        }
+        Ok(())
     }
 }
 
 impl InfraDeclaration {
-    /// A version 1 declaration as a version 2 one for the `systemd` adapter.
+    /// A version 1 declaration (systemd units of one machine, P1) as a version 2 one for the `systemd` adapter: each
+    /// service keeps its binary as its source and its units, drop-ins and environment files as `extras.systemd`.
     pub fn into_v2(self, project: &str, environment: &str) -> Result<DeclarationV2, String> {
-        let _ = (self, project, environment);
-        Err("infra declaration v2: conversion not written yet".into())
+        let mut services = BTreeMap::new();
+        for (name, s) in self.services {
+            // No binary declared (a script, a timer): no source is invented, the unit's extras say what runs.
+            let source = s.binary.as_ref().map(|b| {
+                Source::Binary(BinarySource { path: b.path.clone(), sha256: b.sha256.clone(), libraries: s.libraries.clone() })
+            });
+            let health = s.health_url.as_deref().and_then(|u| {
+                let rest = u.strip_prefix("http://127.0.0.1:")?;
+                let (port, path) = rest.split_once('/')?;
+                Some(Health { path: format!("/{path}"), port: port.parse().ok(), interval_s: thirty() })
+            });
+            let ports = s
+                .ports
+                .iter()
+                .filter_map(|p| p.rsplit(':').next()?.parse().ok())
+                .map(|port| Port { port, protocol: Protocol::Http, exposure: Exposure::Internal })
+                .collect();
+            let role = if s.schedule.is_some() { Role::Cron } else { Role::Web };
+            let mut systemd = json!({"units": s.units});
+            if !s.drop_ins.is_empty() {
+                systemd["drop_ins"] = json!(s.drop_ins);
+            }
+            if !s.environment_files.is_empty() {
+                systemd["environment_files"] = json!(s.environment_files);
+            }
+            let environment = Environment {
+                variables: BTreeMap::new(),
+                secrets: s
+                    .secrets
+                    .iter()
+                    .map(|(k, v)| {
+                        let tail = v.strip_prefix("secret://vault/").unwrap_or(v);
+                        let tail = tail.splitn(3, '/').nth(2).unwrap_or(tail);
+                        (k.clone(), format!("secret://vault/{project}/{environment}/{tail}"))
+                    })
+                    .collect(),
+            };
+            services.insert(
+                name,
+                Service {
+                    role,
+                    source,
+                    build: None,
+                    network: Network { ports, domain: None, health },
+                    resources: None,
+                    environment,
+                    schedule: s.schedule,
+                    extras: BTreeMap::from([("systemd".to_string(), systemd)]),
+                },
+            );
+        }
+        let mut provider = BTreeMap::new();
+        provider.insert("systemd".to_string(), json!({"host": self.host, "unmanaged": self.unmanaged}));
+        let d = DeclarationV2 {
+            version: 2,
+            project: project.into(),
+            environment: environment.into(),
+            target: Target { adapter: "systemd".into() },
+            services,
+            provider,
+        };
+        d.check()?;
+        Ok(d)
     }
 }
 
-/// The declaration's JSON schema: generated from the types, then the hints laid on it.
+/// **The rendering hints** laid on the generated schema: a JSON pointer into it, and the members added there.
+/// `x-step` on each step of a service, `x-widget` and `x-unit` for the form, `x-default-from` for a value proposed
+/// from others, `x-value-pattern` on the secrets so a form refuses a value in clear.
+pub const HINTS: &[(&str, &str)] = &[
+    ("/$defs/Service/properties/role", r#"{"x-widget": "segmented"}"#),
+    ("/$defs/Service/properties/source", r#"{"x-step": "source"}"#),
+    ("/$defs/Service/properties/build", r#"{"x-step": "build"}"#),
+    ("/$defs/Service/properties/network", r#"{"x-step": "network"}"#),
+    ("/$defs/Service/properties/resources", r#"{"x-step": "resources"}"#),
+    ("/$defs/Service/properties/environment", r#"{"x-step": "environment"}"#),
+    ("/$defs/Service/properties/schedule", r#"{"x-step": "build"}"#),
+    ("/$defs/Network/properties/domain", r#"{"x-default-from": "{service}-{environment}.{project}.{zone}"}"#),
+    ("/$defs/Resources/properties/cpu_millis", r#"{"x-unit": "m"}"#),
+    ("/$defs/Resources/properties/memory_mib", r#"{"x-unit": "MiB"}"#),
+    ("/$defs/Port/properties/exposure", r#"{"x-widget": "segmented"}"#),
+    ("/$defs/Port/properties/protocol", r#"{"x-widget": "segmented"}"#),
+    ("/$defs/Build/properties/mode", r#"{"x-widget": "segmented"}"#),
+    ("/$defs/Environment/properties/variables", r#"{"x-widget": "pairs"}"#),
+    ("/$defs/Environment/properties/secrets", r#"{"x-widget": "pairs", "x-value-pattern": "^secret://vault/"}"#),
+];
+
+/// The ordered steps of the « new service » form.
+pub const STEPS: &str = r#"[
+  {"id": "source", "title": "Source", "help": "Where the service's code comes from: a repository, an image or a binary."},
+  {"id": "build", "title": "Build", "help": "How a repository becomes something that runs, and a cron's schedule."},
+  {"id": "network", "title": "Network", "help": "Ports, address and health check."},
+  {"id": "resources", "title": "Resources", "help": "Processor, memory and instances."},
+  {"id": "environment", "title": "Environment", "help": "Variables in clear, and secrets as vault handles only."}
+]"#;
+
+/// The declaration's JSON schema: generated from the types, then the hints laid on it. A hint whose pointer no
+/// longer reaches a field is an error, never silently dropped.
 pub fn declaration_schema() -> Result<Value, String> {
-    serde_json::to_value(schemars::schema_for!(DeclarationV2)).map_err(|e| e.to_string())
+    let mut schema = serde_json::to_value(schemars::schema_for!(DeclarationV2)).map_err(|e| e.to_string())?;
+    for (pointer, members) in HINTS {
+        let members: serde_json::Map<String, Value> = serde_json::from_str(members).map_err(|e| format!("{pointer}: {e}"))?;
+        let at = schema
+            .pointer_mut(pointer)
+            .and_then(Value::as_object_mut)
+            .ok_or_else(|| format!("schema hint: {pointer} reaches no field"))?;
+        at.extend(members);
+    }
+    schema["x-steps"] = serde_json::from_str(STEPS).map_err(|e| e.to_string())?;
+    Ok(schema)
 }
 
 #[cfg(test)]
