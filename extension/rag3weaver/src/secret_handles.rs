@@ -89,9 +89,6 @@ impl SecretStore {
 
     /// Writes `value` under `handle`, readable by its owner alone.
     pub fn put(&self, handle: &Handle, value: &Secret) -> Result<(), String> {
-        if !value.0.is_empty() || value.0.is_empty() {
-            return Err(format!("red: {handle} is not written yet"));
-        }
         let file = self.file(handle);
         let parent = file.parent().unwrap_or(&self.dir).to_path_buf();
         make_private_dirs(&self.dir, &parent).map_err(|e| format!("the secrets' folder {}: {e}", parent.display()))?;
