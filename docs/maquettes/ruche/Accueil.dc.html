@@ -38,6 +38,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #cac5
       <span style="font-size: 11px; color: #ab9dd3;">aujourd'hui</span>
       <span style="font-family: 'JetBrains Mono', monospace; font-size: 15px;">[COÛT]</span>
     </div>
+    <div role="group" aria-label="Langue" data-language-flags style="display: flex; align-items: center; gap: 2px; flex-shrink: 0;">
+      <button type="button" lang="en" aria-pressed="false" aria-label="English" title="Afficher l'IDE en English" style="padding: 2px 6px; border-radius: 6px; border: none; background: transparent; font-size: 16px; line-height: 1; opacity: 0.6; cursor: pointer;"><span aria-hidden="true">🇬🇧</span></button>
+      <button type="button" lang="fr" aria-pressed="true" aria-label="Français" title="Afficher l'IDE en Français" style="padding: 2px 6px; border-radius: 6px; border: none; background: #34314d; font-size: 16px; line-height: 1; cursor: pointer;"><span aria-hidden="true">🇫🇷</span></button>
+    </div>
   </header>
   <sc-if value="{{hasNotice}}" hint-placeholder-val="{{ false }}">
     <div style="padding: 8px 14px; border-radius: 10px; background: #241f35; border: 1px solid #3c5a4b; font-size: 13px; color: #8fc9a8;">{{notice}}</div>
