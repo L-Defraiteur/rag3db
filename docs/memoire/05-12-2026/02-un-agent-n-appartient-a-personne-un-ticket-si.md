@@ -21,6 +21,10 @@ sur deux tickets en même temps sont des **homonymes**.
 5. **Privé ou public.** Un collègue peut vouloir que la mémoire de chat de son travail reste privée, ou qu'elle soit
    publique.
 
+**Priorité (Lucie, 5 décembre)** : d'abord la mémoire liée au ticket (la portée par défaut : le ticket en cours, puis
+le déjà-accompli de l'agent) et les raccourcis par agent nommé (Maurice, ses tickets, ses homonymes, la résurrection à
+la complétion). Le privé et le public viennent après, et ne sont pas prioritaires.
+
 ## Ce qui existe déjà
 
 | Brique | Où | Ce qu'elle donne |
@@ -48,7 +52,66 @@ sur deux tickets en même temps sont des **homonymes**.
 
 ## La forme proposée
 
-### 1. La résurrection : un épinglage à la complétion, lu par une vue datée
+### 1. La mémoire immédiate, dans l'ordre et à son coût
+
+Ce qu'une instance reçoit sans rien demander, dans cet ordre :
+
+| Rang | Quoi | Sous quelle forme | Coût en contexte |
+|---|---|---|---|
+| 1 | le ticket en cours : ses tours | le fil lui-même (fenêtres actives et jachère, côté archi) | déjà payé par la conversation |
+| 2 | les sujets du ticket, **tels qu'au début du ticket** (les fiches liées au ticket à son ouverture) | une liste de noms, avec leur ligne `about` | ~20 tokens par fiche, borné à 10 |
+| 3 | l'historique de l'agent avant ce ticket : ses tickets terminés | une ligne par ticket (nom, date, conclusion en une phrase, poignée) | ~40 tokens par ticket, borné aux 5 derniers |
+| 4 | tout le reste (tickets anciens, homonymes, mémoire générale) | rien d'injecté : atteint par une recherche qui élargit | 0 tant que ce n'est pas demandé |
+
+La conclusion d'un ticket terminé est écrite à sa complétion, dans sa marque : une phrase et ses livrables. On ne la
+recalcule pas à chaque lecture. Au total, le rang 2 plus le rang 3 tiennent sous ~400 tokens.
+
+**Leur place, pour le cache** (accord avec archi) : après l'invite système et les outils, avant la conversation. Ils
+**ne changent qu'à une frontière de ticket**, jamais d'un tour à l'autre : le préfixe envoyé au fournisseur reste
+identique pendant tout le ticket, et son cache tient. Les fiches écrites ou touchées **pendant** le ticket n'entrent
+donc pas dans le rang 2. Elles reviennent par le rappel automatique, en fin de contexte, qui ne touche pas le préfixe.
+
+Les raccourcis suivent le même ordre. `recall_for_request`, `search_turns` et `recall_fiches` gagnent une portée
+`scope: ticket` (le défaut), `agent` (tous les tickets de l'agent, les homonymes compris) et `all`. Les tours et les
+fiches signés hors du ticket en cours sont atteints en élargissant, jamais servis d'office.
+
+### 2. Les raccourcis par agent nommé : des références d'objet et leur menu
+
+Les poignées de ticket et d'agent suivent **le contrat déjà conçu pour les objets du produit** (les menus contextuels,
+ticket `docs/orchestration/tickets/2026-12-04-montrer-au-modele-la-progression-publiee-de-l-index.md`, sections
+« showMenu » et « Durée des références et cache des menus »), au lieu d'en inventer un second :
+- **une référence opaque à portée naturelle** : Maurice et le ticket 13 ont chacun une référence de projet stable (les
+  alias `@maurice`, `#13`). Elle est la même quel que soit l'écran, la tâche ou le client qui l'affiche, elle ne se
+  renouvelle pas quand le menu change, et une suppression ne recycle pas l'identité ;
+- **`showMenu(ref)`**, une lecture sans effet de bord, rend les actions de l'objet dans l'état courant et sous les
+  droits de l'acteur, chacune avec son libellé, son effet, son raccourci et les paramètres restant à fournir ;
+- **détenir une référence ne confère aucun droit** : la visibilité est contrôlée à la lecture, et l'autorité à l'action.
+
+Le menu d'un **agent** (`showMenu(@maurice)`) propose :
+- **« Ses tickets »** : une page de tickets, chacun avec sa référence, en cours ou terminé, et sa conclusion en une
+  phrase ;
+- **« Où était-il »** : `agent_timeline {since, until}`, la plage horaire de chaque ticket et son nombre de tours, ses
+  homonymes côte à côte ;
+- **« Ses homonymes en cours »** : les instances actives, avec la référence de leur ticket.
+
+Le menu d'un **ticket** (`showMenu(#13)`) propose :
+- **« Ses tours »** et **« Ses sujets »** : des lectures paginées ;
+- **« Sa conclusion »** : la marque de complétion ;
+- **« Reprendre l'agent tel qu'il a fini ce ticket »**, seulement si le ticket est terminé : la résurrection.
+
+Rouvrir le menu après un changement d'état fait découvrir les nouvelles actions. Un ancien raccourci ne change jamais
+de sens : « reprendre au ticket 13 » vise toujours la marque du 13.
+
+- **Entre deux agents** : un message de `send_project_message` porte la référence du ticket de son auteur. Le
+  destinataire ouvre son menu s'il en a besoin, et rien d'autre n'est injecté. Le coût est d'une référence par message,
+  quelques tokens. Je propose de généraliser à tout message entre agents.
+- **Les homonymes** : à la demande, par « Ses homonymes en cours » ou « Où était-il », pas d'office.
+- **Le cache** : les menus sont rendus sur demande, avec un ordre et des références stables, jamais réinjectés à chaque
+  tour ; le schéma des outils génériques ne bouge pas. Une poignée de secret (`secret://…`) reste un contrat à part :
+  elle désigne une valeur que l'agent ne voit jamais, alors qu'une référence de ticket désigne un objet qu'il peut
+  lire.
+
+### 3. La résurrection : un épinglage à la complétion, lu par une vue datée
 
 À la complétion d'un ticket, c'est-à-dire **à la fermeture de sa tâche** (`fermer_une_tache` ; la fin d'un tour, la
 ligne `ended`, n'est pas la fin d'un ticket, et une tâche en reçoit plusieurs), l'hôte pose une **marque** dans la
@@ -76,53 +139,7 @@ Un défaut connu limite ce que voit la vue datée : un apport ou une fiche **eff
 tours, `purge_turns`, devra donc épargner les tours d'un ticket marqué, ou la résurrection les perdra. C'est une
 question à trancher.
 
-### 2. La mémoire immédiate, dans l'ordre et à son coût
-
-Ce qu'une instance reçoit sans rien demander, dans cet ordre :
-
-| Rang | Quoi | Sous quelle forme | Coût en contexte |
-|---|---|---|---|
-| 1 | le ticket en cours : ses tours | le fil lui-même (fenêtres actives et jachère, côté archi) | déjà payé par la conversation |
-| 2 | les sujets du ticket, **tels qu'au début du ticket** (les fiches liées au ticket à son ouverture) | une liste de noms, avec leur ligne `about` | ~20 tokens par fiche, borné à 10 |
-| 3 | l'historique de l'agent avant ce ticket : ses tickets terminés | une ligne par ticket (nom, date, conclusion en une phrase, poignée) | ~40 tokens par ticket, borné aux 5 derniers |
-| 4 | tout le reste (tickets anciens, homonymes, mémoire générale) | rien d'injecté : atteint par une recherche qui élargit | 0 tant que ce n'est pas demandé |
-
-La conclusion d'un ticket terminé est écrite à sa complétion, dans sa marque : une phrase et ses livrables. On ne la
-recalcule pas à chaque lecture. Au total, le rang 2 plus le rang 3 tiennent sous ~400 tokens.
-
-**Leur place, pour le cache** (accord avec archi) : après l'invite système et les outils, avant la conversation. Ils
-**ne changent qu'à une frontière de ticket**, jamais d'un tour à l'autre : le préfixe envoyé au fournisseur reste
-identique pendant tout le ticket, et son cache tient. Les fiches écrites ou touchées **pendant** le ticket n'entrent
-donc pas dans le rang 2. Elles reviennent par le rappel automatique, en fin de contexte, qui ne touche pas le préfixe.
-
-Les raccourcis suivent le même ordre. `recall_for_request`, `search_turns` et `recall_fiches` gagnent une portée
-`scope: ticket` (le défaut), `agent` (tous les tickets de l'agent, les homonymes compris) et `all`. Les tours et les
-fiches signés hors du ticket en cours sont atteints en élargissant, jamais servis d'office.
-
-### 3. Les requêtes « où étais-je »
-
-Ce sont deux outils déclarés sur les tours signés, sans index neuf :
-- `agent_timeline {agent, since, until}` : par ticket, la première et la dernière heure, et le nombre de tours. Pour un
-  agent et ses homonymes, la réponse les montre côte à côte.
-- `ticket_turns {ticket, …}` : les tours d'un ticket. C'est déjà `list_turns {run}`, sous un nom qui dit ticket.
-
-### 4. La poignée de ticket
-
-`ticket://<ticket>[/<portée>][@<date ou marque>]`, en lecture seule, de la même forme que les poignées de secret :
-- la portée vaut `turns`, `subjects` ou `all` ;
-- sans `@`, c'est l'état vivant ; `@<marque>`, c'est la vue datée de la complétion.
-
-L'hôte la résout avec les **droits du ticket**, non avec ceux de l'agent qui la tient. Une poignée ne transporte aucun
-contenu : la consulter est un appel d'outil comme un autre, compté et tracé. Elle tient en une ligne (~15 tokens).
-
-- **Entre deux agents** : un message de `send_project_message` porte la poignée du ticket de son auteur. Le destinataire
-  la consulte s'il en a besoin. Je propose de **généraliser** : tout message entre agents porte les poignées des
-  tickets en jeu. Le coût est d'une ligne par message, et c'est ce qui permet de répondre sans redemander le contexte.
-- **Les homonymes** : **à la demande**, pas d'office. `agent_timeline` les donne quand on les cherche. Les injecter
-  d'office mettrait dans le contexte de chaque instance les tickets de toutes les autres, sans qu'elle les ait
-  demandés.
-
-### 5. Privé ou public : privé par défaut, et privé veut dire illisible par les autres
+### 4. Privé ou public (après, non prioritaire) : privé par défaut, et privé veut dire illisible par les autres
 
 Le principe, dit par Lucie : « un agent à toi peut devenir un peu ton journal intime, ton confident, ton ami ; les devs
 parlent à peu de monde au quotidien, il ne faut pas qu'ils aient peur de parler à leur agent ; il ne faut pas imposer
@@ -210,7 +227,7 @@ transmise sans lecture.
    entière, ou acceptes-tu qu'une vieille résurrection n'ait plus que ses fiches ?
 2. **Ce qu'écrit un agent ressuscité** reste-t-il dans son fork, ou peut-il proposer de remonter une fiche dans l'état
    courant, par une carte d'accord ?
-3. **Les poignées de ticket dans tous les messages entre agents** : faut-il les généraliser, comme je le propose ?
+3. **La référence de ticket dans tous les messages entre agents** : faut-il la généraliser, comme je le propose ?
 4. **Les homonymes** : à la demande, comme je le propose, ou d'office pour certains rôles (un orchestrateur, par
    exemple) ?
 5. **Le privé au niveau de la fiche** : une fiche écrite sur un ticket privé est-elle privée en entier, ou peut-elle
@@ -226,12 +243,13 @@ transmise sans lecture.
 
 ## Ordre de réalisation, si c'est retenu
 
-1. La marque de complétion, et la vue datée en lecture seule (la résurrection sans écriture).
-2. La portée `ticket` par défaut, et les rangs 2 et 3 de la mémoire immédiate.
-3. `agent_timeline`.
-4. La poignée de ticket et sa résolution par l'hôte.
-5. La visibilité privé ou public, posée à l'écriture et filtrée à la lecture.
-6. `record_fork`, pour écrire depuis une résurrection.
+1. La portée `ticket` par défaut, et les rangs 2 et 3 de la mémoire immédiate.
+2. Les références d'agent et de ticket, et leur `showMenu`, sur le contrat des objets : « ses tickets », « où
+   était-il », « ses tours », « ses sujets ».
+3. La marque de complétion et la vue datée en lecture seule (la résurrection sans écriture), puis `record_fork` pour
+   écrire depuis une résurrection.
+4. Après, et pas prioritaire : la visibilité privé ou public, posée à l'écriture et filtrée à la lecture, puis le
+   chiffrement par une clé de la personne.
 
 Chaque lot est rouge d'abord, et accordé avec archi pour ce qui touche l'équipe, les échanges et le rangement des
 tours.
