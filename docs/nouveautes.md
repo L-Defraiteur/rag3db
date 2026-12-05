@@ -1,5 +1,6 @@
 # Nouveautés
 
+- 5 décembre 2026 — **Une carte d accord disparaît dès sa réponse acceptée.** La page de la tâche retire la carte au moment où l hôte accuse réception de la réponse, sans attendre la relecture suivante de la boîte.
 - 3 décembre 2026 — **Retrouver un passage dans une sortie tronquée.** `search_in_files` cherche les poignées `output:` du chat ou de la tâche ; les passages gardent leurs lignes pour `read_result`. L’option `search` des autres outils cherche leur réponse entière avant la coupe, avec BM25 et le signal sparse configuré sous échéance/cache. Scope étranger et expiration restent des refus explicites.
 
 - 2 décembre 2026 — **Une entité qui gagne le signal vectoriel embarque ses lignes d'avant.** Une mémoire dont les
