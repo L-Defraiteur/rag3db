@@ -34,7 +34,7 @@ fn a_human_selects_the_existing_tasks_project_before_its_next_turn(){
     let mut evidence=json!({"stage":"human_selection_response","initial":initial,"before":before,"before_project":before_project,"selection":selection,"project_after":host.tache(&parent.id,"choice").unwrap().project});save(&evidence);
     assert_eq!(evidence["initial"]["body"]["ok"],true,"initial ordinary task: {evidence}");
     assert!(before_project.is_none()&&!before.is_empty(),"no choice before the human gesture: {evidence}");
-    let first=before[0]["turns"].to_string();assert!(first.contains("aurora-fixture")&&first.contains("borealis-fixture")&&first.contains("\"selected\":null"),"candidates reached the actual first turn: {evidence}");
+    let first=before[0]["turns"].as_array().unwrap().iter().filter_map(|t|t["content"].as_str()).collect::<Vec<_>>().join("\n");assert!(first.contains("aurora-fixture")&&first.contains("borealis-fixture")&&first.contains("\"selected\":null"),"candidates reached the actual first turn: {evidence}");
     assert_eq!(selection["body"]["ok"],true,"[first invariant: human choice surface] explicit existing task selection must be accepted: {evidence}");
     assert_eq!(selection["body"]["result"]["project"],"borealis-fixture","receipt of the setter: {evidence}");
     let calls_after=seen.lock().unwrap().len();assert_eq!(calls_after,before.len(),"selection does not launch a model");
@@ -48,5 +48,5 @@ fn a_human_selects_the_existing_tasks_project_before_its_next_turn(){
     let after=seen.lock().unwrap().clone();let disk=std::fs::read(d.path().join("taches/registre.json")).unwrap();drop(served);drop(host);
     let inert:ChatModel=Arc::new(|_|->Result<Arc<dyn Llm>,String>{Ok(Arc::new(MockLlm::new("no generation on reopen")))});let reopened=hote(d.path(),inert).with_racines_de_code(roots);let messages=reopened.relire_les_taches();let choice=reopened.tache(&parent.id,"choice").unwrap();
     evidence["stage"]=json!("after_resume_and_reopen");evidence["resume"]=resume.clone();evidence["after"]=json!(after);evidence["reopened_project"]=json!(choice.project);evidence["reopen_messages"]=json!(messages);evidence["registry_unchanged"]=json!(std::fs::read(d.path().join("taches/registre.json")).unwrap()==disk);save(&evidence);
-    assert_eq!(resume["body"]["ok"],true);assert!(after.len()>calls_after,"next ordinary turn observed: {evidence}");let next=after[calls_after]["turns"].to_string();assert!(next.contains("\"selected\":{\"declared\":true,\"id\":\"borealis-fixture\""),"chosen project in next actual turn: {evidence}");assert_eq!(choice.project.as_deref(),Some("borealis-fixture"));assert_eq!(evidence["registry_unchanged"],true);
+    assert_eq!(resume["body"]["ok"],true);assert!(after.len()>calls_after,"next ordinary turn observed: {evidence}");let next=after[calls_after]["turns"].as_array().unwrap().iter().filter_map(|t|t["content"].as_str()).collect::<Vec<_>>().join("\n");assert!(next.contains("\"selected\":{\"declared\":true,\"id\":\"borealis-fixture\""),"chosen project in next actual turn: {evidence}");assert_eq!(choice.project.as_deref(),Some("borealis-fixture"));assert_eq!(evidence["registry_unchanged"],true);
 }
