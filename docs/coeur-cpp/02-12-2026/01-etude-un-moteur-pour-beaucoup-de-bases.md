@@ -3,7 +3,8 @@
 Demande de Lucie, relayée par c7 : « on n'y échappera pas, il nous le faut, sinon on ne sera pas scalable ». Une base
 par tenant, des centaines à des milliers dans un même processus, à faible coût marginal, sur le modèle de PostgreSQL
 (un serveur, beaucoup de bases). Cette page est l'étude et le plan ; un prototype sur une branche à moi prouve la
-faisabilité. Rien ne part vers master avant que Lucie ait validé le plan ; rien vers les amonts Kuzu.
+faisabilité. **Le plan est validé** (5 décembre, c7 par délégation de Lucie) : Engine partagé, isolation entière par
+base, l'usage d'une base seule inchangé ; les lots partent un par un, rouge d'abord. Rien vers les amonts Kuzu.
 
 ## 1. Ce que coûte une base aujourd'hui (mesure de hotfixs, 2 décembre)
 
@@ -127,14 +128,41 @@ fermer : l'hôte (rag3weaver), qui sait quelles bases dorment ; le moteur offre 
 |---|---|---|
 | **M0** | La file d'éviction paresseuse (case vide nulle, tableau non écrit ; lot de hotfixs, branche `eviction-queue-untouched-2`) | oui : 150 Mio de moins par processus |
 | **M0b** | Les index de clé primaire : leur réservation à l'ouverture rendue paresseuse, sans changer le format ni les garanties de reprise (lot de hotfixs, accord du 5 décembre ; M1 et M2 ne touchent pas la réservation des index) | oui : environ 51 Mio de moins par base |
-| **M1** | Les emplacements de fichiers stables dans le gestionnaire de tampon, le retrait à la fermeture | préparation |
-| **M2** | L'`Engine` (tampon et ordonnanceur partagés), le constructeur `Database(path, config, engine)`, l'API C | le cœur |
+| **M1** | Les emplacements de fichiers stables dans le gestionnaire de tampon, réemployés après que la file d'éviction a oublié le fichier rendu ; les groupes de cadres d'un fichier rendu (ou raccourci) rendus à leur région ; un point de reprise rend son fichier d'ombre (branche `m1-emplacements-de-fichiers`) | oui : aujourd'hui chaque point de reprise laisse son fichier d'ombre et ses groupes de cadres pour la vie du processus |
+| **M2** | L'`Engine` (tampon et ordonnanceur partagés), le constructeur `Database(path, config, engine)`, l'API C ; la région des pages temporaires de l'Engine dimensionnée sur `maxDBSize` (partagée par toutes les bases) ; la connexion exécute par l'ordonnanceur de la base (`getQueryProcessor`), jamais par un membre propre | le cœur |
 | **M3** | L'API Rust (`Engine::open`), et l'hôte de rag3weaver qui ouvre ses bases dans un Engine | côté produit |
 | **M4** | L'ouverture paresseuse et la fermeture des bases dormantes (hôte) | côté produit |
 | **M5** | L'équité du tampon entre bases (part minimale, mesure de la famine) | si la mesure le demande |
 
 ## 8. Le prototype (branche `multibase-proto`, jamais vers master)
 
-Il prouve M1 et M2 à l'os : un `Engine` qui possède le tampon et l'ordonnanceur ; trois bases ouvertes dedans, qui
-écrivent et lisent ; la pente du RSS et du nombre de fils de 1 à 200 bases, avec et sans Engine ; un premier témoin
-d'isolation. Ses chiffres viendront compléter cette page.
+Il prouve M1 et M2 à l'os : un `Engine` qui possède le tampon et l'ordonnanceur, des bases ouvertes dedans, le
+retrait de leurs fichiers à la fermeture. Témoin `test/transaction/multibase_proto_test.cpp`, vert le 5 décembre
+sur `9af8d1a497` (luciepc, Release).
+
+**L'isolation.** Trois bases dans un Engine au tampon de 32 Mio et à 4 fils, 30 000 lignes de chaînes chacune
+(l'éviction est forcée) : chacune compte toutes ses lignes et aucune d'une autre, deux fois ; fermée puis rouverte
+dans le même Engine, une base retrouve ses lignes, et les autres ne sont pas touchées.
+
+**La pente** (bases vides, RSS et fils du processus au-dessus de l'état d'avant) :
+
+| Bases | Dans un Engine (tampon 8 Gio, 4 fils) | Seules (tampon 8 Gio, 4 fils chacune) |
+|---|---|---|
+| 1 | 16 Mio, 4 fils | 5 Mio, 4 fils |
+| 10 | — | 86 Mio, 40 fils |
+| 50 | 41 Mio, 4 fils | — |
+| 200 | 148 Mio, 4 fils | — |
+
+Soit **environ 0,66 Mio par base dans un Engine, à fils constants**, contre environ 9 Mio et 4 fils par base seule
+(la file d'éviction de chaque base, avant M0). Les bases du prototype n'ont pas de table : les index de clé primaire
+(M0b, environ 51 Mio par base à 5 à 8 tables) n'y figurent pas.
+
+**Ce que le prototype a trouvé**, repris dans les lots :
+
+1. La connexion exécutait chaque requête par le membre `queryProcessor` de la base, nul dans un Engine (SIGSEGV à
+   la première requête) : M2 passe par `getQueryProcessor()`.
+2. La région des pages temporaires d'un tampon a la taille du tampon. Dans un Engine, toutes les bases y gardent les
+   groupes de cadres de leur mémoire de travail : la deuxième base d'un Engine à 32 Mio n'en trouvait plus (« No more
+   frame groups can be added »). M2 la dimensionne sur `maxDBSize` (de l'espace d'adresses, réservé par tranches).
+3. Un fichier rendu gardait ses groupes de cadres : des ouvertures et fermetures répétées épuiseraient la région.
+   M1 les rend, et la région les reprend avant de grandir.
