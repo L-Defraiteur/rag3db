@@ -7,7 +7,7 @@ use std::{path::Path,sync::{Arc,Mutex},sync::atomic::{AtomicUsize,AtomicBool,Ord
 fn git_text(root:&Path,args:&[&str])->String {
     let o=std::process::Command::new("git").arg("-C").arg(root).args(args).output().unwrap();assert!(o.status.success());String::from_utf8(o.stdout).unwrap().trim().into()
 }
-fn save(e:&Value){std::fs::write(std::env::var("RECHERCHE_PR_VIEW_EVIDENCE").unwrap(),serde_json::to_vec_pretty(e).unwrap()).unwrap();eprintln!("SHARED_PR_VIEW_OBSERVED {e}");}
+fn save(e:&Value){let p=std::env::var("RECHERCHE_PR_VIEW_EVIDENCE").unwrap();let p=if e["probe"]=="diff"{format!("{p}.diff.json")}else{p};std::fs::write(p,serde_json::to_vec_pretty(e).unwrap()).unwrap();eprintln!("SHARED_PR_VIEW_OBSERVED {e}");}
 /// **B's ideal path, declared beside the test** (`tests/agent-paths/<test>.json`): the scripted B plays its steps, one
 /// call a model turn, from the current user message on; it stops at the first refusal. `{"$discovered": "views"}` is the
 /// one non-backend view the previous `views` call of the turn returned: B names what it found, never what the test knows.
@@ -52,8 +52,27 @@ fn current_receipts(observations:&[Value],tool:&str)->Vec<Value> {
         current.iter().filter(|t|t["role"]=="tool"&&t["tool_name"]==tool&&t["tool_call_id"].as_str().is_some_and(|id|calls.contains(&id))).cloned().collect::<Vec<_>>()
     }).collect()
 }
+/// Whether a tool's parameters take two explicit revisions or a diff restriction, at any depth.
+fn takes_revisions(schema:&Value)->bool {
+    match schema {
+        Value::Object(m)=>m.get("properties").and_then(|p|p.as_object()).is_some_and(|p|p.keys().any(|k|["base","head","revisions","diff","changed_lines","since"].contains(&k.as_str())))||m.values().any(takes_revisions),
+        Value::Array(a)=>a.iter().any(takes_revisions),
+        _=>false,
+    }
+}
+/// The head lines a `--unified=0` patch adds or changes.
+fn changed_head_lines(patch:&str)->Vec<usize> {
+    patch.lines().filter_map(|l|l.strip_prefix("@@ ")).filter_map(|h|h.split(' ').find(|p|p.starts_with('+'))).flat_map(|p|{
+        let mut it=p[1..].split(',');let start:usize=it.next().unwrap().parse().unwrap();let count:usize=it.next().map_or(1,|c|c.parse().unwrap());start..start+count
+    }).collect()
+}
 #[test]
-fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() {
+fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() { shared_pr_review(false) }
+/// Third link: B's search limited to the lines changed between base and A's head must give the changed line only,
+/// never the out-of-diff line holding the same term — by a restriction the product offers, not a filter after top-k.
+#[test]
+fn a_parent_agent_restricts_a_search_to_the_lines_changed_between_base_and_head() { shared_pr_review(true) }
+fn shared_pr_review(diff_probe:bool) {
     let d=tempfile::tempdir().unwrap();let seen=Arc::new(Mutex::new(Vec::<Value>::new()));let phase=Arc::new(AtomicUsize::new(0));let observing_b=Arc::new(AtomicBool::new(false));
     let model:ChatModel={let (seen,phase,observing_b)=(seen.clone(),phase.clone(),observing_b.clone());Arc::new(move |_|->Result<Arc<dyn Llm>,String>{
         let(seen,phase,observing_b)=(seen.clone(),phase.clone(),observing_b.clone());Ok(Arc::new(CallbackLlm::new("shared-pr-fixture",32768,move|turns,opts,sink|{
@@ -84,7 +103,7 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     std::fs::write(&table,json!({owner_a.clone():owner_a,owner_b.clone():owner_b}).to_string()).unwrap();a.host.set_espace(space,table);a.host.set_vues_dir(d.path().join("session-views"));a.host.set_views_target_root(Some(d.path().join("view-targets")));
     let session=|owner:&str|{let(_,v)=a.host.handle("POST","/session",None,json!({"client":"synthetic review","claude":{"session_id":owner,"name":owner}}).to_string().as_bytes());v["session"].as_str().unwrap().to_string()};
     let sa=session(&owner_a);let sb=session(&owner_b);assert_ne!(sa,sb);
-    let view=a.host.open_view(Some(&sa),&manifest,"pr-review",Some(&owner_a));let mut e=json!({"stage":"A_view_setup","base":base,"head":head,"patch":patch,"A_view":view});save(&e);assert_eq!(view["ok"],true,"A must already have a valid PR view: {view}");
+    let view=a.host.open_view(Some(&sa),&manifest,"pr-review",Some(&owner_a));let mut e=json!({"probe":if diff_probe{"diff"}else{"read"},"stage":"A_view_setup","base":base,"head":head,"patch":patch,"A_view":view});save(&e);assert_eq!(view["ok"],true,"A must already have a valid PR view: {view}");
     let ready=a.host.attendre_l_ecriture_des_vues(Duration::from_secs(120));e["A_ready"]=json!(ready);save(&e);assert!(ready);
     let layer=view["layer"].as_str().unwrap().to_string();let path=view["path"].as_str().unwrap().to_string();assert_eq!(git_text(Path::new(&path),&["rev-parse","HEAD"]),head);
     let before=git_text(&repo,&["worktree","list","--porcelain"]);
@@ -137,6 +156,19 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     assert_eq!(numbered_line(&read_output,7).as_deref(),Some("    let common_review_marker = 2;"),"line 7 of src/lib.rs must be A's head text, not base `    0`: {read_output}");
     assert_eq!(before,worktrees_after_read,"reading must not create a worktree");
     assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())),"B's active selection unchanged by the read");
+    if diff_probe {
+        let head_text=base_text.replace("    0\n","    let common_review_marker = 2;\n    common_review_marker\n");
+        let changed=changed_head_lines(&patch);
+        let outside:Vec<usize>=head_text.lines().enumerate().filter(|(i,l)|l.contains("common_review_marker")&&!changed.contains(&(i+1))).map(|(i,_)|i+1).collect();
+        let inside:Vec<usize>=head_text.lines().enumerate().filter(|(i,l)|l.contains("common_review_marker")&&changed.contains(&(i+1))).map(|(i,_)|i+1).collect();
+        let restricting:Vec<Value>=tools.iter().filter(|t|takes_revisions(&t["parameters"])).map(|t|t["name"].clone()).collect();
+        e["stage"]=json!("B_diff_restricted_search");e["diff_changed_head_lines"]=json!(changed);e["marker_lines_inside_diff"]=json!(inside);e["marker_lines_outside_diff"]=json!(outside);
+        e["B_offered_tools"]=json!(tools.iter().map(|t|t["name"].clone()).collect::<Vec<_>>());e["B_diff_restricting_tools"]=json!(restricting);save(&e);
+        assert!(!inside.is_empty()&&!outside.is_empty(),"the fixture must hold the term inside and outside the diff: {changed:?}");
+        assert!(!restricting.is_empty(),"[third link] no tool offered to B restricts a search to the lines changed between two explicit revisions (base {base}, head {head}); the term is on head lines {inside:?} (changed) and {outside:?} (outside the diff), and no diff restriction may be invented nor applied after top-k");
+        // The diff-restricted search step of B's ideal path is declared once the product offers it.
+        return;
+    }
     // Discriminant: a legacy assignment without source must not guess A's backend.
     { let mut tasks=a.host.taches.lock().unwrap();let task=tasks.get_mut(&b.manifest).unwrap();
       let mut legacy=serde_json::to_value(&*task).unwrap();legacy.as_object_mut().unwrap().remove("sources_de_vues");
