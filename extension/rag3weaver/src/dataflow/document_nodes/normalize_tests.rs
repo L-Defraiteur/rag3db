@@ -169,3 +169,56 @@ fn wrong_patterns_and_factors_are_refused_when_the_node_is_made() {
         assert!(e.contains(said), "{e}");
     }
 }
+
+/// A column of prices as written, one cell per row.
+fn written_prices(cells: &[Value]) -> Value {
+    json!({"name": "Prix", "header": ["Prix"], "rows": cells.iter().map(|c| json!({"Prix": c})).collect::<Vec<_>>()})
+}
+
+fn money_col(rules: &str, cells: &[Value]) -> (Vec<Value>, Value) {
+    let (table, report) = cleaned(rules, &written_prices(cells));
+    (table["sheets"][0]["rows"].as_array().unwrap().iter().map(|r| r["Prix"].clone()).collect(), report)
+}
+
+/// **A written price reads as exact money in its column's currency** (5 December 2026, the money reader): « 12 500 € »,
+/// « 9,99 EUR », « € 7 », « 1.234,50 € » and a number read as {minor, currency}, never through a float; a price in
+/// another currency or a text that is no price is kept as written and said; « 1,234 € » reads two ways (a thousand
+/// two hundred and thirty-four, or one point two three four) and is ambiguous, never guessed.
+#[test]
+fn a_money_column_reads_written_prices_exactly_in_its_currency() {
+    let rules = r#"{"columns": {"Prix": {"read_as": "money", "currency": "EUR"}}}"#;
+    let cells = [json!("12 500 €"), json!("9,99 EUR"), json!("€ 7"), json!("1.234,50 €"), json!(12.5), json!("-3,10 eur"),
+                 json!("sur demande"), json!("$1,234.00"), json!("1,234 €"), json!("12 500,505 €")];
+    let (col, report) = money_col(rules, &cells);
+    let eur = |minor: i64| json!({"minor": minor, "currency": "EUR"});
+    assert_eq!(col[..6], [eur(1_250_000), eur(999), eur(700), eur(123_450), eur(1250), eur(-310)], "exact, in cents");
+    assert_eq!(col[6..], [json!("sur demande"), json!("$1,234.00"), json!("1,234 €"), json!("12 500,505 €")], "kept as written");
+    assert_eq!(report["unreadable"], json!([{"column": "Prix", "read_as": "money", "count": 3, "examples": ["sur demande", "$1,234.00", "12 500,505 €"]}]), "{report}");
+    assert_eq!(report["ambiguous"], json!([{"column": "Prix", "count": 1, "examples": ["1,234 €"]}]), "{report}");
+    assert_eq!(report["money"], json!({"Prix": {"currency": "EUR", "scale": 2}}), "the scale the values are in: {report}");
+}
+
+/// The column declares its decimal separator and a finer scale; `$` takes the column's currency when it is one of the
+/// dollars, and a decimal too many at the scale is refused, not rounded.
+#[test]
+fn a_declared_decimal_and_scale_read_dollars_and_refuse_a_decimal_too_many() {
+    let rules = r#"{"columns": {"Prix": {"read_as": "money", "currency": "USD", "decimal": ".", "scale": 6}}}"#;
+    let (col, report) = money_col(rules, &[json!("$1,234.00"), json!("1,234"), json!("0.000123 USD"), json!("$5"), json!("0.0000001 $"), json!("CA$ 3")]);
+    let usd = |minor: i64| json!({"minor": minor, "currency": "USD"});
+    assert_eq!(col[..4], [usd(1_234_000_000), usd(1_234_000_000), usd(123), usd(5_000_000)], "at scale 6: {report}");
+    assert_eq!(col[4..], [json!("0.0000001 $"), json!("CA$ 3")], "seven decimals at scale 6, and Canadian dollars: {report}");
+    assert_eq!(report["ambiguous"], json!([]), "a declared decimal leaves nothing ambiguous: {report}");
+    assert_eq!(report["money"], json!({"Prix": {"currency": "USD", "scale": 6}}));
+}
+
+#[test]
+fn a_money_rule_without_its_currency_or_with_a_wrong_one_is_refused() {
+    for (rule, said) in [(r#"{"read_as": "money"}"#, "currency"), (r#"{"read_as": "money", "currency": "EUX"}"#, "EUX"),
+                         (r#"{"read_as": "money", "currency": "EUR", "scale": 10}"#, "9"),
+                         (r#"{"read_as": "money", "currency": "EUR", "decimal": ";"}"#, "decimal"),
+                         (r#"{"read_as": "number", "currency": "EUR"}"#, "money")] {
+        let rules = format!(r#"{{"columns": {{"Prix": {rule}}}}}"#);
+        let e = Rules::from(&serde_json::from_str::<Value>(&rules).unwrap()).err().unwrap_or_else(|| panic!("{rule} is refused"));
+        assert!(e.contains(said), "{rule}: said with « {said} »: {e}");
+    }
+}
