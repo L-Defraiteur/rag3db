@@ -296,3 +296,38 @@ En attendant : des micro-unités avec leur devise, et la révision optimiste.
   30 novembre).
 - **Plusieurs instances** derrière un équilibreur : le journal local et le cache en mémoire tiennent pour une instance ;
   à plusieurs, il faudra partager les soldes. Pas pour le premier produit.
+
+## Le point du 5 décembre (reprise après la pause, et le travail de Codex)
+
+**Décisions** (Lucie, par c7) :
+- **La devise** : une devise par tenant, choisie à sa création ; tout ce qui lui appartient dans cette devise (clés,
+  limites, crédits, plafonds, catalogue) ; le coût du fournisseur converti par un taux déclaré, avec sa source et sa
+  date sur chaque événement d'usage (lot 6). Aucune conversion implicite.
+- **La capsule du moteur pour la CI** : un asset de release du dépôt privé nect4r (`engine-sdk-2589c50f6b`), jamais
+  d'un dépôt public. La CI vérifie l'archive et son manifeste par leurs SHA256, tenus en constantes, avant de les ouvrir.
+- **bge-m3, une seule tête** : pas de second graphe régénéré sans la sortie dense, pour moins de 1 % d'un appel. La
+  règle tient sous la forme qui compte : rien d'inutile n'est extrait ni renvoyé (le dense n'est ni extrait ni
+  rapatrié pour une demande creuse).
+- **Les fusions** dans nect4r se font en local, sous l'adresse personnelle ; celles de l'API de GitHub portaient
+  l'adresse professionnelle (ticketé par lucivy et arbre principal).
+
+**Fait** :
+- **Lot 3** : le contrat `Directory`/`NewKey` (PR 38) puis **le magasin persistant** (base cœur, une base par tenant,
+  `external_id`, services) et **la CI native** (PR 54, `812fbe1`) : 137 tests natifs verts sur le runner, première
+  exécution hors de luciepc.
+- **Lot 5** : `UsageEvent` (PR 18), le journal local en ajout seul par tenant (nect4r-2, PR 52), **le registre
+  d'usage** (réservation au pire cas, règlement, plafonds de clé et de service, rien d'inventé avant le chargement :
+  PR 55). Restent le branchement dans les deux routes (5c) et la relecture du journal au démarrage (5d).
+- **Lot 2** : le format Anthropic et sa route (PR 23, 31).
+
+**La mémoire d'une base de tenant (~79 Mio ouverte) : la cause est nommée.** Un backend de deux entités crée 13 tables
+(11 de nœuds, 2 de relations) ; chaque table de nœuds vide tenait ~5,25 Mio d'index de clé primaire (256 sous-index,
+une page de stockage local chacun, une page de PIP par tableau sur disque, et un calcul d'adresse en modulo au lieu
+d'un quotient), plus ~19 Mio de file d'éviction du moteur. hotfixs corrige les deux (file sur master à `a40c05111d` ;
+les index dans le lot `pk-index-empty-table-memory`, sous 1 Mio par table vide). Attendu : ~79 → ~12 Mio par base,
+à mesurer sur la lib épinglée avant de relever le plafond provisoire de bases ouvertes. Ticket ouvert pour rag3weaver :
+une entité sans plein texte crée quand même ses tables de morceaux
+(`docs/embarquement/tickets/2026-12-05-une-entite-sans-plein-texte-cree-quand-meme-ses-tables-de-morceaux.md`).
+
+**À venir** : la mesure f16 de bge-m3 sur un service d'essai (card0, la nuit, après la passe de 2 h), le passage du
+7879 en f16 seulement après elle et le mot de c7 ; le lot 5c/5d ; l'étage opérateur ; le lot 6.
