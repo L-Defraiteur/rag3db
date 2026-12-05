@@ -64,6 +64,7 @@ mod index_notice;
 mod index_scout;
 mod index_tool_descriptions;
 mod instruction_turn_facts;
+mod journal_graph_question;
 mod journal_in_conversation;
 mod journal_last_visit;
 mod journal_of_a_played_task;
