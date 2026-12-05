@@ -5,8 +5,17 @@ use std::time::{Duration, Instant};
 
 #[test]
 fn a_single_definitive_external_failure_does_not_repeat_its_conclusion() {
-    let root = std::path::PathBuf::from(std::env::var("TTY_DEFINITIVE_FAILURE_PROOF").expect("preuve privée explicite"));
-    assert!(!root.exists(), "ne pas écraser un reçu");
+    // Its receipt goes to the private folder given, never over an earlier one; without one, to a temporary folder,
+    // so that the witness plays in every pass.
+    let _temporary = tempfile::tempdir().unwrap();
+    let root = match std::env::var("TTY_DEFINITIVE_FAILURE_PROOF") {
+        Ok(p) => {
+            let p = std::path::PathBuf::from(p);
+            assert!(!p.exists(), "ne pas écraser un reçu");
+            p
+        }
+        Err(_) => _temporary.path().join("receipt"),
+    };
     std::fs::create_dir_all(&root).unwrap();
     let (_repo, manifest) = depot_inscrit(&root, true);
     let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
