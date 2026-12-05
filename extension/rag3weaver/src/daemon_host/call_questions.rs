@@ -116,7 +116,8 @@ impl DaemonHost {
                 return json!({ "ok": false, "error": format!("« {given} » is not among the choices of « {handle} »: {choices}") });
             }
         }
-        if let Err(e) = self.background.answer(handle, answer) {
+        // An answer by this tool comes from a teammate or an MCP caller: never a person's.
+        if let Err(e) = self.background.answer_by(handle, answer, json!({ "kind": "agent", "client": "answer_question" })) {
             return json!({ "ok": false, "error": e });
         }
         next_event(self.registry_key(), w.events)

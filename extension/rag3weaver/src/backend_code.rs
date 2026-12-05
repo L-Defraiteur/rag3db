@@ -556,7 +556,7 @@ const READ_NODES: &[&str] = &["ReadFileNode", "GrepNode", "ListFilesNode", "Glob
 const WRITE_NODES: &[&str] = &["EditFileNode", "EcrireFichierNode"];
 const RUN_NODES: &[&str] = &["RunCommandNode"];
 /// The nodes that reach the network (a connector's operations), under `network` alone.
-const NETWORK_NODES: &[&str] = &["HttpRequestNode", "AuthNode"];
+const NETWORK_NODES: &[&str] = &["HttpRequestNode", "AuthNode", "AccordGateNode"];
 /// `AgentTurnNode` (30 Nov 2026): one turn of an agent calls its model; the tools it is offered keep their own policy.
 const MODEL_NODES: &[&str] = &["Decide", "AgentTurnNode"];
 const WORKTREE_NODES: &[&str] = &["WorktreeNode"];

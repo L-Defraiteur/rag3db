@@ -2789,7 +2789,7 @@ impl DaemonHost {
                     return Err(format!("réponse hors des choix de la question du graphe : {value} ; choix permis : {}", allowed.join(", ")));
                 }
                 let handle = q["handle"].as_str().unwrap_or_default();
-                self.background.answer(handle, value)?;
+                self.background.answer_by(handle, value, answer_author(&extra))?;
                 if let Some(o) = extra.as_object_mut() {
                     o.remove("approved");
                 }
@@ -2800,7 +2800,7 @@ impl DaemonHost {
         // **Only a human's yes grants** (c7, 22 Nov 2026: the answer's branch never read `by`): a yes signed by an agent,
         // or by no one, is kept in the mailbox, grants nothing, and says why.
         #[cfg(feature = "code")]
-        if kind == "answer" && extra["approved"] == true && extra["by"]["kind"] != "human" {
+        if kind == "answer" && extra["approved"] == true && answer_author(&extra)["kind"] != "human" {
             if let Some(o) = extra.as_object_mut() {
                 o.insert(
                     "granted".into(),
@@ -2811,7 +2811,7 @@ impl DaemonHost {
             }
         }
         #[cfg(feature = "code")]
-        if kind == "answer" && extra["approved"] == true && extra["by"]["kind"] == "human" {
+        if kind == "answer" && extra["approved"] == true && answer_author(&extra)["kind"] == "human" {
             let visee = extra["reply_to"].as_str().and_then(|r| files.mailbox().into_iter().find(|l| l["id"] == r));
             // **A yes on an unannounced change's card replays its kept diff** (30 Nov 2026), only if it applies cleanly.
             if let Some(carte) = visee.as_ref().filter(|l| l["kind"] == "approval" && l["class"] == super::gate::UNANNOUNCED_EDIT) {
@@ -4429,3 +4429,14 @@ mod carry_over_tests {
 /// The witness of the lot `step-hooks`, in a file of its own.
 #[cfg(test)]
 mod step_graph_tests;
+
+/// **Who answered**, for every accord (a command's card as a plan's gate): the `by` the host set from who calls
+/// (`by_of`, the user's cookie or header; a `by` of a request's body is never read), when it is a person's; anything else
+/// is an agent's. One rule, so that a client can never make itself a person by a field.
+pub(crate) fn answer_author(extra: &Value) -> Value {
+    if extra["by"]["kind"] == "human" {
+        extra["by"].clone()
+    } else {
+        json!({ "kind": "agent" })
+    }
+}

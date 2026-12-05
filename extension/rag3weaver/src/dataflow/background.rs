@@ -317,10 +317,9 @@ impl Registry {
     /// **The answer to the question of `handle`, with its author** (`by`, set by the host from who answered, never read
     /// from a client), kept as its end: a listening node reads it, an accord gate reads who gave it.
     pub fn answer_by(&self, handle: &str, answer: Value, by: Value) -> Result<(), String> {
-        let _ = by;
         // Its own question only: a handle that names its question's number is given to that question or refused.
         let token = numbered(handle);
-        if self.close_question_if(handle, token, json!({ "statut": "terminé", "résultat": answer })) {
+        if self.close_question_if(handle, token, json!({ "statut": "terminé", "résultat": answer, "by": by })) {
             return Ok(());
         }
         if token.is_some() && self.question_token(handle).is_some() {
@@ -337,8 +336,14 @@ impl Registry {
     /// **Marks the kept end of `handle` with `mark`, once**: `true` the first time, `false` after, or without a kept end
     /// (an accord serves one application).
     pub fn consume_end_once(&self, handle: &str, mark: &str) -> bool {
-        let _ = (handle, mark);
-        true
+        let mut ends = self.ends.lock().unwrap_or_else(|p| p.into_inner());
+        match ends.iter_mut().rev().find(|e| e.handle == bare(handle)) {
+            Some(e) if e.end.get(mark).is_none() => {
+                e.end[mark] = json!(true);
+                true
+            }
+            _ => false,
+        }
     }
 
     /// Past its delay, the question of `handle` takes `default`, said as such; without one, it ends unanswered.

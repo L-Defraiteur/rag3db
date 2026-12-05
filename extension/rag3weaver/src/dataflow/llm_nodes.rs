@@ -863,14 +863,15 @@ mod tests {
         // d'une exécution à l'autre, sinon le préfixe du prompt change et la
         // mise en cache tombe. Le premier suit donc l'alphabet, pas l'ordre
         // d'enregistrement : `AdoptTemplateNode` du 30 août 2026 au 4 octobre,
-        // puis `AddRefNode`, qui le précède à la lettre près (`AddR` < `AdoP`).
+        // puis `AddRefNode`, qui le précède à la lettre près (`AddR` < `AdoP`),
+        // puis `AccordGateNode` depuis le 5 décembre 2026 (`Acc` < `Add`).
         //
         // **Ce que ce test protège n'est pas ce nom-là**, c'est que l'ordre
         // soit alphabétique et stable. Un nœud neuf qui change le premier le
         // fait donc légitimement tomber, et la bonne correction est de mettre
         // le nom à jour — pas d'assouplir l'assertion, qui ne verrait plus un
         // ordre devenu celui de l'enregistrement.
-        let premier = if cfg!(feature = "code") { "AddRefNode" } else { "AddRefNode" };
+        let premier = "AccordGateNode";
         assert_eq!(
             text,
             format!("{} outils, premier={premier}", crate::dataflow::node_factories::BUILTIN_NODE_COUNT)
