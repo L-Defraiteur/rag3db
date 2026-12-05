@@ -1,5 +1,11 @@
 # Nouveautés
 
+- 5 décembre 2026 — **Un agent lit les documents de son espace de travail.** `read_document` lit, par la source
+  de l'appel, un texte, un Markdown, un CSV, le texte d'un PDF (sans OCR), un DOCX, un ODT, un PPTX ou les cellules
+  d'un classeur (XLSX, XLSM, XLS, XLSB, ODS), en segments repérés (feuille et cellule, page, paragraphe, diapo),
+  paginés. Aucune macro, formule ou lien externe n'est exécuté ; un chemin hors de la source est refusé. Le lecteur
+  tourne dans un processus à part, borné (`docparse`, installé à côté de l'hôte). Il n'est pas offert d'office :
+  on y arrive par la référence que rend `read_file` sur un document, ou par le jeu d'outils « documents ».
 - 5 décembre 2026 — **Une carte du code de rag3weaver.** `extension/rag3weaver/src/README.md` range les modules de `src/` par grande partie (le cœur, les flots, les backends déclarés, l'agent, l'hôte, l'IDE, l'ingestion, l'index du code, PostgreSQL, le GPU), dit en une phrase ce que fait chacun, et où vivent les tests et comment on les joue.
 - 5 décembre 2026 — **Une base vide ouverte ne réserve plus en mémoire la file d'éviction de tout son tampon.** Elle prenait 1/512 de son tampon maximal dès l'ouverture : 150 Mio par base au défaut du moteur sur un poste de 96 Go, 16 Mio sous la règle de rag3weaver. Ces pages ne sont plus touchées avant d'être utilisées.
 - 3 décembre 2026 — **Retrouver un passage dans une sortie tronquée.** `search_in_files` cherche les poignées `output:` du chat ou de la tâche ; les passages gardent leurs lignes pour `read_result`. L’option `search` des autres outils cherche leur réponse entière avant la coupe, avec BM25 et le signal sparse configuré sous échéance/cache. Scope étranger et expiration restent des refus explicites.
