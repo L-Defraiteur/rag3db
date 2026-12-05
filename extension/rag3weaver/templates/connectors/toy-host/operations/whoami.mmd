@@ -1,0 +1,8 @@
+%% tool: toy_whoami
+%% description: Says whom the token belongs to on the toy host.
+%% result: get.response
+
+graph LR
+    auth["AuthNode(scheme='bearer', token='secret://env/TOY_HOST_TOKEN')"]
+    get["HttpRequestNode(method='GET', url='https://api.toy-host.example/v1/me', hosts=["api.toy-host.example"])"]
+    auth -->|credential| get

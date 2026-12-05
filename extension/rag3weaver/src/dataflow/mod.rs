@@ -67,6 +67,8 @@ pub mod report;
 pub mod runtime;
 pub mod graph_node;
 pub mod graph_tool;
+/// A connector's declared authentication: handles resolved by the host, never values.
+pub mod auth_node;
 /// One declared HTTPS call: the generic brick of the connectors (`templates/connectors/`).
 pub mod http_request_node;
 /// Le graphe de clic d'un composant déclaré (marche 3, niveau 2).
