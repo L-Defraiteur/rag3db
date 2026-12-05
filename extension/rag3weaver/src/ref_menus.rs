@@ -53,6 +53,15 @@ pub struct Menus {
 }
 
 impl Menus {
+    /// **A reference's genre and state**, as its menu's resolver reads them: the state is a set of labels (`running`
+    /// or `ended` for a command, `kept` for an output or a value), which an action's `when` is matched against. Read
+    /// by the reference hint, which offers a result's probable actions.
+    pub fn state_of(&self, reference: &str, keep: Option<&crate::tool_outputs::OutputKeep>) -> Result<(String, Vec<String>), String> {
+        let name = genre_of(reference).ok_or_else(|| format!("« {reference} » is not a reference"))?;
+        let genre = self.genres.get(name).ok_or_else(|| format!("no menu for the genre « {name} »"))?;
+        Ok((name.to_string(), resolve(&genre.resolver, reference, keep)?.state))
+    }
+
     /// The menus under `templates/teammate/menus/`, the person's copies under `config` merged in. A menu that names
     /// an unknown resolver, an action without its tool, or a state its resolver does not know, is refused, naming it.
     pub fn load(config: Option<&Path>) -> Result<Menus, String> {
