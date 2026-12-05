@@ -277,18 +277,73 @@ impl StoredSecret {
     }
     fn handle(&self) -> crate::connection::CypherValue {
         use crate::connection::CypherValue as V;
-        let address = blake3::hash(
-            &serde_json::to_vec(&(&self.address, self.generation)).expect("serializable address"),
-        );
         V::Map(std::collections::BTreeMap::from([
-            (
-                "handle".into(),
-                V::String(format!("secret://fields/{}", address.to_hex())),
-            ),
+            ("handle".into(), V::String(field_handle(&self.address, &self.generation))),
             ("last4".into(), V::String(self.last4.clone())),
             ("v".into(), V::Int(self.v as i64)),
         ]))
     }
+}
+
+/// The source of the handles of the Secret fields, the first segment of `secret://<source>/<path…>[@<version>]`.
+pub const FIELDS_SOURCE: &str = "fields";
+
+/// **A field's handle** (agreed with the vault, 5 December 2026): `secret://fields/<org>/<project>/<entity>/<uuid>/<field>@<generation>`.
+/// Readable and resolvable without an index; it holds no secret (names and the row's uuid), and it is pinned to the
+/// generation it was read at, so a plan that copies it applies exactly that value.
+fn field_handle(address: &[String], generation: &[u8; 16]) -> String {
+    let path: Vec<String> = address.iter().map(|s| encode_segment(s)).collect();
+    let generation: String = generation.iter().map(|b| format!("{b:02x}")).collect();
+    format!("secret://{FIELDS_SOURCE}/{}@{generation}", path.join("/"))
+}
+
+/// Whether `handle` has the form of a field's handle: five non-empty encoded segments, then `@` and 32 hex digits.
+/// A bare `/` or `@` inside a name would cut it: such a handle is not one.
+fn is_field_handle(handle: &str) -> bool {
+    let Some(rest) = handle.strip_prefix("secret://").and_then(|r| r.strip_prefix(FIELDS_SOURCE)).and_then(|r| r.strip_prefix('/')) else {
+        return false;
+    };
+    let Some((path, generation)) = rest.split_once('@') else { return false };
+    if generation.len() != 32 || !generation.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return false;
+    }
+    let segments: Vec<&str> = path.split('/').collect();
+    segments.len() == 5 && segments.iter().all(|s| !s.is_empty() && decode_segment(s).is_some())
+}
+
+/// Percent-encodes everything but the unreserved characters of RFC 3986 (letters, digits, `-`, `.`, `_`, `~`).
+fn encode_segment(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// The inverse of [`encode_segment`]; `None` for a segment that is not one (a bare reserved character, a bad escape).
+fn decode_segment(s: &str) -> Option<String> {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'%' => {
+                let hex = s.get(i + 1..i + 3)?;
+                out.push(u8::from_str_radix(hex, 16).ok()?);
+                i += 3;
+            }
+            b if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') => {
+                out.push(b);
+                i += 1;
+            }
+            _ => return None,
+        }
+    }
+    String::from_utf8(out).ok()
 }
 
 #[derive(Clone, Copy)]
@@ -410,11 +465,7 @@ pub(crate) fn project_row(
                         .get("last4")
                         .and_then(V::as_str)
                         .is_some_and(|s| s.chars().count() <= 4)
-                    && handle
-                        .get("handle")
-                        .and_then(V::as_str)
-                        .and_then(|s| s.strip_prefix("secret://fields/"))
-                        .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
+                    && handle.get("handle").and_then(V::as_str).is_some_and(is_field_handle);
                 if valid {
                     continue;
                 }
