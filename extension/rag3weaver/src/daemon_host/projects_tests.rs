@@ -109,3 +109,5 @@ fn a_tasks_backend_never_stands_for_its_repository() {
     let ids: Vec<&str> = r["projects"].as_array().unwrap().iter().map(|p| p["repos"][0]["backend"].as_str().unwrap_or_default()).collect();
     assert_eq!(ids, ["repo1", "repo2"], "one implicit project per repository, never the task: {r}");
 }
+
+mod human_choice { include!("projects_tests/human_choice.rs"); }
