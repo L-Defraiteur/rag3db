@@ -688,4 +688,8 @@ cas $? "le target neuf, rien ne compile : arrêt puis relance avec la nouvelle l
 env POSTE_SCCACHE_BASEDIRS=0 POSTE_SCCACHE_ROOT="$F/build" POSTE_SCCACHE_WORKSPACES="$F/ws" FAUX_SCCACHE="$F" POSTE_SCCACHE_BUSY=false PATH="$F/bin:$PATH" "$POSTE" cpu true > /dev/null 2>&1
 [ ! -s "$F/calls" ]
 cas $? "POSTE_SCCACHE_BASEDIRS=0, le retour à l'ancien service : poste ne touche pas au serveur"
+# Le premier bâti d'un target neuf est celui qui doit réutiliser : son dossier, encore vide, entre dans la liste.
+sc POSTE_SCCACHE_BUSY=false CARGO_TARGET_DIR="$F/build/target-neuf"
+grep -q "$F/build/target-neuf" "$F/running" 2>/dev/null
+cas $? "le target de la commande, encore vide, entre dans la liste avant son premier bâti"
 exit $echec
