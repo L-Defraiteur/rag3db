@@ -75,6 +75,10 @@ pub struct Tache {
     /// The views the parent gave it; `None` is no restriction (a task that is no child).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vues: Option<Vec<String>>,
+    /// Exact layer -> canonical source manifest, attested by the owning session's stored receipt.
+    /// Missing in old assignments: never infer a foreign source from its name.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub sources_de_vues: std::collections::BTreeMap<String, PathBuf>,
     /// Its active view, always within `vues`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vue_active: Option<String>,
@@ -864,6 +868,7 @@ impl DaemonHost {
             forked_from: None,
             parent_session: None,
             vues: None,
+            sources_de_vues: Default::default(),
             vue_active: None,
             project: None,
         };
@@ -981,6 +986,7 @@ impl DaemonHost {
         let carte = json!({
             "parent_session": tache.parent_session,
             "views": tache.vues,
+            "sources_de_vues": tache.sources_de_vues,
             "active_view": tache.vue_active,
             "agent_key": tache.agent_key,
             "plan": plan,
@@ -1256,6 +1262,7 @@ impl DaemonHost {
         self.take_back_working_memory(parent, &n, &source, task)?;
         if let Some(session) = orig.parent_session.as_deref().filter(|s| !s.is_empty()) {
             self.donner_les_vues(parent, &nom, session, orig.vues.clone().unwrap_or_default(), orig.vue_active.clone())?;
+            if let Some(t)=self.taches.lock().unwrap_or_else(|p|p.into_inner()).get_mut(&n.manifest) { t.sources_de_vues=orig.sources_de_vues.clone(); }
         }
         let lien = json!({ "agent": orig.agent_key, "task": task, "head": tete });
         if let Some(gardee) = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&n.manifest) {
@@ -1298,6 +1305,8 @@ impl DaemonHost {
         if let Some(session) = fermee["parent_session"].as_str().filter(|s| !s.is_empty()) {
             let vues: Vec<String> = fermee["views"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
             self.donner_les_vues(parent, &neuf, session, vues, fermee["active_view"].as_str().map(str::to_string))?;
+            let sources=serde_json::from_value(fermee.get("sources_de_vues").cloned().unwrap_or_else(||json!({}))).map_err(|e|format!("view sources: {e}"))?;
+            if let Some(t)=self.taches.lock().unwrap_or_else(|p|p.into_inner()).get_mut(&t.manifest) { t.sources_de_vues=sources; }
         }
         let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
         if let Some(f) = self
@@ -1424,9 +1433,30 @@ impl super::DaemonHost {
         let t = self.tache(parent, nom).ok_or_else(|| format!("no task « {nom} » open on {parent}"))?;
         if let Some(g) = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&t.manifest) {
             g.parent_session = Some(session.to_string());
+            g.sources_de_vues.retain(|layer,_|vues.contains(layer));
             g.vues = Some(vues);
             g.vue_active = Some(active);
         }
+        self.ecrire_le_registre()
+    }
+
+    /// Host attribution only: bind an already assigned layer to its owner's stored opening receipt.
+    /// This does not grant the layer, open a backend, or change the selected view.
+    pub fn attribuer_source_de_vue(&self, parent: &str, nom: &str, owner_session: &str, view_name: &str) -> Result<(), String> {
+        let task=self.tache(parent,nom).ok_or("view source: task missing")?;
+        let (layer,manifest)=self.source_de_vue_ouverte(owner_session,view_name)?;
+        if !task.vues.as_ref().is_some_and(|v|v.contains(&layer)) { return Err("view source: layer not assigned to task".into()); }
+        let source=self.hosted_existing(&manifest).ok_or("view source: source not hosted")?;
+        let slot=self.lire_le_slot(&source)?;
+        let backend=slot.as_ref().ok_or("view source: source closed")?;
+        if !backend.view_names()?.contains(&layer) { return Err("view source: layer absent from source catalogue".into()); }
+        drop(slot);
+        let mut tasks=self.taches.lock().unwrap_or_else(|p|p.into_inner());
+        let current=tasks.get_mut(&task.manifest).ok_or("view source: task closed")?;
+        if current.id!=task.id || current.parent_session!=task.parent_session || !current.vues.as_ref().is_some_and(|v|v.contains(&layer)) { return Err("view source: assignment changed".into()); }
+        if current.sources_de_vues.get(&layer).is_some_and(|old|old!=&manifest) { return Err("view source: ambiguous source, assignment preserved".into()); }
+        current.sources_de_vues.insert(layer,manifest);
+        drop(tasks);
         self.ecrire_le_registre()
     }
 
@@ -1452,6 +1482,7 @@ impl super::DaemonHost {
             None => vues[0].clone(),
         };
         if let Some(g) = self.taches.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&t.manifest) {
+            g.sources_de_vues.retain(|layer,_|vues.contains(layer));
             g.vues = Some(vues.clone());
             g.vue_active = Some(neuve.clone());
         }

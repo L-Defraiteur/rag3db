@@ -23,7 +23,23 @@ impl DaemonHost {
       // Same canonical primitive as the MCP route, using the backend already held by this native turn.
       // Do not re-open it under the host lock; filter before serializing session-facing names.
       let mut value=self.views_from_names(Some(session),||{
-        let mut names=b.view_names()?;names.retain(|n|allowed.contains(n));Ok(names)
+        let local=b.view_names()?;
+        let mut names=Vec::new();
+        for layer in allowed {
+          if let Some(manifest)=task.sources_de_vues.get(layer) {
+            let canonical=manifest.canonicalize().map_err(|e|format!("views: source unavailable: {e}"))?;
+            if &canonical!=manifest {return Err("views: source identity changed".into());}
+            let present=if canonical==b.prepared().manifest_path() {local.contains(layer)} else {
+              let hosted=self.hosted_existing(&canonical).ok_or("views: source not hosted")?;
+              let slot=self.lire_le_slot(&hosted)?;
+              slot.as_ref().ok_or("views: source closed")?.view_names()?.contains(layer)
+            };
+            if !present {return Err("views: assigned layer absent from source catalogue".into());}
+            names.push(layer.clone());
+          } else if local.contains(layer) {names.push(layer.clone());}
+          else {return Err("views: assigned foreign layer has no verified source".into());}
+        }
+        Ok(names)
       });
       if value["ok"]==true{
         let checked=self.check_session(Some(session))?;
