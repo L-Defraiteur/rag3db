@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 /// One tenant template, as nect4r ships it: a required `currency`, an invoice whose total is money in it.
 fn tenant(dir: &std::path::Path, extra: Value) -> std::path::PathBuf {
     std::fs::create_dir_all(dir.join("schemas")).unwrap();
-    let mut manifest = json!({"version": 1, "name": "tenant", "database": "data/tenant.rag3db",
+    let mut manifest = json!({"version": 1, "name": "tenant", "database": "data/tenant.rag3db", "tools": {},
         "params": {"currency": {"type": "string", "required": true, "description": "the tenant's currency, chosen at its birth"}},
         "entities": {"Invoice": {"schema": "schemas/invoice.json", "config": {
             "fields": {"key": {"type": "string"}, "label": {"type": "string", "isContent": true},
