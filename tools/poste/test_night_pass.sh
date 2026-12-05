@@ -30,6 +30,8 @@ mkdir -p "$PUSHER_JOURNALS_ROOT/$2"
 case "$o" in VERT) echo VERT ;; *) echo "ROUGE lib (code=101)" ;; esac >> "$PUSHER_JOURNALS_ROOT/$2/resume.log"
 P
 printf '#!/bin/bash\necho "$*" >> "%s"\necho "déposé : $2 (docs), 1 lot(s) dans la file"\n' "$D/enqueued" > "$D/pusher.sh"
+# The parity oracles (cases below) are off for the first cases: a night of the pass alone.
+export NIGHT_ORACLES=0
 export PUSHER_WORKSPACES=$D/ws PUSHER_JOURNALS_ROOT=$D/journals NIGHT_STATE=$D/state NIGHT_PASS=$D/pass.sh NIGHT_POSTE= \
   NIGHT_PUSHER_DIR=$D/pusher NIGHT_PUSHER=$D/pusher.sh PLAYS=$D/plays OUTCOMES=$D/outcomes
 : > "$D/plays"; : > "$D/outcomes"; : > "$D/enqueued"; : > "$D/pusher/landed.tsv"; : > "$D/pusher/log.tsv"
@@ -71,4 +73,28 @@ h5=$(git -C "$D/author" rev-parse HEAD); echo "$h5 ENV" >> "$D/outcomes"; : > "$
 night
 [ "$(plays)" = 1 ] && [ ! -s "$D/enqueued" ] && tail -1 "$D/state/night.log" | grep -q "rouge d'environnement" \
   && ok "un rouge d'environnement est dit, sans bissection ni ticket" || ko "rouge d'environnement : $(plays) passe(s), dépôt « $(cat "$D/enqueued") »"
+# **The parity oracles of the embedders** (5 Dec. 2026, Lucie through c7: candle-embedder and bge-m3, which no pass played):
+# after the full pass, the examples built, each candle reference then its burn comparison, the models read offline
+# (HF_HUB_OFFLINE=1), their JSON in the night's folder; wasm-nodes' script tests too. Red: said, and a ticket deposited.
+mkdir -p "$D/examples"
+for x in bge_m3_reference burn_vs_candle minilm_reference burn_minilm_vs_candle multilingual_minilm_reference burn_multilingual_minilm_vs_candle reranker_reference burn_reranker_vs_candle xlmr_reranker_reference burn_xlmr_reranker_vs_candle; do
+  printf '#!/bin/bash\necho "%s HF=${HF_HUB_OFFLINE:-} $*" >> "%s"\nr=$(awk -v x=%s '"'"'$1 == x {print $2}'"'"' "%s" 2>/dev/null)\nexit ${r:-0}\n' "$x" "$D/oracle_calls" "$x" "$D/oracle_outcomes" > "$D/examples/$x"
+  chmod +x "$D/examples/$x"
+done
+printf '#!/bin/bash\necho "cargo $*" >> "%s"\n' "$D/oracle_calls" > "$D/cargo"; chmod +x "$D/cargo"
+export NIGHT_CARGO=$D/cargo NIGHT_EXAMPLES=$D/examples
+land() { echo "lot $1" > "$D/author/extension/rag3weaver/l$1.txt"; git -C "$D/author" add -A; git -C "$D/author" commit -qm "lot $1"; git -C "$D/author" push -q origin HEAD:master; }
+: > "$D/outcomes"; land 6; : > "$D/oracle_calls"; : > "$D/oracle_outcomes"; : > "$D/enqueued"
+NIGHT_ORACLES=1 night
+tail -2 "$D/state/night.log" | grep -q "oracles verts" && grep -q "^cargo build --release --examples --features candle-embedder,bge-m3,burn-embedder" "$D/oracle_calls" \
+  && [ "$(grep -c "_vs_candle HF=1 " "$D/oracle_calls")" = 6 ] && grep -q "^minilm_reference HF=1 $D/state/oracles-" "$D/oracle_calls" && grep -q "^cargo test --lib --features wasm-nodes script::" "$D/oracle_calls" \
+  && ok "les oracles : les exemples bâtis, six comparaisons hors ligne, leurs JSON dans le dossier de la nuit, wasm-nodes ; verts, et dit" \
+  || ko "oracles verts : $(tail -2 "$D/state/night.log" | tr '\n' '|') ; $(head -3 "$D/oracle_calls" | tr '\n' '|')"
+land 7; : > "$D/oracle_calls"; echo "burn_minilm_vs_candle 1" > "$D/oracle_outcomes"; : > "$D/enqueued"
+NIGHT_ORACLES=1 night
+grep -q "oracles rouges : burn_minilm_vs_candle" "$D/state/night.log" && grep -q "^enqueue night-oracles-" "$D/enqueued" \
+  && ok "une parité rompue est dite, nommée, et son ticket déposé" || ko "oracle rouge : $(tail -2 "$D/state/night.log" | tr '\n' '|') ; dépôt « $(cat "$D/enqueued") »"
+land 8; : > "$D/oracle_calls"; : > "$D/oracle_outcomes"
+NIGHT_ORACLES=0 night
+[ ! -s "$D/oracle_calls" ] && ok "NIGHT_ORACLES=0 : aucun oracle" || ko "oracles joués malgré NIGHT_ORACLES=0 : $(head -2 "$D/oracle_calls")"
 exit $red
