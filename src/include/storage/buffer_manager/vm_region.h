@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <mutex>
+#include <vector>
 
 #include "common/constants.h"
 #include "common/types/types.h"
@@ -35,7 +36,10 @@ public:
         uint64_t chunkSize = DEFAULT_CHUNK_SIZE);
     virtual ~VMRegion();
 
+    // A frame group given back is taken again before the region grows: a region sized for one
+    // database's pages serves files that come and go (shadow files, closed databases).
     common::frame_group_idx_t addNewFrameGroup();
+    void releaseFrameGroup(common::frame_group_idx_t frameGroupIdx);
 
     // Use `MADV_DONTNEED` to release physical memory associated with this frame.
     void releaseFrame(common::frame_idx_t frameIdx) const;
@@ -65,6 +69,7 @@ private:
     uint32_t framesPerChunkLog2;
     uint64_t frameGroupsPerChunk;
     uint64_t numFrameGroups;
+    std::vector<common::frame_group_idx_t> freeFrameGroups;
     uint64_t maxNumFrameGroups;
     uint64_t numChunks;
     std::array<std::atomic<uint8_t*>, MAX_NUM_CHUNKS> chunks;

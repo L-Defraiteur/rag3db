@@ -6,6 +6,7 @@
 #include <functional>
 #include <memory>
 #include <shared_mutex>
+#include <vector>
 
 #include "common/assert.h"
 #include "common/concurrent_vector.h"
@@ -133,6 +134,9 @@ private:
                (pageIdx & common::StorageConstants::PAGE_IDX_IN_GROUP_MASK);
     }
     common::PageSizeClass getPageSizeClass() const { return pageSizeClass; }
+    // The frame groups that hold this file's pages, given back when the file leaves the buffer
+    // manager (BufferManager::releaseFileHandle).
+    std::vector<common::frame_group_idx_t> getFrameGroupIdxes();
 
     void addNewPageGroupWithoutLock();
     common::page_group_idx_t getNumPageGroups() const {

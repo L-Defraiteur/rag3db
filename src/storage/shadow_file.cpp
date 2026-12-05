@@ -187,6 +187,10 @@ void ShadowFile::clear(BufferManager& bm) {
 
 void ShadowFile::reset() {
     shadowingFH->resetFileInfo();
+    // The file goes back to the buffer manager: each checkpoint registers a new one
+    // (getOrCreateShadowingFH), and the buffer manager kept every one, with its frame groups, for
+    // the life of the process.
+    bm.releaseFileHandle(shadowingFH);
     shadowingFH = nullptr;
     vfs->removeFileIfExists(shadowFilePath);
 }

@@ -157,8 +157,25 @@ void FileHandle::removePageIdxAndTruncateIfNecessary(page_idx_t pageIdx) {
         return;
     }
     KU_ASSERT(numPageGroups < frameGroupIdxes.size());
+    // The frame groups past the new end go back to their region, for another file or this one to
+    // take again: dropped here, they stayed taken for the life of the process (every checkpoint
+    // cleared its shadow file this way, ShadowFile::clear). Their pages have left their frames
+    // first (ShadowFile::clear removes them, the only caller).
+    for (auto i = numPageGroups; i < frameGroupIdxes.size(); i++) {
+        bm->releaseFrameGroup(pageSizeClass, frameGroupIdxes[i]);
+    }
     frameGroupIdxes.resize(numPageGroups);
     pageCapacity = numPageGroups * StorageConstants::PAGE_GROUP_SIZE;
+}
+
+std::vector<frame_group_idx_t> FileHandle::getFrameGroupIdxes() {
+    std::shared_lock sLck{fhSharedMutex};
+    std::vector<frame_group_idx_t> idxes;
+    idxes.reserve(frameGroupIdxes.size());
+    for (auto i = 0u; i < frameGroupIdxes.size(); i++) {
+        idxes.push_back(frameGroupIdxes[i]);
+    }
+    return idxes;
 }
 
 void FileHandle::removePageFromFrameIfNecessary(page_idx_t pageIdx) {
