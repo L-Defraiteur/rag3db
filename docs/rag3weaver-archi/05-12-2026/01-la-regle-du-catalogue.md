@@ -9,8 +9,9 @@ et seulement :
 
 1. **`search_code`** ;
 2. **l'indexation et les cartes de l'index en cours** (sa progression) ;
-3. **les outils de code de base** : `run_command` et son compagnon `wait_output`, `read_file`, `list_files`, `glob`,
-   `grep_files`, et `edit_file` seul pour l'édition ;
+3. **les outils de code de base** : `run_command` (avec son option `background: true`, dont la fin est poussée d'elle-même
+   dans la boîte de l'agent) et **`tail`** (la fin d'une poignée de commande, sans bloquer, avec son code de fin),
+   `read_file`, `list_files`, `glob`, `grep_files`, et `edit_file` seul pour l'édition ;
 4. **deux outils génériques de poignées**, toujours là, valables pour toute référence de tout genre :
    - **ouvrir le menu** d'une référence (lecture, sans effet) ;
    - **agir** sur une référence (une action de son menu, revalidée et contrôlée par l'hôte au moment d'agir).
@@ -79,6 +80,8 @@ gabarit change bien l'offre.
 | `fetch`, `web_search`, `read_image` | un jeu « web » et le menu d'une image jointe |
 | `send_to_session`, `suggest`, `answer_question` | le menu d'une session, d'un ticket ou d'une question |
 
-**Tranché par Lucie le 5 décembre** : `wait_output` au départ, compagnon de `run_command` ; seul `edit_file` d'office,
+**Tranché par Lucie le 5 décembre** (corrigé le même jour par c7 sur relevé du code) : au départ `run_command` et `tail` ;
+`wait_output` (attendre une ligne qui correspond à un motif dans un journal, sans code de sortie) au menu de la poignée
+d'une commande ou d'un journal (« attendre une ligne ») ; seul `edit_file` d'office,
 ses variantes au menu d'une référence de fichier ; `estimate` au menu de l'index. Rien n'est retiré avant la preuve de
 faisabilité de banc sur DeepSeek (condition 4).
