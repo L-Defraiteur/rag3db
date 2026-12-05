@@ -50,48 +50,78 @@ pub struct SplitProposal {
     pub glue_lines: usize,
 }
 
+/// How large an element may be before its members are grouped one by one (a type whose `impl` blocks hold most of the
+/// file: `Catalog` in `catalog.rs`, 12 595 lines). Rust allows several `impl` blocks, one per sub-module.
+pub const LARGE_ELEMENT_LINES: usize = 800;
+
 /// The proposal for `content`, the text of `path`.
 pub fn propose_split(path: &str, content: &str) -> SplitProposal {
+    propose_split_with(path, content, LARGE_ELEMENT_LINES)
+}
+
+/// [`propose_split`], an element above `large` lines decomposed into its members (`Type::method`), the type's own
+/// definition kept as an element.
+pub fn propose_split_with(path: &str, content: &str, large: usize) -> SplitProposal {
     use std::collections::{BTreeMap, HashMap};
     let name = std::path::Path::new(path).file_name().and_then(|n| n.to_str()).unwrap_or(path).to_string();
     let analysis = crate::code::analyze("/split", vec![(name, content.to_string())]);
     let scopes = &analysis.scopes;
-    // The top-level scopes: those no other scope contains (by lines), in file order.
     let contains = |a: &crate::code::ScopeRecord, b: &crate::code::ScopeRecord| {
         (a.start_line, std::cmp::Reverse(a.end_line)) < (b.start_line, std::cmp::Reverse(b.end_line)) && a.start_line <= b.start_line && b.end_line <= a.end_line
     };
-    // The analyser's file scopes (`file_scope_NN`: the lines between the items, `use`s and attributes) are glue: they stay
-    // in the parent module, outside the groups.
-    let glue = |s: &crate::code::ScopeRecord| s.name.starts_with("file_scope_");
+    // Glue, outside the groups: the analyser's file scopes (`file_scope_NN`: the lines between the items, `use`s and
+    // attributes) and a module declared on one line (`mod x;`); they stay in the parent module.
+    let glue = |s: &crate::code::ScopeRecord| {
+        s.name.starts_with("file_scope_") || (matches!(s.scope_type.as_str(), "namespace" | "module") && s.start_line == s.end_line)
+    };
+    let glue_lines: usize = scopes.iter().filter(|s| glue(s)).map(|s| s.end_line + 1 - s.start_line).sum();
+    // The direct children of a scope: the non-glue scopes it contains that no other non-glue scope inside it contains.
+    let children = |p: usize| -> Vec<usize> {
+        let inside: Vec<usize> = (0..scopes.len()).filter(|&i| !glue(&scopes[i]) && contains(&scopes[p], &scopes[i])).collect();
+        inside.iter().copied().filter(|&i| !inside.iter().any(|&o| contains(&scopes[o], &scopes[i]))).collect()
+    };
     let mut top: Vec<usize> =
         (0..scopes.len()).filter(|&i| !glue(&scopes[i]) && !scopes.iter().any(|o| !glue(o) && contains(o, &scopes[i]))).collect();
-    let glue_lines: usize = scopes.iter().filter(|s| glue(s)).map(|s| s.end_line + 1 - s.start_line).sum();
     top.sort_by_key(|&i| (scopes[i].start_line, scopes[i].end_line));
-    // Elements: the top-level scopes of the same name merged (a type and its impl blocks), in order of first appearance.
-    let mut elements: Vec<SplitElement> = Vec::new();
-    let mut is_test: Vec<bool> = Vec::new();
-    let mut element_of_top: HashMap<usize, usize> = HashMap::new();
+    // The top-level scopes of the same name merged (a type and its impl blocks), in order of first appearance.
+    let mut merged: Vec<(String, Vec<usize>)> = Vec::new();
     for &i in &top {
-        let s = &scopes[i];
-        let e = match elements.iter().position(|e| e.name == s.name) {
-            Some(e) => e,
-            None => {
-                elements.push(SplitElement { name: s.name.clone(), kind: s.scope_type.clone(), ranges: Vec::new(), lines: 0 });
-                is_test.push(false);
-                elements.len() - 1
-            }
-        };
-        elements[e].ranges.push((s.start_line, s.end_line));
-        elements[e].lines += s.end_line + 1 - s.start_line;
-        element_of_top.insert(i, e);
+        match merged.iter_mut().find(|(n, _)| *n == scopes[i].name) {
+            Some((_, roots)) => roots.push(i),
+            None => merged.push((scopes[i].name.clone(), vec![i])),
+        }
     }
-    // Each scope's element: the top-level scope that contains it, or itself. A test anywhere makes its element a test.
-    let element_of: Vec<Option<usize>> = (0..scopes.len())
-        .map(|i| {
-            element_of_top.get(&i).copied().or_else(|| {
-                top.iter().find(|&&t| contains(&scopes[t], &scopes[i])).and_then(|t| element_of_top.get(t).copied())
-            })
+    let span = |roots: &[usize]| roots.iter().map(|&r| scopes[r].end_line + 1 - scopes[r].start_line).sum::<usize>();
+    // The units grouped: an element, or, for one above `large` lines, its definition and each of its members.
+    let mut units: Vec<(String, String, Vec<usize>)> = Vec::new();
+    for (n, roots) in merged {
+        let with_children: Vec<usize> = roots.iter().copied().filter(|&r| !children(r).is_empty()).collect();
+        if span(&roots) <= large || with_children.is_empty() {
+            units.push((n, scopes[roots[0]].scope_type.clone(), roots));
+            continue;
+        }
+        let definition: Vec<usize> = roots.iter().copied().filter(|r| !with_children.contains(r)).collect();
+        if !definition.is_empty() {
+            units.push((n.clone(), scopes[definition[0]].scope_type.clone(), definition));
+        }
+        for r in with_children {
+            for c in children(r) {
+                units.push((format!("{n}::{}", scopes[c].name), scopes[c].scope_type.clone(), vec![c]));
+            }
+        }
+    }
+    let elements: Vec<SplitElement> = units
+        .iter()
+        .map(|(n, kind, roots)| {
+            let mut ranges: Vec<(usize, usize)> = roots.iter().map(|&r| (scopes[r].start_line, scopes[r].end_line)).collect();
+            ranges.sort();
+            SplitElement { name: n.clone(), kind: kind.clone(), lines: span(roots), ranges }
         })
+        .collect();
+    let mut is_test: Vec<bool> = vec![false; elements.len()];
+    // Each scope's element: the unit one of whose roots is it or contains it.
+    let element_of: Vec<Option<usize>> = (0..scopes.len())
+        .map(|i| units.iter().position(|(_, _, roots)| roots.iter().any(|&r| r == i || contains(&scopes[r], &scopes[i]))))
         .collect();
     for (i, s) in scopes.iter().enumerate() {
         if let Some(e) = element_of[i] {
@@ -337,6 +367,20 @@ mod tests {
         let path = std::env::var("SPLIT_FILE").expect("SPLIT_FILE");
         let p = propose_split(&path, &std::fs::read_to_string(&path).unwrap());
         std::fs::write(std::env::var("SPLIT_OUT").expect("SPLIT_OUT"), p.to_markdown()).unwrap();
+    }
+
+    /// A type too large is decomposed into its members: each method an element `Type::method`, the struct itself one.
+    #[test]
+    fn a_type_above_the_threshold_is_grouped_member_by_member() {
+        let p = propose_split_with("lib.rs", TWO_FAMILIES, 5);
+        let all: Vec<&str> = p.groups.iter().flat_map(|g| g.elements.iter().map(|e| e.name.as_str())).collect();
+        for name in ["Store", "Store::add", "Store::total", "Render::line", "Render::title", "check", "sum", "pad", "upper"] {
+            assert!(all.contains(&name), "{name} missing: {}", p.to_markdown());
+        }
+        let group_of = |n: &str| p.groups.iter().find(|g| g.elements.iter().any(|e| e.name == n)).map(|g| g.name.clone());
+        assert_eq!(group_of("Store::add"), group_of("check"), "add calls check: {}", p.to_markdown());
+        assert_eq!(group_of("Render::title"), group_of("upper"), "title calls upper: {}", p.to_markdown());
+        assert_ne!(group_of("check"), group_of("upper"), "{}", p.to_markdown());
     }
 
     #[test]
