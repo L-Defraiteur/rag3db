@@ -774,6 +774,9 @@ impl AppliedMigration {
 // ─── Tests ──────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
+mod dry_run_reversible_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     const PREFLIGHT_MIGRATION_SOURCE: &str = "graph TD\ncheck[\"ValidateNode(query='RETURN 1', assert='count == 1')\"]\n";
