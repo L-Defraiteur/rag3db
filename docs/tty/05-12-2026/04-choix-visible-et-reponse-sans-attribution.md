@@ -148,3 +148,19 @@ restent des contrôles ciblés du porteur hôte, pas des ACL ajoutées par TTY.
 La commande minimale vise d’abord la conversation déjà ouverte du témoin.
 
 Aucun nouvel essai/build ou diff runtime/client dans ce recoupement.
+
+
+### Accord de surface avec Archi
+
+La proposition hôte reçue après recoupement évite le réveil induit par mailbox :
+POST /ide/teammate/project {backend,task,project}, tâche déjà ouverte,
+titre humain vérifié par l’hôte, setter existant, reçu
+{ok,result:{project,project_name}}, aucun appel modèle/réveil.
+TTY peut réutiliser post_typed pour /project ID ; pas de parser de prose,
+d’outil modèle ou de nouvelle ACL. Reprise ordinaire séparée après reçu validé.
+
+Surface compatible retenue pour la coordination. Archi garde route et contrôles
+human/agent/ID inconnu/persistance/prochain tour ; TTY garde commandes.rs/tui.rs
+et son témoin PTY, sans édition concurrente des zones hôte. Aucun diff client
+engagé ici ; le raccord devra être composé sur le pin hôte qualifié.
+Le rouge de phrase libre9f0a reste une limite distincte, non réétiquetée en vert.
