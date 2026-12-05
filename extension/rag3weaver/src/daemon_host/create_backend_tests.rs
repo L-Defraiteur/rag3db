@@ -134,4 +134,10 @@ fn a_requests_attached_file_lands_in_the_tasks_folder_and_goes_to_the_backend() 
     let manifest = std::path::PathBuf::from(r["manifest"].as_str().unwrap());
     assert_eq!(std::fs::read_to_string(manifest.parent().unwrap().join("files/export.csv")).unwrap_or_default(), "client;montant\nA;12\n");
     assert_eq!(r["sources"], json!([{ "file": "files/export.csv", "from": "task" }]), "where it came from: {r}");
+    // The same path both attached and laid in the tree: refused naming the ambiguity, never a silent choice.
+    let tree = d.path().join("arbre-ambigu");
+    std::fs::create_dir_all(tree.join("pieces")).unwrap();
+    std::fs::write(tree.join("pieces/export.csv"), "autre").unwrap();
+    let e = a.host.create_backend_for_task_with(&files, "notebook", "ambigu", Some(&tree), &["pieces/export.csv".to_string()]).expect_err("both an attached file and a tree's file");
+    assert!(e.contains("both") && e.contains("pieces/export.csv"), "the ambiguity named: {e}");
 }
