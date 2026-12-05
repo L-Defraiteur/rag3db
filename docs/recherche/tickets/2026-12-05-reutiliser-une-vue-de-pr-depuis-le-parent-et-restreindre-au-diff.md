@@ -112,3 +112,7 @@ après accord sur manifeste temporaire disparu. Défauts de fin de fixture à
 diagnostiquer séparément, pas de quiescence/fermeture propre revendiquée ni de
 cause fine prouvée. Premier refus catalogue conservé sans rejeu. Preuves/ELF
 PC `pr-view-sharing-20261205-15/reprise-registered/`, anciens rouges gardés.
+
+## Relais Archi — catalogue atteint, référence absente — 5 décembre
+
+Sourceccc77fc01f/codex/archi-native-views-05dec sur a2 uniquement, oracle751f prépublié. Une passe0/1/0,5.24s/validation-cth4wmn0 ROUGE/nettoyé : views maintenant offert et réellement appelé parB, session acceptée, retour backend seul. Contrôle host.views(sb,manifestA) et ensemble attribuéB contiennentA ; natifb.view_names est lié au Backend de tâche/atelier B, autre cible que le dépôtA. Premier manque=référence attendue absente, pas preuve perte de vue/droit/recherche. Worktreesavant/aprèsidentiques, ensemble/activeB observés inchangés. Arrêt avant reuse/recherche/masquediff ; aucun inventaire prompt, droits/sélection/masque/worktreeB modifiés. ErreursFTS4index/Drop/relanceaprèsaccordmanifesttempdisparu ànouveau aprèspanic, conservées séparément sans causalitéattribuée. Voir [rapportArchi20](../../rag3weaver-archi/05-12-2026/20-catalogue-natif-des-vues-et-cible.md). Prochaine liaison=contexte explicite du dépôt source canonique de la référence autorisée, pas premier backend ni droit inventé.
