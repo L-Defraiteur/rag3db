@@ -250,12 +250,14 @@ impl Node for ReadFileNode {
             crate::code_tools::read_file_checked(source.as_ref(), lecteur, &access, &self.path, self.offset, self.limit)
                 .map_err(|e| format!("ReadFileNode: {e}"))?
         };
-        // A verified structured format is the read's answer, not a failure of the graph: the refusal itself, with
-        // its format, as the result (the teammate's tool turn shows it at its first level, see `model_text`).
+        // A verified document is not read as text: the read's answer, not a failure of the graph — what it is and its
+        // reference, as the result (the teammate's tool turn shows it at its first level, see `model_text`).
         let result = match result {
             Ok(result) => result,
-            Err(refusal) => {
-                ctx.set_output("result", PortValue::new(serde_json::json!({"ok": false, "error": refusal.error, "format": refusal.format})));
+            Err(document) => {
+                ctx.set_output("result", PortValue::new(serde_json::json!({
+                    "ok": true, "summary": document.summary, "format": document.format, "ref": document.reference,
+                })));
                 return Ok(());
             }
         };
