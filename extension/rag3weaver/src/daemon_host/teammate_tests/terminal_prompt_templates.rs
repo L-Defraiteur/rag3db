@@ -4,8 +4,8 @@
 use super::*;
 use crate::daemon_host::chat_qui_code::{depot_inscrit,hote};
 use std::time::{Duration,Instant};
-fn proof(name:&str,value:&Value) {
-    let root=std::path::PathBuf::from(std::env::var("ED_TERMINAL_PROMPT_PROOF").expect("private proof root"));
+fn proof(fixture:&std::path::Path,name:&str,value:&Value) {
+    let root=std::env::var_os("ED_TERMINAL_PROMPT_PROOF").map(std::path::PathBuf::from).unwrap_or_else(||fixture.to_path_buf());
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join(name),serde_json::to_vec_pretty(value).unwrap()).unwrap();
 }
@@ -33,7 +33,7 @@ fn a_user_can_clarify_terminal_failure_and_task_instructions_without_rebuilding(
         }
     };
     request("Relève les instructions applicatives de ce tour sans exécuter de commande.",1);
-    let first=captures.lock().unwrap().clone();proof("shipped-before-assert.json",&json!({"captures":first}));
+    let first=captures.lock().unwrap().clone();proof(d.path(),"shipped-before-assert.json",&json!({"captures":first}));
     assert_eq!(first.len(),1,"one generation, not a repeated mechanism check");
     let system=first[0]["system"].as_str().unwrap();
     assert!(system.contains("A definitive external failure") && system.contains("succeeded=false") && system.contains("remaining=\"\"") && system.contains("explain the blocker once"),"shipped terminal-failure contract missing or ambiguous: {system}");
@@ -44,7 +44,7 @@ fn a_user_can_clarify_terminal_failure_and_task_instructions_without_rebuilding(
     std::fs::write(prompts.join("system.md"),format!("{shipped}\nPERSONAL_SYSTEM_NEXT_TURN\n")).unwrap();
     std::fs::write(prompts.join("task_code.md"),"PERSONAL_TASK_NEXT_TURN: inspect before editing; no broader permission.").unwrap();
     request("Relève la consigne personnelle modifiée, sur le même hôte, sans commande.",2);
-    let all=captures.lock().unwrap().clone();proof("personal-before-assert.json",&json!({"captures":all}));
+    let all=captures.lock().unwrap().clone();proof(d.path(),"personal-before-assert.json",&json!({"captures":all}));
     assert_eq!(all.len(),2,"one generation per user request, no matrix");
     assert_eq!(all[0]["pid"],all[1]["pid"]);assert_eq!(all[0]["exe"],all[1]["exe"]);
     let changed=all[1]["system"].as_str().unwrap();
