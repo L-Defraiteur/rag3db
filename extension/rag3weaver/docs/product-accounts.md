@@ -37,7 +37,9 @@ Exemple de `auth.json` — une configuration, pas une commande de déploiement :
 
 Instancier le [gabarit `accounts`](../templates/backends/accounts/README.md) par le mécanisme habituel.
 Chaque produit a sa propre base. Les adresses de fournisseurs sont explicitement déclarées en HTTPS ; HTTP
-n'est accepté que sur une boucle locale explicitement configurée, pour le développement. Les origines sont
+n'est accepté que sur une boucle locale explicitement configurée, pour le développement : `localhost`, les noms
+sous `.localhost` (RFC 6761, par exemple `http://nect4r.localhost:8766`, un sous-domaine par produit comme en
+production) et les adresses IP de boucle locale. Les origines sont
 exactes. `allowed_hd` permet de limiter un fournisseur à un domaine hébergé vérifié. Chaque fournisseur fixe
 son algorithme (`RS256` ou `ES256`). L'émetteur est comparé exactement ; l'exemple accepte l'émetteur Google
 moderne avec HTTPS.
