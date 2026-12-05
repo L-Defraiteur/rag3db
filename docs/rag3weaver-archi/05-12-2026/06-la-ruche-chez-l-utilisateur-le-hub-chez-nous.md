@@ -85,7 +85,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 - **Ce qui y passe** : les événements du fil (ceux du bus qui nourrissent déjà `/ide/flux`), et les appels de l'IDE
   (`/ide/call`), c'est-à-dire ce que l'IDE local échange déjà avec l'hôte. Rien d'autre : pas de shell distant, pas de
   fichier hors de ce que l'IDE montre.
-- **Ce que le hub ne voit jamais** (la passerelle d'inférence est à part, § 6) : le code et les fichiers au repos, les secrets et les clés (le coffre ne sort pas de
+- **Ce que le hub ne voit jamais** (la passerelle d'inférence et l'embarquement de nect4r sont à part, § 6) : le code et les fichiers au repos, les secrets et les clés (le coffre ne sort pas de
   la machine), les jetons des connecteurs. **Ce qu'il voit** dans la première forme : le contenu qui transite, en
   mémoire, jamais écrit.
 - **Le chiffrement de bout en bout**, à étudier en deuxième temps : la machine a une paire de clés X25519, dont la
@@ -122,14 +122,19 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
     par ticket est un compte, pas une preuve.
   - **Trois emplacements de modèles** par organisation, chacun « fournisseur + modèle + poignée de clé du coffre » :
     1. **le grand modèle** des agents ;
-    2. **le modèle d'embarquement**, avec un défaut : **local à la machine** (le service d'embarquement existe ; le
-       modèle se télécharge à l'installation, et l'estimation dit la durée sur cette machine). L'emplacement de
-       l'organisation est une option déclarée, avec l'avertissement que le texte du code embarqué transite alors chez
-       nous ;
+    2. **le modèle d'embarquement**, à trois valeurs (correction de Lucie, 5 décembre 2026) :
+       - **le nôtre, par défaut** : notre nect4r, facturé à l'usage et mesuré par lui. Derrière lui tourne notre
+         service d'embarquement, celui de luciepc par tunnel sécurisé, avec une borne de taille par requête et un
+         service séparé ;
+       - **la clé de l'organisation**, si elle en a mis une au mini-coffre ;
+       - **un modèle local à la machine**, en option déclarée (le service d'embarquement existe).
+       
+       Dans les deux premiers cas, **le texte du code transite chez nous**. L'IDE le dit clairement **avant la première
+       indexation**, avec `estimate` (le volume et le coût prévus), et rien ne part sans l'accord ;
     3. **le petit modèle rapide** : le classifieur du mode automatique, les titres et les résumés, avec un repli
        déclaré sur le grand modèle s'il est vide.
     
-    Un préréglage « une clé remplit les trois » (sauf l'embarquement, qui reste local par défaut).
+    Un préréglage « une clé remplit les trois » ; sans clé d'embarquement, c'est le nôtre qui sert.
   - **L'index est lié à son modèle d'embarquement** : en changer, c'est réindexer. L'IDE le dit **avant**, avec
     l'estimation (`estimate` : fichiers, durée, coût), et rien ne change sans l'accord.
   - **« Mes connexions », dans l'application de bureau** : la personne se connecte à un fournisseur ou entre ses clés
@@ -140,8 +145,12 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
   - **« Se connecter à un fournisseur » est un connecteur** (le format de t0w3r-main), sans fournisseur promis. Les
     conditions de chaque fournisseur se vérifient avant tout code. Pour ChatGPT, la décision du 5 décembre de ne pas
     embarquer `siwc-proxy` tient.
-  - **Ce qui sort de la machine, dit honnêtement.** Le code ne sort pas pour être indexé (embarquement local par
-    défaut). Mais **le modèle d'un agent voit les extraits de code que l'agent lit** : avec les clés de l'organisation,
+  - **Ce qui sort de la machine, dit honnêtement.** Pour être indexé, le texte du code part à l'embarquement : chez
+    nous par défaut, chez le fournisseur de la clé de l'organisation, ou nulle part avec un modèle local. **nect4r voit
+    ce qu'on lui envoie à embarquer et n'en garde rien au-delà du traitement** : ni le texte ni les vecteurs, seulement
+    la mesure (volume, organisation, personne, ticket). C'est un engagement à écrire dans ses conditions, et à tenir par
+    un témoin qui vérifie qu'aucun contenu n'est écrit. Ensuite, **le modèle d'un agent voit les extraits de code que
+    l'agent lit** : avec les clés de l'organisation,
     ces extraits passent par notre passerelle ; avec des clés personnelles, ils vont directement au fournisseur ; avec
     un modèle local, ils ne sortent pas. La passerelle ne garde pas le contenu des appels, seulement leur mesure.
     L'IDE dit à chaque personne qui reçoit ses invites.
@@ -164,7 +173,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 | T1 | l'application : sidecar, icône de barre, notifications, lien `rag3weaver://`, mises à jour signées ; Linux | T0, H2 |
 | S1 | Stripe en mode test, comme connecteur ; webhooks → droits → licence | H3, connecteurs K1-K3 |
 | R1 | le relais, interrupteur à `lucie` ; puis l'étude du chiffrement de bout en bout | H2 |
-| I1 | le mini-coffre de l'organisation (le trousseau commun de t0w3r), la passerelle, les trois emplacements et leur préréglage, l'embarquement local par défaut ; puis « Mes connexions » dans l'application | H2, T1 |
+| I1 | le mini-coffre de l'organisation (le trousseau commun de t0w3r), la passerelle, les trois emplacements et leur préréglage, l'embarquement par notre nect4r par défaut (facturé, mesuré, rien gardé) ; puis « Mes connexions » dans l'application | H2, T1 |
 | H4 | le hub sur Cloud Run et PostgreSQL, avant d'inviter quelqu'un | H1-H3 |
 
 **Ce qui est réutilisé** : les backends déclarés et leurs routes, `public_entry` (l'entrée publique du hub), la crate de
