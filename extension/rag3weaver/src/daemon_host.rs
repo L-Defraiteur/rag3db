@@ -6249,3 +6249,7 @@ mod witness_owner_tests;
 #[cfg(all(test, unix, feature = "code", feature = "rag3db-native"))]
 #[path = "daemon_host/delegated_tools_tests.rs"]
 mod delegated_tools_tests;
+
+#[cfg(all(test, feature = "code", feature = "rag3db-native"))]
+#[path = "daemon_host/shared_pr_view_tests.rs"]
+mod shared_pr_view_tests;

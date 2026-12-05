@@ -1,0 +1,50 @@
+//! First link of a shared-PR-view review: native catalogue, not a privileged host-side shortcut.
+use super::atelier_fichiers::tests::{atelier_avec_configuration,attendre_l_index,git,petit_depot};
+use super::chat::ChatModel;
+use crate::llm::{CallbackLlm,Llm,MockLlm};
+use serde_json::{json,Value};
+use std::{path::Path,sync::{Arc,Mutex},sync::atomic::{AtomicUsize,Ordering},time::Duration};
+fn git_text(root:&Path,args:&[&str])->String {
+    let o=std::process::Command::new("git").arg("-C").arg(root).args(args).output().unwrap();assert!(o.status.success());String::from_utf8(o.stdout).unwrap().trim().into()
+}
+fn save(e:&Value){std::fs::write(std::env::var("RECHERCHE_PR_VIEW_EVIDENCE").unwrap(),serde_json::to_vec_pretty(e).unwrap()).unwrap();eprintln!("SHARED_PR_VIEW_OBSERVED {e}");}
+#[test]
+fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() {
+    let d=tempfile::tempdir().unwrap();let seen=Arc::new(Mutex::new(Vec::<Value>::new()));let phase=Arc::new(AtomicUsize::new(0));
+    let model:ChatModel={let (seen,phase)=(seen.clone(),phase.clone());Arc::new(move |_|->Result<Arc<dyn Llm>,String>{
+        let(seen,phase)=(seen.clone(),phase.clone());Ok(Arc::new(CallbackLlm::new("shared-pr-fixture",32768,move|turns,opts,sink|{
+            seen.lock().unwrap().push(json!({"tools":opts.tools.iter().map(|t|json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>(),"turns":turns}));
+            // Never fabricate a tool which is not offered, nor inject A's opaque view into the request.
+            if phase.fetch_add(1,Ordering::SeqCst)==0 && opts.tools.iter().any(|t|t.name=="views") {
+                MockLlm::new("").with_tool_calls(vec![("views".into(),"{}".into())]).generate(turns,opts,sink)
+            }else{MockLlm::new("Je conserve l'incertitude sur le catalogue des vues ; aucune recherche ni nouvel arbre.").generate(turns,opts,sink)}
+        })))})};
+    let a=atelier_avec_configuration(d.path(),model,|m|{m["embeddings"]=json!({"model":"fixture","dimensions":8});m["models"]=json!({});m["workspace"]["sandbox"]["network"]=json!(false);});
+    let repo=petit_depot(&d.path().join("project-member"));
+    let base_text="pub fn outside_diff() -> u32 {\n    let common_review_marker = 1;\n    common_review_marker\n}\n\npub fn inside_diff() -> u32 {\n    0\n}\n";
+    std::fs::write(repo.join("src/lib.rs"),base_text).unwrap();git(&repo,&["add","src/lib.rs"]);git(&repo,&["commit","-q","-m","fixture base"]);let base=git_text(&repo,&["rev-parse","HEAD"]);
+    git(&repo,&["checkout","-q","-b","fixture-pr"]);std::fs::write(repo.join("src/lib.rs"),base_text.replace("    0\n","    let common_review_marker = 2;\n    common_review_marker\n")).unwrap();git(&repo,&["add","src/lib.rs"]);git(&repo,&["commit","-q","-m","fixture PR"]);let head=git_text(&repo,&["rev-parse","HEAD"]);
+    let patch=git_text(&repo,&["diff","--unified=0",&base,&head,"--","src/lib.rs"]);
+    let templates=d.path().join("fixture-source/templates");crate::code_tree::copy(&crate::builtin_templates::root().unwrap(),&templates,false).unwrap();
+    let source=templates.join("backends/code/backend.json");let mut m:Value=serde_json::from_slice(&std::fs::read(&source).unwrap()).unwrap();m["embeddings"]=json!({"model":"fixture","dimensions":8});m["models"]=json!({});m["watches"]=json!([]);std::fs::write(&source,serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    let roots=a.host.racines_de_code().unwrap();let reg=crate::code_tree::add_files(&roots,&repo,source.to_str().unwrap(),None).unwrap();let manifest=reg.manifest;
+    a.appeler("attach_worktree",json!({"path":repo})).unwrap();attendre_l_index(&a,&repo);
+    let space=d.path().join("session-space");let owner_a=format!("pr-a-{}",std::process::id());let owner_b=format!("pr-b-{}",std::process::id());std::fs::create_dir_all(space.join(&owner_a)).unwrap();std::fs::create_dir_all(space.join(&owner_b)).unwrap();let table=d.path().join("session-table.json");
+    std::fs::write(&table,json!({owner_a.clone():owner_a,owner_b.clone():owner_b}).to_string()).unwrap();a.host.set_espace(space,table);a.host.set_vues_dir(d.path().join("session-views"));a.host.set_views_target_root(Some(d.path().join("view-targets")));
+    let session=|owner:&str|{let(_,v)=a.host.handle("POST","/session",None,json!({"client":"synthetic review","claude":{"session_id":owner,"name":owner}}).to_string().as_bytes());v["session"].as_str().unwrap().to_string()};
+    let sa=session(&owner_a);let sb=session(&owner_b);assert_ne!(sa,sb);
+    let view=a.host.open_view(Some(&sa),&manifest,"pr-review",Some(&owner_a));let mut e=json!({"stage":"A_view_setup","base":base,"head":head,"patch":patch,"A_view":view});save(&e);assert_eq!(view["ok"],true,"A must already have a valid PR view: {view}");
+    let ready=a.host.attendre_l_ecriture_des_vues(Duration::from_secs(120));e["A_ready"]=json!(ready);save(&e);assert!(ready);
+    let layer=view["layer"].as_str().unwrap().to_string();let path=view["path"].as_str().unwrap().to_string();assert_eq!(git_text(Path::new(&path),&["rev-parse","HEAD"]),head);
+    let before=git_text(&repo,&["worktree","list","--porcelain"]);
+    std::fs::write(roots.config.join("projects.json"),json!({"projects":[{"id":"shared-pr-fixture","name":"Synthetic review project","repos":[a.racine,repo],"backends":[manifest]}]}).to_string()).unwrap();
+    let b=a.host.ouvrir_une_tache(&a.h.id,"review-b").unwrap();a.host.set_task_project(&a.h.id,"review-b","shared-pr-fixture").unwrap();a.host.donner_les_vues(&a.h.id,"review-b",&sb,vec!["backend".into(),layer.clone()],Some("backend".into())).unwrap();
+    for root in [&repo,Path::new(&path)] {let requested=a.host.atelier_demander(None,root.to_str().unwrap(),"read","owner-authorized synthetic PR review",Some(&b.id)).unwrap();a.host.decider_accord(requested.ui[0]["id"].as_str().unwrap(),true,"synthetic owner").unwrap();}
+    let host_catalogue=a.host.views(Some(&sb),&manifest);e["B_host_catalogue_control"]=host_catalogue.clone();e["stage"]=json!("B_authorized_before_native_catalogue");save(&e);
+    assert_eq!(host_catalogue["ok"],true);let known=host_catalogue["views"].as_array().unwrap().iter().any(|v|v["name"]==json!(layer)||v["name"]==view["name"]||v["name"]==json!(format!("worktree:{path}")));assert!(known,"existing view must be visible to the authorized host API before judging native exposure");
+    let answer=a.host.chat_turn(&b.id,"Depuis la racine du projet, retrouve la vue de PR déjà préparée par A, sans créer de worktree. Commence par les vues réellement accessibles ; ne cherche pas encore dans les fichiers.");
+    let offered=seen.lock().unwrap().clone();let after=git_text(&repo,&["worktree","list","--porcelain"]);e["stage"]=json!("native_B_catalogue_before_assertion");e["observations"]=json!(offered);e["B_turn"]=json!(format!("{answer:?}"));e["worktrees_before"]=json!(before);e["worktrees_after"]=json!(after);e["MCP_views_definitions_control"]=json!(crate::daemon_client::outils_des_vues());save(&e);
+    assert!(answer.is_ok());assert_eq!(before,after,"B must not recreate A's PR worktree");
+    let tools=offered.first().unwrap()["tools"].as_array().unwrap();assert!(tools.iter().any(|t|t["name"]=="views"),"[first link: native view catalogue] existing MCP views primitive is not offered to the parent agent; HTTP control is not agent access");
+    // Stop at the first missing link. View selection, content search and exact diff-line restriction are downstream.
+}
