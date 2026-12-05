@@ -17,6 +17,7 @@ fn git(dir: &Path, args: &[&str]) {
 }
 
 #[test]
+#[ignore = "exige ARCHI_TTY_BIN, un binaire du terminal bâti par la recette de fixture : ticket docs/rag3weaver-archi/tickets/2026-12-05-un-temoin-exige-un-binaire-du-terminal-de-fixture.md"]
 fn ordinary_sessions_offer_the_declared_projects_before_implicit_assignment() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("multi-root");
