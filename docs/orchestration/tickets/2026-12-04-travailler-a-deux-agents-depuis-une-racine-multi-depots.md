@@ -240,3 +240,7 @@ Aucun setter appelé : manque d’arête d’effet/capacité, pas un refus d’�
 exercée. PropriétaireArchi/intégration hôte, contrat à recouper C7 ; trace n’est
 pas commande, Entity/LinkRecord n’est pas Tache.project. Pas d’injection juge,
 /project, modèle autorisé à écrire ou client modifié. Preuves/manifest au rapport.
+
+## Archi — frontière de l’effet d’association, 5 décembre
+
+Relecture du rouge9ac/f1f8 sur branche distincte, sans répétition : le contrat existant expose trace, pas une demande d’effet attestée. Ne pas interpréter une sortie Rhai arbitraire comme choix humain. Réemploi possible du setter/resolve_project, boîte de tâche, Registry.launcher_of/end_of et candidates ; manque la liaison déclarée de l’effet à la question/réponse humaine acceptée, avec cible imposée par l’hôte. Course concrète : answer du registre précède append de la ligne humaine, donc Listen fini ne garantit pas encore le reçu persistant. Plus petite brique et refus substitution/cible spécifiés au [rapport13](../../rag3weaver-archi/05-12-2026/13-contrat-effet-association-projet.md), avant extension d’autorité. Aucun runtime/test/PTY lancé ; pas de vert association annoncé, ticket ouvert.
