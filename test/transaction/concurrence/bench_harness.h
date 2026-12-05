@@ -573,6 +573,8 @@ constexpr std::chrono::milliseconds DEFAULT_GUARD{60'000};
 // Après l'interruption des connexions, le temps laissé aux écrivains pour sortir avant
 // que le processus de test ne s'arrête de lui-même, en rouge.
 constexpr std::chrono::milliseconds GUARD_GRACE{5'000};
+// The exit code of a process whose writers stayed blocked past the guard and its grace.
+constexpr int GUARD_EXIT_CODE = 3;
 
 // Lance area.numWorkers écrivains sur la même base et attend qu'ils aient fini, au plus
 // jusqu'au délai de garde. À l'échéance : area.guardExpired, puis les connexions sont
@@ -626,7 +628,7 @@ inline bool launch(LaunchMode mode, const Opener& opener, SharedArea& area,
                     "[bench] GUARD: writers still blocked after interruption; stopping the "
                     "test process so that the pass ends red instead of hanging\n");
                 std::fflush(stderr);
-                std::_Exit(3);
+                std::_Exit(GUARD_EXIT_CODE);
             }
         }
         for (auto& thread : threads) {
