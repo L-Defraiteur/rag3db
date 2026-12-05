@@ -58,3 +58,11 @@ viendra ensuite.
 
 Les quatre témoins ci-dessus verts dans trois trains de suite. Et un témoin déterministe dès que la cause est connue,
 par exemple un flux coupé puis repris par CDP pendant que l'hôte publie : rien ne doit être perdu.
+
+## Une troisième occurrence, le 5 décembre au soir (archi)
+
+Dans la passe du lot `show-menu-act-3` (tête `f96668ff32`), à luciepc, pendant que trois autres passes tournaient :
+`daemon_host::atelier_fichiers::tests::the_context_gauge_follows_each_model_call_says_its_percentage_and_survives_a_restart`
+a rougi à l'étape navigateur (116 verts, 1 rouge) sur la même signature : « flux : ouvert » jamais vrai en 20 s
+(`navigateur.rs:655`). Rejoué seul juste après, sur la même tête, il est vert en 3,6 s. Le journal du rouge est gardé à
+luciepc : `~/.cache/rag3weaver-build/archi-notes/garde/show-menu-act-3-nav-rouge.log`.
