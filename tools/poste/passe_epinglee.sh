@@ -82,7 +82,11 @@ export RAG3WEAVER_TARGET_REPRENDRE=1
 # magasins, planchers tenus (3) ; verdict e2e_code 36/36, e2e_demon_hote 27/27, e2e_lectures 27/30 avec les trois mêmes
 # rouges sous 9cfa04514d sur la même tête (RAG3WEAVER_MOTEUR_ANCIEN=1), hors de la lib. Le départage de 9cfa04514d
 # sous 2589c50f6b, annoncé « à venir » plus haut, n'a pas été joué : cette lib est dépassée par celle-ci.
-export RAG3DB_LIB=rag3db-build-8a1f2665a64dd73c86032f74d4a61cd808c0c0aa-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF
+# 5 décembre 2026, 17 h xx (G) : lib 961c133384, bâtie à master 619b683e94 avec pk-index-empty-table-memory (une table
+# de nœuds vide ne réserve plus 5,25 Mio pour son index de clé primaire, de hotfixs), posée aux deux magasins, planchers
+# tenus (3) ; verdict e2e_code 36/36, e2e_demon_hote 27/27, e2e_lectures 27/30 avec les trois mêmes rouges sous
+# 8a1f2665a6 sur la même tête (RAG3WEAVER_MOTEUR_ANCIEN=1), hors de la lib.
+export RAG3DB_LIB=rag3db-build-961c13338495515ae2efa3dd9d7442791d01a4e7-Release-p12-v11-g17-s18-rcOFF-stOFF-asanOFF-tsanOFF-ubsanOFF
 # Depuis le 20 novembre 2026 (fenêtre de G, train C++ train-20-11 : la quarantaine du dernier lecteur au point de
 # reprise de hotfixs et la course des groupes du cœur) : lib 4ad394f4d2 (le commit moteur de master du train, mêmes sources que 501d7ccc90, BUILD_ID seul différent) posée aux deux postes, hôtes source baccb2ea6e
 # (l'hôte répété de la bascule vers les versions) ; les passes de cette source ne demandent plus MOTEUR_ANCIEN.
