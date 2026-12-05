@@ -85,7 +85,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 - **Ce qui y passe** : les événements du fil (ceux du bus qui nourrissent déjà `/ide/flux`), et les appels de l'IDE
   (`/ide/call`), c'est-à-dire ce que l'IDE local échange déjà avec l'hôte. Rien d'autre : pas de shell distant, pas de
   fichier hors de ce que l'IDE montre.
-- **Ce que le hub ne voit jamais** : le code et les fichiers au repos, les secrets et les clés (le coffre ne sort pas de
+- **Ce que le hub ne voit jamais** (la passerelle d'inférence est à part, § 6) : le code et les fichiers au repos, les secrets et les clés (le coffre ne sort pas de
   la machine), les jetons des connecteurs. **Ce qu'il voit** dans la première forme : le contenu qui transite, en
   mémoire, jamais écrit.
 - **Le chiffrement de bout en bout**, à étudier en deuxième temps : la machine a une paire de clés X25519, dont la
@@ -112,32 +112,41 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 
 ## 6. L'inférence et le paiement
 
-- **Par défaut, l'organisation règle l'inférence une fois** (précision de Lucie, 5 décembre 2026) ; « chacun son
-  inférence sur sa machine » n'est qu'un mode, que l'organisation permet ou non à ses membres (une valeur déclarée).
-  - **Un coffre minimal dans la ruche**, la brique du trousseau de t0w3r, sans passer par t0w3r : l'admin y entre les
-    clés d'API de l'organisation. Une clé n'est jamais montrée après sa saisie ; elle se remplace ou se retire.
-  - **Trois emplacements de modèles déclarés**, chacun « fournisseur + modèle + poignée de clé », sur les déclarations
-    de modèle qui existent (`model_source`) :
+- **L'inférence, tranchée par Lucie le 5 décembre 2026.**
+  - **Les clés de l'organisation vivent dans un mini-coffre en ligne, chez nous**, sur le code commun du trousseau de
+    t0w3r : chiffrement par enveloppe, versions, `last4` affiché, écriture seule, journal d'accès. L'admin les gère
+    depuis l'IDE.
+  - **Une clé d'organisation ne descend jamais sur une machine.** Les appels faits avec elle passent par notre
+    **passerelle**, à côté du coffre (le code de nect4r). Elle mesure par personne et par ticket, et applique les
+    plafonds. La machine s'y présente par son jeton de machine (§ 2). Le ticket est déclaré par la machine : la mesure
+    par ticket est un compte, pas une preuve.
+  - **Trois emplacements de modèles** par organisation, chacun « fournisseur + modèle + poignée de clé du coffre » :
     1. **le grand modèle** des agents ;
-    2. **le modèle d'embarquement**, pour que l'embarquement ne se paie pas chez nous ;
-    3. **le petit modèle rapide** : le classifieur du mode automatique et les tâches légères (titres, résumés), avec
-       un repli déclaré sur le grand modèle s'il est vide.
-  - **Un préréglage « une clé remplit les trois »**, pour qu'une organisation commence en un geste.
+    2. **le modèle d'embarquement**, avec un défaut : **local à la machine** (le service d'embarquement existe ; le
+       modèle se télécharge à l'installation, et l'estimation dit la durée sur cette machine). L'emplacement de
+       l'organisation est une option déclarée, avec l'avertissement que le texte du code embarqué transite alors chez
+       nous ;
+    3. **le petit modèle rapide** : le classifieur du mode automatique, les titres et les résumés, avec un repli
+       déclaré sur le grand modèle s'il est vide.
+    
+    Un préréglage « une clé remplit les trois » (sauf l'embarquement, qui reste local par défaut).
   - **L'index est lié à son modèle d'embarquement** : en changer, c'est réindexer. L'IDE le dit **avant**, avec
     l'estimation (`estimate` : fichiers, durée, coût), et rien ne change sans l'accord.
-  - **Comment les clés de l'organisation servent les machines des membres** : la question est posée à Lucie.
-    - **(a) Distribuées chiffrées aux machines.** Le hub ou le coffre les porte, chaque machine les reçoit pour sa
-      licence. C'est simple pour l'inférence, mais une clé vit alors sur chaque machine, et une révocation se court
-      après.
-    - **(b) Jamais sur les machines** (recommandation de c7). Les machines appellent nect4r en « Bring your keys » :
-      nect4r tient les clés de l'organisation, mesure par personne et par ticket, et applique les plafonds. Une clé ne
-      sort pas de chez nous, et elle se révoque en un point. **La conséquence à dire avant de choisir** : avec (b),
-      les invites passent par nect4r, et, si l'emplacement d'embarquement est servi ainsi, **le texte du code
-      embarqué aussi**. Cela contredit « le hub ne voit jamais le code » (§ 4) pour nect4r. Je proposerais donc (b)
-      pour le grand et le petit modèle, et pour l'embarquement le choix déclaré entre nect4r et **un modèle
-      d'embarquement local à la machine** (le service d'embarquement existe), la valeur par défaut étant à trancher.
-  - **Le mode « ses propres clés »**, s'il est permis : la clé au coffre local de la machine, comme avant.
-  - Dans tous les cas, quand nect4r voit les invites, l'IDE le dit à la personne.
+  - **« Mes connexions », dans l'application de bureau** : la personne se connecte à un fournisseur ou entre ses clés
+    personnelles. Elles ne servent **que pour ses propres tâches**, et vivent **sur sa machine, jamais à distance**
+    (le coffre local, § 2). L'organisation déclare si ses membres peuvent s'en servir.
+  - **La résolution d'un tour** : un ticket de l'organisation prend les modèles de l'organisation ; « mes trucs à
+    moi » prend mes connexions personnelles, si l'organisation le permet. Le choix fait est montré sur le tour.
+  - **« Se connecter à un fournisseur » est un connecteur** (le format de t0w3r-main), sans fournisseur promis. Les
+    conditions de chaque fournisseur se vérifient avant tout code. Pour ChatGPT, la décision du 5 décembre de ne pas
+    embarquer `siwc-proxy` tient.
+  - **Ce qui sort de la machine, dit honnêtement.** Le code ne sort pas pour être indexé (embarquement local par
+    défaut). Mais **le modèle d'un agent voit les extraits de code que l'agent lit** : avec les clés de l'organisation,
+    ces extraits passent par notre passerelle ; avec des clés personnelles, ils vont directement au fournisseur ; avec
+    un modèle local, ils ne sortent pas. La passerelle ne garde pas le contenu des appels, seulement leur mesure.
+    L'IDE dit à chaque personne qui reçoit ses invites.
+  - **Sans réseau, ou si le hub est injoignable** : les modèles de l'organisation ne répondent pas, et le tour le dit ;
+    les connexions personnelles et un modèle local continuent de marcher.
 - **Stripe** est un **connecteur**, au format de t0w3r-main (`templates/connectors/stripe/`) : session de paiement,
   portail client, et les webhooks comme route déclarée du hub, à la signature vérifiée. Un webhook change un
   `Entitlement` ; le hub émet la licence suivante. L'interrupteur `payments` choisit l'instance du connecteur (test ou
@@ -155,7 +164,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 | T1 | l'application : sidecar, icône de barre, notifications, lien `rag3weaver://`, mises à jour signées ; Linux | T0, H2 |
 | S1 | Stripe en mode test, comme connecteur ; webhooks → droits → licence | H3, connecteurs K1-K3 |
 | R1 | le relais, interrupteur à `lucie` ; puis l'étude du chiffrement de bout en bout | H2 |
-| I1 | le coffre minimal de l'organisation, les trois emplacements de modèles et leur préréglage ; puis la variante que Lucie choisit pour servir les machines | H2 |
+| I1 | le mini-coffre de l'organisation (le trousseau commun de t0w3r), la passerelle, les trois emplacements et leur préréglage, l'embarquement local par défaut ; puis « Mes connexions » dans l'application | H2, T1 |
 | H4 | le hub sur Cloud Run et PostgreSQL, avant d'inviter quelqu'un | H1-H3 |
 
 **Ce qui est réutilisé** : les backends déclarés et leurs routes, `public_entry` (l'entrée publique du hub), la crate de
