@@ -285,6 +285,26 @@ fn compatibility(
             ));
         }
     }
+    // **Ce qui élargit les machines qu'un nœud d'infra peut joindre** (`infra.hosts`, 5 décembre 2026) : un hôte ajouté
+    // se qualifie hors de ce plan ; en retirer un ne fait que restreindre et passe.
+    let hosts = |v: &Value| -> BTreeSet<String> {
+        v.get("infra")
+            .and_then(|i| i.get("hosts"))
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|h| h.as_str().map(str::to_string)).collect())
+            .unwrap_or_default()
+    };
+    let ajoutes: Vec<String> = hosts(candidate).difference(&hosts(local)).cloned().collect();
+    if !ajoutes.is_empty() {
+        errors.push(refusal(
+            RefusalKind::Compatibility,
+            format!("{manifest_name}#/infra/hosts"),
+            format!(
+                "change les machines qu'un nœud d'infra peut joindre ({}) : à qualifier hors de ce plan",
+                ajoutes.join(", ")
+            ),
+        ));
+    }
     // **`name` est l'identité de format du dossier des fichiers** (`FormatDuDossier.gabarit`) :
     // avec un `files_root`, un dossier écrit sous l'ancien nom serait refusé à l'ouverture.
     if local.get("name") != candidate.get("name")

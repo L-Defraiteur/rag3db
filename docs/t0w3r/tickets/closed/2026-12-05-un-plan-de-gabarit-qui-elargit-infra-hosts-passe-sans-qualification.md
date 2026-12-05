@@ -1,6 +1,6 @@
 # Un plan de gabarit qui élargit infra.hosts passe sans qualification
 
-- **État** : ouvert, le 5 décembre 2026
+- **État** : corrigé, le 5 décembre 2026, par le lot `t0w3r-template-plan-infra` (rouge `f8bcd0ab2e`, témoin `widening_infra_hosts_is_not_a_silent_change_and_narrowing_passes`)
 - **Famille** : produit
 - **Gravité** : moyenne. `infra.hosts` dit quelles machines un nœud d'infra peut joindre ; l'élargir par un plan de gabarit
   ne devrait pas passer comme un changement anodin
@@ -21,3 +21,8 @@ qualifié.
 Un témoin, rouge d'abord : un plan qui ajoute un hôte à `infra.hosts` est refusé avec « change les machines qu'un nœud
 d'infra peut joindre : à qualifier hors de ce plan » ; un plan qui en retire un passe. Puis la ligne dans
 `compatibility`, à côté de `search_graphs` et `graph_tool`.
+
+## Correction
+
+`compatibility` refuse un plan dont `infra.hosts` gagne un hôte, sous `<manifeste>#/infra/hosts`, en nommant les hôtes
+ajoutés ; déclarer `infra` là où il n'y en avait pas compte comme un ajout. Retirer des hôtes, ou `infra` entier, passe.
