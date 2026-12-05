@@ -449,6 +449,11 @@ mod gabarits;
 /// **Le serveur MCP** : les outils que le manifeste déclare, exposés à un
 /// client MCP sur stdio. Le protocole seulement — l'hôte est un `Backend`.
 pub mod mcp;
+/// **The host's MCP client** (5 December 2026): the MCP servers a person declares, their tools offered to a task as a
+/// set it loads.
+pub mod mcp_client;
+/// **The tool sets a task loads** (5 December 2026): a set's tools are not in the starting catalogue.
+pub mod tool_sets;
 mod backend_nodes;
 
 /// **Rien à installer sur le poste pour le TLS** (14 novembre 2026 : openssl 4.1.0 posé par une
