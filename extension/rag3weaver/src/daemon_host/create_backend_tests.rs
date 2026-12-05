@@ -128,7 +128,8 @@ fn a_requests_attached_file_lands_in_the_tasks_folder_and_goes_to_the_backend() 
     assert_eq!(std::fs::read_to_string(&saved).unwrap_or_default(), "client;montant\nA;12\n", "the attached file in the task's folder");
     let request = files.mailbox().into_iter().find(|l| l["kind"] == "request").expect("the request");
     assert!(request["text"].as_str().is_some_and(|t| t.contains("[pièce jointe : pieces/export.csv]")), "the request says it: {request}");
-    assert!(request.get("pieces").is_some_and(|p| p.to_string().contains("pieces/export.csv")) && !request.to_string().contains(&data), "its path in the line, never its bytes: {request}");
+    assert_eq!(request["attachments"], json!([{ "name": "export.csv", "path": "pieces/export.csv", "bytes": 20 }]), "its name, path and size in the line: {request}");
+    assert!(request.get("pieces").is_none() && !request.to_string().contains(&data), "never its bytes: {request}");
     let r = a.host.create_backend_for_task_with(&files, "notebook", "donnees-jointes", None, &["pieces/export.csv".to_string()]).unwrap();
     let manifest = std::path::PathBuf::from(r["manifest"].as_str().unwrap());
     assert_eq!(std::fs::read_to_string(manifest.parent().unwrap().join("files/export.csv")).unwrap_or_default(), "client;montant\nA;12\n");
