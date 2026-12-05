@@ -72,3 +72,26 @@ et haché compris. Aucun raccord commun manquant n'étant observé, rien n'est
 attribué à Archi ; le point d'exposition MCP/natif reste une hypothèse source
 à mesurer après préparation effective de A. Commande sous poste terminée,
 aucun nouveau lancement.
+
+## Seconde reprise autorisée : copie passée, manifeste fixture refusé
+
+Source exacte `97a5bdb57bef555fcc518bfb6ebc2c93c786f83b` : seul ajout
+`create_dir_all(templates.parent())` dans le dépôt jetable. Lecture préalable :
+`builtin_templates::root` fournit une racine complète ; `code_tree::copy` fait
+`cp -a source destination` et ne crée pas les parents. La destination absente
+`fixture-source/templates` doit contenir `backends/code/backend.json`.
+Ce montage est cohérent après création de son parent, sans copie imbriquée.
+
+Compilation réussie puis une invocation : **0/1/0, 0,60 s**, rc101.
+Premier refus à la ligne32, retour `attach_worktree` :
+`invalid type: sequence, expected a map`. La copie et la préparation JSON ont
+passé. La fixture impose `watches=[]`, tandis que le manifeste code livré
+emploie un objet. Ce diagnostic vise le montage synthétique, pas une preuve
+de défaut runtime ; aucune correction supplémentaire appliquée.
+
+**Bloquant pour qualification** : avant ouverture de la vue de A. Aucun
+`observed.json`, aucun catalogue offert à B, aucune réutilisation ou recherche,
+aucun filtre diff observé. Pas de sollicitation Archi faute de raccord commun
+manquant effectivement atteint. Arrêt sans rejeu. Bruts et copie ELF sous
+`pr-view-sharing-20261205-15/reprise-parent/` sur PC ; deux premiers journaux
+et leurs manifestes conservés séparément. Commande sous poste terminée.

@@ -73,3 +73,13 @@ Aucun catalogue B observé, aucune qualification de partage/diff, aucune
 attribution produit ou Archi. Arrêt sans correction/rejeu. Traces et ELF
 copié dans `pr-view-sharing-20261205-15/reprise/` sur PC, premier rouge gardé.
 Détails au rapport `02-vue-pr-partagee-premier-maillon.md`.
+
+## Reprise parent de copie, source 97a5bdb57b
+
+Un seul ajout de dossier jetable après lecture des chemins. Compilation verte,
+une invocation **0/1/0, 0,60 s** : `attach_worktree` refuse le manifeste fixture,
+« invalid type: sequence, expected a map ». `watches=[]` de la fixture ne
+correspond pas à l'objet livré. **Bloquant harnais**, avant vue A ; catalogue
+B/réutilisation/diff non observés. Arrêt sans correction/rejeu ni sollicitation
+Archi. Bruts/ELF PC `pr-view-sharing-20261205-15/reprise-parent/`, anciens rouges
+gardés. Rapport02 complété.
