@@ -17,7 +17,7 @@
   "tools": {
     "search_code": {
       "graph": "../../tools/search_workspace.mmd",
-      "description": "Search indexed code for symbols or behavior. Nothing indexed yet? Use standard tools such as list_files, grep_files or read_file. To locate a repository, check its directory and Git status. Then usages, outline or read_file on what it found.",
+      "description": "Use first for any question about the code: a question in words (\"where is the default agent name decided\", \"what refuses an empty name\"), a behaviour to locate, or a name you are not sure of the exact name of. It searches the indexed code for symbols or behavior. Nothing indexed yet? Use standard tools such as list_files, grep_files or read_file. To locate a repository, check its directory and Git status. Then usages, outline or read_file on what it found.",
       "bindings": {
         "target": "Scope"
       },
