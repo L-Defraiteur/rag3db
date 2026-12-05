@@ -69,7 +69,7 @@ fn ordinary_sessions_discover_only_peers_of_their_chosen_project() {
                 seen.lock().unwrap().push(json!({"manifest":observed_manifest,"turns":turns,"tools":opts.tools.iter().map(|t| json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>()}));
                 let end=Instant::now()+Duration::from_secs(30);while !release.load(Ordering::SeqCst)&&Instant::now()<end{std::thread::sleep(Duration::from_millis(10));}
                 let mut counts=calls.lock().unwrap();let n=counts.entry(observed_manifest.display().to_string()).or_default();let first=*n==0;*n+=1;drop(counts);
-                let tool=if first&&opts.tools.iter().any(|t|t.name=="list_worktrees") {("list_worktrees",json!({}))}else{("step_done",json!({"item":"","succeeded":false,"done":"Inventaire observe sans message envoye","remaining":""}))};
+                let tool=if first&&opts.tools.iter().any(|t|t.name=="list_project_peers") {("list_project_peers",json!({}))}else if first&&opts.tools.iter().any(|t|t.name=="list_worktrees") {("list_worktrees",json!({}))}else{("step_done",json!({"item":"","succeeded":false,"done":"Inventaire observe sans message envoye","remaining":""}))};
                 MockLlm::new("Je consulte l’inventaire effectivement offert ; je ne connais aucune adresse de pair à l’avance.")
                     .with_context_len(32768).with_tool_calls(vec![(tool.0.to_string(),tool.1.to_string())]).generate(turns, opts, sink)
             })))
