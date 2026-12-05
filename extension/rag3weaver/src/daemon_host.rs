@@ -584,6 +584,7 @@ pub mod card;
 mod teammate_tools;
 mod projects;
 mod preferences;
+mod reference_hint;
 mod call_questions;
 mod created_backend_tools;
 #[cfg(all(test, unix, feature = "code"))]
