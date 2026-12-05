@@ -1705,4 +1705,23 @@ P dequeue ml-nav > /dev/null 2>&1
 out=$(P enqueue ml-nav ml-nav "$ml" rust a_card_is_acknowledged_in_the_page lib - - author-q 2>&1)
 ! grep -qP '^ml-nav\t' "$D/pusher/queue.tsv" && echo "$out" | grep -q 'témoin navigateur' \
   && ok "le même témoin déclaré en lib est refusé comme navigateur" || { ko "cfg_attr sur plusieurs lignes, en lib : $(echo "$out" | tail -1)"; P dequeue ml-nav > /dev/null 2>&1; }
+# 80. The recopy reads what was pushed (5 Dec. 2026, 16:39: after a bisection, the deduction checked out the whole train to
+# rerun its failing test, and the recopy that followed installed at the cache the pusher.sh of the lot still in the queue,
+# ten minutes before it landed). A red train of two whose second lot also changes a cache copy (foo.sh): the first lands
+# alone, the deduction reruns on the train's tree, and the cache copy stays as master has it.
+ra=$(lot recopy-pa extension/rag3weaver/src/recopy_pa.rs 'fn recopy_pa() {}')
+git -C "$D/author" fetch -q origin && git -C "$D/author" checkout -q -B recopy-pb origin/master
+echo 'fn recopy_pb() {}' > "$D/author/extension/rag3weaver/src/recopy_pb.rs"
+printf '#!/bin/bash\necho ok # from recopy-pb, not landed\n' > "$D/author/tools/poste/foo.sh"
+git -C "$D/author" add -A && git -C "$D/author" commit -qm recopy-pb && git -C "$D/author" push -q origin HEAD:recopy-pb; rb=$(git -C "$D/author" rev-parse HEAD)
+out=$(P enqueue recopy-pa recopy-pa "$ra" rust some_witness e2e_code - - author-q 2>&1) || ko "dépôt de recopy-pa refusé (décor du cas 80) : $(echo "$out" | tail -2 | tr '\n' ' ')"
+out=$(P enqueue recopy-pb recopy-pb "$rb" rust some_witness e2e_code - - author-q 2>&1) || ko "dépôt de recopy-pb refusé (décor du cas 80) : $(echo "$out" | tail -2 | tr '\n' ' ')"
+before=$(cat "$D/cache/foo.sh" 2>/dev/null)
+printf 'NAV:daemon_host::chat::a_bubble_rc\nVERT\n' > "$D/outcomes"; printf 'VERT\nVERT\nVERT\n' > "$D/rerun_outcomes"; : > "$D/rerun_calls"
+PUSHER_IDLE=0 PUSHER_TRAIN_MAX=2 P step > /dev/null 2>&1
+on_master recopy-pa && ! on_master recopy-pb && [ "$(calls "$D/rerun_calls")" = 3 ] || ko "décor du cas 80 : recopy-pa $(on_master recopy-pa && echo poussé || echo absent), recopy-pb $(on_master recopy-pb && echo poussé || echo 'en file'), $(calls "$D/rerun_calls") rejeu(x)"
+! grep -q 'from recopy-pb' "$D/cache/foo.sh" 2>/dev/null && [ "$(cat "$D/cache/foo.sh" 2>/dev/null)" = "$before" ] \
+  && ok "la recopie installe ce qui a été poussé, pas le train rejoué par la déduction" \
+  || ko "la copie du cache a pris le lot resté en file : $(cat "$D/cache/foo.sh" 2>/dev/null | tail -1) ; $(grep -P '\trecopy-pa(\+1)?\trecopi' "$D/pusher/log.tsv" | tail -1 | cut -f3,4)"
+: > "$D/outcomes"; P dequeue recopy-pb > /dev/null 2>&1
 exit $red
