@@ -3,8 +3,8 @@
 //! under load, and nothing said where the stream's events went). The witnesses' driver reads, from the page, the page's
 //! reading of the stream (`window.__ide.fluxReleve()`) and the host's (`GET /ide/flux/releve`); a wait that expires
 //! writes them whole to the pass's journal and carries their head in its message. A reading that does not come — a
-//! page or a host that does not serve it, a worker that does not answer — is said, never a second panic. The witness in
-//! its own file.
+//! page or a host that does not serve it, a worker that does not answer — is said, never a second panic. A wait's
+//! condition that gives a promise is awaited, never read as true. The witness in its own file.
 
 use super::chat::ChatModel;
 use super::chat_qui_code::hote;
@@ -46,6 +46,13 @@ fn a_wait_that_expires_says_what_each_side_saw_of_the_stream() {
     assert_eq!(v["page"]["page"]["voie"], "worker", "the page's side: {reading}");
     assert!(v["page"]["page"]["recus"].as_array().is_some_and(|a| a.iter().any(|e| e["id"] == last)), "the event the page received: {reading}");
     assert_eq!(v["hote"]["dernier_publie"], last, "the host's side, read from the page with its title: {reading}");
+
+    // **A condition that gives a promise is awaited** (5 December 2026: `!!(promise)` is always true, and a wait on an
+    // `async` condition passed at once, its witness reading the page too early): one that stays false expires.
+    let awaited = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        n.attendre_borne("(async () => { await new Promise((r) => setTimeout(r, 300)); return false; })()", "an async condition that stays false", Duration::from_secs(2), Duration::from_secs(10));
+    }));
+    assert!(awaited.is_err(), "an async condition that stays false makes the wait expire, never passes at once");
 
     // A wait that expires carries the reading in its message.
     let expired = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
