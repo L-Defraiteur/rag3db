@@ -208,3 +208,26 @@ fn an_unreadable_table_of_sets_is_said_and_loads_nothing() {
     let refused = result(&refused.expect("load_tools is the host's"));
     assert!(refused["ok"] == json!(false) && refused["error"].as_str().unwrap().contains("`sets` is not an object"), "{refused}");
 }
+
+/// **An http server's tools reach a task the same way** (lot M2): declared with a bearer secret's handle, loaded, and
+/// called through `call_with`; its token read from the host's store, never in the table.
+#[cfg(feature = "daemon")]
+#[test]
+fn an_http_servers_tools_reach_a_task_the_same_way() {
+    let (base, _seen) = crate::mcp_http::tests::throwaway(crate::mcp_http::tests::Seen { static_token: Some("static-token-7f3a".into()), ..Default::default() });
+    let d = tempfile::tempdir().unwrap();
+    let a = atelier(d.path());
+    let _close = CloseHost(a.host.clone());
+    copy(d.path(), "mcp/servers.json", json!({ "servers": { "board": { "transport": "http", "url": format!("{base}/mcp"),
+        "auth": { "bearer": "secret://mcp/board/token" } } } }));
+    let store = crate::secret_handles::SecretStore::of(&d.path().join("config"));
+    store.put(&crate::secret_handles::Handle::parse("secret://mcp/board/token").unwrap(), &crate::secret_handles::Secret::new("static-token-7f3a")).unwrap();
+    let files = TeammateFiles::new(d.path().join("task"), "parent/task");
+    let tools = etanche(&a.host, a.h.clone(), files.clone(), Vec::new());
+    let loaded = result(&tools.call_with(&ToolCall::new("l", LOAD_TOOLS, json!({"set": "board"}).to_string()), "run", &invocation()));
+    assert_eq!(loaded["tools"], json!(["board__items"]), "{loaded}");
+    assert!(loaded["not_offered"].to_string().contains("create_item"), "{loaded}");
+    let read = tools.call_with(&ToolCall::new("r", "board__items", json!({"board": "roadmap"}).to_string()), "run", &invocation());
+    assert_eq!(read.content, "items of roadmap");
+    assert!(!files.mailbox().iter().any(|l| l.to_string().contains("static-token")), "the token is never in the mailbox");
+}

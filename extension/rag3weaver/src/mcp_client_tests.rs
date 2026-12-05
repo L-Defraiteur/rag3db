@@ -79,6 +79,8 @@ pub(crate) fn fake_server(env: &[&str], timeout_s: u64) -> ServerDecl {
             .map(|s| s.to_string())
             .collect(),
         env: env.iter().map(|s| s.to_string()).chain(["LD_LIBRARY_PATH".to_string()]).collect(),
+        url: String::new(),
+        auth: None,
         description: "a throwaway server".into(),
         read_only: Vec::new(),
         timeout_s,
@@ -157,7 +159,7 @@ fn the_servers_are_declared_and_the_persons_copy_adds_and_replaces() {
 
     write(json!({ "servers": { "slack": { "transport": "http", "command": "x" } } }));
     let e = servers(Some(d.path())).unwrap_err();
-    assert!(e.contains("« slack »") && e.contains("lot M2"), "{e}");
+    assert!(e.contains("« slack »") && e.contains("takes `url`"), "an http server is an address, not a command: {e}");
     write(json!({ "servers": { "Slack": { "transport": "stdio", "command": "x" } } }));
     assert!(servers(Some(d.path())).unwrap_err().contains("[a-z0-9-]"));
     write(json!({ "servers": { "slack": { "transport": "stdio", "command": "x", "env": ["SLACK=xoxb-123"] } } }));
