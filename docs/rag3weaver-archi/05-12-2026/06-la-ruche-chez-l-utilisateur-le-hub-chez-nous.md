@@ -71,7 +71,10 @@ clés publiques du hub embarquées dans le binaire (une liste `kid → clé`, po
   lisent, s'exportent et se ferment comme avant ; les agents en cours finissent leur pas. Ce qui s'arrête : **lancer de
   nouvelles tâches d'agent** au-delà de ce que permet la ruche sans licence, et le relais. La personne voit pourquoi et
   comment reprendre, dans l'IDE et le terminal.
-- **À trancher par Lucie** : ce que permet la ruche sans licence (rien, ou un mode « Solo » avec ses propres clés).
+- **Sans licence, rien** (décision de Lucie, 5 décembre 2026) : pas de mode gratuit. Sans plan actif, l'application
+  invite à choisir un plan (« Choisis ton plan ») et ne lance aucune tâche ; la personne garde la lecture de ses propres
+  données. **Ce que permet la ruche sans licence est une valeur déclarée** de la configuration du hub, portée dans la
+  licence (`unlicensed: {}` aujourd'hui), pour pouvoir offrir un essai ou un « Solo » plus tard sans code.
 
 ## 4. Le relais
 
@@ -139,5 +142,5 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 comptes, la feature `postgres`, `ring`, le filtre des secrets, `model_source` et le registre d'usage, le format de
 connecteur, l'IDE React, `rag3weaver tty`, l'hôte par socket systemd.
 
-**Ce qui reste à Lucie** : les plans et leurs prix ; ce que permet la ruche sans licence ; le passage de chaque
-interrupteur.
+**Ce qui reste à Lucie** : les plans et leurs prix ; le passage de chaque interrupteur. Tranché le 5 décembre : rien
+sans licence (§ 3).
