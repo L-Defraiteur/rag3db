@@ -414,11 +414,11 @@ fn real_pass(test_name: &str, request: &str, film_name: &str) {
     std::fs::write(proofs.join("trace.json"), serde_json::to_vec_pretty(&journals).unwrap()).unwrap();
     std::fs::write(proofs.join("thread.txt"), &thread_text).unwrap();
     let expected_answers = serde_json::from_slice::<Value>(&std::fs::read(fixture().join("attendu.json")).unwrap()).unwrap();
-    let names = |codes: Vec<String>| -> Vec<String> { codes.into_iter().filter(|c| named(c)).collect() };
     // An answer is named by its code or by its product's name, as a person writes it.
     let products: std::collections::HashMap<String, String> = serde_json::from_slice::<Value>(&std::fs::read(fixture().join(PRODUCTS)).unwrap()).unwrap()
         .as_array().unwrap().iter().filter_map(|p| Some((p["code"].as_str()?.to_string(), p["nom"].as_str()?.to_string()))).collect();
     let named = |code: &str| conclusion.contains(code) || thread_text.contains(code) || products.get(code).is_some_and(|n| thread_text.contains(n.as_str()));
+    let names = |codes: Vec<String>| -> Vec<String> { codes.into_iter().filter(|c| named(c)).collect() };
     let true_codes: Vec<String> = expected_answers["answers"].as_array().unwrap().iter().filter_map(|a| a["code"].as_str().map(str::to_string)).collect();
     let trap_codes: Vec<String> = expected_answers["traps"].as_object().unwrap().keys().cloned().collect();
     let created_backends = journals.iter().flat_map(|j| j["evenements"].as_array().cloned().unwrap_or_default()).filter(|e| e["kind"] == "ToolCallStarted" && e["tool"] == "create_backend").count();
