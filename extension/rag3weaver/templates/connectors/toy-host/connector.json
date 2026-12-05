@@ -3,10 +3,26 @@
   "title": "Toy host",
   "category": "test",
   "description": "A pretend host, to prove that a connector needs no Rust of its own.",
-  "hosts": ["api.toy-host.example"],
-  "auth": {"scheme": "none"},
-  "capabilities": ["list_items"],
+  "hosts": [
+    "api.toy-host.example"
+  ],
+  "auth": {
+    "scheme": "bearer",
+    "token": "secret://env/TOY_HOST_TOKEN"
+  },
+  "capabilities": [
+    "list_items",
+    "whoami"
+  ],
   "resources": {
-    "item": {"identity": "id", "operations": {"list": "operations/list_items.mmd"}}
+    "item": {
+      "identity": "id",
+      "operations": {
+        "list": "operations/list_items.mmd"
+      }
+    }
+  },
+  "operations": {
+    "whoami": "operations/whoami.mmd"
   }
 }
