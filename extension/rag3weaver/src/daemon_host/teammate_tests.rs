@@ -44,6 +44,8 @@ mod commit_what_was_written;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod context_rewrite;
 mod conversation_memory;
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+mod contracts_from_template;
 mod copy_lands;
 mod end_text;
 mod facts_across_steps;
