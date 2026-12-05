@@ -1808,3 +1808,1749 @@ TTY non suivi laissé au propriétaire. Fiches et files CPU/GPU vides, pousseur 
 Registre46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
 inchangé. Suites réservées aux propriétaires, aucun doublon/paiement/build/transfert
 ici ; tickets conservés, rapport PC local non commité, timer intact.
+
+## Suivi du 4 décembre, 16 h 39 CET
+
+LuciePC confirmé. Passation04 relue : pause historique remplacée par reprise le
+jour même (c7a4b2debe). Journal/recette sauvegardés par propriétaire1b8e2af091 ;
+arbre de coordination propre à l'arrivée, aucune sauvegarde doublée. Timer non touché.
+
+ED afb68ac644/preuvesd4d35fcfa2 : correction de provenance dans Agent,69/0/0.
+Apports explicites conservés, outils dynamiques retirés/remplacés correctement ;
+révocation : seconde génération tools[]/notices0 et ancien appel toujours refusé.
+61pièces vérifiées, manifeste3be73642c3b952a37c997db3666342da7560c32b0cf9d5bd928bddf2982d2579.
+Rouges c020 et remplacement70901119f0 conservés, pas de vert global déduit.
+
+Composition ED+TTY125f672f32/preuvesefcfebd733 :29/0/0 sur tête exacte,
+validation-gamyo_6a VERT0/nettoyé/restes[]. Vraie réception XLSX1387octets, indice
+lié au read_document réellement offert et aux octets ByteRead de la source autorisée,
+lecture worker réelle, valeur attachment-witness-only/Cell Synthetic ligne0col0,
+refus hors source, réponse assistant publiée et fil public serveur composés.
+Même contrôle direct exerce retrait/collision/schéma remplacé/source différente et
+ToolChoice. Aucun HTTP/navigateur ni adoption spontanée modèle réel prouvé ici.
+Refus préflight sous-module, import manquant et indice orienté découverte avant
+correctif6094d03f51 conservés.99pièces vérifiées, manifeste
+90f55f0ca318072ade47f8b98410b1b0b13948c5a34f6d882520ff44e0fd8495.
+Prévol Banc33 attendait cette composition : dépendance désormais satisfaite côté
+ED, reprise Banc réservée au propriétaire. Worker cible Banc, admission financière
+exacte et film HD frais restent à établir ; aucun troisième payé ni union concurrente.
+
+TTY99983a7239/diagnosticc659a88c12/clarificationceb1a93504 : compilation E0507
+initiale corrigée dans la fabrique seulement. Quatre sous-cas TXT/MD/CSV/PDFtexte
+avec assertions terminées, outils réels/repères/refus hors source ; pas un bilan
+Cargo4/0/0. PDFimage retourne le refus NonExtractible attendu, puis le double ne
+publie pas le report demandé : run_teammate attend le superviseur. Traces sauvegardées
+avant SIGINT ciblé par propriétaire ; validation-xj86tzex ROUGE, aucun test result.
+PDFmixte et sept suivants non joués. Correction de protocole du double identifiée,
+aucun défaut parseur ou vert PDFimage final inféré ; ticket familles reste ouvert.
+4+15pièces vérifiées, manifestes
+b6602d198f0b9c435f93480f30621b513af2536366442701599e816712b4d94f et
+739a2235868384f69e2224433a76290e0bdec6a3d56029b23146c3020a3bf9b2.
+
+Verrou3108832 GPU+CPU6GiB depuis16h34m53, cargo run-checks --backend vulkan,
+encore présent au dernier relevé. PID non visible dans notre espace /proc/ps :
+aucune fin déduite, aucun verrou supprimé, aucune nouvelle charge lancée. Files
+CPU/GPU et pousseur vides, dernier landed d5beef3300 inchangé ; Usage/L1 en attente.
+Registre46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé. Refus de lecture de deux noms de rapport supposés corrigés via les chemins
+Git exacts ; vérificateur de manifeste adapté au schéma sans root,99pièces ensuite
+vérifiées sans différence. Aucun paiement/merge/transfert ici, traces PC et tickets
+conservés ; présent ajout local non commité, timer intact.
+
+## Suivi du 4 décembre, 17 h 01 CET
+
+LuciePC confirmé. Banc2cf0dc7274/rapportc2179e6286 sur ED125f672f32 : vrai
+sélecteur navigateur→réception XLSX1387octets→indice effectif→read_document→cellule
+visible dans le fil,1/0/0,24,92s, validation-2bm3573i VERT.43outils, six générations
+et trois lectures conservées. Modèle doublé, aucune adoption spontanée ni concession
+complète prouvée. Film13 HD1920x1080/25fps/15,60s, copie PC par propriétaire ;
+export-cell.png inspecté ici : valeur attachment-witness-only et repère Synthetic
+ligne0col0 visibles, répétitions et bandeau identité agent effectivement présents.
+Fin de tâche NON QUALIFIÉE : double sans step_done, arrêt après trois pas sans
+élément réussi. Arrêt technique seul propre (joined, backends[], sans panique).
+Prochaine suite propriétaire : terminaison du double et identité UI, pas Vertex.
+31pièces vérifiées, manifeste
+cdb433fb23574d8a21b2ebd6208345be1827e6d512db2e77dc3486dab6c6306a.
+
+TTY e46c03bb98 :13sous-cas documentaires atteignent lecture/repères/refus hors
+source/rapport/source intacte, suite1/0/0,25,27s ; leurs outcomes « l'agent n'a pas
+répondu » empêchent un vert de fin de tour. Diagnostic affiné : report ne remplace
+pas le texte de réponse exigé avant step_done ; deux refus puis answered_nothing.
+Témoin PDFimage seul133511851a rouge0/1/0,2,20s ; correction du texte du double
+4a3db0a553 verte1/0/0,2,50s, validation-9qi4265u. Un seul step_done, ended fait sans
+plan, refus NonExtractible/hors source réels inchangés. Rapport5b9f116188 ; matrice
+entière non rejouée, aucun vert terminal transféré aux treize anciens sous-cas.
+5+10pièces vérifiées, manifestes
+3e3a49db841255270015254d2852ab8cd2e3629e54de31d2d7c0d6f3858caa05 et
+e67e6a6d2071f9d3ad7b98df5e82405161511cc8be23711d658b20692d89fdaf.
+Tickets parent et familles restent ouverts ; aucun correctif parallèle ici.
+
+Fiches et files CPU/GPU désormais vides ; aucune commande de démo à attendre au
+relevé. L'ancienne fiche3108832 a disparu, sans attribution de verdict GPU hors
+périmètre. Pousseur vide. Registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun paiement/build/merge/transfert ici ; traces PC, lockfile TTY préservé,
+rapport local non commité, timer intact.
+
+## Suivi du 4 décembre, 17 h 22 CET
+
+LuciePC confirmé. TTY source5b9f116188/rapport96c99cb8c5 : première matrice complète
+après correction terminale,1test/13cas,1/0/0,36,09s, validation-itkdud8a VERT0,
+nettoyé/restes[]. Treize fins réelles « fait sans plan », cinq appels chacune dont
+un seul step_done, contenu/repères ou refus attendu, refus extérieur et sources
+intactes13/13. XLSX reste le témoin distinct d5072, non rejoué. Aucun vert prêté à
+F9, intégration, vues divergentes ou installation sidecar ; ticket familles ouvert.
+5pièces vérifiées, manifeste
+f53db4735a74891b862e5fac15c757c60eac0bb0e6ba5151f9f1d4e454293ef1.
+
+Banc rapportb2f0a3a0e5 : témoin renforcé61eef7cab0 rouge causal0/1/0,29,86s
+(trois pas sans élément réussi), puis doublef99ff6c561 répond avec les segments
+réels et clôt en un pas. Entrée utilisateur authentifiée de FIXTURE locale,
+une lecture, un step_done, deux générations, cellule et conclusion uniques visibles.
+Ce n'est pas une approbation personnelle de Lucie. Nouveau test toujours ROUGE
+0/1/0,22,71s, validation-dvxd8uru : ultime assertion exige step_done littéral dans
+le DOM alors que le composant rend « Cellules lues et repères publiés. ».
+Export-cell-terminal.png inspecté ici : conclusion et cellule lisibles, sans
+répétition ni bandeau identité agent. Film14 HD1920x1080/25fps/15,16s conservé.
+Arrêt technique rejoint/backends[] pendant panique de l'assertion ; pas de vert
+rétrospectif ni qualification globale. Suite ciblée oracle sémantique de conclusion
+au propriétaire Banc, aucun runtime ou replay parallèle.26+30pièces vérifiées,
+manifestes e25932c02f2747081d9900120626bc16257318523fdb366efaa6bf87df17533b et
+b7dfee26ff180a1e028df9109b7b582273e2fddb83c2e282d3ce9816a2af3e01.
+
+ED125f672f32/efcfebd733 inchangé ; HEAD/upstream Banc et TTY alignés, lockfile TTY
+privé préservé. Fiches et files CPU/GPU vides, pousseur vide. Registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon/build/paiement/merge/transfert ici ; tickets et traces PC conservés,
+rapport local non commité, timer intact.
+
+## Suivi du 4 décembre, 17 h 43 CET
+
+LuciePC confirmé. Banc4484787e1c/rapport37 : oracle de conclusion corrigé sur les
+preuves conservées,8contrôles Python réussis/rc0. Visibilité de la conclusion et
+clôture acceptée vérifiées séparément ; négatifs absence de conclusion, mot technique
+seul, ended absent/autre tâche, succeeded:false et arrêt de sûreté refusés.
+Même règle remplace uniquement l'assertion Rust finale, non recompilée/non rejouée.
+Le verdict natif ROUGE0/1/0 et film14 restent intacts ; aucun vert natif transféré.
+30pièces historiques revérifiées sans différence. Reçu SHA
+ e357906759eaee8035ceb2b113910018dee7f0a389545db32f30809c6c20b4ad ;
+verdict offline e1b2e4d296ad1afacc55e847837f3de45f06c847e6df4de1157454b2482483f4 ;
+controls.log f997e44307ff81435b33225d5e0ebb29c9e14e1213cffd93910e1919028dd473.
+Limite innerText conservé, pas sous-arbre/sélecteur DOM rétroactivement prouvé.
+Ticket parent ouvert, pas de nouveau scénario ou fournisseur déduit de ce contrôle.
+
+Banc propre et aligné distant ; ED125f672f32 et TTY96c99cb8c5 inchangés. Nouveau
+commit de coordinationaaa1382600 observé, aucune opération de connexion/tablette
+engagée ici. Fiches et files CPU/GPU vides, pousseur vide ; registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon/build/paiement/merge/transfert ; tickets conservés, présent rapport
+local non commité, timer intact.
+
+## Suivi du 4 décembre, 18 h 46 CET
+
+LuciePC confirmé. Démo Banc4484787e1c, ED125f672f32 et TTY96c99cb8c5 inchangés,
+preuves et tickets conservés. Nouveau ticket orchestration8a0fe6688a sur ressources
+sans usage récent relu : alerte groupée au prochain tour utile, aucune suppression
+ni réveil modèle ; porteur du raccord à attribuer, seuil non décidé. Aucun nettoyage
+ou nouveau chantier lancé par cette coordination.
+
+Commande propriétaire search-code-index déjà active sous CPU3444958 à l'arrivée,
+source8b38abe265 : fin exacte attendue sans doublon. Contrôle
+three_commented_reads_leave_the_context_as_stubs_with_their_comments terminé0/1/0,
+2,27s ; assertion « routine calls may be silent » échoue sur le contexte effectivement
+capturé. validation-b2are4rr ROUGE101/restes[]/nettoyétrue. Pas de diagnostic runtime
+supplémentaire inventé ni correctif concurrent. SHA optional-notes-red.log
+31c951244ffb2c9e94a201049f9458dde65236af55737deaa2a4c4c3ad6bce07.
+Autres résultats locaux distincts conservés : progrès d'index flux1/0/0,4,32s,
+validation-sz1eb0ev ; portée recherche0/1/0,0,56s, validation-w91foxui,
+refus scan pour projection sans masque de fichiers déclaré. Aucun vert de lot déduit.
+Logs SHA118681f2914b93d2fc670b247eff75b06b14a9a3939340b0eb7ce7fad4506281 et
+e3d2d7430c64c408170e54561d5d71e4c47999b907d7153a5cefd921bc3c6af9.
+
+Fiches vides après fin observée, files CPU/GPU et pousseur vides au relevé.
+Registre46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé. Aucun build/paiement/merge/transfert ici ; traces PC, verrous respectés,
+rapport local non commité, timer intact.
+
+## Suivi du 4 décembre, 19 h 08 CET
+
+LuciePC confirmé. Démos Banc4484787e1c/ED125f672f32 inchangées. Propriétaire
+search-code-index a corrigé les nouvelles facultatives et le reflet de l'état
+index233914cc65/89ed84d8f0. Résultats finaux ciblés : notes14/0/0, prompt index2/0/0,
+portée1/0/0, sans index1/0/0, notification1/0/0. Cinq scopes respectivement
+ywi1at5k/kefa4r4x/0w_cj930/rb0t4har/cf0ouvvg VERT0/nettoyé/restes[] vérifiés.
+Anciens rouges conservés. Le ticket de portée explique la correction d'oracle :
+filtrage auto/indexed, refus scan d'une projection sans masque ; pas de balayage
+réintroduit. Recherche inter-dépôts/handles/découverte sous droits reste contrat
+à implémenter, dernier pin documentaireff14c5d11c. Aucun raccord concurrent ici.
+SHA final-notes.log dd7fc9519d43d4804172210820f4c334c65b87daee3cd797297a0e2d9f6634d3 ;
+final-indexprompt.log f31546bb68953f8ad4dd32dd8df4bba46a2f23dafbc2f48af93f7522775b1200.
+
+TTY a repris le ticket de conclusion répétée dans branche isolée
+codex/tty-repeated-conclusion-diagnostic-04dec, rapport4a7fea9aa1. Témoin natif
+PDFimage existant1/0/0,2,40s, mais pas preuve de rendu. Premier oracle de rendu
+ne comptait que l'historique ; oracle renforcé67b4b778ed compte aussi la zone vivante
+et échoue0/1/0,rc101 : copie host_copy avant Token produit deux affichages malgré
+une seule production scriptée/Token/RunFinished. Fixture synthétique d'ordre entre
+sujets, NON preuve de cet ordre chez Lucie ni de la cause de toutes ses répétitions.
+Arrêt sans correctif runtime ; prochaine preuve transport natif à corréler, accord
+Archi avant clôture/flux partagé.12pièces vérifiées, manifeste
+4ab1fc1bdea947796bf16389c31a2357a59a7a9eba520cabcf4d12a0793ed562.
+Ticket répétition conservé, aucun masquage par ressemblance de phrases.
+
+Fiches vides à l'arrivée, nouvelle commande propriétaire CPU3524360 depuis19h08m19
+observée ensuite (timeout1200/confiner_validation) : verdict non établi à ce relevé,
+aucune intervention ni charge concurrente de notre part. Files CPU/GPU et pousseur
+vides au relevé initial ; registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun paiement/build/merge/transfert ici ; traces PC, tickets et lockfiles préservés,
+rapport local non commité, timer intact.
+
+## Suivi du 4 décembre, 19 h 29 CET
+
+LuciePC confirmé. TTY177563bff4 : source5dbfcc6b3b natif hôte/SSE1/0/0,2,71s,
+validation-2lako_vj VERT0/nettoyé/restes[]. Une génération304fragments, un step_done,
+315trames, texte reçu identique, tokens avant host_copy et une conclusion visible.
+Relais local755ef61ac3 : mêmes payloads natifs, ordre capturé→une conclusion ;
+ordre imposé par TEST retenant tous les Token après host_copy→deux occurrences,
+0/1/0,0,06s,rc101. Ordre problématique NON observé naturellement ; aucune cause
+attribuée à la session personnelle de Lucie. Premier rouge conservé, pas de fix
+partagé ni déduplication par similarité.23pièces vérifiées, manifeste
+72308ecff8c67fa2cf10e31bdc15e5726e8eaa9fcdb94c16aa9dc5e69ece5db8.
+
+Archi99aed72be9/rapportf75ae425c1 : verdict du premier index livré à la tâche
+appelante via boîte de fond existante. Six juges distincts verts : tour normal,
+tour muet, stop explicite sans réveil, tour actif sérialisé, publication premier
+index et commande de fond. Même index local15sources, modèle doublé, deux abonnés
+IDE, autre tâche inchangée, doublons refusés, pic Callbackconcurrent1. Scopes
+a0m4sw28/5x_glozp VERT0/nettoyé/restes[] rapportés ;50pièces revérifiées,
+manifeste cf6a78c0c9426cc8076c9f3314d1ccdc6fb2c13da089649411257fd8bb568484.
+Ticket toujours ouvert : réouverture pendant index, panne boîte, verdict partiel/
+échec et redémarrage hôte non qualifiés. Aucun F9/modèle réel/navigateur transféré.
+
+ED202d62febf : identité de carte, témoin préparé NON déclaré/compilé/joué ; reçu
+commun Recherche/Archi et montage sans fournisseur encore à arrêter. Actions
+contextuelles/surveillance distinctes, pas préalable de plateforme à l'identité.
+Rechercheb5b19ed340 porte la résolution canonique, aucun vert déduit du commit seul.
+Contrats et propriétaires actifs conservés, aucune composition ni correction parallèle.
+Banc4484787e1c et composition documentaire125f672f32 inchangés.
+
+Ancienne fiche3524360 absente ; résultats Archi ci-dessus lus directement, pas
+attribution de processus par simple disparition. Fiches et files CPU/GPU vides,
+pousseur vide. Registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun paiement/build/merge/transfert ici ; tickets et traces PC préservés,
+rapport local non commité, timer intact.
+
+## Suivi du 4 décembre, 19 h 51 CET
+
+LuciePC confirmé. Recherchef11d4c9a47/rapport3996612449 : seule session fixture
+ajoutée au harnais après rouge unknownSession, produit b5b19ed340 inchangé.
+Exact1/0/0,12,72s : deux dépôts homonymes, références/libellés distincts et stables
+après réattache/fermeture/réouverture ; vrai agent du parent non indexé utilise
+list_worktrees/search_code/read_file sur A puis B, bons marqueurs/provenance,
+cible étrangère refusée. Aucun registre de handles complet ni union Archi qualifié.
+Quatre juges purs/revue/qualification large encore à faire, ticket ouvert.
+10pièces vérifiées, manifeste
+dcadbbc81ee81d669921a16861eeed9db5e52b49ee129f255a8299276da2ccef.
+
+TTY17ecc4d8ad puis08f9eacc94/rapportdf7282d50a : rendu par occurrence de run connue,
+sans ressemblance de texte ni modification du transport/clôture. Association de
+copie sans run seulement si un unique candidat ; ambiguë/étrangère non substituée.
+Relais vrai TCP aux trames natives vert sur17ecc4 (ordre capturé et retard imposé),
+contrôles texte identique sur deux tours et arrêt verts. Sur08f9 :202verts/1échec/
+0ignoré,1cas opt-in explicitement filtré ; pas de vert global ni relais rejoué.
+Rouge every_theme_colours_its_circle_cells : oracle confond glyphe halo/cœur ⬢,
+couleurs observée/attendue concordent avec les deux rôles ; pas de défaut produit
+couleur ni préexistence démontrée. Ticket séparé créé, arrêt sans correction/rejeu.
+12pièces vérifiées, manifeste
+3e9cc085794338002dea154ead01ba0cebace6a3eebf2ff6b6c9c47ce23f68fa.
+
+ED09cc46423b/rapport7267110266 : premier témoin carte0/1/0,97,41s,
+validation-wnip77q2 ROUGE101/restes[]/nettoyé. Carte absente après attach60,591s ;
+racine visible/verdict/réouverture NON ATTEINTS. Fixture omet la préparation de
+débit : sa barrière retient la sonde synchrone avant retour attach. Correction locale
+identifiée, non appliquée ; ne pas élargir le délai ni attribuer ce rouge au champ
+identité. Aucun receipt-and-dom.json créé, film rouge conservé.19pièces vérifiées,
+manifeste031cb2106b05a487296cf82631f6a7f01dc01b35cfd9161e92049056ed472d95.
+Reçu commun d'identité/rendu et frontières des propriétaires restent à coordonner.
+
+Banc4484787e1c/Archi f75ae425c1 inchangés. WT suivis alignés distants ; lockfile
+TTY privé préservé. Fiches et files CPU/GPU vides, pousseur vide, registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon/build/paiement/merge/transfert ici ; tickets et traces PC conservés,
+rapport local non commité, timer intact.
+
+## Suivi du 4 décembre, 20 h 12 CET
+
+LuciePC confirmé. TTY580b30c958/rapport0924568748 : oracle thème corrigé par position
+du rôle déclaré, sans modifier palette/animation/rendu. Ciblé six thèmes1/0/0,
+puis même tête TTYlib203/0/0 (un cas privé filtré) et ce relais explicitement joué
+1/0/0. Conclusion unique aux deux ordres, identités/tours identiques/arrêt couverts.
+Capture native historique réutilisée, retard toujours imposé ; pas de diagnostic
+rétrospectif personnel, F9 ou landed déduit.14pièces vérifiées, manifeste
+0ea59038a8c5f84dea84aba9084fa9e6c157b85e3033044aa64b47a99ec7802c.
+Tickets actualisés ; identité absente/ambiguë de copie reste limite explicite.
+
+ED9c9da952b3/rapporte5efa72a38 : préparation du débit fixture corrigée seule,
+carte réellement visible pendant l'index. Premier rouge VISUEL désormais acquis,
+0/1/0,4,05s, validation-3xcy8hr1 ROUGE101/restes[]/nettoyé. DOM et reçu capturés
+avant assertion : titre rag3db-essai/essai et progression, aucun champ racine source.
+Manifest sous config et id backend ne remplacent pas cette racine. Fin/réouverture,
+homonymes/GitHub/non-Git/détaché non joués. Arrêt sans correctif UI ; accord sur
+identité commune Recherche/Archi encore requis.18pièces vérifiées, manifeste
+a39af29e8bd23351161f578fd3d815fdf595e86e2b6a33cb92cebfe7de4aafc0.
+
+Recherche68069fef79 : quatre juges purs restants4/0/0 sous ELF épinglé, sans
+recompiler ni rejouer le témoin natif. Manifeste custom/alias/marque, sidecars,
+worktrees liés, assainissement des cinq formes distantes couvertes. Revue statique
+séparée relève P2 SCP sans utilisateur : git.example:org/server.git pris comme
+schéma non admis par Url::parse, identité publiable perdue ; aucun test rouge de ce
+cas ni correctif encore joué. Ticket conserve ce blocage, contrat de handles pur
+et union Archi distincts.11pièces vérifiées, manifeste
+d9daa466db68c158459bb14e8a629d925083a5e890f96f03815cde7f05de6261.
+Aucun vert global ou autorisation de dépôt déduit de ces cinq fonctions vertes.
+
+Banc4484787e1c/Archi f75ae425c1 inchangés. WT suivis alignés distants ; lockfile TTY
+préservé. Fiches et files CPU/GPU vides, pousseur vide ; registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon/build/paiement/merge/transfert ici ; tickets et traces PC conservés,
+rapport local non commité, timer intact.
+
+## Suivi du 4 décembre, 20 h 33 CET
+
+LuciePC confirmé. Recherche1e5dd2fe73/rapport51a09843ce : défaut SCP sans utilisateur
+maintenant reproduit, exact0/1/0,0,01s,rc101. Chaîne directe et reçu Git TempDir
+capturés AVANT assertion : remote=null pour git.example:org/server.git. Contrôles
+HTTPS/SCPavecutilisateur assainis et chemins locaux refusés conservés. Aucun réseau,
+backend/index ouvert ou modèle. Première assertion chaîne rouge ; assertion reçu
+ultérieure non jouée, sa valeur déjà observée. Arrêt sans correctif.10pièces
+vérifiées, manifeste b82c2302b07d444ff6a7a255e1795a54d2e0de4e276edea167ca4e9ea6933eea.
+
+ED4d3a50ab88 propose le réemploi du seul target_receipt canonique : identité
+label/root/context.target/git figée, état index distinct. Produit Recherche pas
+ancêtre de sa base ; aucun import ou raccord appliqué. Point à convenir : une seule
+capture partagée attache/carte et identité conservée pour show_progress après
+changement de branche. Nom de champ/fichiers partagés et pin compatible non encore
+validés ; C7 relaie, aucun accord déduit ici, aucun second calcul Git côté client.
+
+TTY55fb8fff16 borne une composition indépendante : trois fichiers et seule ligne
+mod conclusion_transport, base d5beef3300 ; ne pas intégrer la pointe complète et
+ses73fichiers documentaires. Applicabilité statique sur index privé rapportée OK,
+aucune composition exécutable ni qualification nouvelle. Patch minimal réempreinté
+30ca49cf16b181d5f96e131a2937777ef97ebbd1436fff23864b1e0fffb284dd ; reçu de revue lu.
+Les203+1 verts restent attachés à580b30c958 sur la composition d'origine. Une future
+composition doit produire son reçu natif et jouer son propre relais. Aucun dépôt,
+union ou transfert de preuves entrepris par cette coordination.
+
+Banc/Archi inchangés. WT suivis alignés distants, lockfile TTY privé préservé.
+Fiches et files CPU/GPU vides, pousseur vide, registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Tickets ouverts et propriétaires respectés ; aucun doublon/build/paiement/merge/
+transfert ici. Rapport PC local non commité, timer intact.
+
+## Suivi du 4 décembre, 20 h 54 CET — contrôle achevé à 20 h 58
+
+LuciePC confirmé. Recherche ed118b2c7f/rapport12ed776a49 lève la réserve SCP
+sans utilisateur dans le périmètre DNS pointé : deux exacts verts2/0/0, chaîne
+ET reçu atteints, vingt cas d'assainissement conservés. Alias opaques toujours
+refusés ; aucun réseau/backend ouvert.11pièces réempreintées sans écart,
+manifest657a80089edd05526f53e95f540ea40cc659322ac8e15113d03a6c93497f012d.
+
+Projection canonique d433b7aa9c/rapportcc36b06e88 disponible : target_identity
+rend label/root/context/git sans état hôte ni index ; le reçu complet la réemploie.
+Rouge prépubliéab9630/1/0, puis projection/SCP/assainissement3/0/0. Dix pièces
+rouges et douze vertes vérifiées, manifests536545cd…2c8766 /50a4ec2b…746f076.
+Root/id restent à autoriser par l'appelant ; HEAD observé ne prouve pas le commit
+indexé. Capture/version/execution_id/horodatage/persistance non livrés par Recherche.
+
+Contrat Archi7edfec1f89 : index_origin optionnel, cible canonique unique, corrélé
+au journal accepté et conservé après réouverture ; origine inconnue explicite
+si non conservée, aucun remplacement par le Git courant. Témoin c39159adaa,
+rapport6541db2c64 :0/1/0,4,65s, scopevalidation-k23y39wv ROUGE101/restes[]/nettoyé.
+AttacheA, passage HEADB, fin15fichiers/15symboles et réouverture collectés avant
+assertion ; premier rouge = origine absente du nouveau reçu. Assertions suivantes
+execution_id/persistance NON ATTEINTES. Huit pièces vérifiées, manifeste
+cf9e3bb30d6f0473347f28e5f79a015c3c0825817bdb249cfc5a41c9b15ee943.
+
+Suite propriétaire effectivement engagée : WT archi/04-12-2026-index-origin-runtime
+surcc36b06e88, worktrees.rs modifié et sous-répertoire nouveau observés à20h57.
+Respect de cette réserve ; aucun doublon ni lecture de ses fichiers en cours.
+ED attend capture/transport/persistance qualifiés avant composition ; tickets
+Recherche et progression relus, conservés ouverts. Recherche initiale de tickets
+dans les dossiers datés absents corrigée vers docs/orchestration/tickets ; aucun
+refus d'autorisation nouveau. Banc4484787e1c, ED4d3a50ab88 et TTY55fb8fff16 inchangés.
+
+Fiches/files CPU/GPU vides au contrôle, pousseur vide, dernier landed d5beef3300.
+Vue ps limitée au bac à sable : elle ne démontre pas l'absence de sessions SSH.
+Registre46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD, retenu0, marge mensuelle0.04241770USD. Aucun
+nouvel essai/build/paiement/intégration/transfert ici. Rapport PC local non commité,
+traces et tickets gardés ; timer intact.
+
+## Suivi du 4 décembre, 21 h 18 CET
+
+LuciePC confirmé, passation et derniers tickets relus. Archi081015af75,
+rapport7991d92d40 : origine capturée/persistée qualifiée sur parent Recherche
+cc36b06e88, sans union réveil99aed. Témoin c391 conservé octet pour octet
+(blob4e15aaa6f97690f5cb98823812cfe70912615723), un exact1/0/0,3,90s ;
+validation-k7o6lxqx VERT0/restes[]/nettoyé. Nouvelle captureA, même origine entière
+après HEADB puis fermeture/nouvel hôte/réouverture : tous les juges atteints.
+Huit pièces réempreintées sans écart, manifeste
+5db9d92bf77e8d9ee13e86f1c579bf90e3b192d91d35b7bfaf31761c67b022da.
+Capsule corrélée au journal accepté, titre et relecture sans nouveau Git.
+Ce vert ne prouve ni DOM, ni source figée, ni panne/crash, ni ancien reçu sans
+capsule comme cas indépendant. Ticket ouvert, anciens rouges préservés.
+
+Suite ED effectivement reprise par son propriétaire : nouveau WT
+ed/04-12-2026-index-card-origin, codeef8d8e1ebd sur081015af75, propre et aligné
+sur sa référence distante locale. Projection de index_origin, événements filtrés
+par execution_id et bundle reconstruit ; témoin visuel9c9 repris identique
+(blob0a6893ed42a3f8f5b6ed9f039186b7906651bfd7). Publication avant exercice observée,
+aucun verdict visuel nouveau constaté à ce relevé. Pas de doublon lancé ici ;
+réservation ED maintenue, aucun vert hôte transféré à l'affichage.
+
+TTY a composé le périmètre minimal sur masterd5beef3300 : produit09cf3c8f9a,
+WT tty/04-12-2026-conclusion-isolated, rapport2f427478ee. Quatre chemins seulement,
+suite TTY203/0/0,1,01s ; relais privé filtré à qualifier séparément. Refus natif
+initial tracé : target non vide sans provenance, validation-58_1uiv7 ROUGE/code2.
+Après reprise sur target hôte neuf distinct, second arrêt avant compilation/test :
+codeparsers/Cargo.toml absent, gitlink82df8c08f833fb6fe4a1362dfba7c7288bc7c27f
+non matérialisé, validation-5_bdyapt ROUGE101/restes[]/nettoyé. Aucun de ces refus
+n'est un rouge fonctionnel ; capture/relais de cette composition non qualifiés.
+Douze puis onze pièces réempreintées sans écart, manifests308587db…19bfc8 et
+a8affcb9…8a8f99. Cargo.lock privé historique recoupé intact SHA c4023183…02c8.
+Prérequis de reprise consigné chez TTY : matérialiser son seul sous-module au pin
+produit, garder les targets, puis capture et relais propres. Aucun contournement,
+initialisation ou reprise concurrente par cette coordination.
+
+Recherche/Banc/ancien ED/TTY inchangés. Fiches et files CPU/GPU vides aux deux
+contrôles ; ps ne voit que notre bac à sable et ne conclut rien sur les SSH.
+Pousseur vide, dernier landed d5beef3300 ; Usage/L1 non débloqué par ce relevé.
+Registre46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Aucun appel
+payant/build/intégration/transfert ici. Chemin du ticket TTY d'abord cherché dans
+docs/tty absent, corrigé vers docs/orchestration/tickets ; aucun refus local nouveau.
+Rapport PC local non commité, diff --check requis ; tickets gardés, timer intact.
+
+## Suivi du 4 décembre, 21 h 40 CET
+
+LuciePC confirmé. Passation de ce fil et derniers tickets relus ; coordination
+8a0fe6688a inchangée. TTY09cf3c8f9a/rapportc4b5080f37 : prérequis sous-module
+levé par le propriétaire au gitlink82df8c08, code produit inchangé. Capture native
+fraîche1/0/0,1,65s, validation-tj2y32gn VERT/restes[]/nettoyé ; un appel scripté,
+un step_done,304fragments/315trames. Relais sur SON reçu1/0/0,0,06s : un affichage
+dans chacun des deux ordres, retard toujours imposé par le relais de test.
+Les203verts TTY précédents restent attachés au même produit isolé ; aucune
+attribution au signal personnel ni intégration déduite.25pièces réempreintées,
+manifeste6f68ecada8e3921d88889b587d8da2e07a3730e8729756a14cc94a9eac8b45fc.
+Refus précédents conservés, aucune commande du lot laissée active selon son reçu.
+
+EDef8d8e1ebd/rapport968ebc88e7 : premier exercice visuel0/1/0,11,29s,
+validation-yaqu9705 ROUGE101/restes[]/nettoyé. Juge racine visible atteint et vert ;
+label canonique code-rag3db-essai et branche essai reçue projetés séparément.
+Arrêt suivant sur ancien juge littéral « rag3db-essai · essai », ligne147 relue.
+Le brut reçu/DOM confirme ces valeurs avant assertion ; aucun juge modifié ou
+rejeu après ce rouge. Fin/rechargement/multi-exécution non atteints ; verdict
+corrélé après rechargement toujours à établir, sans repli Rag global.
+22pièces dont film vérifiées, manifeste
+06593539ec14693daa438de850781c91de4be3f90283b4244150ded7e960628b.
+Suite propriétaire proposée : juger séparément label canonique/racine/Git observé
+en conservant fin et réouverture ; pas de correction concurrente ici.
+
+Archi e337318098/rapport9b3b4e008d, WT index-origin-legacy : contrôle indépendant
+ancien reçu1/0/0,3,61s, validation-d50qhh6a VERT/restes[]/nettoyé. Graphe réel
+produisant un reçu compatible sans capsule, pas ancien binaire ni champ retiré ;
+fin sousA, brancheB, nouvel hôte/relecture. Origine null et inconnu explicite,
+aucun HEAD/branche substitué, aucune capsule créée, reçu initial inchangé.
+Produit081015af75 intact. Huit pièces vérifiées, manifeste
+5bf22bcdd3e0c1f2e3bf81eb8ba9e40caa29c110b703db85f530ef65963abd93.
+Réserve native ancien reçu levée dans ce cas seulement ; aucun vert DOM transféré.
+
+Tickets ouverts conservés, WT suivis propres et alignés sur références distantes
+locales. Fiches/files CPU/GPU vides aux deux contrôles ; pousseur vide, landed
+d5beef3300 inchangé. Registre46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Aucun nouveau
+refus local, doublon, build, appel payant, intégration ou transfert ici. Traces PC
+et rapport local non commité conservés ; timer intact.
+
+## Suivi du 4 décembre, 22 h 01 CET
+
+LuciePC confirmé. Passation de ce fil et ticket progression relus ; aucun changement
+de passation locale depuis2f4d49dd86. ED7bf427369a/rapport69628845f3 a repris le
+seul oracle de titre après accord consigné : égalités complètes label/branche,
+carte unique du même repo/execution_id. Produit et bundleef8d inchangés ; seuls
+témoin/instrumentation/docs diffèrent. Racine, prédicats et délais de fin/relecture
+conservés. Une passe0/1/0,28,90s, validation-1ewybodk ROUGE101/restes[]/nettoyé.
+
+Identité/racine et fin corrélée atteintes dans cette fonction rouge : carte fini,
+« terminé : 200 fichiers, 200 symboles ». Après vrai rechargement, même backend,
+execution_id, origine/racine/branche dans le DOM, mais état en-attente et0% :
+verdict terminal de cette exécution indisponible. Ce nouveau rouge porte bien sur
+l'état perdu, pas seulement sur une phrase. Assertion racine située après ce juge
+NON ATTEINTE ; racine relue seulement observée dans la capture. Aucun vert global.
+23pièces/2268052octets dont film réempreintées sans écart, manifeste
+26fdbb2c7872942c12f1a2905960aa24760d5c580002b91193c32d0e2c0c1700.
+
+Ticket existant maintenu ouvert. Suite à coordonner par les propriétaires hôte/UI :
+source autorisée du verdict terminal pour CETTE exécution après rechargement.
+Origine persistée déjà acquise distincte de ce verdict ; les Map de page ne sont
+pas une persistance. Aucun repli sur le Rag courant, cache improvisé, assouplissement
+du juge ou rejeu ici. Aucun raccord convenu nouveau observé ; réserve respectée.
+
+TTYc4b5080f37, Archi9b3b4e008d, Recherchecc36b06e88 et Banc4484787e1c inchangés,
+WT suivis propres et alignés sur références distantes locales. Fiches/files CPU/GPU
+vides aux deux contrôles ; ps limité à notre bac à sable, aucun constat sur les
+sessions SSH. Pousseur vide, dernier landed d5beef3300. Registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Aucun nouveau refus
+local, doublon, build, appel payant, intégration ou transfert. Tickets/traces PC et
+rapport local non commité conservés ; timer intact.
+
+## Suivi du 4 décembre, 22 h 22 CET — complété pendant publication ED23
+
+LuciePC confirmé. Passation de ce fil, tickets et références locales relus.
+Archi9e23053e24/rapporte302c430ac : contrat de replay HTTP existant qualifié,
+exact1/0/0,3,77s, validation-w_f7qspe VERT/restes[]/nettoyé. Deux vrais index du
+même backend,15/15 puis16/16, execution_id distincts : chaque terminal complet
+retrouvé exactement par HTTP depuis0. Après2050événements d'autre sujet, lacune
+et deux fins évincées. Tampon2048 GLOBAL, epoch renouvelée au démarrage ; aucune
+source durable de verdict historique démontrée. Produit0810 inchangé. Huit pièces
+vérifiées, manifeste27f9cd9d19a1b04e070bf44139bf6e10cc41ba75f362165eada5440a63f42768.
+
+Suite ED déjà prise par son propriétaire : WT index-terminal-replay,
+produit27242e440c, rapport3e5c3c67eb publié pendant ce relevé. Même témoin ED22
+inchangé, Rust746entrées identiques :1/0/0,9,96s, validation-ptuq0y1o VERT0,
+restes[]/nettoyé. Même carte/backend/execution_id, identité, fin puis vrai reload :
+verdict retrouvé et racine finale atteints.26pièces/1016527octets dont film
+réempreintées sans écart, manifeste
+1302540d2e1cdd06d60ad3f5db816eab11d78d80c336e5ea83bf4e09f28d6feb.
+
+Contrôleur partagé éphémère, replay HTTP transitoire≤35s sans retry/per-card
+permanent, fusion backend/execution_id, aucun Rag global. Ce vert nominal ne
+discrimine PAS mémoire du worker et replay HTTP à froid. Réserve RO conservée au
+ticket : liveBeats survit à la reconnexion du direct ; chevauchement avec nouvelle
+connexion et restitution du cache avant nouvelle epoch non qualifiés. Coupure,
+epoch/lacune/fallback/multi-exécution navigateur restent à éprouver par le
+propriétaire avant garantie générale ou dépôt. Pas de nouveau doublon ici.
+
+Mémoire055d3b6157 : premier refus du double Python sur témoin8e96ead0fb,
+source49968245e8. Catalogue standard17outils/imports[] sans get_fiche ; sortie1,
+aucune lecture après refus. Fiche seedée, A/B/C doubles : ni écriture réelle,
+lecture par session native, livraison mailbox ni isolation prouvées. Journal
+réempreinté e9c9b5990fc23e4cc6a970c9cd34396d88c545ca8ea2531e11581bcb6db1316f,
+source/rc relus. Ticket mémoire existant ouvert ; contrat de partage explicite et
+outils runtime requis, aucun appel privilégié de contournement ni action tablette.
+
+Fiches/files CPU/GPU vides aux contrôles, pousseur vide, landed d5beef3300 inchangé.
+WT des nouvelles suites propres/alignés sur leurs références distantes locales.
+Registre46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Recherche
+initiale du verdict ED22 dans validations/ absente ; copie archivée retrouvée
+sous journaux-ed/...red-v2/superviseur/validation-1ewybodk, ROUGE101/restes[]/nettoyé
+conservé. Aucun refus d'autorisation nouveau. Aucun build/essai/paiement/intégration/
+transfert ici. Tickets et rapport PC local non commité gardés ; timer intact.
+
+## Suivi du 4 décembre, 22 h 44 CET
+
+LuciePC confirmé. Passation de ce fil, nouveaux rapports et tickets relus.
+Mémoire033686b424/rapport2c65fe310f : témoin natif1/0/0,7,63s,3556autres filtrés.
+A/B vraies tâches, imports explicites put_fiche/put_source/get_fiche/select_sources,
+boîtes réellement offertes au modèle double ; A écrit, hôte recréé, B relit fiche
+et Source avec sa propre clé. AuteurA conservé. C sans import tente le nom connu :
+refus réel unexposed tool get_fiche, aucun contenu livré. Ce vert n'est ni ACL
+projet (lignes _project=default), ni B lecture seule, ni rappel automatique,
+présence/mailbox/TTY/révocation. Produit inchangé ; ticket rappel privé reste ouvert.
+26pièces vérifiées, manifeste6f43e2409f6857fc3b14a0e4859279b4e3941deda4aadc7969b3d0c6de54b48b.
+Refus de recette/harnais conservés :0test/features, lib absente, warning variable,
+forme du reçu et nom d'outil ; aucun rouge produit corrigé revendiqué.
+
+Projet/présence Archi7b1f3f5992 puis reprise00f4a33fae/rapport2bd5965984 :
+premier refus offline crossterm_winapi0.9.1 avant buildTTY. Cache ensuite alimenté
+par l'autre coordination selon rapport ; reprise1 construit le TTY mais harnais
+refusé E0753 et deux E0277. Reprise2 corrige seulement //! en //, E0753 levé,
+E0277 ToolDef non Serialize et String+&String restent. AUCUN test/session TTY/hôte
+fixture lancé, aucun invariant projet/présence atteint. Prochaine correction
+bornée du harnais reste au propriétaire ; aucun doublon lancé ici.8+4+4pièces
+réempreintées sans écart, manifests a4caeb7f…4532ae /b8f816e9…49583 /
+064b001aefc86ea8e0b6566eb353d099fe79c7b150c3c55176d2571aa78eb5ee.
+
+Recherche1d2ebe2986 : rapport local d'inventaire multi-dépôts relu,13pièces privées
+PC réempreintées sans afficher leur contenu, manifeste
+3f8813f3412bbb5ccdb2bdbe4f6832b888270625f259d212f8a5e85c456f4cae.
+Le propriétaire rapporte une exception de lecture distante dans son mandat ;
+elle n'est PAS reprise par cette coordination, strictement PC. Son inventaire
+ne prouve ni fraîcheur release, ni profil/outils du parent réel, ni index prêt,
+ni capacité pour indexation de masse. Aucun index, accès source, transfert ou
+reprise du parcours personnel entrepris ici ; périmètre et réservations conservés.
+
+ED3e5c3c67eb, TTYc4b5080f37, Archi replaye302c430ac et Banc4484787e1c inchangés.
+Réserves ED reconnexion/epoch toujours ouvertes ; nouveaux WT propriétaires propres
+et alignés sur références distantes locales. Fiches/files CPU/GPU vides aux deux
+contrôles, pousseur vide, landed d5beef3300 inchangé. Registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Aucun nouveau refus
+local, build, essai, paiement ou intégration ici. Tickets/traces PC et rapport
+local non commité conservés ; timer intact.
+
+## Suivi du 4 décembre, 23 h 06 CET
+
+LuciePC confirmé. Passation de ce fil et tickets relus. À l'arrivée, fiche CPU
+3992538 depuis23h05m46 : commande séquentielle du propriétaire. Fin exacte ensuite
+constatée par run.log et validation-389g4vj6 ROUGE101/restes[]/nettoyé, puis fiche
+rendue ; aucune disparition de fiche interprétée seule comme verdict.
+
+Projet/présence9862db9571/rapportcafda75d56 : E0277 du harnais levés sans assertions
+modifiées ; reprise3 compile et exécute0/1/0,7,57s. Démarrage simultané : A refusé
+« code-multi-root existe déjà », B seul termine code0 sans progrès utile. Premier
+juge démarrage rouge, choix projet/pairs/livraison non atteints. Cause concurrente
+plausible, pas atomicité prouvée. Six pièces vérifiées, manifeste
+88216b153b6650267a05f47193ebd13db4442d7b343f8558e4057e49d8a41dd2.
+
+Contrôle propriétaire bfdf2fe6e1 sur branche neuve archi-project-presence-sequentiel :
+barrière observe la tâcheA ouverte AVANT lancementB, aucun produit changé. Dernier
+brut séquentiel : deux sorties0 et deux tâches distinctes, selected_project=null,
+resolved_project implicite multi-root pour chacune.0/1/0,7,47s ; premier juge
+choix/résolution refuse pour ordinary-a (ligne128). Juges suivants non qualifiés.
+Le constat du démarrage concurrent reste distinct ; aucune suppression de manifeste.
+Rapport/manifeste séquentiels non encore publiés au relevé, bruts PC empreintés :
+run.log6488d27dada00739c013192f2c2a4273cb26072504aab4d1d501213bbc211bb5 ;
+evidence-7b1f.json9bbf75b1f853562cc6ddb359022fe9b12d31d87a40aef0a22f2dc63aa7a56d12.
+Réserve propriétaire respectée, pas de correction ou relance concurrente ici.
+
+Retour Ruche→Codex : témoin47a341a554/rapport381c1f80ca, registre privé et fausse
+commande Codex isolée. Contrôle direct de dépôt réussi puis trace effacée ; vraie
+requête au tour, outil send_to_session offert, réponse refusée « no session named
+codex:reviewer-test ». File de réponse vide, corrélation ultérieure non atteinte.
+Bilan extérieur0/1/0,3,81s (bilan du processus isolé3,78s également présent),
+validation-te2xt_wp ROUGE101/restes[]/nettoyé. Refus initial poste40GiB conservé,
+exercice32GiB ensuite. Journal vérifié
+0a62bd0afabdc41829294517069de07a4596369942faea9c361aba2f59f57c0c.
+Pas de client personnel ni vue PR réelle qualifiés, ticket existant garde le manque
+de routage ; aucun envoi de message ni correction produit par cette coordination.
+
+ED/recherche/mémoire/TTYisolé/Banc inchangés. Files CPU/GPU et pousseur vides,
+landed d5beef3300 ; registre46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Aucun nouveau
+refus local, build, essai, paiement ou transfert ici. Tickets et traces PC gardés,
+rapport local non commité ; timer intact.
+
+## Suivi du 4 décembre, 23 h 27 CET
+
+LuciePC confirmé. Passation de ce fil et tickets relus. Rapport séquentiel
+bb8f198379 désormais publié : six observations modèle sans les deux projets,
+41outils sans capacité dédiée de choix ; contrôle set_task_project positif sur
+TROISIÈME tâche seulement. Le rougebfdf2fe6e1 reste0/1/0,7,47s, aucun rejeu.
+Six pièces et manifeste final vérifiés sans écart :
+716597ba5d72b6f71bcba1a60302bb8ddf5139d78f293e1e07d04ce058d47283.
+
+Diagnostic Archi9a68ab4395 : capacités hôte de validation/persistance existantes,
+mais absence de contexte de candidats avant premier tour. Ordre de la route
+mailbox lu : choix validé avant demande, affectation APRÈS post_to_teammate/start.
+Risque de premier tour sans choix établi en lecture, pas encore exercé avec choix
+explicite. Deux témoins proposés, non écrits/non joués : contexte sans sélection,
+puis project explicite persisté avant premier generate/refus inconnu/réouverture.
+Entrée interactive reste à coordonner avec TTY ; question host naïve ne suspend
+pas le tour via open_question. Aucun choix automatique ou droit implicite ajouté.
+
+Rechercheca62f98380 sépare la course de création de MÊME cible canonique d'une
+collision de deux dépôts homonymes. À la source9862, manifeste.exists puis
+folder.exists/add_files non sérialisés ; dossier existe avant manifeste publié.
+Pin Rechercheb5b19/d433 absent de cette base. Diagnostic source/brut, micro-ordre
+non observé ; aucun double writer affirmé. Témoin concurrent déterministe et
+contrôle homonymes proposés mais non joués ; aucun vert Recherche transféré.
+Trois pièces vérifiées, manifeste
+78a905314643e76e30abe2d01949e7343910a74180216bbdb7c25f1f8ed16477.
+Propriétaires conservés : Recherche attachement, Archi contexte/ordre, TTY client.
+Aucun raccord nouveau qualifié ou travail libre à doubler dans ce relevé.
+
+ED/rejeu, TTYisolé, mémoire, Banc et routage Ruche→Codex inchangés. Tickets ouverts,
+WT suivis propres/alignés sur références distantes locales. Fiches/files CPU/GPU
+vides aux deux contrôles ; pousseur vide, landed d5beef3300. Registre46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Aucun nouveau refus,
+build, essai, paiement, intégration ou transfert ici. Traces PC et rapport local
+non commité conservés ; timer intact.
+
+## Suivi du 4 décembre, 23 h 49 CET
+
+LuciePC confirmé. Passation de ce fil et tickets relus. Recherche75e679cc3c :
+contrôle identique avant/après mécanisme existant de sérialisation, aucun nouveau
+verrou produit. Historiquea35184023d sur9862 :0/1/0,0,42s, second refus avant
+publication ; Recherchee85a2b9f3d descendantb5 :1/0/0,2,53s, deux acceptations,
+même cible, une inscription/une base/indexings0. Sonde test-only retenue aprèsmkdir
+avantcopie, contrôleur extérieur ; pas deux attentes sous verrou. Fichier témoin
+identique SHA29530bd2…1fe2658.30pièces réempreintées sans écart (lecture en blocs),
+manifest a3c54820a090fa7292b742c663c0f735123203691ab6f0c231bb1cfe99bd6187.
+Vert isolé, pas deux hôtes/cross-process ni HTTP/TTY/projet/pairs qualifiés.
+Suite native Archi nécessite base composée explicite ; aucun transfert de vert.
+
+Archi31b5d0dec5/rapport87ade89931 : vrai HTTP mailbox project=B, sans choix
+injecté par set_task_project du juge,0/1/0,1,02s. B déjà persisté au premier
+callback, conservé sur nouvel hôte et registre original intact ; sous-assertions
+atteintes dans un test rouge. Premier manque : IDs/candidats/choix absents des
+trois tours modèle. Ordre favorable dans ce cas seulement ; course structurelle
+non forcée, refus inconnu/sanschoix et choix interactif TTY non qualifiés.
+Quatre pièces vérifiées, manifeste
+635425cdf46e6a2ddc582bf5288543cd45dcbc6f0de63a2670ce4dae6c44bfba.
+Ticket ouvert, raccord du contexte au propriétaire, aucun correctif ici.
+
+TTY7b4cfa17f3/rapport4bb7519093 : SSH synthétique natif1/0/0,0,13s,
+validation-4gd5_hwe VERT/restes[]/nettoyé, aucun réseau/clé/profil réel. Configuration
+-F explicite : expansion correcte dans domaine, refus Permission denied hors
+ domaine sous exécuteur gardé ET vrai run_command ; shell témoin hors garde passe.
+Pas d'écart propre au nœud, erreur réelle de résolution NON REPRODUITE. Refus de
+recette SDK/nom RAG3DB_LIB conservés.17pièces synthétiques vérifiées, manifeste
+f52e4243dca96ff0291d23f30e55ebd86d950a5c3416bd42398ffb088238edfc.
+Rapport expurgéa056ef2c19 lu uniquement sur PC : parcours personnel du propriétaire
+bloqué au fetch unique, aucun SHA/index/recherche ; trois conclusions issues de
+runs/générations distincts, pas preuve de double rendu. Aucun accès aux bruts
+personnels, à la tablette, aux clés ou nouvelle tentative par cette coordination.
+Ce mandat distinct ne modifie pas notre périmètre PC ni le budget démos.
+
+ED/rejeu, mémoire et Banc inchangés ; réserves transport ED toujours ouvertes.
+WT propriétaires propres/alignés sur références distantes locales ; branches
+Archi/TTY changées par leurs propriétaires, traces anciennes conservées. Fiches et
+files CPU/GPU vides aux deux contrôles ; pousseur vide, landed d5beef3300 inchangé.
+Registre démos46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Aucun nouveau
+refus local, build, test, paiement, intégration ou transfert ici. Tickets/traces PC
+et rapport local non commité gardés ; timer intact.
+
+## Suivi du 5 décembre, 00 h 10 CET
+
+LuciePC confirmé. Passation de ce fil et tickets relus. Base Recherchea19cb91956
+transmise, rapportca6e2de1f8 : témoin concurrent9862 exact, aucun contrôle séquentiel
+importé. Archi l'a déjà exercé dans son nouveau WT05-12-2026-tty-concurrent-recherche,
+rapportcf30be4473 :0/1/0,6,71s, validation-d33rbsab ROUGE101/restes[]/nettoyé.
+Nouveau premier refus : pose initiale de l'atelier, cp refuse config/atelier/templates
+existant ; A ouvre sa tâche, B sort1 sans tâche. Ce bloc précède l'attachement du
+dépôt sérialisé par Recherche : erreur distincte du précédent code-multi-root,
+aucun vert/rouge aval transféré. Choix projet/pairs/boîte non atteints. Lecture
+propriétaire localise poser_l_atelier non sérialisé, aucun remove/préinstallation
+ou second essai. Sept pièces vérifiées, manifeste
+7ade861b2db0899d429db06aaca99575c10c2ea6538dc097fac50b4c775c9815.
+Attribution du correctif minimal via relais C7 existant ; pas de doublon ici.
+
+TTY78d8b2e695/rapport24be87ce87 : témoin natif d'échec définitif0/1/0,1,31s,
+validation-wahok0ls ROUGE101/restes[]/nettoyé. Une demande, une vraie commande
+échouée73, trois pas/runs, quatre générations dont trois conclusions, trois
+step_done false, deux host_copy, un ended à la borne3pas. Aucun nouvel appel
+commande après le premier échec. Le double conserve un remaining externe non vide ;
+la politique et le prompt actuels déclenchent alors le pas suivant. Rouge du besoin
+d'arrêt sur blocage terminal, pas nouveau bug de rendu ni causalité modèle réel.
+remaining vide non joué. Aucun succès fabriqué ni runtime/plafond modifié ; contrat
+du blocage terminal à convenir avec Archi avant correction.1651pièces vérifiées,
+manifeste1750e34162ad80f6588fa1d86721dfd11d4ec855a6addb6162761faa29913e90.
+
+Tickets existants ouverts et traces PC conservés. Nouveaux WT propriétaires propres
+et alignés sur références distantes locales ; ED/rejeu, mémoire et Banc inchangés.
+Fiches/files CPU/GPU vides aux deux contrôles ; pousseur vide, landed d5beef3300.
+Registre mensuel démos46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD/retenu0/marge0.04241770USD. Passage au5décembre
+ne relève pas ce plafond mensuel ni n'autorise une tentative réelle. Aucun refus
+local nouveau, build, essai, paiement, intégration ou transfert ici. Rapport local
+non commité gardé ; timer intact.
+
+## Suivi du 5 décembre, 00 h 31 CET
+
+LuciePC confirmé. Passation de ce fil et tickets relus. Archie4ec99625e,
+rapport1e1218fd01 : raccord lecteur du contexte projet dans projects.rs/teammate.rs,
+25lignes, aucun client/API/droit/setter ajouté. Même témoin HTTP31b5 byte-identique :
+1/0/0,0,91s, validation-fhror1gv VERT0/restes[]/nettoyé. Candidats déclarés et
+choixB effectivement visibles au premier callback ; B persiste après nouvel hôte,
+registre initial intact. Candidats par racine exacte, pas de choix déduit.
+L'ordre mailbox start puis set reste inchangé : vert de CE cas, pas garantie de
+course ni parcours sans choix/inconnu/TTY interactif. Cinq pièces vérifiées,
+manifeste2a4e88f1729d0d3032760da7891091807c35c9234d419c58b93168e129b980bf.
+
+TTYb64cd94d9c/rapportd6473a2b74 : contrôle distinct remaining vide1/0/0,1,20s,
+validation-abldri3k VERT0/restes[]/nettoyé. Même vraie commande73/demande/done/
+conclusion et succeeded:false ; seule réponse remaining vide. Un pas/run,
+deux générations, une conclusion et une clôture en échec, tour inactif. ended
+« fait sans plan » ne prouve pas succès ; aucune question/awaiting, donc aucune
+attente humaine persistante qualifiée. Rouge78d8 conservé, non rejoué ; aucun
+runtime/plafond modifié.1647pièces vérifiées, manifeste
+625204b17873e6c448b7750fccc162fdff94dbd970bedc3e30b2cb93057434b1.
+Clarification proposée du contrat remaining/continuation et attente explicite
+reste à coordonner avec Archi ; aucun changement silencieux de politique ici.
+
+Recherche45fb113e8e, nouveau WT05-12-2026-atelier-bootstrap : témoin direct
+prépublié de pose initiale concurrente, premier retenu après copie avant
+configuration ; instantané à chaque retour, aucun backend/index/modèle prévu.
+Aucun verdict de ce lot publié au relevé, aucun vert ou correction déduit.
+Propriétaire réservé, pas de doublon. Nouveaux WT propres/alignés sur références
+distantes locales. ED/rejeu, mémoire et Banc inchangés ; tickets restent ouverts.
+
+Fiches/files CPU/GPU vides aux deux contrôles ; pousseur vide, landed d5beef3300.
+Registre mensuel démos46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD/retenu0/marge0.04241770USD. Aucun nouveau refus
+local, build, essai, paiement, intégration ou transfert ici. Traces PC et rapport
+local non commité conservés ; timer intact.
+
+## Suivi du 5 décembre, 00 h 53 CET
+
+LuciePC confirmé. Passation de ce fil et tickets relus. Recherche7671cbc89e,
+rapport9cd79aaa43 : rouge préalable45fb0/1/0,0,06s (manifeste prématuré visible,
+DB/root/provenance incorrects, livre absent). Correction sous sérialisation
+existante, préparation à l'écart puis publication atomique, provenance du chemin
+final écrite avant publication. Atelier vierge1/0/0,2,05s et régression inscription
+1/0/0,2,48s ; pas de réparation/suppression d'installation ancienne incomplète.
+33pièces vérifiées, manifeste
+2c29acc1a386e717e3a80f5a31a3387511a3181ca55076a1dc225b9f9b89b772.
+
+Archi a déjà repris sur7671, rapportd4e4285275, WT neuf05-12-2026-tty-bootstrap-qualification.
+Même témoin concurrent9862 inchangé, TTY reconstruit, pas de contextee4ec importé.
+Deux clients simultanés code0/deux tâches distinctes : juges démarrage franchis.
+Puis premier rouge choix projet,0/1/0,7,25s ; validation-ggx6yix9 ROUGE101/restes[]/
+nettoyé. Aucun ID déclaré dans six tours, selected=null ; contrôle privilégié de
+TROISIÈME tâche positif. Ni métier, présence, boîte ni régression du contextee4ec
+qualifiés sur cette autre base. Sept pièces vérifiées, manifeste
+b12fdbc13df9dce6b79c56f66b9c2f8816819f70ba2bacd8424c1b91a7917a91.
+Suite propriétaire : composition explicite avec contexte, sans prêter ses verts.
+
+TTY0928d604d1/rapport61a3dcb902 : témoin interactif PTY prépublié sure4ec,
+aucun client/runtime modifié. Première recette refusée AVANT Cargo/compiler :
+target hôte marqué crate racine fourni au build TTY qui attend provenance /tty.
+validation-iv9tvvxy ROUGE2/restes[]/nettoyé ; aucun test/client/hôte/modèle lancé.
+Refus de recette, pas preuve de défaut du choix interactif. Cinq pièces vérifiées,
+manifeste0affceed865b6fcf2707c67232f2635c4706dd898bcd6b2b5b7b57b0620472cb.
+Reprise consignée chez TTY : target client neuf distinct, targets existants gardés,
+puis unique exact sur binaire attesté si build passe ; aucun contournement ici.
+
+ED/rejeu, mémoire et Banc inchangés ; tickets ouverts et propriétaires respectés.
+Fiches/files CPU/GPU vides aux deux contrôles ; pousseur vide, landed d5beef3300.
+Registre mensuel démos46lignes/SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD/retenu0/marge0.04241770USD. Aucun nouveau refus
+local, doublon, build, essai, paiement ou transfert ici. Traces PC et rapport local
+non commité conservés ; timer intact.
+
+## Suivi du 5 décembre, 01 h 14–01 h 20 CET
+
+LuciePC confirmé ; passation, tickets, WT, pins et preuves locales relus.
+Archi4ad597da4b compose explicitement bootstrap7671 + contexte e4ec, rapport05bd1411fe.
+Premier rouge concurrent : oracle incapable de corréler les observations aux tâches,
+0/1/0,7,28s ; pas une preuve d'absence des IDs pourtant présents. Harnais6f29b5273d
+corrélé aux vrais manifestes : 1/0/0,7,25s, validation-sd55uf5p VERT0/restes[]/nettoyé.
+Deux TTY simultanés, trois observations chacun, candidats présents/selected=null.
+Pas de choix automatique ni succès métier (fins no-progress). Cinq puis sept pièces
+vérifiées ; manifestes84c7a61bf0bc41864208829a133884830b8999a0601488a6984283bf0361db59
+et0b1061c4d3de8dfc1d4b1fe2d43fd930d03170bf7a5a4213b6b2f169e7dfe521.
+
+Archi df0c24cf48/rapport3110240f4f : formulations du contexte projet dans texts.json,
+surcharge personnelle relue à chaque pas. Même témoin4495e4d7fd rouge1,20s puis
+vert1/0/0,1,10s, validation-_mw4wg6p VERT0/restes[]/nettoyé : même hôte/binaire,
+politique A puis B, faits candidats/selected=null préservés. Ni choix interactif,
+ni expected_report/approval qualifiés. Refus intermédiaire de recette avant Cargo
+(SHA source concaténé) conservé. Manifestes rouge/refus/vert, 3/2/3 pièces vérifiées :
+f3414b56720ac29d5a800e5093068de385dd282fddfe23579a47b9d6b8e9152d,
+8a6f8036e632b1925ff6b5ea92f8cf1478d8df898b8f9dc522f6bf32f30c1fbb,
+7cde5f4a0b9a5a8d379223236240f834b42113d5478a5339d0b35d7121668f08.
+
+TTY7846b2a69a/rapport9f0a4864e5, sur e4ec distinct : proposition des deux projets
+visible en PTY avant réponse humaine ; réponse reçue par mailbox puis second
+callback, mais selected reste null. 0/1/0,6,31s, validation-l1ala446 ROUGE101,
+restes[]/nettoyé ; client code0. Aucun outil d'attribution proposé ou appelé : ne
+prouve pas un rejet d'appel autorisé. Reprise non jouée faute de sélection.
+Refus/erreurs de harnais conservés : provenance target, E0283, fichier pty.py
+masquant la bibliothèque, réponse prématurée avant proposition.3819pièces vérifiées,
+reprise-proof-sha256.txt SHA91e9e49f9d515139c40924ff8dbd0a9592ea2143ecada4eba73041145144e0d4.
+
+C7 gabarits-outils7d1eeea75b/rapportbbdd293635 : douze contrats natifs dans tools.json,
+surcharge personnelle relue, opérations et sélection inchangées. Rouge0,99s puis
+vert1/0/0,0,98s, validation-qyqogdbu VERT0/restes[]/nettoyé. Descriptions personnelles
+report/texte reçues, edit_plan présent, browser_tabs/send_to_session absents.
+Logs red/green vérifiés : 3b4656d207c3f2d823d50dd68fa32531756bdd83b31e96285a617cba70809d86 /
+6f4e6f6fea1e87e81591ddd052fee12c37987d7eb2bf3e0bb248e98733db0947.
+Ticket contrats ouvert jusqu'à intégration ; pas de doublon avec les propriétaires.
+
+Banc d5e2f67da0 : question et éligibilité du juge dans déclarations existantes.
+Rouge initial4332b39b88,0,69s (question personnelle ignorée), puis nouveau rouge0,74s.
+Diagnostic06b892414b terminé : 0/1/0,0,65s, validation-vspegz55 ROUGE101 nettoyé,
+outil content_judge personnel sans description. Harnais complété ede453fed0 ; fin
+exacte attendue du script final déjà lancé : témoin1/0/0,0,77s et quatre régressions
+chacune1/0/0 (0,94/0,96/0,87/0,96s), cinq scopes VERT0/restes[]/nettoyés.
+Même hôte/binaire : question surchargée atteint le modèle scripté, graphe personnel
+skip évite l'appel, graphe invalide refusé sans appel. Deux appels locaux, aucun
+fournisseur. Run final SHAeb629ace6816e05a152ccda6e6fbcb7ed48ab15dd7d426e2513e9ad6842c902a ;
+preuves sous ~/.cache/rag3weaver-build/banc-content-decision-final-20261205/.
+ED1a29768d31 : commande également terminée ; premier rouge consignes terminal
+livrées ambiguës/absentes,0/1/0,0,91s, validation-h327yopd ROUGE101/restes[]/nettoyé.
+Log SHA337e083f864a7fc64a4bd78362a494b4024082d34e5e07e514c96664f63ff049 ;
+réservation ED maintenue, aucun vert ni correction déduit.
+
+Fiches et files CPU/GPU vides après ces fins constatées ; pousseur réel vide,
+landed d5beef3300, SDK2589c50f inchangé. Registre démos46lignes/SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+dépensé0.05758230USD/retenu0/marge mensuelle0.04241770USD. Aucun essai, paiement,
+intégration ou transfert lancé ici ; tickets et traces PC conservés. Suites produit
+encore réservées, aucune suite sans propriétaire effectivement libérée. Rapport
+local non commité (restriction Git déjà tracée), timer intact.
+
+## Suivi du 5 décembre, 01 h 39–01 h 42 CET
+
+LuciePC confirmé, passation et derniers tickets propriétaires relus. WT actifs
+contrôlés propres et alignés sur leurs références distantes locales ; journal PC
+seul modifié ici, HEAD8a0fe6688a. Aucune connexion ni copie hors PC.
+
+ED produit1d1eedf0d8, source qualifiée c161636f32/rapport864d1d0701 : consigne de
+fin sur échec extérieur définitif clarifiée (succeeded=false, remaining vide si
+aucune suite immédiatement entreprenable) et variantes applicatives dans les
+prompts personnels existants. Même hôte/binaire, deux demandes/deux générations,
+1/0/0,1,86s, validation-xzthidma VERT0/restes[]/nettoyé. Contenu non fiable cadré
+exactement une fois après surcharge ; teammate.rs inchangé. Pas de preuve qu'un
+modèle réel adopte la consigne ni de qualification TTY. Deux rouges intermédiaires
+conservés : double répétitif puis annonce de modification déclenchant la garde
+fichier. Corrections limitées au double, gardes et compteur strict conservés.
+65 pièces rehashées sans écart, manifeste623c713978af6695465b2d3277a4a35a7bf75fce853adcafc50dd273b5455776.
+
+Composition C7 source19e96d23d1/rapport4c588b7c6a : base Archi3110240f4f + outils
+7d1eeea75b + juge Bancd5e2f67da0 + consignes ED1d1eedf0d8. Quatre parcours sur
+le même binaire : 4/0/0,7,79s, validation-qnfhvtuu VERT0/restes[]/nettoyé.
+Contrats d'outils, contexte projet, prompt personnel et éligibilité/question du
+juge qualifiés ensemble, sans fournisseur ni intégration. Refus target puis
+chemins de preuves absents, et deux rouges du double ED conservés dans composed*.log.
+Log final SHA4b619afdc2611d1cd60e452d1bbaea650e6895c020b281224893610fd23409bf ;
+quatre captures présentes et hashées dans orchestration-gabarits-outils-05dec/trace-composition.
+Tickets contrats et conclusion maintenus ouverts ; aucun dépôt au pousseur.
+
+Flux de messages C7add4691152/rapport42d0ee1556 : deux graphes déclaratifs composent
+EventSourceNode/ForEachNode/SendMessageNode, sans nouveau runtime Rust. Rouge
+sans gabarit puis1/0/0,0,00s, validation-4rf9zwyv VERT0/restes[]/nettoyé.
+Même bus : lot ordonné chez reviewer, destinataire déclaré remplacé par editor,
+message suivant livré par réaction ; boîte tierce vide malgré champ to, second
+drain vide. Boîtes en mémoire seulement, pas de livraison durable aux tâches,
+ni sessions Codex/canaux externes. Ticket flux ouvert jusqu'à intégration.
+Logs red/green SHA891eb6d0adb665aac2cacc470b55f4168d4ec62f9264a656073f4d6263fba546 /
+d2a2d7b7baa9b9f7dc629c794a1d365e67fe3dc70d28aa278e085382066b0c0a.
+
+Archi fdf13aeb82 : fin exacte de la commande CPU138709 attendue, premier témoin
+sélection humaine explicite0/1/0,1,84s, validation-_ifej9vf ROUGE101/restes[]/nettoyé.
+Premier échec d'assertion «candidates reached the actual first turn» ; capture
+brute contient pourtant les deux IDs et selected:null. Ne pas conclure à une
+absence du contexte. Réponse également observée : POST /ide/teammate/project
+404 route inconnue, projet toujours null. Contrôles suivants non atteints.
+Log SHA3fd318634befb1d611e1e2a19954619ee8341be769bc282e5324b96286b5b740 ;
+evidence-7b1f.json SHA19b9fb20c81a29b49ebd9199a0f62122cb83266e0d8255808078d1f14daead9c.
+Accord TTYb0c5ddbbe8 : future commande structurée /project ID via post_typed,
+route hôte authentifiée sans réveil, reçu explicite puis reprise séparée.
+Archi garde route/contrôles/persistance ; TTY commandes.rs/tui.rs et PTY après
+pin hôte qualifié. Aucun diff client annoncé ; rouge phrase libre9f0a conservé.
+
+Fiches et files CPU/GPU vides après fin constatée ; pousseur réel vide, landed
+d5beef3300. Registre démos SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : 0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD.
+Aucun doublon, lancement, paiement ou intégration ici. Suites encore réservées,
+aucune reprise indépendante déverrouillée. Traces PC et tickets gardés ; rapport
+local non commité, restriction Git déjà tracée ; timer intact.
+
+## Suivi du 5 décembre, 02 h 02 CET
+
+LuciePC confirmé. Passation de ce fil, ticket multi-dépôts et nouveaux rapports
+Archi06/07 relus. WT propriétaires propres/alignés sur références distantes
+locales ; aucun travail ou transfert hors PC. Fiches et files CPU/GPU vides aux
+deux contrôles, aucune commande à doubler ou à interrompre.
+
+Archi produit80615a1f3e/rapportd0527ef368 : sélection humaine explicite sur tâche
+ouverte qualifiée,1/0/0,0,90s, validation-o40el5nt VERT0/restes[]/nettoyé.
+B accepté sans génération ; agent avec faux by humain403, projet inconnu400,
+tâche absente400 sans création ; prochain tour reçoit B puis nouvel hôte relit B,
+registre inchangé. Le rouge initial d'oracle est conservé ; après sa correction,
+404 effectivement jugé puis route ajoutée. Contrôle distinct673d a montré le
+contournement par mailbox.project (agent, lancement et changement vers A),
+ROUGE101/0,90s ; garde80615 impose aussi le titre humain sur ce champ historique.
+Ordre historique setter/après-lancement de mailbox.project non corrigé par ce lot.
+16 pièces des cinq manifestes vérifiées sans écart. Manifeste final
+4e2dd6516998b73d36c5edc454462167954686fa538ac9b14dce35f2dd322d91 ; contournement
+ac730d9a0010d264835a7f79bb76ad7aff20af394143c5bc5ca3c081491f2573.
+
+Correction de cadrage C7/Lucie27a0227e01 reprise par Archife7a0397d8 : cette route
+est une compatibilité qualifiée, pas la preuve qu'un DAG exige une nouvelle
+primitive. Premier lien à étudier : enveloppe humaine id/by/reply_to et tâche,
+perdues avant l'entrée JSON du hook at_turn_start. Ask/Listen et réponse TTY
+corrélée existent ; invocation, contexte question et écriture restent à raccorder.
+TTYb0c5ddbbe8 inchangé, client encore réservé ; pas de vert PTY attribué au HTTP.
+
+Témoin propriétaire8840f5fd14 puis harnais a7d99436c2 : deux rouges0,92s/0,90s.
+Seconde passe vérifie explicitement le graphe personnalisé chargé/instancié,
+sans repli livré : mémoire absente/scout off, saisie humaine réelle reçue avec
+id/by, mais aucune trace du graphe ; premier juge d'accessibilité échoue.
+validation-159crcps ROUGE101/restes[]/nettoyé. Juges de transmission d'enveloppe
+non atteints, aucune correction produit ni sélection déclarative qualifiée.
+Huit pièces des deux manifestes vérifiées sans écart, second manifeste
+8aa410276ee5457fad35bddc47225282431784158de220694a87646f43bfd45c.
+Suite réservée Archi, ticket parent conservé ; aucune reprise indépendante libérée.
+
+Pousseur réel vide, landed d5beef3300 ; composition C7/ED/Banc inchangée.
+Registre démos SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD, réserve0, marge mensuelle0.04241770USD.
+Aucun lancement, paiement, intégration ou refus d'exécution nouveau ici. Traces
+et tickets gardés sur PC ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 02 h 23 CET
+
+LuciePC confirmé. Passation de ce fil, rapports Archi08/09 et ticket multi-dépôts
+relus. Nouveau WT propriétaire05-12-2026-declared-turn-hook propre et aligné sur
+référence distante locale ; aucune reprise des zones réservées Archi/TTY.
+
+Produit6fa97474d7/rapport44d031e32b : le graphe utilisateur déclaré valide est
+maintenant invoqué sans mémoire ni scout. Sans déclaration ni service, le saut
+livré reste. Même témoin a7d994 vérifié byte-identique :0/1/0,0,83s,
+validation-3hehetqw ROUGE101/restes[]/nettoyé. Ancien invariant d'accessibilité
+franchi : trace Rhai received et marqueur INTERACTION-DAG présents, un callback
+local ; memory=null/scout=false. L'étiquette de trace scout ne signifie pas
+qu'un service scout a été activé.
+
+Nouveau premier rouge : turn.task.backend vaut Null au lieu du backend réel.
+Le graphe reçoit encore seulement request/recent/recall/scout/threshold ; tâche
+et enveloppe humaine id/by/reply_to ne sont pas transmises. La ligne humaine
+réelle est conservée dans la boîte. Assertions suivantes non atteintes ; free
+est le défaut du script, pas une distinction libre/réponse corrélée qualifiée.
+Aucun choix/persistance déclaré ni parcours TTY complet déduit. Quatre pièces
+rehashées sans écart, manifeste
+cca7341091b64136616b63211aa83336004bdd8fcf86077c113141b460846105.
+
+Propriétaire arrêté au nouveau rouge, suite de liaison toujours portée par Archi ;
+TTYb0c5ddbbe8 inchangé. Ticket parent conserve ce résultat partiel et reste ouvert.
+Fiches/files CPU/GPU vides aux deux relevés, passe terminée attestée par verdict.
+Pousseur vide, landed d5beef3300 ; budget inchangé (registre SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01,
+0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD).
+Aucun doublon, essai, paiement, intégration ou transfert ici. Traces PC et tickets
+conservés ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 02 h 44 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Archi10 et tickets multi-dépôts/flux
+relus. Nouveau WT05-12-2026-turn-interaction-binding propre/aligné sur référence
+distante locale ; propriétaires respectés, aucune suite parallèle lancée ici.
+
+Archi b8618acf05/rapporte8ffaf2361 raccorde task et ligne interaction complète au
+port turn JSON existant ; question recopiée seulement si reply_to retrouve une
+question de la même boîte. Aucun nouveau nœud/port/setter/API. Témoin étendu
+e4081f7ffb prépublié rouge0/1/0,0,85s, puis fichier vérifié byte-identique vert
+1/0/0,0,89s, validation-2rfnlhqv VERT0/restes[]/nettoyé.
+Saisie libre humaine reçue avec task/id/by sans reply_to → free ; vraie question
+créée par edit_plan, réponse HTTP humaine corrélée → interaction exacte et
+question originale reçues, sortie correlated. Réponse started=false, boucle
+existante reprise ; cinq callbacks locaux/deux ended, mémoire absente/scoutoff.
+Sept pièces rehashées sans écart, manifestes rouge/vert
+9771fb99d3232a4b1b52182ef685a53b8ee27fcbbaf09c9e78ff4f4a0b0ba52b /
+f096e7a8c086ae9992f45349041115d427d55b4c74a9cfd120dacc7cc5496d52.
+
+Cette liaison est désormais qualifiée ; choix métier, écriture/persistance et
+PTY restent distincts. Pas de preuve pour reply_to inconnu/expiré/rejoué ;
+QUESTION_SERVICE d'AskNode dans ce hook non raccordé par ce témoin edit_plan.
+Pin déjà transmis à TTY par propriétaire ; aucun relais doublé ici.
+Ticket flux c7fa43e6a6 ajoute un critère non joué : diagnostic ordinaire par
+ tâche/exécution, graphe choisi, saut motivé ou début/issue même sans sortie,
+attente expirée distincte d'arrêt confirmé. Journalisation existante à réemployer,
+sans recopier les messages ni créer un droit de publication. Ticket reste ouvert.
+
+Fiches/files CPU/GPU vides aux deux relevés, passe terminée attestée ; TTYb0c5
+inchangé. Pousseur réel vide, landed d5beef3300. Registre démos SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD. Aucun essai,
+paiement, intégration ou transfert ici. Suites propriétaires et tickets conservés ;
+rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 03 h 05 CET
+
+LuciePC confirmé. Passation de ce fil, nouveau rapport TTY05 et tickets
+multi-dépôts/flux relus. WT propriétaires propres/alignés sur références locales
+distantes. TTY utilise désormais codex/tty-project-template-choice-05dec sur b861,
+client inchangé ; aucune zone réservée reprise ici.
+
+TTY65ac68f43a/rapport1e058baf74 : composition déclarative AskNode→ListenNode,
+demande HTTP humaine réelle, pas de setter ni /project. Premier rouge effectif
+0/1/0,0,91s, validation-kzlj43wa ROUGE101/restes[]/nettoyé : AskNode s'exécute
+mais refuse QUESTION_SERVICE absent, avant handle/question/Listen effectif.
+JSON task/interaction reçu n'est pas le prêt de la vraie QuestionBox. Un callback
+scripté après refus, succeeded=false ; aucun TTY lancé, réponse ni sélection
+qualifiées. Refus de montage conservés : E0624 chargeur privé avant test, puis
+port turn inutilisé refusé par bijection0,47s ; réparations du témoin seules.
+2904 pièces rehashées sans écart, manifeste
+15d187ab1e08490207ec0b55a75e7ac75c0655967e162c77c76ba0c6a4870051.
+Suite services de tâche explicitement portée par Archi ; blocage déjà transmis,
+aucun relais ni essai doublé ici.
+
+Diagnostic Archi12cf3d0827 : rouge initial0/1/0,1,32s, aucun reçu. Produit800ebaba35
+ajoute observations de cycle dans le journal hôte existant. Commande observée
+CPU286074 terminée, nouveau rouge0/1/0,1,28s, validation-kbzfgpev ROUGE101,
+restes[]/nettoyé. Reçus présents : skipped avec motif no_declared_graph_or_optional_services,
+puis started/finished avec no_output ; IDs et graphes distingués. Mais API
+ordinaire retourne ok:false «journal holds no event of it» pour ces deux IDs.
+Ce n'est donc pas un diagnostic complet qualifié. Aucune conclusion sur délai
+ou arrêt concurrent. Dossier nommé vert reste ROUGE. Logs rouge/passe suivante :
+a02ac019673b5f5e0c57066cf14d5262344d0b5ba2cf0871a8f867b6904efd7f /
+75767a477d8e130a5bd01b67edafeb527b7774823e411d2d9bce2c17d0a1c8de.
+Preuves sous archi-turn-hook-diagnostic-20261205 ; suite propriétaire en cours
+de diagnostic, ticket flux conservé.
+
+Fiches/files CPU/GPU vides après fins attestées. Pousseur réel vide, landed
+d5beef3300 ; registre démos SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD, réserve0, marge mensuelle0.04241770USD.
+Aucun doublon, lancement, paiement, intégration ou transfert ici. Traces PC et
+tickets conservés ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 03 h 27 CET
+
+LuciePC confirmé. Passation de ce fil, rapports Archi11/12 et tickets flux/
+multi-dépôts relus. WT propriétaires propres/alignés sur références distantes
+locales ; fiches/files CPU/GPU vides aux deux contrôles. Aucun doublon lancé.
+
+Diagnostic Archi produitd0d4d4843d, oracle HTTP0c804e0048/rapportbce5837f5c :
+lecture corrigée1/0/0,1,21s puis découverte des IDs par API ordinaire de tâche
+et lecture /ide/run,1/0/0,1,41s, validation-gp6hl_ob VERT0/restes[]/nettoyé.
+Saut motivé et exécution finie sans sortie distingués sur même tâche ; données
+exposées comme host_observation, aucun faux événement moteur. Absence du marqueur
+privé de conversation contrôlée. Délai/stop concurrent/échec non exercés.
+14 pièces des quatre manifestes rehashées sans écart ; manifeste HTTP final
+9b5d56c8166d7f965323c5a9d358eedb936fa8b8d13d8a957038f5f1fa8a0ca1.
+Rouges initiaux conservés, ticket flux ouvert.
+
+Question de tâche Archi4dae6b6b71/rapport2d91fe17ba : rouge TTY65ac réutilisé,
+témoin étendu48a818 avant correction. Raccord à la vraie BusQuestionBox de tâche
+et son registre background, sans service factice ni bus de publication générique.
+Une passe1/0/0,1,57s, validation-evgq3nnc VERT0/restes[]/nettoyé. AskNode pose
+une vraie question ; réponse HTTP humaine corrélée à son ID, started=false/
+not_addressed ; ListenNode rend Borealis fixture au tour appelant. Une question,
+autre tâche vide, project=null. Aucun choix/persistance métier, PTY ou attente
+humaine durable qualifié ; prochaine composition toujours propriétaire TTY.
+
+Manifeste f56aea4d3a9340b466755a752a6e8b22485e356e8d895611de02cdcee14acc75 :
+quatre pièces relatives vérifiées. Attention de reprise : son entrée logique
+validation/verdict.json n'existe pas sous ce dossier ; verdict effectivement
+lu dans ~/.cache/rag3weaver-build/validations/validation-evgq3nnc/verdict.json,
+empreinte identique à celle du manifeste. Preuve retrouvée, aucun contenu
+reconstruit/copier-déplacé. Ticket parent conservé, pin déjà rendu à TTY.
+
+Pousseur réel vide, landed d5beef3300 ; TTY1e058baf74 inchangé. Registre démos
+SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD. Aucun essai,
+paiement, intégration ou transfert ici. Traces PC et tickets gardés ; rapport
+local non commité, timer intact.
+
+## Suivi du 5 décembre, 03 h 49 CET
+
+LuciePC confirmé. Passation de ce fil, rapport TTY06 et ticket multi-dépôts relus.
+TTY propriétaire sur codex/tty-project-choice-association-05dec, WT propre/aligné
+sur référence distante locale ; autres pins actifs inchangés.
+
+TTY9ac95c3bf6/rapportf1f8fc36c0 sur4dae : une passe0/1/0,1,65s,
+validation-wyj3ruqt ROUGE101/restes[]/nettoyé. Question Ask réelle, réponse humaine
+corrélée et retour Listen acquis ; Rhai pur identifie borealis-fixture parmi les
+deux options déclarées et rapporte la vraie tâche. Mais project=None en mémoire
+et association absente du registre relu. Deux appels locaux, une question/une
+réponse, autre tâche vide ; aucune écriture tentée. Ce n'est pas un refus d'un
+setter appelé : la trace d'identification ne constitue pas un effet d'écriture.
+Client inchangé, TTY/reprise non joués après le rouge. Choix inconnus/découverte
+dynamique non qualifiés. Maillon d'association porté par Archi/intégration hôte,
+contrat avec C7 ; ticket existant actualisé et blocage déjà transmis.
+
+2047 pièces rehashées sans écart, manifeste
+24e4616089de5979b6a54c800fc19ac65d4309d84e2e40784c948e448397392a.
+Preuve association et diagnostic relus, fin de commande attestée. Aucun nouveau
+lot concurrent ni reprise de zone propriétaire ; aucune suite indépendante libérée.
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed d5beef3300.
+Registre démos SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD, réserve0, marge mensuelle0.04241770USD.
+Aucun doublon, essai, paiement, intégration ou transfert ici. Traces PC et tickets
+conservés ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 04 h 10 CET
+
+LuciePC confirmé. Passation de ce fil, nouveau rapport Archi13 et ticket
+multi-dépôts relus. WT documentaire05-12-2026-project-association-contract propre,
+14fa4f1ee3 aligné sur référence distante locale ; autres pins inchangés.
+
+Contrat d'association précisé sans runtime ni nouveau test : effet déclaré
+explicitement distinct de trace, cible imposée par l'hôte, rattachement à la
+question et à la réponse humaine acceptée, correspondance non ambiguë avec
+l'option proposée, application unique et reçu canonique via setter existant.
+Deux liaisons restent à définir/raccorder : représentation de l'effet et reçu
+humain persistant sans course. Point concret relevé par Archi : résolution du
+handle précède append de réponse, donc fin de Listen ne garantit pas cette
+persistance. Refus substitution de projet/autre cible et provenance agent/défaut
+spécifiés mais non joués. Rouge9ac réutilisé, pas de vert association annoncé.
+Suite portée par Archi/C7, client et témoin réservés TTY ; ticket reste ouvert.
+
+Aucune preuve d'exécution nouvelle à requalifier. Fiches/files CPU/GPU vides,
+pousseur réel vide, landed d5beef3300. Registre démos SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD. Aucun lancement,
+doublon, paiement, intégration ou transfert ici. Traces PC et tickets conservés ;
+rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 04 h 31 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Archi14 et ticket multi-dépôts
+relus. WT05-12-2026-recorded-graph-answer propre/aligné sur référence distante
+locale ; client/graphe TTY et rouge d'association9ac inchangés.
+
+Archi350042b472/rapportdc75681c2f : la réponse est désormais enregistrée dans la
+boîte avant publication de sa fin dans le registre consommé par Listen. Réemploi
+du verrou de fermeture existant et callback append réel, sans nouvelle autorité.
+Premier rouge de montage770f (oracle HTTP ignorait JSON error) conservé ; oracle
+corrigé c182, rouge produit0/1/0,3,67s : Permission denied mais réponse déjà
+consommable. Même témoin après correction1/0/0,11,56s, validation-63ns9vab VERT0,
+restes[]/nettoyé. Réponse humaine persistée/corrélée, défaut même valeur clairement
+distinct, échec d'ouverture en écriture sans fin publiée, autre tâche vide.
+Questions via Registry/BusQuestionBox, aucune génération ni DAG Listen exécuté
+par ce ciblé ; preuve Ask→Listen4dae reste distincte. Pas de garantie nouvelle
+fsync/coupure machine ni qualification séparée de course timer/doublon.
+
+Neuf pièces rehashées sans écart, manifeste
+30e7144a68aab4603a36aaece4326236645d7b7f1e55689c55ba8b845ca2e3d5.
+Refus de persistance et rouges conservés. Une liaison préalable à l'association
+est acquise ; effet déclaré projet encore absent, ticket ouvert, suite Archi/C7.
+Aucun motif de rejouer9ac ni de doubler le propriétaire.
+
+Fiches/files CPU/GPU vides aux deux relevés, passe terminée attestée ; pousseur
+réel vide, landed d5beef3300. Registre démos SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD. Aucun lancement,
+paiement, intégration ou transfert ici. Traces PC et tickets conservés ; rapport
+local non commité, timer intact.
+
+## Suivi du 5 décembre, 04 h 51–04 h 53 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Archi15, ticket multi-dépôts et
+sources TTY relus. WT propriétaires propres/alignés sur références locales
+ distantes au relevé ; aucune reprise concurrente de leur périmètre.
+
+Archi produit4cb026ff54/source506f735d22/rapport8577aebea5 : effet explicite par
+CallTool(tool=associate_project,on=task), caller lié à la tâche/exécution par
+l'hôte ; trace toujours observationnelle. Réponse réelle enregistrée, question/
+option/provenance vérifiées, setter existant réemployé. Nominal borealis-fixture
+en mémoire ET registre ; substitution aurora après réponse Borealis réellement
+appelée puis refusée, tâche et registre sans association.1/0/0,2,57s,
+validation-keohqaqi VERT0/restes[]/nettoyé. Gardes acteur/cible/défaut/expiration/
+stop/répétition présentes mais non qualifiées séparément ; aucune réouverture.
+Rouges conservés : caller absent, puis rendu Rhai incorrect malgré association
+réelle (réparation du gabarit seule506f).14pièces rehashées sans écart, manifeste
+d47050127edb35e0504593df5b9aa54674a97bec7695d3f923e3cd21201d0139.
+
+TTYf5c1ed6da0 reconnaît les questions from=graph sans accepter approval/proposal
+ni origine arbitraire. Témoin db304 rouge puis1/0/0,0,00s, validation-5gfnui0l
+VERT0/restes[]/nettoyé ; build client également terminé. Log vert SHA
+aaa445840ab023cadeee7f683ab3b3eef26b892105f7ebaafcff2d9b4643a5fa.
+
+Témoin PTY890b382d91 sur composition hôte506f : commande CPU460102 déjà lancée,
+fin exacte attendue ;0/1/0,6,23s, validation-4rm0vhls ROUGE101/restes[]/nettoyé.
+Vrai client : demande au clavier, question graph et deux choix rendus, mais
+aucune réponse humaine corrélée dans la boîte ; selected=None. Trace hôte
+wait_expired/no answer in1000ms, tour fini et client code0. Assertion réponse
+échoue avant sélection/réouverture ; ne pas conclure seul à une cause client
+ou harnais ni transférer le vert HTTP à ce parcours. Suite réservée TTY.
+Log SHA872e760b27dd4ee89c17f238e9aaf50e33a61482349b47c50df09ad1f7311cbf,
+proof.json SHA03d91add0dab24ee6e572f44417285a344e48545f5e3cdcc2a95e06c11f10201,
+sous journaux-tty/2026-12-05-project-graph-client/receipt-pty-r1.
+
+Fiches/files CPU/GPU vides après fin attestée ; pousseur réel vide, landed
+d5beef3300. Registre démos SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD, réserve0, marge mensuelle0.04241770USD.
+Aucun doublon, lancement, paiement, intégration ou transfert ici. Traces PC et
+tickets conservés ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 05 h 14 CET
+
+LuciePC confirmé. Passation de ce fil, rapport TTY07 et ticket multi-dépôts relus.
+WT propriétaire propre/aligné sur référence distante locale ; autres pins actifs
+inchangés, aucune zone réservée reprise ici.
+
+TTY94cbaf03d2/rapportb848bc6635 sur hôte506f + correctif clientf5c1 : parcours
+riche PTY désormais1/0/0,6,38s, validation-i2fdugte VERT0/restes[]/nettoyé.
+Demande clavier, proposition visible avant réponse clavier, vrai reply_to et
+byhuman/tty ; Listen/Rhai/CallTool associent borealis-fixture en tâche ET registre.
+Client sorti0, nouvel hôte relit B, registre inchangé. Une question/deux appels
+scriptés, aucun setter du juge ni champ projet injecté. Ce vert reste celui
+d'une réponse exacte à la question active : ni phrase libre9f0, ni nouvelle
+session TTY--continue, ni reprise durable de question pendante qualifiées.
+
+Rouge PTY1s conservé. Seules bornes déclarées de fixture portées à Ask5s/Listen6s/
+hook5000ms ; aucun seuil runtime livré changé, même binaire client. Rendu mesuré
+1795ms après question, réponse persistée1796ms ; cela explique l'insuffisance de
+la fenêtre1s pour ce parcours, sans cause fine de latence prétendue ni délai
+recommandé pour une utilisatrice.3893pièces rehashées sans écart, manifeste
+6abd9d11ef4f62c490b6bc7f7033fc4207b237acb6cbf9e79b78a006ed0dbdab.
+Preuve question/réponse/association et relecture vérifiée ; ticket parent ouvert
+pour ses autres suites et intégrations, aucun enqueue déduit du vert.
+
+Fiches/files CPU/GPU vides aux deux relevés, passe terminée attestée ; pousseur
+réel vide, landed d5beef3300. Registre démos SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD. Aucun doublon,
+lancement, paiement, intégration ou transfert ici. Traces PC et tickets gardés ;
+rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 05 h 35 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Archi16 et ticket multi-dépôts
+relus. Nouveau WT05-12-2026-project-presence propre/aligné sur référence distante
+locale ; client TTY94cb figé, autres pins inchangés.
+
+Archi029b8d6b94/rapport1a51947898 : trois vrais clients ordinaires --plain,
+association par question/réponse humaine HTTP/effet, deux Borealis et contrôle
+Aurora. Trois sorties0, tâches et clés distinctes, six callbacks locaux.
+Une passe0/1/0,6,93s, validation-ry0jwbbf ROUGE101/restes[]/nettoyé.
+Premier manque : A ne découvre pas B ; catalogue réel41outils sans découverte
+de pairs ni list_worktrees, aucun appel d'outil absent forcé, reçu vide.
+B→A, exclusion de l'autre projet, adresse et livraison NON ATTEINTS. Ce rouge
+ne démontre pas une impossibilité universelle de composition par DAG. La vue
+hôte globale agents() existe mais ne constitue pas un inventaire de projet
+offert au modèle. Suite capacités/catalogue portée par Archi avec ED, client
+TTY intact ; pas de fournisseur ni nouveau parcours clavier.
+
+Quatre pièces vérifiées sans écart, manifeste
+cc1f156558369a68b15676c4018ee1658cbcc98cb69175368b1e9c8fbc7f33ec.
+Entrée logique rag3weaver-tty résolue vers bin/rag3weaver-tty, SHA299a1e1a766e9e0fe51d7afd478cf575a5b1112f2b54c6e9357efaa3b5f2f72d
+identique au client qualifié. États/associations/catalogues conservés avant
+nettoyage. Ticket parent actualisé et maintenu ouvert, aucun relais doublé ici.
+
+Fiches/files CPU/GPU vides, passe terminée attestée ; pousseur réel vide,
+landed d5beef3300. Registre démos SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD, réserve0, marge mensuelle0.04241770USD.
+Aucun doublon, lancement, paiement, intégration ou transfert ici. Traces PC et
+tickets conservés ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 05 h 56 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Archi17 et ticket multi-dépôts
+relus. Nouveau WT05-12-2026-project-peer-read propre/aligné sur référence distante
+locale ; client TTY94cb figé, autres pins inchangés.
+
+Archi produitb5c846d504/sourcef56651be2a/rapport507ec71063 : gabarit offert
+list_project_peers via Rhai→CallTool task_read, origine step.files vérifiée et
+filtrage hôte sur projet explicite AVANT fourniture au graphe. ED a recoupé les
+blocs, anciens appels et provenance conservés. Trois sessions ordinaires :
+1/0/0,7,16s, validation-2v8r_ui8 VERT0/restes[]/nettoyé. Reçus réels A→B et B→A,
+contrôle Aurora absent des deux listes Borealis. Trois clients code0, neuf
+callbacks locaux ; aucun nom/adresse de pair injecté dans la demande.
+Rouge intermédiaire0/1/0,7,14s conservé : Rhai sans value JSON, corrigé dans
+le seul gabarit sans assouplissement de portée. Six pièces rehashées sans écart,
+manifeste ffc59e3a7071e78ab650035c07a92485fc1bb9e6e1aec39a9e0b39be2635ad06.
+
+Référence obtenue {kind:agent,id:agent:…}, portée agents connus/tâches ouvertes
+sur cet hôte seulement. Aucun chemin/conversation/adresse de boîte ni droit
+d'envoi fourni. send_to_session absent du catalogue ordinaire, mode pair non
+activé ; livraison NON TENTÉE. Enfants/AgentTurnNode/backend créé et changement
+concurrent de projet non qualifiés. Prochain raccord référence→boîte autorisée
+reste propriétaire ; aucun protocole ou relais parallèle lancé ici. Ticket ouvert.
+
+Fiches/files CPU/GPU vides aux deux relevés, passe terminée attestée ; pousseur
+réel vide, landed d5beef3300. Registre démos SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD. Aucun doublon,
+lancement, paiement, intégration ou transfert ici. Traces PC et tickets gardés ;
+rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 06 h 17 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Archi18 et ticket multi-dépôts
+relus. Nouveau WT05-12-2026-project-delivery propre/aligné sur référence distante
+locale ; client TTY94cb figé, aucun produit modifié dans ce lot.
+
+Archi9889c35f2e/rapport5c71a15ff5 : une passe0/1/0,7,14s,
+validation-5t9y5ag_ ROUGE101/restes[]/nettoyé. Découverte réciproque et exclusion
+du contrôle franchies. A émet la référence réellement reçue ; résolution en
+lecture du to effectivement appelé vers une seule tâcheB Borealis. Le double
+tente volontairement send_to_session non offert pour observer sa garde native :
+ok:false «this task is not paired (teammate.pair)». Refus AVANT transport et
+résolution Pair, pas une adresse validée ni un échec réseau. Aucun message
+injecté par le juge ; ni entrée ni consommation enB, retour àA non atteint.
+Absence chez le contrôle ne qualifie pas l'isolation d'un envoi nominal réussi.
+Trois clients code0, dix callbacks locaux, aucun fournisseur.
+
+Trois pièces rehashées sans écart, manifeste
+396b65ebe8d06df24314bf485a44b9a9fcdb9e73565ff36c9786cb4bbfee30d6.
+Refus consigné dans le ticket existant. Suite Archi/C7 : capacité d'envoi
+explicitement autorisée/offerte, origine vérifiée et résolution unique vers
+boîte, réemploi du protocole existant ; aucune activation implicite de Pair.
+ED à recouper si catalogue modifié, TTY client intact. Aucun doublon lancé ici.
+
+Fiches/files CPU/GPU vides, passe terminée attestée ; pousseur réel vide,
+landed d5beef3300. Registre démos SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD, réserve0, marge mensuelle0.04241770USD.
+Aucun lancement, paiement, intégration ou transfert ici. Traces PC et tickets
+conservés ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 06 h 38–06 h 44 CET
+
+LuciePC confirmé. Passation de ce fil, passation du 4 décembre, rapport Archi19
+et tickets existants relus. Nouveaux WT task-exchange et message-memoire-compose
+propres, alignés sur leurs références distantes locales ; aucun fetch effectué.
+
+Archi source45672ba9c1/produitb660da14eb/rapport7c1aac3b37 : échange volontaire
+explicitement déclaré en fixture, même racine/projet et deux participants.
+Gabarit send_project_message, capacité hôte relisant la déclaration au dispatch,
+réemploi post_to_teammate avec provenance agent ; aucune activation de Pair.
+Témoin final1/0/0,7,13s, validation-emgr273a VERT0/restes[]/nettoyé.
+Référence réellement découverte → une entrée B → demande lue dans son tour →
+un retour A, également visible dans les tours de A. Trois clients code0,
+14 callbacks locaux ; contrôle autre projet sans outil d'échange ni message.
+Reçu d'envoi consumption=not_attested : la consommation est prouvée séparément.
+Six pièces rehashées sans écart ; manifeste
+b9f004577f9da565585c11577a51c4df8500d3e04f597afb5959dfeb9bb810e9.
+Première passe verte à deux appels de retour distincts conservée ; correction
+du double seulement, pas une preuve d'idempotence runtime. Refus9889 intact.
+Révocation concurrente, ambiguïté, tiers du même projet non volontaire et
+fermeture/réouverture non exercés ; aucun droit utilisateur activé par défaut.
+
+Mémoire avait déjà repris la suite autorisée dans son WT distinct : aucune
+relance par cette coordination. Attente des fins exactes des commandes observées.
+Sourcec9c836d500 : inventaire compilé, STOP avant Running unittests après
+constat d'un scout builtin encore actif ; validation-tw7o8ak9 ROUGE143,
+descendants laissés puis nettoyés, restes[]. Sourceb58669a6e7 avec scout off
+privé :0/1/0,0,01s, validation-vf1oha7_ ROUGE101/restes[]/nettoyé,
+« graphs : No such file or directory » avant tâches. Refus et correction
+harnais consignés par le propriétaire dans le ticket mémoire existant.
+
+Source6980627760, dossier de fixture créé :1/0/0,3,93s,
+validation-wctmtbus VERT0/restes[]/nettoyé, driver code0. A écrit fiche/source,
+découvre B puis envoie seulement le nom de fiche ; vraie ligne agent reçue B.
+B lit get_fiche et select_sources par ses imports ; nouvelle tâche D sans
+historique obtient aussi valeur synthétique et révision. C sans import reçoit
+« unexposed tool get_fiche », sans valeur. Treize callbacks locaux relus.
+Fixture avec projets associés par le juge : ne vaut pas parcours TTY composé,
+ACL projet, rappel automatique ni isolation d'un import partagé par projet.
+Preuves : ~/.cache/rag3weaver-build/cx-memoire-message-compose-05dec-r1/montage-corrige/.
+SHA test.log418fdbbc8c702445ac126945faf0a493ad733d772dbcdf703366320090e2dba4 ;
+evidence.json83d4f246813803b4f2dba7b6c5701879c969db06a73f9a865a9111beaa495c22 ;
+verdict globalfc2b90bc99695828e0c73d2a0f605d98b2fc722e99e4404e5e510260dbb1fffc.
+Rapport final propriétaire encore attendu au relevé ; tickets restent ouverts.
+
+Fiches/files CPU/GPU vides après verdict final ; pousseur réel vide,
+landed d5beef3300. Registre démos SHA1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01
+inchangé : dépensé0.05758230USD, réserve0, marge mensuelle0.04241770USD.
+Aucun doublon, appel réel, lancement, intégration ou transfert ici. Traces PC
+conservées ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 07 h 05 CET
+
+LuciePC confirmé. Passation de ce fil, rapport mémoire finalfc6abb7bb9 et
+suite TTY du ticket multi-dépôts relus. Mémoire : les24pièces du manifeste
+SHA256SUMS0e23a5a7920f1d12f79dacef377f71999d3a999831b17df4c5e441834e66e7c5
+rehashées sans écart. Le rapport confirme les limites du relevé précédent et
+précise le repli Rust carry-over du montage banc_avec : crochet déclaratif non
+qualifié, aucun rappel automatique ni lien Fiche→Apport→Source prouvé.
+
+TTY a déjà repris le raccord autorisé, branchecodex/tty-project-memory-05dec,
+source13d9aafbe6 sur base mémoirefc6abb/698062 ; WT propre/aligné sur référence
+distante locale. Client figé SHA299a1e1a766e9e0fe51d7afd478cf575a5b1112f2b54c6e9357efaa3b5f2f72d.
+Témoin unique1/0/0,7,98s, validation-j66czlrt VERT0/restes[]/nettoyé ;
+commande achevée code0, client0, sept callbacks locaux dont quatre lecteur.
+A prépare fiche/source par vrais imports. Nouvelle tâche D depuis vrai TTY/PTY,
+racine synthétique, demande au clavier → question graphe visible → réponse
+Borealis corrélée byhuman/tty → effet associant tâche et registre. Aucun setter
+juge ni projet préassigné. D distincte de A, sans réponse dans contexte initial,
+appelle get_fiche puis select_sources : valeur et révision Git réellement reçues.
+Les quatre imports sont déclarés avant la tâche ; le choix projet n'accorde
+aucun import. Client/runtime inchangés dans ce lot, témoin seulement.
+
+Ce témoin compose choix TTY et lecture mémoire ; il ne rejoue pas le message
+A→B, le refus C ni la réouverture d'hôte. Le journal TTY montre les appels,
+pas la restitution de la valeur sourcée à l'utilisateur : ne pas annoncer un
+compte rendu métier visible ou un parcours complet A→B→D qualifié ici.
+Rapport final TTY encore attendu au relevé ; suites conservées aux propriétaires,
+tickets ouverts, aucun doublon lancé. Preuves PC dans
+~/.cache/rag3weaver-build/journaux-tty/2026-12-05-project-memory/ :
+run-r1.log SHA220e5bcd6b5a486e3faed91900e3949af7fb8580503527d0a94689f70203c04e ;
+receipt-r1/proof.json SHA4b45a2e766c51c016875a5e2714dac6130b7a0882174c9103d895daedd8db2fb ;
+receipt-r1/memory-proof.json SHAa1fb82627b0bb638c8320a7a9daeb76c6a897922447e5f7a020a0949af691e22.
+
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300. Autres pins récents inchangés. Registre démos SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé :
+0.05758230USD dépensés, réserve0, marge mensuelle0.04241770USD. Aucun appel
+réel, intégration, transfert ou lancement ici. Rapport local non commité,
+traces et tickets conservés sur PC ; timer intact.
+
+## Suivi du 5 décembre, 07 h 26 CET
+
+LuciePC confirmé. Passation de ce fil et derniers tickets relus. Rapport final
+TTY08 publié0fb989c2a4, WT propre/aligné sur référence distante locale ; source
+qualifiée13d9aafbe6 inchangée, aucun nouvel essai. Les863fichiers du manifeste
+proof-sha256.txt rehashés sans écart, SHA
+75a95c6550da89317968aa5303aca8ba83cb40613749d3dcb98b66f497dbcba6.
+qualified.json, reçu d'autorisation relu et verdictj66czlrt concordent avec
+le relevé07h05 : quatre imports explicites, choix projet sans octroi de droits,
+lecture réelle fiche/Source, client0, gardeVERT0/restes[]/nettoyé.
+Tickets mémoire21novembre et multi-dépôts actualisés par le propriétaire ;
+carry-over déclaré et rappel automatique restent ouverts, aucune reprise
+sans propriétaire déverrouillée identifiée. Pas de nouvelle qualification de
+restitution utilisateur, d'ACL projet ou du parcours complet A→B→D.
+
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, dernier
+landed d5beef3300 ; autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, paiement, intégration ou transfert ; tickets et
+preuves conservés sur PC. Rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 07 h 47 CET
+
+LuciePC confirmé. Passation de ce fil et nouveau lot Recherche relus.
+WT05-12-2026-pr-view-sharing, branchecodex/recherche-pr-view-sharing-05dec,
+rapport5bf39327b4 ; propre/aligné sur référence distante locale. Ticket existant
+2026-12-05-reutiliser-une-vue-de-pr-depuis-le-parent-et-restreindre-au-diff
+ouvert, propriétaire Recherche, catalogue commun à coordonner avec Archi/C7.
+
+Source5ac1c30c03 : passage arrêté à la compilation, Cargo101, trois E0283
+sur la même expression with_tool_calls et ses conversions .into() ambiguës.
+Erreur de harnais, aucun test exécuté ni catalogue natif observé : découverte,
+réutilisation autorisée et restriction base/tête au diff NON qualifiées.
+Les outils views/use_view/open_view/close_view du client MCP ne constituent
+pas une preuve de leur présence au modèle natif. Aucun correctif produit
+justifié par ce rouge. Correction minimale documentée par Recherche (chaînes
+sans .into()), non appliquée au relevé ; aucun transfert de propriété ni reprise
+concurrente ici. Ticket et rapport conservent le refus et la suite de harnais.
+
+Huit pièces rehashées sans écart dans
+~/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15/ ; manifeste SHA
+e15320661edb6b6ffc4067b76ea145df26a0005bfd22c8b5ad600e7db760b704.
+Retour101 et source concordants ; test.log/observed.json absents puisque
+la compilation n'a pas produit le témoin. Ancien ELF préservé par le propriétaire.
+
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300. Autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, appel réel, intégration ou transfert. Tickets et
+preuves gardés sur PC ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 08 h 08 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Recherche et ticket vue PR
+relus. Sourcecd5b5b667e, rapport9783707823 : conversions ambiguës corrigées
+par le propriétaire ; WT propre/aligné sur référence distante locale.
+Compilation réussie, une invocation terminée0/1/0,0,54s, retour101.
+Nouveau refus de harnais ligne29 : copie vers fixture-source/templates
+impossible car parent fixture-source absent. Backend atelier ouvert, mais
+attache du dépôt, vue A et catalogue B NON ATTEINTS ; observed.json absent.
+Aucun défaut produit ni manque de raccord Archi établi par cette passe.
+Correction minimale du dossier de fixture documentée, pas de rejeu ni transfert
+de propriété ici ; le ticket Recherche garde cette suite et les refus.
+
+Vingt-et-une pièces rehashées sans écart (ELF conservé compris), manifeste
+114d68eeeb9028287cd2107be7bf449a45456e93fe9c1373aa6f4f3b32b3d515,
+~/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15/.
+Ancien manifeste de compilation sauvegardé à l'identique sous
+manifest-first-compile.json, SHAe15320661edb6b6ffc4067b76ea145df26a0005bfd22c8b5ad600e7db760b704.
+Aucun vert de découverte, partage, droits ou restriction base/tête au diff.
+
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300. Autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, appel réel, intégration ou transfert ; tickets et
+traces sur PC conservés. Rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 08 h 29 CET
+
+LuciePC confirmé. Passation de ce fil, rapport02 et ticket Recherche vue PR
+relus. Source97a5bdb57b/rapporte8c621f7da, WT propre/aligné sur référence
+distante locale : parent de copie créé par le propriétaire, compilation passée.
+Une invocation terminée0/1/0,0,60s, rc101. Nouveau refus de harnais ligne32
+à attach_worktree : « invalid type: sequence, expected a map » ; watches=[]
+dans la fixture alors que le manifeste livré attend un objet. Avant vue A ;
+catalogue B, partage et diff toujours non observés. Aucun défaut runtime ni
+raccord Archi manquant établi. Suite de montage conservée au propriétaire,
+aucun rejeu ou correction concurrente lancé ici ; ticket ouvert actualisé.
+
+Trente-cinq pièces rehashées sans écart, manifeste
+ dcccc720d8d8e538c062886bf4052f3fd81ef5813b08695ac81e2f7a0614fd8b
+sous ~/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15/.
+Journaux source/retour/test de reprise-parent concordants. Deux anciens
+manifestes archivés avec SHA inchangés e1532066… et114d68ee…, refus conservés.
+
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300 ; autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, appel réel, intégration ou transfert. Tickets et
+preuves gardés sur PC ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 08 h 50 CET
+
+LuciePC confirmé. Passation de ce fil, rapport02 et ticket Recherche vue PR
+relus. Source03c7579291/rapport7b760f0cf9, WT propre/aligné sur référence
+distante locale : watches corrigé en objet, contrôle PreparedBackend::load
+ajouté par le propriétaire. Compilation passée ; invocation terminée0/1/0,
+0,26s, rc101. Ce contrôle refuse la racine relative workspace absente du
+gabarit source AVANT add_files, lequel réécrit normalement la racine canonique.
+Erreur de placement du contrôle dans le harnais ; aucune réussite complète
+du chargeur ni défaut produit inféré. Suite documentée : valider le manifeste
+enregistré après add_files, avant attach_worktree. Aucun dossier artificiel,
+rejeu ou correctif concurrent ici ; propriétaire Recherche, ticket ouvert.
+Vue A, catalogue B, partage et diff toujours non atteints ; aucun raccord
+commun effectivement manquant à attribuer à Archi.
+
+Quarante-huit pièces rehashées sans écart, manifeste
+d3ce8f7d608962eff933b6b87bf42c531b3bfd8e33cef848192af4e805bbe5aa
+sous ~/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15/.
+Journaux reprise-manifest/source/rc/test concordants. Ancien manifeste
+manifest-after-parent.json conservé à SHA dcccc720… inchangé ; refus gardés.
+
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300 ; autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, appel réel, intégration ou transfert. Tickets et
+preuves gardés sur PC ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 09 h 11 CET
+
+LuciePC confirmé. Passation de ce fil, rapport02 et ticket Recherche vue PR
+relus. Sourcea033435bec/rapporta2b1186916 : contrôle déplacé vers le manifeste
+enregistré et racine canonique validés. WT propre/aligné sur référence distante
+locale ; une invocation terminée0/1/0,4,70s, rc101.
+
+Premier maillon fonctionnel enfin observé : vue A créée, attente d'écriture
+true et HEAD synthétique conforme. Le contrôle hôte views de B, autorisée en
+lecture par prérequis, liste A ; ce résultat n'est pas injecté au modèle.
+Vrai tour B réussi, un callback et33outils : views absent, list_worktrees et
+search_code présents. Aucun appel views absent fabriqué. Refus du juge sur
+la découverte par la primitive canonique depuis le modèle natif. Worktrees
+avant/après identiques : aucune recréation, pas une réutilisation réussie.
+Lecture sous la vue, recherche et exclusion hors diff restent NON JOUÉES.
+Absence des API HTTP/MCP ou de tout autre chemin non démontrée.
+
+Raccord propriétaire C7→Archi décrit au ticket : définitions des vues côté
+client MCP versus catalogue OutilsDuChat natif ; réemployer contrôles existants,
+sans confondre découverte, autorisation et masque base/tête. Recherche n'a
+modifié aucun de ces blocs. Aucun relais interfil ou doublon lancé ici.
+Après panic : fermetures FTS incomplètes et relance refusée sur manifeste
+temporaire disparu, conservées au ticket. Processus terminé, mais aucune
+fermeture propre ni quiescence instrumentée déduite des fiches vides.
+
+Soixante-quatre pièces rehashées sans écart, manifeste
+c6c3a4d65315b571314f03d01dc18568807e48edaf7c7bb05c0281807384f5b2
+sous ~/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15/.
+observed.json complet relu, source/retour/test de reprise-registered concordants ;
+ancien manifeste d3ce8f7d… archivé inchangé, tous refus conservés.
+
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300 ; autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun lancement, appel réel, intégration ou transfert. Tickets et preuves
+restent sur PC ; rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 09 h 32 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Archi20 et ticket Recherche
+vue PR relus. Archi a repris le raccord : WT historique task-exchange réutilisé
+propre sous branchecodex/archi-native-views-05dec, sourceccc77fc01f,
+rapport5f7a8227c0, base Recherchea2 uniquement ; ancien lot7c1 conservé.
+WT propre/aligné sur référence distante locale. ED/Recherche recoupés par
+le propriétaire, Step::tool_defs/browser réservés inchangés.
+
+Une passe terminée0/1/0,5,24s, validation-cth4wmn0 ROUGE101/restes[]/nettoyé.
+Premier obstacle catalogue franchi : views réellement offert (34outils) et
+appelé par B avec {}, reçu oktrue mais backend seul. Contrôle host.views sur
+manifeste du dépôt A liste sa couche ; ensemble B après contient backend+A,
+active backend. Le natif consulte le Backend de tâche/atelier B : décalage
+avec la cible canonique du contrôle A. Nouveau premier refus=référence A
+absente, pas preuve de perte de vue, manque de droit ou échec de recherche.
+Worktrees avant/après identiques. Réutilisation, lecture/recherche et masque
+diff restent non atteints ; aucun catalogue injecté dans le prompt.
+
+Suite propriétaire Archi/Recherche via C7 : établir le contexte explicite du
+dépôt source canonique de la référence autorisée, sans choisir le premier
+backend ni inventer un droit. Aucun second raccord/rejeu ici. Quatre erreurs
+FTS et relance refusée sur manifeste disparu après panic conservées au ticket ;
+confineur terminé sans processus restant ne qualifie pas la fermeture FTS.
+
+Quatre pièces rehashées sans écart, manifeste
+04adfa26efba90e119182fb202c8ec9802af8769e6ed3c65dad3563e1e9864cf,
+~/.cache/rag3weaver-build/archi-native-views-20261205/.
+Vrais reçus B et verdict relus, anciens rouges Recherche conservés.
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300 ; autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, appel réel, intégration ou transfert ; tickets et
+preuves sur PC, rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 09 h 53 CET
+
+LuciePC confirmé. Passation de ce fil, nouveau rapport Recherche03 et ticket
+vue PR relus. Recherche a réutilisé son WT sous codex/recherche-view-source-05dec,
+rapportd0b88d1037 depuis5f7a ; propre/aligné sur référence distante locale,
+ancienne branche conservée àa2. Étude en lecture seule, aucun nouveau run.
+
+Liaison manquante précisée : reçu A contient manifest+layer, mais
+ donner_les_vues ne transmet à B que session, Vec<String> et active.
+Sa session sb ne possède pas le reçu de sa ; parent_manifest pointe l'atelier.
+Lecture directe de taches.rs et native_views.rs concordante : le catalogue
+natif utilise le Backend du tour B, puis intersecte ses noms avec les chaînes
+attribuées. Une collection de projets ou le chemin worktree ne donne pas
+une association canonique source/couche ; aucun inventaire global à déduire.
+
+Propriétaires conservés : Recherche identité/source, Archi attribution,
+persistance et façade, coordination C7. Premier invariant proposé : association
+canonique vérifiée lors de l'attribution et disponible à l'appel, référence
+locale backend conservée, refus source absente/ambiguë ; pas de source devinée
+pour anciens ensembles. Contrat non implémenté, aucune nouvelle autorité ni
+qualification de réutilisation, contenu ou diff. Aucun verrou produit pris
+par cette étude ; pas de reprise concurrente ni de relais interfil ici.
+
+Manifeste Archi inchangé04adfa26efba90e119182fb202c8ec9802af8769e6ed3c65dad3563e1e9864cf ;
+rouge5,24s et erreurs de fermeture restent les preuves antérieures.
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300 ; autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, appel réel, intégration ou transfert ; tickets et
+preuves sur PC, rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 10 h 14 CET
+
+LuciePC confirmé. Passation de ce fil et ajout9826a50b81 au ticket Recherche
+vue PR relus ; WT propre/aligné sur référence distante locale. Recherche garde
+explicitement le lot jusqu'au verdict. Proposition non implémentée : vérifier
+le reçu manifest/layer de la session propriétaire lors de l'attribution,
+conserver la source avec la tâche, puis relire source/couche vivante à views.
+Oracle prévu : référence A réellement rendue à B, scope/active/WT inchangés,
+puis retrait de la seule association source et refus par nouvel appel réel.
+Aucun contenu/recherche/filtre diff qualifié par cette préparation.
+
+Blocs communs Tache/attribution, reçu hôte et façade native à coordonner avec
+Archi avant diff. Le propriétaire indique avoir demandé à Lucie l'autorisation
+de messagerie ; aucun message interfil ni diff produit en attente. Cette
+coordination ne double ni cette demande ni le lot, et ne tient pas le délai
+pour un accord. Aucun test/build nouveau, aucune suite indépendante déverrouillée
+identifiée ici. Ticket ouvert et refus précédents conservés.
+
+Manifeste Archi inchangé04adfa26efba90e119182fb202c8ec9802af8769e6ed3c65dad3563e1e9864cf.
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300 ; autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, appel réel, intégration ou transfert ; tickets et
+preuves sur PC, rapport local non commité, timer intact.
+
+## Suivi du 5 décembre, 10 h 35 CET
+
+LuciePC confirmé. Passation de ce fil, rapport Recherche04 et ticket vue PR
+relus. Réservation des trois blocs confirmée par C7/Archi selon le rapport ;
+Recherche reste propriétaire. Source2f2c9c698b/oracle74aaa5f6a6/rapport5f9a230edc,
+WT propre/aligné sur référence distante locale. Attribution hôte depuis reçu
+propriétaire vérifié, map optionnelle sources_de_vues, relecture native sur
+source déjà ouverte implémentées ; aucun nouveau droit, outil ou sélection.
+Les anciens callers ne sont pas tous raccordés par cette seule API Rust.
+
+Compilation passée, une invocation terminée0/1/0,5,15s, rc101. Préparation A
+et attribution ont passé selon l'ordre du témoin ; appel explicite B refusé
+« un tour est déjà en cours » run agent-1a2457f2462-7. observations=[] relu :
+aucun views ni discriminant exécuté, découverte NON qualifiée. Les cartes de
+lecture déclenchent des relances réelles ; leur lien au run précis reste une
+hypothèse étayée par le chemin source, pas une corrélation instrumentée.
+Suite de harnais conservée au propriétaire : attendre la fin des tours de
+préparation, puis corréler le discriminant au nouvel appel views, sans prendre
+un ancien résultat de l'historique. Aucun rejeu/correctif concurrent ici.
+
+Seize pièces rehashées sans écart, manifeste
+d17cf96962ba35e6ae2fec485248efe67e36ea4f8c4655214ea1c27167622cfb,
+~/.cache/rag3weaver-build/recherche/view-source-20261205-16/.
+Refus natif, observations vides et rc101 concordants. Erreurs FTS/Drop/relance
+après disparition du manifeste conservées ; aucune fermeture propre déduite.
+Contenu/réutilisation/diff non joués, anciens rouges inchangés, ticket ouvert.
+
+Fiches/files CPU/GPU vides aux deux relevés, pousseur réel vide, landed
+d5beef3300 ; autres pins récents inchangés. Budget SHA
+1a89dcd817cacfb4b350f83554228f3086391777aa9c349f7656621971806c01 inchangé.
+Aucun doublon, lancement, appel réel, intégration ou transfert ; tickets et
+preuves sur PC, rapport local non commité, timer intact.
