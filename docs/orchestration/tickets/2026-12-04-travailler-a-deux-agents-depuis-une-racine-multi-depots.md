@@ -316,3 +316,17 @@ put_fiche/source, helper banc_avec et4imports qualifiés réemployés ; aucun pr
 préassigné. Nouvelle D du TTY dans racine synthétique, choix par question/corrélation
 et effet graphe, puis vrais get_fiche/select_sources. Juge sans attribution/histoireA,
 projet n’accordant aucun import. Mémoire coordonnée, aucun runtime partagé.
+
+
+## 5 décembre — raccord TTY/projet vers lecture mémoire autorisée qualifié
+
+Source13d9aafbe6f789b7a00356dce917b064e2f687cd/basefc6abb7bb9,
+branchecodex/tty-project-memory-05dec ; rapport docs/tty/05-12-2026/08-tty-projet-et-memoire-sourcee.md.
+UNE passe1/0/0,7.98s : A prépare par imports réels, nouvelle tâche D depuisTTY
+sans projet préassigné, choix humain corrélé→graphe→Borealis en tâche/registre,
+puis vrais get_fiche/select_sources rendent fiche+Source avec révisionGit réelle.
+ClésA/Ddistinctes, premiercontexteD sans réponse/consigneA, aucune histoireAinjectée.
+Imports4 explicites hérités du manifeste autorisé, pas accordés par projet/présence ;
+pas ACLprojet ou lectureseule prétendue. Client/runtime inchangés, isolés non rejoués,
+carry-over fallback Rust du banc conservé NONqualifié. Preuves/manifest au rapport,
+serveur fermé et gardeVERT/restes[]nettoyétrue. Pas de Sairen/fournisseur/déploiement.
