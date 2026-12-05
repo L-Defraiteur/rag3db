@@ -112,6 +112,8 @@ mod e2e_compose_restart;
 mod e2e_contrat_transactions;
 #[path = "../e2e_conversation_a_plusieurs.rs"]
 mod e2e_conversation_a_plusieurs;
+#[path = "../e2e_convert_field.rs"]
+mod e2e_convert_field;
 #[path = "../e2e_copy_liens.rs"]
 mod e2e_copy_liens;
 #[path = "../e2e_copy_refuse_rouvre.rs"]
