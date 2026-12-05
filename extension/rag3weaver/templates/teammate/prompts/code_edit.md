@@ -1,0 +1,1 @@
+Pour modifier un fichier : un texte unique (edit_file, replace_text), ou les lignes a à b (replace_lines, insert_lines) après les avoir lues ; un fichier neuf : write. Une demande de fichier s'écrit dans le fichier : ta réponse dit ce que tu as écrit, elle ne le remplace pas.

@@ -181,7 +181,11 @@ pub(super) fn default_chat_model() -> ChatModel {
 /// **L'invite d'un tour selon la sorte du backend** (le socle, 15 novembre 2026) : un backend de
 /// code parle d'abord comme un agent de code ; un backend déclaratif garde la sienne.
 pub fn system_prompt_du_backend(kind: Option<crate::backend::BackendKind>, mode: ModeDeclarations, dans_une_tache: bool) -> String {
-    let declare = system_prompt(mode, dans_une_tache);
+    system_prompt_du_backend_with(kind, mode, dans_une_tache, &|_, shipped| shipped.to_string())
+}
+
+fn system_prompt_du_backend_with(kind: Option<crate::backend::BackendKind>, mode: ModeDeclarations, dans_une_tache: bool, resolve: &dyn Fn(&str, &str) -> String) -> String {
+    let declare = system_prompt_with(mode, dans_une_tache, resolve);
     if kind != Some(crate::backend::BackendKind::Code) {
         return declare;
     }
@@ -190,9 +194,8 @@ pub fn system_prompt_du_backend(kind: Option<crate::backend::BackendKind>, mode:
         .and_then(|v| v["system_prompt"].as_str().map(str::to_string))
         .unwrap_or_else(|| "Tu es un agent de code sur un dépôt indexé.".to_string());
     // « par offset » (Lucie, 15 novembre 2026) : les deux façons de modifier un fichier.
-    let modifier = "Pour modifier un fichier : un texte unique (edit_file, replace_text), ou les lignes a à b \
-                    (replace_lines, insert_lines) après les avoir lues ; un fichier neuf : write. Une demande de \
-                    fichier s'écrit dans le fichier : ta réponse dit ce que tu as écrit, elle ne le remplace pas.";
+    let modifier = resolve("code_edit", include_str!("../../templates/teammate/prompts/code_edit.md"));
+    let modifier = modifier.trim();
     format!("{agent} {modifier}\n\n{declare}")
 }
 
@@ -262,35 +265,24 @@ pub(crate) fn sign_nothing_from(template: &str, model: &str) -> String {
 }
 
 pub fn system_prompt(mode: ModeDeclarations, dans_une_tache: bool) -> String {
-    let changer = match mode {
-        ModeDeclarations::Approbation => {
-            "To change them, propose them with propose (each file whole, with your reason): they are \
-             checked as at load time WITHOUT being written, and a person applies or rejects the proposal \
-             in the IDE. If a proposal is refused, read the refusal (it names the file and the line) and \
-             propose again."
-        }
-        ModeDeclarations::Auto => {
-            "To change them, declare them with declare (or declare_set for several files together): each \
-             declaration is checked as at load time, put in service and committed with your reason — on \
-             the task's branch when this backend is a task. If it is refused, read the refusal (it names \
-             the file and the line) and correct it."
-        }
+    system_prompt_with(mode, dans_une_tache, &|_, shipped| shipped.to_string())
+}
+
+/// The same shipped/personal resolution as the teammate prompt, with the existing fill syntax.
+fn system_prompt_with(mode: ModeDeclarations, dans_une_tache: bool, resolve: &dyn Fn(&str, &str) -> String) -> String {
+    let (change_name, change_shipped) = match mode {
+        ModeDeclarations::Approbation => ("declarations_approval", include_str!("../../templates/teammate/prompts/declarations_approval.md")),
+        ModeDeclarations::Auto => ("declarations_auto", include_str!("../../templates/teammate/prompts/declarations_auto.md")),
     };
-    let code = if dans_une_tache {
-        "The code of this backend's tree is yours to change, on the task's branch only: find your way with \
-         outline, grep and search, read before you change, then edit with edit_file (the content_hash that \
-         read gives keeps you from overwriting a change). The person reviews the branch, then merges it."
+    let (code_name, code_shipped) = if dans_une_tache {
+        ("task_code", include_str!("../../templates/teammate/prompts/task_code.md"))
     } else {
-        "The code of this backend's tree can be read here, not written: when the person asks for a change, call \
-         open_code_task to open a task (its own branch, reviewed then merged) with their request; the conversation \
-         goes on there. Never ask them to open it themselves."
+        ("readonly_code", include_str!("../../templates/teammate/prompts/readonly_code.md"))
     };
-    format!(
-        "You work on a declared backend: its manifest, tool graphs (mermaid), JSON schemas, scripted nodes, \
-         React components (tsx, with an optional click graph in mermaid) and views are files you can list and \
-         read with list_declarations and read_declaration. {changer} Nothing is compiled by hand. {code} Use \
-         the backend's own tools to look at its data. Answer briefly, in the language of the person."
-    )
+    let changer = resolve(change_name, change_shipped);
+    let code = resolve(code_name, code_shipped);
+    let base = resolve("backend_system", include_str!("../../templates/teammate/prompts/backend_system.md"));
+    super::prompts::fill(base.trim(), &[("change_declarations", changer.trim()), ("code", code.trim())])
 }
 
 impl DaemonHost {
@@ -1213,7 +1205,8 @@ impl DaemonHost {
             s.note_turn_run(run_id, llm.name());
         }
         let dans_une_tache = tour.dans_une_tache;
-        let mut prompt = system_prompt_du_backend(tour.prepared.manifest.kind, tour.mode, dans_une_tache);
+        let mut prompt = system_prompt_du_backend_with(tour.prepared.manifest.kind, tour.mode, dans_une_tache,
+            &|name, shipped| self.user_prompt(name).unwrap_or_else(|| shipped.to_string()));
         if tour.prepared.manifest.kind == Some(crate::backend::BackendKind::Code) {
             let premier = project_first(tour.prepared.workspace_root().as_deref(), dans_une_tache);
             if !premier.is_empty() {
@@ -1239,6 +1232,11 @@ impl DaemonHost {
             match self.user_prompt("system") {
                 Some(t) => prompt.push_str(&super::prompts::fill(&t, &vars)),
                 None => prompt.push_str(s.system_prompt()),
+            }
+            // The application template may be replaced; the untrusted-content rule may not disappear.
+            if !prompt.contains(super::observed::OBSERVED_CONTENT_RULE) {
+                prompt.push_str("\n");
+                prompt.push_str(super::observed::OBSERVED_CONTENT_RULE);
             }
             prompt.push_str("\n");
             prompt.push_str(&match self.user_prompt("sign_nothing") {

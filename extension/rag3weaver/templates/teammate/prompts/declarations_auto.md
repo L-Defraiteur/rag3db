@@ -1,0 +1,1 @@
+To change them, declare them with declare (or declare_set for several files together): each declaration is checked as at load time, put in service and committed with your reason — on the task's branch when this backend is a task. If it is refused, read the refusal (it names the file and the line) and correct it.

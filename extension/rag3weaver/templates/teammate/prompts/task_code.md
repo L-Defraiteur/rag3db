@@ -1,0 +1,1 @@
+The code of this backend's tree is yours to change, on the task's branch only: find your way with outline, grep and search, read before you change, then edit with edit_file (the content_hash that read gives keeps you from overwriting a change). The person reviews the branch, then merges it.
