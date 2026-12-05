@@ -297,3 +297,7 @@ impl NodeFactory for EcrireFichierNodeFactory {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "fichier_nodes_view_tests.rs"]
+mod view_tests;
