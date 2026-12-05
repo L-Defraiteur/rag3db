@@ -97,8 +97,7 @@ finally:
 "#).unwrap();
     let binary=std::env::var("TTY_PROJECT_CHOICE_BINARY").expect("binaire épinglé");
     let mut child=std::process::Command::new("python3").arg(&controller).arg(&binary)
-        .args(["--daemon-json"]).arg(&endpoint).args(["--task","tty-project-choice","--request",
-          "Présente les projets déclarés de cette racine et demande mon choix, sans décider à ma place.","--journal"])
+        .args(["--daemon-json"]).arg(&endpoint).args(["--task","tty-project-choice","--journal"])
         .arg(dir.join("tty.journal")).current_dir(&root)
         .stdin(std::process::Stdio::piped()).stdout(std::fs::File::create(dir.join("controller.stdout")).unwrap())
         .stderr(std::fs::File::create(dir.join("controller.stderr")).unwrap()).spawn().unwrap();
@@ -118,17 +117,34 @@ finally:
             if Instant::now()>=until{return None;} std::thread::sleep(Duration::from_millis(20));
         }
     };
+    let rendered=|needle:&str| {
+        let until=Instant::now()+Duration::from_secs(10);
+        loop {
+            let text=std::fs::read_to_string(dir.join("tty.journal")).unwrap_or_default();
+            if text.contains(needle){return true;}
+            if Instant::now()>=until{return false;}
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    assert!(rendered("tape ta demande"),"montage : TTY prêt avant première saisie");
+    let request="Présente les projets déclarés de cette racine et demande mon choix, sans décider à ma place.";
+    writeln!(input,"{}",json!({"kind":"text","text":request})).unwrap();input.flush().unwrap();
     let first=wait(1);
     let initial=seen.lock().unwrap().clone();
     std::fs::write(dir.join("before-choice.json"),json!({"first_turn_finished":first.is_some(),"observations":initial}).to_string()).unwrap();
     assert!(first.is_some(),"premier maillon : démarrage TTY, voir reçu");
     assert_eq!(initial[0]["context"]["candidates"].as_array().map(Vec::len),Some(2),"premier maillon : contexte des deux projets");
     assert!(initial[0]["context"]["selected"].is_null(),"aucun choix fourni par le juge");
+    let proposal_visible=rendered("Aurora fixture");
+    std::fs::write(dir.join("proposal-rendering.json"),json!({"visible_before_answer":proposal_visible,
+        "journal":std::fs::read_to_string(dir.join("tty.journal")).unwrap_or_default()}).to_string()).unwrap();
+    assert!(proposal_visible,"premier maillon : proposition pas encore livrée au TTY");
     let answer="Je choisis le projet Borealis fixture.";
     writeln!(input,"{}",json!({"kind":"text","text":answer})).unwrap();input.flush().unwrap();
     let second=wait(2);
     let observations=seen.lock().unwrap().clone();
     let after=second.as_ref().map(|(t,b)|json!({"selected_project":t.project,"parent":t.parent,"mailbox":b}));
+    let acknowledgement_visible=second.is_some() && rendered("Ton choix est reçu.");
     // Fin du seul client, même en cas de rouge ; aucun hôte/service laissé au-delà du témoin.
     writeln!(input,"{}",json!({"kind":"stop"})).unwrap();input.flush().unwrap();drop(input);
     let until=Instant::now()+Duration::from_secs(6);
@@ -136,7 +152,8 @@ finally:
     let client_status=client.0.as_mut().unwrap().try_wait().unwrap().map(|s|s.code());
     let proof=json!({"product":"e4ec99625e3250f863192fa2f38313690c894c61","binary":binary,"declared_projects":declared,
         "user_answer":answer,"before_choice":initial,"observations":observations,"after_user_answer":after,
-        "client_status":client_status,"resume_attempted":false,"judge_assignment_calls":0,"tty_plain":false,
+        "client_status":client_status,"proposal_visible_before_answer":proposal_visible,
+        "acknowledgement_visible":acknowledgement_visible,"initial_request_from_keyboard":true,"resume_attempted":false,"judge_assignment_calls":0,"tty_plain":false,
         "no_repo_flag":true,"no_project_in_request":true});
     std::fs::write(dir.join("proof.json"),serde_json::to_vec_pretty(&proof).unwrap()).unwrap();
     assert!(second.is_some(),"premier maillon : réponse ordinaire non reçue");
