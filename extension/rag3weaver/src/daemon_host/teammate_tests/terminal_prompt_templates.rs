@@ -21,7 +21,7 @@ fn a_user_can_clarify_terminal_failure_and_task_instructions_without_rebuilding(
             let text = if seen.lock().unwrap().len() == 1 {
                 "J'ai relevé la consigne livrée ; aucune opération métier n'a été exécutée."
             } else {
-                "J'ai relevé la consigne personnelle modifiée, sur le même hôte ; aucune opération métier n'a été exécutée."
+                "Je lis la consigne personnelle sur le même hôte. Aucun fichier touché."
             };
             answer(turns,opts,sink,text,calls(&[("step_done",json!({"item":"","succeeded":false,"done":"capture synthétique de consigne uniquement","remaining":""}))]))
         })) as Arc<dyn Llm>)
