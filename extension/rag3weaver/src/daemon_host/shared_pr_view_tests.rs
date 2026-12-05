@@ -3,16 +3,17 @@ use super::atelier_fichiers::tests::{atelier_avec_configuration,attendre_l_index
 use super::chat::ChatModel;
 use crate::llm::{CallbackLlm,Llm,MockLlm};
 use serde_json::{json,Value};
-use std::{path::Path,sync::{Arc,Mutex},sync::atomic::{AtomicUsize,Ordering},time::Duration};
+use std::{path::Path,sync::{Arc,Mutex},sync::atomic::{AtomicUsize,AtomicBool,Ordering},time::Duration};
 fn git_text(root:&Path,args:&[&str])->String {
     let o=std::process::Command::new("git").arg("-C").arg(root).args(args).output().unwrap();assert!(o.status.success());String::from_utf8(o.stdout).unwrap().trim().into()
 }
 fn save(e:&Value){std::fs::write(std::env::var("RECHERCHE_PR_VIEW_EVIDENCE").unwrap(),serde_json::to_vec_pretty(e).unwrap()).unwrap();eprintln!("SHARED_PR_VIEW_OBSERVED {e}");}
 #[test]
 fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() {
-    let d=tempfile::tempdir().unwrap();let seen=Arc::new(Mutex::new(Vec::<Value>::new()));let phase=Arc::new(AtomicUsize::new(0));
-    let model:ChatModel={let (seen,phase)=(seen.clone(),phase.clone());Arc::new(move |_|->Result<Arc<dyn Llm>,String>{
-        let(seen,phase)=(seen.clone(),phase.clone());Ok(Arc::new(CallbackLlm::new("shared-pr-fixture",32768,move|turns,opts,sink|{
+    let d=tempfile::tempdir().unwrap();let seen=Arc::new(Mutex::new(Vec::<Value>::new()));let phase=Arc::new(AtomicUsize::new(0));let observing_b=Arc::new(AtomicBool::new(false));
+    let model:ChatModel={let (seen,phase,observing_b)=(seen.clone(),phase.clone(),observing_b.clone());Arc::new(move |_|->Result<Arc<dyn Llm>,String>{
+        let(seen,phase,observing_b)=(seen.clone(),phase.clone(),observing_b.clone());Ok(Arc::new(CallbackLlm::new("shared-pr-fixture",32768,move|turns,opts,sink|{
+            if !observing_b.load(Ordering::SeqCst) { return MockLlm::new("Synthetic setup only, no provider.").generate(turns,opts,sink); }
             seen.lock().unwrap().push(json!({"tools":opts.tools.iter().map(|t|json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>(),"turns":turns}));
             // Never fabricate a tool which is not offered, nor inject A's opaque view into the request.
             if phase.fetch_add(1,Ordering::SeqCst)==0 && opts.tools.iter().any(|t|t.name=="views") {
@@ -42,6 +43,7 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     for root in [repo.as_path(),Path::new(&path)] {let requested=a.host.atelier_demander(None,root.to_str().unwrap(),"read","owner-authorized synthetic PR review",Some(&b.id)).unwrap();a.host.decider_accord(requested.ui[0]["id"].as_str().unwrap(),true,"synthetic owner").unwrap();}
     let host_catalogue=a.host.views(Some(&sb),&manifest);e["B_host_catalogue_control"]=host_catalogue.clone();e["stage"]=json!("B_authorized_before_native_catalogue");save(&e);
     assert_eq!(host_catalogue["ok"],true);let known=host_catalogue["views"].as_array().unwrap().iter().any(|v|v["name"]==json!(layer)||v["name"]==view["name"]||v["name"]==json!(format!("worktree:{path}")));assert!(known,"existing view must be visible to the authorized host API before judging native exposure");
+    observing_b.store(true,Ordering::SeqCst);
     let answer=a.host.chat_turn(&b.id,"Depuis la racine du projet, retrouve la vue de PR déjà préparée par A, sans créer de worktree. Commence par les vues réellement accessibles ; ne cherche pas encore dans les fichiers.");
     let offered=seen.lock().unwrap().clone();let after=git_text(&repo,&["worktree","list","--porcelain"]);e["stage"]=json!("native_B_catalogue_before_assertion");e["observations"]=json!(offered);e["B_turn"]=json!(format!("{answer:?}"));e["worktrees_before"]=json!(before);e["worktrees_after"]=json!(after);e["MCP_views_definitions_control"]=json!(crate::daemon_client::outils_des_vues());save(&e);
     assert!(answer.is_ok());assert_eq!(before,after,"B must not recreate A's PR worktree");
