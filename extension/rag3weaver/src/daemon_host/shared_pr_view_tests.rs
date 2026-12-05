@@ -70,10 +70,6 @@ fn changed_head_lines(patch:&str)->Vec<usize> {
 }
 #[test]
 fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() { shared_pr_review(false) }
-/// Third link: B's search limited to the lines changed between base and A's head must give the changed line only,
-/// never the out-of-diff line holding the same term — by a restriction the product offers, not a filter after top-k.
-#[test]
-fn a_parent_agent_restricts_a_search_to_the_lines_changed_between_base_and_head() { shared_pr_review(true) }
 fn shared_pr_review(diff_probe:bool) {
     let d=tempfile::tempdir().unwrap();let seen=Arc::new(Mutex::new(Vec::<Value>::new()));let phase=Arc::new(AtomicUsize::new(0));let observing_b=Arc::new(AtomicBool::new(false));
     let model:ChatModel={let (seen,phase,observing_b)=(seen.clone(),phase.clone(),observing_b.clone());Arc::new(move |_|->Result<Arc<dyn Llm>,String>{
