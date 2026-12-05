@@ -5,3 +5,5 @@ edition = "2021"
 license = "MIT"
 description = "A MIT rewrite of option-ext's interface, written from its signatures only, for essai T0: the original is MPL-2.0 and would end up in the binary through dirs-sys."
 publish = false
+
+[workspace]
