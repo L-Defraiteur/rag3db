@@ -1,0 +1,2 @@
+# A library crate: its lock is the host's (rag3weaver's Cargo.lock), not its own.
+Cargo.lock
