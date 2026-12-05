@@ -1,0 +1,9 @@
+[Unit]
+Description=rag3weaver : la passe complète de master, chaque nuit à 02:00
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

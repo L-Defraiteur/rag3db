@@ -11,3 +11,4 @@ tools/poste/lucivy_sonde.py lucivy_sonde.py tools/poste/test_lucivy_sonde.py
 tools/poste/lucivy_sonde_connus.txt lucivy_sonde_connus.txt tools/poste/test_lucivy_sonde.py
 tools/poste/poste_load.py poste_load.py tools/poste/test_poste_load.py
 tools/poste/index_master_ff.sh index_master_ff.sh tools/poste/test_index_master_ff.sh
+tools/poste/night_pass.sh night_pass.sh tools/poste/test_night_pass.sh

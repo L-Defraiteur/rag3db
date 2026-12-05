@@ -1,0 +1,11 @@
+[Unit]
+Description=rag3weaver : la passe complète de master, la nuit ; bissection, ticket et boîte de l'auteur sur un rouge (5 déc. 2026)
+
+[Service]
+Type=oneshot
+Nice=10
+Environment=PATH=%h/.cargo/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/.cache/rag3weaver-build
+ExecStart=/bin/bash %h/.cache/rag3weaver-build/night_pass.sh night/rag3db
+# A pass under poste lives in its own scope: stopping the unit stops the script, never a scope it started.
+KillMode=process
