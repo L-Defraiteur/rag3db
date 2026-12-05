@@ -417,3 +417,7 @@ mod tests {
         assert_eq!(etat_dans_la_liste(&liste, "a1", "autre"), None);
     }
 }
+
+#[cfg(test)]
+#[path="boite_graph_question_tests.rs"]
+mod graph_question_tests;
