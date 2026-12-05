@@ -135,6 +135,8 @@ pub mod queries_via;
 /// `read` et `grep` sur une `FileSource`, annotés par le graphe.
 #[cfg(feature = "code")]
 pub mod code_tools;
+#[cfg(all(feature="code",feature="documents",target_os="linux"))]
+pub mod workspace_documents;
 /// `glob` with a glob's sense, paged, its counts first (2 December 2026).
 #[cfg(feature = "code")]
 pub mod glob_listing;

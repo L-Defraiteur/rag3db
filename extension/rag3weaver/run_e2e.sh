@@ -915,6 +915,18 @@ jouer_les_suites() {
     case "$nom" in e2e_*) e2e+=("$nom") ;; *) autres+=("$nom") ;; esac
   done
 
+  # 0. Le lecteur de documents (`docparse`), voisin des binaires de test : `read_document` le cherche à côté de
+  # l'exécutable, jamais ailleurs. Bâti dans le même target, par le Cargo.lock du crate, dès que `documents` est là
+  # (`code` l'entraîne).
+  case ",$FEATURES," in
+    *,code,*|*,documents,*)
+      echo "▸ Bâti : cargo build --bin docparse (le lecteur de documents)"
+      if ! confined python3 -B "$WEAVER/scripts/cargo_garde.py" build --features "$FEATURES" --bin docparse; then
+        echo "✗ le lecteur de documents (docparse) ne se bâtit pas"
+        return 101
+      fi ;;
+  esac
+
   # 1. Bâtir une fois : le binaire e2e, et les autres tests nommés.
   local cibles=()
   [ ${#e2e[@]} -gt 0 ] && cibles+=(--test e2e)

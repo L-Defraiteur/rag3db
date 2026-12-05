@@ -944,7 +944,8 @@ src/
 ├── dialect.rs                  SchemaDialect: rag3db, PostgreSQL
 ├── scope.rs                    org × project
 ├── daemon_host/                the host: run journal, judge, chat, tasks, teammate, Codex delivery
-└── bin/                        rag3weaver-backend, rag3weaver-chat, rag3daemon, rag3weaver-embeddings, rag3db-check-lib
+└── bin/                        rag3weaver-backend, rag3weaver-chat, rag3daemon, rag3weaver-embeddings, rag3db-check-lib,
+                                docparse (the document reader's worker, installed beside rag3weaver-backend)
 templates/                      Mermaid pipelines, backends, hooks, the IDE bundle, themes
 ui/ide/                         the IDE (React)
 tty/                            rag3weaver-tty

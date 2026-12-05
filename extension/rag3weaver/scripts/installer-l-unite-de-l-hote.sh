@@ -172,6 +172,9 @@ for f in "$nom.socket" "$nom.service"; do
   [ -f "$unites/$f" ] && cp -p "$unites/$f" "$unites/$f.avant-socket"
 done
 [ -f "$env_fichier" ] && echo "environnement repris : $env_fichier" || echo "pas d'environnement à $env_fichier (l'hôte part sans service d'embarquement déclaré)"
+# **Le lecteur de documents** (5 décembre 2026) : `read_document` lance `docparse`, à côté du binaire et nulle part ailleurs ;
+# sans lui, il refuse « Unavailable » en le disant.
+[ -x "$(dirname "$binaire")/docparse" ] || echo "pas de docparse à côté de $binaire : read_document refusera (cargo build --release --bin docparse --features documents, puis le copier à côté du binaire)"
 texte_socket > "$unites/$nom.socket"
 texte_service > "$unites/$nom.service"
 poser_le_filet || exit $?

@@ -10,6 +10,9 @@ calamine = "0.38"
 csv = "1"
 serde = { version = "1", features = ["derive"] }
 
+# Already used by rag3weaver's PDF readback witnesses, and by the document worker's protocol.
+lopdf = { version = "=0.47.0", default-features = false }
+serde_json = "1"
 # Bounded format probe, composed from TTY pin 22cc3a4795.
 quick-xml = "=0.42.0"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }

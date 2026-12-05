@@ -410,6 +410,14 @@ required-features = ["daemon", "burn-embedder"]
 # **rag3daemon.** Le processus qui tient la base et la sert — voir
 # `src/daemon/db.rs`. Une base rag3db ne s'ouvre que par un processus à la fois ;
 # celui-ci est ce processus, mis derrière une adresse.
+# **The document reader's worker** (5 December 2026): `read_document` runs it beside the host's executable, bounded by
+# `timeout` and `prlimit`, never a path given by a tool or a workspace. Its one source is docparsers'; built here so that
+# it takes this crate's Cargo.lock and target (`cargo build --bin docparse --features documents`).
+[[bin]]
+name = "docparse"
+path = "docparsers/src/bin/docparse.rs"
+required-features = ["documents"]
+
 [[bin]]
 name = "rag3db-check-lib"
 path = "src/bin/rag3db-check-lib.rs"
