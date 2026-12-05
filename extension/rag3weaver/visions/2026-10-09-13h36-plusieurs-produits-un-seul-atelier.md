@@ -148,3 +148,25 @@ se donne ses propres clés ; un abonnement ou une personne distante demandent un
 **preuve**, pas une déclaration. Aucun produit publié ne doit dépendre d'une clé
 déclarée.
 
+
+## Précision de Lucie du 5 décembre 2026 — vendre des DAG comme logiciels
+
+L’objectif commercial est de pouvoir livrer un logiciel sous forme de DAG et de
+gabarits utilisables sur le même moteur. Cela vaut aussi pour les objets que la
+Ruche trouve familiers. Dans un atelier de code, un projet peut regrouper des
+dépôts et des vues de travail. Dans un atelier de dessin, un projet peut
+regrouper des plans et leurs révisions. Chaque produit doit pouvoir déclarer
+ces relations et le parcours qui s’en sert.
+
+Exemple de conception pour le choix de projet : la déclaration trouve les
+projets associés au dossier ouvert, présente les candidats, puis enregistre
+le lien correspondant au choix de la personne. Le moteur doit pouvoir attester
+de quelle interaction vient la réponse et garantir l’écriture du lien. On
+commence par chercher comment composer ces opérations. Si l’une manque, on
+l’ajoute avec des entrées, un résultat et un effet précis. On n’a pas besoin
+de définir à l’avance tout ce qu’un « projet » pourrait être.
+
+C’est une direction de conception. Pour prouver une migration, faire varier
+la définition ou la règle dans le gabarit et observer le résultat sur le même
+moteur. Changer seulement le texte qui décrit un projet prouve la
+personnalisation du texte.

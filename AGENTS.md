@@ -22,9 +22,11 @@ Ultra-autonomous agents that spawn other sessions and talk to each other; safety
 runs without a human, not to keep one at the keyboard. An interface is simple to use, offers advanced things, and
 a newcomer talks to an agent and work starts. Judge every change against this.
 
-For rag3weaver features, put application choices in templates. Before adding
-runtime code, identify which operation or guarantee existing primitives cannot
-provide. See [Application choices and runtime capabilities](extension/rag3weaver/README.md#application-choices-and-runtime-capabilities).
+Across products, aim to ship application behaviour as DAGs. Start with the
+product's own example, including what its entities mean and how they relate.
+Compose existing declarations and nodes. Add a low-level capability when a
+specific missing operation or guarantee prevents that composition. See
+[Application choices and runtime capabilities](extension/rag3weaver/README.md#application-choices-and-runtime-capabilities).
 
 ## Read first
 
