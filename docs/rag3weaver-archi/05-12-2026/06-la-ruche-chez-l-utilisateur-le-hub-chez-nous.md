@@ -220,8 +220,14 @@ Solo, une organisation qui s'héberge), sans être mis en avant.*
   - La pile des vues compose déjà une couche sur une autre dans une même base (`StackLayer.removed_files`,
     `removed_keys`) ; la version répartie la coupe en deux bases.
   - **Les seuils se fixent par des mesures** (recherche prend a, c et d) :
-    - a. la taille réelle du travail non poussé, sur nos ~60 worktrees (fichiers et lignes changés), qui donne le seuil
-      de bascule vers une couche hébergée par personne ;
+    - a. la taille réelle du travail non poussé. **Faite par recherche le 5 décembre** sur 398 worktrees (365 avec du
+      travail), entre l'arbre de travail et le `merge-base` avec `origin/master` : 14 fichiers changés en médiane et 75
+      au p90 ; 764 lignes ajoutées en médiane et 6 692 au p90 ; presque aucun fichier non suivi (nos agents commitent
+      tout, un humain en aura davantage, et la couche doit les prendre). Le seuil de bascule vers une couche hébergée
+      par personne se situe au-delà du p90, vers 100 à 200 fichiers ou 10 000 lignes ajoutées ; la mesure b le
+      fixera. Au-delà d'une borne (un worktree hors de sa base, un `merge-base` très ancien), la couche refuse et dit
+      de reposer la branche. Biais : beaucoup de ces worktrees sont des branches de lot déjà atterries ; c'est une
+      bonne estimation d'« une branche à soi », moins bonne de « ce que j'ai tapé ce matin » ;
     - b. le coût de la couche locale, en temps et en mémoire, à la tablette et à luciepc ;
     - c. la latence, p50 et p95, de `search_code` hébergé, de la couche et de la fusion, par tailscale, à vide puis
       sous une ingestion ;
