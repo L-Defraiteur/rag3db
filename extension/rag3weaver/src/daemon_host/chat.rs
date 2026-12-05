@@ -1529,7 +1529,19 @@ pub(crate) fn juger_la_vue(args: &Value, vues: &[String], active: &str, prend_vi
         return Ok(args.clone());
     }
     let mut a = args.clone();
-    match a.get("view").and_then(|v| v.as_str()) {
+    // The name a call's view gives: the tools' object form `{"layer"|"worktree", "rank"?}` (a worktree by its real path,
+    // as the tools name its work layer), or the bare name. A malformed view passes, and the tool refuses it by name.
+    let nom = match a.get("view") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(v)) => Some(v.clone()),
+        Some(Value::Object(o)) => match (o.get("layer").and_then(|v| v.as_str()), o.get("worktree").and_then(|v| v.as_str())) {
+            (Some(l), None) => Some(l.to_string()),
+            (None, Some(p)) => Some(std::fs::canonicalize(p).map(|r| format!("worktree:{}", r.display())).unwrap_or_else(|_| format!("worktree:{p}"))),
+            _ => return Ok(a),
+        },
+        Some(_) => return Ok(a),
+    };
+    match nom.as_deref() {
         Some(v) if !vues.iter().any(|x| x == v) => Err(format!(
             "the view « {v} » is outside this task's views ({}): use one of them, or ask the parent session to add it",
             vues.join(", ")
