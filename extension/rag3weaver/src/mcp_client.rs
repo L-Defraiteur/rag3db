@@ -4,8 +4,10 @@
 //!
 //! - **Declared, never guessed**: the servers are the table `mcp/servers.json` (shipped empty); the person's own copy
 //!   under her configuration (`templates/mcp/servers.json`) adds servers and replaces those of the same name.
-//! - **stdio first**: the host starts the declared command and speaks JSON-RPC to it, one message per line. Streamable
-//!   HTTP and its OAuth connection come with the next lot, and a server declared with them is refused, saying so.
+//! - **Two transports**: stdio, the host starting the declared command and speaking JSON-RPC to it one message per line;
+//!   and streamable HTTP (lot M2, [`crate::mcp_http`]), to an `https` address (or a loopback one), with a bearer secret
+//!   or an OAuth connection the person makes by a command of hers. A secret is named by its handle
+//!   ([`crate::secret_handles`]), never written in a table.
 //! - **The person's secrets stay hers**: the server gets only `PATH`, `HOME`, `LANG` and the variables its declaration
 //!   names in `env`, passed by name from the host's environment; their values are never written by the host, in a
 //!   result, a line of a mailbox or a log. The server's own error output is not read.
@@ -38,12 +40,39 @@ fn default_timeout() -> u64 {
     30
 }
 
+/// How an HTTP server is authorized: a bearer secret, or an OAuth connection. Exactly one.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AuthDecl {
+    /// The handle of a token sent as `Authorization: Bearer` (`secret://mcp/<server>/token`).
+    #[serde(default)]
+    pub bearer: Option<String>,
+    #[serde(default)]
+    pub oauth: Option<OAuthDecl>,
+}
+
+/// An OAuth connection: the person connects once (`rag3weaver-backend mcp login <server>`); the host keeps and refreshes
+/// the tokens under `secret://mcp/<server>/oauth`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OAuthDecl {
+    /// A client registered beforehand; without it, the client registers itself (dynamic registration) at each login.
+    #[serde(default)]
+    pub client_id: Option<String>,
+    /// The handle of the client's secret, for a confidential client.
+    #[serde(default)]
+    pub client_secret: Option<String>,
+    #[serde(default)]
+    pub scopes: Vec<String>,
+}
+
 /// A server, as declared.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServerDecl {
-    /// `stdio` (lot M1); `http` comes with lot M2.
+    /// `stdio` or `http` (streamable HTTP).
     pub transport: String,
+    /// stdio: the command the host starts.
     #[serde(default)]
     pub command: String,
     #[serde(default)]
@@ -51,6 +80,12 @@ pub struct ServerDecl {
     /// The names of the variables passed to the server, from the host's environment; never their values.
     #[serde(default)]
     pub env: Vec<String>,
+    /// http: the server's address.
+    #[serde(default)]
+    pub url: String,
+    /// http: how it is authorized; none for a server that asks nothing.
+    #[serde(default)]
+    pub auth: Option<AuthDecl>,
     #[serde(default)]
     pub description: String,
     /// The tools the person says only read, beyond those whose annotations say so (`readOnlyHint`).
@@ -96,12 +131,41 @@ fn check(name: &str, decl: &ServerDecl) -> Result<(), String> {
         return at("a server's name is [a-z0-9-], 32 at most: it prefixes its tools".into());
     }
     match decl.transport.as_str() {
-        "stdio" => {}
-        "http" => return at("the http transport and its OAuth connection are not served yet (lot M2): declare a stdio server".into()),
-        other => return at(format!("`transport` is `{other}`, not stdio")),
-    }
-    if decl.command.trim().is_empty() {
-        return at("`command` is empty".into());
+        "stdio" => {
+            if decl.command.trim().is_empty() {
+                return at("`command` is empty".into());
+            }
+            if !decl.url.is_empty() || decl.auth.is_some() {
+                return at("a stdio server takes `command`, its secrets by `env`; `url` and `auth` are for http".into());
+            }
+        }
+        "http" if decl.url.is_empty() || !decl.url.is_empty() => return at("red: the http transport is not served yet".into()),
+        "http" => {
+            if !decl.command.is_empty() || !decl.args.is_empty() || !decl.env.is_empty() {
+                return at("an http server takes `url` and `auth`; `command`, `args` and `env` are for stdio".into());
+            }
+            let url = url::Url::parse(&decl.url).map_err(|e| format!("{SERVERS_TABLE}: server « {name} »: `url`: {e}"))?;
+            let loopback = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
+            if url.scheme() != "https" && !(url.scheme() == "http" && loopback) {
+                return at("`url` is https (plain http only to this machine)".into());
+            }
+            if let Some(auth) = &decl.auth {
+                match (&auth.bearer, &auth.oauth) {
+                    (Some(b), None) => crate::secret_handles::Handle::parse(b).map(|_| ()).map_err(|_| {
+                        format!("{SERVERS_TABLE}: server « {name} »: `auth.bearer` is not a secret's handle (secret://<path>): a token is never written in a table")
+                    })?,
+                    (None, Some(o)) => {
+                        if let Some(s) = &o.client_secret {
+                            crate::secret_handles::Handle::parse(s).map(|_| ()).map_err(|_| {
+                                format!("{SERVERS_TABLE}: server « {name} »: `auth.oauth.client_secret` is not a secret's handle (secret://<path>): a secret is never written in a table")
+                            })?;
+                        }
+                    }
+                    _ => return at("`auth` is either `bearer` or `oauth`".into()),
+                }
+            }
+        }
+        other => return at(format!("`transport` is `{other}`, neither stdio nor http")),
     }
     // What is refused is not repeated: a token pasted here by mistake must not reach an error, a log or a mailbox.
     if let Some(i) = decl.env.iter().position(|v| v.is_empty() || !v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')) {
@@ -141,6 +205,65 @@ pub struct McpTool {
     pub input_schema: Value,
     /// It says it only reads (`annotations.readOnlyHint`), or the person's declaration does.
     pub read_only: bool,
+}
+
+/// **A connection to an MCP server**, whatever its transport.
+pub trait McpConnection: Send {
+    /// The server's tools, every page.
+    fn list_tools(&mut self) -> Result<Vec<McpTool>, String>;
+    /// Calls `tool`: its text, and whether the server says it failed (`isError`).
+    fn call_tool(&mut self, tool: &str, arguments: Value) -> Result<(String, bool), String>;
+    /// Whether it can still be used.
+    fn alive(&mut self) -> bool;
+}
+
+/// **Connects to the server `name`**: starts a stdio one, or opens an http one (its secrets read from the store under
+/// `config`).
+pub fn connect(name: &str, decl: &ServerDecl, config: &Path) -> Result<Box<dyn McpConnection>, String> {
+    match decl.transport.as_str() {
+        "stdio" => Ok(Box::new(StdioServer::start(name, decl)?)),
+        #[cfg(feature = "daemon")]
+        "http" => Ok(Box::new(crate::mcp_http::HttpServer::connect(name, decl, config)?)),
+        other => {
+            let _ = config;
+            Err(format!("MCP server « {name} »: the transport `{other}` is not built in this binary"))
+        }
+    }
+}
+
+/// The tools of one page of `tools/list`, and the next page's cursor.
+pub(crate) fn tools_of_page(page: &Value, read_only: &[String]) -> (Vec<McpTool>, Option<String>) {
+    let mut tools = Vec::new();
+    for t in page.get("tools").and_then(Value::as_array).into_iter().flatten() {
+        let Some(name) = t.get("name").and_then(Value::as_str) else { continue };
+        let declared = read_only.iter().any(|r| r == name);
+        tools.push(McpTool {
+            name: name.to_string(),
+            description: t.get("description").and_then(Value::as_str).unwrap_or_default().to_string(),
+            input_schema: t.get("inputSchema").cloned().unwrap_or_else(|| json!({ "type": "object" })),
+            read_only: declared || t["annotations"]["readOnlyHint"] == json!(true),
+        });
+    }
+    let next = page.get("nextCursor").and_then(Value::as_str).filter(|c| !c.is_empty()).map(str::to_string);
+    (tools, next)
+}
+
+/// The text of a `tools/call` result, and its `isError`.
+pub(crate) fn text_of_result(result: &Value) -> (String, bool) {
+    let mut parts: Vec<String> = Vec::new();
+    for c in result.get("content").and_then(Value::as_array).into_iter().flatten() {
+        match c.get("type").and_then(Value::as_str) {
+            Some("text") => parts.push(c.get("text").and_then(Value::as_str).unwrap_or_default().to_string()),
+            Some(other) => parts.push(format!("[{other} content, not shown]")),
+            None => {}
+        }
+    }
+    if parts.is_empty() {
+        if let Some(structured) = result.get("structuredContent") {
+            parts.push(structured.to_string());
+        }
+    }
+    (parts.join("\n"), result.get("isError") == Some(&json!(true)))
 }
 
 /// **A running stdio server.** Dropping it stops the process.
@@ -270,19 +393,11 @@ impl StdioServer {
                 None => json!({}),
             };
             let page = self.request("tools/list", params)?;
-            for t in page.get("tools").and_then(Value::as_array).into_iter().flatten() {
-                let Some(name) = t.get("name").and_then(Value::as_str) else { continue };
-                let declared = self.read_only.iter().any(|r| r == name);
-                tools.push(McpTool {
-                    name: name.to_string(),
-                    description: t.get("description").and_then(Value::as_str).unwrap_or_default().to_string(),
-                    input_schema: t.get("inputSchema").cloned().unwrap_or_else(|| json!({ "type": "object" })),
-                    read_only: declared || t["annotations"]["readOnlyHint"] == json!(true),
-                });
-            }
-            match page.get("nextCursor").and_then(Value::as_str) {
-                Some(next) if !next.is_empty() => cursor = Some(next.to_string()),
-                _ => return Ok(tools),
+            let (mut more, next) = tools_of_page(&page, &self.read_only);
+            tools.append(&mut more);
+            match next {
+                Some(next) => cursor = Some(next),
+                None => return Ok(tools),
             }
         }
     }
@@ -290,20 +405,19 @@ impl StdioServer {
     /// Calls `tool` with `arguments`: its text, and whether the server says it failed (`isError`).
     pub fn call_tool(&mut self, tool: &str, arguments: Value) -> Result<(String, bool), String> {
         let result = self.request("tools/call", json!({ "name": tool, "arguments": arguments }))?;
-        let mut parts: Vec<String> = Vec::new();
-        for c in result.get("content").and_then(Value::as_array).into_iter().flatten() {
-            match c.get("type").and_then(Value::as_str) {
-                Some("text") => parts.push(c.get("text").and_then(Value::as_str).unwrap_or_default().to_string()),
-                Some(other) => parts.push(format!("[{other} content, not shown]")),
-                None => {}
-            }
-        }
-        if parts.is_empty() {
-            if let Some(structured) = result.get("structuredContent") {
-                parts.push(structured.to_string());
-            }
-        }
-        Ok((parts.join("\n"), result.get("isError") == Some(&json!(true))))
+        Ok(text_of_result(&result))
+    }
+}
+
+impl McpConnection for StdioServer {
+    fn list_tools(&mut self) -> Result<Vec<McpTool>, String> {
+        StdioServer::list_tools(self)
+    }
+    fn call_tool(&mut self, tool: &str, arguments: Value) -> Result<(String, bool), String> {
+        StdioServer::call_tool(self, tool, arguments)
+    }
+    fn alive(&mut self) -> bool {
+        StdioServer::alive(self)
     }
 }
 

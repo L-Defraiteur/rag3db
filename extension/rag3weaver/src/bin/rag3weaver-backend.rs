@@ -1165,6 +1165,12 @@ fn run() -> Result<(), String> {
             std::process::exit(code);
         }
     }
+    if tous.first().map(String::as_str) == Some("mcp") {
+        return mcp_cli(&tous[1..]);
+    }
+    if tous.first().map(String::as_str) == Some("secret") {
+        return secret_cli(&tous[1..]);
+    }
     if tous.first().map(String::as_str) == Some("templates") {
         return gabarits_livres(&tous[1..]);
     }
@@ -1371,4 +1377,62 @@ fn inspecter_migration(args: &[String]) -> Result<(), String> {
     };
     println!("{}", serde_json::to_string_pretty(&output).map_err(|e| e.to_string())?);
     Ok(())
+}
+
+/// **`mcp login|logout <server>`** (lot M2 of the MCP client, 5 December 2026): connects a server declared with
+/// `auth: {"oauth": …}` in your copy of `mcp/servers.json`, you approving in your browser; the tokens are kept under
+/// `secret://mcp/<server>/oauth`, never shown.
+fn mcp_cli(args: &[String]) -> Result<(), String> {
+    const USAGE: &str = "usage: rag3weaver-backend mcp login <server>\n       rag3weaver-backend mcp logout <server>";
+    let (Some(verb), Some(server)) = (args.first(), args.get(1)) else { return Err(USAGE.into()) };
+    let config = rag3weaver::code_tree::Roots::of_user()?.config;
+    match verb.as_str() {
+        "login" => {
+            let servers = rag3weaver::mcp_client::servers(Some(&config))?;
+            let decl = servers.get(server).ok_or_else(|| format!("no MCP server « {server} » in {}", rag3weaver::mcp_client::SERVERS_TABLE))?;
+            let report = rag3weaver::mcp_http::login(&config, server, decl, &mut |address: &str| {
+                eprintln!("To connect « {server} », open this address and approve:\n{address}");
+                let _ = std::process::Command::new("xdg-open").arg(address).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+            })?;
+            println!("{report}");
+            Ok(())
+        }
+        "logout" => {
+            rag3weaver::mcp_http::logout(&config, server)?;
+            println!("{}", serde_json::json!({ "server": server, "connected": false }));
+            Ok(())
+        }
+        _ => Err(USAGE.into()),
+    }
+}
+
+/// **`secret set|remove <handle>`** (lot M2, 5 December 2026): a secret under its handle (`secret://mcp/board/token`),
+/// its value read from the input, never from the arguments; never printed.
+fn secret_cli(args: &[String]) -> Result<(), String> {
+    const USAGE: &str = "usage: rag3weaver-backend secret set <secret://…>   (the value on the input)\n       rag3weaver-backend secret remove <secret://…>";
+    let (Some(verb), Some(handle)) = (args.first(), args.get(1)) else { return Err(USAGE.into()) };
+    let handle = rag3weaver::secret_handles::Handle::parse(handle)?;
+    let store = rag3weaver::secret_handles::SecretStore::of(&rag3weaver::code_tree::Roots::of_user()?.config);
+    match verb.as_str() {
+        "set" => {
+            if std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+                eprintln!("The value of {handle}, then Enter (it is not echoed back):");
+            }
+            let mut value = String::new();
+            std::io::BufRead::read_line(&mut std::io::stdin().lock(), &mut value).map_err(|e| e.to_string())?;
+            let value = value.trim_end_matches(['\n', '\r']);
+            if value.is_empty() {
+                return Err(format!("no value read for {handle}: nothing is written"));
+            }
+            store.put(&handle, &rag3weaver::secret_handles::Secret::new(value))?;
+            println!("{}", serde_json::json!({ "set": handle.to_string() }));
+            Ok(())
+        }
+        "remove" => {
+            store.remove(&handle)?;
+            println!("{}", serde_json::json!({ "removed": handle.to_string() }));
+            Ok(())
+        }
+        _ => Err(USAGE.into()),
+    }
 }

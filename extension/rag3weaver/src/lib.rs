@@ -454,6 +454,11 @@ pub mod mcp;
 pub mod mcp_client;
 /// **The tool sets a task loads** (5 December 2026): a set's tools are not in the starting catalogue.
 pub mod tool_sets;
+/// **Secrets by their handle**, `secret://…` (5 December 2026): the host's store, outside any repository.
+pub mod secret_handles;
+/// **MCP over streamable HTTP, and its OAuth connection** (5 December 2026).
+#[cfg(feature = "daemon")]
+pub mod mcp_http;
 mod backend_nodes;
 
 /// **Rien à installer sur le poste pour le TLS** (14 novembre 2026 : openssl 4.1.0 posé par une

@@ -21,7 +21,7 @@ use serde_json::{json, Value};
 use super::teammate::TeammateFiles;
 use super::DaemonHost;
 use crate::llm::{ToolCall, Turn};
-use crate::mcp_client::{self, McpTool, ServerDecl, StdioServer};
+use crate::mcp_client::{self, McpConnection, McpTool, ServerDecl};
 use crate::tool_sets::{self, SetDecl};
 use crate::tools::ToolDef;
 
@@ -89,8 +89,8 @@ fn say_once(files: &TeammateFiles, text: &str) {
     }
 }
 
-/// The running MCP servers, by configuration folder and name, shared by the tasks of the process.
-type Running = Mutex<HashMap<(PathBuf, String), Arc<Mutex<StdioServer>>>>;
+/// The connected MCP servers (stdio or http), by configuration folder and name, shared by the tasks of the process.
+type Running = Mutex<HashMap<(PathBuf, String), Arc<Mutex<Box<dyn McpConnection>>>>>;
 
 fn running() -> &'static Running {
     static RUNNING: OnceLock<Running> = OnceLock::new();
@@ -178,15 +178,16 @@ impl DaemonHost {
         SetsInForce { table, servers, problems }
     }
 
-    /// Plays `f` on the server `name`, started if it is not running or died.
-    fn with_mcp_server<T>(&self, name: &str, decl: &ServerDecl, f: impl FnOnce(&mut StdioServer) -> Result<T, String>) -> Result<T, String> {
-        let key = (self.tool_sets_config().unwrap_or_default(), name.to_string());
+    /// Plays `f` on the server `name`, connected if it is not, or no longer is.
+    fn with_mcp_server<T>(&self, name: &str, decl: &ServerDecl, f: impl FnOnce(&mut Box<dyn McpConnection>) -> Result<T, String>) -> Result<T, String> {
+        let config = self.tool_sets_config().unwrap_or_default();
+        let key = (config.clone(), name.to_string());
         let server = {
             let mut map = running().lock().unwrap_or_else(|p| p.into_inner());
             // A server busy with another call is alive: its lock is never waited for under the map's.
             let alive = map.get(&key).is_some_and(|s| s.try_lock().map(|mut s| s.alive()).unwrap_or(true));
             if !alive {
-                map.insert(key.clone(), Arc::new(Mutex::new(StdioServer::start(name, decl)?)));
+                map.insert(key.clone(), Arc::new(Mutex::new(mcp_client::connect(name, decl, &config)?)));
             }
             map[&key].clone()
         };
