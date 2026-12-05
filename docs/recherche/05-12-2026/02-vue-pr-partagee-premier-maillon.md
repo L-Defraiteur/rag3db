@@ -1,0 +1,49 @@
+# Vue de PR partagée : premier passage arrêté à la compilation
+
+## Résultat du 5 décembre
+
+**Bloquant pour la qualification : harnais non compilé.** Source exacte publiée
+`5ac1c30c03176d94b55b39923bc4f12c15e02e9d`, branche
+`codex/recherche-pr-view-sharing-05dec`. Un seul passage sous poste sur luciepc,
+retour Cargo 101. Trois diagnostics E0283 concernent la même expression de
+`shared_pr_view_tests.rs:20` : `with_tool_calls(vec![("views".into(),"{}".into())])`.
+La signature attend deux `impl Into<String>` ; les conversions explicites sans
+cible rendent l'inférence ambiguë. Diagnostic de harnais, aucune conclusion
+sur un défaut produit à partir de ce rouge. Correction minimale possible :
+passer directement les deux chaînes ; NON appliquée, aucun rejeu.
+
+Aucun ELF de ce témoin, aucun test exécuté, aucun catalogue observé, aucune
+vue créée par ce passage. Le premier maillon fonctionnel n'est pas encore
+mesuré. Ni la découverte, ni les droits de lecture, ni la réutilisation, ni la
+restriction base/tête aux lignes modifiées ne sont qualifiés.
+
+## Réemploi étudié et relais architecture
+
+Les outils `views/use_view/open_view/close_view` sont exposés par le client MCP
+(`daemon_client::outils_des_vues`). Leur présence dans ce client ne prouve pas
+leur présence dans les outils offerts au modèle natif. Le témoin prépublié
+capture ce dernier catalogue ; le contrôle HTTP reste séparé et n'est pas
+injecté au modèle. Le diff de vue existant vise le non-poussé, pas une garantie
+de restriction de recherche aux lignes modifiées entre deux SHAs arbitraires.
+Une vue entière et un masque de diff sont deux objets distincts.
+
+Pour C7 → Archi : coordonner le catalogue commun après observation effective.
+Aucun changement runtime, catalogue ou registre n'a été fait ici. Les droits,
+le projet et l'ensemble des vues de B sont des prérequis synthétiques explicites,
+pas une preuve de leur attribution automatique. Le marqueur hors diff est
+prévu dans la fixture mais son exclusion n'a pas été jouée.
+
+## Reprendre
+
+PC : `/home/lucied/git_workspaces/recherche/05-12-2026-pr-view-sharing`.
+Ticket : `docs/recherche/tickets/2026-12-05-reutiliser-une-vue-de-pr-depuis-le-parent-et-restreindre-au-diff.md`.
+Preuves privées PC :
+`/home/lucied/.cache/rag3weaver-build/recherche/pr-view-sharing-20261205-15`.
+Conserver `run/cargo.jsonl`, `compile.stderr`, `qualification.log`,
+`returncode.txt`, contrôles de source et manifeste ; `test.log` et
+`observed.json` absents puisque compilation refusée. Ancien ELF qualifié
+préservé séparément et référencé dans `prior-elf-preserved.json`.
+
+Première action utile : correction du seul typage du harnais, puis nouveau
+passage explicitement autorisé ; aucun vert antérieur transféré. Aucun accès
+GitHub, Sairen, fournisseur, déploiement ou file. Aucun correctif produit.
