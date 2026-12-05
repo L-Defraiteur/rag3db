@@ -1,0 +1,86 @@
+/* The newcomer's journey (5 December 2026): the shared look of its screens, taken from the validated Main — its fonts,
+   its tokens in light and dark, its header and buttons. Fonts are the local Fontsource files beside the pages (OFL). */
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage-grotesque-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Plex";src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex";src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Plex";src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"PlexMono";src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"PlexMono";src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+
+:root{
+  --bg:#f4f1fb; --surface:#ffffff; --sunk:#ece7f8; --ink:#17122c; --muted:#655e82; --line:#ddd6ef;
+  --accent:#7433dc; --accent-ink:#ffffff; --accent-soft:#ebe0ff;
+  --queued:#aaa3c6; --working:#f29d12; --review:#3f84f7; --merged:#10a960; --blocked:#e8476a;
+  --shadow:0 18px 50px -24px rgba(60,30,130,.45);
+  --display:"Bricolage","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"Plex","Segoe UI",system-ui,sans-serif;
+  --mono:"PlexMono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#110f1b; --surface:#1a1729; --sunk:#221e35; --ink:#f0ebff; --muted:#a49dc2; --line:#2e2947;
+    --accent:#c184ff; --accent-ink:#1a0f33; --accent-soft:#2b2146;
+    --queued:#5d567d; --working:#e39114; --review:#3b7be8; --merged:#0f9d59; --blocked:#dc4165;
+    --shadow:0 24px 60px -28px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#110f1b; --surface:#1a1729; --sunk:#221e35; --ink:#f0ebff; --muted:#a49dc2; --line:#2e2947;
+  --accent:#c184ff; --accent-ink:#1a0f33; --accent-soft:#2b2146;
+  --queued:#5d567d; --working:#e39114; --review:#3b7be8; --merged:#0f9d59; --blocked:#dc4165;
+  --shadow:0 24px 60px -28px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+@media (min-width:720px){.wrap{padding:0 32px}}
+h1,h2,h3{text-wrap:balance}
+
+/* header */
+.top{display:flex;align-items:center;gap:20px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em;white-space:nowrap}
+.brand img{width:34px;height:auto}
+.brand small{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.top nav{margin-left:auto;display:flex;gap:22px;align-items:center;font-weight:500;font-size:15px}
+.top nav a{text-decoration:none;color:var(--muted)}
+.top nav a:hover,.top nav a[aria-current="page"]{color:var(--ink)}
+.top nav a[aria-current="page"]{font-weight:600}
+@media (max-width:719px){.top nav a.hide-s{display:none}}
+.lang-link{font-weight:500;color:var(--ink)!important}
+.me{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.me .av{width:30px;height:30px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:11px 18px;font:600 15px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:transparent}
+.btn.danger{color:var(--blocked);border-color:color-mix(in srgb,var(--blocked) 45%,var(--line))}
+.btn.small{padding:7px 12px;font-size:13px}
+.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.soon{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;border-radius:99px;padding:1px 7px}
+
+/* the journey's bar: where this screen sits among the newcomer's gestures */
+.journey{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 28px;font:500 12px var(--mono);letter-spacing:.04em}
+.journey a{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+.journey a b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:99px;background:var(--sunk);color:var(--muted);font-weight:500}
+.journey a[aria-current="page"]{border-color:var(--accent);color:var(--ink)}
+.journey a[aria-current="page"] b{background:var(--accent);color:var(--accent-ink)}
+
+.eyebrow{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.page-title{font:800 clamp(32px,4.4vw,48px)/1.05 var(--display);letter-spacing:-.025em;margin:10px 0 12px}
+.lede{font-size:18px;color:var(--muted);max-width:60ch;margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:99px;font:600 11px var(--mono);color:#fff;background:hsl(var(--h,265) 62% 52%)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--body);padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:99px;background:var(--c)}
+.price{font-family:var(--mono);background:var(--sunk);border:1px dashed var(--line);border-radius:6px;padding:0 6px}
+code,.code{font-family:var(--mono);font-size:14px}
+.code{display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto}
+.code span{white-space:nowrap}
+.note{font-size:13px;color:var(--muted)}
+footer{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;padding:28px 0 36px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:56px}

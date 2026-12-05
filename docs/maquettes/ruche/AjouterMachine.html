@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Add a Machine</title>
+<link rel="stylesheet" href="parcours.css">
+<style>
+.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:18px}
+@media (min-width:1000px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.step{padding:24px;display:flex;flex-direction:column;gap:14px}
+.step h2{display:flex;align-items:center;gap:10px;font:700 20px var(--display);margin:0}
+.step h2 b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font:600 14px var(--mono)}
+.step p{margin:0}
+.os{display:flex;gap:6px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);font-weight:500;font-size:14px;color:var(--muted)}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[aria-disabled="true"]{opacity:.6}
+.files{display:grid;gap:8px}
+.file{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);text-decoration:none;background:var(--bg)}
+.file .mono{font-size:13px;color:var(--accent);font-weight:500;overflow-wrap:anywhere}
+.file .muted{font-size:13px}
+.code{font-size:13px;overflow:hidden}
+.code span{min-width:0;overflow-x:auto}
+.code .btn{flex-shrink:0}
+.term{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:10px;background:#17122c;color:#f0ebff;font:400 13px var(--mono)}
+.term .muted{color:#a49dc2}
+.term .big{font-size:22px;font-weight:500;letter-spacing:.12em;color:#c184ff}
+.confirm{border-color:var(--accent)}
+.ask{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:var(--accent-soft)}
+.ask .q{font:700 18px var(--display)}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.machine{font:600 18px var(--body)}
+.pair{font:500 20px var(--mono);letter-spacing:.12em;padding:4px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="Main.html"><img src="logo.webp" alt=""> <span data-i18n="brand">the hive</span> <small>rag3weaver</small></a>
+    <nav><a class="hide-s" href="Machines.html" data-i18n="machines">My machines</a><a class="hide-s" href="MonPlan.html" data-i18n="plan">My plan</a><a class="lang-link" href="#">Français</a><span class="me"><span class="av" style="--h:265">SP</span></span></nav>
+  </header>
+  <nav class="journey" data-i18n-aria="journeyLabel"><a href="Compte.html"><b>1</b><span data-i18n="j1"></span></a><a href="Plan.html"><b>2</b><span data-i18n="j2"></span></a><a href="AjouterMachine.html" aria-current="page"><b>3</b><span data-i18n="j3"></span></a><a href="Machines.html"><b>4</b><span data-i18n="j4"></span></a><a href="PremiereOuverture.html"><b>5</b><span data-i18n="j5"></span></a><a href="MonPlan.html"><b>6</b><span data-i18n="j6"></span></a></nav>
+  <main>
+    <div class="eyebrow" data-i18n="eyebrow"></div>
+    <h1 class="page-title" data-i18n="h"></h1>
+    <p class="lede" data-i18n="lede"></p>
+    <ol class="steps">
+      <li class="card step">
+        <h2><b>1</b><span data-i18n="s1"></span></h2>
+        <div class="os" role="tablist">
+          <span class="tab on" role="tab" aria-selected="true" data-i18n="linux"></span>
+          <span class="tab" role="tab" aria-disabled="true"><span data-i18n="mac"></span> <span class="soon" data-i18n="soon"></span></span>
+          <span class="tab" role="tab" aria-disabled="true"><span data-i18n="win"></span> <span class="soon" data-i18n="soon"></span></span>
+        </div>
+        <div class="files">
+          <a class="file" href="#"><span class="mono">rag3weaver_0.1.0_amd64.deb</span><span class="muted" data-i18n="deb"></span></a>
+          <a class="file" href="#"><span class="mono">rag3weaver-0.1.0.x86_64.rpm</span><span class="muted" data-i18n="rpm"></span></a>
+          <a class="file" href="#"><span class="mono">rag3weaver-0.1.0.AppImage</span><span class="muted" data-i18n="appimage"></span></a>
+        </div>
+      </li>
+      <li class="card step">
+        <h2><b>2</b><span data-i18n="s2"></span></h2>
+        <p data-i18n="install"></p>
+        <div class="code"><span>sudo apt install ./rag3weaver_0.1.0_amd64.deb</span><button class="btn small quiet" type="button" data-i18n="copy"></button></div>
+        <div class="code"><span>rag3weaver login</span><button class="btn small quiet" type="button" data-i18n="copy"></button></div>
+        <div class="term"><span class="muted">$ rag3weaver login</span><span data-i18n="termOpen"></span><span class="big">ABCD-1234</span></div>
+        <p class="note" data-i18n="shows"></p>
+      </li>
+      <li class="card step confirm">
+        <h2><b>3</b><span data-i18n="s3"></span></h2>
+        <div class="ask">
+          <p class="q" data-i18n="ask"></p>
+          <div class="who"><span class="machine">luciepc</span><span class="pill" style="--c:var(--review)"><i></i>Linux</span><span class="pair">ABCD-1234</span></div>
+          <p class="note" data-i18n="check"></p>
+          <div class="acts"><a class="btn primary" href="Machines.html" data-i18n="authorize"></a><a class="btn quiet" href="#" data-i18n="refuse"></a></div>
+        </div>
+      </li>
+    </ol>
+  </main>
+  <footer><span data-i18n="foot1"></span><span data-i18n="foot2"></span></footer>
+</div>
+<script>
+window.TEXTS = {
+ "en": {
+  "brand": "the hive",
+  "journeyLabel": "The newcomer’s journey",
+  "eyebrow": "Step 3 · add a machine",
+  "h": "Add a machine to your hive.",
+  "lede": "Install the app, then confirm here the code it shows. Your machine calls the hive; no port is opened on it, no tunnel to set up.",
+  "s1": "Download",
+  "linux": "Linux",
+  "mac": "macOS",
+  "win": "Windows",
+  "soon": "soon",
+  "deb": "Debian, Ubuntu",
+  "rpm": "Fedora, openSUSE",
+  "appimage": "any distribution",
+  "s2": "Install, then link",
+  "install": "Install the package, then open the app. On a machine without a screen, the terminal does the same:",
+  "shows": "The app or the terminal shows a code. Keep it in sight.",
+  "s3": "Confirm the code",
+  "ask": "This machine asks to join your hive",
+  "check": "Check that the code is the one your machine shows. Authorize only a machine you just set up.",
+  "authorize": "Authorize",
+  "refuse": "Refuse",
+  "copy": "Copy",
+  "termOpen": "Open rag3weaver.luciformresearch.com/link and confirm this code:"
+ },
+ "fr": {
+  "brand": "la ruche",
+  "journeyLabel": "Le parcours d’un nouveau venu",
+  "eyebrow": "Étape 3 · ajouter une machine",
+  "h": "Ajoutez une machine à votre ruche.",
+  "lede": "Installez l’application, puis confirmez ici le code qu’elle affiche. Votre machine appelle la ruche ; aucun port n’y est ouvert, aucun tunnel à poser.",
+  "s1": "Télécharger",
+  "linux": "Linux",
+  "mac": "macOS",
+  "win": "Windows",
+  "soon": "bientôt",
+  "deb": "Debian, Ubuntu",
+  "rpm": "Fedora, openSUSE",
+  "appimage": "toute distribution",
+  "s2": "Installer, puis relier",
+  "install": "Installez le paquet, puis ouvrez l’application. Sur une machine sans écran, le terminal fait de même :",
+  "shows": "L’application ou le terminal affiche un code. Gardez-le sous les yeux.",
+  "s3": "Confirmer le code",
+  "ask": "Cette machine demande à rejoindre votre ruche",
+  "check": "Vérifiez que le code est celui qu’affiche votre machine. N’autorisez qu’une machine que vous venez d’installer.",
+  "authorize": "Autoriser",
+  "refuse": "Refuser",
+  "copy": "Copier",
+  "termOpen": "Ouvrez rag3weaver.luciformresearch.com/link et confirmez ce code :"
+ }
+};
+
+</script>
+<script src="parcours.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My Machines</title>
+<link rel="stylesheet" href="parcours.css">
+<style>
+.head-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between}
+.sum{font:500 13px var(--mono);letter-spacing:.06em;color:var(--muted);margin:24px 0 10px;text-transform:uppercase}
+.list{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:720px;font-size:15px}
+th{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:14px 18px;border-bottom:1px solid var(--line)}
+td{padding:16px 18px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:last-child{text-align:right}
+tr.off td{color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:99px;background:var(--queued);margin-right:10px}
+.dot.on{background:var(--merged);box-shadow:0 0 0 4px color-mix(in srgb,var(--merged) 20%,transparent)}
+.avs{display:inline-flex;margin-right:6px;vertical-align:middle}
+.avs .av{width:24px;height:24px;font-size:10px;margin-left:-6px;box-shadow:0 0 0 2px var(--surface)}
+.avs .av:first-child{margin-left:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="Main.html"><img src="logo.webp" alt=""> <span data-i18n="brand">the hive</span> <small>rag3weaver</small></a>
+    <nav><a class="hide-s" href="Machines.html" data-i18n="machines" aria-current="page">My machines</a><a class="hide-s" href="MonPlan.html" data-i18n="plan">My plan</a><a class="lang-link" href="#">Français</a><span class="me"><span class="av" style="--h:265">SP</span></span></nav>
+  </header>
+  <nav class="journey" data-i18n-aria="journeyLabel"><a href="Compte.html"><b>1</b><span data-i18n="j1"></span></a><a href="Plan.html"><b>2</b><span data-i18n="j2"></span></a><a href="AjouterMachine.html"><b>3</b><span data-i18n="j3"></span></a><a href="Machines.html" aria-current="page"><b>4</b><span data-i18n="j4"></span></a><a href="PremiereOuverture.html"><b>5</b><span data-i18n="j5"></span></a><a href="MonPlan.html"><b>6</b><span data-i18n="j6"></span></a></nav>
+  <main>
+    <div class="head-row">
+      <div><div class="eyebrow" data-i18n="eyebrow"></div><h1 class="page-title" data-i18n="h"></h1><p class="lede" data-i18n="lede"></p></div>
+      <a class="btn primary" href="AjouterMachine.html">+ <span data-i18n="add"></span></a>
+    </div>
+    <p class="sum" data-i18n="sum"></p>
+    <div class="card list">
+      <table>
+        <thead><tr><th data-i18n="thName"></th><th data-i18n="thOs"></th><th data-i18n="thSeen"></th><th data-i18n="thVer"></th><th data-i18n="thAgents"></th><th></th></tr></thead>
+        <tbody>
+          <tr><td><span class="dot on"></span><b>luciepc</b></td><td>Linux</td><td data-i18n="now"></td><td class="mono">0.1.0</td><td><span class="avs"><span class="av" style="--h:210">C1</span><span class="av" style="--h:190">C2</span><span class="av" style="--h:150">RV</span></span> 3</td><td><a class="btn small danger" href="#" data-i18n="remove"></a></td></tr>
+          <tr><td><span class="dot on"></span><b>tablette</b></td><td>Linux</td><td data-i18n="min"></td><td class="mono">0.1.0</td><td><span class="avs"><span class="av" style="--h:330">UI</span></span> 1</td><td><a class="btn small danger" href="#" data-i18n="remove"></a></td></tr>
+          <tr class="off"><td><span class="dot"></span><b>mac-mini</b></td><td>macOS</td><td data-i18n="days"></td><td><span class="mono">0.0.9</span> <span class="pill" style="--c:var(--working)"><i></i><span data-i18n="update"></span></span></td><td>0</td><td><a class="btn small danger" href="#" data-i18n="remove"></a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" data-i18n="removeNote"></p>
+  </main>
+  <footer><span data-i18n="foot1"></span><span data-i18n="foot2"></span></footer>
+</div>
+<script>
+window.TEXTS = {
+ "en": {
+  "brand": "the hive",
+  "journeyLabel": "The newcomer’s journey",
+  "eyebrow": "Step 4 · your machines",
+  "h": "Your machines.",
+  "lede": "Every machine linked to your hive. Each one runs its own agents on its own code; you see them all here.",
+  "add": "Add a machine",
+  "sum": "3 machines · 4 agents working",
+  "thName": "Machine",
+  "thOs": "System",
+  "thSeen": "Last seen",
+  "thVer": "Version",
+  "thAgents": "Agents working",
+  "remove": "Remove",
+  "now": "now",
+  "min": "2 min ago",
+  "days": "3 days ago",
+  "update": "update available",
+  "online": "online",
+  "offline": "offline",
+  "removeNote": "Removing a machine revokes its licence at its next call; its code and its files stay on it, untouched."
+ },
+ "fr": {
+  "brand": "la ruche",
+  "journeyLabel": "Le parcours d’un nouveau venu",
+  "eyebrow": "Étape 4 · vos machines",
+  "h": "Vos machines.",
+  "lede": "Chaque machine reliée à votre ruche. Chacune fait tourner ses agents sur son propre code ; vous les voyez toutes ici.",
+  "add": "Ajouter une machine",
+  "sum": "3 machines · 4 agents au travail",
+  "thName": "Machine",
+  "thOs": "Système",
+  "thSeen": "Vue",
+  "thVer": "Version",
+  "thAgents": "Agents au travail",
+  "remove": "Retirer",
+  "now": "à l’instant",
+  "min": "il y a 2 min",
+  "days": "il y a 3 jours",
+  "update": "mise à jour disponible",
+  "online": "en ligne",
+  "offline": "hors ligne",
+  "removeNote": "Retirer une machine révoque sa licence à son prochain appel ; son code et ses fichiers y restent, intacts."
+ }
+};
+
+</script>
+<script src="parcours.js"></script>
+</body>
+</html>

@@ -159,7 +159,7 @@ h2{font-family:var(--display);font-weight:800;font-size:clamp(28px,3.6vw,44px);l
 .recap code{font:400 13px var(--mono);background:var(--sunk);padding:1px 6px;border-radius:5px}
 
 footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
-.flags{display:inline-flex;gap:2px}.flags button{border:0;background:transparent;font-size:16px;line-height:1;padding:3px 5px;border-radius:6px;cursor:pointer;opacity:.55}.flags button[aria-pressed="true"]{background:var(--sunk);opacity:1}
+.top nav a.lang-link{color:var(--ink)}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -171,7 +171,7 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
       <a class="hide-s" href="#board" data-i18n="navBoard">The board</a>
       <a class="hide-s" href="#team" data-i18n="navTeam">The team</a>
       <a class="hide-s" href="#night" data-i18n="navNight">A night</a>
-      <span class="flags" role="group" data-i18n-aria="language" aria-label="Language"><button type="button" lang="en" data-lang="en" aria-label="English">🇬🇧</button><button type="button" lang="fr" data-lang="fr" aria-label="Français">🇫🇷</button></span>
+      <a class="lang-link" href="#" lang="fr" hreflang="fr">Français</a>
       <span class="btn" aria-disabled="true" role="link"><span data-i18n="open">Open the hive</span> <span class="soon" data-i18n="soon">soon</span></span>
     </nav>
   </header>
@@ -253,7 +253,7 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  // ── The texts, declared in both languages (English first; French by the flags). ──
+  // ── The texts, declared in both languages (English first; French by the language link). ──
   const TEXTS = {
     en: {
       brand:"the hive", navBoard:"The board", navTeam:"The team", navNight:"A night", language:"Language", open:"Open the hive", soon:"soon",
@@ -463,12 +463,14 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
     document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = L()[e.dataset.i18n]; });
     document.querySelectorAll("[data-i18n-html]").forEach(e => { e.innerHTML = L()[e.dataset.i18nHtml]; });
     document.querySelectorAll("[data-i18n-aria]").forEach(e => { e.setAttribute("aria-label", L()[e.dataset.i18nAria]); });
-    document.querySelectorAll(".flags button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    document.querySelectorAll(".lang-link").forEach(a => { a.textContent = lang === "fr" ? "English" : "Français"; a.lang = a.hreflang = lang === "fr" ? "en" : "fr"; });
     btn.textContent = timer ? L().pause : L().play;
     roster(); tickets.forEach(t => { if (rows.has(t.id)) render(t); }); document.querySelectorAll("tr.arrive").forEach(tr => tr.classList.remove("arrive")); drawFeed(); counts();
   }
-  document.querySelectorAll(".flags button").forEach(b => b.addEventListener("click", () => {
-    lang = b.dataset.lang;
+  // The language link is the LR site's: it names the other language (Lucie, 5 December 2026: no more flags).
+  document.querySelectorAll(".lang-link").forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    lang = lang === "fr" ? "en" : "fr";
     try { localStorage.setItem("hive-lang", lang); } catch (e) { /* none */ }
     applyLang();
   }));

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hive Plans</title>
+<link rel="stylesheet" href="parcours.css">
+<style>
+.plans{display:grid;gap:20px;margin-top:28px}
+@media (min-width:820px){.plans{grid-template-columns:1fr 1fr}}
+.plan{padding:28px;display:flex;flex-direction:column;gap:12px}
+.plan h2{font:800 28px var(--display);margin:0}
+.plan p{margin:0}
+.plan.team{border-color:var(--accent)}
+.amount{font-size:22px;font-weight:600;margin:6px 0}
+.plan ul{margin:4px 0 10px;padding:0;list-style:none;display:grid;gap:8px}
+.plan li{padding-left:22px;position:relative}
+.plan li::before{content:"";position:absolute;left:0;top:8px;width:10px;height:10px;border-radius:3px;background:var(--merged)}
+.plan .btn{margin-top:auto}
+.stripe{margin:14px 0 0}
+.inference{margin-top:26px;padding:20px 22px;border-radius:14px;background:var(--accent-soft)}
+.inference h2{font:700 20px var(--display);margin:0 0 4px}
+.inference p{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="Main.html"><img src="logo.webp" alt=""> <span data-i18n="brand">the hive</span> <small>rag3weaver</small></a>
+    <nav><a class="hide-s" href="Machines.html" data-i18n="machines">My machines</a><a class="hide-s" href="MonPlan.html" data-i18n="plan">My plan</a><a class="lang-link" href="#">Français</a><span class="me"><span class="av" style="--h:265">SP</span></span></nav>
+  </header>
+  <nav class="journey" data-i18n-aria="journeyLabel"><a href="Compte.html"><b>1</b><span data-i18n="j1"></span></a><a href="Plan.html" aria-current="page"><b>2</b><span data-i18n="j2"></span></a><a href="AjouterMachine.html"><b>3</b><span data-i18n="j3"></span></a><a href="Machines.html"><b>4</b><span data-i18n="j4"></span></a><a href="PremiereOuverture.html"><b>5</b><span data-i18n="j5"></span></a><a href="MonPlan.html"><b>6</b><span data-i18n="j6"></span></a></nav>
+  <main>
+    <div class="eyebrow" data-i18n="eyebrow"></div>
+    <h1 class="page-title" data-i18n="h"></h1>
+    <p class="lede" data-i18n="lede"></p>
+    <div class="plans">
+      <section class="card plan">
+        <h2 data-i18n="soloN"></h2><p class="muted" data-i18n="soloF"></p>
+        <div class="amount"><span class="price">[PRICE]</span> <span class="muted" data-i18n="per"></span></div>
+        <ul><li data-i18n="f1"></li><li data-i18n="f2"></li><li data-i18n="f3"></li><li data-i18n="f4"></li></ul>
+        <a class="btn" href="AjouterMachine.html" data-i18n="chooseSolo"></a>
+      </section>
+      <section class="card plan team">
+        <h2 data-i18n="teamN"></h2><p class="muted" data-i18n="teamF"></p>
+        <div class="amount"><span class="price">[PRICE]</span> <span class="muted" data-i18n="perSeat"></span></div>
+        <ul><li data-i18n="t1"></li><li data-i18n="t2"></li><li data-i18n="t3"></li><li data-i18n="t4"></li></ul>
+        <a class="btn primary" href="AjouterMachine.html" data-i18n="chooseTeam"></a>
+      </section>
+    </div>
+    <p class="note stripe" data-i18n="stripe"></p>
+    <section class="inference"><h2 data-i18n="infT"></h2><p data-i18n-html="inf"></p></section>
+    <p class="note" data-i18n="prices"></p>
+  </main>
+  <footer><span data-i18n="foot1"></span><span data-i18n="foot2"></span></footer>
+</div>
+<script>
+window.TEXTS = {
+ "en": {
+  "brand": "the hive",
+  "journeyLabel": "The newcomer’s journey",
+  "eyebrow": "Step 2 · your plan",
+  "h": "Choose how your hive works.",
+  "lede": "Both plans run the whole hive on your machines. Payment by Stripe; your machines receive a signed licence.",
+  "soloN": "Solo",
+  "soloF": "For one person and their machines.",
+  "per": "per month",
+  "perSeat": "per seat, per month",
+  "teamN": "Team",
+  "teamF": "For a team: one hive, its members, their machines.",
+  "f1": "Swarms of agents, as many as your machines carry",
+  "f2": "The desktop app, the terminal and the server",
+  "f3": "Your code indexed, the memory that remembers",
+  "f4": "Your machines from the browser or the phone",
+  "t1": "Everything in Solo, for each member",
+  "t2": "Invitations and the team’s machines in one list",
+  "t3": "Seats added or removed at any time",
+  "t4": "One bill for the team",
+  "chooseSolo": "Choose Solo",
+  "chooseTeam": "Choose Team",
+  "stripe": "You go to Stripe to pay, then come back here.",
+  "infT": "Inference is not in the plan.",
+  "inf": "Your agents need a model. Bring your own keys or a local model, at no cost from us — or buy credits from <b>nect4r</b>, with the exact cost of every task.",
+  "prices": "Prices are placeholders until they are decided."
+ },
+ "fr": {
+  "brand": "la ruche",
+  "journeyLabel": "Le parcours d’un nouveau venu",
+  "eyebrow": "Étape 2 · votre plan",
+  "h": "Choisissez comment travaille votre ruche.",
+  "lede": "Les deux plans font tourner toute la ruche sur vos machines. Paiement par Stripe ; vos machines reçoivent une licence signée.",
+  "soloN": "Solo",
+  "soloF": "Pour une personne et ses machines.",
+  "per": "par mois",
+  "perSeat": "par siège, par mois",
+  "teamN": "Équipe",
+  "teamF": "Pour une équipe : une ruche, ses membres, leurs machines.",
+  "f1": "Des essaims d’agents, autant que vos machines en portent",
+  "f2": "L’application de bureau, le terminal et le serveur",
+  "f3": "Votre code indexé, la mémoire qui se souvient",
+  "f4": "Vos machines depuis le navigateur ou le téléphone",
+  "t1": "Tout ce que donne Solo, pour chaque membre",
+  "t2": "Les invitations et les machines de l’équipe dans une liste",
+  "t3": "Des sièges ajoutés ou retirés à tout moment",
+  "t4": "Une seule facture pour l’équipe",
+  "chooseSolo": "Choisir Solo",
+  "chooseTeam": "Choisir Équipe",
+  "stripe": "Vous passez par Stripe pour payer, puis revenez ici.",
+  "infT": "L’inférence n’est pas dans le plan.",
+  "inf": "Vos agents ont besoin d’un modèle. Apportez vos clés ou un modèle local, sans rien nous payer — ou achetez des crédits <b>nect4r</b>, avec le coût exact de chaque tâche.",
+  "prices": "Les prix sont des cases vides jusqu’à leur décision."
+ }
+};
+
+</script>
+<script src="parcours.js"></script>
+</body>
+</html>
