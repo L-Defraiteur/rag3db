@@ -7,6 +7,7 @@ use std::io::{Read,Write};
 use std::sync::{Arc,Mutex};
 use std::time::{Duration,Instant};
 const GRAPH:&str=r#"%% tool: at_turn_start
+%% description: Observe the host turn facts and classify a free input or a correlated answer
 %% param: turn json! -- existing JSON port, with host facts
 %% result: observe.result
 graph LR
@@ -26,6 +27,7 @@ fn a_declared_turn_graph_receives_the_human_interaction_without_optional_service
     })))})};
     let host=Arc::new(hote(d.path(),model).with_racines_de_code(roots).with_runs_root(d.path().join("runs")).with_user_token("interaction-human".into()));host.se_connaitre();let parent=host.hosted(&manifest).unwrap();host.with_backend(&parent,|_|()).unwrap();
     let graph=host.at_turn_start_graph().expect("the real host loads the declared replacement");
+    assert_eq!(graph.result(), ("observe", "result"), "the custom graph must be loaded, not a fallback");
     graph.instantiate(&json!({"turn":{"request":"synthetic","recent":"","recall":false,"scout":false,"threshold":0.5}})).expect("the existing JSON argument binds before execution");
     let memory=host.memoire_declaree(&parent).unwrap();let mode=host.scout_settings().mode;assert!(memory.is_none()&&mode=="off","no optional service activated");
     let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();let address=listener.local_addr().unwrap();let server=crate::daemon_host::DaemonServer::new(tiny_http::Server::from_listener(listener,None).unwrap(),4);
