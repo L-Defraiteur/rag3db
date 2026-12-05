@@ -303,9 +303,29 @@ fn the_journals(root: &Path) -> Vec<Value> {
 #[test]
 #[ignore = "passe réelle filmée sur le relais privé, jouée à la main : --features navigateur -- --ignored a_real_pass_of_the_shop_on"]
 fn a_real_pass_of_the_shop_on_the_declared_model() {
+    real_pass("a_real_pass_of_the_shop_on_the_declared_model", REQUEST, "passe-reelle-magasin");
+}
+
+/// **The request that asks for a catalogue** (c7, 5 December 2026, after the first real pass: asked a one-off question,
+/// the best agent rightly builds nothing). The customer asks for what others will query later, and for the answer to
+/// one question already; nothing of how.
+const CATALOGUE_REQUEST: &str = "Voici l'export de mon magasin (pieces/magasin-export-sale.xlsx) et la liste de nos produits (pieces/produits.json). Fais-en un catalogue que mes clients pourront interroger eux-mêmes, par exemple « céréales sans gluten à moins de 3 € », et donne-moi déjà la réponse à cette question.";
+
+/// **The real pass of the shop asked for a catalogue**, filmed, on the private declared model: the same harness, the
+/// request that asks for the durable deliverable. Its verdict says too whether a backend was created.
+#[cfg(feature = "openai-llm")]
+#[test]
+#[ignore = "passe réelle filmée sur le relais privé, jouée à la main : --features navigateur -- --ignored a_real_catalogue_pass"]
+fn a_real_catalogue_pass_of_the_shop_on_the_declared_model() {
+    real_pass("a_real_catalogue_pass_of_the_shop_on_the_declared_model", CATALOGUE_REQUEST, "passe-reelle-magasin-catalogue");
+}
+
+/// One real pass: the page, the request, the guarded model, the proofs.
+#[cfg(feature = "openai-llm")]
+fn real_pass(test_name: &str, request: &str, film_name: &str) {
     use crate::daemon_host::navigateur::{film::Film, navigateur_ou_saut, Navigateur};
     use std::sync::atomic::Ordering;
-    let Some(binary) = navigateur_ou_saut("a_real_pass_of_the_shop_on_the_declared_model") else {
+    let Some(binary) = navigateur_ou_saut(test_name) else {
         return;
     };
     let source = private_llm();
@@ -343,7 +363,7 @@ fn a_real_pass_of_the_shop_on_the_declared_model() {
     };
     let mut n = Navigateur::lancer(&binary);
     n.commande("Emulation.setDeviceMetricsOverride", json!({ "width": 1600, "height": 1000, "deviceScaleFactor": 1, "mobile": false }));
-    n.start_filming(Film::new(&proofs, "passe-reelle-magasin"));
+    n.start_filming(Film::new(&proofs, film_name));
     n.aller(&format!("{base}/ide/entrer?jeton=j"), "!!document.querySelector('[data-new-project]') && !!document.querySelector('#board [data-column]')");
     n.cliquer("[data-new-project]");
     n.attendre("!!document.querySelector('[data-new-project-dialog] input')", "the new project's dialog");
@@ -357,7 +377,7 @@ fn a_real_pass_of_the_shop_on_the_declared_model() {
     n.cliquer("[data-zone=\"left\"] [data-project=\"Magasin\"] > button");
     n.attendre("(document.querySelector('[data-board-scope]')?.innerText ?? '').includes('Magasin')", "the board scoped on the project");
     let ask_prototype = n.evaluer("document.querySelector('[data-ask]') instanceof HTMLTextAreaElement ? 'HTMLTextAreaElement' : 'HTMLInputElement'");
-    set_value(&mut n, "[data-ask]", REQUEST, ask_prototype.as_str().unwrap_or("HTMLInputElement"));
+    set_value(&mut n, "[data-ask]", request, ask_prototype.as_str().unwrap_or("HTMLInputElement"));
     std::thread::sleep(std::time::Duration::from_secs(2));
     n.cliquer("[data-launch]");
 
@@ -401,12 +421,14 @@ fn a_real_pass_of_the_shop_on_the_declared_model() {
     let named = |code: &str| conclusion.contains(code) || thread_text.contains(code) || products.get(code).is_some_and(|n| thread_text.contains(n.as_str()));
     let true_codes: Vec<String> = expected_answers["answers"].as_array().unwrap().iter().filter_map(|a| a["code"].as_str().map(str::to_string)).collect();
     let trap_codes: Vec<String> = expected_answers["traps"].as_object().unwrap().keys().cloned().collect();
+    let created_backends = journals.iter().flat_map(|j| j["evenements"].as_array().cloned().unwrap_or_default()).filter(|e| e["kind"] == "ToolCallStarted" && e["tool"] == "create_backend").count();
     let verdict = json!({
         "mode": "real", "model": expected, "port": port, "ended": ended, "minutes": started.elapsed().as_secs() / 60,
         "model_calls": calls.load(Ordering::SeqCst), "tokens": used.load(Ordering::SeqCst), "cap_tokens": cap,
         "guard": tripped.lock().unwrap().clone(), "film": film, "journals": journals.len(),
         "conclusion": conclusion, "true_answers_named": names(true_codes.clone()), "of_true_answers": true_codes.len(),
-        "traps_named": names(trap_codes), "request": REQUEST,
+        "traps_named": names(trap_codes), "request": request,
+        "backend_created": created_backends,
     });
     std::fs::write(proofs.join("verdict.json"), serde_json::to_vec_pretty(&verdict).unwrap()).unwrap();
     eprintln!("[passe-reelle] {}", serde_json::to_string_pretty(&verdict).unwrap());
