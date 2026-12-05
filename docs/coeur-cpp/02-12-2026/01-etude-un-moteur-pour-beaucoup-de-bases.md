@@ -14,10 +14,13 @@ Mesuré par l'API C, depuis le processus même, base vide ouverte, N bases :
 | File d'éviction du gestionnaire de tampon (`EvictionQueue`, `buffer_manager.h:64-68`) | 1/512 du tampon maximal : **150,6 Mio** au défaut de luciepc, 16,9 Mio à 8 Gio, 1,0 Mio à 16 Mio | mémoire **touchée** : le tableau `atomic<EvictionCandidate>[bufferPoolSize/4096]` est écrit en entier à la construction, la case vide `EMPTY` n'étant pas nulle |
 | Fils de l'ordonnanceur (`QueryProcessor`, `maxNumThreads`) | **24 fils** par base (481 pour 20 bases) | nombre de fils ; leurs piles ne sont pas touchées (aucun écart de RSS entre 1 et 24 fils) |
 | Région virtuelle du tampon (`VMRegion`, `maxDBSize`) | 8 Tio | espace d'adresses seulement |
+| Les index de clé primaire (`PrimaryKeyIndex::createNewIndex`) : 256 sous-index `HashIndex` par table, même vide, chacun avec ses deux `DiskArray` et une page de slots en mémoire | environ **51 Mio** par base (embarquement et Codex, profil Massif du 2 décembre ; ticket `docs/embarquement/tickets/2026-12-02-les-index-de-cle-primaire-reservent-plusieurs-mio-par-table-vide.md`) | mémoire allouée à l'ouverture, proportionnelle au nombre de tables à clé primaire |
 | Le reste (catalogue, gestionnaire de mémoire, fichiers) | environ **1 Mio** | mémoire touchée |
 
-Le plein texte (lucivy) n'explique qu'environ 4 Mio par base (lucivy, 2 décembre). Conclusion : **la file d'éviction et
-les fils font le coût marginal d'une base** ; le reste est petit. Les deux tiennent au gestionnaire de tampon et à
+Le plein texte (lucivy) n'explique qu'environ 4 Mio par base (lucivy, 2 décembre). Conclusion : **la file d'éviction,
+les fils et les index de clé primaire font le coût marginal d'une base** ; le reste est petit. Les deux premiers
+tiennent au tampon et à l'ordonnanceur, que l'`Engine` partage ; le troisième est propre à chaque base (ses tables)
+et ne se partage pas : il se rend paresseux (lot M0b). Les deux tiennent au gestionnaire de tampon et à
 l'ordonnanceur, aujourd'hui créés par chaque `Database` (`Database::initMembers`, `database.cpp:193-200`).
 
 ## 2. Comment font les moteurs établis
@@ -122,7 +125,8 @@ fermer : l'hôte (rag3weaver), qui sait quelles bases dorment ; le moteur offre 
 
 | Lot | Contenu | Seul utile ? |
 |---|---|---|
-| **M0** | La file d'éviction paresseuse (case vide nulle, tableau non écrit) | oui : 150 Mio de moins par processus |
+| **M0** | La file d'éviction paresseuse (case vide nulle, tableau non écrit ; lot de hotfixs, branche `eviction-queue-untouched-2`) | oui : 150 Mio de moins par processus |
+| **M0b** | Les index de clé primaire : leur réservation à l'ouverture rendue paresseuse, sans changer le format ni les garanties de reprise (lot de hotfixs, accord du 5 décembre ; M1 et M2 ne touchent pas la réservation des index) | oui : environ 51 Mio de moins par base |
 | **M1** | Les emplacements de fichiers stables dans le gestionnaire de tampon, le retrait à la fermeture | préparation |
 | **M2** | L'`Engine` (tampon et ordonnanceur partagés), le constructeur `Database(path, config, engine)`, l'API C | le cœur |
 | **M3** | L'API Rust (`Engine::open`), et l'hôte de rag3weaver qui ouvre ses bases dans un Engine | côté produit |
