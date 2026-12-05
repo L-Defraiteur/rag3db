@@ -206,8 +206,16 @@ witness_check() {
   # Attributes may stand on the same line (`#[test] fn x() {}`).
   hits=$(g grep -n -E "^[[:space:]]*(#\[[^]]*\][[:space:]]*)*(pub(\([a-z]+\))?[[:space:]]+)?(async[[:space:]]+)?fn[[:space:]]+$w[[:space:]]*(<[^>]*>)?[[:space:]]*\(" "$rev" -- 'extension/rag3weaver/*.rs' 2>/dev/null \
     | while IFS=: read -r _ path line rest; do
+        # An attribute over several lines (5 Dec. 2026, card-ack: `#[cfg_attr(` / `not(feature = "navigateur"),` /
+        # `ignore = "…"` / `)]`): from its closing `)]`, every line up to the `#[` that opens it is kept (40 at most).
         attrs=$(g show "$rev:$path" 2>/dev/null | awk -v l="$line" 'NR < l { a[NR] = $0 } END {
-          s = ""; for (i = l - 1; i >= 1; i--) { x = a[i]; gsub(/^[ \t]+/, "", x); if (x ~ /^#\[/ || x ~ /^\/\// || x ~ /^\)\]/ || x ~ /^"/) s = x " " s; else break }
+          s = ""; inside = 0
+          for (i = l - 1; i >= 1; i--) {
+            x = a[i]; gsub(/^[ \t]+/, "", x)
+            if (inside) { s = x " " s; if (x ~ /^#\[/ || ++inside > 40) inside = 0; continue }
+            if (x ~ /^\)\]/) { s = x " " s; inside = 1; continue }
+            if (x ~ /^#\[/ || x ~ /^\/\// || x ~ /^"/) s = x " " s; else break
+          }
           print s }')
         printf '%s\t%s %s\n' "$path" "$attrs" "${rest%%fn *}"
       done)
