@@ -43,3 +43,15 @@ attributs) doit voir ces mêmes lignes.
 Le test du pousseur, sur un arbre de fixture qui contient ce témoin avec son attribut sur quatre lignes : il est rouge
 avant le correctif (« pas un test »), puis il est accepté, et classé navigateur. Ensuite, le dépôt de `card-ack` tel
 quel, tête `bbf0305852`.
+
+## Le même angle mort, une seconde fois
+
+Le correctif de `witness_check` (21c7870b68) a laissé passer le dépôt de `card-ack`, mais le pousseur l'a rendu rouge
+ensuite : « pas vu ok à l'étape des témoins navigateur ». L'étape était verte, 120 sur 120, et **ce témoin n'y avait
+pas été joué**. `extension/rag3weaver/scripts/temoins_navigateur.sh` cherchait la marque par
+`grep 'feature = "navigateur"), ignore'`, sur une seule ligne. Le correctif, dans `card-ack-2`, lit l'attribut entier,
+de `#[cfg_attr(` à `)]`, avec son témoin `scripts/test_temoins_navigateur.sh`, rouge puis vert. Ce ticket se ferme
+quand `card-ack-2` atterrit.
+
+**La règle, pour la prochaine fois : tout script qui lit un attribut Rust le lit en entier**, de son `#[` à son `]`,
+sur autant de lignes qu'il en faut, et jamais par un motif d'une ligne.
