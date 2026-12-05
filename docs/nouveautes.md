@@ -1,5 +1,10 @@
 # Nouveautés
 
+- 5 décembre 2026 — **`read_document` lit une référence, une feuille ou une plage.** Il prend la référence que rend
+  `read_file` sur un document (`file:<source>/<chemin>@<empreinte>`) à la place du chemin, et la revérifie : une
+  référence d'une autre source est refusée, et un fichier changé depuis la référence aussi, en le disant. Sur un
+  classeur, `sheet` ne rend que les cellules d'une feuille (une feuille inconnue est refusée avec la liste des
+  feuilles), et `range` celles d'une plage en notation A1 (`A1:D20`).
 - 5 décembre 2026 — **Un agent lit les documents de son espace de travail.** `read_document` lit, par la source
   de l'appel, un texte, un Markdown, un CSV, le texte d'un PDF (sans OCR), un DOCX, un ODT, un PPTX ou les cellules
   d'un classeur (XLSX, XLSM, XLS, XLSB, ODS), en segments repérés (feuille et cellule, page, paragraphe, diapo),

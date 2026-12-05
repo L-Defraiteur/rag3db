@@ -32,8 +32,11 @@ pub fn available() -> bool {
     worker().is_some()
 }
 pub fn definition() -> Value {
-    json!({"name":"read_document","description":"Read an authorized workspace document as bounded text/cached values with source anchors. No data-backend import needed. TXT, MD, CSV, PDF text (no OCR), DOCX main body, ODT, PPTX slide text, XLSX/XLSM/XLS/XLSB/ODS cached cells. No macros, formulas or external links are executed. offset/limit page the segments; use returned sha256 to pin later pages. Unsupported byte sources and technical limits are explicit refusals.","inputSchema":{"type":"object","additionalProperties":false,"required":["path"],"properties":{
+    json!({"name":"read_document","description":"Read an authorized workspace document as bounded text/cached values with source anchors. No data-backend import needed. TXT, MD, CSV, PDF text (no OCR), DOCX main body, ODT, PPTX slide text, XLSX/XLSM/XLS/XLSB/ODS cached cells. No macros, formulas or external links are executed. offset/limit page the segments; use returned sha256 to pin later pages. Unsupported byte sources and technical limits are explicit refusals.","inputSchema":{"type":"object","additionalProperties":false,"oneOf":[{"required":["path"]},{"required":["ref"]}],"properties":{
     "path":{"type":"string","minLength":1,"description":"Relative virtual path in the current authorized workspace/source."},
+    "ref":{"type":"string","pattern":"^file:[^@]+@[0-9a-f]{16}$","description":"The reference read_file gave for this document (file:<source>/<path>@<16 hex>), in place of path; refused if it names another source or if the file changed since."},
+    "sheet":{"type":"string","minLength":1,"description":"A spreadsheet: only this sheet's cells."},
+    "range":{"type":"string","pattern":"^[A-Za-z]{1,3}[0-9]{1,7}(:[A-Za-z]{1,3}[0-9]{1,7})?$","description":"A spreadsheet: only the cells of this range of `sheet`, in A1 notation (A1:D20)."},
     "format":{"type":"string","enum":["txt","md","csv","pdf","docx","odt","pptx","xlsx","xlsm","xls","xlsb","ods"],"description":"Reader family; default is filename extension. The parser verifies the bytes; an extension alone does not prove a format."},
     "offset":{"type":"integer","minimum":0,"maximum":100000},"limit":{"type":"integer","minimum":1,"maximum":64},
     "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$","description":"Refuse Changed if the source differs from the earlier page."}
@@ -46,9 +49,21 @@ pub fn read(source: &dyn FileSource, args: Value) -> Result<Value, String> {
         .map_err(|e| e.to_string())?
         .validate(&args)
         .map_err(|e| e.to_string())?;
-    let path = args["path"]
-        .as_str()
-        .ok_or("read_document: path required")?;
+    // The path, given or taken from the reference, whose source must be this call's own.
+    let reference = args["ref"].as_str();
+    let path: String = match reference {
+        Some(r) => {
+            let (named, _hex) = r.strip_prefix("file:").and_then(|x| x.rsplit_once('@')).ok_or_else(|| format!("read_document: « {r} » is not a file reference"))?;
+            let (source_id, relative) = named.split_once('/').ok_or_else(|| format!("read_document: « {r} » names no path"))?;
+            let ours = crate::code::source_id(&source.cursor());
+            if source_id != ours {
+                return Err(format!("read_document: « {r} » belongs to the source « {source_id} », not to this call's « {ours} »"));
+            }
+            relative.to_string()
+        }
+        None => args["path"].as_str().ok_or("read_document: path or ref required")?.to_string(),
+    };
+    let path = path.as_str();
     let mut stream=match source.open_bytes(path)? {
         ByteRead::Stream(stream)=>stream,ByteRead::Unavailable=>return Err("Unavailable: this source provides no authorized byte stream; no local-disk or lossy-text fallback".into()),
         ByteRead::Missing=>return Err(format!("Missing: {path}")),
@@ -73,6 +88,11 @@ pub fn read(source: &dyn FileSource, args: Value) -> Result<Value, String> {
         return Err("Limit: document source exceeds 8 MiB".into());
     }
     let sha256 = format!("{:x}", Sha256::digest(&bytes));
+    if let Some(r) = reference {
+        if crate::code_tools::document_reference(source, path, &sha256) != r {
+            return Err(format!("Changed: {path} has changed since the reference {r}; read it again with read_file"));
+        }
+    }
     if args["sha256"]
         .as_str()
         .is_some_and(|wanted| wanted != sha256)
@@ -93,6 +113,7 @@ pub fn read(source: &dyn FileSource, args: Value) -> Result<Value, String> {
     let warnings = doc["warnings"]
         .as_array()
         .ok_or("Technical refusal: document worker returned no warning status")?;
+    let segments = &cells_of(segments, args["sheet"].as_str(), args["range"].as_str())?;
     let offset = (args["offset"].as_u64().unwrap_or(0) as usize).min(segments.len());
     let limit = args["limit"].as_u64().unwrap_or(32) as usize;
     let end = (offset + limit).min(segments.len());
@@ -102,6 +123,57 @@ pub fn read(source: &dyn FileSource, args: Value) -> Result<Value, String> {
         "next_offset":if end<segments.len(){Some(end)}else{None},"warnings":warnings.iter().take(16).collect::<Vec<_>>(),"warnings_total":warnings.len(),"warnings_remaining":warnings.len().saturating_sub(16)}}),
     )
 }
+/// A spreadsheet's segments kept to a sheet (`sheet`) or to a range of it (`range`, A1 notation); all of them otherwise.
+/// An unknown sheet is refused with the sheets there are; a range needs its sheet.
+fn cells_of(segments: &[Value], sheet: Option<&str>, range: Option<&str>) -> Result<Vec<Value>, String> {
+    let Some(sheet) = sheet else {
+        return match range {
+            Some(_) => Err("read_document: a range needs its sheet".into()),
+            None => Ok(segments.to_vec()),
+        };
+    };
+    let cell = |s: &Value| s["source"]["Cell"].clone();
+    let sheets: Vec<String> = segments.iter().filter_map(|s| cell(s)["sheet"].as_str().map(str::to_string)).fold(Vec::new(), |mut v, n| {
+        if !v.contains(&n) {
+            v.push(n);
+        }
+        v
+    });
+    if !sheets.iter().any(|n| n == sheet) {
+        return Err(format!("read_document: no sheet « {sheet} »; the sheets are {}", sheets.join(", ")));
+    }
+    let bounds = match range {
+        None => None,
+        Some(r) => {
+            let (a, b) = r.split_once(':').unwrap_or((r, r));
+            let (r0, c0) = a1(a)?;
+            let (r1, c1) = a1(b)?;
+            Some((r0.min(r1), c0.min(c1), r0.max(r1), c0.max(c1)))
+        }
+    };
+    Ok(segments
+        .iter()
+        .filter(|s| {
+            let c = cell(s);
+            c["sheet"] == sheet
+                && bounds.is_none_or(|(r0, c0, r1, c1)| {
+                    let (row, col) = (c["row"].as_u64().unwrap_or(u64::MAX), c["col"].as_u64().unwrap_or(u64::MAX));
+                    (r0..=r1).contains(&row) && (c0..=c1).contains(&col)
+                })
+        })
+        .cloned()
+        .collect())
+}
+
+/// `B4` → (row 3, column 1), counted from 0 as the anchors are.
+fn a1(at: &str) -> Result<(u64, u64), String> {
+    let letters: String = at.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    let digits = &at[letters.len()..];
+    let row: u64 = digits.parse().ok().filter(|r| *r > 0).ok_or_else(|| format!("read_document: « {at} » is not a cell (A1 notation)"))?;
+    let col = letters.to_ascii_uppercase().bytes().fold(0u64, |n, b| n * 26 + u64::from(b - b'A' + 1));
+    Ok((row - 1, col - 1))
+}
+
 fn run_worker(worker: &Path, format: &str, bytes: &[u8]) -> Result<Value, String> {
     let mut child = Command::new("/usr/bin/timeout")
         .args([
