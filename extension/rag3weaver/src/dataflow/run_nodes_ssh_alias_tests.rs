@@ -7,8 +7,17 @@ use std::sync::Arc;
 
 #[test]
 fn synthetic_ssh_alias_keeps_resolution_and_exposes_config_visibility() {
-    let evidence = std::path::PathBuf::from(std::env::var("TTY_SSH_DIAGNOSTIC_DIR").expect("répertoire privé explicite"));
-    assert!(!evidence.exists(), "ne pas écraser un reçu");
+    // Its receipt goes to the private folder given, never over an earlier one; without one, to a temporary folder,
+    // so that the witness plays in every pass.
+    let _temporary = tempfile::tempdir().unwrap();
+    let evidence = match std::env::var("TTY_SSH_DIAGNOSTIC_DIR") {
+        Ok(p) => {
+            let p = std::path::PathBuf::from(p);
+            assert!(!p.exists(), "ne pas écraser un reçu");
+            p
+        }
+        Err(_) => _temporary.path().join("receipt"),
+    };
     std::fs::create_dir_all(&evidence).unwrap();
     let root = evidence.join("workspace");
     let external = evidence.join("configuration-exterieure");
