@@ -157,151 +157,245 @@ h2{font-family:var(--display);font-weight:800;font-size:clamp(28px,3.6vw,44px);l
 .recap code{font:400 13px var(--mono);background:var(--sunk);padding:1px 6px;border-radius:5px}
 
 footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+.flags{display:inline-flex;gap:2px}.flags button{border:0;background:transparent;font-size:16px;line-height:1;padding:3px 5px;border-radius:6px;cursor:pointer;opacity:.55}.flags button[aria-pressed="true"]{background:var(--sunk);opacity:1}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="#top"><img src="logo.webp" alt=""> the hive <small>rag3weaver</small></a>
+    <a class="brand" href="#top"><img src="logo.webp" alt=""> <span data-i18n="brand">the hive</span> <small>rag3weaver</small></a>
     <nav>
-      <a class="hide-s" href="#board">The board</a>
-      <a class="hide-s" href="#team">The team</a>
-      <a class="hide-s" href="#night">A night</a>
-      <span class="btn" aria-disabled="true" role="link">Open the hive <span class="soon">soon</span></span>
+      <a class="hide-s" href="#board" data-i18n="navBoard">The board</a>
+      <a class="hide-s" href="#team" data-i18n="navTeam">The team</a>
+      <a class="hide-s" href="#night" data-i18n="navNight">A night</a>
+      <span class="flags" role="group" data-i18n-aria="language" aria-label="Language"><button type="button" lang="en" data-lang="en" aria-label="English">🇬🇧</button><button type="button" lang="fr" data-lang="fr" aria-label="Français">🇫🇷</button></span>
+      <span class="btn" aria-disabled="true" role="link"><span data-i18n="open">Open the hive</span> <span class="soon" data-i18n="soon">soon</span></span>
     </nav>
   </header>
 
   <main id="top">
     <div class="hero">
-      <div class="eyebrow">A work board whose tickets have agents on them</div>
-      <h1>Tickets that <em>close themselves.</em></h1>
-      <p class="lede">Write what you want. A swarm of agents takes the tickets, codes them, reviews each other and merges, all night if it has to. <b>You become the hive mind.</b></p>
+      <div class="eyebrow" data-i18n="eyebrow">A work board whose tickets have agents on them</div>
+      <h1 data-i18n-html="title">Tickets that <em>close themselves.</em></h1>
+      <p class="lede" data-i18n-html="lede">Write what you want. A swarm of agents takes the tickets, codes them, reviews each other and merges, all night if it has to. <b>You become the hive mind.</b></p>
       <div class="cta">
-        <span class="btn primary" aria-disabled="true" role="link">Open the hive <span class="soon">soon</span></span>
-        <a class="btn" href="#board">Watch a night go by ↓</a>
+        <span class="btn primary" aria-disabled="true" role="link"><span data-i18n="open">Open the hive</span> <span class="soon" data-i18n="soon">soon</span></span>
+        <a class="btn" href="#board" data-i18n="watch">Watch a night go by ↓</a>
       </div>
     </div>
 
     <div class="live" id="board">
       <div class="live-bar">
-        <div class="night"><div class="clock" id="clock">22:04</div><span id="phase">tonight</span></div>
-        <div class="stat"><b id="closed">0</b> tickets closed</div>
-        <div class="stat"><b id="busy">0</b> agents working</div>
-        <div class="stat zero"><b>0</b> humans awake</div>
+        <div class="night"><div class="clock" id="clock">22:04</div><span id="phase" data-i18n="tonight">tonight</span></div>
+        <div class="stat"><b id="closed">0</b> <span data-i18n="statClosed">tickets closed</span></div>
+        <div class="stat"><b id="busy">0</b> <span data-i18n="statBusy">agents working</span></div>
+        <div class="stat zero"><b>0</b> <span data-i18n="statHumans">humans awake</span></div>
         <div class="ctl"><button id="toggle" type="button">Pause</button></div>
       </div>
       <div class="live-body">
         <div class="board-scroll">
           <table>
-            <thead><tr><th>Ticket</th><th>Agents</th><th>Status</th><th>Progress</th><th class="col-pr">PR</th><th class="col-step">Last step</th></tr></thead>
-            <tbody class="group-head" style="--g:var(--working)"><tr><td colspan="6"><span class="dot"></span>In flight<span class="count" id="n-flight"></span></td></tr></tbody>
+            <thead><tr><th data-i18n="thTicket">Ticket</th><th data-i18n="thAgents">Agents</th><th data-i18n="thStatus">Status</th><th data-i18n="thProgress">Progress</th><th class="col-pr">PR</th><th class="col-step" data-i18n="thStep">Last step</th></tr></thead>
+            <tbody class="group-head" style="--g:var(--working)"><tr><td colspan="6"><span class="dot"></span><span data-i18n="gFlight">In flight</span><span class="count" id="n-flight"></span></td></tr></tbody>
             <tbody class="rows" id="g-flight" style="--g:var(--working)"></tbody>
-            <tbody class="group-head" style="--g:var(--queued)"><tr><td colspan="6"><span class="dot"></span>Queue<span class="count" id="n-queue"></span></td></tr></tbody>
+            <tbody class="group-head" style="--g:var(--queued)"><tr><td colspan="6"><span class="dot"></span><span data-i18n="gQueue">Queue</span><span class="count" id="n-queue"></span></td></tr></tbody>
             <tbody class="rows" id="g-queue" style="--g:var(--queued)"></tbody>
-            <tbody class="group-head" style="--g:var(--merged)"><tr><td colspan="6"><span class="dot"></span>Closed tonight<span class="count" id="n-closed"></span></td></tr></tbody>
+            <tbody class="group-head" style="--g:var(--merged)"><tr><td colspan="6"><span class="dot"></span><span data-i18n="gClosed">Closed tonight</span><span class="count" id="n-closed"></span></td></tr></tbody>
             <tbody class="rows" id="g-closed" style="--g:var(--merged)"></tbody>
           </table>
         </div>
         <aside class="feed" aria-live="off">
-          <h3><span class="pulse"></span>Live from the hive</h3>
+          <h3><span class="pulse"></span><span data-i18n="feedTitle">Live from the hive</span></h3>
           <ul id="feed"></ul>
         </aside>
       </div>
     </div>
-    <p class="under"><b>Nobody is driving this board.</b> It is a simulation of one night in the hive, with sample tickets: the same board your swarms keep while you sleep.</p>
+    <p class="under" data-i18n-html="under"><b>Nobody is driving this board.</b> It is a simulation of one night in the hive, with sample tickets: the same board your swarms keep while you sleep.</p>
 
     <section id="team">
-      <h2>A team with roles, not a chatbot.</h2>
-      <p class="sub">An orchestrator splits the work. Coders take tickets. A reviewer reads every pull request. A merge agent lands what is green. Here is what each one is doing right now, on the board above.</p>
+      <h2 data-i18n="teamTitle">A team with roles, not a chatbot.</h2>
+      <p class="sub" data-i18n="teamSub">An orchestrator splits the work. Coders take tickets. A reviewer reads every pull request. A merge agent lands what is green. Here is what each one is doing right now, on the board above.</p>
       <div class="team" id="roster"></div>
     </section>
 
     <section id="night">
-      <h2>What a night in the hive looks like.</h2>
-      <p class="sub">Three moments. Only the first one needs you.</p>
+      <h2 data-i18n="nightTitle">What a night in the hive looks like.</h2>
+      <p class="sub" data-i18n="nightSub">Three moments. Only the first one needs you.</p>
       <div class="night-line">
-        <div class="moment"><div class="hr">18:30 · YOU</div><h3>Say what you want</h3><p>A sentence, a spec, a customer email. The orchestrator turns it into tickets with their order and their dependencies.</p></div>
-        <div class="moment dark"><div class="hr">22:00 → 07:00 · THE SWARM</div><h3>They work it through</h3><p>Agents take tickets, write the code with its tests, open pull requests, review each other, fix, and merge. Several swarms, several projects, in parallel.</p></div>
-        <div class="moment"><div class="hr">07:30 · YOU AGAIN</div><h3>You know everything</h3><p>One page says what changed, why, and what the team learned on the way. The memory keeps it for the next night.</p></div>
+        <div class="moment"><div class="hr" data-i18n="m1hr">18:30 · YOU</div><h3 data-i18n="m1h">Say what you want</h3><p data-i18n="m1p">A sentence, a spec, a customer email. The orchestrator turns it into tickets with their order and their dependencies.</p></div>
+        <div class="moment dark"><div class="hr" data-i18n="m2hr">22:00 → 07:00 · THE SWARM</div><h3 data-i18n="m2h">They work it through</h3><p data-i18n="m2p">Agents take tickets, write the code with its tests, open pull requests, review each other, fix, and merge. Several swarms, several projects, in parallel.</p></div>
+        <div class="moment"><div class="hr" data-i18n="m3hr">07:30 · YOU AGAIN</div><h3 data-i18n="m3h">You know everything</h3><p data-i18n="m3p">One page says what changed, why, and what the team learned on the way. The memory keeps it for the next night.</p></div>
       </div>
       <div class="recap">
         <div>
-          <h3>This morning</h3>
-          <div class="big"><div><b>14</b>merged</div><div><b>1</b>blocked</div><div><b>7</b>things learned</div></div>
+          <h3 data-i18n="recapTitle">This morning</h3>
+          <div class="big"><div><b>14</b><span data-i18n="recapMerged">merged</span></div><div><b>1</b><span data-i18n="recapBlocked">blocked</span></div><div><b>7</b><span data-i18n="recapLearned">things learned</span></div></div>
         </div>
         <ul>
-          <li style="--c:var(--merged)"><i></i><span>The xlsx catalogue is ingested: 18 columns profiled, 2 312 vehicles, price and fuel filters live.</span></li>
-          <li style="--c:var(--merged)"><i></i><span>The blank screen without WebGPU is fixed: the engine falls back to WebGL in <code>src/engine/Engine.ts</code>.</span></li>
-          <li style="--c:var(--blocked)"><i></i><span>#44 is blocked: a 3D model file is missing from the drop. Everything else went around it.</span></li>
-          <li style="--c:var(--accent)"><i></i><span>Learned, and kept: scatter density belongs in a vertex attribute, not in a texture.</span></li>
+          <li style="--c:var(--merged)"><i></i><span data-i18n-html="r1">The xlsx catalogue is ingested: 18 columns profiled, 2 312 vehicles, price and fuel filters live.</span></li>
+          <li style="--c:var(--merged)"><i></i><span data-i18n-html="r2">The blank screen without WebGPU is fixed: the engine falls back to WebGL in <code>src/engine/Engine.ts</code>.</span></li>
+          <li style="--c:var(--blocked)"><i></i><span data-i18n-html="r3">#44 is blocked: a 3D model file is missing from the drop. Everything else went around it.</span></li>
+          <li style="--c:var(--accent)"><i></i><span data-i18n-html="r4">Learned, and kept: scatter density belongs in a vertex attribute, not in a texture.</span></li>
         </ul>
       </div>
     </section>
   </main>
 
   <footer>
-    <span>the hive · rag3weaver, a Luciform Research product. Sample data throughout.</span>
-    <span>Source-available (LRSL) · agent costs measured by nect4r</span>
+    <span data-i18n="foot1">the hive · rag3weaver, a Luciform Research product. Sample data throughout.</span>
+    <span data-i18n="foot2">Source-available (LRSL) · agent costs measured by nect4r</span>
   </footer>
 </div>
 
 <script>
 (function(){
   const $ = id => document.getElementById(id);
+  // ── The texts, declared in both languages (English first; French by the flags). ──
+  const TEXTS = {
+    en: {
+      brand:"the hive", navBoard:"The board", navTeam:"The team", navNight:"A night", language:"Language", open:"Open the hive", soon:"soon",
+      eyebrow:"A work board whose tickets have agents on them",
+      title:"Tickets that <em>close themselves.</em>",
+      lede:"Write what you want. A swarm of agents takes the tickets, codes them, reviews each other and merges, all night if it has to. <b>You become the hive mind.</b>",
+      watch:"Watch a night go by ↓", tonight:"tonight", statClosed:"tickets closed", statBusy:"agents working", statHumans:"humans awake",
+      thTicket:"Ticket", thAgents:"Agents", thStatus:"Status", thProgress:"Progress", thStep:"Last step",
+      gFlight:"In flight", gQueue:"Queue", gClosed:"Closed tonight", feedTitle:"Live from the hive",
+      under:"<b>Nobody is driving this board.</b> It is a simulation of one night in the hive, with sample tickets: the same board your swarms keep while you sleep.",
+      teamTitle:"A team with roles, not a chatbot.",
+      teamSub:"An orchestrator splits the work. Coders take tickets. A reviewer reads every pull request. A merge agent lands what is green. Here is what each one is doing right now, on the board above.",
+      nightTitle:"What a night in the hive looks like.", nightSub:"Three moments. Only the first one needs you.",
+      m1hr:"18:30 · YOU", m1h:"Say what you want", m1p:"A sentence, a spec, a customer email. The orchestrator turns it into tickets with their order and their dependencies.",
+      m2hr:"22:00 → 07:00 · THE SWARM", m2h:"They work it through", m2p:"Agents take tickets, write the code with its tests, open pull requests, review each other, fix, and merge. Several swarms, several projects, in parallel.",
+      m3hr:"07:30 · YOU AGAIN", m3h:"You know everything", m3p:"One page says what changed, why, and what the team learned on the way. The memory keeps it for the next night.",
+      recapTitle:"This morning", recapMerged:"merged", recapBlocked:"blocked", recapLearned:"things learned",
+      r1:"The xlsx catalogue is ingested: 18 columns profiled, 2 312 vehicles, price and fuel filters live.",
+      r2:"The blank screen without WebGPU is fixed: the engine falls back to WebGL in <code>src/engine/Engine.ts</code>.",
+      r3:"#44 is blocked: a 3D model file is missing from the drop. Everything else went around it.",
+      r4:"Learned, and kept: scatter density belongs in a vertex attribute, not in a texture.",
+      foot1:"the hive · rag3weaver, a Luciform Research product. Sample data throughout.", foot2:"Source-available (LRSL) · agent costs measured by nect4r",
+      pause:"Pause", play:"Play", unassigned:"unassigned", idle:"idle, watching the queue",
+      tickets: n => n + (n===1?" ticket":" tickets"), since: n => n + " since 22:00",
+      status:{todo:"Queued",working:"Working",review:"In review",merged:"Merged",blocked:"Blocked"},
+      step:{wait:"waiting for an agent", missing:"a 3D model file is missing", read:"reading the code", write:"writing code and tests", clean:"tests green, cleaning up", pr:"pull request open", found:"file found, back to work", fix:"one fix asked by the reviewer", merged:"merged · CI green", ticket:"reading the ticket"},
+      roles:{orch:"splits the work",c1:"backend",c2:"backend",fr:"front end",da:"data",rv:"reads every PR",mg:"lands what is green"},
+      names:{orch:"orchestrator",c1:"coder-1",c2:"coder-2",fr:"interface",da:"ingestion",rv:"reviewer-1",mg:"merge agent",hive:"the hive"},
+      say:{
+        newNight:() => "starts a new night",
+        blocked:a => `is blocked on <b>#${a.id}</b>: a file is missing`,
+        opened:a => `opened PR #${a.pr} for <b>#${a.id}</b>`,
+        found:a => `found the missing file for <b>#${a.id}</b>`,
+        fix:a => `asked for one fix on <b>#${a.id}</b>; @${a.who} is on it`,
+        merged:a => `merged <b>#${a.id}</b> · CI green`,
+        took:a => `took <b>#${a.id}</b> · ${a.title}`,
+        split:a => `split the next request into <b>#${a.a}</b> and <b>#${a.b}</b>`
+      },
+      now:{
+        blockedAsked:a => `blocked on <b>#${a.id}</b>, asked ingestion`, codes:a => `codes <b>#${a.id}</b> · ${a.p} %`, opened:a => `opened PR #${a.pr}`,
+        blocked:a => `blocked on <b>#${a.id}</b>`, unblocked:a => `unblocked <b>#${a.id}</b>`, reviews:a => `reviews PR #${a.pr} (<b>#${a.id}</b>)`,
+        merged:a => `merged <b>#${a.id}</b>`, took:a => `took <b>#${a.id}</b>`, split:a => `split a request into #${a.a} and #${a.b}`
+      },
+      pool:["Ingest the xlsx catalogue","A vehicle's photo gallery","The default spending cap","Price and fuel filters","Fall back to WebGL without WebGPU","Expose the scatter seed","Export an invoice as PDF","Keyboard shortcuts in the gallery","Deduplicate vehicles by VIN","Rate limit per customer key","Empty state of the search page","Nightly backup of the catalogue","Sort results by distance","Import dealer opening hours","Dark theme for the gallery","Retry failed webhooks"]
+    },
+    fr: {
+      brand:"la ruche", navBoard:"Le tableau", navTeam:"L’équipe", navNight:"Une nuit", language:"Langue", open:"Ouvrir la ruche", soon:"bientôt",
+      eyebrow:"Un tableau de travail dont les tickets ont des agents dessus",
+      title:"Des tickets qui <em>se ferment seuls.</em>",
+      lede:"Dites ce que vous voulez. Un essaim d’agents prend les tickets, les code, se relit et fusionne, toute la nuit s’il le faut. <b>Vous devenez l’esprit de la ruche.</b>",
+      watch:"Regarder passer une nuit ↓", tonight:"cette nuit", statClosed:"tickets fermés", statBusy:"agents au travail", statHumans:"humain éveillé",
+      thTicket:"Ticket", thAgents:"Agents", thStatus:"État", thProgress:"Avancement", thStep:"Dernier pas",
+      gFlight:"En vol", gQueue:"File", gClosed:"Fermés cette nuit", feedTitle:"En direct de la ruche",
+      under:"<b>Personne ne pilote ce tableau.</b> C’est la simulation d’une nuit dans la ruche, avec des tickets d’exemple : le même tableau que vos essaims tiennent pendant que vous dormez.",
+      teamTitle:"Une équipe avec des rôles, pas un chatbot.",
+      teamSub:"Un orchestrateur découpe le travail. Des codeurs prennent les tickets. Un relecteur lit chaque pull request. Un agent de merge fait atterrir ce qui est vert. Voici ce que chacun fait en ce moment, sur le tableau ci-dessus.",
+      nightTitle:"À quoi ressemble une nuit dans la ruche.", nightSub:"Trois moments. Seul le premier a besoin de vous.",
+      m1hr:"18:30 · VOUS", m1h:"Dites ce que vous voulez", m1p:"Une phrase, une spécification, le mail d’un client. L’orchestrateur en fait des tickets, avec leur ordre et leurs dépendances.",
+      m2hr:"22:00 → 07:00 · L’ESSAIM", m2h:"Ils le mènent à bout", m2p:"Les agents prennent les tickets, écrivent le code et ses tests, ouvrent des pull requests, se relisent, corrigent et fusionnent. Plusieurs essaims, plusieurs projets, en parallèle.",
+      m3hr:"07:30 · VOUS, DE NOUVEAU", m3h:"Vous savez tout", m3p:"Une page dit ce qui a changé, pourquoi, et ce que l’équipe a appris en chemin. La mémoire le garde pour la nuit suivante.",
+      recapTitle:"Ce matin", recapMerged:"fusionnés", recapBlocked:"bloqué", recapLearned:"choses apprises",
+      r1:"Le catalogue xlsx est ingéré : 18 colonnes profilées, 2 312 véhicules, les filtres prix et carburant en ligne.",
+      r2:"L’écran blanc sans WebGPU est corrigé : le moteur se replie sur WebGL dans <code>src/engine/Engine.ts</code>.",
+      r3:"#44 est bloqué : il manque un modèle 3D dans le dépôt. Tout le reste l’a contourné.",
+      r4:"Appris, et gardé : la densité du scatter va dans un attribut de sommet, pas dans une texture.",
+      foot1:"la ruche · rag3weaver, un produit de Luciform Research. Données d’exemple partout.", foot2:"Source disponible (LRSL) · coût des agents mesuré par nect4r",
+      pause:"Pause", play:"Lecture", unassigned:"sans agent", idle:"au repos, surveille la file",
+      tickets: n => n + (n<=1?" ticket":" tickets"), since: n => n + " depuis 22:00",
+      status:{todo:"En file",working:"En cours",review:"En revue",merged:"Fusionné",blocked:"Bloqué"},
+      step:{wait:"attend un agent", missing:"il manque un modèle 3D", read:"lit le code", write:"écrit le code et les tests", clean:"tests verts, range", pr:"pull request ouverte", found:"fichier trouvé, reprend", fix:"un correctif demandé par le relecteur", merged:"fusionné · CI verte", ticket:"lit le ticket"},
+      roles:{orch:"découpe le travail",c1:"backend",c2:"backend",fr:"front",da:"données",rv:"lit chaque PR",mg:"fait atterrir ce qui est vert"},
+      names:{orch:"orchestrateur",c1:"codeur-1",c2:"codeur-2",fr:"interface",da:"ingestion",rv:"relecteur-1",mg:"agent de merge",hive:"la ruche"},
+      say:{
+        newNight:() => "commence une nouvelle nuit",
+        blocked:a => `est bloqué sur <b>#${a.id}</b> : il manque un fichier`,
+        opened:a => `a ouvert la PR #${a.pr} pour <b>#${a.id}</b>`,
+        found:a => `a trouvé le fichier manquant de <b>#${a.id}</b>`,
+        fix:a => `demande un correctif sur <b>#${a.id}</b> ; @${a.who} s’en occupe`,
+        merged:a => `a fusionné <b>#${a.id}</b> · CI verte`,
+        took:a => `a pris <b>#${a.id}</b> · ${a.title}`,
+        split:a => `a découpé la demande suivante en <b>#${a.a}</b> et <b>#${a.b}</b>`
+      },
+      now:{
+        blockedAsked:a => `bloqué sur <b>#${a.id}</b>, a demandé à ingestion`, codes:a => `code <b>#${a.id}</b> · ${a.p} %`, opened:a => `a ouvert la PR #${a.pr}`,
+        blocked:a => `bloqué sur <b>#${a.id}</b>`, unblocked:a => `a débloqué <b>#${a.id}</b>`, reviews:a => `relit la PR #${a.pr} (<b>#${a.id}</b>)`,
+        merged:a => `a fusionné <b>#${a.id}</b>`, took:a => `a pris <b>#${a.id}</b>`, split:a => `a découpé une demande en #${a.a} et #${a.b}`
+      },
+      pool:["Ingérer le catalogue xlsx","La galerie photo d’un véhicule","Le plafond de dépenses par défaut","Filtres prix et carburant","Repli sur WebGL sans WebGPU","Exposer la graine du scatter","Exporter une facture en PDF","Raccourcis clavier de la galerie","Dédoublonner les véhicules par VIN","Limite de débit par clé client","État vide de la page de recherche","Sauvegarde nocturne du catalogue","Trier les résultats par distance","Importer les horaires des concessions","Thème sombre de la galerie","Relancer les webhooks échoués"]
+    }
+  };
+  let lang = "en";
+  try { if (localStorage.getItem("hive-lang") === "fr") lang = "fr"; } catch (e) { /* none */ }
+  const L = () => TEXTS[lang];
+
+  // ── Chance: Math.random, or under #t-N a fixed seed, so that the instant N is always the same board. ──
+  const frozen = (location.hash.match(/^#t-(\d+)$/) || [])[1];
+  let seed = 1205;
+  const random = frozen === undefined ? Math.random : () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+
   const AGENTS = {
-    orch:{n:"orchestrator",r:"splits the work",i:"OR",h:275},
-    c1:{n:"coder-1",r:"backend",i:"C1",h:210},
-    c2:{n:"coder-2",r:"backend",i:"C2",h:190},
-    fr:{n:"interface",r:"front end",i:"UI",h:330},
-    da:{n:"ingestion",r:"data",i:"DA",h:28},
-    rv:{n:"reviewer-1",r:"reads every PR",i:"RV",h:150},
-    mg:{n:"merge agent",r:"lands what is green",i:"MG",h:120}
+    orch:{i:"OR",h:275}, c1:{i:"C1",h:210}, c2:{i:"C2",h:190}, fr:{i:"UI",h:330}, da:{i:"DA",h:28}, rv:{i:"RV",h:150}, mg:{i:"MG",h:120}
   };
   const WORKERS = ["c1","c2","fr","da"];
-  const POOL = [
-    ["Ingest the xlsx catalogue","data","da"],["A vehicle's photo gallery","front","fr"],["The default spending cap","billing","c1"],
-    ["Price and fuel filters","search","c2"],["Fall back to WebGL without WebGPU","engine","c1"],["Expose the scatter seed","engine","c2"],
-    ["Export an invoice as PDF","billing","c1"],["Keyboard shortcuts in the gallery","front","fr"],["Deduplicate vehicles by VIN","data","da"],
-    ["Rate limit per customer key","api","c2"],["Empty state of the search page","front","fr"],["Nightly backup of the catalogue","ops","c1"],
-    ["Sort results by distance","search","c2"],["Import dealer opening hours","data","da"],["Dark theme for the gallery","front","fr"],
-    ["Retry failed webhooks","api","c1"]
-  ];
-  const LABEL = {todo:"Queued",working:"Working",review:"In review",merged:"Merged",blocked:"Blocked"};
+  const POOL = [["data","da"],["front","fr"],["billing","c1"],["search","c2"],["engine","c1"],["engine","c2"],["billing","c1"],["front","fr"],["data","da"],["api","c2"],["front","fr"],["ops","c1"],["search","c2"],["data","da"],["front","fr"],["api","c1"]];
   const VAR = {todo:"--queued",working:"--working",review:"--review",merged:"--merged",blocked:"--blocked"};
   let nextId = 47, nextPr = 58, pool = 0, minutes = 22*60+4, closed = 0, timer = null;
-  const tickets = [], rows = new Map(), now = {};
-  const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+  const tickets = [], rows = new Map(), now = {}, feed = [];
+  const rnd = (a,b) => a + Math.floor(random()*(b-a+1));
   const hhmm = () => { const m = ((minutes % 1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
-  const av = k => `<span class="av" style="--h:${AGENTS[k].h}" title="${AGENTS[k].n}">${AGENTS[k].i}</span>`;
+  const name = k => L().names[k];
+  const av = k => `<span class="av" style="--h:${AGENTS[k].h}" title="${name(k)}">${AGENTS[k].i}</span>`;
+  const title = t => L().pool[t.p];
 
   function add(status){
-    const p = POOL[pool++ % POOL.length];
-    const t = {id:nextId++, title:p[0], tag:p[1], pref:p[2], status:status||"todo", agent:null, rev:false, progress:0, pr:null, step:"waiting for an agent", ticks:0, fixed:false, willBlock: p[0].indexOf("gallery")>=0 && Math.random()<.6};
+    const k = pool++ % POOL.length, p = POOL[k];
+    const t = {id:nextId++, p:k, tag:p[0], pref:p[1], status:status||"todo", agent:null, rev:false, progress:0, pr:null, step:"wait", ticks:0, fixed:false, willBlock: TEXTS.en.pool[k].indexOf("gallery")>=0 && random()<.6};
     tickets.push(t); return t;
   }
-  function say(who, text){
-    const li = document.createElement("li");
-    li.innerHTML = `<time>${hhmm()}</time><span><b>${who}</b> ${text}</span>`;
-    $("feed").prepend(li);
-    while ($("feed").children.length > 8) $("feed").lastChild.remove();
+  // The feed keeps what was said, not its words: a change of language says it again.
+  function say(who, key, args){
+    feed.unshift({at:hhmm(), who, key, args});
+    if (feed.length > 8) feed.length = 8;
+    drawFeed();
   }
+  function drawFeed(){
+    $("feed").innerHTML = feed.map(f => { const w = f.who === "hive" ? name("hive") : f.who === "mg" ? name("mg") : f.who === "orch" ? name("orch") : "@" + name(f.who); return `<li><time>${f.at}</time><span><b>${w}</b> ${L().say[f.key](Object.assign({}, f.args, f.args && f.args.tk ? {title: title(f.args.tk)} : {}, f.args && f.args.whoKey ? {who: name(f.args.whoKey)} : {}))}</span></li>`; }).join("");
+  }
+  function setNow(k, key, args){ now[k] = {key, args}; }
   function render(t, moved){
     let tr = rows.get(t.id);
     if (!tr){
       tr = document.createElement("tr");
       tr.innerHTML = `<td><span class="tid">#${t.id}</span><span class="ttl"></span><span class="tag"></span></td><td><span class="who"></span></td><td class="status"><span class="pill"></span></td><td><span class="prog"><span class="bar"><i></i></span><span class="pct"></span></span></td><td class="col-pr"><span class="step pr"></span></td><td class="col-step"><span class="step last"></span></td>`;
-      tr.querySelector(".ttl").textContent = t.title; tr.querySelector(".tag").textContent = t.tag;
+      tr.querySelector(".tag").textContent = t.tag;
       rows.set(t.id, tr); moved = true;
     }
-    const s = `var(${VAR[t.status]})`;
-    tr.style.setProperty("--s", s);
-    tr.querySelector(".pill").textContent = LABEL[t.status];
-    tr.querySelector(".who").innerHTML = (t.agent ? av(t.agent) : "") + (t.rev ? av("rv") : "") + (t.status==="merged" ? av("mg") : "") + (t.agent ? "" : "<span>unassigned</span>");
+    tr.querySelector(".ttl").textContent = title(t);
+    tr.style.setProperty("--s", `var(${VAR[t.status]})`);
+    tr.querySelector(".pill").textContent = L().status[t.status];
+    tr.querySelector(".who").innerHTML = (t.agent ? av(t.agent) : "") + (t.rev ? av("rv") : "") + (t.status==="merged" ? av("mg") : "") + (t.agent ? "" : `<span>${L().unassigned}</span>`);
     tr.querySelector(".bar i").style.width = t.progress + "%";
     tr.querySelector(".pct").textContent = t.progress + " %";
     tr.querySelector(".pr").textContent = t.pr ? "#" + t.pr : "—";
-    tr.querySelector(".last").textContent = t.step;
+    tr.querySelector(".last").textContent = L().step[t.step];
     const g = t.status==="todo" ? "g-queue" : t.status==="merged" ? "g-closed" : "g-flight";
     const body = $(g);
     if (tr.parentNode !== body){ g==="g-closed" ? body.prepend(tr) : body.append(tr); moved = true; }
@@ -309,37 +403,36 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
   }
   function counts(){
     const q = $("g-queue").children.length, f = $("g-flight").children.length;
-    $("n-queue").textContent = q + (q===1?" ticket":" tickets");
-    $("n-flight").textContent = f + (f===1?" ticket":" tickets");
-    $("n-closed").textContent = closed + " since 22:00";
+    $("n-queue").textContent = L().tickets(q);
+    $("n-flight").textContent = L().tickets(f);
+    $("n-closed").textContent = L().since(closed);
     $("closed").textContent = closed;
     $("clock").textContent = hhmm();
     const busy = new Set();
     tickets.forEach(t => { if (t.status==="working"||t.status==="blocked") busy.add(t.agent); if (t.status==="review") busy.add("rv"); });
     $("busy").textContent = busy.size;
-    Object.keys(AGENTS).forEach(k => { const el = $("now-"+k); if (el) el.innerHTML = now[k] || "idle, watching the queue"; });
+    Object.keys(AGENTS).forEach(k => { const el = $("now-"+k); if (el) el.innerHTML = now[k] ? L().now[now[k].key](now[k].args) : L().idle; });
   }
   function tick(){
     minutes += rnd(5,9);
-    if (minutes >= 24*60 + 7*60 + 30){ minutes = 22*60 + rnd(0,6); closed = 0; say("the hive","starts a new night"); }
+    if (minutes >= 24*60 + 7*60 + 30){ minutes = 22*60 + rnd(0,6); closed = 0; say("hive","newNight"); }
     Object.keys(now).forEach(k => delete now[k]);
     tickets.slice().forEach(t => {
-      const a = t.agent && AGENTS[t.agent].n;
       if (t.status==="working"){
-        if (t.willBlock && t.progress > 45){ t.status="blocked"; t.willBlock=false; t.ticks=0; t.step="a 3D model file is missing"; say("@"+a,`is blocked on <b>#${t.id}</b>: a file is missing`); now[t.agent]=`blocked on <b>#${t.id}</b>, asked ingestion`; render(t); return; }
+        if (t.willBlock && t.progress > 45){ t.status="blocked"; t.willBlock=false; t.ticks=0; t.step="missing"; say(t.agent,"blocked",{id:t.id}); setNow(t.agent,"blockedAsked",{id:t.id}); render(t); return; }
         t.progress = Math.min(100, t.progress + rnd(11,27));
-        t.step = t.progress < 40 ? "reading the code" : t.progress < 75 ? "writing code and tests" : "tests green, cleaning up";
-        now[t.agent] = `codes <b>#${t.id}</b> · ${t.progress} %`;
-        if (t.progress >= 100){ t.status="review"; t.rev=true; t.ticks=0; if(!t.pr) t.pr = nextPr++; t.step="pull request open"; say("@"+a,`opened PR #${t.pr} for <b>#${t.id}</b>`); now[t.agent]=`opened PR #${t.pr}`; }
+        t.step = t.progress < 40 ? "read" : t.progress < 75 ? "write" : "clean";
+        setNow(t.agent,"codes",{id:t.id,p:t.progress});
+        if (t.progress >= 100){ t.status="review"; t.rev=true; t.ticks=0; if(!t.pr) t.pr = nextPr++; t.step="pr"; say(t.agent,"opened",{id:t.id,pr:t.pr}); setNow(t.agent,"opened",{pr:t.pr}); }
         render(t);
       } else if (t.status==="blocked"){
-        t.ticks++; now[t.agent]=`blocked on <b>#${t.id}</b>`;
-        if (t.ticks>=2){ t.status="working"; t.step="file found, back to work"; say("@ingestion",`found the missing file for <b>#${t.id}</b>`); now.da = now.da || `unblocked <b>#${t.id}</b>`; render(t); }
+        t.ticks++; setNow(t.agent,"blocked",{id:t.id});
+        if (t.ticks>=2){ t.status="working"; t.step="found"; say("da","found",{id:t.id}); if (!now.da) setNow("da","unblocked",{id:t.id}); render(t); }
       } else if (t.status==="review"){
-        t.ticks++; now.rv = `reviews PR #${t.pr} (<b>#${t.id}</b>)`;
+        t.ticks++; setNow("rv","reviews",{id:t.id,pr:t.pr});
         if (t.ticks>=2){
-          if (!t.fixed && Math.random()<.3){ t.fixed=true; t.status="working"; t.rev=false; t.progress=72; t.step="one fix asked by the reviewer"; say("@reviewer-1",`asked for one fix on <b>#${t.id}</b>; @${a} is on it`); render(t); }
-          else { t.status="merged"; t.rev=false; t.progress=100; t.step="merged · CI green"; closed++; say("merge agent",`merged <b>#${t.id}</b> · CI green`); now.mg=`merged <b>#${t.id}</b>`; render(t, true); }
+          if (!t.fixed && random()<.3){ t.fixed=true; t.status="working"; t.rev=false; t.progress=72; t.step="fix"; say("rv","fix",{id:t.id,whoKey:t.agent}); render(t); }
+          else { t.status="merged"; t.rev=false; t.progress=100; t.step="merged"; closed++; say("mg","merged",{id:t.id}); setNow("mg","merged",{id:t.id}); render(t, true); }
         }
       }
     });
@@ -349,27 +442,46 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;font
       const t = todo[0];
       const free = WORKERS.filter(w => !taken.has(w));
       const who = free.indexOf(t.pref)>=0 ? t.pref : free[0];
-      if (who){ t.agent=who; t.status="working"; t.progress=rnd(4,9); t.step="reading the ticket"; say("@"+AGENTS[who].n,`took <b>#${t.id}</b> · ${t.title}`); now[who]=`took <b>#${t.id}</b>`; render(t); }
+      if (who){ t.agent=who; t.status="working"; t.progress=rnd(4,9); t.step="ticket"; say(who,"took",{id:t.id,tk:t}); setNow(who,"took",{id:t.id}); render(t); }
     }
     if (tickets.filter(t => t.status==="todo").length < 2){
       const a = add(), b = add(); render(a); render(b);
-      say("orchestrator",`split the next request into <b>#${a.id}</b> and <b>#${b.id}</b>`); now.orch=`split a request into #${a.id} and #${b.id}`;
+      say("orch","split",{a:a.id,b:b.id}); setNow("orch","split",{a:a.id,b:b.id});
     }
     const done = $("g-closed");
     while (done.children.length > 5){ const tr = done.lastChild; tr.remove(); rows.forEach((v,k) => { if (v===tr){ rows.delete(k); const i = tickets.findIndex(x => x.id===k); if (i>=0) tickets.splice(i,1); } }); }
     counts();
   }
+  function roster(){
+    $("roster").innerHTML = Object.keys(AGENTS).map(k => `<div class="mate"><span class="av" style="--h:${AGENTS[k].h}">${AGENTS[k].i}</span><div><strong>${name(k)}</strong><em>${L().roles[k]}</em></div><div class="now" id="now-${k}"></div></div>`).join("");
+  }
+  const btn = $("toggle");
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = L()[e.dataset.i18n]; });
+    document.querySelectorAll("[data-i18n-html]").forEach(e => { e.innerHTML = L()[e.dataset.i18nHtml]; });
+    document.querySelectorAll("[data-i18n-aria]").forEach(e => { e.setAttribute("aria-label", L()[e.dataset.i18nAria]); });
+    document.querySelectorAll(".flags button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    btn.textContent = timer ? L().pause : L().play;
+    roster(); tickets.forEach(t => { if (rows.has(t.id)) render(t); }); document.querySelectorAll("tr.arrive").forEach(tr => tr.classList.remove("arrive")); drawFeed(); counts();
+  }
+  document.querySelectorAll(".flags button").forEach(b => b.addEventListener("click", () => {
+    lang = b.dataset.lang;
+    try { localStorage.setItem("hive-lang", lang); } catch (e) { /* none */ }
+    applyLang();
+  }));
 
-  $("roster").innerHTML = Object.keys(AGENTS).map(k => `<div class="mate"><span class="av" style="--h:${AGENTS[k].h}">${AGENTS[k].i}</span><div><strong>${AGENTS[k].n}</strong><em>${AGENTS[k].r}</em></div><div class="now" id="now-${k}"></div></div>`).join("");
+  roster();
   for (let i=0;i<4;i++) render(add());
-  for (let i=0;i<9;i++) tick();
+  for (let i=0;i<9 + (frozen === undefined ? 0 : Number(frozen));i++) tick();
   document.querySelectorAll("tr.arrive").forEach(tr => tr.classList.remove("arrive"));
 
-  const btn = $("toggle");
-  function play(on){ if (on && !timer){ timer = setInterval(tick, 1500); btn.textContent="Pause"; } else if (!on && timer){ clearInterval(timer); timer=null; btn.textContent="Play"; } }
+  function play(on){ if (on && !timer){ timer = setInterval(tick, 1500); btn.textContent=L().pause; } else if (!on && timer){ clearInterval(timer); timer=null; btn.textContent=L().play; } }
   btn.addEventListener("click", () => play(!timer));
+  applyLang();
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (calm){ btn.textContent="Play"; } else { play(true); }
+  // A frozen instant (#t-N) stays still, as the reduced motion does.
+  if (calm || frozen !== undefined){ btn.textContent=L().play; } else { play(true); }
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (timer){ clearInterval(timer); timer=null; btn.dataset.auto="1"; } } else if (btn.dataset.auto){ delete btn.dataset.auto; play(true); } });
 })();
 </script>
