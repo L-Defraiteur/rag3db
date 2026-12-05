@@ -37,7 +37,7 @@
    "brings": "the line and where it was read"
   }
  ],
- "missing": {
+ "awaits": {
   "step": "a search restricted to the lines changed between two explicit revisions (base, A's head)",
   "state": "no offered tool takes the two revisions or a diff restriction (search_code, grep_files, search_in_files: scope, path_prefix, view, filter_condition only); not declared until the product offers it"
  }
