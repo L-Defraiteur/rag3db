@@ -85,7 +85,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
 - **Ce qui y passe** : les événements du fil (ceux du bus qui nourrissent déjà `/ide/flux`), et les appels de l'IDE
   (`/ide/call`), c'est-à-dire ce que l'IDE local échange déjà avec l'hôte. Rien d'autre : pas de shell distant, pas de
   fichier hors de ce que l'IDE montre.
-- **Ce que le hub ne voit jamais** (la passerelle d'inférence et l'embarquement de nect4r sont à part, § 6) : le code et les fichiers au repos, les secrets et les clés (le coffre ne sort pas de
+- **Ce que le hub ne voit jamais** (la passerelle d'inférence, l'embarquement de nect4r et le service d'index sont à part, §§ 6 et 7) : le code et les fichiers au repos, les secrets et les clés (le coffre ne sort pas de
   la machine), les jetons des connecteurs. **Ce qu'il voit** dans la première forme : le contenu qui transite, en
   mémoire, jamais écrit.
 - **Le chiffrement de bout en bout**, à étudier en deuxième temps : la machine a une paire de clés X25519, dont la
@@ -153,8 +153,9 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
   - **« Se connecter à un fournisseur » est un connecteur** (le format de t0w3r-main), sans fournisseur promis. Les
     conditions de chaque fournisseur se vérifient avant tout code. Pour ChatGPT, la décision du 5 décembre de ne pas
     embarquer `siwc-proxy` tient.
-  - **Ce qui sort de la machine, dit honnêtement.** Pour être indexé, le texte du code part à l'embarquement : chez
-    nous par défaut, chez le fournisseur de la clé de l'organisation, ou nulle part avec un modèle local. **nect4r voit
+  - **Ce qui sort de la machine, dit honnêtement.** Le texte du code des dépôts indexés est gardé chez nous, par le
+    service d'index (§ 7), sauf pour qui choisit l'index local. Pour être embarqué, il va à notre nect4r par défaut,
+    ou chez le fournisseur de la clé de l'organisation. **nect4r voit
     ce qu'on lui envoie à embarquer et n'en garde rien au-delà du traitement** : ni le texte ni les vecteurs, seulement
     la mesure (volume, organisation, personne, ticket). C'est un engagement à écrire dans ses conditions, et à tenir par
     un témoin qui vérifie qu'aucun contenu n'est écrit. Ensuite, **le modèle d'un agent voit les extraits de code que
@@ -169,42 +170,55 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
   `Entitlement` ; le hub émet la licence suivante. L'interrupteur `payments` choisit l'instance du connecteur (test ou
   réel).
 
-## 7. Le partage des index d'une organisation
+## 7. Un index par dépôt, hébergé chez nous
 
-*Demande de Lucie, 5 décembre 2026, relayée par c7 : ne pas réembarquer dix fois le même code, ni consommer dix fois le
-quota, quand dix personnes d'une organisation travaillent sur le même dépôt. C'est un lot à part (P1), **conception
-d'abord**, avec recherche : l'index par dépôt et les vues par worktree existent déjà.*
+*Décision de Lucie, 5 décembre 2026, relayée par c7, prise en connaissance des conséquences : **un index unique par
+dépôt d'une organisation, hébergé chez nous**, que les machines des développeurs **interrogent à distance**. Il n'y a
+pas d'index complet sur chaque machine. Le stockage pourra se facturer au Go plus tard. Le lot P1 commence par la
+conception, avec recherche et cœur. **L'index local reste une option déclarée** pour qui ne veut rien chez nous (un
+Solo, une organisation qui s'héberge), sans être mis en avant.*
 
-- **L'identité d'un dépôt**, stable d'une machine à l'autre : l'URL distante normalisée (schéma, hôte, chemin, sans
-  `.git` ni identifiants) **et** le hash du commit racine. L'une sans l'autre ne suffit pas : un dépôt peut n'avoir
-  pas de distante, et deux forks partagent leur racine. Le hub tient un **registre des dépôts de l'organisation** (« ce
-  dépôt est déjà connu de votre équipe »). Déclarer un dépôt n'est pas une preuve qu'on le possède : les droits (plus
-  bas) n'en reçoivent que des vecteurs de morceaux dont la machine a déjà le texte.
-- **Le partage, voie (a) d'abord : un cache d'embarquement adressé par le contenu**, par organisation, derrière notre
-  nect4r.
-  - **Sa clé** : l'empreinte du texte du morceau, **plus** le modèle (fournisseur, nom, version, dimensions) **et** les
-    réglages de la découpe. Sans eux, deux machines qui découpent autrement recevraient les vecteurs l'une de l'autre.
-    Le module `shared_text` fait déjà cet adressage par empreinte de texte, sur une seule base : la clé du cache le
-    prolonge.
-  - **Son chemin** : avant d'embarquer un lot, la machine envoie les empreintes et reçoit les vecteurs connus ; elle
-    n'envoie le texte que des morceaux neufs, et **seul le neuf compte au quota**. Le même chemin sert d'un worktree à
-    l'autre, et d'une branche à l'autre.
-  - **Ce qu'il ne couvre pas** : les vecteurs d'un modèle local à la machine (ils dépendent de son matériel, voir
-    `embedder_check`), et le plein texte, qui se bâtit sur la machine et ne coûte rien au quota.
-- **La voie (b)**, le partage de l'index bâti lui-même (un instantané à un commit, puis des deltas), est plus lourde :
-  le format de la base, les versions du moteur, les générations. Elle vient après la mesure de (a), si (a) ne suffit
-  pas.
-- **La promesse change, et la note le dit.** « nect4r ne garde que la mesure » (§ 6) ne vaut plus pour une organisation
-  qui active le cache : il garde des **vecteurs dérivés de son code**. **Un vecteur n'est pas anonyme** : des attaques
-  par inversion en retrouvent une partie du texte. Le cache est donc :
-  - un **réglage déclaré de l'organisation**, dit clairement à l'admin (activé par défaut ou non : question posée à
-    Lucie) ;
-  - **chiffré** par une clé propre à l'organisation (le chiffrement par enveloppe du coffre) ;
-  - **jamais partagé entre organisations**, et effacé avec l'organisation, ou quand l'admin le vide ;
-  - mesuré comme le reste.
-- **Les droits** : une entrée du cache porte le dépôt qui l'a créée. Seuls les membres de l'organisation qui ont déclaré
-  ce dépôt reçoivent ses vecteurs, et seulement pour les empreintes qu'ils envoient, c'est-à-dire pour du texte qu'ils
-  ont déjà. Le cache ne répond jamais « ce morceau existe » à une autre organisation.
+- **Un service d'index hébergé, distinct du hub.** Le hub reste sans état lourd. Le service tient une base par
+  organisation, ou par dépôt : le moteur multibases de cœur (M1/M2) est fait pour cela, et la mesure d'embarquement
+  donne 24 Mio par base à l'ouverture, environ 93 après écriture. Il tourne d'abord à luciepc. C'est lui le **seul
+  écrivain** de chaque base, puisqu'une base rag3db a un écrivain. Les machines ne font que lui envoyer des contenus.
+- **L'identité d'un dépôt et le registre de l'organisation restent** : l'URL distante normalisée **et** le hash du
+  commit racine (l'un sans l'autre ne suffit pas). Un dépôt se déclare au hub une fois pour l'équipe.
+- **Comment le code y arrive.** La machine d'un membre annonce un commit d'une branche suivie, avec la liste des
+  empreintes de contenu de ses fichiers. Le service répond par celles qui lui manquent, et la machine n'envoie que
+  celles-là : le texte, jamais les identifiants git ni la distante. Le dédoublonnement se fait par empreinte (le
+  `shared_text` d'aujourd'hui), et le cache d'embarquement par empreinte sert à l'intérieur du service. Le service
+  découpe, analyse (codeparsers) et embarque lui-même : le graphe du code se bâtit chez nous. Deux machines qui
+  annoncent le même commit envoient chacune ce qui manque, une seule fois.
+- **Le travail local non poussé, le point dur**, à concevoir avec recherche. L'index hébergé porte des **commits** de
+  branches suivies (les couches et les générations existent : `couches`, `generations`, `views`). Ce qu'un développeur
+  n'a pas poussé, des changements non commités ou une branche à lui, demande une **vue par-dessus**. Ma proposition de
+  départ : une **couche locale légère**, bâtie sur la machine à partir du seul diff entre son worktree et le commit
+  indexé le plus proche (le `merge-base` avec une branche suivie). Le plein texte et les vecteurs de ces seuls
+  morceaux, embarqués par le même chemin, comptent au quota. Le **masque** des chemins changés retire de la réponse
+  hébergée les résultats de ces fichiers, et la couche locale ajoute les siens. Au-delà d'un diff trop gros, la vue
+  devient une couche hébergée par personne. Les seuils sont à mesurer.
+- **Les outils d'index deviennent des appels distants** : `search_code`, `usages`, `outline`, `impact`, `callees`
+  interrogent le service avec le jeton de la machine, puis passent par la couche locale. Une réponse dit pour quel
+  commit elle répond. Il faut une mise en cache et une mesure de latence.
+  - **Hors ligne, ou le service injoignable, ces outils ne répondent plus, et ils le disent.** Les outils qui lisent
+    les fichiers, eux, restent locaux et marchent toujours : `read_file`, `grep_files`, `list_files`, `glob`. L'agent
+    continue donc à travailler, moins bien.
+- **Les promesses changent, et la note le dit honnêtement.**
+  - Le texte du code des dépôts indexés **est chez nous**.
+  - Il est **chiffré au repos par organisation** (l'enveloppe du coffre). Mais le service le déchiffre en mémoire pour
+    chercher et pour analyser : **le chiffrement au repos ne protège pas du service lui-même**, et il faut le dire.
+  - Le cloisonnement entre organisations est strict : une base, ou un jeu de bases, par organisation, des clés
+    séparées, et aucune requête ne traverse.
+  - L'effacement se fait avec le dépôt ou l'organisation.
+  - Tout cela s'écrit dans les conditions.
+- **Les droits** : seuls les membres de l'organisation qui ont déclaré ce dépôt l'interrogent, par le jeton de leur
+  machine. Le service vérifie l'adhésion et le dépôt à chaque requête, comme `act` revérifie à l'appel.
+- **La mesure** : les Go stockés et les requêtes, par organisation, par le registre d'usage de nect4r. Ce sont des
+  valeurs du plan, portées dans la licence.
+- **La capacité** : le stockage et la charge de recherche de 5 à 6 organisations à luciepc. C'est à ajouter à la mesure
+  d'embarquement, avec recherche pour la charge de requêtes (requêtes par seconde, latence au 95ᵉ centile, sous la
+  charge d'une ingestion).
 
 ## 8. Les lots
 
@@ -220,7 +234,7 @@ d'abord**, avec recherche : l'index par dépôt et les vues par worktree existen
 | R1 | le relais, interrupteur à `lucie` ; puis l'étude du chiffrement de bout en bout | H2 |
 | I1 | le mini-coffre de l'organisation (le trousseau commun de t0w3r), la passerelle, les trois emplacements et leur préréglage, l'embarquement par notre nect4r par défaut (compris dans le forfait, quota par siège mis en commun et franchise initiale, valeurs du plan portées dans la licence ; pause de l'indexation au quota ; rien gardé) ; puis « Mes connexions » dans l'application | H2, H3, T1 |
 | H4 | le hub sur Cloud Run et PostgreSQL, avant d'inviter quelqu'un | H1-H3 |
-| P1 | **conception d'abord** avec recherche : l'identité d'un dépôt et le registre de l'organisation, le cache d'embarquement adressé par le contenu (voie a), ses droits et son réglage ; la voie (b) seulement si (a) ne suffit pas | I1 |
+| P1 | **conception d'abord**, avec recherche et cœur : le service d'index hébergé (une base par organisation ou par dépôt, seul écrivain), l'envoi des contenus par empreinte, la couche locale du travail non poussé et son masque, les outils d'index en appels distants, le cloisonnement et le chiffrement, la mesure en Go et en requêtes, la capacité à luciepc ; l'index local en option déclarée | H2, I1 |
 
 **Ce qui est réutilisé** : les backends déclarés et leurs routes, `public_entry` (l'entrée publique du hub), la crate de
 comptes, la feature `postgres`, `ring`, le filtre des secrets, `model_source` et le registre d'usage, le format de
