@@ -1680,4 +1680,29 @@ out=$(LOURD=1 P enqueue wa-bare wa-bare "$(lot wa-bare extension/rag3weaver/src/
 ! grep -qP '^wa-bare\t' "$D/pusher/queue.tsv" && echo "$out" | grep -q 'raison' \
   && ok "LOURD=1 sans raison est refusé" || ko "LOURD=1 nu : « $(echo "$out" | tail -1) »"
 for i in wa-node wa-cat wa-lock wa-toml wa-force wa-bare; do P dequeue $i > /dev/null 2>&1; done
+# 79. A browser witness whose cfg_attr spans several lines (5 Dec. 2026, card-ack refused while green): the upward reading
+# of the attributes keeps the inner lines of an open attribute, up to its « #[ », and reaches the #[test].
+ml=$(lot ml-nav extension/rag3weaver/src/ml_nav.rs '#[cfg_attr(
+    not(feature = "navigateur"),
+    ignore = "témoin navigateur : une étape de passe"
+)]
+#[test]
+fn a_card_is_acknowledged_in_the_page() {}
+
+#[test]
+#[cfg_attr(
+    not(feature = "navigateur"),
+    ignore = "témoin navigateur : étape séparée"
+)]
+fn an_accepted_answer_closes_its_card_before_the_delayed_mailbox_read() {}')
+out=$(P enqueue ml-nav ml-nav "$ml" rust a_card_is_acknowledged_in_the_page navigateur - - author-q 2>&1)
+grep -qP '^ml-nav\t' "$D/pusher/queue.tsv" && ok "un témoin navigateur au cfg_attr sur plusieurs lignes est accepté" || ko "cfg_attr sur plusieurs lignes : $(echo "$out" | tail -1)"
+P dequeue ml-nav > /dev/null 2>&1
+# The exact form of card-ack (daemon_host/ide_card_tests/answer_ack.rs): #[test] above the attribute.
+out=$(P enqueue ml-nav ml-nav "$ml" rust an_accepted_answer_closes_its_card_before_the_delayed_mailbox_read navigateur - - author-q 2>&1)
+grep -qP '^ml-nav\t' "$D/pusher/queue.tsv" && ok "la forme de card-ack, #[test] au-dessus du cfg_attr sur plusieurs lignes, est acceptée" || ko "forme de card-ack : $(echo "$out" | tail -1)"
+P dequeue ml-nav > /dev/null 2>&1
+out=$(P enqueue ml-nav ml-nav "$ml" rust a_card_is_acknowledged_in_the_page lib - - author-q 2>&1)
+! grep -qP '^ml-nav\t' "$D/pusher/queue.tsv" && echo "$out" | grep -q 'témoin navigateur' \
+  && ok "le même témoin déclaré en lib est refusé comme navigateur" || { ko "cfg_attr sur plusieurs lignes, en lib : $(echo "$out" | tail -1)"; P dequeue ml-nav > /dev/null 2>&1; }
 exit $red
