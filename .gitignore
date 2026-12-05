@@ -109,3 +109,6 @@ references/
 
 # Les binaires rendus par tools/build-images (paquet npm) : jamais dans git.
 /dist/
+
+# Films de démonstration locaux (plusieurs Go) : jamais dans git.
+/démos/
