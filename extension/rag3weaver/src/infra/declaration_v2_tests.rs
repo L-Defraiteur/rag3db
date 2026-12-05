@@ -105,3 +105,25 @@ fn the_committed_schema_is_the_one_the_types_generate_with_its_form_hints() {
     assert_eq!(generated["$defs"]["Resources"]["properties"]["cpu_millis"]["x-unit"], "m");
     assert!(service["role"]["description"].as_str().is_some_and(|d| d.contains("web, worker, cron")), "the help comes from the doc comment");
 }
+
+/// The form reads labels, order and the service-name rule from the schema, never from its own guesses.
+#[test]
+fn every_field_has_a_title_every_object_its_order_and_service_names_their_rule() {
+    let schema = declaration_schema().unwrap();
+    let mut objects = vec![("(root)".to_string(), &schema)];
+    for (name, def) in schema["$defs"].as_object().unwrap() {
+        objects.push((name.clone(), def));
+    }
+    for (name, def) in objects {
+        let Some(properties) = def["properties"].as_object() else { continue };
+        for (key, field) in properties {
+            assert!(field["title"].as_str().is_some_and(|t| !t.is_empty()), "{name}.{key} has no title");
+        }
+        let order: Vec<&str> = def["x-order"].as_array().unwrap_or_else(|| panic!("{name} has no x-order")).iter().map(|k| k.as_str().unwrap()).collect();
+        let mut sorted = order.clone();
+        sorted.sort();
+        assert_eq!(sorted, properties.keys().map(String::as_str).collect::<Vec<_>>(), "{name}: x-order names each property once");
+    }
+    assert_eq!(schema["$defs"]["GitSource"]["x-order"], json!(["repository", "branch", "root"]), "the order of declaration");
+    assert_eq!(schema["properties"]["services"]["propertyNames"]["pattern"], "^[a-z0-9][a-z0-9-]{0,62}$");
+}
