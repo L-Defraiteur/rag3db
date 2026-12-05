@@ -251,6 +251,8 @@ impl DaemonHost {
                     "step_done" if from == "teammate" => ("pas", "conclusion", text),
                     "approval" if from == "teammate" => ("accord", "accord", text),
                     "question" if from == "teammate" => ("accord", "question", format!("question : {text}")),
+                    // A graph's question to the person (Qc, 5 December 2026): its line already says « question du graphe ».
+                    "question" if from == "graph" => ("accord", "question", text),
                     "answer" if l["reply_to"].as_str().is_some_and(|r| mailbox.iter().any(|a| a["id"] == r && matches!(a["kind"].as_str(), Some("approval" | "question")))) => {
                         ("accord", "accord", short(l["granted"].as_str().unwrap_or(&text)))
                     }
@@ -261,7 +263,7 @@ impl DaemonHost {
                     "at": at, "kind": genre, "sort": sort, "project": project, "text": said,
                     "link": { "backend": t.parent, "task": t.nom, "line": l["id"] },
                 });
-                let open = matches!(kind, "approval" | "question") && from == "teammate" && !mailbox.iter().any(|a| a["kind"] == "answer" && a["reply_to"] == l["id"]);
+                let open = matches!(kind, "approval" | "question") && (from == "teammate" || (from == "graph" && kind == "question")) && !mailbox.iter().any(|a| a["kind"] == "answer" && a["reply_to"] == l["id"]);
                 if open {
                     asks.push(line.clone());
                 }
