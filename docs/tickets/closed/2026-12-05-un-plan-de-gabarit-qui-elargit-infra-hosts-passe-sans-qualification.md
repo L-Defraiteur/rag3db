@@ -1,6 +1,6 @@
 # Un plan de gabarit qui élargit infra.hosts passe sans qualification
 
-- **État** : corrigé, le 5 décembre 2026, par le lot `t0w3r-template-plan-infra` (rouge `f8bcd0ab2e`, témoin `widening_infra_hosts_is_not_a_silent_change_and_narrowing_passes`)
+- **État** : corrigé, le 5 décembre 2026, par le lot `t0w3r-template-plan-infra` (rouge `f8bcd0ab2e`, témoin `widening_infra_hosts_is_not_a_silent_change_and_narrowing_is_allowed`)
 - **Famille** : produit
 - **Gravité** : moyenne. `infra.hosts` dit quelles machines un nœud d'infra peut joindre ; l'élargir par un plan de gabarit
   ne devrait pas passer comme un changement anodin
