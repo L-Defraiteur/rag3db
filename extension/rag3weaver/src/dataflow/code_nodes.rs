@@ -848,18 +848,7 @@ impl NodeFactory for GrepNodeFactory {
     }
     fn create(&self, name: &str, config: &serde_json::Value) -> Result<Box<dyn Node>, String> {
         let pattern = config.get("pattern").and_then(|v| v.as_str()).ok_or("GrepNode: missing 'pattern' config")?;
-        let opts = GrepOptions {
-            path_prefix: config.get("path_prefix").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(String::from),
-            extension: config.get("extension").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(String::from),
-            case_insensitive: config.get("case_insensitive").and_then(|v| v.as_bool()).unwrap_or(false),
-            max_results: usize_param(config, "max_results", "GrepNode")?.unwrap_or(DEFAULT_GREP_LIMIT),
-            context_lines: usize_param(config, "context_lines", "GrepNode")?.unwrap_or(0),
-            refuse_above: usize_param(config, "refuse_above", "GrepNode")?.unwrap_or(crate::code_tools::DEFAULT_GREP_REFUSAL),
-            relation: config.get("relation").and_then(|v| v.as_str()).filter(|s| !s.trim().is_empty()).map(String::from),
-            relation_limit: usize_param(config, "relation_limit", "GrepNode")?.unwrap_or(0),
-            symbol_hierarchy_depth: usize_param(config, "symbol_hierarchy_depth", "GrepNode")?.unwrap_or(0),
-        };
-        if opts.symbol_hierarchy_depth > crate::symbol_navigation::MAX_DEPTH { return Err("GrepNode: symbol_hierarchy_depth doit être entre0et16".into()); }
+        let opts = grep_options_of(config)?;
         let format = match config.get("format").and_then(|v| v.as_str()) {
             Some(f) => ToolFormat::parse(f).map_err(|e| format!("GrepNode: {e}"))?,
             None => ToolFormat::Markdown,
@@ -870,6 +859,30 @@ impl NodeFactory for GrepNodeFactory {
         "GrepNode"
     }
     fn schema(&self) -> NodeSchema {
+        grep_schema()
+    }
+}
+
+/// The options of a grep node, from its config (the tool's template).
+pub fn grep_options_of(config: &serde_json::Value) -> Result<GrepOptions, String> {
+        let opts = GrepOptions {
+            path_prefix: config.get("path_prefix").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(String::from),
+            extension: config.get("extension").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(String::from),
+            case_insensitive: config.get("case_insensitive").and_then(|v| v.as_bool()).unwrap_or(false),
+            max_results: usize_param(config, "max_results", "GrepNode")?.unwrap_or(DEFAULT_GREP_LIMIT),
+            context_lines: usize_param(config, "context_lines", "GrepNode")?.unwrap_or(0),
+            refuse_above: usize_param(config, "refuse_above", "GrepNode")?.unwrap_or(crate::code_tools::DEFAULT_GREP_REFUSAL),
+            relation: config.get("relation").and_then(|v| v.as_str()).filter(|s| !s.trim().is_empty()).map(String::from),
+            relation_limit: usize_param(config, "relation_limit", "GrepNode")?.unwrap_or(0),
+            symbol_hierarchy_depth: usize_param(config, "symbol_hierarchy_depth", "GrepNode")?.unwrap_or(0),
+            refuse_bytes_above: 0,
+            large: false,
+        };
+        if opts.symbol_hierarchy_depth > crate::symbol_navigation::MAX_DEPTH { return Err("GrepNode: symbol_hierarchy_depth doit être entre0et16".into()); }
+        Ok(opts)
+}
+
+fn grep_schema() -> NodeSchema {
         NodeSchema {
             node_type: "GrepNode".into(),
             description: "Regex search over the file source; each (file, line) is annotated with the narrowest scope containing it".into(),
@@ -891,7 +904,6 @@ impl NodeFactory for GrepNodeFactory {
                 format_param(),
             ],
         }
-    }
 }
 
 pub struct ParseCodeNodeFactory;
