@@ -1162,9 +1162,10 @@ fn escape_md(s: &str) -> String {
 impl GrepResult {
     pub fn to_markdown(&self) -> String {
         let mut out = format!(
-            "**Pattern:** `{}` | **Files:** {} searched{} | **Matches:** {}",
+            "**Pattern:** `{}` | **Files:** {} searched, {} read{} | **Matches:** {}",
             escape_md(&self.pattern),
             self.files_searched,
+            crate::listing::human_bytes(self.bytes_read),
             if self.files_skipped > 0 { format!(" ({} skipped: too large)", self.files_skipped) } else { String::new() },
             self.total_found
         );
@@ -1236,6 +1237,41 @@ fn clip(s: &str, max: usize) -> String {
 /// Regex sur chaque fichier de la source (filtré par préfixe / extension),
 /// annoté depuis le catalogue. Tous les résultats sont **comptés**
 /// (`total_found`), au plus `max_results` sont **rendus**.
+/// **A scope too heavy is refused before the search** (5 December 2026, Lucie): its files' sizes without reading them
+/// (`FileSource::size`), and, above `refuse_bytes_above`, the mass, the heaviest top-level folders of the scope, and how
+/// to narrow. A file of unknown size counts for nothing: the mass said is then « at least ».
+fn scope_mass_check(source: &dyn FileSource, scope: &[String], opts: &GrepOptions) -> Result<(), String> {
+    let prefix = opts.path_prefix.as_deref().map(crate::workspace_path::slash_prefix).unwrap_or_default();
+    let (mut total, mut unknown) = (0u64, 0usize);
+    let mut per_folder: std::collections::BTreeMap<String, u64> = std::collections::BTreeMap::new();
+    for path in scope {
+        let Some(b) = source.size(path) else {
+            unknown += 1;
+            continue;
+        };
+        total += b;
+        let rest = &path[prefix.len().min(path.len())..];
+        let folder = match rest.split_once('/') {
+            Some((head, _)) => format!("{prefix}{head}/"),
+            None => format!("{prefix}(files here)"),
+        };
+        *per_folder.entry(folder).or_default() += b;
+    }
+    if total <= opts.refuse_bytes_above {
+        return Ok(());
+    }
+    let mut heaviest: Vec<(String, u64)> = per_folder.into_iter().collect();
+    heaviest.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let folders = heaviest.iter().take(8).map(|(f, b)| format!("`{f}` {}", crate::listing::human_bytes(*b))).collect::<Vec<_>>().join(", ");
+    Err(format!(
+        "the scope is {} files, {}{}, above the {} this tool searches at once: narrow with path_prefix or extension (heaviest: {folders}), or pass large: true to search it all",
+        scope.len(),
+        if unknown > 0 { "at least " } else { "" },
+        crate::listing::human_bytes(total),
+        crate::listing::human_bytes(opts.refuse_bytes_above),
+    ))
+}
+
 pub fn grep_files(
     source: &dyn FileSource,
     catalog: Option<&dyn crate::read_view::ReadCatalog>,
@@ -1263,17 +1299,16 @@ pub fn grep_files(
     // Matches per top-level directory: where a refusal tells the agent to narrow.
     let mut per_directory: HashMap<String, usize> = HashMap::new();
 
-    for path in source.list()? {
-        if let Some(p) = &opts.path_prefix {
-            if !path.starts_with(crate::workspace_path::slash_prefix(p).as_str()) {
-                continue;
-            }
-        }
-        if let Some(ext) = &opts.extension {
-            if Path::new(&path).extension().and_then(|e| e.to_str()) != Some(ext.trim_start_matches('.')) {
-                continue;
-            }
-        }
+    let mut bytes_read = 0u64;
+    let in_scope = |path: &str| {
+        opts.path_prefix.as_ref().is_none_or(|p| path.starts_with(crate::workspace_path::slash_prefix(p).as_str()))
+            && opts.extension.as_ref().is_none_or(|ext| Path::new(path).extension().and_then(|e| e.to_str()) == Some(ext.trim_start_matches('.')))
+    };
+    let scope: Vec<String> = source.list()?.into_iter().filter(|p| in_scope(p)).collect();
+    if opts.refuse_bytes_above > 0 && !opts.large {
+        scope_mass_check(source, &scope, opts)?;
+    }
+    for path in scope {
         // A secret file is never searched: its lines would show its value.
         if crate::commande::secret_file(&path) {
             files_skipped += 1;
@@ -1285,6 +1320,7 @@ pub fn grep_files(
             continue;
         }
         files_searched += 1;
+        bytes_read += content.len() as u64;
         let lines: Vec<&str> = content.lines().collect();
         let first=matches.len();
         let mut spans=Vec::new();
@@ -1367,7 +1403,7 @@ pub fn grep_files(
         pattern: pattern.to_string(),
         cursor: source.cursor(),
         files_searched,
-        bytes_read: 0,
+        bytes_read,
         files_skipped,
         total_found,
         returned: matches.len(),

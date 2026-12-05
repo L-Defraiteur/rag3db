@@ -875,8 +875,8 @@ pub fn grep_options_of(config: &serde_json::Value) -> Result<GrepOptions, String
             relation: config.get("relation").and_then(|v| v.as_str()).filter(|s| !s.trim().is_empty()).map(String::from),
             relation_limit: usize_param(config, "relation_limit", "GrepNode")?.unwrap_or(0),
             symbol_hierarchy_depth: usize_param(config, "symbol_hierarchy_depth", "GrepNode")?.unwrap_or(0),
-            refuse_bytes_above: 0,
-            large: false,
+            refuse_bytes_above: config.get("refuse_bytes_above").and_then(|v| v.as_u64()).unwrap_or(0),
+            large: config.get("large").and_then(|v| v.as_bool()).unwrap_or(false),
         };
         if opts.symbol_hierarchy_depth > crate::symbol_navigation::MAX_DEPTH { return Err("GrepNode: symbol_hierarchy_depth doit être entre0et16".into()); }
         Ok(opts)
@@ -901,6 +901,8 @@ fn grep_schema() -> NodeSchema {
                 // 28 août 2026 : `grep` 10 appels, l'outil de graphe séparé 0.
                 ConfigParam { name: "relation".into(), param_type: ConfigParamType::String, required: false, default: Some(serde_json::json!("")), description: "Relation du schéma à suivre depuis les scopes trouvés (CONSUMES, CONSUMED_BY…) ; vide = pas d'expansion".into(), choices: Some(Choices::relations_read()), json_schema: None },
                 ConfigParam { name: "relation_limit".into(), param_type: ConfigParamType::Int, required: false, default: Some(serde_json::json!(crate::code_tools::DEFAULT_RELATION_LIMIT)), description: "Voisins rendus par scope (plafond 20)".into(), choices: None, json_schema: None },
+                ConfigParam { name: "refuse_bytes_above".into(), param_type: ConfigParamType::Int, required: false, default: Some(serde_json::json!(0)), description: "Refuse before searching a scope heavier than this many bytes, saying where the mass is; 0 never refuses. The tool's template declares it".into(), choices: None, json_schema: None },
+                ConfigParam { name: "large".into(), param_type: ConfigParamType::Bool, required: false, default: Some(serde_json::json!(false)), description: "Search a scope above refuse_bytes_above anyway".into(), choices: None, json_schema: None },
                 format_param(),
             ],
         }
