@@ -21,7 +21,7 @@ add_rag3db_test(transaction_test transaction_test.cpp checkpoint_test.cpp wal_te
         threads_by_cardinality_test.cpp csr_dead_rows_test.cpp file_lock_registry_test.cpp
         add_column_rollback_test.cpp refused_begin_test.cpp rollback_under_readers_test.cpp
         copy_after_drop_vector_index_test.cpp copy_rollback_persistent_rels_test.cpp
-        copy_null_strings_test.cpp macro_special_names_test.cpp apostrophe_names_test.cpp eviction_queue_resident_test.cpp
+        copy_null_strings_test.cpp macro_special_names_test.cpp apostrophe_names_test.cpp eviction_queue_resident_test.cpp pk_index_resident_test.cpp
         storage_format_version_test.cpp stable_column_ids_test.cpp
         checkpoint_new_segment_test.cpp checkpoint_under_readers_test.cpp checkpoint_open_reader_test.cpp projected_graph_read_only_test.cpp
         refused_copy_same_session_test.cpp data_file_extent_test.cpp rolled_back_insert_reopen_test.cpp commit_local_tables_test.cpp pk_lookup_under_checkpoint_test.cpp alter_waits_for_writers_test.cpp refused_commit_rel_directions_test.cpp read_during_open_batch_test.cpp refused_commit_rollback_test.cpp add_column_refused_midway_test.cpp update_memory_test.cpp dropped_column_under_open_reader_test.cpp drop_waits_for_readers_test.cpp lock_tables_test.cpp copy_first_line_wins_test.cpp backtick_name_round_trip_test.cpp)
