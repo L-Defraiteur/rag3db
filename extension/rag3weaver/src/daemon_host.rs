@@ -4632,15 +4632,21 @@ impl DaemonServer {
                             // **The public entry has its own door** (2 December 2026): no local token, its declared table
                             // and its bounds; a thread of its own per request, at most `MAX_IN_FLIGHT` at once.
                             if crate::public_entry::is_public(&path) {
-                                // A place is tried here, freed at once: the full door answers 503 without a thread.
-                                if public.as_ref().is_some_and(|p| p.try_enter().is_none()) {
-                                    crate::public_entry::refuse_busy(request);
-                                    continue;
-                                }
+                                // The place is taken once, here, and moved into the request's thread, which keeps it until
+                                // the request is done: no window between reception and handling where the bound could be
+                                // passed. The full door answers 503 at once, without a thread.
+                                let place = match public.as_ref().map(|p| p.reserve()) {
+                                    Some(None) => {
+                                        crate::public_entry::refuse_busy(request);
+                                        continue;
+                                    }
+                                    Some(Some(place)) => Some(place),
+                                    None => None,
+                                };
                                 let (host, public) = (host.clone(), public.clone());
                                 let servie = std::thread::Builder::new().name("public-requete".into()).spawn(move || {
                                     let _en_vol = en_vol;
-                                    let _place = public.as_ref().and_then(|p| p.try_enter());
+                                    let _place = place;
                                     crate::public_entry::serve(public.as_deref(), &host, request);
                                 });
                                 if let Err(e) = servie {
