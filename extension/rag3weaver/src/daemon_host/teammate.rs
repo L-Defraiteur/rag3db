@@ -3413,6 +3413,11 @@ impl DaemonHost {
                 message.push_str(&format!("\n{r}\n"));
             }
             message.push_str(&st.previous_step);
+            // A stop received while a bounded turn hook was running is consumed
+            // by the existing frontier, before starting any model step.
+            if files.mailbox().iter().skip(st.read).any(|l| l["kind"] == "stop" && l["from"] != "teammate" && l["from"] != "host") {
+                continue;
+            }
             self.pair_statut(&format!("{parent}/{task}"), true);
             let cle = format!("{parent}/{task}");
             let tenue = self.pair.get().cloned().flatten().filter(|p| p.tient(&cle)).map(|p| (p, cle));

@@ -137,8 +137,8 @@ impl DaemonHost {
         self.racines_de_code().ok().map(|r| r.config.join(USER_GRAPHS))
     }
 
-    /// The graph of the start of a turn: the user's own file when she has one, the shipped one otherwise.
-    fn at_turn_start_graph(&self) -> Option<GraphTool> {
+    /// A valid explicit declaration, independently of optional recall/scout services.
+    fn declared_turn_start_graph(&self) -> Option<GraphTool> {
         let dir = self.user_graphs_dir();
         let user = dir.as_ref().and_then(|d| std::fs::read_to_string(d.join("at_turn_start.mmd")).ok()).filter(|t| !t.trim().is_empty());
         if let (Some(m), Some(d)) = (&user, &dir) {
@@ -147,7 +147,17 @@ impl DaemonHost {
                 Err(e) => eprintln!("[équipier] at_turn_start de l'utilisatrice illisible ({e}) : le graphe livré s'applique"),
             }
         }
+        None
+    }
+
+    fn shipped_turn_start_graph(&self) -> Option<GraphTool> {
+        let dir = self.user_graphs_dir();
         load_graph(SHIPPED_AT_TURN_START, SHIPPED_AT_TURN_START_PATH, dir.as_deref()).map_err(|e| eprintln!("[équipier] at_turn_start livré illisible : {e}")).ok()
+    }
+
+    #[cfg(test)]
+    fn at_turn_start_graph(&self) -> Option<GraphTool> {
+        self.declared_turn_start_graph().or_else(|| self.shipped_turn_start_graph())
     }
 
     /// **The scout's settings, read now**: the user's table when she has one that reads, the shipped one otherwise.
@@ -216,10 +226,12 @@ impl DaemonHost {
                 }
             }
         }
-        if memory.is_none() && !scout {
+        let declared = self.declared_turn_start_graph();
+        let explicitly_declared = declared.is_some();
+        if memory.is_none() && !scout && !explicitly_declared {
             return None;
         }
-        let graph = self.at_turn_start_graph()?;
+        let graph = declared.or_else(|| self.shipped_turn_start_graph())?;
         let facts = json!({ "request": request, "recent": recent, "recall": memory.is_some(), "scout": scout, "threshold": settings.knows_threshold });
         let run = move || -> Result<String, String> {
             let def = graph.instantiate(&json!({ "turn": facts })).map_err(|e| e.to_string())?;
@@ -227,7 +239,7 @@ impl DaemonHost {
         };
         // **Blocking, bounded** (`scout.max_ms`): beyond, the step leaves without the graph's blocks, and the graph
         // ends on its own.
-        let run = if scout {
+        let run = if scout || explicitly_declared {
             let (tx, rx) = std::sync::mpsc::channel();
             if let Err(e) = std::thread::Builder::new().name("at_turn_start".into()).spawn(move || {
                 let _ = tx.send(run());
@@ -235,12 +247,23 @@ impl DaemonHost {
                 eprintln!("[équipier] at_turn_start : le fil ne part pas ({e}) ; le tour part sans lui");
                 return None;
             }
-            match rx.recv_timeout(std::time::Duration::from_millis(settings.max_ms)) {
-                Ok(r) => r,
-                Err(_) => {
-                    eprintln!("[équipier] at_turn_start : pas de réponse en {} ms (scout.max_ms) ; le tour part sans elle", settings.max_ms);
-                    let _ = files.append_with("host", "scout", None, &format!("scout: no answer in {} ms, the turn left without it", settings.max_ms), &json!({ "decision": "timeout", "threshold": settings.knows_threshold }));
+            let end = std::time::Instant::now() + std::time::Duration::from_millis(settings.max_ms);
+            loop {
+                // An explicit stop remains a mailbox fact; the loop's frontier consumes it.
+                if files.mailbox().iter().skip(files.read_cursor()).any(|l| l["kind"] == "stop" && l["from"] != "teammate" && l["from"] != "host") {
                     return None;
+                }
+                let left = end.saturating_duration_since(std::time::Instant::now());
+                if left.is_zero() {
+                    eprintln!("[équipier] at_turn_start : pas de réponse en {} ms ; le tour part sans elle", settings.max_ms);
+                    let label = if scout { "scout" } else { "turn_start" };
+                    let _ = files.append_with("host", label, None, &format!("{label}: no answer in {} ms, the turn left without it", settings.max_ms), &json!({ "decision": "timeout", "threshold": settings.knows_threshold }));
+                    return None;
+                }
+                match rx.recv_timeout(left.min(std::time::Duration::from_millis(100))) {
+                    Ok(result) => break result,
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return None,
                 }
             }
         } else {
