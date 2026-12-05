@@ -19,18 +19,24 @@ use super::declaration::InfraDeclaration;
 pub struct DeclarationV2 {
     /// The format's version: 2.
     #[schemars(range(min = 2, max = 2))]
+    #[schemars(title = "Format version")]
     pub version: u32,
     /// The project, as the vault and the console name it.
     #[schemars(regex(pattern = r"^[a-z0-9][a-z0-9-]{0,62}$"))]
+    #[schemars(title = "Project")]
     pub project: String,
     /// The environment: prod, staging, demo, preview-<branch>…
     #[schemars(regex(pattern = r"^[a-z0-9][a-z0-9-]{0,62}$"))]
+    #[schemars(title = "Environment")]
     pub environment: String,
+    #[schemars(title = "Target")]
     pub target: Target,
     #[serde(default)]
+    #[schemars(title = "Services")]
     pub services: BTreeMap<String, Service>,
     /// What an adapter needs beyond the common trunk, under its name (`cloud-run`: its GCP project, its region).
     #[serde(default)]
+    #[schemars(title = "Adapter settings")]
     pub provider: BTreeMap<String, Value>,
 }
 
@@ -40,6 +46,7 @@ pub struct DeclarationV2 {
 pub struct Target {
     /// The adapter: cloud-run, scaleway, hetzner, systemd.
     #[schemars(regex(pattern = r"^[a-z0-9][a-z0-9-]{0,31}$"))]
+    #[schemars(title = "Adapter")]
     pub adapter: String,
 }
 
@@ -65,27 +72,35 @@ pub enum Role {
 pub struct Service {
     /// What the service is: web, worker, cron or database.
     #[serde(default)]
+    #[schemars(title = "Role")]
     pub role: Role,
     /// Where its code comes from. Required on every adapter but `systemd`, where the unit's extras say what runs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Source")]
     pub source: Option<Source>,
     /// How it is built, for a source in git.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Build")]
     pub build: Option<Build>,
     /// Its ports, its address and its health.
     #[serde(default)]
+    #[schemars(title = "Network")]
     pub network: Network,
     /// Its processor, memory and instances.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Resources")]
     pub resources: Option<Resources>,
     /// Its variables, and its secrets as vault handles.
     #[serde(default)]
+    #[schemars(title = "Environment")]
     pub environment: Environment,
     /// A cron's schedule (systemd OnCalendar or cron syntax).
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Schedule")]
     pub schedule: Option<String>,
     /// What only one adapter understands, under its name (`systemd`: units, drop-ins, environment files).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[schemars(title = "Adapter extras")]
     pub extras: BTreeMap<String, Value>,
 }
 
@@ -108,12 +123,15 @@ pub enum Source {
 #[serde(deny_unknown_fields)]
 pub struct GitSource {
     /// The repository's address.
+    #[schemars(title = "Repository")]
     pub repository: String,
     /// The branch to deploy.
     #[serde(default = "main_branch")]
+    #[schemars(title = "Branch")]
     pub branch: String,
     /// The folder of the service in the repository.
     #[serde(default = "dot")]
+    #[schemars(title = "Root folder")]
     pub root: String,
 }
 
@@ -128,10 +146,12 @@ fn dot() -> String {
 #[serde(deny_unknown_fields)]
 pub struct ImageSource {
     /// registry/name:tag
+    #[schemars(title = "Image")]
     pub reference: String,
     /// The digest that pins the image (sha256:…); a plan always resolves one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(regex(pattern = r"^sha256:[0-9a-f]{64}$"))]
+    #[schemars(title = "Digest")]
     pub digest: Option<String>,
 }
 
@@ -140,11 +160,14 @@ pub struct ImageSource {
 pub struct BinarySource {
     /// The binary's absolute path.
     #[schemars(regex(pattern = r"^/"))]
+    #[schemars(title = "Binary path")]
     pub path: String,
     #[schemars(regex(pattern = r"^[0-9a-f]{64}$"))]
+    #[schemars(title = "SHA-256")]
     pub sha256: String,
     /// The native libraries it loads, by digest.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(title = "Native libraries")]
     pub libraries: Vec<super::declaration::Artifact>,
 }
 
@@ -162,13 +185,17 @@ pub enum BuildMode {
 #[serde(deny_unknown_fields)]
 pub struct Build {
     #[serde(default)]
+    #[schemars(title = "Build mode")]
     pub mode: BuildMode,
     /// The Dockerfile's path, from the service's root.
     #[serde(default = "dockerfile")]
+    #[schemars(title = "Dockerfile")]
     pub dockerfile_path: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Build command")]
     pub build_command: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Start command")]
     pub start_command: Option<String>,
 }
 
@@ -198,10 +225,13 @@ pub enum Exposure {
 #[serde(deny_unknown_fields)]
 pub struct Port {
     #[schemars(range(min = 1, max = 65535))]
+    #[schemars(title = "Port")]
     pub port: u16,
     #[serde(default)]
+    #[schemars(title = "Protocol")]
     pub protocol: Protocol,
     #[serde(default)]
+    #[schemars(title = "Exposure")]
     pub exposure: Exposure,
 }
 
@@ -211,13 +241,16 @@ pub struct Health {
     /// The path that answers when the service is well.
     #[serde(default = "health_path")]
     #[schemars(regex(pattern = r"^/"))]
+    #[schemars(title = "Health check path")]
     pub path: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = 1, max = 65535))]
+    #[schemars(title = "Health check port")]
     pub port: Option<u16>,
     /// Seconds between two probes.
     #[serde(default = "thirty")]
     #[schemars(range(min = 1, max = 3600))]
+    #[schemars(title = "Health check interval (s)")]
     pub interval_s: u32,
 }
 
@@ -232,11 +265,14 @@ fn thirty() -> u32 {
 #[serde(deny_unknown_fields)]
 pub struct Network {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(title = "Ports")]
     pub ports: Vec<Port>,
     /// The address; proposed from the service, the environment and the project.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Domain")]
     pub domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Health check")]
     pub health: Option<Health>,
 }
 
@@ -244,8 +280,10 @@ pub struct Network {
 #[serde(deny_unknown_fields)]
 pub struct Instances {
     #[schemars(range(min = 0, max = 1000))]
+    #[schemars(title = "Minimum instances")]
     pub min: u32,
     #[schemars(range(min = 1, max = 1000))]
+    #[schemars(title = "Maximum instances")]
     pub max: u32,
 }
 
@@ -255,11 +293,14 @@ pub struct Resources {
     /// Thousandths of a processor: 1000 is one vCPU.
     #[serde(default = "thousand")]
     #[schemars(range(min = 100, max = 64000))]
+    #[schemars(title = "CPU")]
     pub cpu_millis: u32,
     #[serde(default = "five_twelve")]
     #[schemars(range(min = 128, max = 262144))]
+    #[schemars(title = "Memory")]
     pub memory_mib: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(title = "Instances")]
     pub instances: Option<Instances>,
 }
 
@@ -275,9 +316,11 @@ fn five_twelve() -> u32 {
 pub struct Environment {
     /// Plain values (PORT, RUST_LOG); one that looks like a secret is refused.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[schemars(title = "Variables")]
     pub variables: BTreeMap<String, String>,
     /// Vault handles of this project and environment: secret://vault/<project>/<env>/<NAME>[@v].
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[schemars(title = "Secrets")]
     pub secrets: BTreeMap<String, String>,
 }
 
@@ -443,6 +486,26 @@ pub const HINTS: &[(&str, &str)] = &[
     ("/$defs/Build/properties/mode", r#"{"x-widget": "segmented"}"#),
     ("/$defs/Environment/properties/variables", r#"{"x-widget": "pairs"}"#),
     ("/$defs/Environment/properties/secrets", r#"{"x-widget": "pairs", "x-value-pattern": "^secret://vault/"}"#),
+    ("/properties/services", r#"{"propertyNames": {"pattern": "^[a-z0-9][a-z0-9-]{0,62}$"}}"#),
+];
+
+/// **The order of each object's fields**, as declared (the schema's maps sort their keys): a JSON pointer to the object,
+/// and its properties in declaration order. A witness checks each list names each property once.
+pub const ORDER: &[(&str, &[&str])] = &[
+    ("", &["version", "project", "environment", "target", "services", "provider"]),
+    ("/$defs/Target", &["adapter"]),
+    ("/$defs/Service", &["role", "source", "build", "network", "resources", "environment", "schedule", "extras"]),
+    ("/$defs/GitSource", &["repository", "branch", "root"]),
+    ("/$defs/ImageSource", &["reference", "digest"]),
+    ("/$defs/BinarySource", &["path", "sha256", "libraries"]),
+    ("/$defs/Build", &["mode", "dockerfile_path", "build_command", "start_command"]),
+    ("/$defs/Port", &["port", "protocol", "exposure"]),
+    ("/$defs/Health", &["path", "port", "interval_s"]),
+    ("/$defs/Network", &["ports", "domain", "health"]),
+    ("/$defs/Instances", &["min", "max"]),
+    ("/$defs/Resources", &["cpu_millis", "memory_mib", "instances"]),
+    ("/$defs/Environment", &["variables", "secrets"]),
+    ("/$defs/Artifact", &["path", "sha256"]),
 ];
 
 /// The ordered steps of the « new service » form.
@@ -465,6 +528,13 @@ pub fn declaration_schema() -> Result<Value, String> {
             .and_then(Value::as_object_mut)
             .ok_or_else(|| format!("schema hint: {pointer} reaches no field"))?;
         at.extend(members);
+    }
+    for (pointer, fields) in ORDER {
+        let at = schema
+            .pointer_mut(pointer)
+            .and_then(Value::as_object_mut)
+            .ok_or_else(|| format!("schema order: {pointer} reaches no object"))?;
+        at.insert("x-order".into(), json!(fields));
     }
     schema["x-steps"] = serde_json::from_str(STEPS).map_err(|e| e.to_string())?;
     Ok(schema)
