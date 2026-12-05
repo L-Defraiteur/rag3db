@@ -12,7 +12,7 @@ use sha2::Digest;
 
 use super::*;
 use crate::mcp_client::{connect, servers, AuthDecl, OAuthDecl, ServerDecl};
-use crate::secret_handles::{Handle, Secret, SecretStore};
+use crate::secret_handles::{Handle, LocalVault, Resolver, Secret, SecretSource};
 
 /// What the throwaway server does, and what it saw.
 #[derive(Default)]
@@ -185,9 +185,9 @@ fn a_person_connects_a_server_by_oauth_and_its_tools_are_reached() {
         assert_eq!(s.registered, 1, "a client without a declared id registers itself");
     }
     assert_eq!(report["connected"], json!(true));
-    assert_eq!(report["kept_under"], json!("secret://mcp/board/oauth"));
+    assert_eq!(report["kept_under"], json!("secret://vault/mcp/board/oauth"));
     assert!(!report.to_string().contains("access-1") && !report.to_string().contains("refresh-1"), "no token in what is said: {report}");
-    let kept = config.path().join("secrets/mcp/board/oauth.secret");
+    let kept = config.path().join("secrets/vault/mcp/board/oauth.secret");
     use std::os::unix::fs::PermissionsExt;
     assert_eq!(std::fs::metadata(&kept).unwrap().permissions().mode() & 0o777, 0o600);
     assert_eq!(std::fs::metadata(config.path().join("secrets")).unwrap().permissions().mode() & 0o777, 0o700);
@@ -226,7 +226,7 @@ fn a_connection_without_s256_or_with_another_state_is_refused() {
     let (base, _) = throwaway(Seen { wrong_state: true, expires_in: 3600, ..Seen::default() });
     let e = login(config.path(), "board", &oauth_server(&base), &mut browser()).unwrap_err();
     assert!(e.contains("state") && e.contains("refused"), "{e}");
-    assert!(!config.path().join("secrets/mcp/board/oauth.secret").exists(), "nothing is kept");
+    assert!(!config.path().join("secrets/vault/mcp/board/oauth.secret").exists(), "nothing is kept");
 }
 
 #[test]
@@ -234,10 +234,10 @@ fn a_bearer_secret_is_read_by_its_handle_and_never_written_in_a_table() {
     let (base, seen) = throwaway(Seen { static_token: Some("static-token-7f3a".into()), ..Seen::default() });
     let config = tempfile::tempdir().unwrap();
     let mut decl = oauth_server(&base);
-    decl.auth = Some(AuthDecl { bearer: Some("secret://mcp/board/token".into()), oauth: None });
+    decl.auth = Some(AuthDecl { bearer: Some("secret://vault/mcp/board/token".into()), oauth: None });
     let e = connect("board", &decl, config.path()).err().expect("the secret is not set yet");
-    assert!(e.contains("secret://mcp/board/token") && e.contains("secret set"), "{e}");
-    SecretStore::of(config.path()).put(&Handle::parse("secret://mcp/board/token").unwrap(), &Secret::new("static-token-7f3a")).unwrap();
+    assert!(e.contains("secret://vault/mcp/board/token") && e.contains("secret set"), "{e}");
+    Resolver::of(config.path()).put(&Handle::parse("secret://vault/mcp/board/token").unwrap(), &Secret::new("static-token-7f3a")).unwrap();
     let mut server = connect("board", &decl, config.path()).unwrap();
     assert_eq!(server.list_tools().unwrap().len(), 2);
     assert!(seen.lock().unwrap().authorizations.iter().flatten().all(|a| a == "Bearer static-token-7f3a"));
@@ -255,19 +255,50 @@ fn a_bearer_secret_is_read_by_its_handle_and_never_written_in_a_table() {
 }
 
 #[test]
-fn a_secret_prints_as_dots_and_a_handle_is_a_path_of_plain_segments() {
+fn one_form_of_handle_one_resolver_and_the_version_always_said() {
     assert_eq!(format!("{:?}", Secret::new("static-token-7f3a")), "Secret(••••)");
-    assert!(Handle::parse("secret://mcp/board/token").is_ok());
-    for bad in ["mcp/board", "secret://", "secret://../x", "secret://Mcp/x", "secret://a//b", "secret://a/./b"] {
+    let h = Handle::parse("secret://vault/shop-api/production/DB_URL@local#/url").unwrap();
+    assert_eq!((h.source(), h.path().join("/"), h.version(), h.pointer()), ("vault", "shop-api/production/DB_URL".into(), Some("local"), Some("/url")));
+    assert_eq!(h.to_string(), "secret://vault/shop-api/production/DB_URL@local#/url");
+    for bad in ["mcp/board", "secret://", "secret://vault", "secret://vault/../x", "secret://vault/a//b", "secret://vault/a/./b", "secret://vault/a b"] {
         assert!(Handle::parse(bad).is_err(), "{bad}");
     }
+    let e = Handle::parse("secret://keyring/mcp/board").unwrap_err();
+    assert!(e.contains("« keyring » is unknown") && e.contains("vault"), "an unknown source is refused with its name: {e}");
+
     let config = tempfile::tempdir().unwrap();
-    let store = SecretStore::of(config.path());
-    let h = Handle::parse("secret://mcp/board/token").unwrap();
-    assert_eq!(store.get(&h).unwrap(), None);
-    store.put(&h, &Secret::new("v1")).unwrap();
-    store.put(&h, &Secret::new("v2")).unwrap();
-    assert_eq!(store.get(&h).unwrap().map(|s| s.expose().to_string()), Some("v2".into()));
-    store.remove(&h).unwrap();
-    assert_eq!(store.get(&h).unwrap(), None);
+    let resolver = Resolver::of(config.path());
+    let token = Handle::parse("secret://vault/mcp/board/token").unwrap();
+    assert_eq!(resolver.resolve(&token).unwrap(), None);
+    assert_eq!(resolver.put(&token, &Secret::new("v1")).unwrap(), "local");
+    resolver.put(&token, &Secret::new("v2")).unwrap();
+    let r = resolver.resolve(&token).unwrap().unwrap();
+    assert_eq!((r.value.expose(), r.version.as_str()), ("v2", "local"), "the version resolved is said");
+    assert!(resolver.resolve(&Handle::parse("secret://vault/mcp/board/token@7").unwrap()).unwrap_err().contains("one version"));
+    let json = Handle::parse("secret://vault/mcp/board/oauth").unwrap();
+    resolver.put(&json, &Secret::new(r#"{"access_token": "a-1", "expires_at": 9}"#)).unwrap();
+    let at = resolver.resolve(&Handle::parse("secret://vault/mcp/board/oauth#/access_token").unwrap()).unwrap().unwrap();
+    assert_eq!(at.value.expose(), "a-1", "a pointer reads into a JSON value");
+    assert!(resolver.put(&Handle::parse("secret://vault/mcp/board/token@local").unwrap(), &Secret::new("x")).is_err());
+    let e = resolver.resolve(&Handle::parse("secret://fields/org/p/e/u/c@1").unwrap()).unwrap_err();
+    assert!(e.contains("« fields » is not served"), "{e}");
+    resolver.remove(&token).unwrap();
+    assert_eq!(resolver.resolve(&token).unwrap(), None);
+
+    // A source behind the same resolver: the encrypted vault will take this place, nothing else changing.
+    struct Fixed;
+    impl SecretSource for Fixed {
+        fn get(&self, _: &Handle, _: Option<&str>) -> Result<Option<crate::secret_handles::Resolved>, String> {
+            Ok(Some(crate::secret_handles::Resolved { value: Secret::new("from-the-vault"), version: "3".into() }))
+        }
+        fn put(&self, _: &Handle, _: &Secret) -> Result<String, String> {
+            Ok("4".into())
+        }
+        fn remove(&self, _: &Handle) -> Result<(), String> {
+            Ok(())
+        }
+    }
+    let swapped = Resolver::of(config.path()).with_source("vault", Box::new(Fixed));
+    assert_eq!(swapped.resolve(&token).unwrap().unwrap().version, "3");
+    let _ = LocalVault::of(config.path());
 }

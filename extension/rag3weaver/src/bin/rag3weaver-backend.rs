@@ -1381,7 +1381,7 @@ fn inspecter_migration(args: &[String]) -> Result<(), String> {
 
 /// **`mcp login|logout <server>`** (lot M2 of the MCP client, 5 December 2026): connects a server declared with
 /// `auth: {"oauth": …}` in your copy of `mcp/servers.json`, you approving in your browser; the tokens are kept under
-/// `secret://mcp/<server>/oauth`, never shown.
+/// `secret://vault/mcp/<server>/oauth`, never shown.
 fn mcp_cli(args: &[String]) -> Result<(), String> {
     const USAGE: &str = "usage: rag3weaver-backend mcp login <server>\n       rag3weaver-backend mcp logout <server>";
     let (Some(verb), Some(server)) = (args.first(), args.get(1)) else { return Err(USAGE.into()) };
@@ -1406,13 +1406,13 @@ fn mcp_cli(args: &[String]) -> Result<(), String> {
     }
 }
 
-/// **`secret set|remove <handle>`** (lot M2, 5 December 2026): a secret under its handle (`secret://mcp/board/token`),
+/// **`secret set|remove <handle>`** (lot M2, 5 December 2026): a secret under its handle (`secret://vault/mcp/board/token`),
 /// its value read from the input, never from the arguments; never printed.
 fn secret_cli(args: &[String]) -> Result<(), String> {
     const USAGE: &str = "usage: rag3weaver-backend secret set <secret://…>   (the value on the input)\n       rag3weaver-backend secret remove <secret://…>";
     let (Some(verb), Some(handle)) = (args.first(), args.get(1)) else { return Err(USAGE.into()) };
     let handle = rag3weaver::secret_handles::Handle::parse(handle)?;
-    let store = rag3weaver::secret_handles::SecretStore::of(&rag3weaver::code_tree::Roots::of_user()?.config);
+    let store = rag3weaver::secret_handles::Resolver::of(&rag3weaver::code_tree::Roots::of_user()?.config);
     match verb.as_str() {
         "set" => {
             if std::io::IsTerminal::is_terminal(&std::io::stdin()) {
@@ -1424,8 +1424,8 @@ fn secret_cli(args: &[String]) -> Result<(), String> {
             if value.is_empty() {
                 return Err(format!("no value read for {handle}: nothing is written"));
             }
-            store.put(&handle, &rag3weaver::secret_handles::Secret::new(value))?;
-            println!("{}", serde_json::json!({ "set": handle.to_string() }));
+            let version = store.put(&handle, &rag3weaver::secret_handles::Secret::new(value))?;
+            println!("{}", serde_json::json!({ "set": handle.to_string(), "version": version }));
             Ok(())
         }
         "remove" => {

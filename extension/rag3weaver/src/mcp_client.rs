@@ -44,7 +44,7 @@ fn default_timeout() -> u64 {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthDecl {
-    /// The handle of a token sent as `Authorization: Bearer` (`secret://mcp/<server>/token`).
+    /// The handle of a token sent as `Authorization: Bearer` (`secret://vault/mcp/<server>/token`).
     #[serde(default)]
     pub bearer: Option<String>,
     #[serde(default)]
@@ -52,7 +52,7 @@ pub struct AuthDecl {
 }
 
 /// An OAuth connection: the person connects once (`rag3weaver-backend mcp login <server>`); the host keeps and refreshes
-/// the tokens under `secret://mcp/<server>/oauth`.
+/// the tokens under `secret://vault/mcp/<server>/oauth`.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OAuthDecl {
@@ -151,12 +151,12 @@ fn check(name: &str, decl: &ServerDecl) -> Result<(), String> {
             if let Some(auth) = &decl.auth {
                 match (&auth.bearer, &auth.oauth) {
                     (Some(b), None) => crate::secret_handles::Handle::parse(b).map(|_| ()).map_err(|_| {
-                        format!("{SERVERS_TABLE}: server « {name} »: `auth.bearer` is not a secret's handle (secret://<path>): a token is never written in a table")
+                        format!("{SERVERS_TABLE}: server « {name} »: `auth.bearer` is not a secret's handle (secret://<source>/<path>): a token is never written in a table")
                     })?,
                     (None, Some(o)) => {
                         if let Some(s) = &o.client_secret {
                             crate::secret_handles::Handle::parse(s).map(|_| ()).map_err(|_| {
-                                format!("{SERVERS_TABLE}: server « {name} »: `auth.oauth.client_secret` is not a secret's handle (secret://<path>): a secret is never written in a table")
+                                format!("{SERVERS_TABLE}: server « {name} »: `auth.oauth.client_secret` is not a secret's handle (secret://<source>/<path>): a secret is never written in a table")
                             })?;
                         }
                     }

@@ -219,9 +219,9 @@ fn an_http_servers_tools_reach_a_task_the_same_way() {
     let a = atelier(d.path());
     let _close = CloseHost(a.host.clone());
     copy(d.path(), "mcp/servers.json", json!({ "servers": { "board": { "transport": "http", "url": format!("{base}/mcp"),
-        "auth": { "bearer": "secret://mcp/board/token" } } } }));
-    let store = crate::secret_handles::SecretStore::of(&d.path().join("config"));
-    store.put(&crate::secret_handles::Handle::parse("secret://mcp/board/token").unwrap(), &crate::secret_handles::Secret::new("static-token-7f3a")).unwrap();
+        "auth": { "bearer": "secret://vault/mcp/board/token" } } } }));
+    let store = crate::secret_handles::Resolver::of(&d.path().join("config"));
+    store.put(&crate::secret_handles::Handle::parse("secret://vault/mcp/board/token").unwrap(), &crate::secret_handles::Secret::new("static-token-7f3a")).unwrap();
     let files = TeammateFiles::new(d.path().join("task"), "parent/task");
     let tools = etanche(&a.host, a.h.clone(), files.clone(), Vec::new());
     let loaded = result(&tools.call_with(&ToolCall::new("l", LOAD_TOOLS, json!({"set": "board"}).to_string()), "run", &invocation()));
