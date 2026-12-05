@@ -13,6 +13,8 @@ pub(super) mod fake_sse;
 
 #[path = "agent_turn_tests/a_role_gives_its_tools_and_instruction.rs"]
 mod a_role_gives_its_tools_and_instruction;
+#[path = "agent_turn_tests/a_team_member_is_bounded.rs"]
+mod a_team_member_is_bounded;
 #[path = "agent_turn_tests/a_turn_of_the_small_teammate.rs"]
 mod a_turn_of_the_small_teammate;
 #[path = "agent_turn_tests/a_turn_past_its_steps_is_stopped.rs"]
