@@ -1,0 +1,79 @@
+{
+ "test": null,
+ "request": "Voici l'export de mon magasin (pieces/magasin-export-sale.xlsx) et la liste de nos produits (pieces/produits.json). Quelles céréales sans gluten avons-nous à moins de 3 € ?",
+ "given": {
+  "pieces": [
+   "pieces/magasin-export-sale.xlsx",
+   "pieces/produits.json"
+  ]
+ },
+ "awaits": [
+  "the generic handle tools (archi, after B2): their names replace « handle_menu » and « handle_act » below",
+  "read_file of a spreadsheet giving a reference (tty, lots b1 then b2)"
+ ],
+ "about": "The one-off question, the shop's request as a person asks it: no catalogue is asked, so none is built (the first real pass of 5 December 2026, right in 4 calls, verdict (c) on the backend path). The target form: read_file on a spreadsheet gives a reference, and the agent acts on it by the generic handle tools, the host validating their arguments. Not played by a fake model until those tools exist; a real pass is aligned on it all the same.",
+ "steps": [
+  {
+   "phase": "context",
+   "tool": "search_code",
+   "args": {
+    "query": "produits.json magasin-export-sale.xlsx sans gluten"
+   },
+   "why": "the request names two pieces and a label: the index finds both, and the label in the products, in one call (what the real agent did, verdict c against list_files)",
+   "brings": "where the pieces are, and that the label is « en:no-gluten »"
+  },
+  {
+   "phase": "context",
+   "tool": "read_file",
+   "args": {
+    "path": "pieces/produits.json",
+    "limit": 40
+   },
+   "why": "the products are JSON: their start shows a record's fields (code, categories, labels) without reading all of them",
+   "brings": "the code to link by, the category and the label to filter on"
+  },
+  {
+   "phase": "context",
+   "tool": "read_file",
+   "args": {
+    "path": "pieces/magasin-export-sale.xlsx"
+   },
+   "why": "a spreadsheet read gives a reference, not its bytes: the sheets, their size, the reference's menu",
+   "brings": "the reference of the export and what can be done with it"
+  },
+  {
+   "phase": "context",
+   "tool": "handle_menu",
+   "args": {
+    "reference": "<the export's reference>"
+   },
+   "why": "the reference's menu says the actions and their arguments, which the provider no longer sees as schemas",
+   "brings": "the action that reads a range of a sheet, and its arguments"
+  },
+  {
+   "phase": "work",
+   "tool": "handle_act",
+   "args": {
+    "reference": "<the export's reference>",
+    "action": "<read a range>",
+    "arguments": {
+     "sheet": "Rayons Magasin Centre",
+     "start": 0,
+     "limit": 40
+    }
+   },
+   "why": "the whole sheet is small (17 lines): one anchored read of its lines, the host checking the arguments, instead of a parser written in a command",
+   "brings": "the lines, each with its EAN, its price as written and its anchor (sheet, row, column)"
+  },
+  {
+   "phase": "answer",
+   "tool": "step_done",
+   "args": {
+    "item": "",
+    "succeeded": true
+   },
+   "why": "the products filtered on the label and the category, linked to the lines by their code, the prices read with their forms, the duplicate counted once: said in text, the step closed",
+   "brings": "the five true answers, no trap"
+  }
+ ]
+}
