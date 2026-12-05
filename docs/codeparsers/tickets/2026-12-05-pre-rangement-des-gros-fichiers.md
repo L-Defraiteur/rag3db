@@ -37,6 +37,12 @@ groupes par la méthode de Louvain, tests à part. L'essai à blanc sur `catalog
 5. **Les noms** en anglais, qui disent ce que fait le groupe (la table d'archi pour `catalog.rs` : `embedding`,
    `entity_registration`, `ingest`, `storage`, `drain`, `fts`), au lieu du plus gros membre.
 6. **Les tests** : un `<groupe>_tests.rs` par groupe, chaque test rattaché au groupe qu'il appelle le plus.
+1 bis. **Fait en premier jet** (branche `codeparsers/propose-split`, essai `docs/codeparsers/05-12-2026/02-…`) : les
+   usages hors du fichier par module, pesant dans Louvain ; mais résolus par le nom court, donc bruités. **Reste** : les
+   arêtes résolues de l'index ; la carte module → crate que la relecture déposera (`modules.tsv` mis à jour avec les
+   décisions de Lucie, sous `docs/rag3weaver-archi/05-12-2026/`), pour dire des crates et non des modules ; et, si la
+   dépendance vers `dataflow` reste diffuse, **la liste des symboles de chaque crate cible cités par le fichier, avec
+   leurs comptes** : c'est elle qui servira l'inversion par un trait, type par type.
 7. **L'outil d'agent** : `templates/tools/propose_split.mmd` et son nœud, générique (« range ce fichier »).
 8. **Le mode jouer** : les déplacements seuls, `mod`, `use` et visibilités, sans changer la logique ; vérifié par une
    compilation et la passe complète.
