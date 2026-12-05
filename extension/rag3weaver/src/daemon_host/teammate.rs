@@ -3394,9 +3394,9 @@ impl DaemonHost {
             }
             // **The start of a turn asks its graph** (`at_turn_start.mmd`, 24 Nov 2026): what the long-term memory holds for
             // the request that opens it, and what the folder's code index finds for it (the scout), as blocks, or nothing.
-            if let Some(request) = news.iter().rev().find(|l| matches!(l["kind"].as_str(), Some("request" | "instruction")) && l["from"] != "teammate" && l["from"] != "host").and_then(|l| l["text"].as_str()) {
+            if let Some(interaction) = news.iter().rev().find(|l| matches!(l["kind"].as_str(), Some("request" | "instruction" | "answer")) && l["from"] != "teammate" && l["from"] != "host") {
                 let recent = conversation_before(&lines[..ouverture]).unwrap_or_default();
-                if let Some(block) = self.at_turn_start(&t, &files, request, &recent) {
+                if let Some(block) = self.at_turn_start(&t, &files, interaction, &recent) {
                     message.push_str(&block);
                 }
             }

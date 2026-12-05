@@ -204,7 +204,14 @@ impl DaemonHost {
     /// **The blocks the start of a turn adds to its first step**, `None` when there is nothing to add: neither a
     /// declared memory nor a ready index, a graph that fails or does not answer in time (said on stderr), or blocks it
     /// gives empty. The scout's score and decision go to the turn's trace.
-    pub(crate) fn at_turn_start(&self, t: &super::taches::Tache, files: &TeammateFiles, request: &str, recent: &str) -> Option<String> {
+    pub(crate) fn at_turn_start(&self, t: &super::taches::Tache, files: &TeammateFiles, interaction: &Value, recent: &str) -> Option<String> {
+        let declared = self.declared_turn_start_graph();
+        let answering = interaction["kind"] == "answer";
+        // The shipped recall/scout hook keeps its request-only behavior.
+        if answering && declared.is_none() {
+            return None;
+        }
+        let request = interaction["text"].as_str().unwrap_or_default();
         let target = self.hote_par_id(&t.id).ok()?;
         let memory = self.memoire_declaree(&target).ok().flatten();
         let settings = self.scout_settings();
@@ -213,7 +220,7 @@ impl DaemonHost {
         if let Some(memory) = &memory {
             services.register::<Arc<dyn ToolCaller>>(TOOL_CALLER_SERVICE, Arc::new(MemoryCaller { host: host.clone(), memory: memory.clone(), agent: t.agent_key.clone() }));
         }
-        let mut scout = settings.mode != "off" && self.code_index_ready(&t.id);
+        let mut scout = !answering && settings.mode != "off" && self.code_index_ready(&t.id);
         if scout {
             match self.scout_llm(t, files, &settings) {
                 Ok(llm) => {
@@ -226,13 +233,20 @@ impl DaemonHost {
                 }
             }
         }
-        let declared = self.declared_turn_start_graph();
         let explicitly_declared = declared.is_some();
         if memory.is_none() && !scout && !explicitly_declared {
             return None;
         }
         let graph = declared.or_else(|| self.shipped_turn_start_graph())?;
-        let facts = json!({ "request": request, "recent": recent, "recall": memory.is_some(), "scout": scout, "threshold": settings.knows_threshold });
+        // Keep the host-written envelope, not a reconstruction from prompt text.
+        let mut facts = json!({ "request": request, "recent": recent, "recall": memory.is_some(), "scout": scout, "threshold": settings.knows_threshold,
+            "task": { "parent": t.parent, "task": t.nom, "backend": t.id, "key": files.key, "agent_key": t.agent_key },
+            "interaction": interaction });
+        if let Some(question) = interaction["reply_to"].as_str().and_then(|id| files.mailbox().into_iter().find(|line| {
+            line["id"].as_str() == Some(id) && line["kind"] == "question" && matches!(line["from"].as_str(), Some("teammate" | "graph"))
+        })) {
+            facts["question"] = question;
+        }
         let run = move || -> Result<String, String> {
             let def = graph.instantiate(&json!({ "turn": facts })).map_err(|e| e.to_string())?;
             execute_definition(&def, node_registry(), Arc::new(services), &NodeTypePolicy::All, graph.result()).map_err(|e| e.to_string())
