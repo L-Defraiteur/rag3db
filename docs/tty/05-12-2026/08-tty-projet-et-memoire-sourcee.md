@@ -120,3 +120,52 @@ Le ticket multi-dépôts et le ticket mémoire21novembre sont actualisés.
 Ce raccord synthétique est qualifié ; autres périmètres et limites restent ouverts.
 Pas de Sairen, fournisseur, installation tablette, enqueue, merge ou déploiement.
 Aucun autre essai après le vert.
+
+
+## Passation d’arrêt — samedi 5 décembre, reprise Claude prévue à 11 h
+
+Arrêt demandé par Lucie : aucun nouveau travail produit, test, relance, appel
+modèle, file ou déploiement. Dernière commande de qualification déjà terminée ;
+seules vérifications de sauvegarde et cette passation effectuées ensuite.
+
+Depuis le précédent rapport TTY07, le SEUL nouveau raccord est celui décrit
+ici : choix clavier du projet puis lecture mémoire sourcée par D neuve et
+explicitement importée. Source qualifiée13d9aafbe6, rapport/tickets publiés
+0fb989c2a4 ; une passe1/0/0,7,98s, aucune suite isolée rejouée.
+Aucun correctif runtime/client ou nouveau modèle d’autorisation dans ce lot.
+
+Reprise sur luciepc :
+- worktree /home/lucied/git_workspaces/tty/04-12-2026-conclusion-isolated ;
+- branche codex/tty-project-memory-05dec ;
+- rapport absolu /home/lucied/git_workspaces/tty/04-12-2026-conclusion-isolated/docs/tty/05-12-2026/08-tty-projet-et-memoire-sourcee.md ;
+- preuves /home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-05-project-memory ;
+- les preuves du choix/client antérieur restent dans
+  /home/lucied/.cache/rag3weaver-build/journaux-tty/2026-12-05-project-graph-client.
+Ne supprimer ni ces reçus, ni les anciens worktrees/targets/films privés.
+Le HEAD documentaire de cette passation est poussé puis contrôlé par ls-remote ;
+la source test13d9 reste la référence de qualification, pas le commit documentaire.
+
+Première action utile à Claude : relire ce rapport, le rapport Mémoirefc6abb7bb9
+et les deux tickets liés avant de choisir la prochaine tranche autorisée.
+Le raccord demandé est qualifié : ne pas le rejouer par routine.
+Le premier manque de montage déjà documenté est le nœud de carry-over attendu
+sous arbre/nodes de la tâche : examiner son chemin depuis le reçu existant
+avec Mémoire, en lecture seule d’abord. Cette limite est Non bloquante pour
+le raccord démontré, mais le crochet déclaratif Previous step reste hors preuve.
+Sa correction n’est pas entreprise dans cette passation.
+
+État de pause vérifié :
+- worktree propre avant ajout de cette section ; aucune modification produit
+  en attente de publication ;
+- validation-j66czlrt terminée, VERT/code0/restes[]/nettoyétrue ;
+- aucun job de projet persistant ni verrou de qualification détenu par TTY
+  constaté ; client/serveur de fixture fermés ;
+- aucun nouveau WIP privé produit. Deux restes PRIVÉS HISTORIQUES connus,
+  conservés et non publiés : docparsers/Cargo.lock sous
+  /home/lucied/git_workspaces/tty/21-11-2026-tty-card/extension/rag3weaver/
+  et sous /home/lucied/git_workspaces/tty/04-12-2026-format-probe/extension/rag3weaver/.
+  Ils ne sont pas un travail actif de ce lot et n’ont pas été modifiés.
+Les preuves privées hors Git sont conservées sur PC ; aucun transfert tablette.
+Le ticket multi-dépôts et le ticket mémoire restent ouverts sur leurs autres
+périmètres. Aucun GO sur Sairen, fournisseur ou opérations réservées à Lucie
+ne se déduit de ce vert. Session arrêtée après vérification du push.
