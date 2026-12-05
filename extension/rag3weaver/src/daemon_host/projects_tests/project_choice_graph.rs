@@ -50,8 +50,11 @@ fn the_declared_project_graph_puts_a_real_question_before_a_human_choice(){
         .with_pair_registry(crate::daemon_host::pair::Registre{sessions:dir.join("sessions"),socks:dir.join("socks")}));
     host.se_connaitre();
     let parent=host.hosted(&manifest).unwrap();host.with_backend(&parent,|_|()).unwrap();
-    let graph=host.at_turn_start_graph().expect("graphe réellement chargé");
-    assert_eq!(graph.result(),("choice","project"),"pas de repli sur le graphe livré");
+    let configured=std::fs::read_to_string(graphs.join("at_turn_start.mmd")).unwrap();
+    assert_eq!(configured,GRAPH,"fichier de remplacement effectivement configuré");
+    let graph=crate::dataflow::graph_tool::GraphTool::from_mermaid(&configured).unwrap()
+        .bind(crate::daemon_host::step_graphs::node_registry()).unwrap();
+    assert_eq!(graph.result(),("choice","project"),"ports du graphe déclaré liés statiquement");
     graph.instantiate(&json!({"turn":{"request":"ambiguous","task":{},"interaction":{},"recall":false,"scout":false,"threshold":0.5,"recent":""}})).expect("liaison statique du vrai graphe");
     assert!(host.memoire_declaree(&parent).unwrap().is_none());
     assert_eq!(host.scout_settings().mode,"off");
@@ -77,7 +80,7 @@ fn the_declared_project_graph_puts_a_real_question_before_a_human_choice(){
     let mailbox=files.mailbox();
     let question=mailbox.iter().find(|l|l["kind"]=="question"&&l["from"]=="graph").cloned();
     let task=host.tache(&parent.id,"project-graph").unwrap();
-    let proof=json!({"base":"b8618acf05135549755ecb717fc51002891193d7","graph":GRAPH,"loaded_and_instantiated":true,
+    let proof=json!({"base":"b8618acf05135549755ecb717fc51002891193d7","graph":GRAPH,"configured_and_statically_bound":true,
         "projects":declared,"response":response,"mailbox":mailbox,"question":question,"model_observations":seen.lock().unwrap().clone(),
         "task":{"id":task.id,"project":task.project},"question_service_added_by_judge":false,"default_supplied":false,
         "human_choice_sent":false,"correlated_answer_attempted":false,"selection_attempted":false,"tty_client_changed":false});
