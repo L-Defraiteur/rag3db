@@ -1,0 +1,764 @@
+# Pré-rangement de `extension/rag3weaver/src/catalog.rs` (16201 lignes)
+
+**Essai à blanc du 5 décembre 2026**, sur `catalog.rs` de master (branche `codeparsers/propose-split`). Rien n'est déplacé : c'est la proposition seule, à lire avant tout découpage.
+
+**Comment elle est faite.** Le fichier est analysé seul (`code::analyze`, tree-sitter). Ses éléments de premier niveau sont relevés, un type avec ses blocs `impl`. Un type de plus de 800 lignes, ici `Catalog` avec ses 12 595 lignes, est découpé membre par membre (`Catalog::méthode`). Les appels et usages entre éléments (`CONSUMES`) forment un graphe pondéré, que la méthode de Louvain (`src/community.rs`) regroupe en sous-modules très liés au-dedans et peu au-dehors.
+
+**Comment la lire.**
+- Chaque groupe est un fichier proposé : `catalog/<nom>.rs`, avec son propre `impl Catalog { … }`. Il est nommé d'après son plus gros élément.
+- Les liens « dedans » et « vers les autres » disent la cohésion et le couplage.
+- Les éléments sans aucun lien dans le fichier (accesseurs, réglages appelés du dehors) restent dans le module parent, avec la définition du type.
+- La dernière section liste ce qu'un autre groupe emploie : à passer en `pub(super)`.
+- Une modularité de 0,51 est franche. Au-delà de 0,3, les groupes sont réels.
+
+**Limites de ce premier essai.**
+- Les appels venus d'autres fichiers ne sont pas encore lus ; une seconde étape les prendra dans l'index.
+- Deux petits groupes (47 et 16 lignes) iraient mieux dans le module parent.
+- Le nom d'un groupe est celui de son plus gros membre, à revoir par un lecteur.
+- Environ 2 200 lignes (en-têtes et fermetures des blocs `impl`, commentaires entre méthodes) ne sont dans aucun élément.
+
+
+11 fichiers proposés, et les tests à part ; modularité 0.51. Une proposition : rien n'est déplacé.
+319 lignes entre les éléments (`use`, attributs) restent dans le module parent.
+
+## `preparer_l_embarquement.rs` — 1052 lignes, 42 élément(s) ; liens dedans 73, vers les autres 79
+
+- `BoutsVerifies` (class) — 9 lignes : 86-89, 91-95
+- `Catalog::plein_texte_natif` (method) — 10 lignes : 969-978
+- `Catalog::check_model_capabilities` (method) — 11 lignes : 2177-2187
+- `Catalog::initialize` (method) — 10 lignes : 2189-2198
+- `Catalog::initialize_owned_physical` (method) — 10 lignes : 2201-2210
+- `Catalog::current_embedding_entry` (method) — 7 lignes : 3810-3816
+- `Catalog::current_embedding_slug` (method) — 3 lignes : 3819-3821
+- `Catalog::meta_par_prefixe` (method) — 16 lignes : 3825-3840
+- `Catalog::registered_embedding_models` (method) — 35 lignes : 3843-3877
+- `Catalog::vector_storage` (method) — 10 lignes : 3884-3893
+- `Catalog::ensure_embedding_model` (method) — 23 lignes : 3906-3928
+- `Catalog::check_embedding_model` (method) — 3 lignes : 3932-3934
+- `Catalog::vector_tables` (method) — 10 lignes : 3969-3978
+- `Catalog::register_embedding_model` (method) — 20 lignes : 3985-4004
+- `Catalog::ensure_shared_text_storage` (method) — 21 lignes : 4031-4051
+- `Catalog::shared_text_tables` (method) — 11 lignes : 4056-4066
+- `Catalog::enregistrer_les_services_d_ingestion` (method) — 13 lignes : 4368-4380
+- `Catalog::migration_ingestion_services` (method) — 9 lignes : 4383-4391
+- `Catalog::enregistrer_les_services_avec_modeles` (method) — 85 lignes : 4393-4477
+- `Catalog::reclamer_le_retard` (method) — 8 lignes : 4614-4621
+- `Catalog::rendre_mes_reclamations` (method) — 20 lignes : 4629-4648
+- `Catalog::reclamer_le_retard_sauf` (method) — 41 lignes : 4652-4692
+- `Catalog::noter_la_dette_du_modele_courant` (method) — 15 lignes : 4722-4736
+- `Catalog::note_the_debt_of_the_entity` (method) — 16 lignes : 4744-4759
+- `Catalog::count_marqueur_manquant` (method) — 8 lignes : 4839-4846
+- `Catalog::preparer_l_embarquement` (method) — 128 lignes : 4962-5089
+- `Catalog::poser_les_vecteurs` (method) — 62 lignes : 5201-5262
+- `Catalog::expliquer_le_silence_d_un_signal` (method) — 11 lignes : 5431-5441
+- `Catalog::link_jusqu_a` (method) — 51 lignes : 8202-8252
+- `Catalog::bouts_absents` (method) — 26 lignes : 8341-8366
+- `Catalog::bouts_absents_de` (method) — 43 lignes : 8370-8412
+- `Catalog::etats_des_bouts` (method) — 71 lignes : 8421-8491
+- `Catalog::verifier_les_bouts` (method) — 40 lignes : 8504-8543
+- `Catalog::register_search_services` (method) — 66 lignes : 11022-11087
+- `Catalog::conn_arc` (method) — 3 lignes : 11313-11315
+- `Catalog::dialect_arc` (method) — 3 lignes : 11319-11321
+- `Catalog::execute_raw` (method) — 4 lignes : 11976-11979
+- `Catalog::execute_raw_with_params` (method) — 10 lignes : 11988-11997
+- `Catalog::query_max_chars` (method) — 3 lignes : 12399-12401
+- `Catalog::embarquer_la_requete` (method) — 71 lignes : 12409-12479
+- `Catalog::check_reopen` (method) — 6 lignes : 12495-12500
+- `Catalog::migration_execute_graph` (method) — 30 lignes : 12974-13003
+
+## `enregistrer_l_entite.rs` — 1560 lignes, 59 élément(s) ; liens dedans 97, vers les autres 175
+
+- `CatalogError` (enum) — 93 lignes : 98-190
+- `Catalog::read_meta_key_on` (method) — 15 lignes : 784-798
+- `Catalog::verifier_la_derivation` (method) — 3 lignes : 2439-2441
+- `Catalog::register_entity` (method) — 8 lignes : 2443-2450
+- `Catalog::enregistrer_l_entite` (method) — 161 lignes : 2455-2615
+- `Catalog::entity_uuid` (method) — 3 lignes : 2639-2641
+- `Catalog::entity_uuid_in` (method) — 10 lignes : 2645-2654
+- `Catalog::poser_index` (method) — 16 lignes : 2729-2744
+- `Catalog::create_entity_tables` (method) — 64 lignes : 2746-2809
+- `Catalog::restore_dropped_vector_indexes` (method) — 9 lignes : 2935-2943
+- `Catalog::index_vectoriels_retires` (method) — 35 lignes : 2948-2982
+- `Catalog::migrate_entity` (method) — 97 lignes : 3124-3220
+- `Catalog::basculer_l_index_public_par_migration` (method) — 10 lignes : 3227-3236
+- `Catalog::entity_config` (method) — 3 lignes : 3256-3258
+- `Catalog::register_relation` (method) — 8 lignes : 3266-3273
+- `Catalog::register_relation_with` (method) — 9 lignes : 3279-3287
+- `Catalog::register_keyed_relation` (method) — 148 lignes : 3292-3439
+- `Catalog::register_kb` (method) — 61 lignes : 3453-3513
+- `Catalog::migrer_les_kb_v7` (method) — 39 lignes : 3557-3595
+- `Catalog::traduire_une_kb` (method) — 18 lignes : 3600-3617
+- `Catalog::rederiver_tout` (method) — 19 lignes : 3622-3640
+- `Catalog::add_model_storage_to_table` (method) — 17 lignes : 4009-4025
+- `Catalog::shared_text_hashes_of_parents` (method) — 6 lignes : 4070-4075
+- `Catalog::remove_orphan_texts_of` (method) — 3 lignes : 4078-4080
+- `Catalog::alter_absorbing` (method) — 13 lignes : 4083-4095
+- `Catalog::finir_l_embarquement` (method) — 23 lignes : 5266-5288
+- `Catalog::persist_entity_config` (method) — 9 lignes : 6196-6204
+- `Catalog::persist_relation` (method) — 9 lignes : 6227-6235
+- `Catalog::persist_kb_config` (method) — 9 lignes : 6238-6246
+- `Catalog::compile_filter_utilisateur` (method) — 7 lignes : 6345-6351
+- `Catalog::compile_filter_for_vector` (method) — 7 lignes : 6353-6359
+- `Catalog::compile_filter_for_vector_in` (method) — 8 lignes : 6363-6370
+- `Catalog::resolve_filter_to_ids` (method) — 8 lignes : 6384-6391
+- `Catalog::resolve_filter_to_chunk_ids` (method) — 9 lignes : 6395-6403
+- `Catalog::values_outside_vocabulary` (method) — 30 lignes : 7041-7070
+- `Catalog::validate_money_fields` (method) — 13 lignes : 8968-8980
+- `Catalog::appliquer_le_tampon` (method) — 47 lignes : 9493-9539
+- `Catalog::check_pending_checkpoints` (method) — 9 lignes : 10902-10910
+- `Catalog::conn` (method) — 3 lignes : 10913-10915
+- `Catalog::end_of_index_progress` (method) — 6 lignes : 10964-10969
+- `Catalog::rechercher` (method) — 33 lignes : 11112-11144
+- `Catalog::poser_les_generations` (method) — 98 lignes : 11350-11447
+- `Catalog::set_layer_tombstones` (method) — 5 lignes : 11527-11531
+- `Catalog::layer_visibility` (method) — 28 lignes : 11535-11562
+- `Catalog::rang_publie` (method) — 3 lignes : 11565-11567
+- `Catalog::layer_tombstones` (method) — 14 lignes : 11577-11590
+- `Catalog::non_candidate_uuids` (method) — 44 lignes : 11616-11659
+- `Catalog::set_aside_non_candidates` (method) — 8 lignes : 11679-11686
+- `Catalog::set_aside_by_rule` (method) — 74 lignes : 11690-11763
+- `Catalog::hidden_row_read` (method) — 16 lignes : 11767-11782
+- `Catalog::publier_la_generation` (method) — 63 lignes : 11788-11850
+- `Catalog::execute_read_with_params` (method) — 11 lignes : 11895-11905
+- `Catalog::forme` (method) — 10 lignes : 11961-11970
+- `Catalog::search_target_names` (method) — 3 lignes : 12291-12293
+- `Catalog::relation_summaries` (method) — 3 lignes : 12298-12300
+- `Catalog::resolve_to_source_entities` (method) — 6 lignes : 12486-12491
+- `fusionner_par_cellule` (function) — 56 lignes : 12315-12370
+- `vocabulary_refusal` (function) — 14 lignes : 13169-13182
+- `OutsideValue` (class) — 6 lignes : 13186-13191
+
+## `ingest_entities_jusqu_a.rs` — 2008 lignes, 67 élément(s) ; liens dedans 134, vers les autres 99
+
+- `PreviousState` (enum) — 8 lignes : 216-223
+- `Catalog::uuid_for_in` (method) — 39 lignes : 2667-2705
+- `Catalog::cellule_de` (method) — 7 lignes : 2708-2714
+- `Catalog::ce_que_je_dois` (method) — 30 lignes : 4173-4202
+- `Catalog::devoir` (method) — 19 lignes : 4286-4304
+- `Catalog::fermeture` (method) — 64 lignes : 4537-4600
+- `Catalog::table_vide` (method) — 7 lignes : 5902-5908
+- `Catalog::naissances_par_copy_possibles` (method) — 5 lignes : 5925-5929
+- `Catalog::premiere_ingestion_possible` (method) — 12 lignes : 5931-5942
+- `Catalog::ensure_scope_nodes` (method) — 3 lignes : 5956-5958
+- `Catalog::ensure_scope_nodes_for` (method) — 13 lignes : 5961-5973
+- `Catalog::split_unchanged` (method) — 280 lignes : 6531-6810
+- `Catalog::apply_lifecycle` (method) — 44 lignes : 6874-6917
+- `Catalog::duplicate_identities` (method) — 26 lignes : 7010-7035
+- `Catalog::ingest_entities` (method) — 11 lignes : 7074-7084
+- `Catalog::ingest_entities_jusqu_a` (method) — 514 lignes : 7106-7619
+- `Catalog::check_ecriture` (method) — 7 lignes : 7657-7663
+- `Catalog::promettre_le_plein_texte` (method) — 18 lignes : 7668-7685
+- `Catalog::exigence_d_ecriture_par_defaut` (method) — 3 lignes : 7814-7816
+- `Catalog::tenir_l_exigence_d_ecriture` (method) — 26 lignes : 7826-7851
+- `Catalog::dire_les_avertissements` (method) — 8 lignes : 7855-7862
+- `Catalog::create` (method) — 10 lignes : 7878-7887
+- `Catalog::create_jusqu_a` (method) — 10 lignes : 7892-7901
+- `Catalog::derivations_pour_racine` (method) — 9 lignes : 7907-7915
+- `Catalog::derivations_pour_voisine` (method) — 31 lignes : 7921-7951
+- `Catalog::derivations_pour_lien` (method) — 17 lignes : 7956-7972
+- `Catalog::mettre_en_file_les_derivations_avec_dette` (method) — 7 lignes : 8000-8006
+- `Catalog::marquer_la_dette_des_derivations` (method) — 23 lignes : 8010-8032
+- `Catalog::verifier_ecriture_de_reference` (method) — 6 lignes : 8111-8116
+- `Catalog::verifier_ecriture_de_version` (method) — 7 lignes : 8118-8124
+- `Catalog::mettre_en_file_la_creation` (method) — 57 lignes : 8126-8182
+- `Catalog::link` (method) — 12 lignes : 8188-8199
+- `Catalog::mettre_en_file_les_liens` (method) — 52 lignes : 8261-8312
+- `Catalog::mettre_en_file_le_lien` (method) — 54 lignes : 8545-8598
+- `Catalog::unlink` (method) — 6 lignes : 8604-8609
+- `Catalog::unlink_jusqu_a` (method) — 39 lignes : 8612-8650
+- `Catalog::annuler_en_file` (method) — 24 lignes : 8655-8678
+- `Catalog::get` (method) — 21 lignes : 8686-8706
+- `Catalog::find_by_field` (method) — 20 lignes : 8711-8730
+- `Catalog::get_many` (method) — 36 lignes : 8732-8767
+- `Catalog::exists` (method) — 22 lignes : 8769-8790
+- `Catalog::link_by_match` (method) — 43 lignes : 8797-8839
+- `Catalog::count_links` (method) — 6 lignes : 8842-8847
+- `Catalog::count` (method) — 18 lignes : 8854-8871
+- `Catalog::update` (method) — 11 lignes : 8883-8893
+- `Catalog::update_jusqu_a` (method) — 10 lignes : 8896-8905
+- `Catalog::update_many` (method) — 10 lignes : 8912-8921
+- `Catalog::update_many_jusqu_a` (method) — 12 lignes : 8924-8935
+- `Catalog::mettre_en_file_la_mise_a_jour` (method) — 26 lignes : 8937-8962
+- `Catalog::validate_money_record` (method) — 3 lignes : 8964-8966
+- `Catalog::delete` (method) — 10 lignes : 8985-8994
+- `Catalog::delete_jusqu_a` (method) — 9 lignes : 8997-9005
+- `Catalog::mettre_en_file_la_suppression` (method) — 34 lignes : 9007-9040
+- `Catalog::begin_fresh_ingest` (method) — 18 lignes : 9101-9118
+- `Catalog::fresh_ingest_covers` (method) — 3 lignes : 9127-9129
+- `Catalog::poser_la_donnee_de` (method) — 11 lignes : 10538-10548
+- `Catalog::reconnaitre_les_cellules_ecrites` (method) — 17 lignes : 10695-10711
+- `Catalog::refuser_une_identite_d_une_autre_cellule` (method) — 50 lignes : 10716-10765
+- `Catalog::check_initialized` (method) — 9 lignes : 12502-12510
+- `Catalog::check_entity` (method) — 6 lignes : 12540-12545
+- `Catalog::row_to_map` (method) — 7 lignes : 12614-12620
+- `Catalog::enqueue_restored_entities` (method) — 36 lignes : 13072-13107
+- `json_to_cypher_value` (function) — 26 lignes : 13111-13136
+- `identity_text` (function) — 8 lignes : 13144-13151
+- `duplicates_refusal` (function) — 11 lignes : 13155-13165
+- `DuplicateIdentity` (class) — 4 lignes : 13195-13198
+- `promise_token` (function) — 3 lignes : 16034-16036
+
+## `lifecycle_verdict.rs` — 47 lignes, 2 élément(s) ; liens dedans 1, vers les autres 0
+
+- `LifecycleVerdict` (enum) — 8 lignes : 227-234
+- `Catalog::lifecycle_verdict` (method) — 39 lignes : 6924-6962
+
+## `reindex.rs` — 967 lignes, 31 élément(s) ; liens dedans 43, vers les autres 66
+
+- `ReindexStats` (class) — 4 lignes : 241-244
+- `Catalog::close_fts_handles` (method) — 45 lignes : 1275-1319
+- `Catalog::open_fts_files` (method) — 7 lignes : 1356-1362
+- `Catalog::verify_fts_files` (method) — 19 lignes : 1521-1539
+- `Catalog::drop_fts_index` (method) — 31 lignes : 1553-1583
+- `Catalog::fts_handle_nomme` (method) — 15 lignes : 1600-1614
+- `Catalog::fts_live_ids` (method) — 3 lignes : 1619-1621
+- `Catalog::fts_releve_a_blanc` (method) — 13 lignes : 1626-1638
+- `Catalog::fts_maintenance_nocturne` (method) — 50 lignes : 1643-1692
+- `Catalog::fts_maintain` (method) — 9 lignes : 1703-1711
+- `Catalog::ensure_fts_handle` (method) — 11 lignes : 1721-1731
+- `Catalog::rebuild_fts_step` (method) — 67 lignes : 1787-1853
+- `Catalog::shutdown` (method) — 64 lignes : 2112-2175
+- `Catalog::reindex` (method) — 146 lignes : 3651-3796
+- `Catalog::set_scope` (method) — 18 lignes : 5799-5816
+- `Catalog::push_deferred_blobs` (method) — 8 lignes : 9228-9235
+- `Catalog::rebuild_lexical_cell_from_rows` (method) — 40 lignes : 9241-9280
+- `Catalog::rebatir_le_plein_texte_d_une_table` (method) — 31 lignes : 9285-9315
+- `Catalog::open_fts_handles_for` (method) — 32 lignes : 9598-9629
+- `Catalog::handle_of_folder` (method) — 6 lignes : 10329-10334
+- `Catalog::release_below_in` (method) — 9 lignes : 10338-10346
+- `Catalog::flush_blob_store` (method) — 97 lignes : 10401-10497
+- `Catalog::drain_resume` (method) — 98 lignes : 10800-10897
+- `Catalog::fermer_les_poignees_du_plein_texte` (method) — 3 lignes : 11602-11604
+- `Catalog::hors_candidats` (method) — 3 lignes : 11608-11610
+- `Catalog::must_reopen` (method) — 11 lignes : 12528-12538
+- `Catalog::build_content_text` (method) — 52 lignes : 12547-12598
+- `Catalog::drop` (method) — 34 lignes : 15989-16022
+- `tuer_avant_la_synchronisation_du_plein_texte` (function) — 14 lignes : 16042-16055
+- `tuer_apres_la_synchronisation_avant_les_marques` (function) — 14 lignes : 16062-16075
+- `fail_after_tagged_commit` (function) — 13 lignes : 16084-16093, 16097-16099
+
+## `catalog.rs` — 793 lignes, 14 élément(s) ; liens dedans 14, vers les autres 17
+
+- `DrainCounters` (class) — 6 lignes : 250-255
+- `Catalog` (class) — 322 lignes : 263-584
+- `Catalog::basculer` (method) — 21 lignes : 5820-5840
+- `Catalog::dans_la_cellule` (method) — 21 lignes : 5846-5866
+- `Catalog::register_search_services_in` (method) — 12 lignes : 5870-5881
+- `Catalog::rechercher_dans` (method) — 165 lignes : 11147-11311
+- `Catalog::write_in_layer` (method) — 3 lignes : 11483-11485
+- `Catalog::write_in_layer_at` (method) — 32 lignes : 11491-11522
+- `Catalog::build_dataflow_graph` (method) — 129 lignes : 12639-12767
+- `LayerWrite` (class) — 4 lignes : 619-622
+- `LayerWriteState` (class) — 11 lignes : 626-636
+- `fondre_les_metas` (function) — 20 lignes : 12375-12394
+- `spawn_fts_rebuild` (function) — 41 lignes : 16111-16151
+- `FreshIngest` (class) — 6 lignes : 16155-16160
+
+## `initialize_storage.rs` — 921 lignes, 52 élément(s) ; liens dedans 73, vers les autres 52
+
+- `Catalog::with_embedding_capability` (method) — 120 lignes : 822-941
+- `Catalog::set_reranker` (method) — 10 lignes : 998-1007
+- `Catalog::ocr` (method) — 3 lignes : 1015-1017
+- `Catalog::llm` (method) — 3 lignes : 1027-1029
+- `Catalog::set_cache_base` (method) — 4 lignes : 1143-1146
+- `Catalog::blob_store` (method) — 3 lignes : 1155-1157
+- `Catalog::ensure_sparse_handle` (method) — 28 lignes : 1161-1188
+- `Catalog::choisir_le_stockage_du_plein_texte` (method) — 33 lignes : 1229-1261
+- `Catalog::signaler_les_options_inertes` (method) — 23 lignes : 1329-1351
+- `Catalog::open_fts_handle` (method) — 21 lignes : 1855-1875
+- `Catalog::note_index_failure` (method) — 3 lignes : 2094-2096
+- `Catalog::forget_index_failure` (method) — 3 lignes : 2099-2101
+- `Catalog::initialize_storage` (method) — 203 lignes : 2212-2414
+- `Catalog::search_backend` (method) — 3 lignes : 2417-2419
+- `Catalog::all_vector_indexes` (method) — 21 lignes : 2995-3015
+- `Catalog::rebuild_detached_vector_indexes` (method) — 9 lignes : 3042-3050
+- `Catalog::ensure_vector_index` (method) — 45 lignes : 3077-3121
+- `Catalog::traduire_les_kb` (method) — 31 lignes : 3521-3551
+- `Catalog::scope` (method) — 3 lignes : 5772-5774
+- `Catalog::observe_index_rate` (method) — 9 lignes : 5782-5790
+- `Catalog::file_lag` (method) — 3 lignes : 5792-5794
+- `Catalog::count_scope_nodes` (method) — 10 lignes : 5944-5953
+- `Catalog::load_entity_configs` (method) — 17 lignes : 6208-6224
+- `Catalog::load_kb_configs` (method) — 32 lignes : 6250-6281
+- `Catalog::load_relations` (method) — 15 lignes : 6285-6299
+- `Catalog::lifecycle_refusals` (method) — 37 lignes : 6969-7005
+- `Catalog::initialiser_en_lecture` (method) — 63 lignes : 7735-7797
+- `Catalog::regime_d_ecriture` (method) — 3 lignes : 7803-7805
+- `Catalog::defer_derivations` (method) — 3 lignes : 9135-9137
+- `Catalog::defer_blob_push` (method) — 3 lignes : 9188-9190
+- `Catalog::file_batch_size` (method) — 3 lignes : 11013-11015
+- `Catalog::reranker` (method) — 3 lignes : 11090-11092
+- `Catalog::run_read_plan` (method) — 10 lignes : 11335-11344
+- `Catalog::set_file_columns` (method) — 6 lignes : 11451-11456
+- `Catalog::marquer_des_lignes_invisibles` (method) — 6 lignes : 11860-11865
+- `Catalog::set_fanout` (method) — 4 lignes : 11870-11873
+- `Catalog::set_two_step_hops` (method) — 4 lignes : 11879-11882
+- `Catalog::two_step_hops` (method) — 3 lignes : 11885-11887
+- `Catalog::publish_read_view` (method) — 42 lignes : 11917-11958
+- `Catalog::read_conn_arc` (method) — 3 lignes : 11972-11974
+- `Catalog::event_bus` (method) — 3 lignes : 12004-12006
+- `Catalog::node_id_cache` (method) — 3 lignes : 12223-12225
+- `Catalog::fts_handles` (method) — 3 lignes : 12229-12231
+- `Catalog::sparse_handles` (method) — 3 lignes : 12235-12237
+- `Catalog::entity_configs` (method) — 3 lignes : 12240-12242
+- `Catalog::declared_lock_calls` (method) — 3 lignes : 12252-12254
+- `Catalog::declared_queries` (method) — 3 lignes : 12266-12268
+- `Catalog::warm_chunker_cache` (method) — 12 lignes : 12601-12612
+- `index_cache_dir` (function) — 8 lignes : 725-732
+- `sweep_dead_index_caches` (function) — 16 lignes : 739-754
+- `processus_mort` (function) — 6 lignes : 759-761, 764-766
+- `sweep_dead_index_caches_once` (function) — 10 lignes : 770-779
+
+## `warn_mock_query_embedder.rs` — 16 lignes, 2 élément(s) ; liens dedans 1, vers les autres 0
+
+- `Catalog::set_dual_embedder` (method) — 4 lignes : 1069-1072
+- `Catalog::warn_mock_query_embedder` (method) — 12 lignes : 1107-1118
+
+## `drainer.rs` — 1832 lignes, 48 élément(s) ; liens dedans 80, vers les autres 67
+
+- `Catalog::dire_l_embarqueur_absent` (method) — 14 lignes : 1092-1105
+- `Catalog::publier_la_dette` (method) — 33 lignes : 4247-4279
+- `Catalog::annoncer_travail_en_attente` (method) — 4 lignes : 4310-4313
+- `Catalog::effacer_la_marque` (method) — 23 lignes : 4316-4338
+- `Catalog::reecrire_les_morceaux_sans_texte` (method) — 33 lignes : 4794-4826
+- `Catalog::peut_embarquer` (method) — 18 lignes : 4882-4899
+- `Catalog::embarquer_le_retard` (method) — 8 lignes : 4901-4908
+- `Catalog::embarquer_le_retard_hors_verrou` (method) — 17 lignes : 4916-4932
+- `Catalog::embarquer_le_retard_suivi` (method) — 18 lignes : 4939-4956
+- `Catalog::calculer_l_embarquement` (method) — 15 lignes : 5094-5108
+- `Catalog::poser_l_embarquement` (method) — 56 lignes : 5112-5167
+- `Catalog::nommer_les_muets` (method) — 25 lignes : 5171-5195
+- `Catalog::rattraper_le_decoupage` (method) — 114 lignes : 5302-5415
+- `Catalog::appliquer_la_consigne` (method) — 9 lignes : 5466-5474
+- `Catalog::appliquer_la_consigne_pour` (method) — 10 lignes : 5481-5490
+- `Catalog::consigne` (method) — 155 lignes : 5492-5646
+- `Catalog::attendre_les_ecritures` (method) — 8 lignes : 5648-5655
+- `Catalog::attendre_les_ecritures_pour` (method) — 88 lignes : 5675-5762
+- `Catalog::redecouper_les_versions_incompletes` (method) — 79 lignes : 6451-6529
+- `Catalog::mettre_en_file_les_derivations` (method) — 17 lignes : 7975-7991
+- `Catalog::rendre_le_retard` (method) — 67 lignes : 8043-8109
+- `Catalog::derivations_held` (method) — 3 lignes : 9142-9144
+- `Catalog::mark_derivations_held` (method) — 3 lignes : 9147-9149
+- `Catalog::repair_held_derivations` (method) — 16 lignes : 9154-9169
+- `Catalog::release_deferred_derivations` (method) — 9 lignes : 9171-9179
+- `Catalog::checkpoint_store_for_execution` (method) — 3 lignes : 9572-9574
+- `Catalog::build_ingestion_graph` (method) — 263 lignes : 9640-9902
+- `Catalog::drain_jusqu_a` (method) — 3 lignes : 9911-9913
+- `Catalog::drain` (method) — 3 lignes : 9924-9926
+- `Catalog::relever_les_replis` (method) — 5 lignes : 9943-9947
+- `Catalog::drain_de` (method) — 7 lignes : 9954-9960
+- `Catalog::drainer` (method) — 307 lignes : 9964-10270
+- `Catalog::signaler_les_troncatures` (method) — 39 lignes : 10288-10326
+- `Catalog::flush_insertions` (method) — 5 lignes : 10523-10527
+- `Catalog::flush_insertions_de` (method) — 3 lignes : 10532-10534
+- `Catalog::poser_la_donnee` (method) — 137 lignes : 10550-10686
+- `Catalog::has_pending` (method) — 3 lignes : 10688-10690
+- `Catalog::publier` (method) — 10 lignes : 12029-12038
+- `Catalog::avec_retenue` (method) — 14 lignes : 12068-12081
+- `Catalog::paires_par_evenement` (method) — 3 lignes : 12086-12088
+- `Catalog::publier_les_deliaisons` (method) — 10 lignes : 12099-12108
+- `Catalog::publier_le_journal` (method) — 71 lignes : 12138-12208
+- `Catalog::emit_event` (method) — 3 lignes : 12210-12212
+- `Catalog::get_relation_def` (method) — 3 lignes : 12276-12278
+- `Catalog::migration_rollback_graph` (method) — 58 lignes : 13007-13064
+- `ramasser_les_avertissements` (function) — 26 lignes : 15957-15982
+- `LotDEmbarquement` (class) — 7 lignes : 16164-16170
+- `EmbarquementCalcule` (class) — 7 lignes : 16173-16179
+
+## `open_fts_handle_or_reason.rs` — 905 lignes, 43 élément(s) ; liens dedans 66, vers les autres 74
+
+- `Catalog::check_fts_counts` (method) — 46 lignes : 1373-1418
+- `Catalog::comptes_du_plein_texte` (method) — 14 lignes : 1425-1438
+- `Catalog::noter_les_comptes_du_plein_texte` (method) — 8 lignes : 1442-1449
+- `Catalog::refresh_noted_counts_from_maintenance` (method) — 33 lignes : 1456-1488
+- `Catalog::noter_les_fichiers_ecartes` (method) — 14 lignes : 1492-1505
+- `Catalog::fichiers_ecartes_notes` (method) — 3 lignes : 1508-1510
+- `Catalog::comptes_notes_du_plein_texte` (method) — 3 lignes : 1512-1514
+- `Catalog::derniere_maintenance_fts` (method) — 3 lignes : 1695-1697
+- `Catalog::fts_positions_of` (method) — 5 lignes : 1736-1740
+- `Catalog::entity_of_fts_table` (method) — 6 lignes : 1742-1747
+- `Catalog::fts_rebuild_percent` (method) — 23 lignes : 1753-1775
+- `Catalog::open_fts_handle_or_reason` (method) — 213 lignes : 1879-2091
+- `Catalog::vector_indexes_of` (method) — 19 lignes : 2817-2835
+- `Catalog::bulk_vector_index` (method) — 28 lignes : 2854-2881
+- `Catalog::rebuild_vector_index` (method) — 30 lignes : 2900-2929
+- `Catalog::indexed_embedding_model` (method) — 3 lignes : 3938-3940
+- `Catalog::note_embedding_choice` (method) — 12 lignes : 3947-3958
+- `Catalog::embedding_choice` (method) — 4 lignes : 3962-3965
+- `Catalog::note_indexed_tree` (method) — 3 lignes : 4103-4105
+- `Catalog::note_indexed_tree_of_layer` (method) — 3 lignes : 4109-4111
+- `Catalog::indexed_tree_of_layer` (method) — 3 lignes : 4114-4116
+- `Catalog::indexed_tree` (method) — 3 lignes : 4120-4122
+- `Catalog::indexed_tree_line` (method) — 3 lignes : 4126-4128
+- `Catalog::persist_meta_key` (method) — 5 lignes : 4133-4137
+- `Catalog::note_chunks_sans_texte` (method) — 3 lignes : 4830-4832
+- `Catalog::chunks_sans_texte_notes` (method) — 3 lignes : 4835-4837
+- `Catalog::ajuster_l_index_pour_le_retard` (method) — 21 lignes : 4855-4875
+- `Catalog::read_meta_key` (method) — 3 lignes : 5765-5767
+- `Catalog::migrate_scope_columns` (method) — 204 lignes : 5990-6193
+- `Catalog::resolve_search_target` (method) — 3 lignes : 6304-6306
+- `Catalog::reprendre_une_promesse` (method) — 42 lignes : 7690-7731
+- `Catalog::mark_fts_pending` (method) — 6 lignes : 9197-9202
+- `Catalog::fts_pending_entities` (method) — 19 lignes : 9206-9224
+- `Catalog::rebuild_pending_fts` (method) — 17 lignes : 9321-9337
+- `Catalog::set_packet_sync` (method) — 11 lignes : 9542-9552
+- `Catalog::revert_after_failed_tagged_commit` (method) — 31 lignes : 10353-10383
+- `Catalog::release_validated_generations` (method) — 8 lignes : 10388-10395
+- `Catalog::candidate_rows_of` (method) — 8 lignes : 11664-11671
+- `rebuild_threshold` (function) — 3 lignes : 611-613
+- `indexed_tree_key` (function) — 3 lignes : 644-646
+- `indexed_tree_key_of_layer` (function) — 7 lignes : 649-655
+- `EmbeddingChoiceRecord` (class) — 6 lignes : 710-715
+- `indexed_tree_line_of` (function) — 20 lignes : 16182-16201
+
+## `ecrire_un_lot_atomique.rs` — 154 lignes, 12 élément(s) ; liens dedans 16, vers les autres 17
+
+- `Catalog::prepare_schema_for_ingest` (method) — 8 lignes : 9065-9072
+- `Catalog::begin_lot` (method) — 7 lignes : 9347-9353
+- `Catalog::commencer_lot_atomique` (method) — 7 lignes : 9357-9363
+- `Catalog::ecrire_un_lot_atomique` (method) — 52 lignes : 9367-9418
+- `Catalog::commit_lot` (method) — 3 lignes : 9423-9425
+- `Catalog::commit_lot_after_native` (method) — 35 lignes : 9427-9461
+- `Catalog::rollback_lot` (method) — 6 lignes : 9466-9471
+- `Catalog::vider_les_caches_du_lot` (method) — 13 lignes : 9477-9489
+- `Catalog::set_in_transaction` (method) — 4 lignes : 9554-9557
+- `Catalog::publier_les_evenements_retenus` (method) — 9 lignes : 12116-12124
+- `Catalog::jeter_les_evenements_retenus` (method) — 3 lignes : 12128-12130
+- `Catalog::invalidate_publication` (method) — 7 lignes : 12512-12518
+
+## Sans lien dans le fichier : restent dans le module parent (90 éléments, 625 lignes)
+
+- `Catalog::read_threads` (method) — 3 lignes : 802-804
+- `Catalog::new` (method) — 7 lignes : 808-814
+- `Catalog::without_embedding_model` (method) — 3 lignes : 818-820
+- `Catalog::set_dialect` (method) — 3 lignes : 945-947
+- `Catalog::set_search_backend` (method) — 3 lignes : 951-953
+- `Catalog::set_moteur_texte` (method) — 3 lignes : 964-966
+- `Catalog::set_blob_store` (method) — 3 lignes : 990-992
+- `Catalog::set_ocr` (method) — 3 lignes : 1011-1013
+- `Catalog::set_llm` (method) — 3 lignes : 1023-1025
+- `Catalog::set_embedder` (method) — 3 lignes : 1031-1033
+- `Catalog::set_sparse_embedder` (method) — 3 lignes : 1037-1039
+- `Catalog::set_highlight_sparse_timeout` (method) — 3 lignes : 1042-1044
+- `Catalog::has_dual` (method) — 3 lignes : 1065-1067
+- `Catalog::has_checkpoint_store` (method) — 3 lignes : 1127-1129
+- `Catalog::set_checkpoint_store` (method) — 3 lignes : 1131-1133
+- `Catalog::set_sync_connection` (method) — 3 lignes : 1137-1139
+- `Catalog::set_fail_node` (method) — 3 lignes : 1150-1152
+- `Catalog::set_fts_positions` (method) — 3 lignes : 1192-1194
+- `Catalog::set_fts_storage` (method) — 4 lignes : 1197-1200
+- `Catalog::dialect_capabilities` (method) — 3 lignes : 1203-1205
+- `Catalog::dialect_name` (method) — 3 lignes : 1208-1210
+- `Catalog::plein_texte_en_base` (method) — 3 lignes : 1213-1215
+- `Catalog::fts_handle` (method) — 6 lignes : 1586-1591
+- `Catalog::fts_rebuild_pending` (method) — 3 lignes : 1778-1780
+- `Catalog::index_failures` (method) — 3 lignes : 2105-2107
+- `Catalog::entity_config_to_entity_def` (method) — 17 lignes : 2618-2634
+- `Catalog::uuid_for` (method) — 3 lignes : 2658-2660
+- `Catalog::connexion_et_dialecte` (method) — 3 lignes : 3241-3243
+- `Catalog::is_registered_entity` (method) — 3 lignes : 3246-3248
+- `Catalog::is_simple_entity` (method) — 3 lignes : 3251-3253
+- `Catalog::texte_de_la_marque` (method) — 10 lignes : 4210-4219
+- `Catalog::lire_une_marque` (method) — 18 lignes : 4224-4241
+- `Catalog::ouvrir_le_canal_d_echecs` (method) — 7 lignes : 4481-4487
+- `Catalog::relever_les_echecs` (method) — 5 lignes : 4490-4494
+- `Catalog::bouts_des_relations` (method) — 10 lignes : 4503-4512
+- `Catalog::chunks_sans_texte` (method) — 20 lignes : 4767-4786
+- `Catalog::marque_nous_concerne` (method) — 10 lignes : 5660-5669
+- `Catalog::fts_handles_in` (method) — 6 lignes : 5884-5889
+- `Catalog::sparse_handles_in` (method) — 6 lignes : 5892-5897
+- `Catalog::previous_states_de` (method) — 19 lignes : 6822-6840
+- `Catalog::trace_previous_state` (method) — 5 lignes : 6868-6872
+- `Catalog::ouvrir_en_lecture` (method) — 9 lignes : 7641-7649
+- `Catalog::en_lecture_seule` (method) — 3 lignes : 7652-7654
+- `Catalog::avec_regime` (method) — 4 lignes : 7808-7811
+- `Catalog::has_relation` (method) — 3 lignes : 8850-8852
+- `Catalog::begin_proving_presence` (method) — 3 lignes : 9082-9084
+- `Catalog::end_proving_presence` (method) — 3 lignes : 9087-9089
+- `Catalog::end_fresh_ingest` (method) — 3 lignes : 9122-9124
+- `Catalog::set_checkpoints_in_transaction` (method) — 3 lignes : 9566-9568
+- `Catalog::poison` (method) — 6 lignes : 9582-9587
+- `Catalog::close_without_checkpoint` (method) — 3 lignes : 9594-9596
+- `Catalog::decoupage_pour` (method) — 3 lignes : 9917-9919
+- `Catalog::take_bulk_load_refusals` (method) — 3 lignes : 9931-9933
+- `Catalog::take_dangling_links` (method) — 3 lignes : 9937-9939
+- `Catalog::pending_work` (method) — 3 lignes : 10768-10770
+- `Catalog::forget_pending_relations_named` (method) — 5 lignes : 10778-10782
+- `Catalog::drain_stats` (method) — 10 lignes : 10784-10793
+- `Catalog::injecter_faute_d_insertion` (method) — 3 lignes : 10937-10939
+- `Catalog::injecter_faute_de_lien` (method) — 3 lignes : 10943-10945
+- `Catalog::inject_release_fault` (method) — 3 lignes : 10953-10955
+- `Catalog::inject_debt_read_fault` (method) — 3 lignes : 10959-10961
+- `Catalog::stop_after_batch` (method) — 3 lignes : 10971-10973
+- `Catalog::inject_alter_after_begin` (method) — 3 lignes : 10977-10979
+- `Catalog::take_alter_after_begin` (method) — 6 lignes : 10983-10988
+- `Catalog::test_stop_after_batch` (method) — 3 lignes : 10991-10993
+- `Catalog::set_link_copy_threshold` (method) — 3 lignes : 11001-11003
+- `Catalog::set_file_batch_size` (method) — 3 lignes : 11008-11010
+- `Catalog::retirer_les_fautes_de_test` (method) — 3 lignes : 11018-11020
+- `Catalog::run_plan` (method) — 6 lignes : 11325-11330
+- `Catalog::resolutions_du_masque` (method) — 3 lignes : 11462-11464
+- `Catalog::au_rang` (method) — 11 lignes : 11468-11478
+- `Catalog::rang_en_attente` (method) — 3 lignes : 11570-11572
+- `Catalog::poser_la_regle_des_non_candidats` (method) — 5 lignes : 11594-11598
+- `Catalog::condition_visible` (method) — 4 lignes : 11855-11858
+- `Catalog::read_view_cell` (method) — 3 lignes : 11910-11912
+- `Catalog::event_bus_in` (method) — 3 lignes : 12009-12011
+- `Catalog::retenir_dans` (method) — 19 lignes : 12042-12060
+- `Catalog::set_paires_par_evenement` (method) — 3 lignes : 12091-12093
+- `Catalog::subscribe` (method) — 3 lignes : 12215-12217
+- `Catalog::declare_lock_calls` (method) — 3 lignes : 12248-12250
+- `Catalog::declare_queries` (method) — 3 lignes : 12260-12262
+- `Catalog::get_entity_def` (method) — 3 lignes : 12272-12274
+- `Catalog::relation_names` (method) — 5 lignes : 12281-12285
+- `Catalog::migration_initialize` (method) — 31 lignes : 12780-12810
+- `Catalog::migration_load_applied` (method) — 5 lignes : 12813-12817
+- `Catalog::migration_acquire_lock` (method) — 69 lignes : 12820-12888
+- `Catalog::migration_release_lock` (method) — 14 lignes : 12891-12904
+- `Catalog::migration_record` (method) — 41 lignes : 12907-12947
+- `Catalog::migration_update_status` (method) — 22 lignes : 12950-12971
+- `indexed_tree_of` (function) — 35 lignes : 660-694
+
+## Les tests, à part
+
+- `tests::index_caches_leave_tmp_and_dead_processes_are_swept` — 21 lignes : 13210-13230
+- `tests::make_test_config` — 69 lignes : 13237-13305
+- `tests::make_catalog` — 8 lignes : 13310-13317
+- `tests::lexical_catalog_has_no_dense_services_signature_or_debt` — 32 lignes : 13320-13351
+- `tests::lexical_catalog_refuses_dense_declarations_before_registration` — 16 lignes : 13354-13369
+- `tests::commit_unknown_invalidates_catalog_even_if_backend_poison_is_noop` — 34 lignes : 13372-13405
+- `tests::committed_rows_with_failed_fts_never_announce_readiness_or_reuse_handle` — 36 lignes : 13408-13443
+- `tests::an_entity_that_declares_fts_positions_keeps_them_and_the_others_go_without` — 18 lignes : 13452-13469
+- `tests::catalogue_qui_note` — 10 lignes : 13476-13485
+- `tests::longue_requete` — 3 lignes : 13489-13491
+- `tests::coupe_dite` — 3 lignes : 13494-13496
+- `tests::plafond_une_requete_longue_arrive_bornee_au_dense_et_c_est_dit` — 12 lignes : 13502-13513
+- `tests::plafond_une_requete_longue_arrive_bornee_au_dual` — 15 lignes : 13518-13532
+- `tests::plafond_une_requete_longue_arrive_bornee_au_creux` — 10 lignes : 13537-13546
+- `tests::plafond_une_requete_courte_passe_intacte_et_le_plafond_declare_vaut` — 11 lignes : 13552-13562
+- `tests::CallingEmbedder` — 1 lignes : 13571-13571
+- `tests::CallingEmbedder` — 9 lignes : 13574-13582
+- `tests::catalog_calling` — 8 lignes : 13585-13592
+- `tests::the_measured_rate_is_noted_under_the_called_address_and_host` — 8 lignes : 13598-13605
+- `tests::an_in_process_embedder_is_noted_as_local_at_its_host` — 7 lignes : 13610-13616
+- `tests::the_known_rate_falls_back_to_the_old_key_then_prefers_the_new_one` — 10 lignes : 13621-13630
+- `tests::MutableCallingEmbedder` — 4 lignes : 13633-13636
+- `tests::MutableCallingEmbedder` — 10 lignes : 13639-13648
+- `tests::set_mutable_rate_provider` — 8 lignes : 13651-13658
+- `tests::an_unknown_remote_rate_address_never_becomes_local_or_calls_the_provider` — 13 lignes : 13662-13674
+- `tests::a_probe_without_a_known_provenance_measures_and_notes_nothing` — 9 lignes : 13681-13689
+- `tests::a_new_base_reads_the_declared_rate_and_says_its_source` — 27 lignes : 13697-13723
+- `tests::rate_keys_keep_addresses_and_client_hosts_isolated` — 12 lignes : 13727-13738
+- `tests::the_known_rate_tracks_the_taken_address_without_provider_calls` — 14 lignes : 13742-13755
+- `tests::rate_place_access_requires_an_address_and_host_without_legacy_writes` — 9 lignes : 13759-13767
+- `tests::a_shared_embedder_forwards_its_called_address` — 4 lignes : 13771-13774
+- `tests::lexical_catalog_refuses_sparse_provider_before_initialization_effects` — 7 lignes : 13777-13783
+- `tests::inject_blob_failure` — 7 lignes : 13785-13791
+- `tests::index_flush_failure_is_returned_and_pending_bytes_survive` — 9 lignes : 13794-13802
+- `tests::ingestion_does_not_acknowledge_unpersisted_index_blobs` — 8 lignes : 13805-13812
+- `tests::drain_does_not_advertise_ready_after_blob_failure` — 10 lignes : 13815-13824
+- `tests::make_doc_data` — 7 lignes : 13826-13832
+- `tests::two_records_of_one_identity_in_a_batch_are_named_not_merged` — 23 lignes : 13838-13860
+- `tests::a_value_outside_a_closed_vocabulary_is_named_at_ingestion` — 47 lignes : 13867-13913
+- `tests::a_link_and_an_original_value_are_declared_returned_and_never_indexed` — 29 lignes : 13920-13948
+- `tests::an_ingestion_takes_its_records_by_a_port` — 39 lignes : 13956-13994
+- `tests::count_chunks` — 4 lignes : 13998-14001
+- `tests::ops_enqueued_per_create` — 3 lignes : 14005-14007
+- `tests::ops_per_create` — 3 lignes : 14011-14013
+- `tests::borrowed_cell_restores_accepted_work_after_error_and_refuses_transaction_switch` — 35 lignes : 14018-14052
+- `tests::new_catalog` — 5 lignes : 14055-14059
+- `tests::initialize_success` — 9 lignes : 14062-14070
+- `tests::initialize_validates_schema` — 38 lignes : 14073-14110
+- `tests::create_before_init_errors` — 5 lignes : 14115-14119
+- `tests::link_before_init_errors` — 7 lignes : 14122-14128
+- `tests::get_before_init_errors` — 5 lignes : 14131-14135
+- `tests::create_returns_pending_ref` — 10 lignes : 14140-14149
+- `tests::create_unknown_entity_errors` — 7 lignes : 14152-14158
+- `tests::create_enqueues_insert_and_embed` — 13 lignes : 14161-14173
+- `tests::create_hashsafe_deterministic` — 19 lignes : 14176-14194
+- `tests::a_rows_identity_reads_every_value_not_only_the_texts` — 16 lignes : 14201-14216
+- `tests::link_returns_pending_ref` — 11 lignes : 14221-14231
+- `tests::un_lien_differe_ne_verifie_pas_ses_bouts` — 14 lignes : 14242-14255
+- `tests::un_lien_pose_maintenant_refuse_un_bout_absent` — 15 lignes : 14261-14275
+- `tests::link_unknown_relation_errors` — 9 lignes : 14278-14286
+- `tests::drain_resolves_inserts` — 19 lignes : 14291-14309
+- `tests::drain_resolves_links` — 33 lignes : 14312-14344
+- `tests::drain_empty_queue` — 8 lignes : 14347-14354
+- `tests::get_returns_none_empty_mock` — 7 lignes : 14359-14365
+- `tests::exists_false_empty_mock` — 7 lignes : 14368-14374
+- `tests::count_zero_empty_mock` — 7 lignes : 14377-14383
+- `tests::get_many_empty_uuids` — 7 lignes : 14386-14392
+- `tests::update_enqueues_sync` — 10 lignes : 14397-14406
+- `tests::delete_enqueues_sync` — 11 lignes : 14409-14419
+- `tests::la_base_du_schema_est_une_derivee_apres_init` — 13 lignes : 14424-14436
+- `tests::get_entity_def_and_relation_def` — 8 lignes : 14439-14446
+- `tests::has_pending_and_stats` — 24 lignes : 14451-14474
+- `tests::flush_insertions_only` — 20 lignes : 14479-14498
+- `tests::recherche_eventual_avoue_le_travail_restant` — 27 lignes : 14506-14532
+- `tests::avertissements_du_catalogue` — 11 lignes : 14537-14547
+- `tests::sans_magasin_de_blobs_un_catalogue_postgres_ne_s_ouvre_pas` — 27 lignes : 14556-14582
+- `tests::un_boost_pose_est_annonce_comme_inerte` — 21 lignes : 14591-14611
+- `tests::sans_boost_pose_le_montage_se_tait` — 21 lignes : 14616-14636
+- `tests::journal` — 10 lignes : 14640-14649
+- `tests::le_ramassage_garde_ce_qui_alerte_et_jette_le_bavardage` — 19 lignes : 14655-14673
+- `tests::le_ramassage_avoue_ce_que_le_canal_a_perdu` — 22 lignes : 14678-14699
+- `tests::la_consigne_dit_ce_qui_reste_et_comment_l_attendre` — 33 lignes : 14706-14738
+- `tests::exiger_un_derive_draine_la_ou_la_donnee_seule_ne_le_fait_pas` — 33 lignes : 14747-14779
+- `tests::l_avertissement_nomme_ce_qui_etait_exige` — 12 lignes : 14784-14795
+- `tests::flush_insertions_pose_les_relations_entre_ce_qu_il_pose` — 19 lignes : 14803-14821
+- `tests::flush_insertions_laisse_le_lien_dont_un_bout_n_est_pas_pose` — 22 lignes : 14827-14848
+- `tests::create_derive_l_identite_du_contenu_comme_le_lot` — 20 lignes : 14856-14875
+- `tests::make_catalog_a_deux_entites` — 3 lignes : 14883-14885
+- `tests::make_catalog_a_deux_entites_sur` — 33 lignes : 14887-14919
+- `tests::note` — 5 lignes : 14921-14925
+- `tests::tables` — 3 lignes : 14927-14929
+- `tests::la_fermeture_suit_les_liens_et_pas_plus` — 25 lignes : 14937-14961
+- `tests::une_lecture_sur_a_ne_paie_pas_les_ecritures_sur_b` — 34 lignes : 14967-15000
+- `tests::un_lecteur_d_entite_laisse_le_derive_de_la_base_a_la_base` — 24 lignes : 15007-15030
+- `tests::un_lecteur_refuse_une_base_sans_version` — 13 lignes : 15037-15049
+- `tests::un_groupe_d_insertion_rate_se_compte_et_les_autres_passent` — 15 lignes : 15057-15071
+- `tests::un_lien_vers_une_ligne_ratee_echoue_tout_de_suite_et_se_compte` — 15 lignes : 15076-15090
+- `tests::la_marque_se_lit_et_s_ecrit` — 16 lignes : 15098-15113
+- `tests::une_marque_ne_concerne_que_ses_tables_et_ses_niveaux` — 17 lignes : 15118-15134
+- `tests::la_dette_publiee_suit_la_file` — 30 lignes : 15140-15169
+- `tests::au_tick` — 3 lignes : 15173-15175
+- `tests::au_tick_create_pose_la_donnee_avant_de_rendre` — 12 lignes : 15181-15192
+- `tests::le_regime_par_defaut_est_au_tick` — 11 lignes : 15197-15207
+- `tests::par_lot_create_met_en_file_et_rend_un_ref_en_attente` — 8 lignes : 15212-15219
+- `tests::create_jusqu_a_dit_sa_portee` — 22 lignes : 15225-15246
+- `tests::un_lien_pose_au_tick_emmene_les_deux_bouts` — 19 lignes : 15252-15270
+- `tests::au_tick_une_mise_a_jour_se_pose_sans_redecouper_et_le_dit` — 20 lignes : 15279-15298
+- `tests::recherche_immediate_reste_partielle` — 23 lignes : 15303-15325
+- `tests::search_filter_condition_takes_priority` — 23 lignes : 15330-15352
+- `tests::create_populates_pending_work` — 14 lignes : 15357-15370
+- `tests::link_populates_pending_work` — 15 lignes : 15373-15387
+- `tests::drain_clears_pending_work` — 11 lignes : 15390-15400
+- `tests::make_catalog_with_mock_checkpoint` — 6 lignes : 15407-15412
+- `tests::checkpoint_drain_marks_completed` — 13 lignes : 15415-15427
+- `tests::checkpoints_are_cut_inside_a_transaction_and_kept_outside` — 24 lignes : 15432-15455
+- `tests::checkpoint_resume_nonexistent_returns_error` — 9 lignes : 15458-15466
+- `tests::checkpoint_resume_already_completed_is_noop` — 29 lignes : 15469-15497
+- `tests::checkpoint_check_pending_empty_initially` — 7 lignes : 15500-15506
+- `tests::make_product_entity_config` — 31 lignes : 15510-15540
+- `tests::register_entity_stores_config` — 10 lignes : 15543-15552
+- `tests::register_entity_adds_to_catalog_entities` — 14 lignes : 15555-15568
+- `tests::register_entity_content_fields` — 12 lignes : 15571-15582
+- `tests::register_entity_before_init_fails` — 6 lignes : 15585-15590
+- `tests::ingest_entities_before_init_fails` — 5 lignes : 15593-15597
+- `tests::ingest_entities_unknown_entity_fails` — 6 lignes : 15600-15605
+- `tests::ingest_entities_empty_records_ok` — 10 lignes : 15608-15617
+- `tests::ingest_entities_returns_processed_count` — 17 lignes : 15620-15636
+- `tests::resolve_search_target_kb` — 19 lignes : 15641-15659
+- `tests::resolve_search_target_simple_entity` — 26 lignes : 15662-15687
+- `tests::resolve_search_target_unknown_fails` — 7 lignes : 15690-15696
+- `tests::search_target_parent_to_chunk_match_kb` — 11 lignes : 15699-15709
+- `tests::search_target_parent_to_chunk_match_simple` — 15 lignes : 15712-15726
+- `tests::search_target_chunk_to_parent_match_kb` — 11 lignes : 15729-15739
+- `tests::search_target_chunk_to_parent_match_simple` — 15 lignes : 15742-15756
+- `tests::search_target_signals_default` — 12 lignes : 15759-15770
+- `tests::config_ticket` — 23 lignes : 15774-15796
+- `tests::ligne` — 16 lignes : 15798-15813
+- `tests::etat` — 3 lignes : 15815-15817
+- `tests::la_machine_a_etats_tranche_les_trois_cas` — 28 lignes : 15822-15849
+- `tests::un_etat_d_avant_inconnu_ne_passe_pas_pour_une_naissance` — 65 lignes : 15859-15923
+- `tests::sans_machine_declaree_rien_ne_change` — 12 lignes : 15928-15939
+
+## À rendre visibles (`pub(super)` en Rust)
+
+- `CatalogError` (dans `enregistrer_l_entite.rs`), employé par `catalog.rs`, `drainer.rs`, `ecrire_un_lot_atomique.rs`, `ingest_entities_jusqu_a.rs`, `initialize_storage.rs`, `open_fts_handle_or_reason.rs`, `preparer_l_embarquement.rs`, `reindex.rs`
+- `Catalog` (dans `catalog.rs`), employé par `drainer.rs`, `enregistrer_l_entite.rs`
+- `Catalog::plein_texte_natif` (dans `preparer_l_embarquement.rs`), employé par `drainer.rs`, `initialize_storage.rs`, `open_fts_handle_or_reason.rs`, `reindex.rs`
+- `Catalog::dire_l_embarqueur_absent` (dans `drainer.rs`), employé par `initialize_storage.rs`
+- `Catalog::ensure_sparse_handle` (dans `initialize_storage.rs`), employé par `enregistrer_l_entite.rs`, `preparer_l_embarquement.rs`
+- `Catalog::refresh_noted_counts_from_maintenance` (dans `open_fts_handle_or_reason.rs`), employé par `reindex.rs`
+- `Catalog::drop_fts_index` (dans `reindex.rs`), employé par `open_fts_handle_or_reason.rs`
+- `Catalog::ensure_fts_handle` (dans `reindex.rs`), employé par `enregistrer_l_entite.rs`
+- `Catalog::entity_of_fts_table` (dans `open_fts_handle_or_reason.rs`), employé par `reindex.rs`
+- `Catalog::open_fts_handle` (dans `initialize_storage.rs`), employé par `reindex.rs`
+- `Catalog::open_fts_handle_or_reason` (dans `open_fts_handle_or_reason.rs`), employé par `initialize_storage.rs`, `preparer_l_embarquement.rs`
+- `Catalog::check_model_capabilities` (dans `preparer_l_embarquement.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::initialize_storage` (dans `initialize_storage.rs`), employé par `preparer_l_embarquement.rs`
+- `Catalog::entity_uuid` (dans `enregistrer_l_entite.rs`), employé par `ingest_entities_jusqu_a.rs`, `initialize_storage.rs`
+- `Catalog::poser_index` (dans `enregistrer_l_entite.rs`), employé par `initialize_storage.rs`, `reindex.rs`
+- `Catalog::rebuild_vector_index` (dans `open_fts_handle_or_reason.rs`), employé par `enregistrer_l_entite.rs`, `initialize_storage.rs`
+- `Catalog::restore_dropped_vector_indexes` (dans `enregistrer_l_entite.rs`), employé par `initialize_storage.rs`
+- `Catalog::ensure_vector_index` (dans `initialize_storage.rs`), employé par `enregistrer_l_entite.rs`, `preparer_l_embarquement.rs`
+- `Catalog::entity_config` (dans `enregistrer_l_entite.rs`), employé par `open_fts_handle_or_reason.rs`
+- `Catalog::migrer_les_kb_v7` (dans `enregistrer_l_entite.rs`), employé par `initialize_storage.rs`
+- `Catalog::traduire_une_kb` (dans `enregistrer_l_entite.rs`), employé par `initialize_storage.rs`
+- `Catalog::reindex` (dans `reindex.rs`), employé par `open_fts_handle_or_reason.rs`
+- `Catalog::current_embedding_slug` (dans `preparer_l_embarquement.rs`), employé par `open_fts_handle_or_reason.rs`
+- `Catalog::registered_embedding_models` (dans `preparer_l_embarquement.rs`), employé par `enregistrer_l_entite.rs`, `initialize_storage.rs`, `open_fts_handle_or_reason.rs`
+- `Catalog::vector_storage` (dans `preparer_l_embarquement.rs`), employé par `enregistrer_l_entite.rs`, `ingest_entities_jusqu_a.rs`
+- `Catalog::ensure_embedding_model` (dans `preparer_l_embarquement.rs`), employé par `ecrire_un_lot_atomique.rs`
+- `Catalog::check_embedding_model` (dans `preparer_l_embarquement.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::add_model_storage_to_table` (dans `enregistrer_l_entite.rs`), employé par `preparer_l_embarquement.rs`
+- `Catalog::shared_text_tables` (dans `preparer_l_embarquement.rs`), employé par `enregistrer_l_entite.rs`
+- `Catalog::persist_meta_key` (dans `open_fts_handle_or_reason.rs`), employé par `drainer.rs`, `enregistrer_l_entite.rs`, `ingest_entities_jusqu_a.rs`, `initialize_storage.rs`, `preparer_l_embarquement.rs`, `reindex.rs`
+- `Catalog::ce_que_je_dois` (dans `ingest_entities_jusqu_a.rs`), employé par `drainer.rs`
+- `Catalog::publier_la_dette` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::devoir` (dans `ingest_entities_jusqu_a.rs`), employé par `drainer.rs`, `reindex.rs`
+- `Catalog::annoncer_travail_en_attente` (dans `drainer.rs`), employé par `ecrire_un_lot_atomique.rs`
+- `Catalog::enregistrer_les_services_d_ingestion` (dans `preparer_l_embarquement.rs`), employé par `drainer.rs`, `ingest_entities_jusqu_a.rs`, `reindex.rs`
+- `Catalog::fermeture` (dans `ingest_entities_jusqu_a.rs`), employé par `drainer.rs`
+- `Catalog::noter_la_dette_du_modele_courant` (dans `preparer_l_embarquement.rs`), employé par `initialize_storage.rs`
+- `Catalog::note_the_debt_of_the_entity` (dans `preparer_l_embarquement.rs`), employé par `enregistrer_l_entite.rs`
+- `Catalog::count_marqueur_manquant` (dans `preparer_l_embarquement.rs`), employé par `enregistrer_l_entite.rs`
+- `Catalog::ajuster_l_index_pour_le_retard` (dans `open_fts_handle_or_reason.rs`), employé par `enregistrer_l_entite.rs`, `preparer_l_embarquement.rs`
+- `Catalog::peut_embarquer` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::preparer_l_embarquement` (dans `preparer_l_embarquement.rs`), employé par `drainer.rs`
+- `Catalog::poser_les_vecteurs` (dans `preparer_l_embarquement.rs`), employé par `drainer.rs`
+- `Catalog::finir_l_embarquement` (dans `enregistrer_l_entite.rs`), employé par `drainer.rs`
+- `Catalog::read_meta_key` (dans `open_fts_handle_or_reason.rs`), employé par `drainer.rs`, `enregistrer_l_entite.rs`, `ingest_entities_jusqu_a.rs`, `initialize_storage.rs`, `preparer_l_embarquement.rs`
+- `Catalog::basculer` (dans `catalog.rs`), employé par `reindex.rs`
+- `Catalog::dans_la_cellule` (dans `catalog.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::ensure_scope_nodes` (dans `ingest_entities_jusqu_a.rs`), employé par `initialize_storage.rs`, `reindex.rs`
+- `Catalog::migrate_scope_columns` (dans `open_fts_handle_or_reason.rs`), employé par `initialize_storage.rs`
+- `Catalog::resolve_search_target` (dans `open_fts_handle_or_reason.rs`), employé par `catalog.rs`, `enregistrer_l_entite.rs`, `reindex.rs`
+- `Catalog::redecouper_les_versions_incompletes` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::check_ecriture` (dans `ingest_entities_jusqu_a.rs`), employé par `reindex.rs`
+- `Catalog::tenir_l_exigence_d_ecriture` (dans `ingest_entities_jusqu_a.rs`), employé par `preparer_l_embarquement.rs`
+- `Catalog::mettre_en_file_les_derivations` (dans `drainer.rs`), employé par `enregistrer_l_entite.rs`, `ingest_entities_jusqu_a.rs`
+- `Catalog::verifier_ecriture_de_reference` (dans `ingest_entities_jusqu_a.rs`), employé par `enregistrer_l_entite.rs`
+- `Catalog::verifier_ecriture_de_version` (dans `ingest_entities_jusqu_a.rs`), employé par `reindex.rs`
+- `Catalog::link_jusqu_a` (dans `preparer_l_embarquement.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::mettre_en_file_le_lien` (dans `ingest_entities_jusqu_a.rs`), employé par `preparer_l_embarquement.rs`
+- `Catalog::get_many` (dans `ingest_entities_jusqu_a.rs`), employé par `initialize_storage.rs`
+- `Catalog::count` (dans `ingest_entities_jusqu_a.rs`), employé par `enregistrer_l_entite.rs`
+- `Catalog::rebatir_le_plein_texte_d_une_table` (dans `reindex.rs`), employé par `open_fts_handle_or_reason.rs`
+- `Catalog::ecrire_un_lot_atomique` (dans `ecrire_un_lot_atomique.rs`), employé par `drainer.rs`, `ingest_entities_jusqu_a.rs`
+- `Catalog::appliquer_le_tampon` (dans `enregistrer_l_entite.rs`), employé par `ecrire_un_lot_atomique.rs`
+- `Catalog::checkpoint_store_for_execution` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::open_fts_handles_for` (dans `reindex.rs`), employé par `drainer.rs`, `ecrire_un_lot_atomique.rs`, `ingest_entities_jusqu_a.rs`, `open_fts_handle_or_reason.rs`
+- `Catalog::drain` (dans `drainer.rs`), employé par `reindex.rs`
+- `Catalog::relever_les_replis` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::drainer` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::signaler_les_troncatures` (dans `drainer.rs`), employé par `enregistrer_l_entite.rs`, `ingest_entities_jusqu_a.rs`
+- `Catalog::release_below_in` (dans `reindex.rs`), employé par `open_fts_handle_or_reason.rs`
+- `Catalog::revert_after_failed_tagged_commit` (dans `open_fts_handle_or_reason.rs`), employé par `reindex.rs`
+- `Catalog::flush_blob_store` (dans `reindex.rs`), employé par `drainer.rs`, `ecrire_un_lot_atomique.rs`, `enregistrer_l_entite.rs`, `ingest_entities_jusqu_a.rs`
+- `Catalog::poser_la_donnee_de` (dans `ingest_entities_jusqu_a.rs`), employé par `drainer.rs`
+- `Catalog::poser_la_donnee` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::conn` (dans `enregistrer_l_entite.rs`), employé par `initialize_storage.rs`
+- `Catalog::register_search_services` (dans `preparer_l_embarquement.rs`), employé par `catalog.rs`, `initialize_storage.rs`
+- `Catalog::dialect_arc` (dans `preparer_l_embarquement.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::layer_visibility` (dans `enregistrer_l_entite.rs`), employé par `catalog.rs`
+- `Catalog::non_candidate_uuids` (dans `enregistrer_l_entite.rs`), employé par `open_fts_handle_or_reason.rs`
+- `Catalog::publish_read_view` (dans `initialize_storage.rs`), employé par `catalog.rs`, `enregistrer_l_entite.rs`, `open_fts_handle_or_reason.rs`, `reindex.rs`
+- `Catalog::forme` (dans `enregistrer_l_entite.rs`), employé par `open_fts_handle_or_reason.rs`, `preparer_l_embarquement.rs`, `reindex.rs`
+- `Catalog::execute_raw_with_params` (dans `preparer_l_embarquement.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::publier` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::publier_le_journal` (dans `drainer.rs`), employé par `reindex.rs`
+- `Catalog::emit_event` (dans `drainer.rs`), employé par `catalog.rs`, `ecrire_un_lot_atomique.rs`, `enregistrer_l_entite.rs`, `ingest_entities_jusqu_a.rs`, `initialize_storage.rs`, `preparer_l_embarquement.rs`, `reindex.rs`
+- `Catalog::entity_configs` (dans `initialize_storage.rs`), employé par `enregistrer_l_entite.rs`, `preparer_l_embarquement.rs`
+- `Catalog::check_reopen` (dans `preparer_l_embarquement.rs`), employé par `ingest_entities_jusqu_a.rs`, `open_fts_handle_or_reason.rs`, `reindex.rs`
+- `Catalog::check_initialized` (dans `ingest_entities_jusqu_a.rs`), employé par `catalog.rs`, `ecrire_un_lot_atomique.rs`, `enregistrer_l_entite.rs`, `preparer_l_embarquement.rs`, `reindex.rs`
+- `Catalog::must_reopen` (dans `reindex.rs`), employé par `preparer_l_embarquement.rs`
+- `Catalog::check_entity` (dans `ingest_entities_jusqu_a.rs`), employé par `reindex.rs`
+- `Catalog::build_content_text` (dans `reindex.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `Catalog::warm_chunker_cache` (dans `initialize_storage.rs`), employé par `drainer.rs`, `enregistrer_l_entite.rs`, `reindex.rs`
+- `Catalog::enqueue_restored_entities` (dans `ingest_entities_jusqu_a.rs`), employé par `drainer.rs`
+- `Catalog::drop` (dans `reindex.rs`), employé par `drainer.rs`
+- `ramasser_les_avertissements` (dans `drainer.rs`), employé par `ingest_entities_jusqu_a.rs`
+- `promise_token` (dans `ingest_entities_jusqu_a.rs`), employé par `open_fts_handle_or_reason.rs`
+- `LotDEmbarquement` (dans `drainer.rs`), employé par `preparer_l_embarquement.rs`
