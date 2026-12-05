@@ -3,8 +3,9 @@
 //!
 //! Its port `document` takes what `ReadDocumentNode` reads (each sheet's `header` and `rows`, the values as written:
 //! a number stays a number), its `sheet` picks one (the first by default). Its `rules`, declared in the graph and
-//! checked when the node is made, say for each column how it reads (`read_as`: the types of `documents/readers.json`
-//! and `ean`), a date's `formats`, and the **kinds** of dirt to count, each by its key: a written `form` (`number`, `text`,
+//! checked when the node is made, say for each column how it reads (`read_as`: the types of `documents/readers.json`,
+//! `money` and `ean`; a money column declares its `currency`, and may declare its `scale` and `decimal` separator: a
+//! written price reads as exact `{minor, currency}`, never a float, never converted), a date's `formats`, and the **kinds** of dirt to count, each by its key: a written `form` (`number`, `text`,
 //! `space_then_currency`, `digit_then_currency`) or a date `format`; and `empty` (columns that must not be blank) and
 //! `duplicate` (a row repeated as written); a kind may also declare a `pattern` on the written text (a linear regex) and
 //! a `factor` the number read is multiplied by (a rate the rules declare: HT made TTC), and a column the `strip` words and
@@ -24,8 +25,8 @@ use crate::readers::{by_format, known_format, Readers};
 
 pub const NODE_TYPE: &str = "NormalizeTableNode";
 
-/// The types a column reads as here: those of `documents/readers.json`, and `ean`.
-const READ_AS: [&str; 9] = ["integer", "number", "boolean", "date", "datetime", "link", "enum", "range", "ean"];
+/// The types a column reads as here: those of `documents/readers.json`, `money` (in its declared currency) and `ean`.
+const READ_AS: [&str; 10] = ["integer", "number", "boolean", "date", "datetime", "link", "enum", "range", "money", "ean"];
 /// The written forms a kind can name.
 const FORMS: [&str; 4] = ["number", "text", "space_then_currency", "digit_then_currency"];
 /// The currency signs the forms look at.
@@ -53,6 +54,8 @@ struct ColumnRule {
     strip: Vec<String>,
     /// Heads stripped from a text before it is read (`MEC `), without case.
     prefixes: Vec<String>,
+    /// A money column's currency, scale and declared decimal separator.
+    money: Option<(String, u8, Option<char>)>,
 }
 
 #[derive(Clone, Debug)]
@@ -117,7 +120,8 @@ impl Rules {
             }
             let mut strip = strings(&r["strip"]);
             strip.sort_by_key(|w| std::cmp::Reverse(w.chars().count()));
-            columns.push(ColumnRule { column: column.clone(), read_as, formats, values: strings(&r["values"]), kinds, strip, prefixes: strings(&r["prefixes"]) });
+            let money = money_rule(&at, &read_as, r)?;
+            columns.push(ColumnRule { column: column.clone(), read_as, formats, values: strings(&r["values"]), kinds, strip, prefixes: strings(&r["prefixes"]), money });
         }
         let empty = o.get("empty").map(|e| (e.get("key").and_then(Value::as_str).unwrap_or("empty").to_string(), strings(&e["columns"])));
         let duplicate = o.get("duplicate").map(|d| d.get("key").and_then(Value::as_str).unwrap_or("duplicate").to_string());
@@ -187,6 +191,30 @@ fn ean(v: &Value) -> Option<String> {
     }
 }
 
+/// A money column's declaration: its currency, known to the shipped table; its scale, at most 9, else the currency's
+/// exponent; its decimal separator, « , » or « . », else found in each cell. Only a money column declares them.
+fn money_rule(at: &str, read_as: &str, r: &Value) -> Result<Option<(String, u8, Option<char>)>, String> {
+    if read_as != "money" {
+        if ["currency", "scale", "decimal"].iter().any(|k| r.get(*k).is_some()) {
+            return Err(format!("{at}: `currency`, `scale` and `decimal` belong to a money column (read_as money)"));
+        }
+        return Ok(None);
+    }
+    let currency = r.get("currency").and_then(Value::as_str).ok_or_else(|| format!("{at}: a money column declares its `currency`, an ISO 4217 code"))?;
+    let exponent = crate::money::Currencies::shipped()?.exponent(currency).ok_or_else(|| format!("{at}: the currency « {currency} » is not an ISO 4217 code of money/currencies.json"))?;
+    let scale = match r.get("scale") {
+        None => exponent,
+        Some(s) => s.as_u64().filter(|s| *s <= crate::money::MAX_SCALE as u64).ok_or_else(|| format!("{at}: `scale` is a whole number up to {}", crate::money::MAX_SCALE))? as u8,
+    };
+    let decimal = match r.get("decimal").map(|d| d.as_str()) {
+        None => None,
+        Some(Some(",")) => Some(','),
+        Some(Some(".")) => Some('.'),
+        Some(_) => return Err(format!("{at}: `decimal` is « , » or « . »")),
+    };
+    Ok(Some((currency.to_string(), scale, decimal)))
+}
+
 /// What a cell became: rewritten, kept as written because it did not read, or kept because it read two ways.
 enum Outcome {
     Read(Value, Vec<String>),
@@ -238,6 +266,13 @@ fn read_cell(rule: &ColumnRule, v: &Value, readers: &Readers) -> Outcome {
     }
     if rule.read_as == "ean" {
         return ean(v).map_or(Outcome::Unreadable, |d| Outcome::Read(json!(d), Vec::new()));
+    }
+    if let Some((currency, scale, decimal)) = &rule.money {
+        return match readers.money(v, currency, *scale, *decimal) {
+            crate::readers::MoneyRead::Read(m) => Outcome::Read(m.to_json(), Vec::new()),
+            crate::readers::MoneyRead::Ambiguous => Outcome::Ambiguous,
+            crate::readers::MoneyRead::Unreadable => Outcome::Unreadable,
+        };
     }
     match readers.read(&rule.read_as, v, &rule.values) {
         Some(crate::readers::Read::Number(n)) => Outcome::Read(json!(n), Vec::new()),
@@ -368,7 +403,14 @@ pub fn normalize(sheet: &Value, rules: &Rules, readers: &Readers) -> (Value, Val
             .collect()
     };
     let table = json!({"sheets": [{"name": sheet["name"], "columns": columns, "rows": out_rows}]});
-    let report = json!({"rows": rows.len(), "counts": counts, "converted": converted, "unreadable": said(&unreadable, true), "ambiguous": said(&ambiguous, false)});
+    let mut report = json!({"rows": rows.len(), "counts": counts, "converted": converted, "unreadable": said(&unreadable, true), "ambiguous": said(&ambiguous, false)});
+    let money: serde_json::Map<String, Value> = rules.columns.iter()
+        .filter_map(|r| r.money.as_ref().map(|(c, s, _)| (r.column.clone(), json!({"currency": c, "scale": s}))))
+        .collect();
+    if !money.is_empty() {
+        // The scale the money values are in: it belongs to the column, never to a value.
+        report["money"] = Value::Object(money);
+    }
     (table, report)
 }
 
@@ -442,17 +484,20 @@ impl NodeFactory for NormalizeTableNodeFactory {
         NodeSchema {
             node_type: NODE_TYPE.into(),
             description: "Cleans a sheet that ReadDocumentNode read, by declared rules: for each column its read_as (integer, \
-                          number, boolean, date, datetime, link, enum, range, ean), a date's formats (YYYY-MM-DD, DD/MM/YYYY, \
+                          number, boolean, date, datetime, link, enum, range, money, ean), a money column's currency (ISO 4217, required), \
+                          scale (default: its exponent, up to 9) and decimal (« , » or « . »), a date's formats (YYYY-MM-DD, DD/MM/YYYY, \
                           DD/MM/YY, D Mon YYYY, MM/DD/YYYY…), the kinds of dirt to count by key (a form: number, text, \
                           space_then_currency, digit_then_currency; or a date format), and empty / duplicate. What reads is \
                           rewritten, what does not is kept and counted by column, a date read two ways is ambiguous and kept, a \
                           duplicate is marked duplicate_of, never removed; each kind counts once per row. Gives `table` (the \
-                          intermediate format of a spreadsheet) and `report` {rows, counts, unreadable, ambiguous}. No model."
+                          intermediate format of a spreadsheet) and `report` {rows, counts, unreadable, ambiguous, money: \
+                          {<column>: {currency, scale}}}. A written price (« 12 500 € », « 9,99 EUR ») reads as exact money \
+                          {minor, currency}; another currency or a decimal too many is kept and counted, « 1,234 € » is ambiguous. No model."
                 .into(),
             inputs: inputs(),
             outputs: outputs(),
             config_params: vec![
-                ConfigParam { name: "rules".into(), param_type: ConfigParamType::Json, required: true, default: None, description: "{columns: {<column>: {read_as, formats, values, kinds: [{key, form | format}]}}, empty: {key, columns}, duplicate: {key}}".into(), choices: None, json_schema: None },
+                ConfigParam { name: "rules".into(), param_type: ConfigParamType::Json, required: true, default: None, description: "{columns: {<column>: {read_as, currency, scale, decimal, formats, values, kinds: [{key, form | format}]}}, empty: {key, columns}, duplicate: {key}}".into(), choices: None, json_schema: None },
                 ConfigParam { name: "sheet".into(), param_type: ConfigParamType::String, required: false, default: None, description: "the sheet to clean (default: the first)".into(), choices: None, json_schema: None },
             ],
         }
