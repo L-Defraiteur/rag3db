@@ -69,7 +69,15 @@ impl DaemonHost {
             }
         }
         if !runs.contains_key(run) {
-            return Err(format!("run « {run} » of {backend}: its journal holds no event of it"));
+            let observation = &journal["turn_start"];
+            if observation["version"] == 1 && observation["execution_id"].as_str() == Some(run)
+                && observation["task"]["backend"].as_str() == Some(backend) {
+                // A host observation is not a fabricated graph RunStarted event.
+                runs.insert(run.to_string(), json!({ "run":run, "parent":null, "kind":"host_observation", "name":"at_turn_start",
+                    "phase":observation["phase"], "outcome":observation["outcome"], "ok":null, "nodes":[], "llm_calls":[], "tool_calls":[], "waits":[], "children":[] }));
+            } else {
+                return Err(format!("run « {run} » of {backend}: its journal holds no event of it"));
+            }
         }
         // Children under their parent, deepest first so that a child carries its own children.
         for id in ordre.iter().rev() {
