@@ -10,7 +10,7 @@
 //!   authorization server's metadata must offer PKCE with `S256`, or the connection is refused; the client registers
 //!   itself when none is declared; the person approves in her browser, the answer comes back to a listener on this
 //!   machine, and the code is exchanged with its verifier and the `resource` it is for. The tokens are kept under
-//!   `secret://mcp/<server>/oauth`, refreshed when they expire or when the server answers 401; never printed, never
+//!   `secret://vault/mcp/<server>/oauth`, refreshed when they expire or when the server answers 401; never printed, never
 //!   in a result.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use sha2::Digest;
 
 use crate::mcp_client::{text_of_result, tools_of_page, McpConnection, McpTool, OAuthDecl, ServerDecl, PROTOCOL_VERSION};
-use crate::secret_handles::{Handle, Secret, SecretStore};
+use crate::secret_handles::{Handle, Resolver, Secret};
 
 /// How long the person has to approve in her browser.
 pub const LOGIN_DELAY: Duration = Duration::from_secs(300);
@@ -82,7 +82,7 @@ pub struct HttpServer {
     name: String,
     url: String,
     agent: ureq::Agent,
-    store: SecretStore,
+    store: Resolver,
     auth: HttpAuth,
     session: Option<String>,
     read_only: Vec<String>,
@@ -105,7 +105,7 @@ impl HttpServer {
             name: name.to_string(),
             url: decl.url.clone(),
             agent: agent(Duration::from_secs(decl.timeout_s), 0),
-            store: SecretStore::of(config),
+            store: Resolver::of(config),
             auth,
             session: None,
             read_only: decl.read_only.clone(),
@@ -129,8 +129,8 @@ impl HttpServer {
     fn token(&self, refreshed: bool) -> Result<Option<Secret>, String> {
         match &self.auth {
             HttpAuth::None => Ok(None),
-            HttpAuth::Bearer(h) => match self.store.get(h)? {
-                Some(s) => Ok(Some(s)),
+            HttpAuth::Bearer(h) => match self.store.resolve(h)? {
+                Some(r) => Ok(Some(r.value)),
                 None => Err(format!(
                     "MCP server « {} »: the secret {h} is not set: `rag3weaver-backend secret set {h}` sets it, the value read from its input",
                     self.name
@@ -234,7 +234,7 @@ impl McpConnection for HttpServer {
 
 /// The handle of a server's OAuth tokens.
 pub fn oauth_handle(server: &str) -> Result<Handle, String> {
-    Handle::of(&format!("mcp/{server}/oauth"))
+    Handle::vault(&format!("mcp/{server}/oauth"))
 }
 
 /// What is kept of a connection, under [`oauth_handle`].
@@ -250,17 +250,17 @@ struct Kept {
     resource: String,
 }
 
-fn load(store: &SecretStore, server: &str) -> Result<Option<Kept>, String> {
-    let Some(s) = store.get(&oauth_handle(server)?)? else { return Ok(None) };
-    serde_json::from_str(s.expose()).map(Some).map_err(|_| format!("the OAuth connection of « {server} » cannot be read: connect it again"))
+fn load(store: &Resolver, server: &str) -> Result<Option<Kept>, String> {
+    let Some(s) = store.resolve(&oauth_handle(server)?)? else { return Ok(None) };
+    serde_json::from_str(s.value.expose()).map(Some).map_err(|_| format!("the OAuth connection of « {server} » cannot be read: connect it again"))
 }
 
-fn keep(store: &SecretStore, server: &str, kept: &Kept) -> Result<(), String> {
-    store.put(&oauth_handle(server)?, &Secret::new(serde_json::to_string(kept).map_err(|e| e.to_string())?))
+fn keep(store: &Resolver, server: &str, kept: &Kept) -> Result<(), String> {
+    store.put(&oauth_handle(server)?, &Secret::new(serde_json::to_string(kept).map_err(|e| e.to_string())?)).map(|_| ())
 }
 
 /// The access token of `server`, refreshed when it expires within a minute. An empty error: not connected.
-fn access_token(store: &SecretStore, server: &str, decl: &OAuthDecl, agent: &ureq::Agent) -> Result<Secret, String> {
+fn access_token(store: &Resolver, server: &str, decl: &OAuthDecl, agent: &ureq::Agent) -> Result<Secret, String> {
     let Some(kept) = load(store, server)? else { return Err(String::new()) };
     if kept.expires_at.is_some_and(|at| now_s() + 60 >= at) {
         return refresh(store, server, decl, agent);
@@ -269,7 +269,7 @@ fn access_token(store: &SecretStore, server: &str, decl: &OAuthDecl, agent: &ure
 }
 
 /// Refreshes the tokens of `server`. An empty error: not connected, or no refresh token.
-fn refresh(store: &SecretStore, server: &str, decl: &OAuthDecl, agent: &ureq::Agent) -> Result<Secret, String> {
+fn refresh(store: &Resolver, server: &str, decl: &OAuthDecl, agent: &ureq::Agent) -> Result<Secret, String> {
     let Some(kept) = load(store, server)? else { return Err(String::new()) };
     let Some(refresh_token) = kept.refresh_token.clone() else { return Err(String::new()) };
     let mut form = vec![
@@ -292,12 +292,12 @@ fn refresh(store: &SecretStore, server: &str, decl: &OAuthDecl, agent: &ureq::Ag
     Ok(Secret::new(renewed.access_token))
 }
 
-fn client_secret(store: &SecretStore, decl: &OAuthDecl) -> Result<Option<Secret>, String> {
+fn client_secret(store: &Resolver, decl: &OAuthDecl) -> Result<Option<Secret>, String> {
     match &decl.client_secret {
         None => Ok(None),
         Some(h) => {
             let h = Handle::parse(h)?;
-            store.get(&h)?.map(Some).ok_or_else(|| format!("the secret {h} is not set: `rag3weaver-backend secret set {h}` sets it"))
+            store.resolve(&h)?.map(|r| Some(r.value)).ok_or_else(|| format!("the secret {h} is not set: `rag3weaver-backend secret set {h}` sets it"))
         }
     }
 }
@@ -384,7 +384,7 @@ pub fn login(config: &std::path::Path, server: &str, decl: &ServerDecl, open: &m
         Some(o) if decl.transport == "http" => o,
         _ => return Err(format!("« {server} » is not declared with `auth: {{\"oauth\": …}}` over http: there is nothing to log in to")),
     };
-    let store = SecretStore::of(config);
+    let store = Resolver::of(config);
     let agent = agent(Duration::from_secs(decl.timeout_s), 0);
     let prm = protected_resource_metadata(&agent, &decl.url)?;
     let resource = prm["resource"].as_str().unwrap_or(&decl.url).to_string();
@@ -494,7 +494,7 @@ pub fn login(config: &std::path::Path, server: &str, decl: &ServerDecl, open: &m
 
 /// Forgets the OAuth connection of `server`.
 pub fn logout(config: &std::path::Path, server: &str) -> Result<(), String> {
-    SecretStore::of(config).remove(&oauth_handle(server)?)
+    Resolver::of(config).remove(&oauth_handle(server)?)
 }
 
 #[cfg(all(test, unix))]
