@@ -1,5 +1,6 @@
 #include "storage/buffer_manager/buffer_manager.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -66,7 +67,8 @@ void EvictionQueue::clear(std::atomic<EvictionCandidate>& candidate) {
 }
 
 BufferManager::BufferManager(const std::string& databasePath, const std::string& spillToDiskPath,
-    uint64_t bufferPoolSize, uint64_t maxDBSize, VirtualFileSystem* vfs, bool readOnly)
+    uint64_t bufferPoolSize, uint64_t maxDBSize, VirtualFileSystem* vfs, bool readOnly,
+    uint64_t tempRegionSize)
     : bufferPoolSize{bufferPoolSize}, evictionQueue{bufferPoolSize / RAG3DB_PAGE_SIZE},
       usedMemory{evictionQueue.getCapacity() * sizeof(EvictionCandidate)}, vfs{vfs},
       fileHandleSlots{static_cast<std::atomic<FileHandle*>*>(
@@ -74,7 +76,11 @@ BufferManager::BufferManager(const std::string& databasePath, const std::string&
     verifySizeParams(bufferPoolSize, maxDBSize);
 #if !BM_MALLOC
     vmRegions[0] = std::make_unique<VMRegion>(REGULAR_PAGE, maxDBSize);
-    vmRegions[1] = std::make_unique<VMRegion>(TEMP_PAGE, bufferPoolSize);
+    // La région des pages temporaires : par défaut la taille du tampon. Un Engine la partage
+    // entre toutes ses bases, dont chacune y garde ses groupes de cadres : il la veut plus grande
+    // (de l'espace d'adresses seulement, réservé par tranches au fil des besoins).
+    vmRegions[1] = std::make_unique<VMRegion>(TEMP_PAGE,
+        tempRegionSize == 0 ? bufferPoolSize : std::max(tempRegionSize, bufferPoolSize));
 #endif
 
     // TODO(bmwinger): It may be better to spill to disk in a different location for remote file

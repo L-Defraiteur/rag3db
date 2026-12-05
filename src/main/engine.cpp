@@ -13,7 +13,8 @@ Engine::Engine(EngineConfig config) : config{std::move(config)} {
     // disque.
     bufferManager =
         std::make_unique<storage::BufferManager>(this->config.spillPath, this->config.spillPath,
-            this->config.bufferPoolSize, this->config.maxDBSize, vfs.get(), false /* readOnly */);
+            this->config.bufferPoolSize, this->config.maxDBSize, vfs.get(), false /* readOnly */,
+            this->config.maxDBSize /* tempRegionSize : partagée par toutes les bases */);
     queryProcessor = std::make_unique<processor::QueryProcessor>(this->config.maxNumThreads);
 }
 

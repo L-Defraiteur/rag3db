@@ -197,7 +197,8 @@ class BufferManager {
 
 public:
     BufferManager(const std::string& databasePath, const std::string& spillToDiskPath,
-        uint64_t bufferPoolSize, uint64_t maxDBSize, common::VirtualFileSystem* vfs, bool readOnly);
+        uint64_t bufferPoolSize, uint64_t maxDBSize, common::VirtualFileSystem* vfs, bool readOnly,
+        uint64_t tempRegionSize = 0);
     virtual ~BufferManager();
 
     // Currently, these functions are specifically used only for WAL files.
