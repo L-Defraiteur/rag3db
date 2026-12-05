@@ -65,3 +65,10 @@ n'est pas garanti. STOP du seul driver racine, nettoyage confineur attendu ;
 journaux conservés. Correction de fixture avant tout nouveau jeu : recopier
 le graphe de début de tour dans la config temporaire et déclarer scout off,
 comme le montage Archi qualifié. Aucun graphe produit ou droit global changé.
+
+b58669 :0/1/0 en0.01s, arrêt avant tâches : répertoire memory privé non
+créé avant manifeste_jouable (symlink graphs exige parent existant). Cause
+harnais vérifiée dans gabarits.rs107-117 ; créer ce répertoire synthétique
+avant montage. Aucun invariant message/mémoire exécuté, aucun défaut produit
+inféré. Portéevf1oha7_ ROUGE101/restes[]/nettoyé ; premier STOPtw7o8ak9
+ROUGE143/descendants stoppés/restes[]/nettoyé, conservé sans le repeindre.

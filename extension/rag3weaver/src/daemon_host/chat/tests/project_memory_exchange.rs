@@ -18,6 +18,7 @@ fn a_message_leads_to_sourced_memory_and_a_fresh_authorized_task_reads_it() {
         assert!(std::process::Command::new("git").arg("-C").arg(&repo).args(args).status().unwrap().success());
     }
     let revision = String::from_utf8(std::process::Command::new("git").arg("-C").arg(&repo).args(["rev-parse", "HEAD"]).output().unwrap().stdout).unwrap().trim().to_string();
+    std::fs::create_dir_all(fixture.path().join("memory")).unwrap();
     let memory = crate::gabarits::jouable::manifeste_jouable(&Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/backends/memory"), &fixture.path().join("memory")).unwrap();
     let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
     let stages = Arc::new(Mutex::new(BTreeMap::<String,usize>::new()));
