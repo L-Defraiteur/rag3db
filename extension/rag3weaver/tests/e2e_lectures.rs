@@ -186,7 +186,8 @@ fn manifeste_code_sur(dir: &std::path::Path, nom: &str, depot: Option<&std::path
     m["vector_extension"] = json!(crate::common::vector_extension());
     m["workspace"]["root"] = json!(ws.to_string_lossy());
     m["workspace"]["commands"] = json!("off");
-    m["tools"].as_object_mut().unwrap().remove("run_command");
+    // With the gate closed, every tool that declares run_commands goes (run_command, tail…), not one name.
+    m["tools"].as_object_mut().unwrap().retain(|_, t| t["policy"]["run_commands"] != true);
     m["tools"].as_object_mut().unwrap().remove("wait_output");
     std::fs::write(&chemin, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
     chemin
