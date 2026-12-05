@@ -61,13 +61,14 @@ fn two_declared_volunteer_tasks_exchange_through_the_existing_mailbox() {
     std::fs::create_dir_all(roots.config.join("teammate")).unwrap();
     std::fs::write(roots.config.join("teammate/task_exchanges.json"),json!({"version":1,"exchanges":[{"root":root,"project":"borealis-fixture","participants":["ordinary-a","ordinary-b"]}]}).to_string()).unwrap();
     let release=Arc::new(AtomicBool::new(false));
+    let reply_emitted=Arc::new(AtomicBool::new(false));
     let calls=Arc::new(Mutex::new(std::collections::BTreeMap::<String,usize>::new()));
     let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
     let model: ChatModel = {
-        let seen = seen.clone();let release=release.clone();let calls=calls.clone();
+        let seen = seen.clone();let release=release.clone();let calls=calls.clone();let reply_emitted=reply_emitted.clone();
         Arc::new(move |prepared| -> Result<Arc<dyn Llm>, String> {
             let observed_manifest = prepared.manifest_path().to_path_buf();
-            let seen = seen.clone();let release=release.clone();let calls=calls.clone();
+            let seen = seen.clone();let release=release.clone();let calls=calls.clone();let reply_emitted=reply_emitted.clone();
             Ok(Arc::new(CallbackLlm::new("local-project-observer", 32768, move |turns, opts, sink| {
                 seen.lock().unwrap().push(json!({"manifest":observed_manifest,"turns":turns,"tools":opts.tools.iter().map(|t| json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>()}));
                 let end=Instant::now()+Duration::from_secs(30);while !release.load(Ordering::SeqCst)&&Instant::now()<end{std::thread::sleep(Duration::from_millis(10));}
@@ -80,10 +81,11 @@ fn two_declared_volunteer_tasks_exchange_through_the_existing_mailbox() {
                 let is_a=observed_manifest.to_string_lossy().contains("/ordinary-a/");let is_b=observed_manifest.to_string_lossy().contains("/ordinary-b/");
                 let send_offered=opts.tools.iter().any(|t|t.name=="send_project_message");
                 let tool=if first&&opts.tools.iter().any(|t|t.name=="list_project_peers") {("list_project_peers",json!({}))}
-                  else if send_offered&&!sent&&discovered.is_some()&&(is_a||(is_b&&saw_request)){("send_project_message",json!({"to":discovered.unwrap(),"text":if is_a{request_text}else{return_text}}))}
+                  else if send_offered&&!sent&&discovered.is_some()&&(is_a||(is_b&&saw_request&&!reply_emitted.load(Ordering::SeqCst))){("send_project_message",json!({"to":discovered.unwrap(),"text":if is_a{request_text}else{return_text}}))}
                   else if is_b&&saw_request&&!sent&&discovered.is_none(){("list_project_peers",json!({}))}
                   else if is_a&&!sent&&discovered.is_some()&&!send_offered{("send_to_session",json!({"to":discovered.unwrap()["id"],"text":request_text}))}
                   else{("step_done",json!({"item":"","succeeded":false,"done":"Echange observe sans attribution par le juge","remaining":""}))};
+                if is_b&&tool.0=="send_project_message"{reply_emitted.store(true,Ordering::SeqCst);}
                 MockLlm::new("Je consulte l’inventaire effectivement offert ; je ne connais aucune adresse de pair à l’avance.")
                     .with_context_len(32768).with_tool_calls(vec![(tool.0.to_string(),tool.1.to_string())]).generate(turns, opts, sink)
             })))
@@ -187,5 +189,7 @@ fn two_declared_volunteer_tasks_exchange_through_the_existing_mailbox() {
     assert_eq!(incoming["from"],json!(a.agent_key));assert_eq!(incoming["by"]["kind"],"agent");
     assert_eq!(returned.as_ref().unwrap()["from"],json!(b.agent_key));assert_eq!(returned.as_ref().unwrap()["by"]["kind"],"agent");
     assert!(!c_has_exchange&&!c_send_offered,"third task is not a participant");
+    assert_eq!(b_box.iter().filter(|l|l["text"]=="demande-synthetique: peux-tu confirmer sa reception ?").count(),1,"one scripted request");
+    assert_eq!(a_box.iter().filter(|l|l["text"]=="retour-synthetique: demande recue et lue dans mon tour").count(),1,"one scripted return, no double from lost model-history state");
 
 }
