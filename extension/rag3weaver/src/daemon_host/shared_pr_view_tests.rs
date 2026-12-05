@@ -42,6 +42,7 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     let before=git_text(&repo,&["worktree","list","--porcelain"]);
     std::fs::write(roots.config.join("projects.json"),json!({"projects":[{"id":"shared-pr-fixture","name":"Synthetic review project","repos":[a.racine,repo],"backends":[manifest]}]}).to_string()).unwrap();
     let b=a.host.ouvrir_une_tache(&a.h.id,"review-b").unwrap();a.host.set_task_project(&a.h.id,"review-b","shared-pr-fixture").unwrap();a.host.donner_les_vues(&a.h.id,"review-b",&sb,vec!["backend".into(),layer.clone()],Some("backend".into())).unwrap();
+    a.host.attribuer_source_de_vue(&a.h.id,"review-b",&sa,view["name"].as_str().unwrap()).unwrap();
     for root in [repo.as_path(),Path::new(&path)] {let requested=a.host.atelier_demander(None,root.to_str().unwrap(),"read","owner-authorized synthetic PR review",Some(&b.id)).unwrap();a.host.decider_accord(requested.ui[0]["id"].as_str().unwrap(),true,"synthetic owner").unwrap();}
     let host_catalogue=a.host.views(Some(&sb),&manifest);e["B_host_catalogue_control"]=host_catalogue.clone();e["stage"]=json!("B_authorized_before_native_catalogue");save(&e);
     assert_eq!(host_catalogue["ok"],true);let known=host_catalogue["views"].as_array().unwrap().iter().any(|v|v["name"]==json!(layer)||v["name"]==view["name"]||v["name"]==json!(format!("worktree:{path}")));assert!(known,"existing view must be visible to the authorized host API before judging native exposure");
@@ -58,5 +59,18 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
     assert!(returned["views"].as_array().is_some_and(|v|v.iter().any(|r|r["name"]==json!(layer)||r["name"]==view["name"])),"actual B invocation must return the expected authorized reference, not a prompt injection: {returned}");
     assert!(returned["views"].as_array().unwrap().iter().all(|v|v["name"]=="backend"||v["name"]==json!(layer)),"outside B assigned views: {returned}");
     assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())),"no selection or rights changed");
+    // Discriminant: a legacy assignment without source must not guess A's backend.
+    { let mut tasks=a.host.taches.lock().unwrap();let task=tasks.get_mut(&b.manifest).unwrap();
+      let mut legacy=serde_json::to_value(&*task).unwrap();legacy.as_object_mut().unwrap().remove("sources_de_vues");
+      *task=serde_json::from_value(legacy).unwrap(); }
+    phase.store(0,Ordering::SeqCst);seen.lock().unwrap().clear();
+    let denied=a.host.chat_turn(&b.id,"Liste uniquement les vues accessibles, sans ouvrir de cible ni chercher dans les fichiers.");
+    let denied_observations=seen.lock().unwrap().clone();
+    let denied_result=denied_observations.iter().flat_map(|o|o["turns"].as_array().into_iter().flatten()).filter(|t|t["role"]=="tool"&&t["tool_name"]=="views").find_map(|t|t["content"].as_str().and_then(|s|serde_json::from_str::<Value>(s).ok())).unwrap_or(Value::Null);
+    e["B_without_source_turn"]=json!(format!("{denied:?}"));e["B_without_source_observations"]=json!(denied_observations);e["B_without_source_result"]=denied_result.clone();save(&e);
+    assert!(denied.is_ok());assert_eq!(denied_result["ok"],false,"missing source must not become a guessed catalogue");
+    assert!(denied_result["error"].as_str().is_some_and(|s|s.contains("source")),"explicit source refusal required: {denied_result}");
+    assert_eq!(a.host.vues_de(&b.id),Some((vec!["backend".into(),layer.clone()],"backend".into())));
+    assert_eq!(before,git_text(&repo,&["worktree","list","--porcelain"]));
     // View reuse, content search and exact diff-line restriction remain downstream.
 }
