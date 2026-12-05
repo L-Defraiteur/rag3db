@@ -21,7 +21,8 @@ fn ordinary_diagnostics_distinguish_a_skipped_hook_from_a_completed_empty_hook()
     std::fs::write(graphs.join("at_turn_start.mmd"),EMPTY).unwrap();assert_eq!(host.at_turn_start_graph().unwrap().result(),("empty","result"));
     let second=host.post_to_teammate(&parent.id,"diagnostic","fixture","request",None,"PRIVATE_CONVERSATION_CANARY empty",&Value::Null).unwrap();wait(2);
     let task=host.tache(&parent.id,"diagnostic").unwrap();let files=host.teammate_files(&parent.id,"diagnostic").unwrap();host.journal_des_runs().vider();
-    let receipts:Vec<Value>=files.mailbox().into_iter().filter(|l|l["kind"]=="turn_start"&&matches!(l["phase"].as_str(),Some("skipped"|"finished"))).collect();
+    let ordinary_task=get(address,&format!("/ide/teammate?backend={}&task=diagnostic",parent.id));
+    let receipts:Vec<Value>=ordinary_task["result"]["mailbox"].as_array().cloned().unwrap_or_default().into_iter().filter(|l|l["kind"]=="turn_start"&&matches!(l["phase"].as_str(),Some("skipped"|"finished"))).collect();
     let mut diagnostics=Vec::new();for receipt in &receipts {if let Some(id)=receipt["execution_id"].as_str(){diagnostics.push(get(address,&format!("/ide/run?backend={}&run={id}",task.id)));}}
     let evidence=json!({"task":{"backend":task.id,"key":files.key},"first_interaction_id":first["line"]["id"],"second_interaction_id":second["line"]["id"],"receipts":receipts,"ordinary_run_api":diagnostics,"ordinary_run_ids":host.journal_des_runs().runs_de(&task.id),"model_calls":calls.load(Ordering::SeqCst),"ended_count":files.mailbox().iter().filter(|l|l["kind"]=="ended").count(),"empty_graph":EMPTY});std::fs::write(std::env::var("ARCHI_PROJECT_EVIDENCE").unwrap(),serde_json::to_vec_pretty(&evidence).unwrap()).unwrap();
     assert_eq!(evidence["ended_count"],2,"both ordinary turns ended: {evidence}");
