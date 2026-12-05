@@ -1324,18 +1324,6 @@ impl GraphTool {
         self.is_async
     }
 
-    /// Déclarer l'asynchronie depuis Rust (le pendant de `%% async:`).
-    pub fn with_async(mut self, is_async: bool) -> Self {
-        self.is_async = is_async;
-        self
-    }
-
-    /// Réagir à ces sujets (voir [`super::reactor::Reactor`]).
-    pub fn with_on<S: Into<String>, I: IntoIterator<Item = S>>(mut self, topics: I) -> Self {
-        self.on = topics.into_iter().map(Into::into).collect();
-        self
-    }
-
     pub fn with_policy(mut self, policy: super::reactor::ReactPolicy) -> Self {
         self.policy = policy;
         self

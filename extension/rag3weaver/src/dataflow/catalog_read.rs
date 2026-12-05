@@ -4,7 +4,7 @@
 //! Trouvé par la passe « agent faible » (3 octobre 2026) : sur un index
 //! jamais construit, `usages` rendait « rien trouvé », et l'agent en a conclu
 //! que la fonction n'existait pas. Tout nœud qui lit le graphe passe donc par
-//! [`read_catalog`], sur le modèle de la recherche adaptative
+//! [`read_catalog_in`], sur le modèle de la recherche adaptative
 //! (`SearchSourceNode`) :
 //! - le catalogue est **occupé** (une indexation tient le verrou) :
 //!   `try_lock` échoue, et c'est une réponse, jamais une attente ni une
@@ -120,12 +120,6 @@ pub fn lock_for_read(catalog: &Arc<Mutex<Catalog>>) -> Option<std::sync::MutexGu
     };
     drop(attente);
     Some(cat)
-}
-
-/// Prendre le catalogue pour lire `entity`, ou dire pourquoi pas. La
-/// cellule du catalogue : voir [`read_catalog_in`].
-pub fn read_catalog<'a>(catalog: &'a Arc<Mutex<Catalog>>, entity: &str) -> CatalogRead<'a> {
-    read_catalog_in(catalog, entity, None)
 }
 
 /// La même, pour la cellule de l'appel (le service `scope`, que le backend

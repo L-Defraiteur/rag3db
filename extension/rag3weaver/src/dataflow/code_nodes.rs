@@ -373,11 +373,6 @@ impl ListFilesNode {
         self.page.offset = offset;
         self
     }
-    /// 0: every level (`all`).
-    pub fn with_depth(mut self, depth: usize) -> Self {
-        self.page.depth = depth;
-        self
-    }
     pub fn with_state(mut self, with_state: bool) -> Self {
         self.with_state = with_state;
         self

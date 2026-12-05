@@ -565,17 +565,6 @@ impl DataflowRuntime {
         self.execute_with_checkpoint_mode(graph, store, execution_id, crate::config::CheckpointMode::Full)
     }
 
-    /// La variante asynchrone d'[`Self::execute_with_checkpoint`].
-    pub async fn execute_with_checkpoint_async(
-        &self,
-        graph: &mut DataflowGraph,
-        store: &dyn CheckpointStore,
-        execution_id: &str,
-    ) -> Result<DataflowOutput, String> {
-        self.execute_with_checkpoint_mode_async(graph, store, execution_id, crate::config::CheckpointMode::Full)
-            .await
-    }
-
     /// Le même, en disant ce que le checkpoint garde. `Operations` : les
     /// entrées seulement, aucun état de nœud — une reprise rejoue tout.
     /// `Off` : l'appelant n'a pas de magasin à donner, il appelle `execute`.

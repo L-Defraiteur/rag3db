@@ -2629,8 +2629,6 @@ pub struct RerankNode {
 }
 
 impl RerankNode {
-    pub const DEFAULT_CANDIDATES: usize = 20;
-
     pub fn new(name: &str) -> Self {
         Self {
             node_name: name.to_string(),

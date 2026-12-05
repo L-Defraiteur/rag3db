@@ -59,12 +59,6 @@ impl Commande {
         }
     }
 
-    /// La même, mais qui reçoit un tuyau.
-    pub fn sous_tuyau(mut self) -> Self {
-        self.tuyau_entrant = true;
-        self
-    }
-
     /// **La famille** : ce sur quoi une permission peut porter.
     ///
     /// Le programme seul, sauf pour ceux dont le premier verbe décide du sens.

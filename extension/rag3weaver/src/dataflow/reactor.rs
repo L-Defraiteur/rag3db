@@ -533,10 +533,6 @@ pub fn as_message(event: &serde_json::Value) -> Option<(String, String, String)>
     Some((s("run"), s("from"), s("content")))
 }
 
-// `Event` est importé pour la lisibilité des signatures futures (interrupt).
-#[allow(dead_code)]
-fn _event_marker(_: &Event) {}
-
 #[cfg(test)]
 mod tests {
     use super::*;

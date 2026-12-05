@@ -663,7 +663,7 @@ impl Catalog {
     /// **What a view owes in vectors** (point 7 of the vision of 15 November, page
     /// `docs/arbre-principal/19-11-2026/05-l-estimation-du-reste-par-vue.md`): the chunks without a vector — in `layer`
     /// when the chunk table carries the layer column, in the whole base for a table of shared contents — their mean size,
-    /// and the rate of the catalog's embedder with its source, read as [`Self::embedding_rate_for_wait`] reads it.
+    /// and the rate of the catalog's embedder with its source, read as [`Self::embedding_rate_for_wait_from`] reads it.
     pub fn vectors_due_for_view(&self, layer: &str) -> Result<crate::views::VectorsDue, CatalogError> {
         self.vectors_due_for_view_from(layer, embedding_rates_path().as_deref())
     }
@@ -716,14 +716,8 @@ impl Catalog {
         self.embedding_rate(embedder.name(), Self::embedder_origin(embedder.as_ref()))
     }
 
-    /// **The rate of a wait, and its source** : the catalog's key, else the host's
-    /// declaration (`~/.config/rag3weaver/embedding-rates.json`) times
-    /// [`BENCH_RATE_FACTOR`], else unknown.
-    pub fn embedding_rate_for_wait(&self) -> Result<(Option<Rate>, RateSource), CatalogError> {
-        self.embedding_rate_for_wait_from(embedding_rates_path().as_deref())
-    }
-
-    /// [`Self::embedding_rate_for_wait`], the declaration given (`None` : none read).
+    /// **The rate of a wait, and its source** : the catalog's key, else the declaration given
+    /// (`None` : none read) times [`BENCH_RATE_FACTOR`], else unknown.
     pub fn embedding_rate_for_wait_from(&self, declaration: Option<&std::path::Path>) -> Result<(Option<Rate>, RateSource), CatalogError> {
         if let Some(rate) = self.known_embedding_rate()? {
             return Ok((Some(rate), RateSource::Index));

@@ -580,11 +580,6 @@ impl RelationRecord {
 }
 
 impl CheckpointRelationRecord {
-    /// Reconstruct a RelationRecord from checkpoint data.
-    pub fn into_relation_record(self) -> RelationRecord {
-        self.into_relation_record_avec(&HashMap::new())
-    }
-
     /// **Le même, en retrouvant les bouts nés dans le même drain** (19 octobre
     /// 2026, ticket « une reprise de drain perd les liens vers les lignes nées
     /// dans le même drain »). Le point de reprise enregistre les entrées avant

@@ -13993,13 +13993,6 @@ mod tests {
         assert!(c.get("Car", &uuid).unwrap().is_none(), "nothing written by a refused batch");
     }
 
-    /// Number of chunks produced by the Chunker for a given body text.
-    #[allow(dead_code)] // conservé : utilitaire de test/diagnostic
-    fn count_chunks(body: &str) -> usize {
-        let chunker = Chunker::new(ChunkerConfig::default());
-        chunker.chunk(body).len()
-    }
-
     /// Records enqueued at create() time:
     /// 1 EntityRecord(entity) + 1 Derivation (la base « main », dérivée).
     fn ops_enqueued_per_create(_body: &str) -> usize {

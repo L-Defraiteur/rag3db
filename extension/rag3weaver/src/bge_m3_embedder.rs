@@ -88,20 +88,10 @@ impl BgeM3Embedder {
         })
     }
 
-    /// Load BGE-M3 from a local directory — no network, no hf-hub.
+    /// Load BGE-M3 from a local directory (no network, no hf-hub), on an explicit device.
     ///
     /// Expects `config.json`, `tokenizer.json`, `pytorch_model.bin` and
     /// `sparse_linear.pt` inside `dir`.
-    ///
-    /// Unlike [`Self::new`] and [`Self::from_repo`], this constructor is **not**
-    /// gated behind the `bge-m3` feature: it needs candle but not hf-hub. Use it
-    /// when weights are shipped alongside the binary rather than fetched at runtime.
-    pub fn from_local_dir<P: AsRef<std::path::Path>>(dir: P) -> Result<Self, EmbedError> {
-        let device = Device::cuda_if_available(0).unwrap_or(Device::Cpu);
-        Self::from_local_dir_on(dir, device)
-    }
-
-    /// Same as [`Self::from_local_dir`], with an explicit device.
     ///
     /// Useful to force `Device::Cpu` for reproducible reference outputs.
     pub fn from_local_dir_on<P: AsRef<std::path::Path>>(

@@ -42,7 +42,6 @@ zstd = "0.13"
 serde_norway = "0.9"
 jsonschema = { version = "0.51", default-features = false }
 rmp-serde = "1"
-async-trait = "0.1"
 thiserror = "2"
 # Le rendu des résultats est un **gabarit**, pas du `format!` en dur : la
 # forme d'une fiche de recherche est une question de goût qui change plus vite
@@ -174,7 +173,7 @@ rag3db = { path = "../../tools/rust_api", optional = true }
 # chaque autotune et son gagnant, chaque compilation de noyau) en `log::debug!`
 # — sans collecteur, ces lignes n'existent nulle part, et on a mesuré à
 # l'aveugle deux semaines. `RUST_LOG=cubecl_wgpu=debug,cubecl_runtime=info`.
-log = "0.4"
+# (`log` vient de cubecl : seul le collecteur est déclaré ici.)
 env_logger = "0.11"
 # burn (GPU-agnostique : Vulkan/WebGPU/Metal/CUDA — feature flag)
 burn = { version = "0.22.0-pre.3", optional = true, default-features = false, features = ["std", "wgpu"] }
@@ -253,10 +252,8 @@ wasmi = { version = "2.0.2", optional = true, default-features = false, features
 getrandom = { version = "0.3", optional = true }
 
 # PostgreSQL/Supabase backend (feature flag)
-tokio-postgres = { version = "0.7", optional = true }
+tokio-postgres = { version = "0.7", optional = true, features = ["with-serde_json-1"] }
 deadpool-postgres = { version = "0.14", optional = true }
-postgres-types = { version = "0.2", optional = true, features = ["derive", "with-serde_json-1"] }
-bytes = { version = "1", optional = true }
 jiff = "0.2.35"
 rhai = { version = "1.26.1", features = ["serde", "sync", "no_module"] }
 
@@ -279,7 +276,7 @@ candle-embedder = ["dep:candle-core", "dep:candle-nn", "dep:candle-transformers"
 bge-m3 = ["dep:candle-core", "dep:candle-nn", "dep:candle-transformers", "dep:tokenizers", "dep:hf-hub", "token-count"]
 cuda = ["dep:candle-core", "dep:candle-nn", "candle-core/cuda", "candle-nn/cuda"]
 rag3db-native = ["dep:rag3db"]
-postgres = ["dep:tokio-postgres", "dep:deadpool-postgres", "dep:postgres-types", "dep:bytes"]
+postgres = ["dep:tokio-postgres", "dep:deadpool-postgres"]
 # Embedder BGE-M3 via burn — pas de candle, pas de CUDA, pas de hf-hub.
 # Le modele generé vit dans generated/bge_m3_onnx.rs ; les poids se chargent
 # depuis un .bpk fourni par l'appelant (cf generated/README.md).
