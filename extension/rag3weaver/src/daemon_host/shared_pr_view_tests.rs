@@ -17,7 +17,7 @@ fn a_parent_agent_discovers_an_existing_authorized_pr_view_before_diff_search() 
             seen.lock().unwrap().push(json!({"tools":opts.tools.iter().map(|t|json!({"name":t.name,"description":t.description,"parameters":t.parameters})).collect::<Vec<_>>(),"turns":turns}));
             // Never fabricate a tool which is not offered, nor inject A's opaque view into the request.
             if phase.fetch_add(1,Ordering::SeqCst)==0 && opts.tools.iter().any(|t|t.name=="views") {
-                MockLlm::new("").with_tool_calls(vec![("views".into(),"{}".into())]).generate(turns,opts,sink)
+                MockLlm::new("").with_tool_calls(vec![("views","{}")]).generate(turns,opts,sink)
             }else{MockLlm::new("Je conserve l'incertitude sur le catalogue des vues ; aucune recherche ni nouvel arbre.").generate(turns,opts,sink)}
         })))})};
     let a=atelier_avec_configuration(d.path(),model,|m|{m["embeddings"]=json!({"model":"fixture","dimensions":8});m["models"]=json!({});m["workspace"]["sandbox"]["network"]=json!(false);});
