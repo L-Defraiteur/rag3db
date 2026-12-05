@@ -1508,6 +1508,26 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             let v = if who.is_empty() { json!({ "ok": false, "error": "for manque : la clé du destinataire" }) } else { json!({ "ok": true, "result": host.teammate_pending(&who) }) };
             let _ = request.respond(json_(200, &v));
         }
+        // A typed human gesture changes the existing task's project, without
+        // posting a request or waking its model. Membership never grants tools.
+        ("POST", "/ide/teammate/project") => {
+            if !humain {
+                let _ = request.respond(json_(403, &refus_humain()));
+                return;
+            }
+            let mut corps = Vec::new();
+            let result = request.as_reader().read_to_end(&mut corps).map_err(|e| e.to_string())
+                .and_then(|_| serde_json::from_slice::<Value>(&corps).map_err(|e| format!("corps illisible : {e}")))
+                .and_then(|c| {
+                    let project = c["project"].as_str().filter(|p| !p.trim().is_empty()).ok_or("project manque : l'identifiant ou le nom du projet déclaré")?;
+                    host.set_task_project(c["backend"].as_str().unwrap_or_default(), c["task"].as_str().unwrap_or_default(), project)
+                });
+            let (status, body) = match result {
+                Ok(value) => (200, json!({ "ok": true, "result": value })),
+                Err(error) => (400, json!({ "ok": false, "error": error })),
+            };
+            let _ = request.respond(json_(status, &body));
+        }
         ("GET", "/ide/teammate/models") => {
             // **Les modèles d'une tâche** (`/model`, lot tty-14) : ceux que déclare son manifeste,
             // le défaut et celui de la tâche marqués.
