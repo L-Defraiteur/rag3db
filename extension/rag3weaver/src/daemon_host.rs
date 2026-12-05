@@ -1880,6 +1880,18 @@ impl DaemonHost {
             .collect()
     }
 
+    /// Resolve only the exact receipt owned by a verified session; never scan other sessions.
+    fn source_de_vue_ouverte(&self, session: &str, name: &str) -> Result<(String, PathBuf), String> {
+        let checked=self.check_session(Some(session))?;
+        let file=checked.claude_session.as_deref().and_then(|id|self.fichier_de_vue(id)).ok_or("view source: owner session missing")?;
+        let state:Value=serde_json::from_slice(&std::fs::read(file).map_err(|e|format!("view source: {e}"))?).map_err(|e|format!("view source: {e}"))?;
+        let receipt=state["ouvertes"].get(name).ok_or("view source: no opening receipt for this owner")?;
+        let layer=receipt["layer"].as_str().filter(|s|!s.is_empty()).ok_or("view source: receipt has no registered layer")?.to_string();
+        let manifest=receipt["manifest"].as_str().ok_or("view source: receipt has no manifest")?;
+        let manifest=Path::new(manifest).canonicalize().map_err(|e|format!("view source: {e}"))?;
+        Ok((layer,manifest))
+    }
+
     /// The name a session knows a layer by: the name `open_view` gave it, else the layer's own.
     fn nom_pour_la_session(ouvertes: &[(String, String)], couche: &str) -> String {
         ouvertes.iter().find(|(_, c)| c == couche).map(|(n, _)| n.clone()).unwrap_or_else(|| couche.to_string())
