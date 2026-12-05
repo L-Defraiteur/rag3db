@@ -169,7 +169,7 @@ Pour voir et piloter ses machines depuis un navigateur ou un téléphone, sans r
   `Entitlement` ; le hub émet la licence suivante. L'interrupteur `payments` choisit l'instance du connecteur (test ou
   réel).
 
-## 8. Le partage des index d'une organisation
+## 7. Le partage des index d'une organisation
 
 *Demande de Lucie, 5 décembre 2026, relayée par c7 : ne pas réembarquer dix fois le même code, ni consommer dix fois le
 quota, quand dix personnes d'une organisation travaillent sur le même dépôt. C'est un lot à part (P1), **conception
@@ -206,7 +206,7 @@ d'abord**, avec recherche : l'index par dépôt et les vues par worktree existen
   ce dépôt reçoivent ses vecteurs, et seulement pour les empreintes qu'ils envoient, c'est-à-dire pour du texte qu'ils
   ont déjà. Le cache ne répond jamais « ce morceau existe » à une autre organisation.
 
-## 9. Les lots
+## 8. Les lots
 
 | Lot | Ce qu'il livre | Dépend de |
 |---|---|---|
