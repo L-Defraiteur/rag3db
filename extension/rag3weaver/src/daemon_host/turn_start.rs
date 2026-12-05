@@ -20,7 +20,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::dataflow::call_tool_node::{tool_caller_key, ToolCaller, TOOL_CALLER_SERVICE};
-use crate::dataflow::graph_tool::{execute_definition, GraphTool, NodeTypePolicy};
+use crate::dataflow::graph_tool::{execute_definition_as, GraphTool, NodeTypePolicy};
+mod observation;
 use crate::dataflow::ServiceRegistry;
 
 use super::step_graphs::node_registry;
@@ -206,13 +207,19 @@ impl DaemonHost {
     /// gives empty. The scout's score and decision go to the turn's trace.
     pub(crate) fn at_turn_start(&self, t: &super::taches::Tache, files: &TeammateFiles, interaction: &Value, recent: &str) -> Option<String> {
         let declared = self.declared_turn_start_graph();
+        let graph_identity = match declared.as_ref() {
+            Some(graph) => json!({ "name":graph.name(), "source":"declared", "result":[graph.result().0,graph.result().1], "definition_hash":serde_json::to_vec(graph.template()).ok().map(|bytes|blake3::hash(&bytes).to_hex().to_string()) }),
+            None => json!({ "name":"at_turn_start", "source":"shipped", "reference":SHIPPED_AT_TURN_START_PATH, "source_hash":blake3::hash(SHIPPED_AT_TURN_START.as_bytes()).to_hex().to_string() }),
+        };
+        let observation = observation::Observation::new(self.journal_des_runs().clone(), t, interaction, graph_identity);
         let answering = interaction["kind"] == "answer";
         // The shipped recall/scout hook keeps its request-only behavior.
         if answering && declared.is_none() {
+            observation.note("skipped",None,Some("answer_requires_explicit_declaration"));observation.announce(files);
             return None;
         }
         let request = interaction["text"].as_str().unwrap_or_default();
-        let target = self.hote_par_id(&t.id).ok()?;
+        let target = match self.hote_par_id(&t.id) { Ok(target)=>target, Err(_)=>{observation.note("failed_to_start",None,Some("backend_unavailable"));observation.announce(files);return None;} };
         let memory = self.memoire_declaree(&target).ok().flatten();
         let settings = self.scout_settings();
         let host = self.soi.get().cloned()?;
@@ -235,9 +242,10 @@ impl DaemonHost {
         }
         let explicitly_declared = declared.is_some();
         if memory.is_none() && !scout && !explicitly_declared {
+            observation.note("skipped",None,Some("no_declared_graph_or_optional_services"));observation.announce(files);
             return None;
         }
-        let graph = declared.or_else(|| self.shipped_turn_start_graph())?;
+        let graph = match declared.or_else(|| self.shipped_turn_start_graph()) {Some(graph)=>graph,None=>{observation.note("failed_to_start",None,Some("graph_unavailable"));observation.announce(files);return None;}};
         // Keep the host-written envelope, not a reconstruction from prompt text.
         let mut facts = json!({ "request": request, "recent": recent, "recall": memory.is_some(), "scout": scout, "threshold": settings.knows_threshold,
             "task": { "parent": t.parent, "task": t.nom, "backend": t.id, "key": files.key, "agent_key": t.agent_key },
@@ -247,9 +255,17 @@ impl DaemonHost {
         })) {
             facts["question"] = question;
         }
+        let runner_observation = observation.clone();
         let run = move || -> Result<String, String> {
-            let def = graph.instantiate(&json!({ "turn": facts })).map_err(|e| e.to_string())?;
-            execute_definition(&def, node_registry(), Arc::new(services), &NodeTypePolicy::All, graph.result()).map_err(|e| e.to_string())
+            let def = match graph.instantiate(&json!({ "turn": facts })) {
+                Ok(def)=>def,
+                Err(error)=>{runner_observation.note("failed_to_start",None,Some("graph_binding_failed"));return Err(error.to_string());}
+            };
+            runner_observation.note("started",None,None);
+            let result = execute_definition_as(&def, node_registry(), Arc::new(services), &NodeTypePolicy::All, graph.result(), Some(runner_observation.id()));
+            let outcome = match &result {Ok(text) if observation::has_block(text)=>"output",Ok(_)=>"no_output",Err(_)=>"error"};
+            runner_observation.note("finished",Some(outcome),None);
+            result.map_err(|error| error.to_string())
         };
         // **Blocking, bounded** (`scout.max_ms`): beyond, the step leaves without the graph's blocks, and the graph
         // ends on its own.
@@ -259,17 +275,20 @@ impl DaemonHost {
                 let _ = tx.send(run());
             }) {
                 eprintln!("[équipier] at_turn_start : le fil ne part pas ({e}) ; le tour part sans lui");
+                observation.note("failed_to_start",None,Some("thread_spawn_failed"));observation.announce(files);
                 return None;
             }
             let end = std::time::Instant::now() + std::time::Duration::from_millis(settings.max_ms);
             loop {
                 // An explicit stop remains a mailbox fact; the loop's frontier consumes it.
                 if files.mailbox().iter().skip(files.read_cursor()).any(|l| l["kind"] == "stop" && l["from"] != "teammate" && l["from"] != "host") {
+                    observation.note("stop_requested",None,Some("mailbox_stop_received"));observation.announce(files);
                     return None;
                 }
                 let left = end.saturating_duration_since(std::time::Instant::now());
                 if left.is_zero() {
                     eprintln!("[équipier] at_turn_start : pas de réponse en {} ms ; le tour part sans elle", settings.max_ms);
+                    observation.note("wait_expired",None,Some("deadline"));observation.announce(files);
                     let label = if scout { "scout" } else { "turn_start" };
                     let _ = files.append_with("host", label, None, &format!("{label}: no answer in {} ms, the turn left without it", settings.max_ms), &json!({ "decision": "timeout", "threshold": settings.knows_threshold }));
                     return None;
@@ -277,12 +296,13 @@ impl DaemonHost {
                 match rx.recv_timeout(left.min(std::time::Duration::from_millis(100))) {
                     Ok(result) => break result,
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
-                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return None,
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {observation.note("wait_expired",None,Some("worker_disconnected"));observation.announce(files);return None;},
                 }
             }
         } else {
             run()
         };
+        observation.announce(files);
         let text = match run {
             Ok(t) => t,
             Err(e) => {
