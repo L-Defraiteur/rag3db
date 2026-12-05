@@ -25,6 +25,16 @@ pub enum Read {
 /// The types a value can be read as.
 pub const TYPES: [&str; 8] = ["integer", "number", "boolean", "date", "datetime", "link", "enum", "range"];
 
+/// What a written price became (`Readers::money`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum MoneyRead {
+    Read(crate::money::Money),
+    /// It reads two ways (« 1,234 € »: a thousand and more, or one and a fraction): never guessed.
+    Ambiguous,
+    /// No price, a price in another currency, or a decimal too many for the scale.
+    Unreadable,
+}
+
 pub struct Readers {
     table: Value,
 }
@@ -207,6 +217,95 @@ impl Readers {
     }
 
     /// **Reads `v` as `kind`**; `values` are an enum's. `None`: it does not read.
+    /// **A written price read as exact money** in `currency` at `scale` (5 December 2026): the declared signs and words
+    /// of `readers.json` → `money` removed, an ISO 4217 code read as a word, the grouping removed, then the decimal
+    /// separator: the declared one, else the last of « , » and « . » when both are written, else the only one unless it
+    /// is followed by exactly three digits in an ungrouped text, which reads two ways. Never a float, never a rounding,
+    /// never a conversion: a price in another currency does not read.
+    pub fn money(&self, v: &Value, currency: &str, scale: u8, decimal: Option<char>) -> MoneyRead {
+        use MoneyRead::{Ambiguous, Unreadable};
+        let mut s = match v {
+            Value::Number(n) => n.to_string(),
+            Value::String(s) => s.trim().to_lowercase(),
+            _ => return Unreadable,
+        };
+        let rule = &self.table["money"];
+        let mut signs: Vec<(String, Vec<String>)> = rule["symbols"].as_object().map(|o| {
+            o.iter().map(|(k, v)| (k.to_lowercase(), v.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect())).collect()
+        }).unwrap_or_default();
+        signs.sort_by_key(|(k, _)| std::cmp::Reverse(k.chars().count()));
+        let mut named: Vec<Vec<String>> = Vec::new();
+        for (sign, codes) in &signs {
+            if s.contains(sign.as_str()) {
+                s = s.replace(sign.as_str(), " ");
+                named.push(codes.clone());
+            }
+        }
+        static CURRENCIES: std::sync::OnceLock<Option<crate::money::Currencies>> = std::sync::OnceLock::new();
+        let known = CURRENCIES.get_or_init(|| crate::money::Currencies::shipped().ok());
+        let tokens: Vec<String> = s.split(|c: char| !c.is_alphabetic()).filter(|w| w.chars().count() == 3).map(str::to_string).collect();
+        for w in tokens {
+            if known.as_ref().is_some_and(|c| c.exponent(&w.to_uppercase()).is_some()) {
+                named.push(vec![w.to_uppercase()]);
+                s = s.replace(w.as_str(), " ");
+            }
+        }
+        let mut strip = words(rule, "strip");
+        strip.sort_by_key(|w| std::cmp::Reverse(w.chars().count()));
+        for w in &strip {
+            s = s.replace(w.as_str(), " ");
+        }
+        if named.iter().any(|codes| !codes.iter().any(|c| c == currency)) {
+            return Unreadable;
+        }
+        let grouping: Vec<char> = words(rule, "grouping").iter().filter_map(|g| g.chars().next()).collect();
+        let s = s.trim();
+        let grouped = s.chars().any(|c| c.is_whitespace() || grouping.contains(&c));
+        let body: String = s.chars().filter(|c| !c.is_whitespace() && !grouping.contains(c)).collect();
+        let (sign, digits) = match body.strip_prefix('-') {
+            Some(d) => ("-", d.to_string()),
+            None => ("", body.strip_prefix('+').unwrap_or(&body).to_string()),
+        };
+        if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit() || c == ',' || c == '.') || !digits.starts_with(|c: char| c.is_ascii_digit()) {
+            return Unreadable;
+        }
+        let (commas, dots) = (digits.matches(',').count(), digits.matches('.').count());
+        let point = match decimal {
+            Some(d) => {
+                let other = if d == ',' { '.' } else { ',' };
+                if digits.matches(d).count() > 1 || digits.rfind(other).zip(digits.rfind(d)).is_some_and(|(o, d)| o > d) {
+                    return Unreadable;
+                }
+                digits.contains(d).then_some(d)
+            }
+            None => match (commas, dots) {
+                (0, 0) => None,
+                (n, 0) | (0, n) if n > 1 => None,
+                (1, 0) | (0, 1) => {
+                    let sep = if commas == 1 { ',' } else { '.' };
+                    let after = digits.len() - digits.rfind(sep).unwrap_or(0) - 1;
+                    if !grouped && after == 3 {
+                        return Ambiguous;
+                    }
+                    Some(sep)
+                }
+                _ => {
+                    let last = if digits.rfind(',') > digits.rfind('.') { ',' } else { '.' };
+                    if digits.matches(last).count() > 1 {
+                        return Unreadable;
+                    }
+                    Some(last)
+                }
+            },
+        };
+        let plain: String = digits.chars().filter_map(|c| match c {
+            c if Some(c) == point => Some('.'),
+            ',' | '.' => None,
+            c => Some(c),
+        }).collect();
+        crate::money::Money::parse(&format!("{sign}{plain}"), currency, scale).map_or(Unreadable, MoneyRead::Read)
+    }
+
     pub fn read(&self, kind: &str, v: &Value, values: &[String]) -> Option<Read> {
         match kind {
             "number" => self.number(v).map(Read::Number),

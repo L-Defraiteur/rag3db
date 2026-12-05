@@ -19,5 +19,12 @@
   "datetime": {"formats": ["YYYY-MM-DDThh:mm:ss", "YYYY-MM-DD hh:mm:ss", "YYYY-MM-DDThh:mm", "YYYY-MM-DD hh:mm"]},
   "link": {"prefixes": ["http://", "https://", "mailto:"]},
   "enum": {"case_sensitive": false},
-  "range": {"separators": [" - ", " – ", "-", "–", " à "], "from": ["à partir de", "dès", "from", ">="], "to": ["jusqu'à", "up to", "<="]}
+  "range": {"separators": [" - ", " – ", "-", "–", " à "], "from": ["à partir de", "dès", "from", ">="], "to": ["jusqu'à", "up to", "<="]},
+  "money": {
+    "about": "A written price read as exact money in its column's currency (5 December 2026): the currency signs and the words around the amount are removed, the grouping removed, and the decimal separator found. A sign that names several currencies ($) takes the column's when it is one of them; an ISO 4217 code is read as a word. A price in another currency is never converted.",
+    "symbols": {"€": ["EUR"], "euro": ["EUR"], "euros": ["EUR"], "£": ["GBP"], "¥": ["JPY", "CNY"], "fr.": ["CHF"],
+                "$": ["USD", "CAD", "AUD", "NZD", "SGD", "HKD", "MXN"], "us$": ["USD"], "ca$": ["CAD"], "a$": ["AUD"], "nz$": ["NZD"], "hk$": ["HKD"], "s$": ["SGD"]},
+    "grouping": [" ", "\u00a0", "\u202f", "'"],
+    "strip": ["ht", "ttc", "hors taxes", "toutes taxes comprises"]
+  }
 }
