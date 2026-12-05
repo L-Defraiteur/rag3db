@@ -54,6 +54,7 @@ fn an_action_whose_tool_the_task_may_not_call_is_neither_offered_nor_played() {
 
     let menu = answer(&tools.call(&call(SHOW_MENU, json!({ "ref": handle }))));
     assert_eq!(menu["genre"], "output", "{menu}");
+    assert_eq!(menus.state_of(&handle, Some(&keep)), Ok(("output".to_string(), vec!["kept".to_string()])), "the state a hint reads is the menu's");
     assert_eq!(offered(&menu), ["read_result"], "search_in_files is not the task's: not offered: {menu}");
     let read = menu["actions"][0].clone();
     assert!(read["arguments"]["properties"].get("handle").is_none(), "the bound parameter is not asked for: {read}");
