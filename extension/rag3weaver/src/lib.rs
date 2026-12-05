@@ -22,6 +22,8 @@ pub mod builtin_templates;
 #[path = "theme_labels_tests.rs"]
 mod theme_labels_tests;
 pub mod couches;
+/// Communities of a weighted graph (Louvain), for the pre-tidying of large files.
+pub mod community;
 pub mod suivies;
 pub mod views;
 pub mod memory_image;
