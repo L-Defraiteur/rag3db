@@ -262,16 +262,13 @@ row_idx_vec_t LocalRelTable::getActiveRows() const {
 
 std::pair<ChunkedNodeGroup*, row_idx_t> LocalRelTable::getChunkedGroupAndRow(
     row_idx_t rowIdx) const {
-    for (auto chunkedGroupIdx = 0u; chunkedGroupIdx < localNodeGroup->getNumChunkedGroups();
-        chunkedGroupIdx++) {
-        auto* chunkedGroup = localNodeGroup->getChunkedNodeGroup(chunkedGroupIdx);
-        if (rowIdx < chunkedGroup->getNumRows()) {
-            TestHooks::countChunkedGroupsSkippedToFindARow(chunkedGroupIdx);
-            return {chunkedGroup, rowIdx};
-        }
-        rowIdx -= chunkedGroup->getNumRows();
-    }
-    KU_UNREACHABLE;
+    // The local node group is only appended to: its chunked groups are full but the last, and the
+    // row is found by its index, not by walking the groups from the first one for each row
+    // (quadratic in the rows of the transaction, at its commit and at the replay of its WAL).
+    const auto chunkedGroupAndRow = localNodeGroup->findChunkedGroupAndRow(rowIdx);
+    KU_ASSERT(chunkedGroupAndRow.first != nullptr &&
+              chunkedGroupAndRow.second < chunkedGroupAndRow.first->getNumRows());
+    return chunkedGroupAndRow;
 }
 
 void LocalRelTable::logInsertionsToWAL(LocalWAL& wal, MemoryManager& mm) const {

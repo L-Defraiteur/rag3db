@@ -240,6 +240,11 @@ public:
         const auto lock = chunkedGroups.lock();
         return chunkedGroups.getGroup(lock, groupIdx);
     }
+    // The chunked group that holds a row of this node group, and the row in it, found under one
+    // lock without walking the groups: the first group holds its own rows, the next ones
+    // CHUNKED_NODE_GROUP_CAPACITY each (findChunkedGroupIdx). Null if there is no such row.
+    std::pair<ChunkedNodeGroup*, common::row_idx_t> findChunkedGroupAndRow(
+        common::row_idx_t rowIdx) const;
 
     template<class TARGET>
     TARGET& cast() {

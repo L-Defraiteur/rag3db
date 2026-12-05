@@ -939,6 +939,16 @@ std::shared_ptr<ChunkedNodeGroup> NodeGroup::findChunkedGroupSharedFromRowIdx(co
     return chunkedGroups.getGroupShared(lock, chunkedGroupIdx);
 }
 
+std::pair<ChunkedNodeGroup*, row_idx_t> NodeGroup::findChunkedGroupAndRow(row_idx_t rowIdx) const {
+    const auto lock = chunkedGroups.lock();
+    const auto [chunkedGroupIdx, rowIdxInChunkedGroup] =
+        findChunkedGroupIdxFromRowIdxNoLock(rowIdx);
+    if (chunkedGroupIdx == INVALID_CHUNKED_GROUP_IDX) {
+        return {nullptr, INVALID_START_ROW_IDX};
+    }
+    return {chunkedGroups.getGroup(lock, chunkedGroupIdx), rowIdxInChunkedGroup};
+}
+
 ChunkedNodeGroup* NodeGroup::findChunkedGroupFromRowIdxNoLock(row_idx_t rowIdx) const {
     const auto [chunkedGroupIdx, rowIdxInChunkedGroup] =
         findChunkedGroupIdxFromRowIdxNoLock(rowIdx);
