@@ -292,7 +292,7 @@ mod tests {
         let value = serde_json::to_value(&old).unwrap();
         assert!(value.get("symbol_hierarchy").is_none());
         assert!(value["matches"][0].get("symbol_context").is_none());
-        assert_eq!(old.to_markdown(),"**Pattern:** `λNEEDLE` | **Files:** 1 searched | **Matches:** 2\n\n| File | Line | Scope | Match |\n|------|------|-------|-------|\n| a.py | 1 | — | `é λNEEDLE` |\n| a.py | 2 | — | `λNEEDLE` |\n");
+        assert_eq!(old.to_markdown(),"**Pattern:** `λNEEDLE` | **Files:** 1 searched, 21 B read | **Matches:** 2\n\n| File | Line | Scope | Match |\n|------|------|-------|-------|\n| a.py | 1 | — | `é λNEEDLE` |\n| a.py | 2 | — | `λNEEDLE` |\n");
         s.reads.store(0, Ordering::SeqCst);
         let result = grep_files(
             &s,
