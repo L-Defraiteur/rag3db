@@ -190,14 +190,43 @@ Solo, une organisation qui s'héberge), sans être mis en avant.*
   `shared_text` d'aujourd'hui), et le cache d'embarquement par empreinte sert à l'intérieur du service. Le service
   découpe, analyse (codeparsers) et embarque lui-même : le graphe du code se bâtit chez nous. Deux machines qui
   annoncent le même commit envoient chacune ce qui manque, une seule fois.
-- **Le travail local non poussé, le point dur**, à concevoir avec recherche. L'index hébergé porte des **commits** de
-  branches suivies (les couches et les générations existent : `couches`, `generations`, `views`). Ce qu'un développeur
-  n'a pas poussé, des changements non commités ou une branche à lui, demande une **vue par-dessus**. Ma proposition de
-  départ : une **couche locale légère**, bâtie sur la machine à partir du seul diff entre son worktree et le commit
-  indexé le plus proche (le `merge-base` avec une branche suivie). Le plein texte et les vecteurs de ces seuls
-  morceaux, embarqués par le même chemin, comptent au quota. Le **masque** des chemins changés retire de la réponse
-  hébergée les résultats de ces fichiers, et la couche locale ajoute les siens. Au-delà d'un diff trop gros, la vue
-  devient une couche hébergée par personne. Les seuils sont à mesurer.
+- **Le travail local non poussé, le point dur**, à concevoir avec recherche. Leur relecture du 5 décembre fixe les
+  règles suivantes (`docs/recherche/05-12-2026/07-recherche-limitee-au-diff.md`). L'index hébergé porte des
+  **commits** de branches suivies (les couches et les générations existent : `couches`, `generations`, `views`). Ce
+  qu'un développeur n'a pas poussé, des changements non commités ou une branche à lui, passe par une **couche locale
+  légère**, bâtie sur la machine à partir du seul diff. Le calcul « diff → plages » (`diff_ranges`) est le même que
+  pour la recherche limitée au diff : une seule fonction.
+  - **La base de la couche est le dernier commit indexé ancêtre de la tête**, pas le seul `merge-base`. Le service
+    publie ses commits indexés par branche, et la machine choisit par `git merge-base --is-ancestor`.
+  - **La requête hébergée est épinglée à ce commit**, par le rang de la vue (`ViewRequest {layer, rank}`), et non à la
+    dernière génération. Sinon un collègue pousse, l'index avance, et le masque ne correspond plus. Le service garde
+    donc des générations passées interrogeables, avec une rétention à mesurer.
+  - **Le masque part avec la requête**, et le service l'applique **avant** son top-k
+    (`MustNot(file_path IN [chemins changés])` dans `filter_condition`). Jamais de filtre après le top-k. Deux trous du
+    moteur sont à fermer avant : un filtre incompilable n'est qu'un avertissement, et le balayage ignore
+    `filter_condition`.
+  - **La fusion se fait par les rangs** (RRF, `FuseResultsNode`), et non par les scores : le BM25 d'une couche de vingt
+    fichiers n'a ni les IDF ni les longueurs du corpus hébergé. Sinon, la couche se note avec les statistiques du
+    corpus hébergé, envoyées dans la réponse.
+  - **Les vecteurs ne se comparent que d'un même modèle**, d'où l'exigence suivante : la couche locale s'embarque avec
+    **le modèle de l'index hébergé**, et la réponse le dit. Par défaut, elle passe donc par notre nect4r, comme le
+    reste (§ 6). Le code non poussé y transite, sans y être gardé, et la couche vit sur la machine. Un modèle local à
+    la machine ne peut pas servir, puisque ses vecteurs ne se fusionnent pas avec ceux de l'index hébergé. Pour qui
+    refuse même ce transit, la couche locale est en plein texte seul, et la réponse le dit.
+  - **Les outils de graphe** (`usages`, `impact`, `callees`) **ne se composent pas par un masque** : les arêtes des
+    fichiers hébergés non changés pointent par leur id vers les scopes d'un fichier changé. Les arêtes entre les deux
+    bases se résolvent par le **nom qualifié du symbole**, et la réponse dit ce qui n'est pas résolu. C'est le point de
+    conception le plus lourd de P1.
+  - La pile des vues compose déjà une couche sur une autre dans une même base (`StackLayer.removed_files`,
+    `removed_keys`) ; la version répartie la coupe en deux bases.
+  - **Les seuils se fixent par des mesures** (recherche prend a, c et d) :
+    - a. la taille réelle du travail non poussé, sur nos ~60 worktrees (fichiers et lignes changés), qui donne le seuil
+      de bascule vers une couche hébergée par personne ;
+    - b. le coût de la couche locale, en temps et en mémoire, à la tablette et à luciepc ;
+    - c. la latence, p50 et p95, de `search_code` hébergé, de la couche et de la fusion, par tailscale, à vide puis
+      sous une ingestion ;
+    - d. le rappel@10 sur les requêtes de banc : index local complet, hébergé avec couche et RRF, hébergé seul ;
+    - e. la taille d'une génération par commit annoncé, pour chiffrer la rétention.
 - **Les outils d'index deviennent des appels distants** : `search_code`, `usages`, `outline`, `impact`, `callees`
   interrogent le service avec le jeton de la machine, puis passent par la couche locale. Une réponse dit pour quel
   commit elle répond. Il faut une mise en cache et une mesure de latence.
