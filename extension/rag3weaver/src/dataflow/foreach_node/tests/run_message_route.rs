@@ -23,11 +23,14 @@ fn the_route_template_delivers_only_to_the_declared_run() {
     let mut first = bus.subscribe(&inbox_topic("reviewer"));
     let mut next = bus.subscribe(&inbox_topic("editor"));
     let mut unrelated = bus.subscribe(&inbox_topic("unrelated"));
-    let run = |template: &str| {
+    let load = |template: &str| {
         let mut graph = GraphTool::from_mermaid(template).unwrap();
         resoudre_les_sous_graphes(&mut graph, &|p| Err(format!("undeclared file: {p}")), &reg)
             .unwrap();
-        let graph = graph.bind(&reg).unwrap();
+        graph.bind(&reg).unwrap()
+    };
+    let run = |template: &str| {
+        let graph = load(template);
         let args = graph.instantiate(&json!({})).unwrap();
         let result = execute_definition(
             &args,
@@ -69,8 +72,19 @@ fn the_route_template_delivers_only_to_the_declared_run() {
     assert!(next.try_recv().is_err());
     let edited = source.replace("recipient='reviewer'", "recipient='editor'");
     assert_ne!(edited, source);
+    let reactor =
+        crate::dataflow::reactor::Reactor::new(bus.shared(), reg.clone(), services.clone())
+            .watch_bound(
+                load(&edited),
+                json!({}),
+                NodeTypePolicy::only(["EventSourceNode", "ForEachNode", "SendMessageNode"]),
+            )
+            .unwrap()
+            .spawn();
     publish("ready for review");
-    assert_eq!(run(&edited), 1);
+    assert!(reactor.wait_runs(1, std::time::Duration::from_secs(5)));
+    assert!(reactor.errors().is_empty(), "{:?}", reactor.errors());
+    reactor.stop();
     assert_eq!(body(next.try_recv().unwrap()), "ready for review");
     assert_eq!(run(&edited), 0);
     assert!(first.try_recv().is_err() && next.try_recv().is_err() && unrelated.try_recv().is_err());

@@ -1,0 +1,7 @@
+%% tool: forward_one_run_message
+%% description: Deliver one message body, keeping the destination independent of the envelope supplied by the producer.
+%% param: element json! -- Observed event with a content field
+%% param: recipient string! -- Destination run chosen by the parent declaration
+%% result: send.result
+graph LR
+    send["SendMessageNode(to=$recipient, content='$element.content')"]

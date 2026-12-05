@@ -1,0 +1,9 @@
+%% tool: forward_run_messages
+%% description: Forward the text from the dedicated handoff topic to the run selected by this declaration.
+%% on: handoff.requests
+%% policy: each
+%% result: forward.report
+graph LR
+    batch["EventSourceNode(topics='handoff.requests', cursor='forward_run_messages', limit=64)"]
+    forward["ForEachNode(graph='@builtin:patterns/run_messages/send_one.mmd', recipient='reviewer')"]
+    batch -->|events:elements| forward
