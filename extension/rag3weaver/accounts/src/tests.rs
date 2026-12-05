@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 use super::*;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use ring::signature::{EcdsaKeyPair, KeyPair, ECDSA_P256_SHA256_FIXED_SIGNING};
@@ -349,8 +350,7 @@ fn the_session_cookie_is_opaque_only_its_hash_is_stored_and_logout_revokes_it() 
     assert_eq!(entry.answer("GET", "/auth/me", Some(cookie), None, "", 1_000_004).status, 401);
 }
 
-#[cfg(feature = "rag3db-native")]
-pub(crate) fn for_host() -> AuthEntry {
+pub fn for_host() -> AuthEntry {
     struct DynamicOidc(Mutex<Value>);
     impl OidcTransport for DynamicOidc {
         fn exchange(&self, _p: &Provider, code: &str, verifier: &str, _secret: &[u8]) -> Result<String, &'static str> {

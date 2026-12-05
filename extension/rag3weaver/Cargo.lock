@@ -7733,6 +7733,7 @@ dependencies = [
  "notify",
  "postgres-types",
  "rag3db",
+ "rag3weaver-accounts",
  "rag3weaver-ir",
  "rag3weaver-tty",
  "rayon",
@@ -7777,6 +7778,21 @@ dependencies = [
  "windows-sys 0.59.0",
  "zip 9.9.0",
  "zstd 0.13.3",
+]
+
+[[package]]
+name = "rag3weaver-accounts"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "getrandom 0.3.4",
+ "libc",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "ureq 3.4.0",
+ "url",
 ]
 
 [[package]]

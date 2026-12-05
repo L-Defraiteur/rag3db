@@ -1,0 +1,35 @@
+[package]
+name = "rag3weaver-accounts"
+version = "0.1.0"
+edition = "2021"
+license-file = "../LICENSE"
+description = "Product accounts for a rag3weaver host: OpenID Connect sign-in (PKCE), sessions kept by their digest, behind capabilities the host supplies"
+
+[features]
+default = ["https"]
+# The provider reached over HTTPS (ureq, rustls), and AuthEntry::load_with.
+https = ["dep:ureq"]
+# A ready entry on a fake provider (tests::for_host), for a host's own witnesses.
+test-support = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+ring = "0.17"
+sha2 = "0.10"
+getrandom = "0.3"
+url = "2.5.8"
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls"] }
+
+[target.'cfg(unix)'.dependencies]
+# FileSecrets opens its file without following a link, and checks it belongs to the host's user.
+libc = "0.2"
+
+[lints.rust]
+warnings = "deny"
+
+[dev-dependencies]
+tempfile = "3"
+# A local fake provider for HttpsOidc's witness.
+tiny_http = "0.12"

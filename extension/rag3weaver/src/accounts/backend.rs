@@ -16,7 +16,8 @@ use crate::{
     catalog::Catalog,
     connection::{CypherValue, QueryParam},
 };
-use serde::{de::DeserializeOwned, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde_json::Value;
 use serde_json::json;
 use std::collections::BTreeMap;
 
@@ -122,12 +123,12 @@ impl AccountRepository for BackendAccounts {
             if identity["email_verified"] != true {
                 return Err("unverified_identity");
             }
-            let key = service::digest(&json!([provider, subject]).to_string());
+            let key = digest(&json!([provider, subject]).to_string());
             let previous: Option<Identity> = find(catalog, "Identity", "id", &key)?;
             let mut account = match previous {
                 Some(previous) => find(catalog, "Account", "id", &previous.account_id)?.ok_or("missing_identity_account")?,
                 None => Account {
-                    id: service::identifier("acc", now)?,
+                    id: identifier("acc", now)?,
                     email: email.clone(),
                     display_name: String::new(),
                     locale: "en".into(),
@@ -238,8 +239,8 @@ mod tests {
         let manifest = crate::gabarits::jouable::manifeste_jouable(&template, dir.path()).unwrap();
         let mut repo = BackendAccounts::open(&manifest).unwrap();
         let mut s = Session {
-            id: service::identifier("ses", 1000).unwrap(),
-            token_hash: service::digest("synthetic-browser-credential"),
+            id: identifier("ses", 1000).unwrap(),
+            token_hash: digest("synthetic-browser-credential"),
             account_id: String::new(),
             created_at: 1000,
             last_seen_at: 1000,
@@ -255,19 +256,19 @@ mod tests {
         assert_eq!(account.email, "person@example.test");
         assert!(account.id.starts_with("acc_"));
         let mut second = s.clone();
-        second.id = service::identifier("ses", 1001).unwrap();
-        second.token_hash = service::digest("second-browser");
+        second.id = identifier("ses", 1001).unwrap();
+        second.token_hash = digest("second-browser");
         assert_eq!(repo.login("google", &identity, &mut second, 1001).unwrap().id, account.id);
         let mut other_identity = identity;
         other_identity["sub"] = json!("subject-2");
         let mut third = s.clone();
-        third.id = service::identifier("ses", 1002).unwrap();
-        third.token_hash = service::digest("other-browser");
+        third.id = identifier("ses", 1002).unwrap();
+        third.token_hash = digest("other-browser");
         assert_ne!(repo.login("google", &other_identity, &mut third, 1002).unwrap().id, account.id);
         // An invalid session fails after the account/identity writes; the transaction must undo both.
         let mut invalid = s.clone();
-        invalid.id = service::identifier("ses", 1003).unwrap();
-        invalid.token_hash = service::digest("invalid-browser");
+        invalid.id = identifier("ses", 1003).unwrap();
+        invalid.token_hash = digest("invalid-browser");
         invalid.expires_at = u64::MAX;
         other_identity["sub"] = json!("must-be-rolled-back");
         assert!(repo.login("google", &other_identity, &mut invalid, 1003).is_err());

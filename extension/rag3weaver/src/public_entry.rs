@@ -124,7 +124,7 @@ impl PublicEntry {
                 let auth_path = if relative.is_absolute() { relative.clone() } else { path.parent().unwrap_or(Path::new(".")).join(relative) };
                 let credentials = std::env::var_os(crate::accounts::SECRET_FILE_ENV).ok_or("authentication requires an explicitly supplied secret source")?;
                 let source = crate::accounts::FileSecrets::load(Path::new(&credentials)).map_err(str::to_string)?;
-                Some(Arc::new(crate::accounts::AuthEntry::load(&auth_path,Box::new(source))?))
+                Some(Arc::new(crate::accounts::load(&auth_path,Box::new(source))?))
             }
         };
         let mut entry = Self::new(table); entry.auth = auth;
