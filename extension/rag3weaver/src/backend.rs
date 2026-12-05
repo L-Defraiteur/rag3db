@@ -744,6 +744,10 @@ pub struct BackendManifest {
     /// Absent: the shipped list (`templates/secrets/patterns.json`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secrets: Option<SecretsDeclared>,
+    /// **The machines its infra nodes may reach** (5 December 2026): `{"hosts": ["luciepc"]}`, handed to its graphs as
+    /// [`crate::infra::INFRA_HOSTS_SERVICE`]. Absent: an infra node reaches nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub infra: Option<crate::infra::InfraDeclared>,
     /// Creation-time Lucivy option; existing indexes retain their persisted setting. **Absent: no
     /// positions** (19 November 2026, the light profile); an entity may keep them (`ftsPositions`).
     #[serde(default)]
@@ -7460,6 +7464,10 @@ impl Backend {
             }
         }
         services.register("rhai_scripts", prepared.scripts.clone());
+        // The declared hosts, never a caller's: an infra node refuses any other one before its guard.
+        if let Some(infra) = &prepared.manifest.infra {
+            services.register(crate::infra::INFRA_HOSTS_SERVICE, std::sync::Arc::new(infra.clone()));
+        }
         services.register(
             "backend_relations",
             prepared.relation_defs.clone(),
