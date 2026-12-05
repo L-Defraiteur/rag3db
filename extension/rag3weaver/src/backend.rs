@@ -584,6 +584,12 @@ pub struct GraphRuns {
 #[serde(deny_unknown_fields)]
 pub struct BackendManifest {
     pub version: u32,
+    /// **The parameters this template declares** (`crate::backend_params`, 5 December 2026), by name.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub params: BTreeMap<String, crate::backend_params::ParamDecl>,
+    /// Their values for this base, resolved at the loading (the opening's, else the manifest's, else their default).
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub param_values: serde_json::Map<String, Value>,
     /// Storage admission only; never performs an implicit migration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub storage: Option<crate::storage_inspection::StorageRequirement>,
@@ -2130,11 +2136,10 @@ impl PreparedBackend {
     }
 
     /// Pure preparation: read and validate descriptors before opening a database.
-    /// [`Self::load`], with the values of the template's declared parameters (`params`) given at the opening (not built
-    /// yet: the values are ignored).
+    /// [`Self::load`], with the values of the template's declared parameters (`params`) given at the opening
+    /// ([`crate::backend_params`]): a base born of a shared template with its own values, the manifest unchanged.
     pub fn load_with_params(path: &Path, params: &serde_json::Map<String, Value>) -> Result<Self, String> {
-        let _ = params;
-        Self::load(path)
+        Self::load_avec_socle_et_parametres(path, &crate::lecteur::Disque, None, params)
     }
 
     pub fn load(path: &Path) -> Result<Self, String> {
@@ -2157,6 +2162,15 @@ impl PreparedBackend {
     }
 
     fn load_avec_socle(path: &Path, lecteur: &dyn crate::lecteur::Lecteur, socle: Option<bool>) -> Result<Self, String> {
+        Self::load_avec_socle_et_parametres(path, lecteur, socle, &serde_json::Map::new())
+    }
+
+    fn load_avec_socle_et_parametres(
+        path: &Path,
+        lecteur: &dyn crate::lecteur::Lecteur,
+        socle: Option<bool>,
+        params: &serde_json::Map<String, Value>,
+    ) -> Result<Self, String> {
         let mut brut = lire_octets(lecteur, path)?;
         if let Some(ecrit) = socle {
             let mut v: serde_json::Value = serde_json::from_slice(&brut).map_err(|e| e.to_string())?;
@@ -2190,6 +2204,13 @@ impl PreparedBackend {
                 v[key][&name] = declared;
                 files.insert(name, relative);
             }
+            brut = serde_json::to_vec(&v).map_err(|e| e.to_string())?;
+        }
+        // **The parameters of the base** (5 December 2026, `crate::backend_params`): their values resolved, and every
+        // `{"param": …}` of the entities and relations replaced by its value, before the typed reading.
+        if !params.is_empty() || brut.windows(b"\"param".len()).any(|w| w == b"\"param") {
+            let mut v: serde_json::Value = serde_json::from_slice(&brut).map_err(|e| e.to_string())?;
+            crate::backend_params::resolve(&mut v, params)?;
             brut = serde_json::to_vec(&v).map_err(|e| e.to_string())?;
         }
         // **Les gabarits livrés désignés par leur nom** (`builtin:tools/list.mmd`,
@@ -2486,10 +2507,13 @@ impl PreparedBackend {
         let mut miroirs = HashMap::new();
         for (name, entity) in &manifest.entities {
             crate::schema::validate_identifier(name, "entity").map_err(|e| e.to_string())?;
-            let schema: Value = serde_json::from_slice(
+            let mut schema: Value = serde_json::from_slice(
                 &lire_octets(lecteur, &directory.join(&entity.schema))?,
             )
             .map_err(|e| e.to_string())?;
+            // Its `{"param": …}` resolved like the declarations' (`crate::backend_params`).
+            let declared: Vec<String> = manifest.params.keys().cloned().collect();
+            crate::backend_params::substitute(&mut schema, &manifest.param_values, &declared, &entity.schema.display().to_string())?;
             validators.insert(
                 name.clone(),
                 Arc::new(jsonschema::validator_for(&schema).map_err(|e| e.to_string())?),
@@ -3929,6 +3953,8 @@ impl PreparedBackend {
         ))
         .map_err(|e| e.to_string())?;
         cat.initialize().map_err(|e| e.to_string())?;
+        // The base keeps the parameters it was born with (`crate::backend_params`): frozen at the first opening.
+        crate::backend_params::freeze(&cat, &self.manifest.param_values)?;
         crate::opening_clock::mark("catalogue (creux, extensions, initialisation)");
         // Les racines d'abord, puis le schéma nommé du workspace inchangé.
         for step in &schema_order {
