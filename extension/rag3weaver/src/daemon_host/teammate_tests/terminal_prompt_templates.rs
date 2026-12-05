@@ -4,10 +4,14 @@
 use super::*;
 use crate::daemon_host::chat_qui_code::{depot_inscrit,hote};
 use std::time::{Duration,Instant};
-fn proof(name:&str,value:&Value) {
-    let root=std::path::PathBuf::from(std::env::var("ED_TERMINAL_PROMPT_PROOF").expect("private proof root"));
+/// The captures, kept as private proofs only when a proof root is given (`ED_TERMINAL_PROMPT_PROOF`); without it the
+/// witness asserts the same, and writes nothing — a witness that needs a private folder would be red in every pass.
+fn proof(name: &str, value: &Value) {
+    let Some(root) = std::env::var_os("ED_TERMINAL_PROMPT_PROOF").map(std::path::PathBuf::from) else {
+        return;
+    };
     std::fs::create_dir_all(&root).unwrap();
-    std::fs::write(root.join(name),serde_json::to_vec_pretty(value).unwrap()).unwrap();
+    std::fs::write(root.join(name), serde_json::to_vec_pretty(value).unwrap()).unwrap();
 }
 #[test]
 fn a_user_can_clarify_terminal_failure_and_task_instructions_without_rebuilding() {
