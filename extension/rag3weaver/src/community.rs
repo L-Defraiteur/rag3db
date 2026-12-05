@@ -9,8 +9,112 @@ pub type Edge = (usize, usize, f64);
 
 /// The community of each of the `n` nodes, numbered from 0 in order of first appearance.
 pub fn louvain(n: usize, edges: &[Edge]) -> Vec<usize> {
-    let _ = edges;
-    (0..n).collect()
+    // The current graph: an adjacency list, a self-loop stored once (it counts twice in its node's degree).
+    let mut adjacency: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
+    for &(a, b, w) in edges {
+        adjacency[a].push((b, w));
+        if a != b {
+            adjacency[b].push((a, w));
+        }
+    }
+    // The community of each original node, through the levels.
+    let mut of_node: Vec<usize> = (0..n).collect();
+    loop {
+        let level = one_level(&adjacency);
+        let k = level.iter().copied().max().map_or(0, |c| c + 1);
+        if k == adjacency.len() {
+            break;
+        }
+        for c in of_node.iter_mut() {
+            *c = level[*c];
+        }
+        adjacency = aggregate(&adjacency, &level, k);
+    }
+    renumber(&of_node)
+}
+
+fn degree(adjacency: &[Vec<(usize, f64)>], i: usize) -> f64 {
+    adjacency[i].iter().map(|&(j, w)| if j == i { 2.0 * w } else { w }).sum()
+}
+
+/// The local moves of one level: each node to the neighbouring community of best gain, until a pass moves nothing.
+/// Returns the communities renumbered from 0.
+fn one_level(adjacency: &[Vec<(usize, f64)>]) -> Vec<usize> {
+    let n = adjacency.len();
+    let k: Vec<f64> = (0..n).map(|i| degree(adjacency, i)).collect();
+    let m2: f64 = k.iter().sum();
+    let mut community: Vec<usize> = (0..n).collect();
+    if m2 <= 0.0 {
+        return community;
+    }
+    let mut total = k.clone();
+    loop {
+        let mut moved = false;
+        for i in 0..n {
+            let current = community[i];
+            // The weight from i to each neighbouring community, in community order (determinism).
+            let mut towards: std::collections::BTreeMap<usize, f64> = std::collections::BTreeMap::new();
+            for &(j, w) in &adjacency[i] {
+                if j != i {
+                    *towards.entry(community[j]).or_default() += w;
+                }
+            }
+            total[current] -= k[i];
+            let gain = |c: usize, inside: f64| inside - total[c] * k[i] / m2;
+            let mut best = current;
+            let mut best_gain = gain(current, towards.get(&current).copied().unwrap_or(0.0));
+            for (&c, &inside) in &towards {
+                let g = gain(c, inside);
+                if g > best_gain + 1e-12 {
+                    best = c;
+                    best_gain = g;
+                }
+            }
+            total[best] += k[i];
+            if best != current {
+                community[i] = best;
+                moved = true;
+            }
+        }
+        if !moved {
+            break;
+        }
+    }
+    renumber(&community)
+}
+
+/// Each community of `level` becomes a node; the weight between two communities is the sum of their edges, the weight
+/// inside one its self-loop.
+fn aggregate(adjacency: &[Vec<(usize, f64)>], level: &[usize], k: usize) -> Vec<Vec<(usize, f64)>> {
+    let mut weights: std::collections::BTreeMap<(usize, usize), f64> = std::collections::BTreeMap::new();
+    for (i, neighbours) in adjacency.iter().enumerate() {
+        for &(j, w) in neighbours {
+            if j >= i {
+                let (a, b) = (level[i].min(level[j]), level[i].max(level[j]));
+                *weights.entry((a, b)).or_default() += w;
+            }
+        }
+    }
+    let mut next = vec![Vec::new(); k];
+    for ((a, b), w) in weights {
+        next[a].push((b, w));
+        if a != b {
+            next[b].push((a, w));
+        }
+    }
+    next
+}
+
+/// Community numbers from 0, in order of first appearance.
+fn renumber(community: &[usize]) -> Vec<usize> {
+    let mut seen: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
+    community
+        .iter()
+        .map(|c| {
+            let next = seen.len();
+            *seen.entry(*c).or_insert(next)
+        })
+        .collect()
 }
 
 /// The modularity of a partition: Σ_c (L_c / m − (d_c / 2m)²), L_c the weight inside c, d_c its total degree.
