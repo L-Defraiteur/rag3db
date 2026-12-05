@@ -12,8 +12,15 @@ sessions. Court, parce que chaque ligne a coûté un rouge ou un push perdu.
   Convention complète : `docs/tickets/README.md` et `docs/README.md`.
 - **Un worktree par lot**, jamais l'arbre de Lucie (`~/git_workspaces/rag3db`) : on n'y commite
   pas, on n'y bascule pas, on n'y laisse rien. **Un seul target par session** (Lucie, 7 novembre
-  2026) : le même dossier sous `~/.cache/rag3weaver-build/` d'un lot au suivant, effacé avec le
-  lot ; pas un target par essai.
+  2026) : le même dossier sous `~/.cache/rag3weaver-build/` (`target-<session>`), partagé par
+  tous les worktrees de la session et gardé d'un lot au suivant ; pas un target par lot ni par
+  essai. On passe d'un worktree à l'autre avec `RAG3WEAVER_TARGET_REPRENDRE=1` : la garde du
+  target efface les empreintes des paquets locaux, qui se recompilent, et garde les dépendances.
+  **Pourquoi** (mesure du 5 décembre 2026, `cargo test --no-run --lib` de la passe, `-j8`) : un
+  target neuf coûte un bâti de dix minutes, et sccache ne le rattrape pas, car le chemin du target
+  entre dans sa clé (zéro réutilisation d'un target à l'autre ; 846 sur 852 au même chemin, trois
+  minutes). Deux bâtis d'une session sur le même target s'attendent (le verrou de cargo) : c'est
+  voulu.
   **Son plafond est de 32 Go** (`run_e2e.sh`, `RAG3WEAVER_TARGET_MAX_GO`, 7 novembre 2026) : une
   passe complète sous le jeu large (check_features, la lib entière, l'étape navigateur, les e2e)
   pèse 19 à 26 Go, une rlib et un binaire de tests par jeu de features. Un target sous 32 Go
