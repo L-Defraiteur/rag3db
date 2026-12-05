@@ -246,6 +246,19 @@ impl DaemonHost {
             return None;
         }
         let graph = match declared.or_else(|| self.shipped_turn_start_graph()) {Some(graph)=>graph,None=>{observation.note("failed_to_start",None,Some("graph_unavailable"));observation.announce(files);return None;}};
+        // Reuse the calling task's question inbox and answer registry, as StepTools does.
+        // The graph receives the narrow question capability, not a publication bus.
+        if let Some(background) = self.task_background(&t.parent, &t.nom) {
+            services.register::<crate::dataflow::ask_node::SharedQuestionBox>(
+                crate::dataflow::ask_node::QUESTION_SERVICE,
+                Arc::new(crate::dataflow::ask_node::BusQuestionBox {
+                    bus: background.bus.clone(),
+                    inbox: background.inbox.clone(),
+                    tool: graph.name().to_string(),
+                }),
+            );
+            services.register(crate::dataflow::background::BACKGROUND_SERVICE, self.background.clone());
+        }
         // Keep the host-written envelope, not a reconstruction from prompt text.
         let mut facts = json!({ "request": request, "recent": recent, "recall": memory.is_some(), "scout": scout, "threshold": settings.knows_threshold,
             "task": { "parent": t.parent, "task": t.nom, "backend": t.id, "key": files.key, "agent_key": t.agent_key },
