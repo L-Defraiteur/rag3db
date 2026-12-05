@@ -972,6 +972,11 @@ mod monte {
         fn read(&self, path: &str) -> Result<Option<String>, String> {
             self.0.read(path)
         }
+        /// The authorized bytes of the source it wraps (5 December 2026): without them, `read_file` fell back to the
+        /// lossy text and a verified XLSX was read as a ZIP dump in a read-only workspace.
+        fn open_bytes(&self, path: &str) -> Result<crate::code_tools::ByteRead, String> {
+            self.0.open_bytes(path)
+        }
         fn modified(&self, path: &str) -> Option<std::time::SystemTime> {
             self.0.modified(path)
         }
