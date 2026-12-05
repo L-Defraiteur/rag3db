@@ -71,3 +71,19 @@ juge ; réponse utilisateur ordinaire, jamais set_task_project injecté. Non ex�
 Reprise prévue : targetTTY neuf distinct, garder target hôte/ancienTTY intacts,
 puis une passe ciblée si build vert. CoordinationArchi reçue ; runtime/ACL inchangés.
 Conclusion d647 reste distincte ; pas de Sairen/fetch/modèle réel/déploiement.
+
+
+## 5 décembre — vrai TTY : proposition visible puis choix non attribué
+
+Source7846b2a69a67cf21393cef9f1073246ca969a242/produite4ec, branchecodex/tty-project-choice-synthetic-05dec.
+Rapport docs/tty/05-12-2026/04-choix-visible-et-reponse-sans-attribution.md.
+TargetTTY neuf distinct construit/épinglé ; refus61a3 conservé. Réparations de
+montage autonomes selon nouvelle consigne (E0283, Python masqué, barrière rendu),
+chaque rouge conservé. Dernier ciblé0/1/0,6.31s : deux choix dans journal+PTY
+avant réponse ; choix Borealis saisi au clavier et reçu by human/tty ; registre
+sans project/mémoire null, aucun outil projet direct offert ni appel attribution.
+Client sorti0, deux générations locales, aucune reprise tentée après sélection
+manquante. Ce constat ne teste pas un rejet de setter autorisé : aucune telle
+opération n’est offerte/exercée. Raccord choix humain→primitive existante à
+coordonner Archi/C7 avant diff commun, sans autochoix/ACL nouvelle/judge setter.
+Survie à reprise NON QUALIFIÉE. Aucun runtime/client réel/modèle payé modifié.
