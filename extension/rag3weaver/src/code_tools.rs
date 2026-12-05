@@ -839,21 +839,32 @@ pub fn probe_source_format(
 /// distinct from the metadata probe's 256 KiB read budget and from raw mode.
 pub const BYTE_TEXT_MAX_BYTES: u64 = 8 * 1024 * 1024;
 
-/// **A text read refused because the bytes are a verified structured format** (5 December 2026): not a failure of the
-/// read but its answer, which the node gives as its result `{ok: false, error, format}`. `format` is only ever a
-/// verified container; an unknown or unverified format is a plain error, without it.
+/// **A verified document, not read as text** (5 December 2026): the bytes are a verified structured container, so the
+/// read answers with what it is and a reference to it, which the node gives as its result
+/// `{ok: true, summary, format, ref}` — the step's facade adds the hint (`read_document`) from the agent's real
+/// catalogue. `format` is only ever a verified container; an unknown or unverified format stays an error.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FormatRefusal {
+pub struct VerifiedDocument {
     /// The verified format, `"xlsx"`.
     pub format: &'static str,
     /// One short line, the path first.
-    pub error: String,
+    pub summary: String,
+    /// `file:<source>/<path>@<16 hex>`: the source the read used (the catalogue's name of it), the path in it, the
+    /// first 16 hex digits of the SHA-256 of the authorized bytes. Opaque to the agent, resolved without a registry:
+    /// the reader re-checks the source in the caller's rights and refuses a changed file. It grants no right.
+    pub reference: String,
+}
+
+/// The reference of a verified document, see [`VerifiedDocument::reference`].
+pub fn document_reference(source: &dyn FileSource, path: &str, sha256_hex: &str) -> String {
+    let (source_id, path) = indexed_name(source, path);
+    format!("file:{source_id}/{path}@{}", &sha256_hex[..16.min(sha256_hex.len())])
 }
 
 #[cfg(feature = "documents")]
 enum SourceText {
     Text(Option<String>),
-    Refused(FormatRefusal),
+    Document(VerifiedDocument),
 }
 
 #[cfg(feature = "documents")]
@@ -871,10 +882,19 @@ fn read_source_text(source: &dyn FileSource, path: &str) -> Result<SourceText, S
         .map_err(|e| format!("format probe: {e}"))?;
     stream.check_current()?;
     match probe {
-        FormatProbe::XlsxContainer { .. } => return Ok(SourceText::Refused(FormatRefusal {
-            format: "xlsx",
-            error: format!("{path}: conteneur XLSX vérifié, classeur structuré et non document texte ; read_file texte refusé"),
-        })),
+        FormatProbe::XlsxContainer { .. } => {
+            use sha2::Digest;
+            stream.seek(SeekFrom::Start(0)).map_err(|e| format!("document digest: {e}"))?;
+            let mut digest = sha2::Sha256::new();
+            std::io::copy(&mut stream, &mut digest).map_err(|e| format!("document digest: {e}"))?;
+            stream.check_current()?;
+            let hex: String = digest.finalize().iter().map(|b| format!("{b:02x}")).collect();
+            return Ok(SourceText::Document(VerifiedDocument {
+                format: "xlsx",
+                summary: format!("{path} : classeur XLSX, pas du texte"),
+                reference: document_reference(source, path, &hex),
+            }));
+        }
         FormatProbe::Unknown { reason: UnknownReason::LimitReached, .. } => return Err(format!("{path}: reconnaissance de format hors budget ; format non vérifié, lecture texte refusée")),
         FormatProbe::Unknown { reason: UnknownReason::Incomplete, .. } => return Err(format!("{path}: paquet incomplet ; format non vérifié, lecture texte refusée")),
         FormatProbe::Unknown { reason: UnknownReason::NotRecognized, .. } => {}
@@ -902,11 +922,12 @@ pub fn read_file_with(
     offset: usize,
     limit: usize,
 ) -> Result<ReadResult, String> {
-    read_file_checked(source, catalog, access, path, offset, limit)?.map_err(|refusal| refusal.error)
+    read_file_checked(source, catalog, access, path, offset, limit)?
+        .map_err(|document| format!("{} ; référence {}", document.summary, document.reference))
 }
 
-/// [`read_file_with`], a verified structured format kept apart from the errors: `Ok(Err(refusal))` is the read's
-/// answer, which `ReadFileNode` gives as its result with the format.
+/// [`read_file_with`], a verified document kept apart from the errors: `Ok(Err(document))` is the read's answer, which
+/// `ReadFileNode` gives as its result with its format and reference.
 pub fn read_file_checked(
     source: &dyn FileSource,
     catalog: Option<&dyn crate::read_view::ReadCatalog>,
@@ -914,14 +935,14 @@ pub fn read_file_checked(
     path: &str,
     offset: usize,
     limit: usize,
-) -> Result<Result<ReadResult, FormatRefusal>, String> {
+) -> Result<Result<ReadResult, VerifiedDocument>, String> {
     if crate::commande::secret_file(path) {
         return Err(crate::commande::secret_refusal(path));
     }
     #[cfg(feature = "documents")]
     let source_content = match read_source_text(source, path)? {
         SourceText::Text(text) => text,
-        SourceText::Refused(refusal) => return Ok(Err(refusal)),
+        SourceText::Document(document) => return Ok(Err(document)),
     };
     #[cfg(not(feature = "documents"))]
     let source_content = source.read(path)?;

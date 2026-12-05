@@ -22,18 +22,19 @@ fn ordinary_text_is_still_read_by_the_node() {
 }
 
 #[test]
-fn an_xlsx_fixture_is_refused_by_the_text_read_with_its_format() {
+fn an_xlsx_fixture_is_not_read_as_text_but_answered_with_its_reference() {
     let directory = tempfile::tempdir().unwrap();
     std::fs::write(directory.path().join("stock.xlsx"), include_bytes!("fixtures/read_file_attachment/stock.xlsx")).unwrap();
     let source = WorkingTree::new(directory.path());
     let read = rag3weaver::code_tools::read_file_checked(&source, None, &rag3weaver::code_tools::RootPolicy::closed(), "stock.xlsx", 1, 2000)
         .expect("a verified format is the read's answer, not an error");
-    let refusal = read.expect_err("this XLSX container must be refused as text, not returned as a lossy ZIP dump");
-    assert_eq!(refusal.format, "xlsx");
-    assert!(refusal.error.starts_with("stock.xlsx:") && !refusal.error.contains('\n'), "{}", refusal.error);
-    // The node answers with the refusal as its result (its exact shape in the agent's tool turn: backend witness
+    let document = read.expect_err("this XLSX container must not be read as text, not returned as a lossy ZIP dump");
+    assert_eq!(document.format, "xlsx");
+    assert!(document.summary.starts_with("stock.xlsx") && !document.summary.contains('\n'), "{}", document.summary);
+    assert!(document.reference.starts_with("file:") && document.reference.contains("/stock.xlsx@"), "{}", document.reference);
+    // The node answers with the document as its result (its exact shape in the agent's tool turn: backend witness
     // read_file_refusal), it does not fail the graph.
-    execute(Arc::new(source), "stock.xlsx").expect("the refusal is the node's result");
+    execute(Arc::new(source), "stock.xlsx").expect("the verified document is the node's result");
 }
 
 #[test]

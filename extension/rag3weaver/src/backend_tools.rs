@@ -44,11 +44,12 @@ fn the_parts_of_an_answer(mut result: Value) -> (String, Option<Value>, Option<V
 /// run's journal. Anything else, a failure `{ok: false, error}` first, stays the whole answer as JSON: the reading
 /// fingerprint of chat.rs, `Step::note_tool` and the status of `put_turn` judge a failure by it (archi, 18 nov.).
 pub fn model_text(result: &Value) -> String {
-    // A tool whose result is a refusal object (read_file on a verified XLSX, 5 Dec. 2026): the refusal itself, at the
-    // first level, so the thread marks the call failed and folds it on its `error`, and its fields (`format`) are read.
-    let refusal = &result["result"];
-    if refusal.is_object() && refusal["ok"] == false && refusal["error"].as_str().is_some_and(|e| !e.is_empty()) {
-        return refusal.to_string();
+    // A tool whose result is its own answer object, a boolean `ok` with a `summary` or an `error` (read_file on a
+    // verified XLSX, 5 Dec. 2026): that answer itself, at the first level — the thread folds it on `summary` (or marks
+    // it failed on `error`), the step's facade reads its fields (`format`, `ref`).
+    let own = &result["result"];
+    if own["ok"].is_boolean() && (own["summary"].is_string() || own["error"].as_str().is_some_and(|e| !e.is_empty())) {
+        return own.to_string();
     }
     // A graph may give a partial result with an error: the failure never hides behind the text (archi, 19 nov.).
     let failed = result["ok"] == false || result["error"].as_str().is_some_and(|e| !e.is_empty()) || result["error"].is_object() || result["error"].is_array();
