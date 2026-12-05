@@ -124,3 +124,58 @@ atteints ; aucun manque commun observé à attribuer à Archi.
 Traces privées PC et ELF copié : `pr-view-sharing-20261205-15/reprise-manifest/`.
 Les trois journaux précédents sont conservés avec leurs anciens manifestes.
 Commande terminée, aucun processus de témoin encore lancé ni nouveau run.
+
+## Manifeste enregistré validé : premier refus fonctionnel du catalogue natif
+
+Source exacte `a033435bece22287d7b0f28e50fc3b5e0ba2c292`. Seul déplacement
+sur le manifeste rendu par `add_files`, plus comparaison de la racine canonique
+chargée avec le dépôt. Aucun workspace artificiel, aucun changement produit
+ou d'assertions B. Une invocation sous poste : **0/1/0, 4,70 s**, rc101.
+
+Cette fois le chargement complet et le contrôle de racine ont réussi, puis
+l'attache et la préparation de A ont passé. Reçu A `ok=true`, `fork` égal à
+la tête synthétique `1b93894dd7d03d8a86c9a140f4175f0062983661`, attente des
+écritures de vues `true`, HEAD de son worktree vérifié. Ce n'est pas encore
+une qualification de recherche dans cette vue ni un oracle du contenu indexé.
+
+B est une tâche distincte explicitement associée au projet, autorisée en
+lecture par le propriétaire et dotée de l'ensemble de vues fixture. Le
+contrôle hôte `views` retourne `ok=true` et nomme la couche worktree de A.
+Ce contrôle n'est pas injecté au modèle. Le vrai tour B réussit, mais ses
+outils offerts ne contiennent pas `views`. Le modèle scripté ne fabrique pas
+cet appel et conserve son incertitude. Les listes Git de worktrees avant et
+après sont identiques (dépôt et worktree A seulement).
+
+**Bloquant pour ce parcours natif : découverte par la primitive canonique de
+vues absente du catalogue offert.** Ne pas extrapoler à une absence des API
+HTTP/MCP ni à l'impossibilité de tout autre chemin. `list_worktrees` et
+`search_code` sont offerts, mais ce passage ne qualifie pas un détour par
+ces outils. Les worktrees inchangés prouvent l'absence de recréation dans ce
+tour, pas une réutilisation réussie. Lecture de contenu autorisée, recherche
+sous la vue et exclusion de l'occurrence hors diff restent NON JOUÉES.
+
+### Raccord précis pour C7 → Archi
+
+Sur cette base, `daemon_client.rs:524` produit les quatre outils de vues ;
+le client MCP les ajoute à son catalogue vers1128. Le tour natif compose
+`OutilsDuChat::de(...).avec_les_vues(self.vues_de(...)).with_imports(...)`
+dans `daemon_host/chat.rs:1035` ; l'ensemble des vues autorisées n'y expose
+pas la primitive de découverte `views` au modèle observé. API hôte :
+`daemon_host.rs:1935`. Réutiliser ces primitives et leurs contrôles de session,
+ne pas confondre catalogue commun, autorisation et masque de lignes diff.
+Recherche ne modifie aucun de ces blocs. Le contrat explicite base/tête et
+son masque en amont de la recherche reste un maillon distinct non mesuré.
+
+### Fermeture après premier refus et conservation
+
+Après le panic de catalogue, le brut signale des fermetures FTS incomplètes
+(ScopeContent/Symbol/File/Library, `No such file or directory`) puis une
+relance après accord refusée car le manifeste temporaire a disparu. Signaux
+secondaires à conserver, sans causalité fine établie ici ; aucune fermeture
+propre ni quiescence instrumentée n'est revendiquée. Le processus du témoin
+est terminé. Aucun retry ou changement pour masquer ces erreurs.
+
+PC : sous-dossier `reprise-registered/` du dossier de preuves précédent,
+`observed.json` complet AVANT assertion, `test.log`, ELF copié/haché. Tous
+les anciens rouges et leurs manifestes sont gardés. Aucun fournisseur,
+GitHub, code professionnel, Sairen, déploiement ou file.

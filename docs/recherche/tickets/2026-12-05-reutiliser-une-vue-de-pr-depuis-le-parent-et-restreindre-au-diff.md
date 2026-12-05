@@ -94,3 +94,21 @@ types. Ajout du chargeur `PreparedBackend::load` avant parcours. Une invocation
 ENREGISTRÉ après add_files, avant attach, sans racine artificielle ni mutation
 produit. A/B/réutilisation/diff non atteints ; aucun raccord Archi constaté.
 Traces/ELF PC `pr-view-sharing-20261205-15/reprise-manifest/`, anciens rouges gardés.
+
+## Premier maillon produit observé, source a033435bec
+
+Validation du manifeste enregistré et racine canonique réussies. Une passe
+**0/1/0, 4,70 s** : A créée/attente écriture vraie/HEAD conforme ; contrôle
+hôte B liste A, mais vrai catalogue du tour B sans `views`. **Bloquant pour
+la découverte par la primitive canonique depuis le modèle natif.** Les API
+HTTP/MCP existent ; absence de tout contournement non démontrée. Worktrees
+avant/après égaux, aucune recherche B ; réutilisation et filtre diff non joués.
+Raccord C7→Archi décrit au rapport02 : `daemon_client::outils_des_vues`524,
+ajout client1128, composition native `daemon_host/chat.rs`1035 et API hôte1935.
+Aucun changement produit ni sollicitation directe interfil.
+
+Le même brut signale APRÈS panic des fermetures FTS incomplètes et une relance
+après accord sur manifeste temporaire disparu. Défauts de fin de fixture à
+diagnostiquer séparément, pas de quiescence/fermeture propre revendiquée ni de
+cause fine prouvée. Premier refus catalogue conservé sans rejeu. Preuves/ELF
+PC `pr-view-sharing-20261205-15/reprise-registered/`, anciens rouges gardés.
