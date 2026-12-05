@@ -1455,6 +1455,12 @@ pub fn servir(host: &Arc<DaemonHost>, mut request: tiny_http::Request, attendu: 
             let mut corps = Vec::new();
             let v = match request.as_reader().read_to_end(&mut corps).map_err(|e| e.to_string()).and_then(|_| serde_json::from_slice::<Value>(&corps).map_err(|e| e.to_string())) {
                 Err(e) => json!({ "ok": false, "error": format!("corps illisible : {e}") }),
+                // The old launch field is the same explicit choice: it must not
+                // bypass the human-only selection action or start a partial turn.
+                Ok(c) if !humain && c["project"].as_str().is_some_and(|p| !p.is_empty()) => {
+                    let _ = request.respond(json_(403, &refus_humain()));
+                    return;
+                }
                 // **The project the task is launched in** (lot 10d3b): an unknown one is refused before anything is written.
                 Ok(c) if c["project"].as_str().is_some_and(|p| !p.is_empty() && host.resolve_project(p).is_err()) => {
                     json!({ "ok": false, "error": host.resolve_project(c["project"].as_str().unwrap_or_default()).err() })
