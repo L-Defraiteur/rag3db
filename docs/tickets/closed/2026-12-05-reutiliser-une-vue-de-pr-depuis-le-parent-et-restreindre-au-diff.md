@@ -1,6 +1,6 @@
 # Réutiliser une vue de PR depuis le parent, puis chercher dans son diff
 
-- **État** : ouvert
+- **État** : fermé le 5 décembre 2026 : la découverte et la lecture par la vue sont qualifiées ; la recherche limitée au diff part dans son propre ticket
 - **Famille** : produit
 - **Gravité** : bloquant pour relire une branche déjà préparée par un autre agent depuis le projet.
 - **Atteignable en service** : oui, deux sessions distinctes autorisées d'un même projet.
@@ -200,3 +200,22 @@ porte `view` dans son schéma mais le refuse (nœud non sûr sous instantané).
 entre deux révisions ; témoin rouge sur son assertion (terme en lignes 7-8
 changées et 2-3 hors diff). Les deux suites sont des choix de conception, non
 inventés. Preuves PC `recherche/pr-view-read-*-20261205-*`.
+
+## Lecture par la vue qualifiée, source 7f2e62fd13 ; ticket fermé
+
+- `5e64e0237c` : le `read_file` de l'atelier est déclaré sûr sous une vue pour la seule action `read`. Une couche de
+  branche ou un rang passé est refusé en le nommant, au lieu d'être lu sur le disque. Trois témoins, rouges vus sur
+  `bdc8c65a8c`, verts ensuite.
+- `34efd9afd5` : **une vue va au backend qui la porte** (`daemon_host/view_route.rs`, voie B de c7). Un appel sous
+  `worktree:<chemin>` que le backend ne porte pas (l'atelier) est servi avec ce worktree pour racine, en lecture, et
+  la vue ne lui est pas transmise : l'atelier cherchait la pile de la couche dans sa propre base (« Table _generation
+  does not exist », rouge vu sur `5e64e0237c`). La règle vaut par l'hôte (`call_sans_delai`) et par les outils d'un
+  enfant (`OutilsDuChat`).
+- `7f2e62fd13` : le parseur de ligne numérotée du témoin lit le format « 00007| texte ».
+
+B lit par la vue découverte la ligne 7 de `src/lib.rs` du worktree de A (`    let common_review_marker = 2;`), sans
+worktree créé, sa sélection active inchangée. Filtres `view_route the_workshop_read_file shared_pr_view child` :
+23 verts ; `check_features` VERT 9/9 sur `7f2e62fd13`.
+
+**La recherche limitée au diff** n'existe pas : son témoin sort du lot et vit dans le ticket
+`recherche/tickets/2026-12-05-la-recherche-limitee-au-diff-n-existe-pas.md`, qui en porte la forme convenue.
