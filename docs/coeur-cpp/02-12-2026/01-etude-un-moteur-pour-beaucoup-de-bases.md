@@ -20,8 +20,8 @@ Mesuré par l'API C, depuis le processus même, base vide ouverte, N bases :
 Le plein texte (lucivy) n'explique qu'environ 4 Mio par base (lucivy, 2 décembre). Conclusion : **la file d'éviction,
 les fils et les index de clé primaire font le coût marginal d'une base** ; le reste est petit. Les deux premiers
 tiennent au tampon et à l'ordonnanceur, que l'`Engine` partage ; le troisième est propre à chaque base (ses tables)
-et ne se partage pas : il se rend paresseux (lot M0b). Les deux tiennent au gestionnaire de tampon et à
-l'ordonnanceur, aujourd'hui créés par chaque `Database` (`Database::initMembers`, `database.cpp:193-200`).
+et ne se partage pas : il se rend paresseux (lot M0b). Le tampon et l'ordonnanceur sont aujourd'hui créés
+par chaque `Database` (`Database::initMembers`, `database.cpp:193-200`).
 
 ## 2. Comment font les moteurs établis
 
