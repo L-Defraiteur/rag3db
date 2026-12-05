@@ -50,7 +50,10 @@ sur deux tickets en même temps sont des **homonymes**.
 
 ### 1. La résurrection : un épinglage à la complétion, lu par une vue datée
 
-À la complétion d'un ticket, l'hôte pose une **marque** dans la mémoire :
+À la complétion d'un ticket, c'est-à-dire **à la fermeture de sa tâche** (`fermer_une_tache` ; la fin d'un tour, la
+ligne `ended`, n'est pas la fin d'un ticket, et une tâche en reçoit plusieurs), l'hôte pose une **marque** dans la
+mémoire. Quand la boucle sera en graphe, ce sera dans `TurnEndNode` (G5), au dernier tour. `last_turn` est la dernière
+ligne `ended`. La pose est chez archi, dans le cycle de la tâche :
 `TicketMark {ticket, agent, completed_at, last_turn: <line_id>, fiches: {nom → revision}, l1: [uuid d'apport]}`. Il ne
 copie rien : la marque énumère les versions qui existaient à cet instant. Les tours sont en ajout seul, donc
 `completed_at` suffit pour eux. Les fiches sont versionnées, donc la marque garde leur révision.
@@ -80,13 +83,17 @@ Ce qu'une instance reçoit sans rien demander, dans cet ordre :
 | Rang | Quoi | Sous quelle forme | Coût en contexte |
 |---|---|---|---|
 | 1 | le ticket en cours : ses tours | le fil lui-même (fenêtres actives et jachère, côté archi) | déjà payé par la conversation |
-| 2 | les sujets du ticket en cours (les fiches qu'il a écrites ou lues) | une liste de noms, avec leur ligne `about` | ~20 tokens par fiche, borné à 10 |
+| 2 | les sujets du ticket, **tels qu'au début du ticket** (les fiches liées au ticket à son ouverture) | une liste de noms, avec leur ligne `about` | ~20 tokens par fiche, borné à 10 |
 | 3 | l'historique de l'agent avant ce ticket : ses tickets terminés | une ligne par ticket (nom, date, conclusion en une phrase, poignée) | ~40 tokens par ticket, borné aux 5 derniers |
 | 4 | tout le reste (tickets anciens, homonymes, mémoire générale) | rien d'injecté : atteint par une recherche qui élargit | 0 tant que ce n'est pas demandé |
 
 La conclusion d'un ticket terminé est écrite à sa complétion, dans sa marque : une phrase et ses livrables. On ne la
-recalcule pas à chaque lecture. Au total, le rang 2 plus le rang 3 tiennent sous ~400 tokens, et ils se posent dans la
-partie stable du contexte, avec le préfixe en cache, pas avec le rappel de fin de contexte.
+recalcule pas à chaque lecture. Au total, le rang 2 plus le rang 3 tiennent sous ~400 tokens.
+
+**Leur place, pour le cache** (accord avec archi) : après l'invite système et les outils, avant la conversation. Ils
+**ne changent qu'à une frontière de ticket**, jamais d'un tour à l'autre : le préfixe envoyé au fournisseur reste
+identique pendant tout le ticket, et son cache tient. Les fiches écrites ou touchées **pendant** le ticket n'entrent
+donc pas dans le rang 2. Elles reviennent par le rappel automatique, en fin de contexte, qui ne touche pas le préfixe.
 
 Les raccourcis suivent le même ordre. `recall_for_request`, `search_turns` et `recall_fiches` gagnent une portée
 `scope: ticket` (le défaut), `agent` (tous les tickets de l'agent, les homonymes compris) et `all`. Les tours et les
