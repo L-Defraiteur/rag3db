@@ -70,8 +70,15 @@ def load_trace(path):
         journals = [data]
     if journals is not None:
         calls, models = [], []
-        # The journals in the order they began: a run's file name is no time, and a list read from disk has no order.
-        journals = sorted(journals, key=lambda j: (j.get("debut") or 0, j.get("run") or ""))
+        # The journals in the order they began: a list read from disk has no order, and a journal carries no hour; its
+        # run's id does, `<kind>-<hex time>-<counter>`.
+        def began(j):
+            parts = str(j.get("run") or "").split("-")
+            try:
+                return (int(parts[-2], 16), int(parts[-1]))
+            except (IndexError, ValueError):
+                return (0, 0)
+        journals = sorted(journals, key=began)
         for j in journals:
             calls += calls_of_journal(j)
             models += models_of_journal(j)
