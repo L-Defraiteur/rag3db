@@ -27,32 +27,7 @@ pub fn family(policy: Option<&BrowserPolicy>) -> Vec<ToolDef> {
     if policy.is_none() {
         return Vec::new();
     }
-    vec![
-        ToolDef {
-            name: BROWSER_TABS.into(),
-            description: "List the browser tabs you may take, or take one (claim). A tab whose page is outside the declared domains (teammate.browser.domains) is listed as such and cannot be taken.".into(),
-            parameters: json!({ "type": "object", "properties": {
-                "claim": { "type": "string", "description": "the id of the tab to take (as browser_tabs lists it); absent, the tabs are only listed" }
-            } }),
-        },
-        ToolDef {
-            name: BROWSER_READ.into(),
-            description: "Read a taken tab's page: its accessibility tree (aria, each element with its [ref=…], which the writing tools will take), its visible text, or only its address and title. Bounded at max_chars, and the cut is said. Secret fields (passwords, codes, tokens, cards) are never read: their value is masked, and the masked count is given.".into(),
-            parameters: json!({ "type": "object", "properties": {
-                "tab_id": { "type": "string", "description": "the id of a tab you took with browser_tabs" },
-                "mode": { "type": "string", "enum": ["aria", "text", "url"], "description": "aria: the accessibility tree with its refs; text: the visible text; url: only the address and the title" },
-                "max_chars": { "type": "integer", "description": "the most characters to bring back; default and ceiling: teammate.browser.max_chars (20 000)" }
-            }, "required": ["tab_id", "mode"] }),
-        },
-        ToolDef {
-            name: BROWSER_CONSOLE.into(),
-            description: "Read a taken tab's console: its messages and uncaught errors, each with its time, its level and its text, from the sequence `since` on.".into(),
-            parameters: json!({ "type": "object", "properties": {
-                "tab_id": { "type": "string", "description": "the id of a tab you took with browser_tabs" },
-                "since": { "type": "integer", "description": "the sequence after which to read (the `next` a previous read gave); absent, from the start" }
-            }, "required": ["tab_id"] }),
-        },
-    ]
+    [BROWSER_TABS, BROWSER_READ, BROWSER_CONSOLE].into_iter().map(super::tool_contracts::shipped).collect()
 }
 
 /// **The browser of a task**: its policy, the host's one listening bridge, and the task's session in the extension.

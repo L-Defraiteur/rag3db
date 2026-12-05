@@ -695,9 +695,26 @@ weight and age with pinned runs. Since then:
   (`at_turn_start*.mmd`, and `at_turn_start.json` for the mode, `blocking` or
   `off`, the threshold, the wait bound and the models of the two calls); the
   user's copy of any of these files takes its place without a rebuild.
-- **A long step stops reading its old tool results again.** The agent writes,
-  before each tool call, what the previous result taught it (« Appris : …
-  Ensuite : … »). When a step's tool outputs pass 20 000 estimated tokens, the
+- The descriptions and parameter schemas of the twelve native teammate tools
+  are declared in `templates/teammate/prompts/tools.json`. To change how an
+  agent sees a tool, copy its entry into the same relative path under the
+  host's configuration directory and edit the descriptions. For example, the
+  `report` entry documents both the tool and its `text` argument. The host
+  rereads this file at each step. An override must retain the parameter names,
+  types and required fields. Only tools already offered for that step can
+  appear in the model's request.
+- The host fills the teammate's project, worktree and expected-deliverable facts
+  into the `context.*` entries of `templates/teammate/prompts/texts.json`.
+  Editing their wording does not select a project or grant access.
+- `templates/teammate/graphs/content_judge.mmd` decides whether a step needs
+  a content review. It receives facts about the request, reply and reports
+  and returns `ask` or `skip`. The question is in
+  `templates/teammate/prompts/content_judge.md`. A personal copy under the
+  host's configuration takes effect on the next evaluation. The host still
+  selects the model and accounts for its calls.
+- **A long step stops reading its old tool results again.** The agent can
+  explain a useful finding after a tool call. Routine calls may stay silent.
+  When a step's tool outputs pass 20 000 estimated tokens, the
   ones older than the last 8 000 that it commented are replaced at once by a
   stub that keeps its note (and the `path:line` lines of the index's tools); an
   output without a note stays whole. The rewrite happens by batches, only when

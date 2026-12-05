@@ -44,6 +44,10 @@ mod commit_what_was_written;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod context_rewrite;
 mod conversation_memory;
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+mod contracts_from_template;
+#[cfg(all(feature = "code", feature = "rag3db-native"))]
+mod content_decision_template;
 mod copy_lands;
 mod end_text;
 mod facts_across_steps;
@@ -112,6 +116,7 @@ mod teammate_takes_large;
 mod tool_output_handle;
 #[cfg(all(feature = "code", feature = "rag3db-native", feature = "openai-llm", target_os = "linux"))]
 mod trial_cap_stops_after_its_step;
+mod terminal_prompt_templates;
 mod text_first;
 mod the_progress_says_it_waits_for_the_model;
 mod the_teammate_is_told_to_write_for_a_person;
