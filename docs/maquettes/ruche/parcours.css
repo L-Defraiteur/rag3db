@@ -50,7 +50,7 @@ h1,h2,h3{text-wrap:balance}
 .top nav a:hover,.top nav a[aria-current="page"]{color:var(--ink)}
 .top nav a[aria-current="page"]{font-weight:600}
 @media (max-width:719px){.top nav a.hide-s{display:none}}
-.lang-link{font-weight:500;color:var(--ink)!important}
+.top nav lr-lang-switch a{color:var(--ink)}
 .me{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .me .av{width:30px;height:30px}
 
