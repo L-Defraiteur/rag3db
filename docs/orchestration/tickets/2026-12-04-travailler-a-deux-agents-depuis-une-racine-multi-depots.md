@@ -291,3 +291,11 @@ Source9889c35f2e/basef566, test-only ; une passe0/1/0,7.14s/validation-5t9y5ag_ 
 ## Archi — échange volontaire déclaré, 5 décembre
 
 Source45672ba9c1 (produitb660, dernierdelta=témoin), base5c71/9889. Déclaration de fixture racine/projet/deuxparticipants avant démarrage ; défaut sans déclaration inchangé, aucun Pair activé. Graphe send_project_message, caller hôte relit les2autorisations et destination unique à l’envoi, réemploi post_to_teammate/message/réveil et byagent, pas de protocole parallèle ni droit tiré de présence. Un témoin final1/0/0,7.13s/validation-emgr273a VERT/nettoyé : référence réellement découverte→une entréeB→lecture dans son tour→un retour réellement reçuA, également vu dans son tour ; tiers sansoutil/message. Première passe verte avec doubleB émettant2appelsretour distincts conservée ; seul montage borné à un retour puis unicité vérifiée, pas d’idempotence runtime inférée. ED RO sansdéfautconcret, révocation/ambiguïté/concurrence nonqualifiées. Voir [rapport19](../../rag3weaver-archi/05-12-2026/19-contrat-local-echange-volontaire.md). Refus9889 préservé ; pas de droits utilisateurs déployés modifiés, ni client/fournisseur/Sairen/file/déploiement.
+
+### Composition mémoire du5décembre (en préparation)
+
+Mémoire reprend45672ba9c1/7c1aac3b37 et033686b424 dans un WT séparé,
+branche cx-memoire-message-compose-05dec-r1. Tâches synthétiques explicites,
+message sans réponse puis lecture mémoire B et nouvelle tâche D, contrôle C
+sans import. Aucun droit déduit de la présence, aucun rejeu TTY isolé.
+Suivi : ticket mémoire2026-11-21-l-equipier-ecrit-sa-memoire-mais-ne-la-relit-jamais.md.

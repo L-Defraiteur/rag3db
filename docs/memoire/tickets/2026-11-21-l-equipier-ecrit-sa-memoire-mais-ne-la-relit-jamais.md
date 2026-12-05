@@ -40,3 +40,16 @@ fiches et apports qui la touchent, bornés, au même titre que le contexte qu'il
 
 Un équipier clôt un plan sur un sujet et range son L1. Une seconde tâche du même agent, sur le même sujet, reçoit ce L1
 dans son contexte d'ouverture, et une tâche d'un autre agent ne le reçoit pas.
+
+## Composition ciblée message puis mémoire —5décembre
+
+Suite autorisée : réemploi du contrat échange45672ba9c1/rapportArchi19
+(7c1aac3b37) et de la qualification imports033686b424. WT mémoire distinct,
+aucun chemin partagé d'Archi modifié. Vraies tâches de fixture explicitement
+associées, même racine synthétique, déclaration locale task_exchanges.json.
+Pas de rejeu des lots isolés/TTY. A écrit fiche/source, découvre B et lui
+envoie seulement le nom de fiche ; B doit lire par imports, nouvelle tâche D
+sans historique aussi, C sans import reste refusé. Présence ne vaut pas droit.
+Témoin prépublié dans chat/tests/project_memory_exchange.rs avant jeu ;
+premier invariant manquant conservé sans correction produit ni contournement.
+Aucun Sairen, mémoire personnelle, fournisseur ou service partagé/tablette.

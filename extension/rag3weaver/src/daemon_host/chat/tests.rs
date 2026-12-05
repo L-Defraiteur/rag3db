@@ -3295,3 +3295,5 @@ mod imported_tools;
 
 /// The chat links only a path it resolved (22 November 2026), in a file of its own.
 mod resolved_links;
+
+mod project_memory_exchange;
