@@ -107,6 +107,42 @@ pub struct FoundRepo {
     pub tracked_files: Option<u32>,
 }
 
+/// Which bound stopped the walk short.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Bound {
+    MaxDirs,
+    MaxDepth,
+}
+
+/// **Where and why the walk stopped short**: the bound, its value, and the folder it stopped at, so that a caller can
+/// say « cut at 4 levels under X: run again on a narrower folder ».
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Truncation {
+    pub bound: Bound,
+    pub limit: usize,
+    pub at: PathBuf,
+}
+
+impl Truncation {
+    /// The truncation in a sentence, with what to do.
+    pub fn text(&self, dir: &Path) -> String {
+        match self.bound {
+            Bound::MaxDirs => format!(
+                "le parcours s'arrête à {} dossiers (max_dirs), à {} : d'autres dépôts peuvent exister plus loin ; relancez sur un dossier plus précis",
+                self.limit,
+                self.at.display()
+            ),
+            Bound::MaxDepth => format!(
+                "le parcours s'arrête à {} niveaux sous {} (max_depth), à {} et à ses pareils : d'autres dépôts peuvent exister plus bas ; relancez sur un dossier plus précis",
+                self.limit,
+                dir.display(),
+                self.at.display()
+            ),
+        }
+    }
+}
+
 /// **The repositories under a folder.**
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ReposUnder {
@@ -115,8 +151,8 @@ pub struct ReposUnder {
     pub repos: Vec<FoundRepo>,
     /// The repository `dir` lies in, when `dir` holds no `.git` of its own.
     pub enclosing: Option<FoundRepo>,
-    /// The walk stopped at a bound, said: other repositories may lie beyond.
-    pub truncated: Option<String>,
+    /// The walk stopped short at a bound: which, and where. Other repositories may lie beyond.
+    pub truncated: Option<Truncation>,
 }
 
 impl ReposUnder {
@@ -158,6 +194,20 @@ fn read_git_entry(root: &Path) -> Option<FoundRepo> {
     Some(FoundRepo { root: canon(root), git_dir, common_dir, kind, tracked_files })
 }
 
+/// Whether `dir` holds a folder the walk would enter (not skipped, not `.git`; a symbolic link only if followed).
+fn has_subfolder(dir: &Path, profile: &WalkProfile) -> bool {
+    let Ok(entries) = std::fs::read_dir(dir) else { return false };
+    entries.flatten().any(|e| {
+        let name = e.file_name().to_string_lossy().to_string();
+        let is_dir = match e.file_type() {
+            Ok(t) if t.is_dir() => true,
+            Ok(t) if t.is_symlink() => profile.follow_symlinks && e.path().is_dir(),
+            _ => false,
+        };
+        is_dir && name != ".git" && !profile.skip_dirs.iter().any(|s| *s == name)
+    })
+}
+
 /// **The git working trees under `dir`**, within the profile's bounds. Nothing is written and no process started.
 pub fn repos_under(dir: &Path, profile: &WalkProfile) -> Result<ReposUnder, String> {
     let dir = dir.canonicalize().map_err(|e| format!("repos_under : {} : {e}", dir.display()))?;
@@ -187,8 +237,12 @@ pub fn repos_under(dir: &Path, profile: &WalkProfile) -> Result<ReposUnder, Stri
         }
         visited += 1;
         if visited > profile.max_dirs {
-            truncated = Some(format!("le parcours s'arrête à {} dossiers (max_dirs) : d'autres dépôts peuvent exister plus loin", profile.max_dirs));
+            truncated = Some(Truncation { bound: Bound::MaxDirs, limit: profile.max_dirs, at: entry.path().to_path_buf() });
             break;
+        }
+        // At the depth bound, a folder with a folder under it is where the walk stops short: the first one is said.
+        if truncated.is_none() && entry.depth() == profile.max_depth && has_subfolder(entry.path(), profile) {
+            truncated = Some(Truncation { bound: Bound::MaxDepth, limit: profile.max_depth, at: entry.path().to_path_buf() });
         }
         if let Some(found) = read_git_entry(entry.path()) {
             repos.push(found);
@@ -220,7 +274,7 @@ pub fn mixed_index_refusal(found: &ReposUnder, profile: &WalkProfile) -> Option<
         })
         .collect();
     let first = covered[0].root.display();
-    let tail = found.truncated.as_ref().map(|t| format!("\n({t})")).unwrap_or_default();
+    let tail = found.truncated.as_ref().map(|t| format!("\n({})", t.text(&found.dir))).unwrap_or_default();
     Some(format!(
         "{} tient {} dépôts ou worktrees git : un index par dépôt, jamais un index mêlé. Rien n'a été écrit.\n{}\nPour indexer l'un d'eux : attach_worktree {{\"path\": \"{first}\"}}, qui ouvre son backend et lance son index.{tail}",
         found.dir.display(),
