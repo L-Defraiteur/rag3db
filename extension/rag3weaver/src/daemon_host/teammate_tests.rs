@@ -3060,6 +3060,11 @@ fn a_call_outside_a_childs_views_is_refused_and_one_without_takes_the_active() {
     assert_eq!(a["view"], "refs/heads/master", "without a view, the active one");
     let a = super::chat::juger_la_vue(&json!({ "query": "x", "view": "backend" }), &vues, "refs/heads/master", true).unwrap();
     assert_eq!(a["view"], "backend", "within the set, as asked");
+    // The tools' own form of `view` is an object: kept as asked within the set, refused by name outside it.
+    let a = super::chat::juger_la_vue(&json!({ "path": "x", "view": { "layer": "backend", "rank": 2 } }), &vues, "refs/heads/master", true).unwrap();
+    assert_eq!(a["view"], json!({ "layer": "backend", "rank": 2 }), "an object view within the set is kept as asked");
+    let e = super::chat::juger_la_vue(&json!({ "path": "x", "view": { "layer": "worktree:/autre" } }), &vues, "backend", true).unwrap_err();
+    assert!(e.contains("worktree:/autre"), "an object view outside the set is refused by name: {e}");
     let a = super::chat::juger_la_vue(&json!({ "text": "x" }), &vues, "backend", false).unwrap();
     assert_eq!(a, json!({ "text": "x" }), "a tool without view is left as it is");
 }
