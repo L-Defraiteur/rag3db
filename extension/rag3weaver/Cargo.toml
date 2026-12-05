@@ -33,6 +33,9 @@ rag3weaver-ir = { path = "ir" }
 rag3weaver-accounts = { path = "accounts", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The JSON schema of the infrastructure declaration, generated from its types (`src/infra/declaration_v2.rs`): the
+# console's forms, the agent's menus and the command line read it. MIT OR Apache-2.0.
+schemars = "1"
 # Le témoin du bundle de l'IDE (templates/ide/app/bundle.json porte des sha256, écrits par node).
 sha2 = "0.10"
 # Le journal des runs, compressé à l'écriture (déjà dans l'arbre par ses dépendances).

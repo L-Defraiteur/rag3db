@@ -1,0 +1,83 @@
+{
+  "version": 2,
+  "project": "shop",
+  "environment": "staging",
+  "target": {
+    "adapter": "cloud-run"
+  },
+  "services": {
+    "api": {
+      "role": "web",
+      "source": {
+        "image": {
+          "reference": "registry.example/shop/api:2.14.0",
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "network": {
+        "ports": [
+          {
+            "port": 8080,
+            "protocol": "http",
+            "exposure": "public"
+          }
+        ],
+        "domain": "api-staging.shop.example",
+        "health": {
+          "path": "/health",
+          "interval_s": 30
+        }
+      },
+      "resources": {
+        "cpu_millis": 1000,
+        "memory_mib": 512,
+        "instances": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "environment": {
+        "variables": {
+          "RUST_LOG": "info"
+        },
+        "secrets": {
+          "DATABASE_URL": "secret://vault/shop/staging/DATABASE_URL"
+        }
+      }
+    },
+    "worker": {
+      "role": "worker",
+      "source": {
+        "git": {
+          "repository": "https://git.example/shop/worker.git",
+          "branch": "main",
+          "root": "."
+        }
+      },
+      "build": {
+        "mode": "dockerfile",
+        "dockerfile_path": "Dockerfile"
+      },
+      "environment": {
+        "secrets": {
+          "QUEUE_URL": "secret://vault/shop/staging/QUEUE_URL"
+        }
+      }
+    },
+    "nightly": {
+      "role": "cron",
+      "source": {
+        "image": {
+          "reference": "registry.example/shop/jobs:1.3.0"
+        }
+      },
+      "schedule": "0 3 * * *"
+    }
+  },
+  "provider": {
+    "cloud-run": {
+      "gcp_project": "example-project",
+      "region": "europe-west1"
+    }
+  }
+}

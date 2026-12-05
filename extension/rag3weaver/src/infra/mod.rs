@@ -3,6 +3,7 @@
 //! pieces. This first piece reads systemd `--user` units (`systemd_read`).
 
 pub mod declaration;
+pub mod declaration_v2;
 pub mod systemd_read;
 
 /// **The machines a backend's infra nodes may reach**, declared by its manifest (`infra.hosts`), never by a tool caller:
