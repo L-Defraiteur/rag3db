@@ -1,5 +1,9 @@
 # Les comptes de produits et l'entrée publique
 
+Le code des comptes vit dans la crate `rag3weaver-accounts` ([`accounts/`](../accounts/README.md)), sans base ni
+serveur HTTP : un produit qui n'est pas un hôte rag3weaver la monte seule. rag3weaver la réexporte sous
+`rag3weaver::accounts` et y ajoute le dépôt sur une base rag3db (`BackendAccounts`) et `accounts::load`.
+
 L'hôte public sert les routes de comptes OIDC d'un produit sans demander son jeton local. Activer la table
 publique existante avec `RAG3WEAVER_PUBLIC_TABLE`, puis y ajouter `"auth": "auth.json"` ; le chemin est relatif
 à cette table. Sans `auth`, `/auth/*` reste absent. Une politique déclarée invalide ou des identifiants

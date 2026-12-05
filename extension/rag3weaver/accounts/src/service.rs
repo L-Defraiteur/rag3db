@@ -319,16 +319,18 @@ use ring::hmac;
 use sha2::{Digest, Sha256};
 use url::Url;
 
-pub(crate) fn random_token() -> Result<String, &'static str> {
+/// 256 random bits from the system, base64url.
+pub fn random_token() -> Result<String, &'static str> {
     let mut bytes = [0; 32];
     getrandom::fill(&mut bytes).map_err(|_| "random_unavailable")?;
     Ok(B64.encode(bytes))
 }
-pub(crate) fn digest(token: &str) -> String {
+/// The SHA-256 of a token, in hexadecimal: what a session keeps instead of its token.
+pub fn digest(token: &str) -> String {
     format!("{:x}", Sha256::digest(token.as_bytes()))
 }
 /// RFC 9562 UUIDv7: 48 timestamp bits, version 7, variant 10 and 74 random bits.
-pub(crate) fn identifier(prefix: &str, now_ms: u64) -> Result<String, &'static str> {
+pub fn identifier(prefix: &str, now_ms: u64) -> Result<String, &'static str> {
     let mut b = [0; 16];
     getrandom::fill(&mut b).map_err(|_| "random_unavailable")?;
     b[..6].copy_from_slice(&now_ms.to_be_bytes()[2..]);
@@ -461,17 +463,22 @@ impl AuthEntry {
     }
 }
 
-#[cfg(feature = "rag3db-native")]
 impl AuthEntry {
-    /// Open the backend declared by auth.json, after validating policy and resolving only supplied capabilities.
-    pub fn load(path: &std::path::Path, secrets: Box<dyn SecretSource>) -> Result<Self, String> {
+    /// Read an authentication policy (auth.json), validate it, and open its repository by the host's own means:
+    /// `open` receives the accounts manifest, resolved against the policy's folder.
+    #[cfg(feature = "https")]
+    pub fn load_with(
+        path: &std::path::Path,
+        secrets: Box<dyn SecretSource>,
+        open: impl FnOnce(&std::path::Path) -> Result<Box<dyn AccountRepository>, String>,
+    ) -> Result<Self, String> {
         let raw = std::fs::read(path).map_err(|_| "authentication policy is unavailable")?;
         let mut config: AuthConfig = serde_json::from_slice(&raw).map_err(|_| "invalid authentication policy")?;
         config.validate().map_err(str::to_string)?;
         if config.accounts_manifest.is_relative() {
             config.accounts_manifest = path.parent().unwrap_or(std::path::Path::new(".")).join(&config.accounts_manifest);
         }
-        let repository = super::BackendAccounts::open(&config.accounts_manifest)?;
-        Self::new(config, Box::new(repository), Box::new(super::HttpsOidc::default()), secrets).map_err(str::to_string)
+        let repository = open(&config.accounts_manifest)?;
+        Self::new(config, repository, Box::new(super::HttpsOidc::default()), secrets).map_err(str::to_string)
     }
 }
