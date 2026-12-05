@@ -164,6 +164,12 @@ impl AuthEntry {
                 match segments[3] {
                     "start" => {
                         let target = params.get("return_to").ok_or(bad("return_to_required"))?;
+                        // prompt=login only: a reauthentication before a sensitive act; any other prompt is refused.
+                        let reauth = match params.get("prompt").map(|p| p.as_ref()) {
+                            None => false,
+                            Some("login") => true,
+                            Some(_) => return Err(bad("prompt_not_allowed")),
+                        };
                         if target.len() > 1400 || !self.config.allows_return(target) {
                             return Err(bad("return_to_not_allowed"));
                         }
@@ -174,6 +180,7 @@ impl AuthEntry {
                             verifier: random_token().map_err(|e| (503, e))?,
                             return_to: target.into(),
                             expires_at: now.saturating_add(600_000),
+                            reauth,
                         };
                         let cookie = self.signed_attempt(&attempt).map_err(|e| (503, e))?;
                         let mut pending = self.pending.lock().map_err(|_| (503, "auth_unavailable"))?;
@@ -193,6 +200,10 @@ impl AuthEntry {
                             .append_pair("nonce", &attempt.nonce)
                             .append_pair("code_challenge_method", "S256")
                             .append_pair("code_challenge", &B64.encode(Sha256::digest(attempt.verifier.as_bytes())));
+                        if reauth {
+                            // max_age=0 makes the provider sign in again and return auth_time, checked at the return.
+                            redirect.query_pairs_mut().append_pair("prompt", "login").append_pair("max_age", "0");
+                        }
                         headers.push(("Location".into(), redirect.into()));
                         headers.push(self.set_cookie(&self.transient_cookie(), &cookie, 600, true));
                         return Ok(Answer {
@@ -229,6 +240,13 @@ impl AuthEntry {
                         let keys = self.transport.keys(provider).map_err(|e| (503, e))?;
                         let now = clock();
                         let identity = super::verify_id_token(&token, &keys, provider, &attempt.nonce, now / 1000).map_err(|e| (401, e))?;
+                        if attempt.reauth {
+                            // The sign-in must be this request's: no earlier than its start, a minute of clock skew aside.
+                            let asked = attempt.expires_at.saturating_sub(600_000) / 1000;
+                            if identity["auth_time"].as_u64().is_none_or(|t| t + 60 < asked || t > now / 1000 + 60) {
+                                return Err((401, "reauthentication_not_proven"));
+                            }
+                        }
                         let mut repository = self.repository.lock().map_err(|_| (503, "accounts_unavailable"))?;
                         let now = clock();
                         let (raw_token, mut session) = self.new_session(String::new(), user_agent, now).map_err(|e| (503, e))?;
@@ -412,6 +430,9 @@ struct Attempt {
     verifier: String,
     return_to: String,
     expires_at: u64,
+    /// Asked with prompt=login: the provider must sign the person in again, and its auth_time must say so.
+    #[serde(default)]
+    reauth: bool,
 }
 impl AuthEntry {
     fn new_session(&self, account_id: String, user_agent: &str, now: u64) -> Result<(String, Session), &'static str> {
