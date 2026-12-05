@@ -30,7 +30,8 @@ fn a_graph_answer_is_persisted_before_its_end_can_be_consumed(){
  let p=std::path::PathBuf::from(std::env::var("ARCHI_ANSWER_PROOF").unwrap());assert!(!p.exists());std::fs::write(&p,serde_json::to_vec_pretty(&proof).unwrap()).unwrap();
  assert!(human_http.starts_with("HTTP/1.1 200"),"{proof}");assert_eq!(proof["human_line"]["by"]["kind"],"human");assert_eq!(proof["human_end"]["résultat"],"Borealis");assert_eq!(proof["human_launcher"],"Run(Some(\"execution-human\"))");
  assert_eq!(proof["default_end"]["défaut"],true);assert!(!files.mailbox().iter().any(|l|l["reply_to"]==default["id"]));
- assert!(!failed_http.starts_with("HTTP/1.1 200"),"write refusal must reach HTTP");
+ let refusal:Value=serde_json::from_str(failed_http.split_once("\r\n\r\n").unwrap().1).unwrap();
+ assert!(refusal["error"].as_str().is_some_and(|e|e.contains("Permission denied")),"write refusal must reach the real HTTP JSON contract: {refusal}");
  assert!(failed_end.is_none(),"first invariant: failed persistence must not publish a consumable answer: {proof}");
  assert!(!files.mailbox().iter().any(|l|l["reply_to"]==failed["id"]));assert!(other.mailbox().is_empty());
 }
